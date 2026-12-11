@@ -1,0 +1,907 @@
+{
+  "scope": "Bounded frozen-image diagnosis,not a reliability certificate. User authorizes necessary work after repeated CI failures. No CI rerun/push/deadline/profile/golden changes.",
+  "image": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+  "sourceHead": "8fb26abc",
+  "plan": {
+    "authorization": "User: Ok, fait ce qu'il faut after renewed reproducibility objection. Perform bounded fixed-artifact/load-conditioned phase diagnosis before any new repair. No push/CI rerun/reference update/global deadline/runtime-policy change.",
+    "base": {
+      "image": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+      "sourceHead": "8fb26abc",
+      "auditHead": "61825498",
+      "note": "Retained full-context Make image,not rebuilt between slots. Test-only observed source overlays frozen once before execution;application/emitted bytes unchanged. This is not a recreated GitHub runner or complete-suite repeatability proof."
+    },
+    "scopes": {
+      "unit": "Entire configuration-defaults.test.ts owner,11 cases,original5000ms parents and finally retirement",
+      "browser": "Entire model-cache-live.spec.ts owner,two native EN/light+FR/dark cases,existing configuration/oracles/cache timers,one worker/retries0"
+    },
+    "profiles": {
+      "reference": "2CPU quota,8GiB RAM+swap total,1GiB-shm,normal bridge,fresh container per scope,one worker,zero retry",
+      "loaded": "Identical cgroup/profile plus exactly one continuously runnable Python integer CPU worker inside same2CPU cgroup,started before setup. No source faults,artificial HTTP delays or sleeps injected into application/test. Stop worker after test child terminates. Record resource usage;host load not eliminated."
+    },
+    "observations": "Append value-free monotonic phase records at native request headers,run admission/wait/state,provider invocation,body/finally retirement;browser original visibility/reload/wire milestones with native run/message roles and provider labels. Do not log prompts,credentials,private router state or full env/inspect. Observer appends may perturb timing;separate uninstrumented controls retain that boundary.",
+    "order": [
+      "reference-uninstrumented unit then browser",
+      "loaded-uninstrumented unit then browser",
+      "observed round1 reference then loaded (unit then browser per profile)",
+      "observed round2 loaded then reference (unit then browser per profile)",
+      "observed round3 reference then loaded (unit then browser per profile)"
+    ],
+    "counts": {
+      "uninstrumentedPairs": 2,
+      "observedPairs": 6,
+      "unitInvocations": 8,
+      "browserInvocations": 8,
+      "unitCasesPlanned": 88,
+      "browserCasesPlanned": 16,
+      "totalCasesPlanned": 104
+    },
+    "stopping": "Execute exactly declared slots regardless of pass/assertion failure;never retry until green. Preserve setup/native/unreported outcomes. External safety240s per unit invocation/300s per browser invocation;external safety is not an inner timeout extension. Stop campaign if container OOM or external safety fires,host disk<2GiB,or collector cannot retain evidence. Do not invent missing cases.",
+    "evidence": "Unique directories per variant/profile/round/scope;native JSON/default+HTML reporters and first-failure traces,console,selected image/state/time receipts,periodic CPU/memory telemetry,phase JSONL. Avoid shared Make exports. One baseline source/instrumentation strict parse check allowed before run;any setup errors remain recorded separately.",
+    "successCriteria": "Reconcile104 planned outcomes including unavailable/unreported,compare identical artifact/profile pairs without rates,locate observed latency/ordering boundaries. A mechanism—not a convenient green—is required before choosing a correction. Any correction gets a new frozen candidate and separately predeclared validation/negative controls. Global/FIX closure is not a success criterion of this bounded campaign."
+  },
+  "planSha256": "5c306dc44ea442599d770ad7ee7f7282ceaf1e88278e03875b555263602b6d98",
+  "inputs": {
+    "node": "v24.15.0",
+    "v8": "13.6.233.17-node.48",
+    "files": {
+      "packages/core/src/providers/provider-output-budget.ts": "8bc02700f8cc2a6f8eb85437fcabe9385c7eab3398623aa8ac51da4f8433ecd1",
+      "packages/core/src/providers/anthropic-thinking.ts": "ff38e2c57ff85ceceb5c31395a335a5379edee1e42f70a01864e643976a62628",
+      "packages/core/src/providers/provider-output-budget.test.ts": "42bc15f3e826e0d9eb9c088b5afc2c487ee7538ddb564e2fd4c931e619557de9",
+      "e2e/model-cache-live.spec.ts": "7bb5cc97d8f098a142fecc435d1f80a8df0ee37ed755c99c651b6abeb97e53d5",
+      "packages/server/src/api/configuration-defaults.test.ts": "9c60e423436760e971762e54cba5dbed8eaacb76b7d295d6384ad077fd0b46de",
+      "packages/cli/dist/index.js": "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd",
+      "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+      "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb",
+      "packages/web/dist/index.html": "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c",
+      "/usr/local/bin/node": "d1de76d8edf2fededf6f8b30d244e2c0529ac607923a018283b77e9c74bd932c"
+    }
+  },
+  "dockerHost": {
+    "serverVersion": "29.4.1",
+    "kernel": "6.18.33.2-microsoft-standard-WSL2",
+    "os": "Ubuntu 24.04.4 LTS",
+    "architecture": "x86_64",
+    "cpus": 28,
+    "memoryBytes": 33540464640,
+    "defaultRuntime": "runc"
+  },
+  "totals": {
+    "planned": 104,
+    "passed": 103,
+    "failed": 1,
+    "skipped": 0,
+    "unreported": 0
+  },
+  "slots": [
+    {
+      "name": "original-reference-unit",
+      "planned": 11,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:27:19.367249947Z",
+        "finishedAt": "2026-12-02T17:27:49.407096411Z"
+      },
+      "watchdogExit": 0,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "numericDurations": [
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4542.273854000001
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4527.681870999999
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4516.558166000001
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4574.865976000001
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4551.315265999998
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4612.963108
+        }
+      ],
+      "unexpectedLoadSegfault": false,
+      "sha256": {
+        "artifacts/test-results/phase/processes.json": "4cc3cbb5541a4cd996021c9e8265adb6cad62f6b2cf354152639b026828ee0a7",
+        "artifacts/test-results/phase/resources.jsonl": "2bda384fcfdaeef4985df8e26f42481928252810f2b49b4a2d7acb8a8fab401b",
+        "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "artifacts/test-results/repro/vitest.json": "71b8b27759bdee68f222be4dfbb08d6f421ca7e33a7bfec3acdc01d1b6e8ea69",
+        "cleanup.log": "e90cef3cabc79d5fab661dc190d13503375c1aefda829230ae116e5727d55883",
+        "container.json": "9dff04fcf396618987102661c7645104f9a153029fdc27e335bd558710c2909e",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "4fd5cd947a0bf89a5551eba7fcc2d33bf5ecf7ed57db81094821e7ebf4ac8119",
+        "start.log": "e90cef3cabc79d5fab661dc190d13503375c1aefda829230ae116e5727d55883",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "original-reference-browser",
+      "planned": 2,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:27:49.862959714Z",
+        "finishedAt": "2026-12-02T17:28:31.132801698Z"
+      },
+      "watchdogExit": 0,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "numericDurations": [],
+      "unexpectedLoadSegfault": false,
+      "sha256": {
+        "artifacts/playwright-report/repro/index.html": "da0e1fac4379a654b8d3a2518b3121a0a914f88e277b2a351c2f16bc936a9acc",
+        "artifacts/test-results/phase/processes.json": "4cc3cbb5541a4cd996021c9e8265adb6cad62f6b2cf354152639b026828ee0a7",
+        "artifacts/test-results/phase/resources.jsonl": "a90332398a540fb1cbe9cc67252c70a36a93f302b760a8810ca3f7e9fd4ce394",
+        "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "artifacts/test-results/repro/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-history-en-light.png": "a9eaa73453169382a105c670019903677787e7ec373e82b5d58f8dc923eee8e6",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-live-en-light.png": "4d4126148ae5e0baed87cc8cb7d59c123f3f7f0c6152dab4c32a903980ce4ac4",
+        "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "f19dd36ab9f9ffbc8396ac73bf15ecac2427215a81bb0262d2fba8b37c0dd24f",
+        "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-live-fr-dark.png": "73c20916da408c470ae58ca4fa6cb9d4fcfec14f1d497b132f8877f5435f8d53",
+        "artifacts/test-results/repro/report.json": "3c0422ead97d0189e010f60b30a00fe2363c07a65bdf0bae848c9ce1e5651582",
+        "cleanup.log": "c30adb507837e28d906761cd5cb0d4258c05150e9e1c9dd6b6c8ebf1bccef799",
+        "container.json": "c97e15d090dadedf7644c977f0e4da94633d67635cf676484c62dac51ed23168",
+        "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "152309b53a61dec57b794cd1701666e5cbfe1354bf8e725445e83429aa3c81bf",
+        "start.log": "c30adb507837e28d906761cd5cb0d4258c05150e9e1c9dd6b6c8ebf1bccef799",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "original-loaded-unit",
+      "planned": 11,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:28:31.589521136Z",
+        "finishedAt": "2026-12-02T17:29:01.461748555Z"
+      },
+      "watchdogExit": 0,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "numericDurations": [
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4568.983156
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4594.883981000001
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4571.986662000001
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4599.309219999999
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4555.471109000002
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4628.474025000003
+        }
+      ],
+      "unexpectedLoadSegfault": false,
+      "sha256": {
+        "artifacts/test-results/phase/processes.json": "ef2628c2743a7fe386eb4ede1908d7b3e74766f5ed56ff1d7fdf135489833dfc",
+        "artifacts/test-results/phase/resources.jsonl": "919a61ea3b94d29a641c74a03a947499533dc12c54dca552cbcee6d261ea3ac1",
+        "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "artifacts/test-results/repro/vitest.json": "a704f894ab26709c219636f10f6595016efd392fad5137cea37969cb5098af94",
+        "cleanup.log": "24f2993dacc85fa42979d08c701f5ad2f29b24fe7feb2faf3f1644a1f90a0d36",
+        "container.json": "64cd2e59a53f9c20297185a95567741804858737f1c16acd4ec9f98598a1153d",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "14dbce91fec95da4cfa0ac4dd03e784cf25162733ee7f5968bfd91e70bff5e0c",
+        "start.log": "24f2993dacc85fa42979d08c701f5ad2f29b24fe7feb2faf3f1644a1f90a0d36",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "original-loaded-browser",
+      "planned": 2,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:29:01.920838158Z",
+        "finishedAt": "2026-12-02T17:29:45.488160506Z"
+      },
+      "watchdogExit": 0,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "numericDurations": [],
+      "unexpectedLoadSegfault": false,
+      "sha256": {
+        "artifacts/playwright-report/repro/index.html": "ff18f18dfa995787351ab591f47271dfd1ff6cfb7021c9c74781ca7c18484f36",
+        "artifacts/test-results/phase/processes.json": "ef2628c2743a7fe386eb4ede1908d7b3e74766f5ed56ff1d7fdf135489833dfc",
+        "artifacts/test-results/phase/resources.jsonl": "1f49a5cb425b7fd0464c03c0bbd572ff1173db8250ed64370f3e62f5c78b2751",
+        "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "artifacts/test-results/repro/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-history-en-light.png": "8dd792a72243ab00204d80c66bf8305ca06439e062df5a54d0a443223b550022",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-live-en-light.png": "84c20a15685a1b48260e257351eb60a41b44189727844263999577e12daf7908",
+        "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "f8a8e4342d770f052702544b8bac575472ff264280baf351da961c0fe8a53d3f",
+        "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-live-fr-dark.png": "409fcb4b189d0dc15824fa1fb222eb3c7931b94f23e16f59aa6d2b3d922e5cad",
+        "artifacts/test-results/repro/report.json": "9fbf960d3a19549af6548dd011d76f2be437693bdd10e2f64c48bba0a6997100",
+        "cleanup.log": "f7bfc6d1df1675b77a61adbcc578f879c3c295c970a9e8bdf945e80f3fc89bc0",
+        "container.json": "6ef1521e072d14a1878105c309e38d171b6dc63bb47286dc8f48715f623b5802",
+        "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "ed6b596db8ac02786a48b8ccb6013684b02966a2cfe95109b9f0eea0fff14332",
+        "start.log": "f7bfc6d1df1675b77a61adbcc578f879c3c295c970a9e8bdf945e80f3fc89bc0",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "round1-reference-unit",
+      "planned": 11,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:29:45.991948209Z",
+        "finishedAt": "2026-12-02T17:30:15.417009918Z"
+      },
+      "watchdogExit": 0,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "numericDurations": [
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4501.684746999999
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4520.700337
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4527.686141000002
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4530.385847999998
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4535.317748999998
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4588.086853000001
+        }
+      ],
+      "unexpectedLoadSegfault": false,
+      "sha256": {
+        "artifacts/test-results/phase/processes.json": "4cc3cbb5541a4cd996021c9e8265adb6cad62f6b2cf354152639b026828ee0a7",
+        "artifacts/test-results/phase/resources.jsonl": "e61b9c4f4b10f2c9a5ff70455aa64aff235681f9cf7987a972b6f94531b66d05",
+        "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "artifacts/test-results/phase/unit.jsonl": "3888153be91ce17bae3b722e3d00728ed18c2a9e4831cb3aa8ac8123b133361e",
+        "artifacts/test-results/repro/vitest.json": "24da37675ec0315838276b3a040066cf524a03eddb402ea097f72b8d2fee1f48",
+        "cleanup.log": "b73d64cc95c8c7b2cdb9de1eab6edc1c657691277f6cc8e7c05a60309fca162f",
+        "container.json": "822ec36b5ee8920ce131007cd9ca52fe746eab1b65e29be8aabec9c13c0ccc1e",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "643bc30cedea1019661a100c2b3a698d0e1dabf99b8c9cc1b95d584975b84a25",
+        "start.log": "b73d64cc95c8c7b2cdb9de1eab6edc1c657691277f6cc8e7c05a60309fca162f",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "round1-reference-browser",
+      "planned": 2,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:30:15.902437196Z",
+        "finishedAt": "2026-12-02T17:30:56.028792615Z"
+      },
+      "watchdogExit": 0,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "numericDurations": [],
+      "unexpectedLoadSegfault": false,
+      "sha256": {
+        "artifacts/playwright-report/repro/index.html": "54abd115549c8efdbc0129de81376103663bd764ff35b09969a37e8ba9a59e4e",
+        "artifacts/test-results/phase/browser.jsonl": "b36901c41100a8713266ae84f2662a7d3b891910bc6d1368d4f868934e3760fb",
+        "artifacts/test-results/phase/processes.json": "4cc3cbb5541a4cd996021c9e8265adb6cad62f6b2cf354152639b026828ee0a7",
+        "artifacts/test-results/phase/resources.jsonl": "d2f04500b92c83d77a788846829f781bcd86777700b5d664caca4b483c2fe0ef",
+        "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "artifacts/test-results/repro/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-history-en-light.png": "043ded3d9bf60785a0f5f9b35c29308b0c3aa691afbe4cbe7f2e8f07f072e74b",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-live-en-light.png": "35f30be0af2a61bea0ae09db3b0ba832282b729ed24379e098bd3522dcc9f24a",
+        "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "5efd040a051b296c871fcada76dea1183140f3df7b5631c9bec8b91e4700fcc8",
+        "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-live-fr-dark.png": "8258f31e09e4545bd81d66f8adc08bdb44a7e08ef09f65837d0a7a9d09ba5700",
+        "artifacts/test-results/repro/report.json": "1d2334b90726455ddc1c69ccc9b7d01ec5a0c66a2d088fffd80a517c615663b4",
+        "cleanup.log": "148410dd8d0de64ea85ac68da74eb6f048373ece81fdd097b1636f8fc11662f3",
+        "container.json": "f55d33aedf32f0d208cac40ceae4a849ddc48826773e7d172b339576f2ed477f",
+        "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "68a166d18084ab39cb49116d76b4bc96f49e0ce3e961e3553b78fa2ff265d566",
+        "start.log": "148410dd8d0de64ea85ac68da74eb6f048373ece81fdd097b1636f8fc11662f3",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "round1-loaded-unit",
+      "planned": 11,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:30:56.51830215Z",
+        "finishedAt": "2026-12-02T17:31:25.893882359Z"
+      },
+      "watchdogExit": 0,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "numericDurations": [
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4516.437741
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4563.685219
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4535.470458
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4548.340103000002
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4526.037531000002
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4573.722277000001
+        }
+      ],
+      "unexpectedLoadSegfault": true,
+      "sha256": {
+        "artifacts/test-results/phase/processes.json": "ef2628c2743a7fe386eb4ede1908d7b3e74766f5ed56ff1d7fdf135489833dfc",
+        "artifacts/test-results/phase/resources.jsonl": "bfaf9d1d4df43dcadae733f83751df590f47ba367573300f8f4ae3d478fc1ed7",
+        "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "artifacts/test-results/phase/unit.jsonl": "1d410efa6fdfc64b2d3e2913faa4ddc0ed35dc0ec341a0956e90678ea09f8f6c",
+        "artifacts/test-results/repro/vitest.json": "9a5289b91910ff84bfa02372c34bd2c05fe52d5f5903525295b8c06796b8a106",
+        "cleanup.log": "0436a9fd220a0fe4293eba5d95d43d48bc0fad8e0bcb07af0dd55e8921016672",
+        "container.json": "c85078ee0a800281964296f35afad70c55a884cd1dec449661220890a6cb2482",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "0cf238afe00cc076fe7706873d41f962012e89d6ed45c75ba584c4ebe7929251",
+        "start.log": "0436a9fd220a0fe4293eba5d95d43d48bc0fad8e0bcb07af0dd55e8921016672",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "round1-loaded-browser",
+      "planned": 2,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 1,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:31:26.355709611Z",
+        "finishedAt": "2026-12-02T17:32:06.559842714Z"
+      },
+      "watchdogExit": 0,
+      "passed": 1,
+      "failed": 1,
+      "skipped": 0,
+      "failures": [
+        {
+          "workerIndex": 0,
+          "parallelIndex": 0,
+          "status": "failed",
+          "duration": 0,
+          "error": {
+            "message": "Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)"
+          },
+          "errors": [
+            {
+              "message": "Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)"
+            }
+          ],
+          "stdout": [
+            {
+              "text": "[Server] AiHarness application configured for http://127.0.0.1:0\n"
+            },
+            {
+              "text": "[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓\n"
+            }
+          ],
+          "stderr": [],
+          "retry": 0,
+          "startTime": "2026-12-02T17:31:55.129Z",
+          "annotations": [],
+          "attachments": [],
+          "name": "fr/dark: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically"
+        }
+      ],
+      "numericDurations": [],
+      "unexpectedLoadSegfault": true,
+      "sha256": {
+        "artifacts/playwright-report/repro/index.html": "6b89e3671781cbabf14b3524487205bb86747a26d849b2a58a79323e7478c4b8",
+        "artifacts/test-results/phase/browser.jsonl": "511d31551c8667f17415f5f11dfcc99135b910293ae1281de7f796adcf78e27a",
+        "artifacts/test-results/phase/processes.json": "ef2628c2743a7fe386eb4ede1908d7b3e74766f5ed56ff1d7fdf135489833dfc",
+        "artifacts/test-results/phase/resources.jsonl": "d92dad5da886b17bde117d533a030c5990227c792a9942d8b96266ace3492ac9",
+        "artifacts/test-results/phase/test-exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "artifacts/test-results/repro/.last-run.json": "3ea724d33c35ed50767e58187279033e7793c94ecd9d7683c7be855d2d38b24c",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-history-en-light.png": "93c2b0d71daf83c2d0e69868478f81d8ce89d990ebc240524acfcf763918f39e",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-live-en-light.png": "5425d39cc77f20ed3d48d4871f3c4bccc84449fb21633312a1372ab3c5680fda",
+        "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "54a8c1592f15bc99407eb6a92ae5e69cd4ad25c69f5ddfa16dfd2e23809e4e4c",
+        "artifacts/test-results/repro/report.json": "09f8674b0a50056bf986dec8492b94e0b1be62e8b4a53489606334f6c7a089ec",
+        "cleanup.log": "3452d1dcc591a587b7b0116270fc8c7920d56d36c868fa71eebd2e5817e6ec61",
+        "container.json": "be16fee3ed7f2b86a6af55c1063717d3faecba5ab4fd3a043a7fdd6ee5a9dd1a",
+        "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "9c58448357b58b2b10e70c7fed42ebe5c29b0d667559a42aead66288d2aa51e6",
+        "start.log": "3452d1dcc591a587b7b0116270fc8c7920d56d36c868fa71eebd2e5817e6ec61",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "name": "round2-loaded-unit",
+      "planned": 11,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:32:07.054856862Z",
+        "finishedAt": "2026-12-02T17:32:36.640650659Z"
+      },
+      "watchdogExit": 0,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "numericDurations": [
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4516.693637
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4525.822467
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4524.006540999999
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4551.848421999999
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4533.591072000003
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4544.539782
+        }
+      ],
+      "unexpectedLoadSegfault": true,
+      "sha256": {
+        "artifacts/test-results/phase/processes.json": "ef2628c2743a7fe386eb4ede1908d7b3e74766f5ed56ff1d7fdf135489833dfc",
+        "artifacts/test-results/phase/resources.jsonl": "be9b3be882ae2b16592d56f47a3b00916d8030e7b8077a71e27e459b5f5a2adc",
+        "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "artifacts/test-results/phase/unit.jsonl": "47ad9cdb0c23bc1c0e301ad6e569dec7769151d34ee07509d26e86aba9ea3966",
+        "artifacts/test-results/repro/vitest.json": "54559ac7672b4b5809b9e3556efe7fa42be8ec1aff6c6820b328ad6e66788946",
+        "cleanup.log": "1ac084a9c79d1ef4df663e8d0ca7cdb6b1306cc827543e7b5db17fb288c6f7b7",
+        "container.json": "52021163906300788426e605b13505716a4ec21223d682e8032459f8de9aab8b",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "27b43745c00d650079cea1dde9753c6e04134652ebaffc220c1fa9c08e82d73e",
+        "start.log": "1ac084a9c79d1ef4df663e8d0ca7cdb6b1306cc827543e7b5db17fb288c6f7b7",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "round2-loaded-browser",
+      "planned": 2,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:32:37.091996438Z",
+        "finishedAt": "2026-12-02T17:33:18.481941047Z"
+      },
+      "watchdogExit": 0,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "numericDurations": [],
+      "unexpectedLoadSegfault": false,
+      "sha256": {
+        "artifacts/playwright-report/repro/index.html": "02fd098b2029cada5647a0f30772f1a4d292466e5b32f21455c0b9a33a77f2ff",
+        "artifacts/test-results/phase/browser.jsonl": "8589c75672bc2943f44c4663ebf9c32fa6b20615f2ee5f3de6173b70acbb9f09",
+        "artifacts/test-results/phase/processes.json": "ef2628c2743a7fe386eb4ede1908d7b3e74766f5ed56ff1d7fdf135489833dfc",
+        "artifacts/test-results/phase/resources.jsonl": "7112855bbc573ba751346730a46268348b97a80e16cc1f2936cb4a57abcd6fe6",
+        "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "artifacts/test-results/repro/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-history-en-light.png": "d278d42359e898af91eb7fe564e433cfe4fff7f9b8c8d6a74641a7974c8c0576",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-live-en-light.png": "bb3ecc3a068d592437336449eed6eba665cccbbee3931a66dd967ba09b7891e1",
+        "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "e2355e331f684dddd1334e8934f664ec14e3304393aa9adb9b68dda2533349c1",
+        "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-live-fr-dark.png": "b7e7d58daa859f00779cd08b1c099d45b12a3769075310a08fd855180c574c16",
+        "artifacts/test-results/repro/report.json": "4a0905bdeb6ffea6a00ea0988ce264efe9b7b87045946dc4ff8cc69a9a3ebdff",
+        "cleanup.log": "029ff1985505166ff8d5a534f5095dcf44bc2533056f1d0187ceb7bd843814f4",
+        "container.json": "c06d14ebabb7b053de91c5252495a74fe4844f420b903641b74ecc1e037b6275",
+        "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "c71427cbb8345b8db3eb602861f89fa5bbfb4bc7a178df0a3b1170fb1486ace1",
+        "start.log": "029ff1985505166ff8d5a534f5095dcf44bc2533056f1d0187ceb7bd843814f4",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "round2-reference-unit",
+      "planned": 11,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:33:19.014460511Z",
+        "finishedAt": "2026-12-02T17:33:48.373597497Z"
+      },
+      "watchdogExit": 0,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "numericDurations": [
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4505.169125
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4534.675285
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4519.250193
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4531.774598
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4515.977392000001
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4533.597174000002
+        }
+      ],
+      "unexpectedLoadSegfault": false,
+      "sha256": {
+        "artifacts/test-results/phase/processes.json": "4cc3cbb5541a4cd996021c9e8265adb6cad62f6b2cf354152639b026828ee0a7",
+        "artifacts/test-results/phase/resources.jsonl": "d48cab39cb3f48e5d728ddff5c623b4d8b62c163a1acd849babf22efefbe21af",
+        "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "artifacts/test-results/phase/unit.jsonl": "7b6df7c97c8a61be49c571d418c255a73238ee76badf9e74e4c96bfcb237d0da",
+        "artifacts/test-results/repro/vitest.json": "03ddf199303bd9cb2e0ade9c6413b70706131b0abb793dfd8fbfb4b69885b3b0",
+        "cleanup.log": "a4905bfa8775e7b6e83c40f886e28d893ad8bdacc7100684a5a3f712b62d3a98",
+        "container.json": "a9656f4bba7144c03cb7411f2c152ac5229ee0cea64e270aaecdb950763a18af",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "87cfea3938d58fc9b14984fa751604f679de1cb702a47efbc20d158d42ee1882",
+        "start.log": "a4905bfa8775e7b6e83c40f886e28d893ad8bdacc7100684a5a3f712b62d3a98",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "round2-reference-browser",
+      "planned": 2,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:33:48.851705784Z",
+        "finishedAt": "2026-12-02T17:34:29.039776952Z"
+      },
+      "watchdogExit": 0,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "numericDurations": [],
+      "unexpectedLoadSegfault": false,
+      "sha256": {
+        "artifacts/playwright-report/repro/index.html": "64dbef4541e89daf6fb2b69a04fe64a40aa7a818519da033d2fe3e0eeb38a2b6",
+        "artifacts/test-results/phase/browser.jsonl": "e9123cc0f05c770e48a9e9c46f81ecfca8fd61318b559e78d8aacbae67afa86f",
+        "artifacts/test-results/phase/processes.json": "4cc3cbb5541a4cd996021c9e8265adb6cad62f6b2cf354152639b026828ee0a7",
+        "artifacts/test-results/phase/resources.jsonl": "c997c2bc377525f87a89b0c620b3a98dd1da9207f9f17bf9ae2e36cab837c312",
+        "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "artifacts/test-results/repro/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-history-en-light.png": "c0451b3b505b368e48ac52a10498fc79a6801b06781f38229d2ea6b360ad85f5",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-live-en-light.png": "5b938ae27093b6dc2615f357fe3842eee2b139174ce125c9865c417faf4a374d",
+        "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "db0289e4f59abf29135453aba1ae055be4f69af6bc4bd4beae9dcad766915b11",
+        "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-live-fr-dark.png": "e7c7e536fc604795ef979db38fe67956fd6a6b2c94d3ba8153bcf0aff7b46ea9",
+        "artifacts/test-results/repro/report.json": "80d17b862afd9496bd0d8e81ebc066286225cdd4e36d1d3bcb582ceb2a7e52da",
+        "cleanup.log": "dbe3bfae2da0d18a1b40b58d6e9c81a23ac889fbe0d709264a1e5771deb4fe58",
+        "container.json": "4b59a7b002b304896d30c895f30253b441c4f4846450de3d5d2d8ac4e2fa7d3f",
+        "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "6b4efaf721cb1ae749cfecdef15e18f1cd3ce1f055cfad0fdda8a68ea167c677",
+        "start.log": "dbe3bfae2da0d18a1b40b58d6e9c81a23ac889fbe0d709264a1e5771deb4fe58",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "round3-reference-unit",
+      "planned": 11,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:34:29.555778087Z",
+        "finishedAt": "2026-12-02T17:34:58.782910305Z"
+      },
+      "watchdogExit": 0,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "numericDurations": [
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4484.92019
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4500.831456000001
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4513.150265
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4527.809451999998
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4521.048618999997
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4524.706221
+        }
+      ],
+      "unexpectedLoadSegfault": false,
+      "sha256": {
+        "artifacts/test-results/phase/processes.json": "4cc3cbb5541a4cd996021c9e8265adb6cad62f6b2cf354152639b026828ee0a7",
+        "artifacts/test-results/phase/resources.jsonl": "9babfe23193f3d51f615d7ec4bd2d86911ecd7f882078ddc1084c5d71347ccbe",
+        "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "artifacts/test-results/phase/unit.jsonl": "4f51ae74d13a478d711eaf55a7146d6d0c272377ca961cfb3b8677ab397fd96b",
+        "artifacts/test-results/repro/vitest.json": "67c83c7e343c05f0999221d8ba9e038f3228557950adeb8dbf070e2876534d83",
+        "cleanup.log": "741dc0cad1b7ae17502986399473d10b88db9d863132a530b27f1e5f44753d24",
+        "container.json": "eb593ce2f25d9e81aff864e713bbd6375f792e04abd925729d0f9c176d05bd1b",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "17c0a17d521d77fadf7759ed56a4c5ee0b4379f4c05156602a2524b50be63648",
+        "start.log": "741dc0cad1b7ae17502986399473d10b88db9d863132a530b27f1e5f44753d24",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "round3-reference-browser",
+      "planned": 2,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:34:59.219395554Z",
+        "finishedAt": "2026-12-02T17:35:39.506108622Z"
+      },
+      "watchdogExit": 0,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "numericDurations": [],
+      "unexpectedLoadSegfault": false,
+      "sha256": {
+        "artifacts/playwright-report/repro/index.html": "68d2fc473ae6a4b60ac619b908c7cc3e0f857749bc2cb90652ab6b0675ba5ab1",
+        "artifacts/test-results/phase/browser.jsonl": "ee00c5c91df83e71c0cc17bd00ae589f93f2a0a0cd6d82829efbf238f82bd067",
+        "artifacts/test-results/phase/processes.json": "4cc3cbb5541a4cd996021c9e8265adb6cad62f6b2cf354152639b026828ee0a7",
+        "artifacts/test-results/phase/resources.jsonl": "cbd5bdfb7c3f95fc9522c034b8b20c81f563464dbad593c71af41cbdc5f2051f",
+        "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "artifacts/test-results/repro/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-history-en-light.png": "47b50dcbd02d9054784d2597791f65fb0dab0b3501f3cd67bc51029f2d104bb5",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-live-en-light.png": "7eb456805da590b096c0967381b229b4aed9105a40481eaf3116c00ee37f081b",
+        "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "19cb57acaea1fd3435ffb6e64d66798fbd9bf8e64fa517c77817b286d92d448c",
+        "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-live-fr-dark.png": "241f508b79d84f9cbc1a0560af31522892d4963df413c02d9fd67726d090ba39",
+        "artifacts/test-results/repro/report.json": "6e1abef646691b634aa42841efc88757047865c0e8f96908fd18ce0cc10da841",
+        "cleanup.log": "2599aa7ef372f6c6b6b55b5fb3b636fa270d2310269ed0d566025773fcbef77a",
+        "container.json": "f1972dd6c1e9a9035d567c3f5012b691528c3d35c4ad3d1621430b91cc748e8d",
+        "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "229ae9535dfde587961f2585e9ae7ed55a62b790d36bfd4316488ef989071e83",
+        "start.log": "2599aa7ef372f6c6b6b55b5fb3b636fa270d2310269ed0d566025773fcbef77a",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "round3-loaded-unit",
+      "planned": 11,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:35:39.976935139Z",
+        "finishedAt": "2026-12-02T17:36:09.540704985Z"
+      },
+      "watchdogExit": 0,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "numericDurations": [
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4508.44193
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4530.341541000001
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4536.46263
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4546.070113999998
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4518.509904999999
+        },
+        {
+          "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs",
+          "durationMs": 4553.030838999999
+        }
+      ],
+      "unexpectedLoadSegfault": false,
+      "sha256": {
+        "artifacts/test-results/phase/processes.json": "ef2628c2743a7fe386eb4ede1908d7b3e74766f5ed56ff1d7fdf135489833dfc",
+        "artifacts/test-results/phase/resources.jsonl": "18cf7bbe1dc1884b8bef9b8b8afd3606abbf9e994ca8b7461e0d437d17165b56",
+        "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "artifacts/test-results/phase/unit.jsonl": "4b2a58157311a8868746471efeea701970900ccc2da0da3055b6acd9a2347606",
+        "artifacts/test-results/repro/vitest.json": "02c3a2c1776a384f983d825fa9781c3f8925727160e7467e33bf7801eaaea9dd",
+        "cleanup.log": "168762c292158e888e3e62f3ecec04da72c092800717f90dda08e85c30fba9e0",
+        "container.json": "ee952dd31e67fdc9fc8f6f9784c1777e3377010e73872aad7dddc8696cdaccf8",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "1155c4254d6fe7fed241436ae952c8939e3cfeba0ef4624f30baaadd35216254",
+        "start.log": "168762c292158e888e3e62f3ecec04da72c092800717f90dda08e85c30fba9e0",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "round3-loaded-browser",
+      "planned": 2,
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:36:10.02218623Z",
+        "finishedAt": "2026-12-02T17:36:53.23294851Z"
+      },
+      "watchdogExit": 0,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "numericDurations": [],
+      "unexpectedLoadSegfault": false,
+      "sha256": {
+        "artifacts/playwright-report/repro/index.html": "9824b5d3907941d4971f059cbb491116da4f1ae571fc88e7da3b986a17c05a8e",
+        "artifacts/test-results/phase/browser.jsonl": "e91a20f7408d22329fd575ab9599ed7797a87852926ed2746030e63107472f98",
+        "artifacts/test-results/phase/processes.json": "ef2628c2743a7fe386eb4ede1908d7b3e74766f5ed56ff1d7fdf135489833dfc",
+        "artifacts/test-results/phase/resources.jsonl": "6c0b39211777bbb7e9c2f552fd3a149a33c08e6e9a3e778138ffad45e6daaa49",
+        "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "artifacts/test-results/repro/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-history-en-light.png": "66f67c655574acbdfd9884ca3de540f9f806fccf24035f272698172fb017758e",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-live-en-light.png": "9e70c7cc91d3ceb12165dc00cc41dd043c3f35049cfff70332ec1671b1d929dc",
+        "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "f3444f73cc6230e8e728b79a2bee6424af2f380362fdcc0f30edfab2c78775d5",
+        "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-live-fr-dark.png": "8dfb9853f325b519edd8522b42158b57f1d2f9aa777a448a78ce68feda41a190",
+        "artifacts/test-results/repro/report.json": "32c7dd788e2e649318640a0eb184066b21dde839340dbd246e178092bda0d967",
+        "cleanup.log": "62d1c0493694f1f4dcc461595ddb59016d1055074f151330b775edfc3af5c870",
+        "container.json": "3ee2153dcacf6a195dc4f8b4b98597c9725b98fdd31a138fc4c66aab92f7c20f",
+        "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "8a0cf9c66619402579ffd57e60b85f9058b409be4e46369b7f61ec8523ae6eb1",
+        "start.log": "62d1c0493694f1f4dcc461595ddb59016d1055074f151330b775edfc3af5c870",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    }
+  ],
+  "refusalWaitRangeMs": [
+    3517.183876000003,
+    3522.4066139999995
+  ],
+  "measurement": "36 observed numeric rows:refused low1 turn3517-3522ms,normal accepted turns about50-70ms. Local HTTP5000ms case deadlines do not reproduce in this finite sample. No historical CI load/latency certificate or flake-rate estimate.",
+  "loadIntegrity": "The arithmetic witness unexpectedly SIGSEGVs in several declared loaded slots;wrapper originally does not continuously audit witness liveness. Their sustained-load comparison is invalid. All outcomes retained;do not present103/104 as valid load robustness. Reference/app native failures remain separate from this observer limitation.",
+  "native": "round1-loaded-browser:EN PASS,FR worker SIGSEGV,reported failed with duration0/retry0/no failure trace. Not a normal assertion or zero-ms completed case. Later greens never replace it.",
+  "metadata": "Initial historical trace parser uses older sha1 schema and yields no response facts;1.63 content._file parser restores actual JSON. No app rerun.",
+  "diagnosticHashes": {
+    "overlay.mjs": "60c2d92b9177ebf5dc27f70efb4ec220b0f3a4e334fc5605323a59bc85c60482",
+    "configuration-observed.test.ts": "4083e4cb51d7a046aa640ade539f3fe50850d94e2f67c93284eca09fb66a2f95",
+    "model-cache-observed.spec.ts": "0f9873606018336e643312cd11339dd19367bfc1ecc54696d913ad5efa9a3929",
+    "run.sh": "7273de0b553864f9a7ebd02f4c0eb1ee0a90d9b45f17f97ddc105b082190494c",
+    "inside.sh": "890c5528c585d691e18a918ae77fd9529ab109511bdf53a8b4db7760e110510d",
+    "sample.py": "44a5e07e6ba58ced4d73bccd0e1201b84fda5c25b9cd8c187b77359cb9b97d95",
+    "inspect-ci-trace.py": "3cbcde0b45cefd87b903dfb81fa21ae4bd49556c4d788e7bdb9cc343322cdde4",
+    "ci-network-initial.log": "74831c8d2d8b3fe370e93b72ca5ebedb9c1512a54264cb65ec4f6bb40dce3932",
+    "ci-network.log": "3d9658abfd9b74421dd61113db07f2900aff5192923e70902f6d3f6489f37230",
+    "mechanism-plan.json": "d28832d5cdb7a6241bd94cd1a75acfe282cd15b7993e4cc7a9bc4271970e8ad8"
+  },
+  "rawRoot": "/tmp/aih-close-fix/phase-repro-4756117f",
+  "status": "All FIX/REL/OBS remain PARTIAL. No integrated/full-suite/installed/native cure."
+}

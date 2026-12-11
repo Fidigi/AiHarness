@@ -243,7 +243,8 @@ describe('OpenAiResponsesProvider transport', () => {
     expect(getOpenAiResponsesTransportStats('native-identity')).toMatchObject({ websocketConnectionsCreated: 3, websocketConnectionsReused: 1, deltaRequests: 0, fullContextRequests: 4 });
   });
   it('reuses a session socket and sends a bounded previous-response delta', async () => {
-    const socket = new ScriptedProviderWebSocket([
+    let socket!: ScriptedProviderWebSocket;
+    const factory = vi.fn(() => socket = new ScriptedProviderWebSocket([
       [
         { type: 'response.output_text.delta', delta: 'first answer' },
         { type: 'response.completed', response: { id: 'response-1', model: 'responses-model', usage: { input_tokens: 2, output_tokens: 2, total_tokens: 4 } } },
@@ -252,8 +253,7 @@ describe('OpenAiResponsesProvider transport', () => {
         { type: 'response.output_text.delta', delta: 'second answer' },
         { type: 'response.completed', response: { id: 'response-2', model: 'responses-model' } },
       ],
-    ]);
-    const factory = vi.fn(() => socket);
+    ]));
     const provider = new OpenAiResponsesProvider({
       type: 'custom-responses',
       apiKey: 'runtime-key',
@@ -314,15 +314,15 @@ describe('OpenAiResponsesProvider transport', () => {
   });
 
   it('does not replay a request over SSE after any WebSocket response event', async () => {
-    const socket = new ScriptedProviderWebSocket([[
+    const factory = vi.fn(() => new ScriptedProviderWebSocket([[
       { type: 'response.created', response: { id: 'started-1' } },
       { __socketError: true },
-    ]]);
+    ]]));
     const fetcher = vi.fn();
     global.fetch = fetcher;
     const provider = new OpenAiResponsesProvider({
       type: 'custom-responses', apiKey: 'runtime-key', baseUrl: 'https://responses.example/v1',
-      transport: 'websocket', webSocketFactory: () => socket,
+      transport: 'websocket', webSocketFactory: factory,
       websocketConnectTimeoutMs: 100, requestTimeoutMs: 2_000, httpIdleTimeoutMs: 2_000,
     });
     let failure: Error | undefined;
@@ -336,6 +336,7 @@ describe('OpenAiResponsesProvider transport', () => {
     );
 
     expect(failure).toMatchObject({ message: 'The provider WebSocket connection failed.' });
+    expect(factory).toHaveBeenCalledTimes(1); expect(factory.mock.results[0].value.sent).toHaveLength(1);
     expect(fetcher).not.toHaveBeenCalled();
   });
 

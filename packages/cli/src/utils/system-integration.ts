@@ -8,12 +8,13 @@ function runWithInput(command: string, args: string[], input: string): Promise<b
     const child = spawn(command, args, { stdio: ['pipe', 'ignore', 'ignore'] });
     child.once('error', () => resolve(false));
     child.once('close', code => resolve(code === 0));
+    child.stdin.once('error', () => resolve(false));
     child.stdin.end(input);
   });
 }
 
 /** Copies text through native platform tools, with OSC 52 as terminal fallback. */
-export async function copyToClipboard(text: string): Promise<string | undefined> {
+export async function copyToClipboard(text: string, current = () => true): Promise<string | undefined> {
   const candidates: Array<[string, string[]]> = process.platform === 'darwin'
     ? [['pbcopy', []]]
     : process.platform === 'win32'
@@ -26,9 +27,10 @@ export async function copyToClipboard(text: string): Promise<string | undefined>
         ];
 
   for (const [command, args] of candidates) {
+    if (!current()) return undefined;
     if (await runWithInput(command, args, text)) return command;
   }
-  if (process.stdout.isTTY) {
+  if (current() && process.stdout.isTTY) {
     process.stdout.write(`\u001b]52;c;${Buffer.from(text).toString('base64')}\u0007`);
     return 'OSC 52';
   }

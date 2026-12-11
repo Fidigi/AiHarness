@@ -47,4 +47,4 @@ Ce n’est ni un compare-and-swap atomique de l’OS, ni une exclusion des write
 
 `packages/core/src/security/stable-file.test.ts` et `stable-file-receipt.test.ts` couvrent de vrais fichiers, échecs avant/après publication, mutation des options par l’appelant, ABA par inode étranger ou modification observable en place, remplacement du parent, gardes opaques à usage unique, libération et capacité. Validez dans Docker et via la racine réellement construite, pas seulement les alias source.
 
-À consulter : [frontières de sécurité](../../ai/topics/security.md), [politique des contrats publics](./public-contract-policy.md), [référence anglaise](../en/stable-file-publication.md).
+À consulter : [frontières de sécurité](../../ai/topics/security/security.md), [politique des contrats publics](./public-contract-policy.md), [référence anglaise](../en/stable-file-publication.md).

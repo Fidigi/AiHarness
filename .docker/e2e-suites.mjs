@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { attempt } from './test-accounting.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -54,7 +55,13 @@ function execute(command, args, env) {
 
 /** No arguments runs every whole-file lifetime. Explicit arguments retain focused
  * Playwright operation; --ci-partition=N/4 selects a complete isolated CI job. */
-export async function runE2e(args, run = execute) {
+export async function runE2e(args, run = execute, publish = async () => {}) {
+  const owners = args.filter(arg => arg.startsWith('--suite'));
+  const owner = owners.length === 1 && /^--suite=([a-z]+)$/.exec(owners[0])?.[1];
+  if (owners.length && (!owner || !suites.some(suite => suite.name === owner)
+    || args.some(arg => arg.startsWith('--ci-partition') || arg === '--all-suites'))) {
+    throw new Error('Expected exactly one declared --suite=owner, without aggregate/partition selectors');
+  }
   const selectors = args.filter(arg => arg.startsWith('--ci-partition'));
   let partition;
   if (selectors.length) {
@@ -62,25 +69,43 @@ export async function runE2e(args, run = execute) {
     if (!match) throw new Error('Expected exactly one --ci-partition=N/4 with N between 1 and 4');
     partition = ciPartitions[Number(match[1]) - 1];
   }
-  const flags = args.filter(arg => arg !== '--all-suites' && !selectors.includes(arg));
+  const flags = args.filter(arg => arg !== '--all-suites' && !selectors.includes(arg) && !owners.includes(arg));
+  if (owner && flags.some(arg => arg !== '--list' && !/^--reporter=\S+$/.test(arg))) {
+    throw new Error('Whole-suite selection cannot filter or override owning configuration, workers or retries');
+  }
   if (partition && (args.includes('--all-suites')
     || flags.some(arg => arg !== '--list' && !/^--reporter=\S+$/.test(arg)))) {
     throw new Error('CI partitions cannot filter tests or override owning configurations, shards, workers or retries');
   }
-  const all = !!partition || args.length === 0 || args.includes('--all-suites');
+  const all = !!owner || !!partition || args.length === 0 || args.includes('--all-suites');
   if (all && flags.some(arg => arg === '--config' || arg.startsWith('--config='))) {
     throw new Error('--all-suites cannot replace the owning configurations');
   }
-  const plan = partition ? suites.filter(suite => suite.name === 'standard' || partition.suites.includes(suite.name))
+  const plan = owner ? suites.filter(suite => suite.name === owner) : partition ? suites.filter(suite => suite.name === 'standard' || partition.suites.includes(suite.name))
     : all ? suites : [{ name: 'focused' }];
-  const results = [];
-  // Keep numeric injected runners compatible, but preserve real process evidence.
-  const invoke = async (command, argv, env) => {
-    const result = await run(command, argv, env);
-    return typeof result === 'number' ? { status: result } : result;
+  const results = [], phases = [];
+  const receipt = { version: 1, attempt: attempt(), status: 1, finished: false,
+    plannedSuites: plan.map(suite => suite.name), results, phases,
+    ...(partition ? { partition: { index: partition.index, total: partition.total } } : {}) };
+  await publish(receipt); // Persist the invocation plan before preparation, not after bodies.
+  const finish = async status => {
+    receipt.status = status; receipt.finished = true;
+    receipt.uninvokedSuites = receipt.plannedSuites.filter(name => !phases.some(phase => phase.kind === 'browser' && phase.owner === name));
+    await publish(receipt); return receipt;
   };
-  const build = await invoke('npm', ['run', 'build'], {});
-  if (build.status) return { status: build.status, results: [{ name: 'build', ...build }] };
+  // Keep numeric injected runners compatible, but preserve real process evidence.
+  const invoke = async (command, argv, env, kind, owner = null) => {
+    const phase = { kind, owner, state: 'running', startedAt: new Date().toISOString() };
+    phases.push(phase); await publish(receipt);
+    const start = performance.now();
+    const result = await run(command, argv, env);
+    const outcome = typeof result === 'number' ? { status: result } : result;
+    Object.assign(phase, { state: 'finished', finishedAt: new Date().toISOString(),
+      controllerWaitDurationMs: performance.now() - start, ...outcome });
+    await publish(receipt); return outcome;
+  };
+  const build = await invoke('npm', ['run', 'build'], {}, 'build');
+  if (build.status) { results.push({ name: 'build', ...build }); return finish(build.status); }
   for (const { name, config } of plan) {
     const artifact = `${partition ? `partition-${partition.index}/` : ''}${name}`;
     // Reporter environment paths must be absolute: JSON resolves relative names
@@ -95,33 +120,37 @@ export async function runE2e(args, run = execute) {
       const preparation = [
         [process.execPath, ['--test', 'demo/tests/demo.test.mjs']],
         [process.execPath, ['--test', '.docker/test-fonts.test.mjs']],
-        [process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit', '-p', 'demo/tsconfig.json']],
+        [process.execPath, ['scripts/run-typescript.mjs', '--noEmit', '-p', 'demo/tsconfig.json']],
         [process.execPath, ['demo/scripts/build.mjs']],
       ];
       let failed;
-      for (const [command, argv] of preparation) {
-        const outcome = await invoke(command, argv, env);
+      for (const [index, [command, argv]] of preparation.entries()) {
+        const outcome = await invoke(command, argv, env, ['policy', 'fonts', 'types', 'demo-build'][index], name);
         if (outcome.status) { failed = outcome; break; }
       }
       if (failed) { results.push({ name, ...failed }); continue; }
     }
     const shard = partition && name === 'standard' ? `${partition.index}/${partition.total}` : undefined;
     console.log(`E2E suite: ${name}${shard ? ` (shard ${shard})` : ''}`);
+    // Scope the existing TypeScript JIT mitigation to Playwright's own transform
+    // host, not application servers or Chromium. Native exits remain failures.
     const outcome = await invoke(process.execPath, [
-      '--no-maglev', 'node_modules/@playwright/test/cli.js', 'test',
+      '--no-maglev', '--no-turbofan', 'node_modules/@playwright/test/cli.js', 'test',
       ...(config ? [`--config=${config}`] : []), ...flags,
       ...(shard ? [`--shard=${shard}`] : []),
       '--workers=1', '--retries=0', ...(all ? [`--output=test-results/${artifact}`] : []),
-    ], env);
+    ], env, 'browser', name);
     results.push({ name, ...outcome, ...(shard ? { shard } : {}) });
   }
-  return { status: results.find(result => result.status)?.status ?? 0, results,
-    ...(partition ? { partition: { index: partition.index, total: partition.total } } : {}) };
+  return finish(results.find(result => result.status)?.status ?? 0);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const result = await runE2e(process.argv.slice(2));
-  await mkdir('test-results', { recursive: true });
-  await writeFile('test-results/e2e-suites.json', JSON.stringify(result, null, 2) + '\n');
+  const result = await runE2e(process.argv.slice(2), execute, async receipt => {
+    await mkdir('test-results', { recursive: true });
+    const temporary = `test-results/.e2e-suites-${receipt.attempt.invocationId}.tmp`;
+    await writeFile(temporary, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' });
+    await rename(temporary, 'test-results/e2e-suites.json');
+  });
   process.exitCode = result.status;
 }

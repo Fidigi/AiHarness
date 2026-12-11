@@ -12,6 +12,7 @@ import type {
   ProviderConfig,
   SkillCatalog,
   Session,
+  SidebarReadReceipt,
   WorkspaceDescriptor,
 } from '@ai-harness/core';
 import {
@@ -52,10 +53,17 @@ export interface StoredMessagePage extends SessionMessagePageInfo {
 }
 
 export interface StoredSession extends Session, CacheNoticeProjection {
+  activeNavigationLabel?: string;
+  sideChat?: ApiSession['sideChat'];
   draft?: boolean;
   unread?: boolean;
+  unreadCheckpoint?: Pick<SidebarReadReceipt, 'epoch' | 'sequence'>;
   attention?: boolean;
   messagePage?: StoredMessagePage;
+}
+
+export function sidebarReadCovers(marker: StoredSession['unreadCheckpoint'], receipt?: SidebarReadReceipt): boolean {
+  return !!marker && marker.epoch === receipt?.epoch && marker.sequence <= receipt.sequence;
 }
 
 // Session journal sequences span runs. Keep authority when visible run state disappears.
@@ -222,6 +230,7 @@ export interface SessionState {
   addMessage: (sessionId: string, message: Omit<Message, 'id' | 'timestamp'>) => void;
   upsertAssistantMessage: (sessionId: string, messageId: string, content: string, reasoning?: string) => void;
   setActiveSession: (id: string | null) => void;
+  acceptSidebarReads: (receipts: ReadonlyMap<string, SidebarReadReceipt>) => void;
   /** Browser-local admission receipt, including accepted no-ops; not server settlement. */
   setRun: (sessionId: string, run?: AgentRunSnapshot, guard?: RunRequestGuard) => boolean;
   setDraft: (sessionId: string, value: string) => void;
@@ -359,11 +368,13 @@ function indexedMessages(session: StoredSession): Map<number, Message> {
     }
   }
   // Streaming can temporarily append a message before the next canonical snapshot.
-  while (messageOffset < session.messages.length) {
-    const index = Math.max((session.messagePage?.total ?? 0) - 1, ...indexed.keys(), -1) + 1;
-    indexed.set(index, session.messages[messageOffset++]!);
-  }
+  let next = Math.max(session.messagePage?.total ?? 0, ranges[ranges.length - 1]!.end);
+  while (messageOffset < session.messages.length) indexed.set(next++, session.messages[messageOffset++]!);
   return indexed;
+}
+
+function sameMessageWindow(previous: SessionMessagePageInfo | undefined, next: SessionMessagePageInfo): boolean {
+  return !!previous && previous.revision === next.revision && previous.total === next.total && previous.tailMessageId === next.tailMessageId;
 }
 
 function mergeMessageWindow(
@@ -372,7 +383,10 @@ function mergeMessageWindow(
   page: SessionMessagePageInfo & CacheNoticeProjection,
 ): StoredSession {
   const hydrated = cloneDto(rawMessages).map(message => ({ ...message, timestamp: asDate(message.timestamp) }));
-  const reset = !session.messagePage || page.total < session.messagePage.total;
+  const previous = session.messagePage;
+  const extendsTail = previous?.tailMessageId !== undefined && page.total > previous.total
+    && hydrated[previous.total - 1 - page.start]?.id === previous.tailMessageId;
+  const reset = !sameMessageWindow(previous, page) && !extendsTail;
   const indexed = reset ? new Map<number, Message>() : indexedMessages(session);
   const indexById = new Map([...indexed].map(([index, message]) => [message.id, index]));
   hydrated.forEach((message, offset) => {
@@ -420,33 +434,18 @@ function mergeStoredSession(previous: StoredSession | undefined, remote: ApiSess
   const base: StoredSession = {
     ...previous,
     ...incoming,
+    ...(incoming.messagePage ? { activeLeafId: incoming.activeLeafId } : {}),
     draft: incoming.draft ?? previous.draft,
     unread: incoming.unread ?? previous.unread,
     attention: incoming.attention ?? previous.attention,
   };
   if (!incoming.messagePage) return base;
   if (incoming.messages.length === 0) {
-    if (previous.messagePage && incoming.messagePage.revision !== previous.messagePage.revision) {
+    if (!sameMessageWindow(previous.messagePage, incoming.messagePage)) {
       return { ...base, messages: [], messagePage: storedPage(incoming.messagePage) };
     }
-    const ranges = previous.messagePage?.loadedRanges ?? [];
-    const first = ranges[0];
-    const last = ranges.at(-1);
-    return {
-      ...base,
-      messages: previous.messages,
-      messagePage: storedPage({
-        ...incoming.messagePage,
-        start: first?.start ?? incoming.messagePage.total,
-        end: last?.end ?? incoming.messagePage.total,
-        hasMoreBefore: (first?.start ?? incoming.messagePage.total) > 0,
-        hasMoreAfter: (last?.end ?? incoming.messagePage.total) < incoming.messagePage.total,
-        nextBefore: (first?.start ?? 0) > 0 ? previous.messages[0]?.id : undefined,
-        nextAfter: (last?.end ?? incoming.messagePage.total) < incoming.messagePage.total
-          ? previous.messages.at(-1)?.id
-          : undefined,
-      }, ranges),
-    };
+    // A metadata-only refresh of the same transcript does not change loaded cursors.
+    return { ...base, messages: previous.messages, messagePage: previous.messagePage };
   }
   return mergeMessageWindow({
     ...base,
@@ -506,6 +505,7 @@ function cacheBoundedSession(session: StoredSession, messageLimit = 160): Stored
     ...(session.messagePage ? {
       messagePage: storedPage({
         ...session.messagePage,
+        readEpoch: undefined,
         start: first,
         end: last + 1,
         hasMoreBefore: first > 0,
@@ -912,7 +912,7 @@ export const useSessionStore = create<AppState>((set, get) => ({
   }),
 
   mergeMessagePage: (sessionId, page) => set(state => ({
-    sessions: state.sessions.map(session => session.id === sessionId
+    sessions: state.sessions.map(session => session.id === sessionId && sameMessageWindow(session.messagePage, page)
       ? mergeMessageWindow(session, page.messages, page)
       : session),
   })),
@@ -992,10 +992,16 @@ export const useSessionStore = create<AppState>((set, get) => ({
 
   setActiveSession: id => set(state => ({
     activeSessionId: id,
-    sessions: id ? state.sessions.map(session => session.id === id
-      ? { ...session, unread: false, attention: false }
+    sessions: id && (typeof document === 'undefined' || !document.hidden) ? state.sessions.map(session => session.id === id
+      ? { ...session, unread: session.unreadCheckpoint ? session.unread : false, attention: false }
       : session) : state.sessions,
   })),
+
+  acceptSidebarReads: receipts => set(state => {
+    if (!state.sessions.some(session => sidebarReadCovers(session.unreadCheckpoint, receipts.get(session.id)))) return state;
+    return { sessions: state.sessions.map(session => sidebarReadCovers(session.unreadCheckpoint, receipts.get(session.id))
+      ? { ...session, unread: false, unreadCheckpoint: undefined } : session) };
+  }),
 
   setRun: (sessionId, run, guard) => {
     let admitted = false;
@@ -1071,9 +1077,11 @@ export const useSessionStore = create<AppState>((set, get) => ({
     const runAuthorities = unchangedAuthority ? state.runAuthorities
       : retainRunAuthority(state.runAuthorities, sessionId, nextAuthority);
     // A terminal snapshot has no dialog authority, even if a transport retained its queue.
-    const acceptedRun = terminal ? { ...run, extensionRequests: [], extensionRequest: undefined } : run;
+    const readEpoch = run.readEpoch ?? (previous?.id === run.id ? previous.readEpoch : undefined);
+    const acceptedRun = { ...run, readEpoch, ...(terminal ? { extensionRequests: [], extensionRequest: undefined } : {}) };
     const previousTerminal = previous ? ['completed', 'failed', 'stopped'].includes(previous.phase) : true;
-    const backgroundCompletion = terminal && !previousTerminal && state.activeSessionId !== sessionId;
+    const backgroundCompletion = terminal && !previousTerminal
+      && (state.activeSessionId !== sessionId || (typeof document !== 'undefined' && document.hidden));
     admitted = true;
     if (unchangedAuthority && JSON.stringify(previous) === JSON.stringify(acceptedRun)) return state;
     return {
@@ -1082,6 +1090,7 @@ export const useSessionStore = create<AppState>((set, get) => ({
       sessions: backgroundCompletion ? state.sessions.map(session => session.id === sessionId ? {
         ...session,
         unread: true,
+        unreadCheckpoint: acceptedRun.readEpoch ? { epoch: acceptedRun.readEpoch, sequence: acceptedRun.lastSequence } : undefined,
         attention: acceptedRun.phase === 'failed' || session.attention,
       } : session) : state.sessions,
     };

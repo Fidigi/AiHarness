@@ -1,0 +1,284 @@
+{
+  "date": "2026-12-06",
+  "head": "5ec091a87f64a35a2f8ea9970df435702a16b9bc",
+  "scope": "REL-04 boundedsource/archive/host exporter,normalMake andmanualcontrollerdelegation. No productbody/globalCI/manualcampaign/PNGbaselineupdate.",
+  "authorization": "User approves completingREL-04 andproposed64MiB/file256MiB/tree10000entry/depth24/linkrefusal policy.",
+  "source": [
+    {
+      "file": "Makefile",
+      "sha256": "a8372d67bfeee3ae3a98132d7dcf36ac4a2ef2de76df4a81fa83560f6bea864b"
+    },
+    {
+      "file": ".gitignore",
+      "sha256": "3c425f324f647edbab4767dfd6d4a10574c7064956bd33fcffed2803eef8a2c3"
+    },
+    {
+      "file": ".dockerignore",
+      "sha256": "f27520cdb5c2446609929af8845f05cb333e8ca3e097299069210351379f7f42"
+    },
+    {
+      "file": ".docker/Dockerfile.test",
+      "sha256": "9f6a2729ace4f5914419378fa2c65fc587485d854db4ca83c3f24b1decfc8cbf"
+    },
+    {
+      "file": ".docker/run-e2e.mjs",
+      "sha256": "7ad98ea4d89657419f111c8631d5fa6fbe1f2806fa4639afcadc81a436c6e0cf"
+    },
+    {
+      "file": ".docker/e2e-artifacts.mjs",
+      "sha256": "d3ee9dc4f46071a9158449b07927d9a8c8e33c0a29823c572158d58d59e2300b"
+    },
+    {
+      "file": ".docker/e2e-artifacts.test.mjs",
+      "sha256": "6b06e6e95e358afa9269f9aabdd02cecb8e242a0cb17abc239ca2f24694c7636"
+    },
+    {
+      "file": ".docker/e2e-suites.test.mjs",
+      "sha256": "a2c79c13dff74c63f458adabf678b03ab6bdf3879875135dcda52aa2cdb493b9"
+    },
+    {
+      "file": ".docker/run-repro.mjs",
+      "sha256": "f5f24a2b586efa3b7ee8b6b5f66e32731cf1e324e160796f30a804af083d69fa"
+    },
+    {
+      "file": ".docker/run-repro.test.mjs",
+      "sha256": "47f80efd44921f3bca5fe6c9425de5aeb3029e23d000e547203158668257cf85"
+    },
+    {
+      "file": ".docker/unit-inventory.test.mjs",
+      "sha256": "5529e60827345221cd83f86c2d871f88ce236ce6f6134ae372ca45869c5045c6"
+    }
+  ],
+  "sourceProfiles": {
+    "firstFrozenFiles": 2535,
+    "attemptedFinalFrozenFiles": 2535,
+    "finalTypeInputsUnchanged": true,
+    "firstImage": "sha256:86f15da392828e7933185922a281ee056491f2297ea3636c190ffa1a2f32c04e",
+    "productionImage": "sha256:6974a321958466e2d610eb5a1a3cf8ff4de8c6238cddce99ceab3f5660dbab96",
+    "currentWholeImage": null,
+    "normalMakeBackwardCompatible": "OriginalMake/wrapperbytes unchanged;exportreader changesafterrealcontrols are optionalmanualoutputdirectory,special-mode refusal,and expected-outcome semantics. Metadata restores exact earlierbytes andbothnativecontrols haveexpectedStatuspassed.",
+    "specialModeRefusalAdded": true,
+    "expectedFailureSemanticsRetained": true
+  },
+  "validation": {
+    "oldMakeRegression": {
+      "testExit": 1,
+      "observedMakeExit": 0
+    },
+    "initialOwnControls17": 0,
+    "currentOwnArtifactAndManualControls26": 0,
+    "retainedFull91": 0,
+    "baselineOwner3": 0,
+    "firstNormalMakeBuild": 0,
+    "firstNormalMakePackaging10": 0,
+    "workspaceParityTypes": 0,
+    "firstNormalProductionBuild": 0,
+    "finalNormalMakeBuild": 2,
+    "finalGate": {
+      "passed": 90,
+      "failed": 1,
+      "owningFile": ".docker/unit-inventory.test.mjs",
+      "case": "native collection failures retain associated error/cause without executing hooks or bodies",
+      "observed": "null !== 1",
+      "cause": "unknown;no explicit childsignal retained,not assumedSIGSEGV",
+      "replayed": false
+    },
+    "finalNormalProductionBuild": "not-run-after-failure",
+    "noFailedBrowserReplay": true,
+    "metadataAuditExit": 0,
+    "inventoryDiagnosticSyntaxOnly": 0,
+    "inventoryDiagnosticNote": "Latest unchanged assertion expected1 now emits only code/signal/killed on futurefailure;no failedcase replay andno retrospective signalclassification.",
+    "reviewedOwningControls26": 0,
+    "reviewedMetadataAudit": 0,
+    "finalReviewNote": "Finalexpected-outcome guardcovers expectedfailuresand unexpectedpasses;existingcontrol extended,18artifact+8controller countsunchanged. No realbrowser/failedinventoryscenario/fullbuild replay."
+  },
+  "native": [
+    {
+      "mode": "pass",
+      "makeExit": 0,
+      "nativeExit": 0,
+      "imageId": "sha256:86f15da392828e7933185922a281ee056491f2297ea3636c190ffa1a2f32c04e",
+      "stats": {
+        "startTime": "2026-12-06T19:21:37.297Z",
+        "duration": 1069.527,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "case": {
+        "name": "retained-success",
+        "expectedStatus": "passed",
+        "status": "passed",
+        "retry": 0,
+        "duration": 382,
+        "attachments": []
+      },
+      "export": {
+        "version": 1,
+        "runnerExitCode": 0,
+        "browserExitCode": 0,
+        "trees": {
+          "playwright-report": {
+            "disposition": "copied",
+            "entries": 2,
+            "bytes": 518767
+          },
+          "test-results": {
+            "disposition": "copied",
+            "entries": 4,
+            "bytes": 3609
+          },
+          ".e2e-updated-baselines": {
+            "disposition": "copied",
+            "entries": 0,
+            "bytes": 0
+          }
+        },
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 0,
+          "unavailable": 0
+        },
+        "exportFailed": false,
+        "finalExitCode": 0
+      },
+      "jsonSha256": "9ff01eeecc4f3e3f440f7dd536708b01fbcc14b9e1a91d3dd34fd4dea185d068"
+    },
+    {
+      "mode": "fail",
+      "makeExit": 2,
+      "nativeExit": 1,
+      "imageId": "sha256:86f15da392828e7933185922a281ee056491f2297ea3636c190ffa1a2f32c04e",
+      "stats": {
+        "startTime": "2026-12-06T19:22:34.486Z",
+        "duration": 853.236,
+        "expected": 0,
+        "skipped": 0,
+        "unexpected": 1,
+        "flaky": 0
+      },
+      "case": {
+        "name": "retained-first-failure",
+        "expectedStatus": "passed",
+        "status": "failed",
+        "retry": 0,
+        "duration": 334,
+        "attachments": [
+          {
+            "name": "screenshot",
+            "contentType": "image/png",
+            "path": "/app/test-results/rel04-export-probe-retained-first-failure-chromium/test-failed-1.png"
+          },
+          {
+            "name": "error-context",
+            "contentType": "text/markdown",
+            "path": "/app/test-results/rel04-export-probe-retained-first-failure-chromium/error-context.md"
+          },
+          {
+            "name": "trace",
+            "contentType": "application/zip",
+            "path": "/app/test-results/rel04-export-probe-retained-first-failure-chromium/trace.zip"
+          }
+        ]
+      },
+      "export": {
+        "version": 1,
+        "runnerExitCode": 1,
+        "browserExitCode": 1,
+        "trees": {
+          "playwright-report": {
+            "disposition": "copied",
+            "entries": 26,
+            "bytes": 1916527
+          },
+          "test-results": {
+            "disposition": "copied",
+            "entries": 8,
+            "bytes": 37061
+          },
+          ".e2e-updated-baselines": {
+            "disposition": "copied",
+            "entries": 0,
+            "bytes": 0
+          }
+        },
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 2,
+          "unavailable": 0
+        },
+        "exportFailed": false,
+        "finalExitCode": 1
+      },
+      "jsonSha256": "69d828dcba02867caf6b74c299d1639db8c404601bb4cc45e6d94e61e758cd63"
+    }
+  ],
+  "failedEvidence": {
+    "traceBytes": 18684,
+    "traceEntries": [
+      "src/89e95c8bf8d77dcc307ff6a48c5644b447529769.ts",
+      "attachments/a7897ef5a0469d71cf0cec22721387fb68d64064",
+      "attachments/59682511ae63860a2512c9a9a57c051677414cc0",
+      "test.trace",
+      "1-trace.trace",
+      "1-trace.network",
+      "screencast/page@fe4740e005b4f4df427e6c7ec133087b-1796584955067.jpeg",
+      "screencast/page@fe4740e005b4f4df427e6c7ec133087b-1796584955083.jpeg",
+      "screencast/page@fe4740e005b4f4df427e6c7ec133087b-1796584955163.jpeg",
+      "1-trace.stacks",
+      "0-trace.trace",
+      "0-trace.network",
+      "0-trace.stacks"
+    ],
+    "pngBytes": 9894,
+    "pngSignatureValid": true
+  },
+  "bounds": {
+    "fileBytes": 67108864,
+    "treeBytes": 268435456,
+    "entries": 10000,
+    "depth": 24,
+    "sourceReceiptWireBytes": 65536,
+    "sourceAndArchiveLinksRefused": true,
+    "archiveSpecialModesRefused": true,
+    "boundsBeforeExtraction": true,
+    "partialOrMissingReportsCannotGreen": true,
+    "notGuaranteed": [
+      "copy duration",
+      "unflushed trace recovery",
+      "secret scrubbing",
+      "currenthostedintegration",
+      "nativecausecure"
+    ],
+    "wireAbortThresholdBytes": 350356480
+  },
+  "decision": {
+    "criterion": "REL-04",
+    "state": "PARTIAL",
+    "implemented": "Originalpolicyalignment retained;boundedexport/failedcollection/nativeexit priority andfirstfailureJSONHTMLPNGtrace concretelyqualified. Manualcallerhasnobare-copybypass.",
+    "remaining": "Finalcurrentcomplete-image/ordinaryhostedintegration unqualified afterunknownNodegatefailure. Do not markDONEfromowninggreens orclassifyunknownerrorunderlocalSIGSEGVwaiver. Usermanualpush isnextboundary,no assistantCI/rerun."
+  },
+  "status": {
+    "done": 24,
+    "partial": 11,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 68.6
+  },
+  "originalCriterion": {
+    "commit": "4d7d3655",
+    "row": "| REL-04 | PARTIAL | P0 | Canonical E2E forces `--retries=0`, while base config says CI retries=2 and `trace: 'on-first-retry'`. Thus the normal base-inheriting canonical path produces no retry-triggered trace. Demo independently uses `retain-on-failure`. Align documented/direct/canonical policy and retain useful first-failure evidence without adding success-masking retries; qualify artifact bounds and failure paths (§8 E4). |"
+  },
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/rel04-export-5ec091a8-n9wzQI",
+  "evidence": [
+    {
+      "file": "docs/audit/test-strategy/evidence/ci-46843076691.json",
+      "sha256": "2bcf9b41abc2ed0b1c06ef6aa28ed496f5630af7e1501b4391161f74acc8910f"
+    },
+    {
+      "file": "docs/audit/test-strategy/evidence/ci-47636534592.json",
+      "sha256": "3762a9d0a6fd94ca7d18457f47c9907c2bda85c8f39b38e8ed0b87509fca2509"
+    }
+  ]
+}

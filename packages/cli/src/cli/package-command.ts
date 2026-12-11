@@ -215,13 +215,14 @@ function selectPackage(catalog: PluginCatalog, selector: string, scope?: PluginS
 
 function formatCatalog(catalog: PluginCatalog, scope?: PluginScope): string {
   const packages = catalog.packages.filter(pkg => !scope || pkg.scope === scope);
-  if (packages.length === 0) return 'No packages configured.';
+  const diagnostics=catalog.diagnostics.filter(item=>item.code.startsWith('PLUGIN_RESOLUTION_')).map(item=>`${item.code}: ${item.message}`);
+  if (packages.length === 0) return [diagnostics.length?'No packages resolved.':'No packages configured.',...diagnostics].join('\n');
   const lines = ['scope\tstate\tversion\tresources\tsource'];
   for (const pkg of packages) {
     const resources = `${pkg.counts.extensions}e/${pkg.counts.skills}s/${pkg.counts.prompts}p/${pkg.counts.themes}t`;
     lines.push(`${pkg.scope}\t${pkg.status}\t${pkg.version ?? '-'}\t${resources}\t${pkg.source}`);
   }
-  return lines.join('\n');
+  return [...lines,...diagnostics].join('\n');
 }
 
 function formatUpdates(updates: PluginUpdateResult[]): string {
@@ -318,7 +319,9 @@ export async function runPackageCommand(args: readonly string[]): Promise<number
     await service.load();
 
     let output: PluginCatalog | PluginUpdateResult[];
+    let batchInterruptedExit: number | undefined;
     if (parsed.action === 'list') {
+      await service.resolveRuntimePackages(resolvedSettings,{passive:true,projectTrusted:parsed.projectTrust});
       output = await service.getCatalog(context);
     } else if (parsed.action === 'install') {
       output = await service.install({
@@ -334,7 +337,13 @@ export async function runPackageCommand(args: readonly string[]): Promise<number
         ...(pkg ? { key: pkg.key, scope: pkg.scope } : parsed.scope ? { scope: parsed.scope } : {}),
       });
     } else if (parsed.action === 'update' && !parsed.selector) {
-      output = await service.updateAll({ ...context, ...(parsed.scope ? { scope: parsed.scope } : {}) });
+      const controller = new AbortController();
+      const interrupt = (code: number) => { batchInterruptedExit ??= code; controller.abort(); };
+      const sigint = () => interrupt(130), sigterm = () => interrupt(143);
+      process.on('SIGINT', sigint); process.on('SIGTERM', sigterm);
+      try {
+        output = await service.updateAll({ ...context, ...(parsed.scope ? { scope: parsed.scope } : {}) }, controller.signal);
+      } finally { process.off('SIGINT', sigint); process.off('SIGTERM', sigterm); }
     } else if (parsed.action === 'reload') {
       output = (await service.reload(context)).catalog;
     } else {
@@ -358,8 +367,12 @@ export async function runPackageCommand(args: readonly string[]): Promise<number
 
     if (parsed.json) process.stdout.write(`${JSON.stringify(redactor.redactJson(output))}\n`);
     else if (Array.isArray(output)) process.stdout.write(`${redactor.redact(formatUpdates(output))}\n`);
-    else process.stdout.write(`${redactor.redact(formatCatalog(output, parsed.scope))}\n`);
-    return 0;
+    else {
+      const outcomes = output.updateBatch?.outcomes.map(item => `${item.source} (${item.scope}): ${item.state}${item.reason ? ` (${item.reason})` : item.code ? ` (${item.code})` : ''}`) ?? [];
+      process.stdout.write(`${redactor.redact([formatCatalog(output, parsed.scope), ...outcomes].join('\n'))}\n`);
+    }
+    if (!Array.isArray(output) && output.updateBatch?.cancelled) return batchInterruptedExit ?? 130;
+    return !Array.isArray(output) && output.updateBatch?.outcomes.some(item => item.state === 'failed') ? 1 : 0;
   } catch (error) {
     process.stderr.write(`Error: ${safeText(error)}\n`);
     return 1;

@@ -5,9 +5,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 import { spawn as spawnPty } from 'node-pty';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixtureRoot, loadManifest, normalizeFixture, readExpected } from './harness.js';
-import { compilerNodeArgs, run, type Result } from './installed-process.js';
+import { compilerNodeArgs, run as runInstalled, type Result } from './installed-process.js';
 import { bedrockText } from '../fixtures/bedrock-event-stream.js';
 
 const checkout = fileURLToPath(new URL('../..', import.meta.url));
@@ -108,6 +108,17 @@ let agent: string;
 let environment: NodeJS.ProcessEnv;
 let inventory: Array<{ name: string; filename: string; files: Array<{ path: string; mode: number; size: number }> }>;
 const dependencies = new Map<string, string>();
+const processOwner = new AbortController();
+const pendingProcesses = new Set<Promise<Result>>();
+let processDeadline = Infinity;
+let preparation = Promise.resolve();
+beforeEach(({ task }) => { processDeadline = task.timeout > 0 ? performance.now() + task.timeout - 200 : Infinity; });
+function run(command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, input = '', timeoutMs = 20_000): Promise<Result> {
+  const pending = runInstalled(command, args, cwd, env, input, timeoutMs, processOwner.signal, processDeadline)
+    .finally(() => { pendingProcesses.delete(pending); });
+  pendingProcesses.add(pending);
+  return pending;
+}
 
 async function succeed(command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, timeout = 60_000): Promise<Result> {
   const actualArgs = compilerNodeArgs(command, args, compiler, path.join(cwd, '.aih-typecheck.tsbuildinfo'));
@@ -159,6 +170,9 @@ async function assertNoLinks(directory: string): Promise<void> {
 const invoke = (args: string[], input = '') => run('ai-harness', args, workspace, environment, input);
 
 beforeAll(async () => {
+  const setupStarted = performance.now();
+  processDeadline = setupStarted + 110_000; // Existing120s hook leaves10s for settlement.
+  preparation = (async () => {
   artifactRoot = await mkdtemp(path.join(os.tmpdir(), 'aih-installed-cli-'));
   expect(outside(await realpath(artifactRoot), await realpath(checkout))).toBe(true);
   if (process.env.AIH_INSTALLED_REQUIRE_READ_ONLY_SOURCE === '1') {
@@ -272,6 +286,7 @@ beforeAll(async () => {
       expect(await readFile(path.join(installed, file.path))).toEqual(await readFile(path.join(build, 'packages', name, file.path)));
     }
   }
+  await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/terminal-output.mjs'), path.join(consumer, 'terminal-output.mjs'));
   // Prime unchanged installed declarations once, without skipping any checks or
   // moving per-case source assertions out of their existing five-second budgets.
   await writeFile(path.join(consumer, 'typecheck-warmup.ts'), "import '@ai-harness/core';");
@@ -282,9 +297,21 @@ beforeAll(async () => {
     await mkdir(evidence, { recursive: true });
     await writeFile(path.join(evidence, 'inventory.json'), JSON.stringify({ artifactRoot, checkout, inventory, copiedDependencies: [...dependencies], consumerDependencies, offlineCache, installation, installArguments: ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--omit=dev', ...tarballs] }, null, 2));
   }
+  })();
+  await preparation.finally(() => console.info('[installed-fixture-phase]', JSON.stringify({
+    phase: 'setup', elapsedMs: performance.now() - setupStarted, executionBudgetMs: 110_000, hookBudgetMs: 120_000,
+  })));
 }, 120_000);
 
-afterAll(async () => { if (artifactRoot) await rm(artifactRoot, { recursive: true, force: true }); });
+afterAll(async () => {
+  const started = performance.now();
+  try {
+    processOwner.abort();
+    await preparation.catch(() => {});
+    await Promise.allSettled([...pendingProcesses]);
+    if (artifactRoot) await rm(artifactRoot, { recursive: true, force: true });
+  } finally { console.info('[installed-fixture-phase]', JSON.stringify({ phase: 'cleanup', elapsedMs: performance.now() - started })); }
+});
 
 describe('CLI-RUN-01 genuine locally packed installed executable', () => {
   it('enforces the Core API 2 utility removal in installed declarations and runtime', async () => {
@@ -295,6 +322,60 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
     const result = await succeed(process.execPath, ['core-v2-runtime.mjs'], consumer, environment);
     expect(result.stderr).toBe('');
     expect(JSON.parse(result.stdout).versions).toEqual({ core: 2, extension: 1, factory: 1, session: 2 });
+  });
+
+  it.each(['regular', 'fullscreen'])('owns native terminal confirmation and selection outside the checkout (%s)', async mode => {
+    const probe = `terminal-interactions-${mode}.mjs`;
+    await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/terminal-interactions.mjs'), path.join(consumer, probe));
+    expect(await run(process.execPath, [probe, mode], consumer,
+      { ...environment, AIH_DIALOG_COMMAND: 'ai-harness', AIH_TEST_MODULES_ROOT: installedModules }, '', 25_000))
+      .toEqual({ code: 0, stdout: `TERMINAL_DIALOG_OK ${mode}\n`, stderr: '' });
+  }, 30_000);
+
+  it('loads a saved native package and executes its tool through the installed PATH-bin', async () => {
+    const probe = 'package-execution-print.mjs';
+    await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/extension-execution-probe.mjs'), path.join(consumer, probe));
+    expect(await run(process.execPath, [probe, 'print'], consumer,
+      { ...environment, AIH_EXT_COMMAND: 'ai-harness', AIH_EXT_PACKAGE: '1' }, '', 20_000))
+      .toEqual({ code: 0, stdout: 'EXTENSION_EXECUTION_OK\n', stderr: '' });
+  }, 25_000);
+
+  it('boots and switches an installed configured SDK with stored native subscriptions and an owned refresh', async () => {
+    const probe = 'configured-provider-auth.mjs', cwd = path.join(artifactRoot, 'sdk-configured-work');
+    const agent = path.join(artifactRoot, 'sdk-configured-agent');
+    await Promise.all([mkdir(cwd), mkdir(agent)]);
+    await cp(path.join(checkout, 'packages/core/src/sdk/fixtures', probe), path.join(consumer, probe));
+    await writeFile(path.join(consumer, 'configured-sdk.ts'), `import { createAgentSession, type ConfiguredAgentSession } from '@ai-harness/core';
+const direct = await createAgentSession({ cwd: '.', provider: { kind: 'config', config: { type: 'mock' } } });
+// @ts-expect-error explicit composition has no configured session replacement
+await direct.switchSession('previous');
+const sdk: ConfiguredAgentSession = await createAgentSession();
+sdk.models(); sdk.theme();
+await sdk.setModel({ provider: 'deepseek', id: 'deepseek-chat' }, { persist: true });
+const resumed = await sdk.switchSession('previous');
+await resumed?.importSession('previous.jsonl');
+await sdk.forkSession('entry');
+await sdk.newSession();`);
+    await succeed(process.execPath, [compiler, '--noEmit', '--strict', '--target', 'ES2022', '--module', 'NodeNext',
+      '--moduleResolution', 'NodeNext', '--types', 'node', 'configured-sdk.ts'], consumer, environment);
+    expect(await run(process.execPath, [path.join(consumer, probe), '@ai-harness/core'], cwd,
+      { PATH: environment.PATH, HOME: cwd, AI_HARNESS_AGENT_DIR: agent, AI_HARNESS_MASTER_KEY: '5b'.repeat(32),
+        DEEPSEEK_API_KEY: 'sdk-synthetic-deepseek-key', ANTHROPIC_BASE_URL: 'https://sdk-fixture.invalid' }, '', 20_000))
+      .toEqual({ code: 0, stdout: 'configured SDK provider auth witness\n', stderr: '' });
+  }, 25_000);
+
+  it('intercepts native transport through the genuinely installed public Core SDK and durable store', async () => {
+    const probe = 'provider-transport-sdk.mjs';
+    await cp(path.join(checkout, 'packages/core/src/sdk/fixtures/provider-transport-probe.mjs'), path.join(consumer, probe));
+    expect(await run(process.execPath, [probe], consumer, environment, '', 20_000))
+      .toEqual({ code: 0, stdout: 'PUBLIC_SDK_NATIVE_TRANSPORT_OK\n', stderr: '' });
+  });
+
+  it.each(['print', 'json', 'rpc', 'regular', 'fullscreen','warm-print','warm-json','warm-rpc','warm-regular','warm-fullscreen','alias-warm-print','alias-warm-json','alias-warm-regular','alias-warm-fullscreen'])('intercepts actual native provider authentication through the installed PATH-bin (%s)', async mode => {
+    const probe = `extension-provider-headers-${mode}.mjs`;
+    await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/extension-provider-headers.mjs'), path.join(consumer, probe));
+    expect(await run(process.execPath, [probe, mode], consumer, { ...environment, AIH_EXT_COMMAND: 'ai-harness', AIH_TEST_MODULES_ROOT: installedModules }, '', 20_000))
+      .toEqual({ code: 0, stdout: `NATIVE_HEADERS_${mode.toUpperCase()}_OK\n`, stderr: '' });
   });
 
   it.each(['print', 'json', 'rpc', 'regular', 'fullscreen'])('owns native extension execution hooks outside the checkout (%s)', async mode => {
@@ -490,6 +571,7 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
       expect(result.code, result.stderr).toBe(0); expect(result.stderr).toBe('');
       expect(result.stdout.endsWith(mode === 'core' ? 'native prestart admission OK\n' : 'native SDK prestart cancellation OK\n')).toBe(true);
       expect(result.stdout.match(new RegExp(`^NATIVE_${mode === 'core' ? '' : 'SDK_'}PRESTART_OBSERVATION `, 'gm'))).toHaveLength(mode === 'core' ? 3 : 2);
+      if(mode==='sdk')expect(JSON.parse(result.stdout.split('\n').find(line=>line.startsWith('NATIVE_SDK_INPUT_OBSERVATION '))!.slice('NATIVE_SDK_INPUT_OBSERVATION '.length))).toEqual({handledWithoutRun:true,handledBytesUnchanged:true,actualReplacement:true});
     }
     await writeFile(path.join(consumer, 'prestart-public.ts'), `
       import { AI_HARNESS_CORE_API_VERSION, type StartAgentRunRequest, type BeforeAgentData,
@@ -585,6 +667,16 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
     }
     expect(cli.files.find(item => item.path === 'dist/index.js')!.mode & 0o111).not.toBe(0);
     expect(cli.files.some(item => item.path === 'scripts/copy-assets.mjs')).toBe(true);
+    expect(cli.files.some(item => item.path === 'dist/tui/mermaid-worker.js')).toBe(true);
+    const diagram = path.join(consumer, 'installed-diagram.mjs');
+    await writeFile(diagram, `import assert from 'node:assert/strict';
+      import { TerminalMermaid } from './node_modules/@ai-harness/cli/dist/tui/terminal-mermaid.js';
+      const source = ${JSON.stringify('```mermaid\nflowchart LR\n A[AlphaMarker] --> B[BetaMarker]\n```\n')};
+      const view = await new TerminalMermaid().project(source, 100);
+      assert.match(view, /│ *AlphaMarker *├/u);
+      assert(!view.includes('flowchart LR'));
+      console.log('installed Mermaid worker OK');`);
+    expect(await run(process.execPath, [diagram], consumer, environment)).toEqual({ code: 0, stdout: 'installed Mermaid worker OK\n', stderr: '' });
     const bin = path.join(consumer, 'node_modules', '.bin', 'ai-harness');
     expect(await realpath(bin)).toBe(path.join(consumer, 'node_modules', '@ai-harness', 'cli', 'dist', 'index.js'));
     const located = await succeed('/bin/sh', ['-c', 'command -v ai-harness'], workspace, environment);
@@ -830,7 +922,7 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
     expect(await run(process.execPath, ['codemode-public.js'], consumer, environment)).toEqual({ code: 0, stdout: 'native CODE public API OK\n', stderr: '' });
   });
 
-  for (const mode of ['core-branch', 'sdk-auto', 'print-auto', 'json-auto', 'rpc-manual', 'rpc-auto', 'rpc-branch', 'regular', 'fullscreen']) for (const kind of ['private', 'ordinary']) {
+  for (const mode of ['core-branch', 'sdk-auto', 'print-auto', 'json-auto', 'rpc-manual', 'rpc-auto', 'rpc-branch', 'regular', 'fullscreen']) for (const kind of ['private', 'ordinary', ...(mode.endsWith('-auto') ? ['veto','supplied'] : ['regular','fullscreen','rpc-manual'].includes(mode) ? ['supplied'] : []), ...(['core-branch','rpc-branch','regular','fullscreen'].includes(mode) ? ['instructions'] : [])]) {
     it(`preserves public summary transcripts through installed packages (${mode}/${kind})`, async () => {
       const probe = path.join(consumer, `summary-transcript-${mode}-${kind}.mjs`);
       await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/summary-transcript-probe.mjs'), probe);
@@ -1010,6 +1102,63 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
     `);
     const result = await succeed(process.execPath, [compiler, '--noEmit', '--strict', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--types', 'node', 'extension-state-public.ts'], consumer, environment);
     expect(result.stdout).toBe(''); expect(result.stderr).toBe('');
+  });
+
+  it.each(['regular', 'fullscreen', 'json'])('executes owned session messages and stop through the actual installed main PATH-bin (%s)', async mode => {
+    const worker = path.join(consumer, `extension-host-control-main-${mode}.mjs`), peer=path.join(consumer,`extension-host-control-peer-${mode}.mjs`);
+    await cp(path.join(checkout,'packages','core','src','mcp','fixtures','resource-server.mjs'),peer);
+    await cp(path.join(checkout, 'packages', 'cli', 'src', 'cli', 'fixtures', 'extension-host-control-main.mjs'), worker);
+    const result = await run(process.execPath, [worker, mode], consumer, { ...environment, AIH_EXT_COMMAND: 'ai-harness', AIH_TEST_MODULES_ROOT: path.join(checkout, 'node_modules'), AIH_TEST_MCP_PEER:peer });
+    expect(result.code, result.stderr).toBe(0); expect(result.stderr).toBe('');
+    expect(result.stdout).toContain('EXTENSION_HOST_MAIN_OK');
+  }, 25_000); // The real fullscreen path takes about5s; keep its existing20s child cap.
+
+  it('executes owned session messages and stop through the actual installed RPC PATH-bin', async () => {
+    const worker = path.join(consumer, 'extension-host-control-rpc.mjs'),peer=path.join(consumer,'extension-host-control-rpc-peer.mjs');
+    await cp(path.join(checkout,'packages','core','src','mcp','fixtures','resource-server.mjs'),peer);
+    await cp(path.join(checkout, 'packages', 'cli', 'src', 'cli', 'fixtures', 'extension-host-control-rpc.mjs'), worker);
+    const result = await run(process.execPath, [worker, 'durable'], consumer, { ...environment, AIH_STATE_COMMAND: 'ai-harness', AIH_TEST_MCP_PEER:peer });
+    expect(result.code, result.stderr).toBe(0); expect(result.stderr).toBe('');
+    expect(result.stdout).toContain('EXTENSION_HOST_RPC_OK');
+  }, 25_000); // Outlive the unchanged20s child cap; healthy RPC already measured4.69–4.91s.
+
+  it.each(['print','regular','fullscreen'])('executes owned OAuth through the genuinely installed Main (%s)',async mode=>{
+    const worker=path.join(consumer,'extension-oauth-native.mjs');
+    await cp(path.join(checkout,'packages/cli/src/cli/fixtures/extension-oauth-native.mjs'),worker);
+    const result=await run(process.execPath,[worker,mode],consumer,{...environment,AIH_EXT_COMMAND:'ai-harness',AIH_TEST_MODULES_ROOT:path.join(checkout,'node_modules')});
+    expect(result.code,result.stderr).toBe(0);expect(result.stderr).toBe('');expect(result.stdout).toBe('EXTENSION_OAUTH_NATIVE_MAIN_OK\n');
+  });
+
+  it.each(['regular','fullscreen'])('renders persistent display-only Markdown through the actual installed PATH-bin (%s)',async mode=>{
+    const peer=path.join(consumer,`markdown-peer-${mode}.mjs`),worker=path.join(consumer,`markdown-host-${mode}.mjs`);
+    await cp(path.join(checkout,'packages','core','src','mcp','fixtures','resource-server.mjs'),peer);
+    await cp(path.join(checkout,'packages','cli','src','cli','fixtures','extension-host-control-main.mjs'),worker);
+    const result=await run(process.execPath,[worker,mode,'markdown'],consumer,{...environment,AIH_EXT_COMMAND:'ai-harness',AIH_TEST_MODULES_ROOT:path.join(checkout,'node_modules'),AIH_TEST_MCP_PEER:peer});
+    expect(result.code,result.stderr).toBe(0);expect(result.stderr).toBe('');expect(result.stdout).toContain('EXTENSION_HOST_MARKDOWN_MAIN_OK');
+  });
+
+  it.each(['regular','fullscreen'])('completes the owned draft through the actual installed PATH-bin (%s)',async mode=>{
+    const peer=path.join(consumer,`completion-peer-${mode}.mjs`),worker=path.join(consumer,`completion-host-${mode}.mjs`);
+    await cp(path.join(checkout,'packages','core','src','mcp','fixtures','resource-server.mjs'),peer);
+    await cp(path.join(checkout,'packages','cli','src','cli','fixtures','extension-host-control-main.mjs'),worker);
+    const result=await run(process.execPath,[worker,mode,'completion'],consumer,{...environment,AIH_EXT_COMMAND:'ai-harness',AIH_TEST_MODULES_ROOT:path.join(checkout,'node_modules'),AIH_TEST_MCP_PEER:peer});
+    expect(result.code,result.stderr).toBe(0);expect(result.stderr).toBe('');expect(result.stdout).toContain('EXTENSION_HOST_COMPLETION_MAIN_OK');
+  },25_000); // Outlive the unchanged20s child cap, as in the emitted completion probe.
+
+  it.each(['regular','fullscreen'])('executes owned executable reload through the actual installed PATH-bin (%s)',async mode=>{
+    const peer=path.join(consumer,`reload-peer-${mode}.mjs`),worker=path.join(consumer,`reload-host-${mode}.mjs`);
+    await cp(path.join(checkout,'packages','core','src','mcp','fixtures','resource-server.mjs'),peer);
+    await cp(path.join(checkout,'packages','cli','src','cli','fixtures','extension-host-control-main.mjs'),worker);
+    const result=await run(process.execPath,[worker,mode,'reload'],consumer,{...environment,AIH_EXT_COMMAND:'ai-harness',AIH_TEST_MODULES_ROOT:path.join(checkout,'node_modules'),AIH_TEST_MCP_PEER:peer});
+    expect(result.code,result.stderr).toBe(0);expect(result.stderr).toBe('');expect(result.stdout).toContain('EXTENSION_HOST_RELOAD_MAIN_OK');
+  });
+
+  it.each(['regular','fullscreen','rpc'])('executes native session forks through the actual installed PATH-bin (%s)',async mode=>{
+    const peer=path.join(consumer,`fork-peer-${mode}.mjs`),worker=path.join(consumer,`fork-host-${mode}.mjs`);
+    await cp(path.join(checkout,'packages','core','src','mcp','fixtures','resource-server.mjs'),peer);
+    await cp(path.join(checkout,'packages','cli','src','cli','fixtures',mode==='rpc'?'extension-host-control-rpc.mjs':'extension-host-control-main.mjs'),worker);
+    const result=await run(process.execPath,[worker,mode==='rpc'?'durable':mode,'fork'],consumer,{...environment,AIH_EXT_COMMAND:'ai-harness',AIH_STATE_COMMAND:'ai-harness',AIH_TEST_MODULES_ROOT:path.join(checkout,'node_modules'),AIH_TEST_MCP_PEER:peer});
+    expect(result.code,result.stderr).toBe(0);expect(result.stderr).toBe('');expect(result.stdout).toContain(mode==='rpc'?'EXTENSION_HOST_FORK_RPC_OK':'EXTENSION_HOST_FORK_MAIN_OK');
   });
 
   it.each([
@@ -1420,6 +1569,76 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
       await vi.waitFor(() => expect(exited).toMatchObject({ exitCode: 0 }), { timeout: 10_000 });
     } finally { if (!exited) terminal.kill(); }
   }, 60_000);
+
+  it.each(['regular', 'fullscreen'] as const)('uses the installed PATH-bin session selector (%s)', async mode => {
+    const root = await mkdtemp(path.join(consumer, `installed-selector-${mode}-`));
+    const cwd = path.join(root, 'work'), data = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
+    const prepare = path.join(root, 'prepare.mjs');
+    await mkdir(cwd); await mkdir(data);
+    await writeFile(path.join(data, 'settings.json'), JSON.stringify({ quietStartup: true, treeFilterMode: 'user-only',
+      doubleEscapeAction: mode === 'regular' ? 'tree' : 'fork', branchSummary: { skipPrompt: true }, fullscreenExitOutput: 'resume-hint',
+      terminal: { hyperlinks: true } }));
+    await writeFile(prepare, `import { JsonlSessionStore, SessionManager } from '@ai-harness/core';
+      const manager = new SessionManager({store: new JsonlSessionStore(${JSON.stringify(sessions)})});
+      const source = await manager.create({title:'Installed selector',cwd:${JSON.stringify(cwd)}});
+      await manager.addMessage(source.id,{role:'user',content:'Installed user draft'});
+      const target = source.activeLeafId;
+      await manager.addMessage(source.id,{role:'assistant',content:'Installed assistant leaf\\n[Reference](https://example.invalid/installed)'});
+      console.log(JSON.stringify({id:source.id,target}));`);
+    const { id, target } = JSON.parse((await succeed(process.execPath, [prepare], root, environment)).stdout);
+    const base = ['--offline', '--no-approve', '--no-extensions', '--no-context-files', '--model', 'mock/mock-model'];
+    const env = { ...environment, AI_HARNESS_AGENT_DIR: data, TERM: 'xterm-256color' };
+    const terminal = spawnPty('ai-harness', [...base, '--session-dir', sessions, '--session-id', id, '--verbose', '--theme', 'dark', '--tui-mode', mode], {
+      cwd, cols: 160, rows: 35, env,
+    });
+    let output = '', exited: { exitCode: number; signal?: number } | undefined;
+    terminal.onData(chunk => { output += chunk; }); terminal.onExit(value => { exited = value; });
+    const wait = (text: string) => vi.waitFor(() => expect(stripVTControlCharacters(output), JSON.stringify(exited)).toContain(text), { timeout: 2_000 });
+    try {
+      await wait('editor ready · Enter send');
+      if (mode === 'fullscreen') {
+        await vi.waitFor(() => expect(output).toContain('\x1b[>7u\x1b[?u\x1b[c'), { timeout: 2_000 });
+        terminal.write('\x1b[?7u');
+        await vi.waitFor(() => expect(output).toContain('\x1b]8;;https://example.invalid/installed\x1b\\'), { timeout: 2_000 });
+        const selected = 'Installed assistant leaf';
+        await wait(selected);
+        const frame = stripVTControlCharacters(output.slice(output.lastIndexOf('\x1b[2J\x1b[H'))).split('\n');
+        const row = frame.findIndex(line => line.includes(selected)) + 1;
+        expect(row).toBeGreaterThan(2);
+        const start = frame[row - 1]!.indexOf(selected) + 1, end = start + selected.length - 1;
+        terminal.write(`\x1b[<0;${start};${row}M\x1b[<32;${end};${row}M\x1b[<0;${end};${row}m`);
+        await vi.waitFor(() => expect(output).toContain(`\x1b]52;c;${Buffer.from(selected).toString('base64')}\x07`), { timeout: 2_000 });
+      }
+      output = ''; terminal.write(mode === 'regular' ? '\x1b\x1b' : '\x1b[27;1u\x1b[27;1u');
+      await wait(mode === 'regular' ? 'Session tree [user-only]' : 'Fork before user message');
+      await wait('[user] Installed user draft');
+      expect(stripVTControlCharacters(output)).not.toContain('[assistant] Installed assistant leaf');
+      output = ''; terminal.write('\r');
+      await wait(mode === 'regular' ? `Navigated to ${target}.` : 'Forked to new session.');
+      if (mode === 'fullscreen') await wait('Installed user draft');
+      await wait('editor ready · Enter send'); terminal.write('\u0015/quit\r');
+      await vi.waitFor(() => expect(exited).toMatchObject({ exitCode: 0 }), { timeout: 5_000 });
+      if (mode === 'fullscreen') {
+        expect(output).toContain('\x1b[<1u');
+        expect(output).toContain('\x1b[?1006l\x1b[?25h\x1b[?1049l');
+        expect(output.split('\x1b[?1049l')[1]).not.toContain('Installed user draft');
+        expect(output.split('\x1b[?1049l')[1]).toContain('--session-id');
+      }
+      if (mode === 'regular') {
+        expect(output).not.toContain('\x1b[?1006h');
+        const print = await run('ai-harness', [...base, '--no-session', '--print', '/tree'], cwd, env);
+        expect(print).toEqual({ code: 0, stdout: '[Mock AI Response]\n', stderr: '' });
+        const json = await run('ai-harness', [...base, '--no-session', '--mode', 'json', '/tree'], cwd, env);
+        expect(json.code).toBe(0); expect(json.stderr).toBe('');
+        expect(json.stdout.trim().split('\n').map(line => JSON.parse(line))).toEqual(expect.arrayContaining([
+          expect.objectContaining({ message: expect.objectContaining({ role: 'user', content: '/tree' }) }),
+        ]));
+      }
+    } finally {
+      if (!exited) { terminal.kill(); await vi.waitFor(() => expect(exited).toBeDefined(), { timeout: 5_000 }); }
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 
   it.each(['regular', 'fullscreen'] as const)('loads, browses and freshly reloads installed PATH-bin keyboard actions with its packaged schema (%s)', async mode => {
     const installed = path.join(consumer, 'node_modules', '@ai-harness', 'cli');

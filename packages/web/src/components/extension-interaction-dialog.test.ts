@@ -12,7 +12,7 @@ function render(request: ExtensionInteractionSnapshot) {
   vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
   return renderToStaticMarkup(createElement(ExtensionInteractionDialog, {
     request, waitingCount: 2, restoreFocusRef: { current: null }, onResolve: async () => {},
-    renderOutput: content => createElement('pre', null, content), t: ((key: string) => key) as TranslationFunction,
+    t: ((key: string) => key) as TranslationFunction,
   }));
 }
 const request: ExtensionInteractionSnapshot = { id: 'a', kind: 'input', title: 'Approval', createdAt: '2026-01-01' };
@@ -26,6 +26,8 @@ describe('lazy interaction renderer', () => {
     expect(html).toContain('&lt;script&gt;unsafe()&lt;/script&gt;');
     expect(html).toContain('&lt;b&gt;plain&lt;/b&gt;');
     expect(html).not.toContain('<script>');
+    const ansi = render({ ...request, kind: 'custom', output: '\u001b[31m<b>red</b>\u001b[0m' });
+    expect(ansi).toContain('class="ansi-red">&lt;b&gt;red&lt;/b&gt;');
   });
   it('renders only declarative supported schema fields with initial defaults', () => {
     const html = render({ ...request, kind: 'custom', fields: [

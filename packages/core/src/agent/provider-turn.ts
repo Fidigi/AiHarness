@@ -21,12 +21,13 @@ import { assertProviderRequestBudget, captureProviderRequestBudget, ProviderRequ
 import { ProviderRequestOptionsError } from './provider-request-options.js';
 import { captureProviderCallLabels, captureProviderMessages, prepareProviderPayload } from './provider-request-payload.js';
 import { AgentAbortError } from './agent-errors.js';
+import { withExtensionProviderTransport, ExtensionProviderTransportError } from '../extensions/provider-transport-hooks.js';
 import { awaitAgentAdmission } from './prestart-admission.js';
 import type { SessionManager } from '../sessions/session-manager.js';
 import { resolveVirtualModelFallback, VirtualModelRoutingError, type VirtualModelReason, type VirtualModelRequest } from '../providers/virtual-models.js';
 import { getProviderPublishedModel } from '../providers/provider-model-metadata.js';
 import { clampPublishedThinkingLevel, getSupportedThinkingLevels } from '../providers/model-metadata.js';
-import { getSessionCacheWarmer, type CacheWarmingMode } from '../providers/cache-warmer.js';
+import { DEFAULT_CACHE_WARMING_MODE, getSessionCacheWarmer, type CacheWarmingMode } from '../providers/cache-warmer.js';
 import { projectAssistantReplay } from '../providers/message-replay.js';
 import { hasBedrockProfile } from '../providers/bedrock-profiles.js';
 import { blockMessageImages } from '../media/message-images.js';
@@ -82,6 +83,9 @@ export interface StreamProviderTurnOptions {
   redactJson?<T>(value: T): T;
   /** Build independent stateful scrubbers for text/reasoning chunk boundaries. */
   createTextRedactor?(): CredentialRedactionStream;
+  /** Native host authority only; never supplied by a request DTO or normalized hook patch. */
+  authorizeProviderTransport?(): boolean | Promise<boolean>;
+  enrollProviderCredential?(value: string): void;
 }
 
 function captureRedactor<K extends 'redactText' | 'redactJson'>(options: StreamProviderTurnOptions,
@@ -120,19 +124,23 @@ function abortableDelay(delayMs: number, signal?: AbortSignal): Promise<void> {
  * preserving streamed text/reasoning deltas for any frontend adapter.
  */
 export async function streamProviderTurn(options: StreamProviderTurnOptions): Promise<ChatResponse> {
+  const selectionLease = options.extensionRegistry.captureProviderLease(options.provider);
   if (options.blockImages) options = { ...options, messages: blockMessageImages(options.messages) };
   const models = options.extensionRegistry.virtualModels;
+  const direct = options.routeReason === 'direct';
+  // Normalized provider hooks may transform context, not widen an auxiliary tool-free request.
+  const directToolFree = direct && options.tools.length === 0;
   const hasVirtual = models.list().some(model => model.provider === options.providerName);
   if (hasVirtual && !options.model) captureNativeOutputBudget(options.provider);
   const definition = hasVirtual ? models.get(options.providerName, options.model ?? options.provider.getConfiguredModel()) : undefined;
-  const resumed = !definition && options.sessionManager && options.sessionId && options.resolveProvider
+  const resumed = !direct && !definition && options.sessionManager && options.sessionId && options.resolveProvider
     ? await resolveVirtualModelFallback(options.sessionManager, options.sessionId, models, options.resolveProvider,
       { provider: options.providerName, id: options.model }, options.signal) : undefined;
   if (!definition && !resumed) {
-    if (options.sessionManager && options.sessionId && options.sessionManager.get(options.sessionId)) {
+    if (!direct && options.sessionManager && options.sessionId && options.sessionManager.get(options.sessionId)) {
       options.sessionManager.setCompactionContextWindow(options.sessionManager.getCompactionContextWindow(), options.sessionId);
     }
-    return streamPhysicalProviderTurn(options);
+    return streamPhysicalProviderTurn(options, selectionLease);
   }
   const virtual = definition ?? resumed!.virtual;
   let failed: VirtualModelRequest['failed'];
@@ -140,6 +148,7 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
   if (!Number.isSafeInteger(maxRetries) || maxRetries < 0 || maxRetries > 10) throw new VirtualModelRoutingError();
   for (let attempt = 0; ; attempt++) {
     let producedOutput = false;
+    if (direct && options.authorizeProviderTransport && !await options.authorizeProviderTransport()) throw new AgentAbortError();
     const resolved = resumed ?? await models.resolve({ definition: definition!, messages: options.messages, thinking: options.thinking,
       reason: attempt ? 'retry' : options.routeReason ?? (options.sessionManager ? (options.messages.at(-1)?.role === 'user' ? 'user' : 'continuation') : 'direct'),
       failed, signal: options.signal, sessionId: options.sessionId, sessionManager: options.sessionManager,
@@ -147,6 +156,7 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
         : name === options.providerName ? options.provider : undefined },
     });
     const { provider, selection } = resolved;
+    const physicalLease = options.extensionRegistry.captureProviderLease(provider);
     const metadata = getProviderPublishedModel(selection.provider, selection.id, provider);
     const api = provider.getModelApi?.(selection.id);
     const project = (input: Message[]): Message[] => input.flatMap(message => {
@@ -180,18 +190,18 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
     const physicalWindow = metadata?.contextWindow ?? definition?.contextWindow;
     if (physicalWindow) {
       const window = Math.min(physicalWindow, definition?.contextWindow ?? Infinity, options.contextBudget?.contextWindow ?? Infinity);
-      if (manager && options.sessionId) manager.setCompactionContextWindow(window, options.sessionId);
+      if (!direct && manager && options.sessionId) manager.setCompactionContextWindow(window, options.sessionId);
       contextBudget = { contextWindow: window,
         reserveTokens: manager?.getCompactionSettings().reserveTokens ?? options.contextBudget?.reserveTokens ?? 0 };
       try { assertProviderRequestBudget(messages, { systemPrompt: options.systemPrompt,
         tools: metadata?.capabilities.toolCalls === false ? [] : options.tools }, contextBudget); }
       catch (error) {
-        if (!(error instanceof ProviderRequestContextError) || error.kind !== 'overflow' || !manager || !options.sessionId
+        if (direct || !(error instanceof ProviderRequestContextError) || error.kind !== 'overflow' || !manager || !options.sessionId
           || !await manager.checkAndTriggerCompaction(options.sessionId, options.signal, 'overflow')) throw error;
         messages = manager.getEffectiveContext(options.sessionId).flatMap(entry => entry.type === 'message'
           ? [{ ...entry, timestamp: new Date(entry.timestamp) }] : []);
       }
-    } else if (manager && options.sessionId) {
+    } else if (!direct && manager && options.sessionId) {
       manager.setCompactionContextWindow(options.contextBudget?.contextWindow, options.sessionId);
     }
     messages = project(messages);
@@ -207,7 +217,7 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
         onTransportComplete: () => { producedOutput = true; },
         tools: metadata?.capabilities.toolCalls === false ? [] : options.tools,
         prepareDispatch: (input, request) => ({ messages: project(input), options: { ...request,
-          ...(metadata?.capabilities.toolCalls === false ? { tools: [] } : {}),
+          ...(directToolFree || metadata?.capabilities.toolCalls === false ? { tools: [] } : {}),
           thinking: clampPublishedThinkingLevel(request.thinking ?? 'off', getSupportedThinkingLevels(selection.provider, selection.id, undefined, provider)),
           ...(Number.isFinite(outputLimit) && (request.maxTokens !== undefined || definition?.maxOutputTokens !== undefined)
             ? { maxTokens: Math.min(request.maxTokens ?? outputLimit, outputLimit) } : {}),
@@ -228,12 +238,13 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
         onTextDelta: delta => { producedOutput = true; return options.onTextDelta?.(delta); },
         onReasoningDelta: delta => { producedOutput = true; return options.onReasoningDelta?.(delta); },
         onProviderEvent: event => { if (event.type === 'tool_call') producedOutput = true; return options.onProviderEvent?.(event); },
-      });
+      }, () => { selectionLease(); physicalLease(); });
       accepted = { ...response, provider: selection.provider, model: response.model ?? selection.id,
         thinkingLevel: selection.thinkingLevel,
         selection: { provider: virtual.provider, id: virtual.id, thinkingLevel: options.thinking ?? 'off' as ThinkingLevel } };
     } catch (error) {
       if (producedOutput || options.signal?.aborted || options.retrySignal?.aborted || attempt >= maxRetries
+        || error instanceof ExtensionProviderTransportError || error instanceof AgentAbortError
         || error instanceof ProviderRequestContextError || error instanceof ProviderContextOverflowError
         || error instanceof ProviderToolArgumentsError || error instanceof ProviderOutputBudgetError || error instanceof VirtualModelRoutingError) {
         if (attempt) await options.onRetryEnd?.({ success: false, attempt: attempt + 1, finalError: error });
@@ -260,10 +271,13 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
   prepareDispatch?(messages: Message[], options: import('../providers/index.js').ChatOptions): {
     messages: Message[]; options: import('../providers/index.js').ChatOptions;
   };
-}): Promise<ChatResponse> {
+}, providerLease = options.extensionRegistry.captureProviderLease(options.provider)): Promise<ChatResponse> {
+  providerLease();
   const contextBudget = captureProviderRequestBudget(options), signal = options.signal, blockImages = options.blockImages === true;
   const sessionManager = options.sessionManager, sessionId = options.sessionId;
   const sourceSession = sessionId ? sessionManager?.get(sessionId) : undefined;
+  const sourceCwd = sourceSession?.cwd, sourceWorkspace = sourceSession?.workspaceId;
+  const authorizeTransport = options.authorizeProviderTransport, enroll = options.enrollProviderCredential;
   const current = (): void => { if (signal?.aborted) throw new AgentAbortError(); };
   current();
   const redactText = captureRedactor(options, 'redactText'), redactJson = captureRedactor(options, 'redactJson');
@@ -317,7 +331,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
       ...(options.cacheRetention !== undefined ? { cacheRetention: options.cacheRetention } : {}),
       signal,
     },
-  });
+  }, signal, { cwd: sourceCwd, current:()=>!!sessionId && sessionManager?.get(sessionId)===sourceSession && sourceSession?.cwd===sourceCwd });
   current();
   if (providerHook.cancelled) {
     throw new Error(providerHook.reason ?? "Appel provider annulé par un hook d'extension.");
@@ -335,7 +349,10 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
   const preview = prepare(<T>(value: T): T => value).data;
   const callLabels = captureProviderCallLabels(safeJson(captureProviderCallLabels(preview)));
   const callStartedAt = Date.now();
-  await options.extensionRegistry.emit('provider:call:start', {
+  const observation={cwd:sourceCwd,current:()=>!signal?.aborted&&!!sessionId&&!!sourceSession
+    &&sessionManager?.get(sessionId)===sourceSession&&sourceSession.cwd===sourceCwd&&sourceSession.workspaceId===sourceWorkspace,
+    authorize:()=>authorizeTransport?.()??false};
+  await options.extensionRegistry.emitScoped('provider:call:start', observation, {
     provider: safeText(callLabels.provider),
     model: callLabels.model ? safeText(callLabels.model) : undefined,
   });
@@ -429,7 +446,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
         if (contextBudget) assertProviderRequestBudget(requestMessages, requestOptions, contextBudget,
           Math.max(prepared.requestedMaxTokens ?? 0, nativeOutput?.maxTokens ?? 0));
         let historyLeaf: string | undefined;
-        if (sessionManager && sessionId) {
+        if (options.routeReason !== 'direct' && sessionManager && sessionId) {
           if (!sourceSession || sessionManager.get(sessionId) !== sourceSession) throw new Error('Request session changed.');
           await sessionManager.recordSessionLoadout(sessionId, {
             provider: prepared.data.provider, model: requestOptions.model ?? null,
@@ -454,16 +471,14 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
               Math.max(prepared.requestedMaxTokens ?? 0, nativeOutput?.maxTokens ?? 0));
           }
         }
+        if (options.routeReason === 'direct' && authorizeTransport && !await authorizeTransport()) throw new AgentAbortError();
         await options.validateDispatch?.(requestOptions.model);
         current();
         if (historyLeaf !== undefined && sourceSession?.activeLeafId !== historyLeaf) throw new ProviderRequestContextError('stale');
-        if (sessionManager && sessionId && sourceSession) {
-          const warmer = getSessionCacheWarmer(sessionManager, sessionId, async (decision, warmSignal) => {
-            const result = await options.extensionRegistry.runBefore('before:cache:warm', { ...decision, signal: warmSignal }, warmSignal);
-            return result.cancelled ? 'stop' : result.data.action === 'warm' ? 'warm' : 'stop';
-          }, options.onCacheWarmUsage);
-          options.extensionRegistry.trackProviderCache(warmer);
-          warmer.setMode(options.cacheWarming ?? 'streaming');
+        if (options.routeReason !== 'direct' && sessionManager && sessionId && sourceSession) {
+          const warmer = getSessionCacheWarmer(sessionManager, sessionId, undefined, options.onCacheWarmUsage);
+          options.extensionRegistry.trackProviderCache(warmer, sourceCwd);
+          warmer.setMode(options.cacheWarming ?? DEFAULT_CACHE_WARMING_MODE);
           const metadata = getProviderPublishedModel(prepared.data.provider, requestOptions.model ?? '', provider);
           const api = metadata?.api ?? (provider instanceof AnthropicProvider ? 'anthropic-messages' : undefined);
           const retention = requestOptions.cacheRetention ?? 'short';
@@ -479,23 +494,54 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
           if (ttl && pricing && knownPrices && replayable) {
             const ids = sourceSession.messages.map(message => message.id);
             const selectedModel = sourceSession.model;
+            const registry = options.extensionRegistry, wire = registry.captureProviderHeadersAdmission(sourceCwd);
+            const validate = options.validateDispatch, model = requestOptions.model!, name = prepared.data.provider;
+            const isCurrent = () => (!authorizeTransport || !wire.signal.aborted) && sessionManager.get(sessionId) === sourceSession
+              && sourceSession.cwd === sourceCwd && sourceSession.workspaceId === sourceWorkspace && sourceSession.model === selectedModel
+              && ids.every((id, index) => sourceSession.messages[index]?.id === id);
             warmer.start({ provider, providerName: prepared.data.provider, model: requestOptions.model!,
               messages: requestMessages, options: requestOptions, ttlSeconds: ttl,
               pricing: retention === 'long' && api === 'anthropic-messages'
                 ? { ...pricing, cacheWritePerMillion: pricing.inputPerMillion! * 2 } : pricing,
-              isAuthorized: async () => (!options.resolveProvider || await options.resolveProvider(prepared.data.provider) === provider) && provider.validateConfig(),
-              isCurrent: () => sessionManager.get(sessionId) === sourceSession && sourceSession.model === selectedModel
-                && ids.every((id, index) => sourceSession.messages[index]?.id === id),
+              isAuthorized: async () => (!options.resolveProvider || await options.resolveProvider(name) === provider)
+                && provider.validateConfig() && (!authorizeTransport || await authorizeTransport()),
+              decide: async (decision, warmSignal) => {
+                if (authorizeTransport && !await authorizeTransport()) return 'stop';
+                if (warmSignal.aborted || !isCurrent()) return 'stop';
+                const result = await registry.runBefore('before:cache:warm', { ...decision, signal: warmSignal }, warmSignal,
+                  {cwd:authorizeTransport ? sourceCwd : undefined,current:isCurrent});
+                return !result.cancelled && result.data.action === 'warm' ? 'warm' : 'stop';
+              },
+              ...(authorizeTransport && sourceCwd && wire.hasHandlers ? {
+                withTransport: (warmSignal:AbortSignal, check:()=>void, dispatch:()=>Promise<void>) => {
+                  const currentWarm = () => { check(); providerLease(); if (wire.signal.aborted || sourceSession.cwd!==sourceCwd) throw new AgentAbortError(); };
+                  currentWarm();
+                  return withExtensionProviderTransport({registry,signal:warmSignal,scope:{sessionId,cwd:sourceCwd,provider:name,model},
+                    current:currentWarm,authorize:async()=>{await validate?.(model);return authorizeTransport();},enroll},dispatch);
+                },
+              } : {}),
+              isCurrent,
             });
           } else warmer.cancel('cache lifetime unavailable or unsafe replay');
         }
-        await streamChat(
+        providerLease();
+        const dispatch = () => streamChat(
           requestMessages,
           deliver,
           result => { if (accepting && !signal?.aborted) { completedResponse = result; options.onTransportComplete?.(); } },
           error => { if (accepting && !signal?.aborted) streamError = error; },
           requestOptions,
         );
+        if (authorizeTransport && signal && sessionManager && sourceSession && sessionId && sourceCwd) {
+          const transportModel = requestOptions.model ?? (options.extensionRegistry.captureProviderHeadersAdmission(sourceCwd).hasHandlers ? provider.getConfiguredModel() : undefined);
+          await withExtensionProviderTransport({ registry: options.extensionRegistry, signal,
+            scope: { sessionId, cwd: sourceCwd, provider: options.providerName, ...(transportModel ? { model: transportModel } : {}) },
+            authorize: async () => { await options.validateDispatch?.(requestOptions.model); return authorizeTransport(); },
+            current: () => { providerLease(); if (sessionManager.get(sessionId) !== sourceSession || sourceSession.cwd !== sourceCwd) throw new AgentAbortError(); },
+            enroll,
+            toolFree: options.routeReason === 'direct' && options.tools.length === 0,
+          }, dispatch);
+        } else await dispatch();
       } catch (error) {
         providerFailure = error;
       } finally {
@@ -517,7 +563,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
       break;
     } catch (error) {
       const outwardError = safeError(error);
-      await options.extensionRegistry.emit('provider:call:error', {
+      await options.extensionRegistry.emitScoped('provider:call:error', observation, {
         provider: safeText(callLabels.provider),
         error: outwardError instanceof Error ? outwardError.message : String(outwardError),
       });
@@ -525,6 +571,8 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
         && !(error instanceof ProviderRequestContextError)
         && !(error instanceof ProviderContextOverflowError)
         && !(error instanceof ProviderOutputBudgetError)
+        && !(error instanceof ExtensionProviderTransportError)
+        && !(error instanceof AgentAbortError)
         && !(error instanceof ProviderToolArgumentsError)
         && !callbackDeliveryFailed
         && !signal?.aborted
@@ -591,7 +639,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
     );
     if (costUsd !== undefined) response = { ...response, usage: { ...response.usage, costUsd } };
   }
-  await options.extensionRegistry.emit('provider:call:end', {
+  await options.extensionRegistry.emitScoped('provider:call:end', observation, {
     provider: callLabels.provider,
     tokensUsed: response.usage?.totalTokens,
     durationMs: Date.now() - callStartedAt,

@@ -1,0 +1,52 @@
+{
+  "scope": "Terminal failed all-nine local Docker command on an older frozen image. Standard execution aborted natively without final case totals; seven later configurations were blocked before cases, and Demo failed during preparation. No focused result or later-source repair is substituted. Raw channels, credentials, personal paths and screenshots excluded.",
+  "run": {
+    "command": "make test-e2e IMAGE_TEST=ai-harness:integration-final-2 E2E_ARGS=",
+    "imageSha256": "20f388978a35a16bfab483b277b98eeae2f72ff12253c8f4ab124caca015c6d2",
+    "conclusion": "failure",
+    "makeExitCode": 2,
+    "logSha256": "0e24829396a45f9ffa9293f5f4896b76b683b433091d1d595db62c05519a15e8"
+  },
+  "artifactCaveat": "Concurrent local Make invocations share host export paths. The generic e2e-suites.json was overwritten by a later focused command and is not used as this campaign's receipt. Raw full-command log and a retained artifact checkpoint are the evidence; no unsupported final counts are inferred.",
+  "configurationsPlanned": 9,
+  "configurations": [
+    {
+      "name": "standard",
+      "plannedCases": 703,
+      "conclusion": "native runner termination before final summary",
+      "signal": "SIGSEGV",
+      "completedCaseTotals": null,
+      "observedUniqueFailedCases": 10,
+      "failedCases": [
+        { "file": "e2e/extension-execution-live.spec.ts", "scenario": "host-control", "kind": "optional custom DOM negative matcher", "focusedRepairSection": 39 },
+        { "file": "e2e/file-previews-live.spec.ts", "scenario": "fr/dark/1280", "kind": "PDF canvas visibility; cause open" },
+        { "file": "e2e/file-tabs.spec.ts", "scenario": "bounded tabs, keyboard and same basenames", "kind": "missing cold explorer file entry" },
+        { "file": "e2e/file-tabs.spec.ts", "scenario": "maximized reader desktop-light", "kind": "missing cold explorer file entry" },
+        { "file": "e2e/file-tabs.spec.ts", "scenario": "maximized reader desktop-dark", "kind": "missing cold explorer file entry" },
+        { "file": "e2e/file-tabs.spec.ts", "scenario": "maximized reader short-mobile-light", "kind": "worker terminated", "signal": "SIGSEGV" },
+        { "file": "e2e/file-tabs.spec.ts", "scenario": "retired content read", "kind": "missing cold explorer file entry" },
+        { "file": "e2e/file-tabs.spec.ts", "scenario": "retired preview read", "kind": "missing cold explorer file entry" },
+        { "file": "e2e/files.spec.ts", "scenario": "compact file layout 1440", "kind": "accepted file intent lost before final Sidebar host" },
+        { "file": "e2e/model-cache-live.spec.ts", "scenario": "en/light historical notices and reconnect", "kind": "document Stop does not close fetch SSE", "focusedRepairSection": 41 }
+      ],
+      "note": "Serial skips and remaining unreported cases are not assigned fabricated totals."
+    },
+    { "name": "interactions", "conclusion": "blocked before cases", "reason": "previous server still owns health endpoint", "port": 3099 },
+    { "name": "locale", "conclusion": "blocked before cases", "reason": "previous server still owns health endpoint", "port": 3099 },
+    { "name": "workspace", "conclusion": "blocked before cases", "reason": "previous server still owns health endpoint", "port": 3099 },
+    { "name": "pane", "conclusion": "blocked before cases", "reason": "previous server still owns health endpoint", "port": 3099 },
+    { "name": "linked", "conclusion": "blocked before cases", "reason": "previous server still owns health endpoint", "port": 3080 },
+    { "name": "title", "conclusion": "blocked before cases", "reason": "previous server still owns health endpoint", "port": 3099 },
+    { "name": "progress", "conclusion": "blocked before cases", "reason": "previous server still owns health endpoint", "port": 3099 },
+    {
+      "name": "demo",
+      "conclusion": "preparation failed; browser did not start",
+      "completedPolicyCases": 8,
+      "completedFontCases": 2,
+      "failedPhase": "direct TypeScript compiler before selected-base build/browser",
+      "signal": "SIGSEGV",
+      "note": "No browser count is assigned to policy/font controls."
+    }
+  ],
+  "unchangedConstraints": ["one browser worker", "zero browser retries", "no screenshot reference/tolerance updates", "no reuseExistingServer bypass"]
+}

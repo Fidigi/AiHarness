@@ -1,0 +1,97 @@
+{
+  "scope": "Measured safety-case parent/real renderer containment and failure classification, not the original CI slow operation or a Java performance fix.",
+  "declaration": {
+    "baselineImageDigest": "17fd4581f979e8466e91a670d4f510a35ddd25260444371df0c8b0fd6b1fe010",
+    "rawReceiptDirectory": "/tmp/aih-close-fix/plantuml-lifetime/",
+    "hashes": {
+      "plan.json": "4c1a1cff4a88628b54a602b6d451b364692763321782bed26eec04abe53ec399",
+      "containment-plan.json": "5f81f85f490097d5367ce0cc04d662d2175b8ae2f3ef37c0836aa9a081e578d1",
+      "candidate-plan.json": "0d74cca4a566cc64e9afde55d95afc0d79393b6654f8fe451da20103fb492c52",
+      "before-owner.ts": "b5f65ee8d958e219c8350b8f89b3a9f6b081e79de58c23296b5b91e604e58828",
+      "after-owner.ts": "a52e7387a251c34c197a0e3bef1555d079315588a8bdd86961b1d2fc4a8bc947",
+      "before-runtime.ts": "f23ab35e2ba0c8679d23eb31b5899e84b2a36c336b1993ba53b7114d14bf534b",
+      "after-runtime.ts": "f23ab35e2ba0c8679d23eb31b5899e84b2a36c336b1993ba53b7114d14bf534b",
+      "run.sh": "0cee91e2327d3667d41ca61325a9ffa0c7ba949f7d5bcb8a462106a729b1fe40",
+      "sample.sh": "22e78ce403444c34ff6f4bd73e7e6506f9e9bb6ee8b670944e96f82d8b71dada"
+    },
+    "resources": { "cpuQuota": 2, "memoryBytes": 8589934592, "memoryAndSwapBytes": 8589934592, "sharedMemoryBytes": 1073741824, "network": "none", "workers": 1, "retries": 0, "externalSafetySeconds": 120 },
+    "order": "Three fixed baseline full-owner observations without fault; review; one separately declared stopped-child safety-case baseline; measured parent-only candidate/fresh Make qualification; one matching stopped-child candidate; three uninstrumented full-owner candidate slots. No replaced or added slots.",
+    "instrumentation": "Temporary source overlays only: monotonic HTTP/body/sharp/test/teardown phases and real renderer spawn/retire/close/temp cleanup. No values from source, credentials, command args or environment are logged. Identical renderer overlay in both fault controls.",
+    "fault": "Only selected safety-case invocation SIGSTOPs the actual detached child process group immediately after successful native spawn. Original Node5000ms wall timer and Linux4s CPU/2GiB address-space/seccomp/Landlock/network/source/PNG limits remain. SIGKILL is an observed controlled retirement, not an unexplained native crash."
+  },
+  "baselineObservations": [
+    { "slot": 1, "exitCode": 0, "passed": 3, "failed": 0, "unselected": 0, "pngCaseMs": 703, "safetyCaseMs": 562, "logSha256": "826aca6c667f2995b685ee9a2e55fb314454c5177dc56d89d094c37d55dcb8f7", "reportSha256": "9e9eaad388718508e801f48473083c659b0f064f2856f070f22caadc4965327e", "phaseSha256": "8605a7d7593abf7df317ef2a1f6604fd219872ff88597a1d98b6c38d1cff328e", "telemetrySha256": "6f8e8d814d67753c654bb4bd1ed01c54754bbb9a911637e77bd988b880ec9f34" },
+    { "slot": 2, "exitCode": 0, "passed": 3, "failed": 0, "unselected": 0, "pngCaseMs": 514, "safetyCaseMs": 583, "logSha256": "b0a36cd73c3c454293fa5d29db8ed622d0facbaace6d06161512ce4e985ba6b7", "reportSha256": "dbef802c722fd64827ea83770490edd9d078c1deec70cc8e4daa1f35f6b08740", "phaseSha256": "bc4f08db40f089ba28d1aca7f11469dfa09a305cdf0a81391a2cd2a2ebea8ac6", "telemetrySha256": "b5fcbf55afc1d19f23d34acefd11fe29f1d9d0c94e7b70c81e994e9f927be76c" },
+    { "slot": 3, "exitCode": 0, "passed": 3, "failed": 0, "unselected": 0, "pngCaseMs": 528, "safetyCaseMs": 616, "logSha256": "6f8b0188ecd8c159c80a550dcb33209187c9d6338f84df40631b3fcfea867c7e", "reportSha256": "8513bc86f6db2d2e756833b273b75428153027d8bd64eeaa32e0452ed495c9d5", "phaseSha256": "d991df5136cf1f1c6eb97bbc87a7fc8cd45647cf2ae0517766568eda486c8710", "telemetrySha256": "25de6a844a6636140c8a32a9558e8fb0100c990bb590efd78b626b3e98af79c4" }
+  ],
+  "baselineObservationBoundary": "All9 executions pass. Each native child pair exits0/200 with no signal;200 is the expected invalid-diagram exit, not a native failure. Full HTTP statuses are200/401/403/415/413/422/422/422. Original CI timeout does not reproduce. These instrumented observations are not pooled with uninstrumented candidate slots as a performance comparison.",
+  "before": {
+    "exitCode": 1, "passed": 0, "failed": 1, "unselected": 2, "caseDurationMs": 5004,
+    "failure": "Test timed out in5000ms",
+    "keyPhaseOrder": [
+      "six ordinary HTTP refusals complete",
+      "real renderer child spawned and stopped",
+      "parent5000ms test aborts before child's own deadline",
+      "case-finished reports failure",
+      "teardown entered",
+      "child retired by application shutdown, reason=aborted",
+      "child close code=null/signal=SIGKILL, sandbox=aborted",
+      "renderer temp cleanup finishes",
+      "Server stop completes after existing forced connection close",
+      "pending post rejects TypeError and case body finally exits",
+      "teardown finishes"
+    ],
+    "measured": "Native spawn occurs about36ms after safety-case entry; parent expiration leaves only about4967ms of child's unchanged5000ms timer budget. No child-deadline event or HTTP504 occurs. The client/body remains pending into teardown until existing5s forced close.",
+    "logSha256": "31c8e6d5832ea374bf2dcc9bd779e626c0b85cdd5de5cf22b239870a648b7a46",
+    "reportSha256": "ee02fc4b90bedeaeeef292acc736c08e23c470c5392a7f6df81696db13ca246d",
+    "phaseSha256": "a8ea553f6ece2f6ec4d966b54a2be9cec8b79c0142a364f86b0bff004bba69ac",
+    "telemetrySha256": "dde61999de1cd7e8bc5b6add04e54005b232a5f8f9c768a90d7a9817eb474469"
+  },
+  "correction": {
+    "file": "packages/server/src/api/plantuml-http.test.ts",
+    "inputSha256": "3fe733408ea8d2ab2f919a21058837a2e0de5c322c0073e72c3e09f7429e0597",
+    "imageDigest": "f16df952f63d11fac0f653053ad2429fdd0fedca3b04a29205b4082bf8e01b82",
+    "change": "Only measured safety-case parent5000→10000ms plus explanatory comment, containing unchanged child5000ms and HTTP admission/response cleanup. Original422/PNG/auth/privacy/source assertions remain intact.",
+    "unchangedRuntimeSha256": "72f6ba575908c96284a45a7370ea42332c0f19bea1bcba812c8defdc768b9f47",
+    "unchanged": "Application source, renderer limits/security/policy, executable/args/environment, other test/hook parents and all assertions/profiles/screenshots. Temporary instrumentation/SIGSTOP switch is not committed.",
+    "byteIdenticalBeforeAfterEmittedEntries": {
+      "packages/cli/dist/index.js": "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd",
+      "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+      "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb",
+      "packages/web/dist/index.html": "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c"
+    }
+  },
+  "after": {
+    "exitCode": 1, "passed": 0, "failed": 1, "unselected": 2, "caseDurationMs": 5064,
+    "failure": "AssertionError: expected504 to be422",
+    "keyPhaseOrder": [
+      "same six ordinary HTTP refusals complete",
+      "real renderer child spawned and stopped",
+      "unchanged child wall deadline fires",
+      "child retired reason=timeout",
+      "child close code=null/signal=SIGKILL, sandbox=timeout and signalAborted=false",
+      "renderer temp cleanup finishes",
+      "actual HTTP504 reaches the caller",
+      "original expected422 assertion fails, body finally exits",
+      "case-finished reports failure, without parent test abort",
+      "teardown/Server stop complete"
+    ],
+    "interpretation": "Changed failure classification, not a green expected-failure waiver. Real5000ms child limit and original422 assertion remain; parent can now observe actual deadline result and clean retirement before teardown.",
+    "logSha256": "c9f61e1cc811b2fee9603eaffa41597e5019b7c560ca246a1f6f653ea68d5239",
+    "reportSha256": "02aab26bc7d3ae23890eb270cddae3089227f01136a55360f356fc5867407e90",
+    "phaseSha256": "189aa1de4ad27d5de95f8956df1a1106dd74931a8d6362daebc53341b5168018",
+    "telemetrySha256": "69c7415329107819e4b4b2f99fba632ab9d1c73e988904a11a3e7a884a4c5ec1"
+  },
+  "qualification": {
+    "owningAndSecurityControls": { "passed": 11, "failed": 0, "durationSeconds": 4.15, "logSha256": "eb162dd367d65c626b75c5b5868b7e90937eff803c56b6089211c3aff0ba9a75" },
+    "workspaceParityTypecheck": { "exitCode": 0, "logSha256": "05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec" },
+    "strictModifiedRoot": { "exitCode": 0, "output": "empty", "lib": "ES2024,DOM,DOM.Iterable,DOM.AsyncIterable", "target": "ES2022", "strictNoUnused": true },
+    "uninstrumentedSamples": [
+      { "slot": 1, "exitCode": 0, "passed": 3, "failed": 0, "unselected": 0, "oomKilled": false, "watchdogTriggered": false, "logSha256": "3a818d31490303069b523448c1bda34fe8c35b09af724a283a936abf2ec69054", "reportSha256": "25829b3c1c818726e51470f30863181320e598782146d1244c2988c336deb266", "telemetrySha256": "9f62aab93e8080c5f2317d6913e47e1f0ffadd266fab2de25fddaa4401898099" },
+      { "slot": 2, "exitCode": 0, "passed": 3, "failed": 0, "unselected": 0, "oomKilled": false, "watchdogTriggered": false, "logSha256": "39e691a7d233f6a999433bb519fd754cedf63b5968d42508396b30a9b30252a2", "reportSha256": "533804c1c26bf89d0c4592243a59badf0a2a1b5a4357fa6c5e04d3f9a39e2553", "telemetrySha256": "b855fce0ba627304cb0fa41894f950843e4725e3bb147542a94986df130220a9" },
+      { "slot": 3, "exitCode": 0, "passed": 3, "failed": 0, "unselected": 0, "oomKilled": false, "watchdogTriggered": false, "logSha256": "23a902ccf52a5edade6d23af7eb5f84838fc74c463f36cbc8fce7779504dc3e5", "reportSha256": "833bcadb4925346681a27d7bfcc28f54061ee0c6b32b07e782d8e68057268ae9", "telemetrySha256": "76eaff72796f66c27b8ae82bd17dfac4e1c411fbbe034359811ce5878549de6b" }
+    ],
+    "sampleTotals": { "passed": 9, "failed": 0, "unreported": 0 }
+  },
+  "boundary": "Only measured safety-parent containment/reporting. Original CI slow operation remains unclassified; PNG-success parent is unchanged/unqualified for stopped-child containment. Ordinary owner greens do not replace either failed control or establish reliability. Historical ENOTEMPTY, browser anchor drift, native incidents, canonical reporting, full-root qualification and all20 FIX criteria remain open. No push or workflow rerun."
+}

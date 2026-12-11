@@ -49,7 +49,7 @@ For more details on Web application, see [web-architecture.md](./web-architectur
 
 The runtime manipulates `Date`. `serializeSession()` converts them to ISO 8601 for the API and `deserializeSession()` hydrates them client-side. `JsonlSessionStore` also reads legacy unversioned files. Provider keys resembling secrets are removed before write or serialization.
 
-A JSONL v2 journal contains `metadata`, `message`, `command`, `compaction`, `branch_summary`, `custom`, `custom_message`, `context_edit` and `loadout` entries. Compaction reduces effective history without deleting the journal. Private custom data and loadouts stay outside browser DTOs; see [session context state](../../ai/topics/session-context-state.md).
+A JSONL v2 journal contains `metadata`, `message`, `command`, `compaction`, `branch_summary`, `custom`, `custom_message`, `context_edit` and `loadout` entries. Compaction reduces effective history without deleting the journal. Private custom data and loadouts stay outside browser DTOs; see [session context state](../../ai/topics/sessions/session-context-state.md).
 
 ### Shared agent runtime
 
@@ -74,7 +74,7 @@ Core owns published metadata and adapter-owned declarations in `packages/core/sr
 - `WorkspaceManager`: tilde expansion, realpath canonicalization, allowed roots, type control, Git detection and worktree operations;
 - `ProjectTrustManager`: atomically persisted v2 allow/refuse decisions, resolved from the nearest canonical ancestor; legacy allow-lists migrate on mutation.
 
-Trust resolution gates execution separately from allowed-root validation. CLI can admit a resource-free folder for the current process without saving approval; protected project bodies stay gated by resource trust. Web execution retains its explicit operation-trust gate. Saved refusals, process overrides and fresh resource inspection remain authoritative. Resolution rejects traversal, escaping symlinks, and destinations outside allowed roots. See [workspace trust](../../ai/topics/security.md).
+Trust resolution gates execution separately from allowed-root validation. CLI can admit a resource-free folder for the current process without saving approval; protected project bodies stay gated by resource trust. Web execution retains its explicit operation-trust gate. Saved refusals, process overrides and fresh resource inspection remain authoritative. Resolution rejects traversal, escaping symlinks, and destinations outside allowed roots. See [workspace trust](../../ai/topics/security/security.md).
 
 ## CLI (packages/cli)
 

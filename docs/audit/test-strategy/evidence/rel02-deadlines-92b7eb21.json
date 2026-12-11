@@ -1,0 +1,1745 @@
+{
+  "version": 1,
+  "criterion": "REL-02",
+  "status": "DONE",
+  "date": "2026-12-07",
+  "baseline": "92b7eb213d0357010d69dd51f2dd6909de73e9f9",
+  "original": {
+    "commit": "4d7d3655474c39f9bcd1708128a861258e76db1e",
+    "criterion": "| REL-02 | PARTIAL | P1 | Several deadline layers coexist: process helpers, test/hook timeouts, 120s web-server readiness and 70s quota reservation fixtures. A linked-directory case explicitly waits 61s inside a 95s test. Audit each owner and measure setup/body/cleanup/quota separately. Complete with event-based readiness where appropriate and inner deadline + cleanup margin below its enclosing deadline; preserve tests whose elapsed time is itself the requirement (§8 E4–E6). |",
+    "owners": [
+      "| E4 | `.docker/{run-e2e,e2e-suites,e2e-suites.test}.mjs`, `playwright.config.ts`, `demo/playwright.config.ts` | Nine suites, explicit four-partition plan, protected whole-suite ownership, zero canonical retries, repeated build, reporter/trace mismatch and process receipts |",
+      "| E5 | `tests/functional-parity/{installed-executable.test,installed-process,installed-process.test}.ts`, `packages/cli/src/cli/anthropic-tool-history-process.test.ts` | Outside-checkout rebuild/pack/install, 120s setup hook, installed declaration warmup/cache, bounded child output and differing deadline/close evidence |",
+      "| E6 | `e2e/fixtures/{test-budget,api-budget}.ts`, `e2e/linked-directories.spec.ts`, `e2e/tool-progress.spec.ts` | Genuine quota reservation, serial linked-directory lifetime and explicit 61s wait, bounded poll/retirement fixtures; not proof of flaky execution |"
+    ],
+    "temporalPreservation": "`REL-02` does **not** recommend simply deleting the 61s wait: its purpose is preserving the real production limiter. Candidate improvement is isolated fixture-server ownership or header-driven inter-case quota admission, with the original cancellation/late-publication assertions intact. Temporal tests need real elapsed observation where it is the contract; pure clock policy can use controlled clocks, while genuine subprocess/browser boundaries must remain genuine.",
+    "ciGuidance": "Set explicit CI job deadlines from measured preparation and high-percentile execution costs, leaving time for cleanup and artifact export. Diagnose the phase that exhausted its budget before changing any case/hook limit. Blanket timeout increases, more in-container workers or repeated retries can make the signal worse rather than fix the cause."
+  },
+  "source": {
+    "owned": [
+      {
+        "file": ".docker/Dockerfile.test",
+        "sha256": "5ba53d9fd206366a33fc3e222b77e5199bb35f1497500bc72ccf880b8a6972d5"
+      },
+      {
+        "file": ".docker/test-lanes.json",
+        "sha256": "fb17eac87233b5239c6ca91480329f9a35701018a1c8ed45ca5c1125598aa785"
+      },
+      {
+        "file": ".dockerignore",
+        "sha256": "7454e4eb6eec87de611f61466d7cfda4f57dc8b699c39bd9a5510cd3921f8b01"
+      },
+      {
+        "file": "e2e/fixtures/api-budget.ts",
+        "sha256": "b1875e6134c52f578707925af894a39c46d86a98f69cb94ea5f599158300dc4f"
+      },
+      {
+        "file": "e2e/fixtures/test-budget.ts",
+        "sha256": "067aef06375b7762f05cb659724a380c4d413e66bf01e7327b0b6e51ef3c9992"
+      },
+      {
+        "file": "e2e/linked-directories.spec.ts",
+        "sha256": "ff59a8b088b2b5ddc6af856e46ba7f23579c25046ed4452b60c3dbd90ed455b3"
+      },
+      {
+        "file": "packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+        "sha256": "477e3ff141cc62aa530977b21326adb4e3b4c26eb189ecd237794d5c83419e02"
+      },
+      {
+        "file": "tests/e2e-budget.test.ts",
+        "deleted": true
+      },
+      {
+        "file": "tests/functional-parity/functional-parity.test.ts",
+        "sha256": "490d24886d1097835a2a6b0b587ca1ad504c822c963e05ae8a7a1fa9771b9bdf"
+      },
+      {
+        "file": "tests/functional-parity/harness.ts",
+        "sha256": "59231328c6ba997c29fff46db56f8dd22b92483bb8ff46051b4a68e6fbc47813"
+      },
+      {
+        "file": "tests/functional-parity/installed-executable.test.ts",
+        "sha256": "6f21e1686689e133c838a0064a6b2d3b20a354aed3fc1c212a19c50b9f8f56a1"
+      },
+      {
+        "file": "tests/functional-parity/installed-process.test.ts",
+        "sha256": "23c8009922aad70c89018692b62c12b8829ccacc02ac09bb53370805396880eb"
+      },
+      {
+        "file": "tests/functional-parity/installed-process.ts",
+        "sha256": "f9df1585a8ecf4bc456ec2fb9c0ed2f236fe85ea3fc530448e36cd600c7532d1"
+      },
+      {
+        "file": ".docker/api-budget.test.mjs",
+        "sha256": "e0f015311c692a4e69b73e018bbf91e50d7d595f14dc2eaa9f9a3720e8537b04"
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "sha256": "eabd8873df9f16995f8a5b5e21be451e476b99ba0e8122576e7fce9841c684b7"
+      },
+      {
+        "file": ".github/workflows/demo-pages.yml",
+        "sha256": "7e23be3e7f5f70036d69d473269cf2f1617ee578d8beffd1eab03b5d0bb75e51"
+      }
+    ],
+    "unchangedApplicationAssertions": {
+      "tests/functional-parity/installed-executable.test.ts": 406,
+      "tests/functional-parity/functional-parity.test.ts": 20,
+      "packages/cli/src/cli/anthropic-tool-history-process.test.ts": 30,
+      "e2e/linked-directories.spec.ts": 112
+    },
+    "compilerArgsUnchanged": true,
+    "quotaArithmeticUnchanged": true,
+    "profiles": [
+      "initial",
+      "directphase",
+      "200msmargin",
+      "CIpolicy"
+    ],
+    "sourceDeltas": [
+      [
+        "packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+        "tests/functional-parity/harness.ts",
+        "tests/functional-parity/installed-executable.test.ts"
+      ],
+      [
+        "tests/functional-parity/installed-executable.test.ts",
+        "tests/functional-parity/installed-process.test.ts"
+      ],
+      [
+        ".docker/api-budget.test.mjs",
+        ".github/workflows/ci.yml",
+        ".github/workflows/demo-pages.yml"
+      ]
+    ],
+    "images": [
+      "sha256:61b3b40316897abe1e31ca594a6cada26fa944df8f629ae18968e96cb84c32b2",
+      "sha256:b15bea22ab9ee935e3865a1e810312ef7462ecd0c66623cbb5608e3ff35da116",
+      "sha256:cdfbd11afea8b1a89650c3a4cd00c5e7618703a0e73142bbb0de160b35824a4a",
+      "sha256:28a5bd9f1816834179261bb016da7858655af8b6007ab5da003e7502897bfc1a"
+    ],
+    "actualIncludedInputs": 2075,
+    "includedDocumentation": [
+      {
+        "file": ".docker/accessibility/README.md",
+        "bytes": 6683,
+        "mode": 420,
+        "sha256": "b3126e922dd0357fc54c7228d520540c73075ec8fcb4a95f73249583dad3ba28"
+      },
+      {
+        "file": "packages/core/src/sdk/README.md",
+        "bytes": 51625,
+        "mode": 420,
+        "sha256": "0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60"
+      }
+    ],
+    "jar": {
+      "file": "build-inputs/plantuml.jar",
+      "bytes": 28037129,
+      "mode": 420,
+      "sha256": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e"
+    }
+  },
+  "controls": {
+    "oldNative": 1,
+    "oldFailed": 2,
+    "candidateQuota": 8,
+    "candidateNative": 0,
+    "candidateKernelAndPrivate": 19,
+    "newNamedCanonical": 6,
+    "existingArithmeticActivated": 5,
+    "priorOrphanMovedToNodeBuildLane": true,
+    "rootConfiguredFiles": 701,
+    "nodeControlFiles": 17,
+    "owningLateGate": 111,
+    "packaging": 10
+  },
+  "units": [
+    {
+      "profile": "selected",
+      "executedPassed": 47,
+      "filteredNotRun": 0,
+      "complete": true,
+      "native": 0,
+      "files": 3,
+      "jsonSHA256": "144d934bdc7b7114c8aea23a8c2ed437fdb0a60f9ea909bb1b9acd61880c9294",
+      "source": "finalsource1000msinstalledreserve"
+    },
+    {
+      "profile": "installed",
+      "executedPassed": 3,
+      "filteredNotRun": 456,
+      "complete": true,
+      "native": 0,
+      "files": 1,
+      "jsonSHA256": "39e6e1224b09aadb8110296db6692d0344f851083b97c028452f3a374213e72d",
+      "source": "finalsource1000msinstalledreserve"
+    },
+    {
+      "profile": "margin-kernel",
+      "executedPassed": 17,
+      "filteredNotRun": 0,
+      "complete": true,
+      "native": 0,
+      "files": 1,
+      "jsonSHA256": "14d246826e78fd1eef440362c5b4dcb6f0c8ae64e8b1320cc87580ae3a70c6ed",
+      "source": "finalimage+twofile200msmarginoverlay"
+    },
+    {
+      "profile": "margin-installed",
+      "executedPassed": 1,
+      "filteredNotRun": 458,
+      "complete": true,
+      "native": 0,
+      "files": 1,
+      "jsonSHA256": "350fa691cf0ed98256697e6ff859ba6c808216d87d1d955756dc9e1fb4e13733",
+      "source": "finalimage+twofile200msmarginoverlay"
+    }
+  ],
+  "parentCounts": [
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "cases": 29,
+      "timeouts": {
+        "5000": 9,
+        "10000": 2,
+        "30000": 18
+      }
+    },
+    {
+      "file": "/app/tests/functional-parity/installed-executable.test.ts",
+      "cases": 459,
+      "timeouts": {
+        "5000": 240,
+        "20000": 30,
+        "25000": 109,
+        "30000": 28,
+        "45000": 3,
+        "60000": 47,
+        "90000": 2
+      }
+    },
+    {
+      "file": "/app/packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+      "cases": 1,
+      "timeouts": {
+        "30000": 1
+      }
+    }
+  ],
+  "measurements": {
+    "selectedTimings": [
+      {
+        "tag": "native-tool-history-phase",
+        "phase": "setup",
+        "elapsedMs": 187.397741
+      },
+      {
+        "tag": "native-tool-history-phase",
+        "phase": "body",
+        "elapsedMs": 1586.037546,
+        "cumulativeBudgetMs": 25000,
+        "parentBudgetMs": 30000
+      },
+      {
+        "tag": "native-tool-history-phase",
+        "phase": "cleanup",
+        "elapsedMs": 1.9599209999998948
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.3709240000000591
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 823.5128310043365,
+        "cleanupMs": 0.018243008526042104
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.4934180000000197
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.24160699999993085
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 479.60091702407226,
+        "cleanupMs": 0.01872697612270713
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.1685659999998279
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.22404499999993277
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 478.6759679846,
+        "cleanupMs": 0.019305996829643846
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.21213200000011057
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.7300610000002052
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 750.2992200024892,
+        "cleanupMs": 0.017514015780761838
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 2.026881000000685
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.4908159999995405
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 753.2787079981063,
+        "cleanupMs": 0.019368017092347145
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.6417449999999008
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.21550999999999476
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 454.4749260239769,
+        "cleanupMs": 0.019643979612737894
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.17810700000063662
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.2777459999997518
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 749.7650609875564,
+        "cleanupMs": 0.018304010154679418
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.3106870000001436
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.2606390000000829
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 499.09644399303943,
+        "cleanupMs": 0.017426995327696204
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.15480699999989156
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.4544160000004922
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 499.5361850014888,
+        "cleanupMs": 0.01991400495171547
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.15390600000046106
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.2162689999995564
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 459.02017698972486,
+        "cleanupMs": 0.035945995477959514
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.1546410000000833
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.43308600000000297
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 500.06099700112827,
+        "cleanupMs": 0.018225982785224915
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.18692899999950896
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.5177850000000035
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 500.31730098999105,
+        "cleanupMs": 0.019924016669392586
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.15992499999993015
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.4063380000006873
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 555.9985240106471,
+        "cleanupMs": 0.015758007066324353
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.19191499999942607
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.5383029999993596
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 497.44223401648924,
+        "cleanupMs": 0.016556994523853064
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.23783600000024308
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.438255000000936
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 499.7570569976233,
+        "cleanupMs": 0.01924901152960956
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.20252200000140874
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.6120310000005702
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 499.9455100041814,
+        "cleanupMs": 0.01703400630503893
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.6983099999997648
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.6348569999991014
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 497.8734169853851,
+        "cleanupMs": 0.020910025341436267
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.4774619999989227
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.3815530000010767
+      },
+      {
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 497.9081990022678,
+        "cleanupMs": 0.023835018509998918
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.14999400000124297
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.22066600000107428
+      },
+      {
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.24404800000047544
+      },
+      {
+        "tag": "parity-sdk-phase",
+        "phase": "execution",
+        "executionMs": 40.52599600981921,
+        "cleanupMs": 5.67757899989374
+      },
+      {
+        "tag": "parity-sdk-phase",
+        "phase": "execution",
+        "executionMs": 312.6006610109471,
+        "cleanupMs": 0.017440004739910364
+      },
+      {
+        "tag": "parity-sdk-phase",
+        "phase": "execution",
+        "executionMs": 249.88834001123905,
+        "cleanupMs": 0.019789003999903798
+      }
+    ],
+    "installedTimings": [
+      {
+        "tag": "installed-fixture-phase",
+        "phase": "setup",
+        "elapsedMs": 53784.783151,
+        "executionBudgetMs": 110000,
+        "hookBudgetMs": 120000
+      },
+      {
+        "tag": "installed-fixture-phase",
+        "phase": "cleanup",
+        "elapsedMs": 346.3480360000103
+      }
+    ],
+    "marginTimings": [
+      {
+        "tag": "installed-deadline-phase",
+        "cleanupMs": 16.45232198643498,
+        "overshootMs": 23.371451999999863,
+        "reserveMs": 200
+      }
+    ],
+    "marginInstalled": [
+      {
+        "tag": "installed-fixture-phase",
+        "phase": "setup",
+        "elapsedMs": 54411.189815000005,
+        "executionBudgetMs": 110000,
+        "hookBudgetMs": 120000
+      },
+      {
+        "tag": "installed-fixture-phase",
+        "phase": "cleanup",
+        "elapsedMs": 355.760543999997
+      }
+    ],
+    "browser": [
+      {
+        "owner": "standard",
+        "config": "playwright.config.ts",
+        "passed": 2,
+        "native": 0,
+        "source": "finalsource;unchangedbrowserbudget/productfiles insettled/policyimages",
+        "setupBodyCleanupQuota": [
+          {
+            "kind": "case",
+            "id": "6a2ee521694f7912a45b-309c2e975665f9e850a0",
+            "file": "e2e/linked-directories.spec.ts",
+            "timeoutMs": 30000,
+            "nativeStatus": "passed",
+            "retry": 0,
+            "nativeDurationMs": 2058,
+            "setupMs": 473.798949,
+            "bodyWindowMs": 1959.211440000001,
+            "cleanupMs": 20.059972999999445,
+            "quotaMs": 25,
+            "authority": "PublicBeforeHooks/body-window/AfterHooks observations;quota is nested setup,not additive;notpureproduct CPU/bodyentry or accurateindividualhook timings.",
+            "quotaAttachments": [
+              {
+                "name": "quota-admission-timing",
+                "contentType": "application/json",
+                "body": "{\"quotaMs\":25.887787000000003,\"cleanupMs\":0.1430199999999786,\"admissionBudgetMs\":63000,\"independentFixtureBudgetMs\":70000,\"requestCapMs\":5000,\"authority\":\"Quota setup and owned admission cleanup,not body/hook timing. Null quota means setup did not complete.\"}"
+              }
+            ],
+            "observedAt": "2026-12-07T12:06:23.300Z",
+            "monotonicMs": 8954.418865
+          },
+          {
+            "kind": "case",
+            "id": "6a2ee521694f7912a45b-ff051f1996e918d24b77",
+            "file": "e2e/linked-directories.spec.ts",
+            "timeoutMs": 95000,
+            "nativeStatus": "passed",
+            "retry": 0,
+            "nativeDurationMs": 3169,
+            "setupMs": 63.44234000000142,
+            "bodyWindowMs": 3104.97135,
+            "cleanupMs": 30.414920999999595,
+            "quotaMs": 6,
+            "authority": "PublicBeforeHooks/body-window/AfterHooks observations;quota is nested setup,not additive;notpureproduct CPU/bodyentry or accurateindividualhook timings.",
+            "quotaAttachments": [
+              {
+                "name": "quota-admission-timing",
+                "contentType": "application/json",
+                "body": "{\"quotaMs\":5.887971999999991,\"cleanupMs\":0.04942100000062055,\"admissionBudgetMs\":63000,\"independentFixtureBudgetMs\":70000,\"requestCapMs\":5000,\"authority\":\"Quota setup and owned admission cleanup,not body/hook timing. Null quota means setup did not complete.\"}"
+              }
+            ],
+            "observedAt": "2026-12-07T12:06:26.499Z",
+            "monotonicMs": 12153.736829
+          }
+        ],
+        "serverReadiness": {
+          "effectiveDeadlineMs": 120000,
+          "servers": 2,
+          "starts": [
+            "2026-12-07T12:06:16.103Z pw:webserver Starting WebServer process npm run build --workspace @ai-harness/core && npm run start --workspace @ai-harness/server -- --port 3099...",
+            "2026-12-07T12:06:19.684Z pw:webserver Starting WebServer process node --no-maglev ../../node_modules/vite/bin/vite.js..."
+          ],
+          "ready": [
+            "2026-12-07T12:06:19.673Z pw:webserver WebServer available",
+            "2026-12-07T12:06:20.170Z pw:webserver WebServer available"
+          ],
+          "terminated": [
+            "2026-12-07T12:06:26.577Z pw:webserver Terminated the WebServer",
+            "2026-12-07T12:06:26.583Z pw:webserver Terminated the WebServer"
+          ],
+          "clock": "NativeDEBUGwallstamps mayadjust;retainraw,notpuresetupcost or guaranteedchronoorder."
+        },
+        "nativeJSONSHA256": "1d4c904ff465661de6dfb7a9205897565cee3db67bc8ba234662a2d2e72d474e"
+      },
+      {
+        "owner": "interactions",
+        "config": "e2e/interaction-queue.config.ts",
+        "passed": 1,
+        "native": 0,
+        "source": "finalsource;unchangedbrowserbudget/productfiles insettled/policyimages",
+        "setupBodyCleanupQuota": [
+          {
+            "kind": "case",
+            "id": "453d6ae2a0c007c8e2c3-c1222355f15c5759a2f7",
+            "file": "e2e/interaction-single-asset-load.spec.ts",
+            "timeoutMs": 30000,
+            "nativeStatus": "passed",
+            "retry": 0,
+            "nativeDurationMs": 903,
+            "setupMs": 264.80788399999983,
+            "bodyWindowMs": 774.4848230000007,
+            "cleanupMs": 28.854585999999472,
+            "quotaMs": 33,
+            "authority": "PublicBeforeHooks/body-window/AfterHooks observations;quota is nested setup,not additive;notpureproduct CPU/bodyentry or accurateindividualhook timings.",
+            "quotaAttachments": [
+              {
+                "name": "quota-admission-timing",
+                "contentType": "application/json",
+                "body": "{\"quotaMs\":33.24117699999999,\"cleanupMs\":0.34339199999999437,\"admissionBudgetMs\":63000,\"independentFixtureBudgetMs\":70000,\"requestCapMs\":5000,\"authority\":\"Quota setup and owned admission cleanup,not body/hook timing. Null quota means setup did not complete.\"}"
+              }
+            ],
+            "observedAt": "2026-12-07T12:06:35.036Z",
+            "monotonicMs": 7965.712554
+          }
+        ],
+        "serverReadiness": {
+          "effectiveDeadlineMs": 120000,
+          "servers": 2,
+          "starts": [
+            "2026-12-07T12:06:27.511Z pw:webserver Starting WebServer process npm run build --workspace @ai-harness/core && npm run start --workspace @ai-harness/server -- --port 3099...",
+            "2026-12-07T12:06:32.406Z pw:webserver Starting WebServer process npm exec --workspace @ai-harness/web -- vite preview --host 0.0.0.0 --port 3080..."
+          ],
+          "ready": [
+            "2026-12-07T12:06:32.402Z pw:webserver WebServer available",
+            "2026-12-07T12:06:33.282Z pw:webserver WebServer available"
+          ],
+          "terminated": [
+            "2026-12-07T12:06:35.113Z pw:webserver Terminated the WebServer",
+            "2026-12-07T12:06:35.119Z pw:webserver Terminated the WebServer"
+          ],
+          "clock": "NativeDEBUGwallstamps mayadjust;retainraw,notpuresetupcost or guaranteedchronoorder."
+        },
+        "nativeJSONSHA256": "d20fce444b6180b0ee9e71bfe9e5544f00acfb926b835e38971d6a86af9afb7b"
+      },
+      {
+        "owner": "locale",
+        "config": "e2e/settings-locale-asset-load.config.ts",
+        "passed": 1,
+        "native": 0,
+        "source": "finalsource;unchangedbrowserbudget/productfiles insettled/policyimages",
+        "setupBodyCleanupQuota": [
+          {
+            "kind": "case",
+            "id": "96469faae484c8704be1-224288ad76061dfab070",
+            "file": "e2e/settings-locale-asset-load.spec.ts",
+            "timeoutMs": 30000,
+            "nativeStatus": "passed",
+            "retry": 0,
+            "nativeDurationMs": 1931,
+            "setupMs": 254.92247899999984,
+            "bodyWindowMs": 1817.1245709999994,
+            "cleanupMs": 20.830391000001327,
+            "quotaMs": 26,
+            "authority": "PublicBeforeHooks/body-window/AfterHooks observations;quota is nested setup,not additive;notpureproduct CPU/bodyentry or accurateindividualhook timings.",
+            "quotaAttachments": [
+              {
+                "name": "quota-admission-timing",
+                "contentType": "application/json",
+                "body": "{\"quotaMs\":25.960536999999988,\"cleanupMs\":0.13371300000017072,\"admissionBudgetMs\":63000,\"independentFixtureBudgetMs\":70000,\"requestCapMs\":5000,\"authority\":\"Quota setup and owned admission cleanup,not body/hook timing. Null quota means setup did not complete.\"}"
+              }
+            ],
+            "observedAt": "2026-12-07T12:06:44.102Z",
+            "monotonicMs": 8484.204465
+          }
+        ],
+        "serverReadiness": {
+          "effectiveDeadlineMs": 120000,
+          "servers": 2,
+          "starts": [
+            "2026-12-07T12:06:36.054Z pw:webserver Starting WebServer process npm run build --workspace @ai-harness/core && npm run start --workspace @ai-harness/server -- --port 3099...",
+            "2026-12-07T12:06:40.947Z pw:webserver Starting WebServer process npm exec --workspace @ai-harness/web -- vite preview --host 0.0.0.0 --port 3080..."
+          ],
+          "ready": [
+            "2026-12-07T12:06:40.943Z pw:webserver WebServer available",
+            "2026-12-07T12:06:41.307Z pw:webserver WebServer available"
+          ],
+          "terminated": [
+            "2026-12-07T12:06:44.182Z pw:webserver Terminated the WebServer",
+            "2026-12-07T12:06:44.189Z pw:webserver Terminated the WebServer"
+          ],
+          "clock": "NativeDEBUGwallstamps mayadjust;retainraw,notpuresetupcost or guaranteedchronoorder."
+        },
+        "nativeJSONSHA256": "c978a2436907bafd594c56f50e991ec355e2f296e007b693ae521563f1bfac48"
+      },
+      {
+        "owner": "workspace",
+        "config": "e2e/workspace-asset-load.config.ts",
+        "passed": 1,
+        "native": 0,
+        "source": "finalsource;unchangedbrowserbudget/productfiles insettled/policyimages",
+        "setupBodyCleanupQuota": [
+          {
+            "kind": "case",
+            "id": "f052e5d0fe920e5c6384-7b7ac170d03e910df4f6",
+            "file": "e2e/workspace-asset-load.spec.ts",
+            "timeoutMs": 30000,
+            "nativeStatus": "passed",
+            "retry": 0,
+            "nativeDurationMs": 990,
+            "setupMs": 268.8515750000006,
+            "bodyWindowMs": 862.9391159999996,
+            "cleanupMs": 16.07186499999989,
+            "quotaMs": 27,
+            "authority": "PublicBeforeHooks/body-window/AfterHooks observations;quota is nested setup,not additive;notpureproduct CPU/bodyentry or accurateindividualhook timings.",
+            "quotaAttachments": [
+              {
+                "name": "quota-admission-timing",
+                "contentType": "application/json",
+                "body": "{\"quotaMs\":27.246113999999977,\"cleanupMs\":0.19826100000000224,\"admissionBudgetMs\":63000,\"independentFixtureBudgetMs\":70000,\"requestCapMs\":5000,\"authority\":\"Quota setup and owned admission cleanup,not body/hook timing. Null quota means setup did not complete.\"}"
+              }
+            ],
+            "observedAt": "2026-12-07T12:06:50.897Z",
+            "monotonicMs": 7552.378786
+          }
+        ],
+        "serverReadiness": {
+          "effectiveDeadlineMs": 120000,
+          "servers": 2,
+          "starts": [
+            "2026-12-07T12:06:45.085Z pw:webserver Starting WebServer process npm run build --workspace @ai-harness/core && npm run start --workspace @ai-harness/server -- --port 3099...",
+            "2026-12-07T12:06:48.694Z pw:webserver Starting WebServer process npm exec --workspace @ai-harness/web -- vite preview --host 0.0.0.0 --port 3080..."
+          ],
+          "ready": [
+            "2026-12-07T12:06:48.690Z pw:webserver WebServer available",
+            "2026-12-07T12:06:49.055Z pw:webserver WebServer available"
+          ],
+          "terminated": [
+            "2026-12-07T12:06:50.970Z pw:webserver Terminated the WebServer",
+            "2026-12-07T12:06:50.977Z pw:webserver Terminated the WebServer"
+          ],
+          "clock": "NativeDEBUGwallstamps mayadjust;retainraw,notpuresetupcost or guaranteedchronoorder."
+        },
+        "nativeJSONSHA256": "777d1a87e98331df86dcf190fbe5c62e04f52f3be3f5efed714f12dfe8279dce"
+      },
+      {
+        "owner": "pane",
+        "config": "e2e/pane-lifetime.config.ts",
+        "passed": 1,
+        "native": 0,
+        "source": "finalsource;unchangedbrowserbudget/productfiles insettled/policyimages",
+        "setupBodyCleanupQuota": [
+          {
+            "kind": "case",
+            "id": "66506c64e09f71f6233e-13553b2e1e7979ccb19f",
+            "file": "e2e/pane-lifetime.spec.ts",
+            "timeoutMs": 30000,
+            "nativeStatus": "passed",
+            "retry": 0,
+            "nativeDurationMs": 5445,
+            "setupMs": 261.73305699999946,
+            "bodyWindowMs": 5318.8287,
+            "cleanupMs": 17.21668099999988,
+            "quotaMs": 25,
+            "authority": "PublicBeforeHooks/body-window/AfterHooks observations;quota is nested setup,not additive;notpureproduct CPU/bodyentry or accurateindividualhook timings.",
+            "quotaAttachments": [
+              {
+                "name": "quota-admission-timing",
+                "contentType": "application/json",
+                "body": "{\"quotaMs\":25.316352999999992,\"cleanupMs\":0.15935999999965134,\"admissionBudgetMs\":63000,\"independentFixtureBudgetMs\":70000,\"requestCapMs\":5000,\"authority\":\"Quota setup and owned admission cleanup,not body/hook timing. Null quota means setup did not complete.\"}"
+              }
+            ],
+            "observedAt": "2026-12-07T12:07:03.548Z",
+            "monotonicMs": 12081.910705
+          }
+        ],
+        "serverReadiness": {
+          "effectiveDeadlineMs": 120000,
+          "servers": 2,
+          "starts": [
+            "2026-12-07T12:06:51.902Z pw:webserver Starting WebServer process npm run build --workspace @ai-harness/core && npm run start --workspace @ai-harness/server -- --port 3099...",
+            "2026-12-07T12:06:56.810Z pw:webserver Starting WebServer process npm exec --workspace @ai-harness/web -- vite preview --host 0.0.0.0 --port 3080..."
+          ],
+          "ready": [
+            "2026-12-07T12:06:56.806Z pw:webserver WebServer available",
+            "2026-12-07T12:06:57.170Z pw:webserver WebServer available"
+          ],
+          "terminated": [
+            "2026-12-07T12:07:03.630Z pw:webserver Terminated the WebServer",
+            "2026-12-07T12:07:03.637Z pw:webserver Terminated the WebServer"
+          ],
+          "clock": "NativeDEBUGwallstamps mayadjust;retainraw,notpuresetupcost or guaranteedchronoorder."
+        },
+        "nativeJSONSHA256": "e20528ad2fe286d1781423c1c8964fc0ba6268b0454b9f4bcff6302bd242387d"
+      },
+      {
+        "owner": "linked",
+        "config": "e2e/linked-modal-boundary.config.ts",
+        "passed": 2,
+        "native": 0,
+        "source": "finalsource;unchangedbrowserbudget/productfiles insettled/policyimages",
+        "setupBodyCleanupQuota": [
+          {
+            "kind": "case",
+            "id": "6a2ee521694f7912a45b-309c2e975665f9e850a0",
+            "file": "e2e/linked-directories.spec.ts",
+            "timeoutMs": 30000,
+            "nativeStatus": "passed",
+            "retry": 0,
+            "nativeDurationMs": 1304,
+            "setupMs": 268.4580799999999,
+            "bodyWindowMs": 1180.094954,
+            "cleanupMs": 18.962117000000035,
+            "quotaMs": 20,
+            "authority": "PublicBeforeHooks/body-window/AfterHooks observations;quota is nested setup,not additive;notpureproduct CPU/bodyentry or accurateindividualhook timings.",
+            "quotaAttachments": [
+              {
+                "name": "quota-admission-timing",
+                "contentType": "application/json",
+                "body": "{\"quotaMs\":20.272879999999986,\"cleanupMs\":0.1338500000001659,\"admissionBudgetMs\":63000,\"independentFixtureBudgetMs\":70000,\"requestCapMs\":5000,\"authority\":\"Quota setup and owned admission cleanup,not body/hook timing. Null quota means setup did not complete.\"}"
+              }
+            ],
+            "observedAt": "2026-12-07T12:07:07.367Z",
+            "monotonicMs": 3229.987906
+          },
+          {
+            "kind": "case",
+            "id": "6a2ee521694f7912a45b-ff051f1996e918d24b77",
+            "file": "e2e/linked-directories.spec.ts",
+            "timeoutMs": 95000,
+            "nativeStatus": "passed",
+            "retry": 0,
+            "nativeDurationMs": 2597,
+            "setupMs": 72.99632100000008,
+            "bodyWindowMs": 2523.745646,
+            "cleanupMs": 27.76355700000022,
+            "quotaMs": 5,
+            "authority": "PublicBeforeHooks/body-window/AfterHooks observations;quota is nested setup,not additive;notpureproduct CPU/bodyentry or accurateindividualhook timings.",
+            "quotaAttachments": [
+              {
+                "name": "quota-admission-timing",
+                "contentType": "application/json",
+                "body": "{\"quotaMs\":4.950326000000132,\"cleanupMs\":0.04116799999974319,\"admissionBudgetMs\":63000,\"independentFixtureBudgetMs\":70000,\"requestCapMs\":5000,\"authority\":\"Quota setup and owned admission cleanup,not body/hook timing. Null quota means setup did not complete.\"}"
+              }
+            ],
+            "observedAt": "2026-12-07T12:07:09.992Z",
+            "monotonicMs": 5854.948837
+          }
+        ],
+        "serverReadiness": {
+          "effectiveDeadlineMs": 120000,
+          "servers": 1,
+          "starts": [
+            "2026-12-07T12:07:04.579Z pw:webserver Starting WebServer process node packages/server/dist/web-cli.js --port 3080 --no-open..."
+          ],
+          "ready": [
+            "2026-12-07T12:07:05.452Z pw:webserver WebServer available"
+          ],
+          "terminated": [
+            "2026-12-07T12:07:10.049Z pw:webserver Terminated the WebServer"
+          ],
+          "clock": "NativeDEBUGwallstamps mayadjust;retainraw,notpuresetupcost or guaranteedchronoorder."
+        },
+        "nativeJSONSHA256": "b56ad55e0ee4412c8cbca8d11fb1d738fdea1af43bd37bc52b5afd2d1f851705"
+      },
+      {
+        "owner": "title",
+        "config": "e2e/session-title-production.config.ts",
+        "passed": 1,
+        "native": 0,
+        "source": "finalsource;unchangedbrowserbudget/productfiles insettled/policyimages",
+        "setupBodyCleanupQuota": [
+          {
+            "kind": "case",
+            "id": "84370e12df9d02c91cc0-0cd8dd7e60d80ea28882",
+            "file": "e2e/session-title-production.browser.ts",
+            "timeoutMs": 30000,
+            "nativeStatus": "passed",
+            "retry": 0,
+            "nativeDurationMs": 865,
+            "setupMs": 268.939357,
+            "bodyWindowMs": 717.3762989999998,
+            "cleanupMs": 17.552255999999943,
+            "quotaMs": null,
+            "authority": "PublicBeforeHooks/body-window/AfterHooks observations;quota is nested setup,not additive;notpureproduct CPU/bodyentry or accurateindividualhook timings.",
+            "quotaAttachments": [],
+            "observedAt": "2026-12-07T12:07:13.186Z",
+            "monotonicMs": 2639.362272
+          }
+        ],
+        "serverReadiness": {
+          "effectiveDeadlineMs": 120000,
+          "servers": 1,
+          "starts": [
+            "2026-12-07T12:07:10.997Z pw:webserver Starting WebServer process node e2e/session-title-production-server.mjs..."
+          ],
+          "ready": [
+            "2026-12-07T12:07:11.882Z pw:webserver WebServer available"
+          ],
+          "terminated": [
+            "2026-12-07T12:07:13.267Z pw:webserver Terminated the WebServer"
+          ],
+          "clock": "NativeDEBUGwallstamps mayadjust;retainraw,notpuresetupcost or guaranteedchronoorder."
+        },
+        "nativeJSONSHA256": "4727c86d6ac23294dc6d2c8bbcc40e37f939c42ff7a4229db07dcab3dc1a1289"
+      },
+      {
+        "owner": "progress",
+        "config": "e2e/tool-progress.config.ts",
+        "passed": 1,
+        "native": 0,
+        "source": "finalsource;unchangedbrowserbudget/productfiles insettled/policyimages",
+        "setupBodyCleanupQuota": [
+          {
+            "kind": "case",
+            "id": "f69882ab1758b1d1363d-98417d2c2af63d5a36d7",
+            "file": "e2e/tool-progress.spec.ts",
+            "timeoutMs": 60000,
+            "nativeStatus": "passed",
+            "retry": 0,
+            "nativeDurationMs": 13206,
+            "setupMs": 465.93406200000027,
+            "bodyWindowMs": 13089.938735999998,
+            "cleanupMs": 166.53703000000314,
+            "quotaMs": 8,
+            "authority": "PublicBeforeHooks/body-window/AfterHooks observations;quota is nested setup,not additive;notpureproduct CPU/bodyentry or accurateindividualhook timings.",
+            "quotaAttachments": [
+              {
+                "name": "quota-admission-timing",
+                "contentType": "application/json",
+                "body": "{\"quotaMs\":8.93913299999997,\"cleanupMs\":0.1367630000004283,\"admissionBudgetMs\":63000,\"independentFixtureBudgetMs\":70000,\"requestCapMs\":5000,\"authority\":\"Quota setup and owned admission cleanup,not body/hook timing. Null quota means setup did not complete.\"}"
+              }
+            ],
+            "observedAt": "2026-12-07T12:07:39.405Z",
+            "monotonicMs": 27011.099296
+          }
+        ],
+        "serverReadiness": {
+          "effectiveDeadlineMs": 120000,
+          "servers": 2,
+          "starts": [
+            "2026-12-07T12:07:14.147Z pw:webserver Starting WebServer process npm run build --workspace @ai-harness/core && npm run start --workspace @ai-harness/server -- --port 3099...",
+            "2026-12-07T12:07:19.056Z pw:webserver Starting WebServer process npm run preview --workspace @ai-harness/web -- --port 3080 --host 0.0.0.0..."
+          ],
+          "ready": [
+            "2026-12-07T12:07:19.052Z pw:webserver WebServer available",
+            "2026-12-07T12:07:19.423Z pw:webserver WebServer available"
+          ],
+          "terminated": [
+            "2026-12-07T12:07:39.464Z pw:webserver Terminated the WebServer",
+            "2026-12-07T12:07:39.473Z pw:webserver Terminated the WebServer"
+          ],
+          "clock": "NativeDEBUGwallstamps mayadjust;retainraw,notpuresetupcost or guaranteedchronoorder."
+        },
+        "nativeJSONSHA256": "4d8fb23d5d49b36f8141a09314d5ba78eb6e49cd7ba9e4cb5a154a38ad927dc2"
+      },
+      {
+        "owner": "demo",
+        "config": "demo/playwright.config.ts",
+        "passed": 1,
+        "native": 0,
+        "source": "finalsource;unchangedbrowserbudget/productfiles insettled/policyimages",
+        "setupBodyCleanupQuota": [
+          {
+            "kind": "case",
+            "id": "05384557491ebd602dd7-751bbfea7137a5a67d76",
+            "file": "e2e/demo.spec.ts",
+            "timeoutMs": 30000,
+            "nativeStatus": "passed",
+            "retry": 0,
+            "nativeDurationMs": 4389,
+            "setupMs": 220.92239900000004,
+            "bodyWindowMs": 4236.873127999999,
+            "cleanupMs": 20.74664600000051,
+            "quotaMs": null,
+            "authority": "PublicBeforeHooks/body-window/AfterHooks observations;quota is nested setup,not additive;notpureproduct CPU/bodyentry or accurateindividualhook timings.",
+            "quotaAttachments": [],
+            "observedAt": "2026-12-07T12:10:52.451Z",
+            "monotonicMs": 5323.071275
+          }
+        ],
+        "serverReadiness": {
+          "effectiveDeadlineMs": 30000,
+          "servers": 1,
+          "starts": [
+            "2026-12-07T12:10:47.501Z pw:webserver Starting WebServer process node demo/scripts/serve.mjs..."
+          ],
+          "ready": [
+            "2026-12-07T12:10:47.608Z pw:webserver WebServer available"
+          ],
+          "terminated": [
+            "2026-12-07T12:10:52.528Z pw:webserver Terminated the WebServer"
+          ],
+          "clock": "NativeDEBUGwallstamps mayadjust;retainraw,notpuresetupcost or guaranteedchronoorder."
+        },
+        "nativeJSONSHA256": "848ecaf99406f1a8cfea36180e0c803503ffb2326e9b2e3cbfc63f5071938a0c"
+      }
+    ],
+    "realQuota": {
+      "native": 0,
+      "passed": 2,
+      "resetWitness": {
+        "previous": {
+          "status": 429,
+          "reset": 1796645702,
+          "at": 1796645642692,
+          "calls": 300
+        },
+        "admittedAt": 1796645702218,
+        "remaining": 298,
+        "reset": 1796645763
+      },
+      "nativePhases": [
+        {
+          "kind": "case",
+          "id": "3d168506f1aaa9aa4db5-f506d3009db5e1e25f64",
+          "file": "rel02-real-quota.spec.ts",
+          "timeoutMs": 30000,
+          "nativeStatus": "passed",
+          "retry": 0,
+          "nativeDurationMs": 848,
+          "setupMs": 53.62854900000002,
+          "bodyWindowMs": 842.0814629999995,
+          "cleanupMs": 6.879071000000295,
+          "quotaMs": 44,
+          "authority": "PublicBeforeHooks/body-window/AfterHooks observations;quota is nested setup,not additive;notpureproduct CPU/bodyentry or accurateindividualhook timings.",
+          "quotaAttachments": [
+            {
+              "name": "quota-admission-timing",
+              "contentType": "application/json",
+              "body": "{\"quotaMs\":44.67958900000002,\"cleanupMs\":0.19788100000005215,\"admissionBudgetMs\":63000,\"independentFixtureBudgetMs\":70000,\"requestCapMs\":5000,\"authority\":\"Quota setup and owned admission cleanup,not body/hook timing. Null quota means setup did not complete.\"}"
+            }
+          ],
+          "observedAt": "2026-12-07T12:14:02.701Z",
+          "monotonicMs": 7280.179204
+        },
+        {
+          "kind": "case",
+          "id": "3d168506f1aaa9aa4db5-c6a38ee1efae589424e7",
+          "file": "rel02-real-quota.spec.ts",
+          "timeoutMs": 30000,
+          "nativeStatus": "passed",
+          "retry": 0,
+          "nativeDurationMs": 5,
+          "setupMs": 60857.761088,
+          "bodyWindowMs": 3.801279000006616,
+          "cleanupMs": 3.8751239999983227,
+          "quotaMs": 59511,
+          "authority": "PublicBeforeHooks/body-window/AfterHooks observations;quota is nested setup,not additive;notpureproduct CPU/bodyentry or accurateindividualhook timings.",
+          "quotaAttachments": [
+            {
+              "name": "quota-admission-timing",
+              "contentType": "application/json",
+              "body": "{\"quotaMs\":60854.183005000006,\"cleanupMs\":0.02915900000516558,\"admissionBudgetMs\":63000,\"independentFixtureBudgetMs\":70000,\"requestCapMs\":5000,\"authority\":\"Quota setup and owned admission cleanup,not body/hook timing. Null quota means setup did not complete.\"}"
+            }
+          ],
+          "observedAt": "2026-12-07T12:15:02.223Z",
+          "monotonicMs": 68146.05329
+        }
+      ],
+      "directQuotaTiming": {
+        "quotaMs": 60854.183005000006,
+        "cleanupMs": 0.02915900000516558,
+        "admissionBudgetMs": 63000,
+        "independentFixtureBudgetMs": 70000,
+        "requestCapMs": 5000,
+        "authority": "Quota setup and owned admission cleanup,not body/hook timing. Null quota means setup did not complete."
+      }
+    },
+    "bodyFailure": {
+      "native": 1,
+      "unexpected": 2,
+      "intendedDeadlineFailure": 1,
+      "workerSignal": "SIGSEGV",
+      "followingBodyEntry": "unknown;reportedworkerfailure,notpassed/notassumednonentry",
+      "phases": [
+        {
+          "kind": "case",
+          "id": "6376654da043294ea487-d84af999aae9884c0ece",
+          "file": "budget-failure.spec.ts",
+          "timeoutMs": 1500,
+          "nativeStatus": "failed",
+          "retry": 0,
+          "nativeDurationMs": 535,
+          "setupMs": 21.621946999999977,
+          "bodyWindowMs": 519.8515239999999,
+          "cleanupMs": 14.684089000000085,
+          "quotaMs": 12,
+          "authority": "PublicBeforeHooks/body-window/AfterHooks observations;quota is nested setup,not additive;notpureproduct CPU/bodyentry or accurateindividualhook timings.",
+          "quotaAttachments": [
+            {
+              "name": "quota-admission-timing",
+              "contentType": "application/json",
+              "body": "{\"quotaMs\":11.981556000000012,\"cleanupMs\":0.1129799999999932,\"admissionBudgetMs\":63000,\"independentFixtureBudgetMs\":70000,\"requestCapMs\":5000,\"authority\":\"Quota setup and owned admission cleanup,not body/hook timing. Null quota means setup did not complete.\"}"
+            }
+          ],
+          "observedAt": "2026-12-07T12:15:03.095Z",
+          "monotonicMs": 1496.818011
+        },
+        {
+          "kind": "case",
+          "id": "6376654da043294ea487-9b65fda70d3be7ffe08d",
+          "file": "budget-failure.spec.ts",
+          "timeoutMs": 30000,
+          "nativeStatus": "failed",
+          "retry": 0,
+          "nativeDurationMs": 0,
+          "setupMs": null,
+          "bodyWindowMs": null,
+          "cleanupMs": null,
+          "quotaMs": null,
+          "authority": "PublicBeforeHooks/body-window/AfterHooks observations;quota is nested setup,not additive;notpureproduct CPU/bodyentry or accurateindividualhook timings.",
+          "quotaAttachments": [],
+          "observedAt": "2026-12-07T12:15:07.124Z",
+          "monotonicMs": 5526.333749
+        }
+      ]
+    },
+    "setupFailure": {
+      "native": 1,
+      "failedSetup": 1,
+      "passedNeighbor": 1,
+      "absentBodyMarker": true
+    },
+    "ciBudget": {
+      "scope": "Fivepreviouslycollectedsuccessfulordinaryrun/cohortmetadata,no newexecutions orremote requests. Changinginputs/platforms:descriptiveobservationsonly,notcontrolledbaseline/futurepercentile/flake-rate/billing guarantee.",
+      "jobs": [
+        {
+          "run": "47800946860",
+          "job": "Unit tests (partition 3/4)",
+          "started": "2026-12-07T10:31:30Z",
+          "completed": "2026-12-07T10:48:49Z",
+          "minutes": 17.316666666666666,
+          "inputSHA256": "00b5bc61719d762fdc5c4641649591cfb680977b5d56e4eb65a3e3df2e8370c0"
+        },
+        {
+          "run": "47800946860",
+          "job": "Typecheck",
+          "started": "2026-12-07T10:31:31Z",
+          "completed": "2026-12-07T10:37:47Z",
+          "minutes": 6.266666666666667,
+          "inputSHA256": "00b5bc61719d762fdc5c4641649591cfb680977b5d56e4eb65a3e3df2e8370c0"
+        },
+        {
+          "run": "47800946860",
+          "job": "E2E tests (partition 2/4)",
+          "started": "2026-12-07T10:31:30Z",
+          "completed": "2026-12-07T11:11:59Z",
+          "minutes": 40.483333333333334,
+          "inputSHA256": "00b5bc61719d762fdc5c4641649591cfb680977b5d56e4eb65a3e3df2e8370c0"
+        },
+        {
+          "run": "47800946860",
+          "job": "E2E tests (partition 3/4)",
+          "started": "2026-12-07T10:31:31Z",
+          "completed": "2026-12-07T11:01:09Z",
+          "minutes": 29.633333333333333,
+          "inputSHA256": "00b5bc61719d762fdc5c4641649591cfb680977b5d56e4eb65a3e3df2e8370c0"
+        },
+        {
+          "run": "47800946860",
+          "job": "Unit tests (partition 2/4)",
+          "started": "2026-12-07T10:31:30Z",
+          "completed": "2026-12-07T11:17:01Z",
+          "minutes": 45.516666666666666,
+          "inputSHA256": "00b5bc61719d762fdc5c4641649591cfb680977b5d56e4eb65a3e3df2e8370c0"
+        },
+        {
+          "run": "47800946860",
+          "job": "Unit tests (partition 1/4)",
+          "started": "2026-12-07T10:31:31Z",
+          "completed": "2026-12-07T10:44:24Z",
+          "minutes": 12.883333333333333,
+          "inputSHA256": "00b5bc61719d762fdc5c4641649591cfb680977b5d56e4eb65a3e3df2e8370c0"
+        },
+        {
+          "run": "47800946860",
+          "job": "E2E tests (partition 4/4)",
+          "started": "2026-12-07T10:31:30Z",
+          "completed": "2026-12-07T11:11:20Z",
+          "minutes": 39.833333333333336,
+          "inputSHA256": "00b5bc61719d762fdc5c4641649591cfb680977b5d56e4eb65a3e3df2e8370c0"
+        },
+        {
+          "run": "47800946860",
+          "job": "Unit tests (partition 4/4)",
+          "started": "2026-12-07T10:31:31Z",
+          "completed": "2026-12-07T10:59:30Z",
+          "minutes": 27.983333333333334,
+          "inputSHA256": "00b5bc61719d762fdc5c4641649591cfb680977b5d56e4eb65a3e3df2e8370c0"
+        },
+        {
+          "run": "47800946860",
+          "job": "E2E tests (partition 1/4)",
+          "started": "2026-12-07T10:31:30Z",
+          "completed": "2026-12-07T11:08:05Z",
+          "minutes": 36.583333333333336,
+          "inputSHA256": "00b5bc61719d762fdc5c4641649591cfb680977b5d56e4eb65a3e3df2e8370c0"
+        },
+        {
+          "run": "47800946860",
+          "job": "Production image build",
+          "started": "2026-12-07T10:31:31Z",
+          "completed": "2026-12-07T10:34:14Z",
+          "minutes": 2.716666666666667,
+          "inputSHA256": "00b5bc61719d762fdc5c4641649591cfb680977b5d56e4eb65a3e3df2e8370c0"
+        },
+        {
+          "run": "47754113390",
+          "job": "Production image build",
+          "started": "2026-12-07T05:09:06Z",
+          "completed": "2026-12-07T05:11:25Z",
+          "minutes": 2.316666666666667,
+          "inputSHA256": "70ac7bf52e0f6bd9583e9fc6a2a5b452869d0af3d51327e5be62a27c3cee010b"
+        },
+        {
+          "run": "47754113390",
+          "job": "Unit tests (partition 4/4)",
+          "started": "2026-12-07T05:09:07Z",
+          "completed": "2026-12-07T05:34:42Z",
+          "minutes": 25.583333333333332,
+          "inputSHA256": "70ac7bf52e0f6bd9583e9fc6a2a5b452869d0af3d51327e5be62a27c3cee010b"
+        },
+        {
+          "run": "47754113390",
+          "job": "Unit tests (partition 1/4)",
+          "started": "2026-12-07T05:09:06Z",
+          "completed": "2026-12-07T05:21:51Z",
+          "minutes": 12.75,
+          "inputSHA256": "70ac7bf52e0f6bd9583e9fc6a2a5b452869d0af3d51327e5be62a27c3cee010b"
+        },
+        {
+          "run": "47754113390",
+          "job": "E2E tests (partition 3/4)",
+          "started": "2026-12-07T05:09:07Z",
+          "completed": "2026-12-07T05:39:09Z",
+          "minutes": 30.033333333333335,
+          "inputSHA256": "70ac7bf52e0f6bd9583e9fc6a2a5b452869d0af3d51327e5be62a27c3cee010b"
+        },
+        {
+          "run": "47754113390",
+          "job": "Typecheck",
+          "started": "2026-12-07T05:09:07Z",
+          "completed": "2026-12-07T05:14:13Z",
+          "minutes": 5.1,
+          "inputSHA256": "70ac7bf52e0f6bd9583e9fc6a2a5b452869d0af3d51327e5be62a27c3cee010b"
+        },
+        {
+          "run": "47754113390",
+          "job": "Unit tests (partition 2/4)",
+          "started": "2026-12-07T05:09:07Z",
+          "completed": "2026-12-07T05:54:16Z",
+          "minutes": 45.15,
+          "inputSHA256": "70ac7bf52e0f6bd9583e9fc6a2a5b452869d0af3d51327e5be62a27c3cee010b"
+        },
+        {
+          "run": "47754113390",
+          "job": "Unit tests (partition 3/4)",
+          "started": "2026-12-07T05:09:07Z",
+          "completed": "2026-12-07T05:33:03Z",
+          "minutes": 23.933333333333334,
+          "inputSHA256": "70ac7bf52e0f6bd9583e9fc6a2a5b452869d0af3d51327e5be62a27c3cee010b"
+        },
+        {
+          "run": "47754113390",
+          "job": "E2E tests (partition 1/4)",
+          "started": "2026-12-07T05:09:07Z",
+          "completed": "2026-12-07T05:51:32Z",
+          "minutes": 42.416666666666664,
+          "inputSHA256": "70ac7bf52e0f6bd9583e9fc6a2a5b452869d0af3d51327e5be62a27c3cee010b"
+        },
+        {
+          "run": "47754113390",
+          "job": "E2E tests (partition 4/4)",
+          "started": "2026-12-07T05:09:07Z",
+          "completed": "2026-12-07T05:50:24Z",
+          "minutes": 41.28333333333333,
+          "inputSHA256": "70ac7bf52e0f6bd9583e9fc6a2a5b452869d0af3d51327e5be62a27c3cee010b"
+        },
+        {
+          "run": "47754113390",
+          "job": "E2E tests (partition 2/4)",
+          "started": "2026-12-07T05:09:07Z",
+          "completed": "2026-12-07T05:49:47Z",
+          "minutes": 40.666666666666664,
+          "inputSHA256": "70ac7bf52e0f6bd9583e9fc6a2a5b452869d0af3d51327e5be62a27c3cee010b"
+        },
+        {
+          "run": "47636534592",
+          "job": "Unit tests (partition 4/4)",
+          "started": "2026-12-06T10:05:31Z",
+          "completed": "2026-12-06T10:26:01Z",
+          "minutes": 20.5,
+          "inputSHA256": "dbefeb40d14ce5d0369fac36edf3ac37a3903f1842484f5a8405472b47f2b6b5"
+        },
+        {
+          "run": "47636534592",
+          "job": "Typecheck",
+          "started": "2026-12-06T10:05:31Z",
+          "completed": "2026-12-06T10:12:18Z",
+          "minutes": 6.783333333333333,
+          "inputSHA256": "dbefeb40d14ce5d0369fac36edf3ac37a3903f1842484f5a8405472b47f2b6b5"
+        },
+        {
+          "run": "47636534592",
+          "job": "E2E tests (partition 4/4)",
+          "started": "2026-12-06T10:05:31Z",
+          "completed": "2026-12-06T10:45:39Z",
+          "minutes": 40.13333333333333,
+          "inputSHA256": "dbefeb40d14ce5d0369fac36edf3ac37a3903f1842484f5a8405472b47f2b6b5"
+        },
+        {
+          "run": "47636534592",
+          "job": "Unit tests (partition 2/4)",
+          "started": "2026-12-06T10:05:32Z",
+          "completed": "2026-12-06T10:50:02Z",
+          "minutes": 44.5,
+          "inputSHA256": "dbefeb40d14ce5d0369fac36edf3ac37a3903f1842484f5a8405472b47f2b6b5"
+        },
+        {
+          "run": "47636534592",
+          "job": "Unit tests (partition 1/4)",
+          "started": "2026-12-06T10:05:31Z",
+          "completed": "2026-12-06T10:24:01Z",
+          "minutes": 18.5,
+          "inputSHA256": "dbefeb40d14ce5d0369fac36edf3ac37a3903f1842484f5a8405472b47f2b6b5"
+        },
+        {
+          "run": "47636534592",
+          "job": "E2E tests (partition 3/4)",
+          "started": "2026-12-06T10:05:31Z",
+          "completed": "2026-12-06T10:27:28Z",
+          "minutes": 21.95,
+          "inputSHA256": "dbefeb40d14ce5d0369fac36edf3ac37a3903f1842484f5a8405472b47f2b6b5"
+        },
+        {
+          "run": "47636534592",
+          "job": "E2E tests (partition 2/4)",
+          "started": "2026-12-06T10:05:31Z",
+          "completed": "2026-12-06T10:41:43Z",
+          "minutes": 36.2,
+          "inputSHA256": "dbefeb40d14ce5d0369fac36edf3ac37a3903f1842484f5a8405472b47f2b6b5"
+        },
+        {
+          "run": "47636534592",
+          "job": "Production image build",
+          "started": "2026-12-06T10:05:31Z",
+          "completed": "2026-12-06T10:09:05Z",
+          "minutes": 3.566666666666667,
+          "inputSHA256": "dbefeb40d14ce5d0369fac36edf3ac37a3903f1842484f5a8405472b47f2b6b5"
+        },
+        {
+          "run": "47636534592",
+          "job": "E2E tests (partition 1/4)",
+          "started": "2026-12-06T10:05:32Z",
+          "completed": "2026-12-06T10:47:20Z",
+          "minutes": 41.8,
+          "inputSHA256": "dbefeb40d14ce5d0369fac36edf3ac37a3903f1842484f5a8405472b47f2b6b5"
+        },
+        {
+          "run": "47636534592",
+          "job": "Unit tests (partition 3/4)",
+          "started": "2026-12-06T10:05:31Z",
+          "completed": "2026-12-06T10:26:08Z",
+          "minutes": 20.616666666666667,
+          "inputSHA256": "dbefeb40d14ce5d0369fac36edf3ac37a3903f1842484f5a8405472b47f2b6b5"
+        },
+        {
+          "run": "47616090251",
+          "job": "E2E tests (partition 1/4)",
+          "started": "2026-12-06T06:04:50Z",
+          "completed": "2026-12-06T06:47:10Z",
+          "minutes": 42.333333333333336,
+          "inputSHA256": "dbe00575ddd450b8cbc2e0214d96461ad5c1699c7ea54b4b9942a0c245e03894"
+        },
+        {
+          "run": "47616090251",
+          "job": "Production image build",
+          "started": "2026-12-06T06:04:50Z",
+          "completed": "2026-12-06T06:08:01Z",
+          "minutes": 3.183333333333333,
+          "inputSHA256": "dbe00575ddd450b8cbc2e0214d96461ad5c1699c7ea54b4b9942a0c245e03894"
+        },
+        {
+          "run": "47616090251",
+          "job": "Unit tests (partition 4/4)",
+          "started": "2026-12-06T06:04:50Z",
+          "completed": "2026-12-06T06:24:39Z",
+          "minutes": 19.816666666666666,
+          "inputSHA256": "dbe00575ddd450b8cbc2e0214d96461ad5c1699c7ea54b4b9942a0c245e03894"
+        },
+        {
+          "run": "47616090251",
+          "job": "Typecheck",
+          "started": "2026-12-06T06:04:51Z",
+          "completed": "2026-12-06T06:09:57Z",
+          "minutes": 5.1,
+          "inputSHA256": "dbe00575ddd450b8cbc2e0214d96461ad5c1699c7ea54b4b9942a0c245e03894"
+        },
+        {
+          "run": "47616090251",
+          "job": "E2E tests (partition 4/4)",
+          "started": "2026-12-06T06:04:50Z",
+          "completed": "2026-12-06T06:42:30Z",
+          "minutes": 37.666666666666664,
+          "inputSHA256": "dbe00575ddd450b8cbc2e0214d96461ad5c1699c7ea54b4b9942a0c245e03894"
+        },
+        {
+          "run": "47616090251",
+          "job": "E2E tests (partition 3/4)",
+          "started": "2026-12-06T06:04:50Z",
+          "completed": "2026-12-06T06:32:56Z",
+          "minutes": 28.1,
+          "inputSHA256": "dbe00575ddd450b8cbc2e0214d96461ad5c1699c7ea54b4b9942a0c245e03894"
+        },
+        {
+          "run": "47616090251",
+          "job": "Unit tests (partition 1/4)",
+          "started": "2026-12-06T06:04:51Z",
+          "completed": "2026-12-06T06:18:14Z",
+          "minutes": 13.383333333333333,
+          "inputSHA256": "dbe00575ddd450b8cbc2e0214d96461ad5c1699c7ea54b4b9942a0c245e03894"
+        },
+        {
+          "run": "47616090251",
+          "job": "Unit tests (partition 2/4)",
+          "started": "2026-12-06T06:04:50Z",
+          "completed": "2026-12-06T06:33:57Z",
+          "minutes": 29.116666666666667,
+          "inputSHA256": "dbe00575ddd450b8cbc2e0214d96461ad5c1699c7ea54b4b9942a0c245e03894"
+        },
+        {
+          "run": "47616090251",
+          "job": "Unit tests (partition 3/4)",
+          "started": "2026-12-06T06:04:50Z",
+          "completed": "2026-12-06T06:26:33Z",
+          "minutes": 21.716666666666665,
+          "inputSHA256": "dbe00575ddd450b8cbc2e0214d96461ad5c1699c7ea54b4b9942a0c245e03894"
+        },
+        {
+          "run": "47616090251",
+          "job": "E2E tests (partition 2/4)",
+          "started": "2026-12-06T06:04:50Z",
+          "completed": "2026-12-06T06:41:28Z",
+          "minutes": 36.63333333333333,
+          "inputSHA256": "dbe00575ddd450b8cbc2e0214d96461ad5c1699c7ea54b4b9942a0c245e03894"
+        },
+        {
+          "run": "47535509066",
+          "job": "E2E tests (partition 2/4)",
+          "started": "2026-12-05T15:19:29Z",
+          "completed": "2026-12-05T15:55:58Z",
+          "minutes": 36.483333333333334,
+          "inputSHA256": "4da23156ce15e666d3c1098f86916a34b793ce9a184d7629944428f91c50e534"
+        },
+        {
+          "run": "47535509066",
+          "job": "Typecheck",
+          "started": "2026-12-05T15:19:29Z",
+          "completed": "2026-12-05T15:28:19Z",
+          "minutes": 8.833333333333334,
+          "inputSHA256": "4da23156ce15e666d3c1098f86916a34b793ce9a184d7629944428f91c50e534"
+        },
+        {
+          "run": "47535509066",
+          "job": "E2E tests (partition 1/4)",
+          "started": "2026-12-05T15:19:29Z",
+          "completed": "2026-12-05T15:58:25Z",
+          "minutes": 38.93333333333333,
+          "inputSHA256": "4da23156ce15e666d3c1098f86916a34b793ce9a184d7629944428f91c50e534"
+        },
+        {
+          "run": "47535509066",
+          "job": "Production image build",
+          "started": "2026-12-05T15:19:29Z",
+          "completed": "2026-12-05T15:23:06Z",
+          "minutes": 3.6166666666666667,
+          "inputSHA256": "4da23156ce15e666d3c1098f86916a34b793ce9a184d7629944428f91c50e534"
+        },
+        {
+          "run": "47535509066",
+          "job": "Unit tests (partition 1/4)",
+          "started": "2026-12-05T15:19:29Z",
+          "completed": "2026-12-05T15:37:25Z",
+          "minutes": 17.933333333333334,
+          "inputSHA256": "4da23156ce15e666d3c1098f86916a34b793ce9a184d7629944428f91c50e534"
+        },
+        {
+          "run": "47535509066",
+          "job": "Unit tests (partition 2/4)",
+          "started": "2026-12-05T15:19:29Z",
+          "completed": "2026-12-05T16:04:39Z",
+          "minutes": 45.166666666666664,
+          "inputSHA256": "4da23156ce15e666d3c1098f86916a34b793ce9a184d7629944428f91c50e534"
+        },
+        {
+          "run": "47535509066",
+          "job": "Unit tests (partition 3/4)",
+          "started": "2026-12-05T15:19:29Z",
+          "completed": "2026-12-05T15:43:10Z",
+          "minutes": 23.683333333333334,
+          "inputSHA256": "4da23156ce15e666d3c1098f86916a34b793ce9a184d7629944428f91c50e534"
+        },
+        {
+          "run": "47535509066",
+          "job": "Unit tests (partition 4/4)",
+          "started": "2026-12-05T15:19:30Z",
+          "completed": "2026-12-05T15:43:22Z",
+          "minutes": 23.866666666666667,
+          "inputSHA256": "4da23156ce15e666d3c1098f86916a34b793ce9a184d7629944428f91c50e534"
+        },
+        {
+          "run": "47535509066",
+          "job": "E2E tests (partition 4/4)",
+          "started": "2026-12-05T15:19:29Z",
+          "completed": "2026-12-05T16:00:00Z",
+          "minutes": 40.516666666666666,
+          "inputSHA256": "4da23156ce15e666d3c1098f86916a34b793ce9a184d7629944428f91c50e534"
+        },
+        {
+          "run": "47535509066",
+          "job": "E2E tests (partition 3/4)",
+          "started": "2026-12-05T15:19:30Z",
+          "completed": "2026-12-05T15:48:54Z",
+          "minutes": 29.4,
+          "inputSHA256": "4da23156ce15e666d3c1098f86916a34b793ce9a184d7629944428f91c50e534"
+        }
+      ],
+      "byOwner": [
+        {
+          "owner": "Unit tests (partition 3/4)",
+          "count": 5,
+          "maxMinutes": 23.933333333333334,
+          "descriptiveNearestRankP95Minutes": 23.933333333333334
+        },
+        {
+          "owner": "Typecheck",
+          "count": 5,
+          "maxMinutes": 8.833333333333334,
+          "descriptiveNearestRankP95Minutes": 8.833333333333334
+        },
+        {
+          "owner": "E2E tests (partition 2/4)",
+          "count": 5,
+          "maxMinutes": 40.666666666666664,
+          "descriptiveNearestRankP95Minutes": 40.666666666666664
+        },
+        {
+          "owner": "E2E tests (partition 3/4)",
+          "count": 5,
+          "maxMinutes": 30.033333333333335,
+          "descriptiveNearestRankP95Minutes": 30.033333333333335
+        },
+        {
+          "owner": "Unit tests (partition 2/4)",
+          "count": 5,
+          "maxMinutes": 45.516666666666666,
+          "descriptiveNearestRankP95Minutes": 45.516666666666666
+        },
+        {
+          "owner": "Unit tests (partition 1/4)",
+          "count": 5,
+          "maxMinutes": 18.5,
+          "descriptiveNearestRankP95Minutes": 18.5
+        },
+        {
+          "owner": "E2E tests (partition 4/4)",
+          "count": 5,
+          "maxMinutes": 41.28333333333333,
+          "descriptiveNearestRankP95Minutes": 41.28333333333333
+        },
+        {
+          "owner": "Unit tests (partition 4/4)",
+          "count": 5,
+          "maxMinutes": 27.983333333333334,
+          "descriptiveNearestRankP95Minutes": 27.983333333333334
+        },
+        {
+          "owner": "E2E tests (partition 1/4)",
+          "count": 5,
+          "maxMinutes": 42.416666666666664,
+          "descriptiveNearestRankP95Minutes": 42.416666666666664
+        },
+        {
+          "owner": "Production image build",
+          "count": 5,
+          "maxMinutes": 3.6166666666666667,
+          "descriptiveNearestRankP95Minutes": 3.6166666666666667
+        }
+      ],
+      "policy": {
+        "ordinaryJobMinutes": 90,
+        "executionStepMinutes": 70,
+        "checkoutMinutes": 5,
+        "inputDownloadMinutes": 5,
+        "unitBrowserExportMinutes": 5,
+        "normalStepSumWithExport": 85,
+        "unallocatedJobMarginMinutes": 5,
+        "standaloneJobUnchanged": 25,
+        "standaloneSteps": [
+          2,
+          18,
+          2,
+          2
+        ],
+        "standaloneUnallocatedMinutes": 1
+      },
+      "preserved": "Optionalcoverage/threepass/reprojobs,conditions/permissions/retention/shards/nativecommandargv unchanged. NewordinaryceilingsreducetheGitHubdefault360min;nocase/hookdeadlineincrease."
+    }
+  },
+  "closureMatrix": [
+    {
+      "requirement": "Audit actual E4/E5/E6 deadline owners and distinct clocks",
+      "evidence": "All9originalPWprofiles/native11bodies+all9selectedlists;15realwebservers useURLreadiness. Native489registrations includeall459installedparents. Independent70squotafixture isnotnestedin30sbody;PWteardown/workerhooks separate;95stest/1600mstemporalwindow retained."
+    },
+    {
+      "requirement": "Measure setup/body/cleanup/quota separately",
+      "evidence": "Directinstalledsetup/cleanup/Anthropicsetup-body-cleanup/parityworkspace+exec+treecleanup logs;privatepublicBeforeHooks/body-window/AfterHooks andnestedquota observations across9owners;genuine production429/reset waits60854msmonotonicbefore5msnativebody. Clocks retainedseparately,notpureserverCPU/bodycausality."
+    },
+    {
+      "requirement": "Event-based readiness and preserved temporal contracts",
+      "evidence": "NativeURLstartupandrealfile/progressgates retained. Deleteonlyredundant61squota sleep,admitfromactualunchangedlimiterheaders;bothdeclaredlinkedhosts passsamecancellation/latecontent/focus assertions withactual1600mspostabortwait. No quota/service/security orreferencechanges."
+    },
+    {
+      "requirement": "Inner deadline plus cleanup margin below its enclosing deadline",
+      "evidence": "Quota63000+request5000<fixture70000;directcaller sharesactualtestclockminus1000 withclosedowner/pendingjoin. Installedallcommands cumulativeparentminus200;actualcleanup16.452ms/settlementovershoot23.371ms<200;setup110000<120000,SDK<=4000<5000,parity<=20000<30000,Anthropic25000<30000. Prior1sreservewouldcut4validcases;200msvalidatedagainstall459priornativeparentsandoneunadmittedfullscreenforkcase,withoutparentincrease."
+    },
+    {
+      "requirement": "ExplicitCIceilings/margins from measured execution,without campaign/timeout inflation",
+      "evidence": "Fivepreviouslycollectedordinarycohorts/50jobobservations,max+descriptivep95 disclosedwithoutcontrolledfuturecostclaims. Ordinarycommand70min/job90,allnominalsteps85<90;Demo24<25 existingparent. Dockeractionlint0/newpolicycontrol/current111+10freshgates. Conditions/permissions/retention/shards/nativecommandargv/optionalcampaigns unchanged;newGitHubpolicy notyetpushed/exercised."
+    }
+  ],
+  "retainedFailures": {
+    "oldRegression": "Twoactualoldfailures preserved;notassumednativeSIG.",
+    "demo": "Privatewrongbase preparation30s/readiness1/404,then correctedDEMO_BASE only;first8owners not replayed;no Demo body infailedsetup.",
+    "synthetic": "Intentionalbody deadline1 plus followingexplicitlocalworkerSIGSEGV;originalcommand1/twoFAIL remainsfailed,no neighborretry/greenunion. Separatepreviouslyunadmittedsetupfailure native1/neighbor1PASS isnotitsreplacement.",
+    "production": "Earlierdistinctsourceproduction0;settledsingleproductionMake2/WebTSC SIGSEGV staysFAIL,no retry/newJITflags. PolicyfreshMake111 isnotproductionPASS.",
+    "metadata": "Hostcohortinline SyntaxError1 beforecreation retained;formattedmetadata preparation corrected. InitialindependentDockermetadataaudit1/TypeError:ANSI openingbracket absorbedintophase-tagcapture;refinedreaderstripsVT onlybeforeparsing,boundedrawlogsandalloriginalinputs unchanged. No test/body replay."
+  },
+  "limits": [
+    "FiniteLinuxDockerqualification,notallrepositoryhelpers/platforms/scheduling/D-state/kernel/hardlossrecovery/nativerootcausecure.",
+    "Noall459currentbodyorfullRoot/browsercampaign;3earlierinstalled+1source-distinctunadmittedbody separatelyreported,notapassingunion.",
+    "Nativecase/setup-file/controllerwait/window clocks are notpurebody/individualhooktime/CPU/billing;walladjustmentsretained.",
+    "Newworkflowceilings structurallyqualifiedlocally,notactual70/90minuteGitHubtimeout/kill/uploadguarantee;requiresnextcoherentuserpushforintegration,notdocs-onlyCI.",
+    "Noassumedduration0bodyentry/nonentry;SIGSEGVlocal-onlytolerance neverwaivesGitHub.",
+    "COV/REL01/REL05/PERF/CI-distribution stillseparate;no product/converter/threshold/denominator/globalJIT/credential/security/PNGchange,push/dispatch ornewcampaign."
+  ],
+  "verification": {
+    "metadataOnly": true,
+    "productBodiesExecuted": 0,
+    "exit": 0,
+    "inputFiles": 858,
+    "inputManifestSHA256": "5dd78b98e811a60ead33ed6e7c8c20776371514b0f911f8d51685b09062cc34b",
+    "imageSourceInputs": 2075,
+    "validatorSHA256": "f5071d82998c3500264b944386922e2c57498049317eae7a7cbda7888d3bdaec",
+    "localEvidenceDirectory": "/tmp/aih-close-fix/rel02-deadlines-92b7eb21-Pijze4"
+  },
+  "statusCounts": {
+    "done": 29,
+    "partial": 6,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 82.9
+  }
+}

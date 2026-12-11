@@ -24,7 +24,7 @@ import {
 import { useI18n } from '../hooks/useI18n';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
-import { useSessionStore } from '../store/session-store';
+import { sidebarReadCovers, useSessionStore } from '../store/session-store';
 import LanguageSelector from './LanguageSelector';
 import { Icon } from './Icon';
 import { linkedDirectoryMessages } from './linked-directory-messages';
@@ -133,6 +133,8 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
   const query = useMemo(() => workspace ? `?cwd=${encodeURIComponent(workspace.cwd)}` : '', [workspace]);
   const selectedSessionId = sessionIdFromPathname(location.pathname) ?? activeSessionId;
   const organisation = useSidebarOrganisation(!inactive && (!modal || isOpen));
+  const reads = useMemo(() => new Map(organisation.state?.reads?.map(receipt => [receipt.sessionId, receipt])), [organisation.state?.reads]);
+  useEffect(() => { if (reads.size) useSessionStore.getState().acceptSidebarReads(reads); }, [reads, sessions]);
   const organisationCopy = organisationMessages(locale);
   const [manageFamilies, setManageFamilies] = useState(false);
   const [includeArchived, setIncludeArchived] = useState(false);
@@ -479,8 +481,9 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
           <ul>
             {searchResults.map((result, index) => (
               <li key={`${result.sessionId}:${result.messageId ?? 'title'}:${index}`}>
-                <SessionLink className="session-search-link" sessionId={result.sessionId} cwd={result.cwd || workspace?.cwd}
-                  messageId={result.messageId} onClick={closeOnPlainLink} onSessionContextMenu={onSessionContextMenu}>
+                <SessionLink className="session-search-link" sessionId={result.parentSessionId ?? result.sessionId} cwd={result.cwd || workspace?.cwd}
+                  messageId={result.messageId} sideChatId={result.parentSessionId ? result.sessionId : undefined}
+                  onClick={closeOnPlainLink} onSessionContextMenu={result.parentSessionId ? undefined : onSessionContextMenu}>
                   <strong>{result.title || t('sidebar.untitled')}</strong>
                   <span>{highlightExcerpt(result, search.trim())}</span>
                   <small>
@@ -525,7 +528,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
                 {familyState.get(sidebarFamilyId(session))?.archived && <span aria-label={organisationCopy.archived}>▤</span>}
                 {run && !['completed', 'failed', 'stopped'].includes(run.phase) && <span aria-label={t('session.running')}>●</span>}
                 {session.attention && <span aria-label={t('session.attention')}>!</span>}
-                {session.unread && <span className="session-unread" aria-label={t('session.unread')}>●</span>}
+                {session.unread && !sidebarReadCovers(session.unreadCheckpoint, reads.get(session.id)) && <span className="session-unread" aria-label={t('session.unread')}>●</span>}
                 {session.title || t('sidebar.untitled')}
               </span>
               <small>{session.messagePage?.total ?? session.messages.length} · {relativeDate(session.updatedAt, locale)}</small>

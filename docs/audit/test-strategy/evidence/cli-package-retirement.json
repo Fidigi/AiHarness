@@ -1,0 +1,1983 @@
+{
+  "recordedOn": "2026-12-03",
+  "scope": "Targeted CLI seven-command timeout/retirement diagnosis and correction;no global CI rerun,no push. All accounts/resources synthetic,Mock/loopback only.",
+  "historicalFailure": {
+    "run": 47051447230,
+    "record": "ci-47051447230.json",
+    "durationMs": 5020.358519999998,
+    "parentMs": 5000,
+    "childMs": 15000,
+    "slowPhase": "unknown;current controls do not establish historical causation"
+  },
+  "plan": {
+    "scope": "One natural instrumented existing seven-command package lifecycle,then one controlled held final child,original5000ms parent/15000ms child and all assertions unchanged. Capture monotonic phase/spawn/close/test-abort/body-finally/cleanup events,never argv/paths/env/secrets. Synthetic package/Mock only.",
+    "baseImage": "sha256:8cade667bd2c4549309ab881cba7cb0fbfd3ce082fc5830f8ee50fc2e9a58916",
+    "profile": "Fresh bridge containers,4CPU/16GiB memory+swap total/1GiB-shm,CI=true/one worker/retry0. Same ordinary application Node flags. Host not equivalent to hosted Linux;no sustained-load or historical-causation inference.",
+    "fault": "At seventh child spawn,SIGSTOP only that owned child;on framework owner abort,scheduleSIGCONT250ms later. Inner15000ms timer unchanged. Observe whether actual close/body retirement precedes cleanup. Not a real native crash. Stop on unexpected native/OOM/watchdog/missing phase evidence;no retry until green.",
+    "outerSafetySeconds": 90,
+    "authorization": "User explicitly asks targeted diagnosis,minimal proven repair,Docker negative validation,and individual FIX closure. No push or workflow dispatch."
+  },
+  "repairPlan": {
+    "evidenceBefore": "Natural original case passes~3115ms,all7 real children code0. Controlled held seventh child leaves original5000ms parent failed;cleanup starts/ends with no seventh close/body-finally. It preempts unchanged15000ms child bound with only~2378ms available after spawn. This proves invalid containment and unsafe retirement under that control,not the historical CI slow phase.",
+    "repair": "Test helper accepts owner signal,refuses withdrawn admission,kills on abort and joins actual close on error/timeout/cancel. Package case passes its context.signal and publishes a body-retirement promise joined before existing directory cleanup. Keep7 real processes/all original assertions/all child15000ms limits;only this functional case parent becomes120000ms for7x15000ms+setup/retirement margin. No elapsed-time product assertion existed;old5s comment described incidental default,not a public performance SLA.",
+    "regression": "Existing19 invocation scenarios cover successful processes/real package lifecycle but not reject-after-close on owner cancellation. Add only1 real synthetic-child abort regression,actual child readiness/PID and ESRCH after rejection,25s parent enclosing15s helper+readiness. Run once against original helper as changed-test negative,then candidate.",
+    "qualification": "Fresh Make image. Full invocation+RPC-input owners once,retry0;standalone parity once;workspace/parity types and modified strict test root. Same held-child fault once under corrected parent must remain FAIL on original child15000ms deadline;separate restored5000ms parent control must remain FAIL while close/body retirement now precedes cleanup. Temporary observers/faults outsideGit. Stop on native/OOM/watchdog;no full CI/push.",
+    "audit": "Review each original FIX against scoped negative/correction/owner+installed/API/browser evidence and verified full-case identities from manual46945452424 plus ordinary47051447230 types/build. Close genuinely covered original contracts;do not transfer history greens to new test inputs or require universal stability. Native/census/coverage gaps retain separate REL/OBS/COV owners."
+  },
+  "livenessAddendum": {
+    "scope": "Exactly1 additional original-source held-seventh-child negative,not a retry of the natural case and not replacement of the earlier failure. Earlier observer retains missing close/body-finally but did not snapshot actual kernel child state;add value-free /proc own-child State at cleanup to distinguish live stopped child from missing-close-only evidence. Original5000/15000ms limits,assertions,profile unchanged. No retries;any failure to reach phase7/liveness read remains inconclusive and retained."
+  },
+  "baseImage": "sha256:8cade667bd2c4549309ab881cba7cb0fbfd3ce082fc5830f8ee50fc2e9a58916",
+  "candidateImage": "sha256:0d2c0b7d2803c578a243357346d7880f50e9343aba9c39b392d07ba8e9ec0945",
+  "testSourceSha256": "7fb9a2190e71933534fa35d710145358056533352179cc83f1c38fe44b5d35cc",
+  "emittedEntries": [
+    "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd  /app/packages/cli/dist/index.js",
+    "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3  /app/packages/core/dist/index.js",
+    "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb  /app/packages/server/dist/index.js",
+    "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c  /app/packages/web/dist/index.html"
+  ],
+  "emittedEntriesEqualBase": true,
+  "repair": {
+    "productionChanges": false,
+    "perChildMs": 15000,
+    "onlyPackageCaseParentMs": 120000,
+    "parentRationale": "Seven independent15s child bounds=105s plus15s setup/retirement margin. Functional assertions include no elapsed-time requirement;no product speedup claimed. Actual held child confirms5000ms parent preemption and cleanup while kernelStateT(stopped).",
+    "ownership": "Owner AbortSignal prevents admission after withdrawal,kills and joins child close;case retirement joins callback before directory removal. Error/timeout also join actual close."
+  },
+  "slots": [
+    {
+      "slot": "before-natural",
+      "controlled": false,
+      "nativeExit": 0,
+      "container": {
+        "imageId": "sha256:8cade667bd2c4549309ab881cba7cb0fbfd3ce082fc5830f8ee50fc2e9a58916",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false
+      },
+      "reportSha256": "b0931c354781945482674edcfc36216293d6805ba5bf4cfff644520d320c946d",
+      "selected": [
+        {
+          "fullName": "CLI invocation contract wires saved model compaction overrides through sequential real RPC commands",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract prints help/version and rejects unknown options before startup",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract registers owned startup options once, exposes values and trust-gates generated help/completion",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract reuses owned contributed values in real RPC processes with pure framing and consistent shutdown",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract administers shared packages without starting the agent and loads enabled package resources",
+          "status": "passed",
+          "duration": 3118.2670150000004,
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract keeps print stdout pure for positional, piped, and @file input",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies shared system and context prompts in print, JSON, and RPC modes",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies agent settings to model scope, thinking, queues, tools, and session storage",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies one-process trust overrides and the global headless trust policy without persisting overrides",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract does not let an untrusted workspace masquerade as the global agent directory",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract prompts for protected resources in an interactive terminal and saves the selected decision",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract selects, names, and continues persisted startup sessions",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract queues interactive steering/follow-ups and restores pending input on Escape",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract keeps RPC stdout protocol-pure and accepts in-memory startup",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract accepts RPC command envelopes, strict LF framing, and startup session selectors",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in json outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in print outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in rpc outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract emits a strict JSONL lifecycle with a session header and no plain-text stdout",
+          "status": "skipped",
+          "failureMessages": []
+        }
+      ],
+      "unselected": 0,
+      "events": [
+        {
+          "event": "body-start",
+          "at": 129.649976
+        },
+        {
+          "event": "command-start",
+          "at": 136.879466,
+          "index": 1
+        },
+        {
+          "event": "spawn",
+          "at": 138.786355,
+          "index": 1
+        },
+        {
+          "event": "close",
+          "at": 658.722825,
+          "index": 1,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 658.844542,
+          "index": 1,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 660.540206,
+          "index": 2
+        },
+        {
+          "event": "spawn",
+          "at": 661.488576,
+          "index": 2
+        },
+        {
+          "event": "close",
+          "at": 972.148726,
+          "index": 2,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 972.212146,
+          "index": 2,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 973.019309,
+          "index": 3
+        },
+        {
+          "event": "spawn",
+          "at": 973.92496,
+          "index": 3
+        },
+        {
+          "event": "close",
+          "at": 1586.367333,
+          "index": 3,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 1586.438857,
+          "index": 3,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 1587.22244,
+          "index": 4
+        },
+        {
+          "event": "spawn",
+          "at": 1588.394815,
+          "index": 4
+        },
+        {
+          "event": "close",
+          "at": 1970.547565,
+          "index": 4,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 1970.662352,
+          "index": 4,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 1970.976838,
+          "index": 5
+        },
+        {
+          "event": "spawn",
+          "at": 1971.825249,
+          "index": 5
+        },
+        {
+          "event": "close",
+          "at": 2284.145063,
+          "index": 5,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 2284.21321,
+          "index": 5,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 2284.86299,
+          "index": 6
+        },
+        {
+          "event": "spawn",
+          "at": 2285.678425,
+          "index": 6
+        },
+        {
+          "event": "close",
+          "at": 2906.115239,
+          "index": 6,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 2906.203141,
+          "index": 6,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 2906.382614,
+          "index": 7
+        },
+        {
+          "event": "spawn",
+          "at": 2907.115889,
+          "index": 7
+        },
+        {
+          "event": "close",
+          "at": 3244.884363,
+          "index": 7,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 3245.033488,
+          "index": 7,
+          "code": 0
+        },
+        {
+          "event": "body-finally",
+          "at": 3245.135993
+        },
+        {
+          "event": "cleanup-start",
+          "at": 3245.556859
+        },
+        {
+          "event": "cleanup-end",
+          "at": 3246.935763
+        }
+      ]
+    },
+    {
+      "slot": "before-hold",
+      "controlled": true,
+      "nativeExit": 1,
+      "container": {
+        "imageId": "sha256:8cade667bd2c4549309ab881cba7cb0fbfd3ce082fc5830f8ee50fc2e9a58916",
+        "status": "exited",
+        "exitCode": 1,
+        "oomKilled": false
+      },
+      "reportSha256": "e63ed5c87b423dba11d537065970e30c932c63abf3054d75c6da47f384ba7cee",
+      "selected": [
+        {
+          "fullName": "CLI invocation contract wires saved model compaction overrides through sequential real RPC commands",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract prints help/version and rejects unknown options before startup",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract registers owned startup options once, exposes values and trust-gates generated help/completion",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract reuses owned contributed values in real RPC processes with pure framing and consistent shutdown",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract administers shared packages without starting the agent and loads enabled package resources",
+          "status": "failed",
+          "duration": 5007.288683000001,
+          "failureMessages": [
+            "Error: Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n    at task (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2681:43)\n    at Object.<anonymous> (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2698:16)\n    at Object.<anonymous> (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2471:28)\n    at chain (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:1859:14)\n    at /app/packages/cli/src/cli/invocation.test.ts:341:3\n    at file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2763:52\n    at runWithSuite (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3250:8)\n    at Object.collect (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2763:22)\n    at Object.collect (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2768:51)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+          ]
+        },
+        {
+          "fullName": "CLI invocation contract keeps print stdout pure for positional, piped, and @file input",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies shared system and context prompts in print, JSON, and RPC modes",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies agent settings to model scope, thinking, queues, tools, and session storage",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies one-process trust overrides and the global headless trust policy without persisting overrides",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract does not let an untrusted workspace masquerade as the global agent directory",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract prompts for protected resources in an interactive terminal and saves the selected decision",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract selects, names, and continues persisted startup sessions",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract queues interactive steering/follow-ups and restores pending input on Escape",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract keeps RPC stdout protocol-pure and accepts in-memory startup",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract accepts RPC command envelopes, strict LF framing, and startup session selectors",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in json outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in print outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in rpc outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract emits a strict JSONL lifecycle with a session header and no plain-text stdout",
+          "status": "skipped",
+          "failureMessages": []
+        }
+      ],
+      "unselected": 0,
+      "events": [
+        {
+          "event": "body-start",
+          "at": 121.774371
+        },
+        {
+          "event": "command-start",
+          "at": 133.186908,
+          "index": 1
+        },
+        {
+          "event": "spawn",
+          "at": 135.033672,
+          "index": 1
+        },
+        {
+          "event": "close",
+          "at": 485.302723,
+          "index": 1,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 485.414542,
+          "index": 1,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 486.907899,
+          "index": 2
+        },
+        {
+          "event": "spawn",
+          "at": 487.860469,
+          "index": 2
+        },
+        {
+          "event": "close",
+          "at": 813.52765,
+          "index": 2,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 813.592373,
+          "index": 2,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 814.439143,
+          "index": 3
+        },
+        {
+          "event": "spawn",
+          "at": 815.383275,
+          "index": 3
+        },
+        {
+          "event": "close",
+          "at": 1450.67211,
+          "index": 3,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 1450.743313,
+          "index": 3,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 1451.333281,
+          "index": 4
+        },
+        {
+          "event": "spawn",
+          "at": 1452.244593,
+          "index": 4
+        },
+        {
+          "event": "close",
+          "at": 1816.591602,
+          "index": 4,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 1816.694611,
+          "index": 4,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 1817.036764,
+          "index": 5
+        },
+        {
+          "event": "spawn",
+          "at": 1817.914222,
+          "index": 5
+        },
+        {
+          "event": "close",
+          "at": 2153.810243,
+          "index": 5,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 2153.893886,
+          "index": 5,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 2154.609155,
+          "index": 6
+        },
+        {
+          "event": "spawn",
+          "at": 2155.519663,
+          "index": 6
+        },
+        {
+          "event": "close",
+          "at": 2746.868473,
+          "index": 6,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 2746.963982,
+          "index": 6,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 2747.14804,
+          "index": 7
+        },
+        {
+          "event": "spawn",
+          "at": 2747.883861,
+          "index": 7
+        },
+        {
+          "event": "held",
+          "at": 2747.991756,
+          "index": 7
+        },
+        {
+          "event": "owner-abort",
+          "at": 5125.42917
+        },
+        {
+          "event": "cleanup-start",
+          "at": 5126.140096
+        },
+        {
+          "event": "cleanup-end",
+          "at": 5127.489339
+        }
+      ]
+    },
+    {
+      "slot": "before-liveness",
+      "controlled": true,
+      "nativeExit": 1,
+      "container": {
+        "imageId": "sha256:8cade667bd2c4549309ab881cba7cb0fbfd3ce082fc5830f8ee50fc2e9a58916",
+        "exitCode": 1,
+        "oomKilled": false
+      },
+      "reportSha256": "891c39e1fb8962d6ac992bde85619c4083ce77342e4a0264e1c023bbaf36b2b3",
+      "selected": [
+        {
+          "fullName": "CLI invocation contract wires saved model compaction overrides through sequential real RPC commands",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract prints help/version and rejects unknown options before startup",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract registers owned startup options once, exposes values and trust-gates generated help/completion",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract reuses owned contributed values in real RPC processes with pure framing and consistent shutdown",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract administers shared packages without starting the agent and loads enabled package resources",
+          "status": "failed",
+          "duration": 5009.801997,
+          "failureMessages": [
+            "Error: Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n    at task (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2681:43)\n    at Object.<anonymous> (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2698:16)\n    at Object.<anonymous> (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2471:28)\n    at chain (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:1859:14)\n    at /app/packages/cli/src/cli/invocation.test.ts:341:3\n    at file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2763:52\n    at runWithSuite (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3250:8)\n    at Object.collect (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2763:22)\n    at Object.collect (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2768:51)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+          ]
+        },
+        {
+          "fullName": "CLI invocation contract keeps print stdout pure for positional, piped, and @file input",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies shared system and context prompts in print, JSON, and RPC modes",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies agent settings to model scope, thinking, queues, tools, and session storage",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies one-process trust overrides and the global headless trust policy without persisting overrides",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract does not let an untrusted workspace masquerade as the global agent directory",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract prompts for protected resources in an interactive terminal and saves the selected decision",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract selects, names, and continues persisted startup sessions",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract queues interactive steering/follow-ups and restores pending input on Escape",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract keeps RPC stdout protocol-pure and accepts in-memory startup",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract accepts RPC command envelopes, strict LF framing, and startup session selectors",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in json outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in print outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in rpc outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract emits a strict JSONL lifecycle with a session header and no plain-text stdout",
+          "status": "skipped",
+          "failureMessages": []
+        }
+      ],
+      "unselected": 0,
+      "events": [
+        {
+          "event": "body-start",
+          "at": 116.185889
+        },
+        {
+          "event": "command-start",
+          "at": 118.763692,
+          "index": 1
+        },
+        {
+          "event": "spawn",
+          "at": 120.554094,
+          "index": 1
+        },
+        {
+          "event": "close",
+          "at": 518.317012,
+          "index": 1,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 518.436338,
+          "index": 1,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 519.879842,
+          "index": 2
+        },
+        {
+          "event": "spawn",
+          "at": 520.881988,
+          "index": 2
+        },
+        {
+          "event": "close",
+          "at": 845.128717,
+          "index": 2,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 845.197904,
+          "index": 2,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 846.080129,
+          "index": 3
+        },
+        {
+          "event": "spawn",
+          "at": 847.11298,
+          "index": 3
+        },
+        {
+          "event": "close",
+          "at": 1520.60707,
+          "index": 3,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 1520.698713,
+          "index": 3,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 1521.374417,
+          "index": 4
+        },
+        {
+          "event": "spawn",
+          "at": 1522.294926,
+          "index": 4
+        },
+        {
+          "event": "close",
+          "at": 1922.521431,
+          "index": 4,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 1922.624317,
+          "index": 4,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 1922.955565,
+          "index": 5
+        },
+        {
+          "event": "spawn",
+          "at": 1923.800708,
+          "index": 5
+        },
+        {
+          "event": "close",
+          "at": 2266.056353,
+          "index": 5,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 2266.1434,
+          "index": 5,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 2266.807281,
+          "index": 6
+        },
+        {
+          "event": "spawn",
+          "at": 2267.584058,
+          "index": 6
+        },
+        {
+          "event": "close",
+          "at": 2941.84368,
+          "index": 6,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 2941.956192,
+          "index": 6,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 2942.191213,
+          "index": 7
+        },
+        {
+          "event": "spawn",
+          "at": 2942.959724,
+          "index": 7
+        },
+        {
+          "event": "held",
+          "at": 2943.079562,
+          "index": 7
+        },
+        {
+          "event": "owner-abort",
+          "at": 5122.846797
+        },
+        {
+          "event": "cleanup-start",
+          "at": 5123.600024,
+          "childState": "T (stopped)",
+          "childExitCode": null,
+          "childSignalCode": null
+        },
+        {
+          "event": "cleanup-end",
+          "at": 5125.046424
+        }
+      ]
+    },
+    {
+      "slot": "regression-before",
+      "controlled": true,
+      "nativeExit": 1,
+      "container": {
+        "imageId": "sha256:8cade667bd2c4549309ab881cba7cb0fbfd3ce082fc5830f8ee50fc2e9a58916",
+        "exitCode": 1,
+        "oomKilled": false
+      },
+      "reportSha256": "978503faa470d4fe20425738138d4420cd485df1d29af1a063678a930cbd8f89",
+      "selected": [
+        {
+          "fullName": "CLI invocation contract wires saved model compaction overrides through sequential real RPC commands",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract prints help/version and rejects unknown options before startup",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract registers owned startup options once, exposes values and trust-gates generated help/completion",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract reuses owned contributed values in real RPC processes with pure framing and consistent shutdown",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract administers shared packages without starting the agent and loads enabled package resources",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract joins an aborted invocation before rejecting and retiring its fixtures",
+          "status": "failed",
+          "duration": 15057.534216,
+          "failureMessages": [
+            "AssertionError: expected Error: CLI invocation timed out. to match object { Object (message) }\n    at Proxy.<anonymous> (file:///app/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2050:10)\n    at Proxy.<anonymous> (file:///app/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)\n    at Proxy.methodWrapper (file:///app/node_modules/chai/index.js:1700:25)\n    at /app/packages/cli/src/cli/invocation.test.ts:422:28\n    at file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+          ]
+        },
+        {
+          "fullName": "CLI invocation contract keeps print stdout pure for positional, piped, and @file input",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies shared system and context prompts in print, JSON, and RPC modes",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies agent settings to model scope, thinking, queues, tools, and session storage",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies one-process trust overrides and the global headless trust policy without persisting overrides",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract does not let an untrusted workspace masquerade as the global agent directory",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract prompts for protected resources in an interactive terminal and saves the selected decision",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract selects, names, and continues persisted startup sessions",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract queues interactive steering/follow-ups and restores pending input on Escape",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract keeps RPC stdout protocol-pure and accepts in-memory startup",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract accepts RPC command envelopes, strict LF framing, and startup session selectors",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in json outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in print outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in rpc outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract emits a strict JSONL lifecycle with a session header and no plain-text stdout",
+          "status": "skipped",
+          "failureMessages": []
+        }
+      ],
+      "unselected": 0,
+      "events": null
+    },
+    {
+      "slot": "after-natural",
+      "controlled": false,
+      "nativeExit": 0,
+      "container": {
+        "imageId": "sha256:0d2c0b7d2803c578a243357346d7880f50e9343aba9c39b392d07ba8e9ec0945",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false
+      },
+      "reportSha256": "7bca29b8d0113d2e8f65d7e5239e245458b02e8ae03abe57eb612bac77896345",
+      "selected": [
+        {
+          "fullName": "CLI invocation contract wires saved model compaction overrides through sequential real RPC commands",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract prints help/version and rejects unknown options before startup",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract registers owned startup options once, exposes values and trust-gates generated help/completion",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract reuses owned contributed values in real RPC processes with pure framing and consistent shutdown",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract administers shared packages without starting the agent and loads enabled package resources",
+          "status": "passed",
+          "duration": 2969.307747,
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract joins an aborted invocation before rejecting and retiring its fixtures",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract keeps print stdout pure for positional, piped, and @file input",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies shared system and context prompts in print, JSON, and RPC modes",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies agent settings to model scope, thinking, queues, tools, and session storage",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies one-process trust overrides and the global headless trust policy without persisting overrides",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract does not let an untrusted workspace masquerade as the global agent directory",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract prompts for protected resources in an interactive terminal and saves the selected decision",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract selects, names, and continues persisted startup sessions",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract queues interactive steering/follow-ups and restores pending input on Escape",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract keeps RPC stdout protocol-pure and accepts in-memory startup",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract accepts RPC command envelopes, strict LF framing, and startup session selectors",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in json outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in print outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in rpc outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract emits a strict JSONL lifecycle with a session header and no plain-text stdout",
+          "status": "skipped",
+          "failureMessages": []
+        }
+      ],
+      "unselected": 0,
+      "events": [
+        {
+          "event": "body-start",
+          "at": 118.19432
+        },
+        {
+          "event": "command-start",
+          "at": 120.532351,
+          "index": 1
+        },
+        {
+          "event": "spawn",
+          "at": 123.491559,
+          "index": 1
+        },
+        {
+          "event": "close",
+          "at": 454.05029,
+          "index": 1,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 454.193763,
+          "index": 1,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 455.562334,
+          "index": 2
+        },
+        {
+          "event": "spawn",
+          "at": 456.472368,
+          "index": 2
+        },
+        {
+          "event": "close",
+          "at": 765.105129,
+          "index": 2,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 765.194054,
+          "index": 2,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 766.037037,
+          "index": 3
+        },
+        {
+          "event": "spawn",
+          "at": 766.937036,
+          "index": 3
+        },
+        {
+          "event": "close",
+          "at": 1406.124656,
+          "index": 3,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 1406.23057,
+          "index": 3,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 1406.76708,
+          "index": 4
+        },
+        {
+          "event": "spawn",
+          "at": 1407.769076,
+          "index": 4
+        },
+        {
+          "event": "close",
+          "at": 1781.808845,
+          "index": 4,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 1781.893206,
+          "index": 4,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 1782.210128,
+          "index": 5
+        },
+        {
+          "event": "spawn",
+          "at": 1783.078478,
+          "index": 5
+        },
+        {
+          "event": "close",
+          "at": 2115.848028,
+          "index": 5,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 2115.95764,
+          "index": 5,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 2116.693374,
+          "index": 6
+        },
+        {
+          "event": "spawn",
+          "at": 2117.547494,
+          "index": 6
+        },
+        {
+          "event": "close",
+          "at": 2746.628889,
+          "index": 6,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 2746.742555,
+          "index": 6,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 2746.92978,
+          "index": 7
+        },
+        {
+          "event": "spawn",
+          "at": 2747.797074,
+          "index": 7
+        },
+        {
+          "event": "close",
+          "at": 3084.271498,
+          "index": 7,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 3084.386935,
+          "index": 7,
+          "code": 0
+        },
+        {
+          "event": "body-finally",
+          "at": 3084.476406
+        },
+        {
+          "event": "cleanup-enter",
+          "at": 3084.913878
+        },
+        {
+          "event": "cleanup-start",
+          "at": 3084.938581
+        },
+        {
+          "event": "cleanup-end",
+          "at": 3086.568778
+        }
+      ]
+    },
+    {
+      "slot": "after-hold",
+      "controlled": true,
+      "nativeExit": 1,
+      "container": {
+        "imageId": "sha256:0d2c0b7d2803c578a243357346d7880f50e9343aba9c39b392d07ba8e9ec0945",
+        "status": "exited",
+        "exitCode": 1,
+        "oomKilled": false
+      },
+      "reportSha256": "0eed816e7e2f0820942e0aa78319c53c62d1ad541dc33cb7a962be16ac28614c",
+      "selected": [
+        {
+          "fullName": "CLI invocation contract wires saved model compaction overrides through sequential real RPC commands",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract prints help/version and rejects unknown options before startup",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract registers owned startup options once, exposes values and trust-gates generated help/completion",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract reuses owned contributed values in real RPC processes with pure framing and consistent shutdown",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract administers shared packages without starting the agent and loads enabled package resources",
+          "status": "failed",
+          "duration": 17661.292062,
+          "failureMessages": [
+            "Error: CLI invocation timed out.\n    at Timeout.<anonymous> (/app/packages/cli/src/cli/invocation.test.ts:63:16)\n    at listOnTimeout (node:internal/timers:605:17)\n    at processTimers (node:internal/timers:541:7)"
+          ]
+        },
+        {
+          "fullName": "CLI invocation contract joins an aborted invocation before rejecting and retiring its fixtures",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract keeps print stdout pure for positional, piped, and @file input",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies shared system and context prompts in print, JSON, and RPC modes",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies agent settings to model scope, thinking, queues, tools, and session storage",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies one-process trust overrides and the global headless trust policy without persisting overrides",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract does not let an untrusted workspace masquerade as the global agent directory",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract prompts for protected resources in an interactive terminal and saves the selected decision",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract selects, names, and continues persisted startup sessions",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract queues interactive steering/follow-ups and restores pending input on Escape",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract keeps RPC stdout protocol-pure and accepts in-memory startup",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract accepts RPC command envelopes, strict LF framing, and startup session selectors",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in json outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in print outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in rpc outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract emits a strict JSONL lifecycle with a session header and no plain-text stdout",
+          "status": "skipped",
+          "failureMessages": []
+        }
+      ],
+      "unselected": 0,
+      "events": [
+        {
+          "event": "body-start",
+          "at": 116.591295
+        },
+        {
+          "event": "command-start",
+          "at": 120.083546,
+          "index": 1
+        },
+        {
+          "event": "spawn",
+          "at": 122.016049,
+          "index": 1
+        },
+        {
+          "event": "close",
+          "at": 462.573104,
+          "index": 1,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 462.726618,
+          "index": 1,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 464.046503,
+          "index": 2
+        },
+        {
+          "event": "spawn",
+          "at": 465.052396,
+          "index": 2
+        },
+        {
+          "event": "close",
+          "at": 769.300801,
+          "index": 2,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 769.387047,
+          "index": 2,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 770.258703,
+          "index": 3
+        },
+        {
+          "event": "spawn",
+          "at": 771.16868,
+          "index": 3
+        },
+        {
+          "event": "close",
+          "at": 1429.986653,
+          "index": 3,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 1430.100734,
+          "index": 3,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 1430.72422,
+          "index": 4
+        },
+        {
+          "event": "spawn",
+          "at": 1431.662423,
+          "index": 4
+        },
+        {
+          "event": "close",
+          "at": 1804.67758,
+          "index": 4,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 1804.76655,
+          "index": 4,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 1805.100654,
+          "index": 5
+        },
+        {
+          "event": "spawn",
+          "at": 1806.031124,
+          "index": 5
+        },
+        {
+          "event": "close",
+          "at": 2139.03953,
+          "index": 5,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 2139.14163,
+          "index": 5,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 2139.786154,
+          "index": 6
+        },
+        {
+          "event": "spawn",
+          "at": 2140.635827,
+          "index": 6
+        },
+        {
+          "event": "close",
+          "at": 2738.51887,
+          "index": 6,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 2738.63202,
+          "index": 6,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 2738.815074,
+          "index": 7
+        },
+        {
+          "event": "spawn",
+          "at": 2739.6532,
+          "index": 7
+        },
+        {
+          "event": "held",
+          "at": 2739.787396,
+          "index": 7,
+          "sent": true
+        },
+        {
+          "event": "close",
+          "at": 17769.524051,
+          "index": 7,
+          "code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "event": "command-reject",
+          "at": 17770.105756,
+          "index": 7
+        },
+        {
+          "event": "body-finally",
+          "at": 17770.141522
+        },
+        {
+          "event": "cleanup-enter",
+          "at": 17774.841587
+        },
+        {
+          "event": "cleanup-start",
+          "at": 17774.878956
+        },
+        {
+          "event": "cleanup-end",
+          "at": 17776.538901
+        }
+      ]
+    },
+    {
+      "slot": "after-cancel",
+      "controlled": true,
+      "nativeExit": 1,
+      "container": {
+        "imageId": "sha256:0d2c0b7d2803c578a243357346d7880f50e9343aba9c39b392d07ba8e9ec0945",
+        "status": "exited",
+        "exitCode": 1,
+        "oomKilled": false
+      },
+      "reportSha256": "ca661f740501e95b612a9566f290481e66818e65be2af44444be38d8e8de6a5e",
+      "selected": [
+        {
+          "fullName": "CLI invocation contract wires saved model compaction overrides through sequential real RPC commands",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract prints help/version and rejects unknown options before startup",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract registers owned startup options once, exposes values and trust-gates generated help/completion",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract reuses owned contributed values in real RPC processes with pure framing and consistent shutdown",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract administers shared packages without starting the agent and loads enabled package resources",
+          "status": "failed",
+          "duration": 5034.599888,
+          "failureMessages": [
+            "Error: Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n    at task (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2681:43)\n    at Object.<anonymous> (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2698:16)\n    at Object.<anonymous> (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2471:28)\n    at chain (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:1859:14)\n    at /app/packages/cli/src/cli/invocation.test.ts:354:3\n    at file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2763:52\n    at runWithSuite (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3250:8)\n    at Object.collect (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2763:22)\n    at Object.collect (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2768:51)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+          ]
+        },
+        {
+          "fullName": "CLI invocation contract joins an aborted invocation before rejecting and retiring its fixtures",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract keeps print stdout pure for positional, piped, and @file input",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies shared system and context prompts in print, JSON, and RPC modes",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies agent settings to model scope, thinking, queues, tools, and session storage",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract applies one-process trust overrides and the global headless trust policy without persisting overrides",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract does not let an untrusted workspace masquerade as the global agent directory",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract prompts for protected resources in an interactive terminal and saves the selected decision",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract selects, names, and continues persisted startup sessions",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract queues interactive steering/follow-ups and restores pending input on Escape",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract keeps RPC stdout protocol-pure and accepts in-memory startup",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract accepts RPC command envelopes, strict LF framing, and startup session selectors",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in json outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in print outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract executes model/nested QuickJS bridges in rpc outside the installation with authenticated accounting",
+          "status": "skipped",
+          "failureMessages": []
+        },
+        {
+          "fullName": "CLI invocation contract emits a strict JSONL lifecycle with a session header and no plain-text stdout",
+          "status": "skipped",
+          "failureMessages": []
+        }
+      ],
+      "unselected": 0,
+      "events": [
+        {
+          "event": "body-start",
+          "at": 109.727016
+        },
+        {
+          "event": "command-start",
+          "at": 112.316244,
+          "index": 1
+        },
+        {
+          "event": "spawn",
+          "at": 114.471705,
+          "index": 1
+        },
+        {
+          "event": "close",
+          "at": 449.317057,
+          "index": 1,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 449.473086,
+          "index": 1,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 450.823786,
+          "index": 2
+        },
+        {
+          "event": "spawn",
+          "at": 451.837885,
+          "index": 2
+        },
+        {
+          "event": "close",
+          "at": 762.005962,
+          "index": 2,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 762.087364,
+          "index": 2,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 762.892219,
+          "index": 3
+        },
+        {
+          "event": "spawn",
+          "at": 763.983698,
+          "index": 3
+        },
+        {
+          "event": "close",
+          "at": 1380.369689,
+          "index": 3,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 1380.477368,
+          "index": 3,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 1381.102068,
+          "index": 4
+        },
+        {
+          "event": "spawn",
+          "at": 1382.095305,
+          "index": 4
+        },
+        {
+          "event": "close",
+          "at": 1753.847649,
+          "index": 4,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 1753.936482,
+          "index": 4,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 1754.273161,
+          "index": 5
+        },
+        {
+          "event": "spawn",
+          "at": 1755.199084,
+          "index": 5
+        },
+        {
+          "event": "close",
+          "at": 2086.422112,
+          "index": 5,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 2086.533118,
+          "index": 5,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 2087.272072,
+          "index": 6
+        },
+        {
+          "event": "spawn",
+          "at": 2088.126536,
+          "index": 6
+        },
+        {
+          "event": "close",
+          "at": 2710.918702,
+          "index": 6,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "command-end",
+          "at": 2711.047454,
+          "index": 6,
+          "code": 0
+        },
+        {
+          "event": "command-start",
+          "at": 2711.262673,
+          "index": 7
+        },
+        {
+          "event": "spawn",
+          "at": 2712.091203,
+          "index": 7
+        },
+        {
+          "event": "held",
+          "at": 2712.211825,
+          "index": 7,
+          "sent": true
+        },
+        {
+          "event": "owner-abort",
+          "at": 5140.331222
+        },
+        {
+          "event": "cleanup-enter",
+          "at": 5141.138815
+        },
+        {
+          "event": "close",
+          "at": 5141.318122,
+          "index": 7,
+          "code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "event": "command-reject",
+          "at": 5141.763424,
+          "index": 7
+        },
+        {
+          "event": "body-finally",
+          "at": 5141.792904
+        },
+        {
+          "event": "cleanup-start",
+          "at": 5141.800018
+        },
+        {
+          "event": "cleanup-end",
+          "at": 5143.379525
+        }
+      ]
+    }
+  ],
+  "qualification": {
+    "owning": {
+      "casesPassed": 22,
+      "casesFailed": 0,
+      "files": 2,
+      "nativeReportSha256": "54bf14f36943080831ec234659452f403770df806b56c3cd00b177edb804a65c"
+    },
+    "typesExit": 0,
+    "strictChangedTestExit": 0,
+    "parity": {
+      "makeExit": 2,
+      "nativeExit": 1,
+      "reportedPassed": 491,
+      "runnerPrintedTotal": 494,
+      "filesPassed": 3,
+      "filesTotal": 4,
+      "installedExecutablePassed": 459,
+      "functionalParityPassed": 27,
+      "installedProcessPassed": 5,
+      "signal": "SIGSEGV",
+      "worker": "tests/functional-parity/provider-coverage.test.mjs",
+      "unreported": 3,
+      "independentCaseCensus": false,
+      "nativeJsonAvailable": false,
+      "nativeConsoleSha256": "cbf8fae2c8ca67daaaf0374a4d9c160e409beb1432fb5851e0127282ae69e8c3",
+      "retry": false
+    },
+    "stoppingRuleDeviation": "Temporary qualification launcher did not gate the already-planned independent type/strict commands after Make parity exit2/native1. Both consequently ran and exited0. This violates the declared post-native stop rule;outputs retained separately,not described as a compliant green campaign. No product test rerun followed the signal."
+  },
+  "limits": [
+    "Finite local samples,not hosted Linux equivalence,sustained-load proof or native-cause diagnosis.",
+    "Historical CI failure and all five controlled failures retained.",
+    "Native parity command remains failed;3unreported cases are not skipped/passed.",
+    "No complete-root or browser replay on candidate;production emitted entries byte-identical to prior Make image."
+  ],
+  "metadataVerificationSetupFailure": {
+    "exit": 1,
+    "reason": "First final data-only verifier expected /published/AUDIT-1.md but launcher copied it to /app/audit-review.md;ENOENT,not a product test failure. Corrected Docker copy layout without any application replay.",
+    "retainedLog": "verification-final-attempt.log"
+  },
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/package-lifecycle-6GZ1yi"
+}

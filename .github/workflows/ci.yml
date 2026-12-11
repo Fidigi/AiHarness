@@ -6,31 +6,103 @@ on:
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
+    inputs:
+      reproducibility:
+        description: 'Run three complete test passes on one frozen image (about 3x test cost)'
+        type: boolean
+        default: false
+      coverage:
+        description: 'Enable unit coverage for this manual run (automatic on push and pull request)'
+        type: boolean
+        default: false
+
+      performance:
+        description: 'After complete unit shard 1, measure three fresh 48-case passes on its image/runner (8 minute total cap)'
+        type: boolean
+        default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ (inputs.reproducibility || inputs.performance) && github.run_id || 'normal' }}
+  cancel-in-progress: ${{ !(inputs.reproducibility || inputs.performance) }}
 
 permissions:
   contents: read
 
+env:
+  PLANTUML_OFFLINE: '1'
+  COVERAGE_CONTEXT: ${{ github.sha }}:${{ github.run_id }}:${{ github.run_attempt }}
+  PERF_TIMING: ${{ inputs.performance && '1' || '' }}
+
 jobs:
-  typecheck:
-    name: Typecheck
+  plantuml:
+    name: Prepare pinned PlantUML input
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      coverage: ${{ (github.event_name == 'push' || github.event_name == 'pull_request' || inputs.coverage) && 'true' || 'false' }}
+    steps:
+      - name: Reject combined optional campaigns
+        if: ${{ (inputs.coverage && inputs.reproducibility) || (inputs.performance && (inputs.coverage || inputs.reproducibility)) }}
+        run: |
+          echo 'Coverage, reproducibility and performance are mutually exclusive optional modes.'
+          exit 1
+      - uses: actions/checkout@v5
+      - name: Restore exact pinned input
+        id: plantuml-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build-inputs/plantuml.jar
+          key: plantuml-${{ hashFiles('.docker/plantuml.sha256') }}
+      - name: Verify cache or acquire once from canonical source
+        timeout-minutes: 3
+        env:
+          PLANTUML_OFFLINE: '0'
+        run: make prepare-plantuml
+      - name: Save verified pinned input
+        if: steps.plantuml-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build-inputs/plantuml.jar
+          key: plantuml-${{ hashFiles('.docker/plantuml.sha256') }}
+      - name: Publish verified workflow input
+        uses: actions/upload-artifact@v6
+        with:
+          name: plantuml-input-attempt-${{ github.run_attempt }}
+          path: build-inputs/plantuml.jar
+          retention-days: 3
+          if-no-files-found: error
+
+  typecheck:
+    needs: plantuml
+    if: ${{ !inputs.reproducibility }}
+    name: ${{ inputs.reproducibility && 'Excluded ordinary Typecheck' || 'Typecheck' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        timeout-minutes: 5
+
+      - uses: actions/download-artifact@v6
+        timeout-minutes: 5
+        with:
+          name: plantuml-input-attempt-${{ github.run_attempt }}
+          path: build-inputs/
 
       - name: Run TypeScript checks (Docker)
+        timeout-minutes: 70
         run: make typecheck
 
       - name: Check architecture policy and negative controls (Docker)
+        timeout-minutes: 5
         run: make test-architecture
 
   test:
-    name: Unit tests (partition ${{ matrix.partition }}/4)
+    needs: plantuml
+    if: ${{ !inputs.reproducibility }}
+    name: ${{ inputs.reproducibility && 'Excluded ordinary unit tests' || 'Unit tests' }} (partition ${{ matrix.partition }}/4)
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     strategy:
       # Report every partition's result even if a sibling fails.
       fail-fast: false
@@ -40,13 +112,54 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        timeout-minutes: 5
+
+      - uses: actions/download-artifact@v6
+        timeout-minutes: 5
+        with:
+          name: plantuml-input-attempt-${{ github.run_attempt }}
+          path: build-inputs/
 
       - name: Run isolated Vitest partition (Docker)
-        run: make test TEST_ARGS='--shard=${{ matrix.partition }}/4'
+        timeout-minutes: 70
+        run: |
+          SECONDS=0
+          args='--shard=${{ matrix.partition }}/4'
+          if [[ '${{ needs.plantuml.outputs.coverage }}' == 'true' ]]; then
+            args="$args --coverage --config=vitest.coverage-ci.config.ts"
+          fi
+          if [[ '${{ inputs.performance }}' == 'true' && '${{ matrix.partition }}' == '1' ]]; then
+            image="ai-harness:timing-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            baseline="baseline-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            make test IMAGE_TEST_RUN="$image" RUN_ID="$baseline" TEST_ARGS="$args"
+            # Keep the existing 70/90 minute ceilings;reserve the complete pilot
+            # plus 30 seconds before admission,never truncate an ordinary case.
+            if (( SECONDS + 510 >= 4200 )); then
+              mkdir unit-test-results/timing-comparison
+              printf '{"complete":false,"error":"Insufficient original step budget;no comparison admitted.","plannedCasesPerPass":null}\n' > unit-test-results/timing-comparison/comparison.json
+              exit 1
+            fi
+            timeout --signal=TERM --kill-after=5s 475s node .docker/timing-comparison.mjs "$image" "unit-test-results/$baseline" unit-test-results/timing-comparison
+          else
+            make test TEST_ARGS="$args"
+          fi
+
+      - name: Upload available unit results and container disposition
+        timeout-minutes: 5
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: unit-results-partition-${{ matrix.partition }}-attempt-${{ github.run_attempt }}
+          path: unit-test-results/
+          retention-days: 3
+          if-no-files-found: warn
 
   test-e2e:
-    name: E2E tests (partition ${{ matrix.partition }}/4)
+    needs: plantuml
+    if: ${{ !inputs.reproducibility }}
+    name: ${{ inputs.reproducibility && 'Excluded ordinary E2E tests' || 'E2E tests' }} (partition ${{ matrix.partition }}/4)
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     strategy:
       # Keep every partition's failures and artifacts; do not cancel siblings.
       fail-fast: false
@@ -56,41 +169,193 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        timeout-minutes: 5
+
+      - uses: actions/download-artifact@v6
+        timeout-minutes: 5
+        with:
+          name: plantuml-input-attempt-${{ github.run_attempt }}
+          path: build-inputs/
 
       - name: Run isolated Playwright partition (Docker)
+        timeout-minutes: 70
         run: make test-e2e E2E_ARGS='--ci-partition=${{ matrix.partition }}/4'
 
       - name: Upload Playwright report
+        timeout-minutes: 5
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
-          name: playwright-report-partition-${{ matrix.partition }}
+          name: playwright-report-partition-${{ matrix.partition }}-attempt-${{ github.run_attempt }}
           path: |
             playwright-report/
             test-results/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
   build-prod:
-    name: Production image build
+    needs: plantuml
+    if: ${{ !inputs.reproducibility }}
+    name: ${{ inputs.reproducibility && 'Excluded ordinary production build' || 'Production image build' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        timeout-minutes: 5
+
+      - uses: actions/download-artifact@v6
+        timeout-minutes: 5
+        with:
+          name: plantuml-input-attempt-${{ github.run_attempt }}
+          path: build-inputs/
 
       - name: Build production Docker image
+        timeout-minutes: 70
         run: make build-prod
 
+  coverage:
+    name: Merge unit coverage
+    needs: [plantuml, test]
+    if: ${{ always() && needs.plantuml.outputs.coverage == 'true' && !inputs.reproducibility && needs.plantuml.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          name: plantuml-input-attempt-${{ github.run_attempt }}
+          path: build-inputs/
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: unit-results-partition-*-attempt-${{ github.run_attempt }}
+          path: coverage-input/
+      - name: Validate and merge all four native partitions, retaining diagnostic failures (Docker)
+        run: make test-coverage-merge
+      - name: Publish coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [[ -f coverage-results/coverage/summary.md ]]; then
+            cat coverage-results/coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Coverage unavailable or incomplete; see failed steps and native receipts.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload coverage and native merge disposition
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: unit-coverage-attempt-${{ github.run_attempt }}
+          path: coverage-results/
+          retention-days: 3
+          if-no-files-found: warn
+
   ci-success:
-    name: CI success
-    if: always()
-    needs: [typecheck, test, test-e2e, build-prod]
+    name: ${{ inputs.reproducibility && 'Excluded ordinary CI gate' || 'CI success' }}
+    timeout-minutes: 5
+    if: ${{ always() && !inputs.reproducibility }}
+    needs: [plantuml, typecheck, test, test-e2e, build-prod, coverage]
     runs-on: ubuntu-latest
     steps:
       - name: Check required jobs
         run: |
-          if [[ "${{ needs.typecheck.result == 'success' && needs.test.result == 'success' && needs.test-e2e.result == 'success' && needs.build-prod.result == 'success' }}" != "true" ]]; then
+          if [[ "${{ needs.plantuml.result == 'success' && needs.typecheck.result == 'success' && needs.test.result == 'success' && needs.test-e2e.result == 'success' && needs.build-prod.result == 'success' && (needs.plantuml.outputs.coverage == 'false' || needs.coverage.result == 'success') }}" != "true" ]]; then
             echo "One or more required jobs did not succeed."
             exit 1
           fi
           echo "All required jobs succeeded."
+
+  repro-image:
+    needs: plantuml
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.reproducibility }}
+    name: Freeze reproducibility image
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          name: plantuml-input-attempt-${{ github.run_attempt }}
+          path: build-inputs/
+      - name: Record campaign scope before building
+        run: |
+          mkdir repro-image
+          git rev-parse HEAD > repro-image/source.commit
+          git rev-parse 'HEAD^{tree}' > repro-image/source.tree
+          printf '%s\n' '{"passes":[1,2,3],"kinds":["unit","e2e"],"partitions":[1,2,3,4],"plannedInvocations":24,"retries":0}' > repro-image/campaign.json
+      - name: Build once and retain immutable image archive
+        run: |
+          set -euo pipefail
+          image="ai-harness:repro-${{ github.run_id }}-${{ github.run_attempt }}"
+          make build-test IMAGE_TEST="$image"
+          docker image inspect "$image" --format '{{.Id}}' > repro-image/image.id
+          docker save "$image" | gzip -1 > repro-image/image.tar.gz
+          (cd repro-image && sha256sum image.tar.gz > archive.sha256)
+      - name: Upload frozen image and initial plan
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: repro-image-attempt-${{ github.run_attempt }}
+          path: repro-image/
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+  repro-test:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.reproducibility }}
+    needs: repro-image
+    name: Repro ${{ matrix.kind }} partition ${{ matrix.partition }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        kind: [unit, e2e]
+        partition: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          name: repro-image-attempt-${{ github.run_attempt }}
+          path: repro-image/
+      - name: Verify and load the shared image
+        run: |
+          set -euo pipefail
+          (cd repro-image && sha256sum --check archive.sha256)
+          docker load --input repro-image/image.tar.gz
+          rm repro-image/image.tar.gz
+      - name: Prepare partition plan and resource provenance
+        run: |
+          node .docker/run-repro.mjs prepare "$(<repro-image/image.id)" '${{ matrix.kind }}' '${{ matrix.partition }}' repro-results
+          cp repro-image/source.commit repro-image/source.tree repro-image/archive.sha256 repro-results/
+      - name: Publish plan before tests can crash
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: repro-plan-${{ matrix.kind }}-${{ matrix.partition }}-attempt-${{ github.run_attempt }}
+          path: repro-results/
+          retention-days: 3
+          if-no-files-found: error
+      - name: Execute exactly three fresh-container passes
+        run: node .docker/run-repro.mjs run repro-results
+      - name: Upload every pass including failures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: repro-results-${{ matrix.kind }}-${{ matrix.partition }}-attempt-${{ github.run_attempt }}
+          path: repro-results/
+          retention-days: 3
+          if-no-files-found: error
+
+  repro-success:
+    name: Reproducibility campaign result
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.reproducibility }}
+    needs: [repro-image, repro-test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all passes and all partitions
+        run: |
+          if [[ '${{ needs.repro-image.result }}' != success || '${{ needs.repro-test.result }}' != success ]]; then
+            echo 'Campaign failed or incomplete; earlier failures remain failures.'
+            exit 1
+          fi
+          echo 'All three declared passes completed successfully; this is a finite campaign, not a flake-rate estimate.'

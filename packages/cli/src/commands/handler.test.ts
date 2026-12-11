@@ -18,7 +18,7 @@ import {
   ProviderCredentialService,
   SessionManager,
 } from '@ai-harness/core';
-import { CommandHandler } from './handler';
+import { CommandHandler, applyCommandSessionAction } from './handler';
 import type { TerminalUI } from '../tui/terminal-ui';
 
 // ===================================================================
@@ -106,6 +106,42 @@ describe('CommandHandler', () => {
       const fs = await import('fs/promises');
       await fs.rm(tempDir, { recursive: true, force: true });
     } catch { /* Ignore cleanup errors */ }
+  });
+
+  it('reports effective cache warming for omitted and explicit settings in /session', async () => {
+    const ctx = handler.getContext();
+    let settings: AgentSettings = {};
+    ctx.agentSettings = () => settings;
+    const status = () => captureOutput(() => handler.execute('/session'));
+    expect(await status()).toContain('Cache warming: idle / inactive');
+    for (const cacheWarming of ['streaming', 'off'] as const) {
+      settings = { cacheWarming };
+      expect(await status()).toContain(`Cache warming: ${cacheWarming} / inactive`);
+    }
+  });
+
+  it('does not transfer the selected registration when a peer publishes over the same singleton',async()=>{
+    const registry=new ExtensionRegistry(),ctx=handler.getContext(),shared=new MockProvider({type:'mock',model:'shared'});
+    ctx.providers.set('one',shared);ctx.providers.set('two',shared);ctx.provider=shared;ctx.providerKey='two';
+    ctx.extensionRegistry=registry;handler.refreshExtensionProviders();
+    await registry.load('peer',api=>{api.registerProvider('one',{overlay:true,create:()=>new MockProvider({type:'mock',model:'other'})});});
+    expect(ctx.providers.get('one')).not.toBe(shared);expect(ctx.provider).toBe(shared);expect(ctx.providerKey).toBe('two');
+    registry.setReloadHandler(async()=>{});await captureOutput(()=>handler.execute('/reload'));expect(ctx.provider).toBe(shared);expect(ctx.providerKey).toBe('two');await registry.unloadAll();
+  });
+  it.each([false,true])('owned reload admits ordinary native reload only after fresh target admission (%s)',async allow=>{
+    const source=manager.list()[0],ctx=handler.getContext(),registry=new ExtensionRegistry(),reload=vi.fn(async()=>{}),commit=vi.fn();ctx.currentSessionId=source.id;ctx.extensionRegistry=registry;ctx.terminal.writeOutput=vi.fn();registry.setReloadHandler(reload);
+    const pending=applyCommandSessionAction(ctx,{kind:'reload'},{signal:new AbortController().signal,check(){},commit,target:async()=>{if(!allow)throw Error('Refused');}});
+    if(!allow){await expect(pending).rejects.toThrow('Refused');expect(commit).not.toHaveBeenCalled();expect(reload).not.toHaveBeenCalled();}
+    else{expect(await pending).toBe(source.id);expect(commit).toHaveBeenCalledOnce();expect(reload).toHaveBeenCalledOnce();expect(terminal.writeOutput).toHaveBeenCalledWith(expect.stringContaining('Reloaded'));}
+    await registry.unloadAll();
+  });
+
+  it.each([{kind:'forkBefore',allow:false},{kind:'forkBefore',allow:true},{kind:'fork',allow:false},{kind:'fork',allow:true}] as const)('native $kind admits/restores the inert selected draft only when allowed=$allow',async({kind,allow})=>{
+    const source=await manager.create({cwd:tempDir,messages:[{id:'draft-root',role:'user',content:'Root',timestamp:new Date()},{id:'draft-selected',role:'user',content:'!literal\n/selected',timestamp:new Date()}]}),ctx=handler.getContext();ctx.currentSessionId=source.id;
+    const before=JSON.stringify(source.messages),leaf=source.activeLeafId,commit=vi.fn(),restoreDraft=vi.fn();
+    const result=await applyCommandSessionAction(ctx,{kind,entryId:'draft-selected'},{signal:new AbortController().signal,check(){},commit,target:async()=>{},canRestoreDraft:()=>allow,restoreDraft});
+    if(!allow){expect(result).toBeUndefined();expect(commit).not.toHaveBeenCalled();expect(restoreDraft).not.toHaveBeenCalled();expect(source.activeLeafId).toBe(leaf);}
+    else{expect(result).toMatchObject({text:'!literal\n/selected'});expect(commit).toHaveBeenCalledOnce();expect(restoreDraft).toHaveBeenCalledWith('!literal\n/selected');if(kind==='fork'){expect(ctx.currentSessionId).not.toBe(source.id);expect(JSON.stringify(source.messages)).toBe(before);}else expect(source.messages.map(message=>message.content)).toEqual(['Root']);}
   });
 
   // ===================================================================

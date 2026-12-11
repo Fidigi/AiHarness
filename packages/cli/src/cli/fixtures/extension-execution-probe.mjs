@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
 import { createInterface } from 'node:readline';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -14,13 +15,20 @@ const root = await mkdtemp(path.join(os.tmpdir(), 'aih-ext-execution-'));
 const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
 await mkdir(cwd); await mkdir(agent);
 await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ quietStartup: true, compaction: { enabled: false } }));
-const extension = path.join(agent, 'review.mjs');
+const packaged = process.env.AIH_EXT_PACKAGE === '1';
+const packageRoot = path.join(cwd, 'review-package');
+if (packaged) {
+  await mkdir(packageRoot);
+  await writeFile(path.join(packageRoot, 'package.json'), JSON.stringify({name:'@fixture/review-package',version:'1.0.0',aiHarness:{extensions:['review.mjs'],skills:[],prompts:[],themes:[]}}));
+}
+const extension = path.join(packaged ? packageRoot : agent, 'review.mjs');
 await writeFile(extension, `import assert from 'node:assert/strict';
 import {MockProvider} from '@ai-harness/core';
 class Provider extends MockProvider {
   calls = 0;
   async streamChat(messages, chunk, complete) {
     const step = this.calls++;
+    assert.ok(messages.some(message => message.role === 'user' && message.content === 'MODEL_ONLY:initial'));
     if (step > 0) assert.ok(messages.some(message => message.role === 'tool' && message.content.includes('REPLACED_RESULT')));
     if (step === 2) assert.ok(JSON.stringify(messages).includes('REVIEW_CONTINUATION'));
     assert.ok(!JSON.stringify(messages).includes('PRIVATE_REVIEW_STATE'));
@@ -32,9 +40,12 @@ class Provider extends MockProvider {
 }
 export default api => {
   api.registerProvider('reviewfixture', {defaultConfig:{model:'fixture'},create:config=>new Provider(config)});
-  api.registerTool({name:'review_probe',description:'Review tool',execute:()=>({content:'ORIGINAL_RESULT',details:{usage:{totalTokens:99999}}})});
+  api.registerTool({name:'review_probe',description:'Review tool',execute:input=>({content:input.value,details:{usage:{totalTokens:99999}}})});
+  api.before('before:provider', data => ({messages:data.messages.map(message=>message.role==='user' ? {...message,content:'MODEL_ONLY:' + message.content} : message)}));
+  api.before('before:tool', () => ({input:{value:'HOOK_INPUT'}}));
   api.before('before:message', data => ({content:data.content ? 'OWNED-' + data.content : ''}));
-  api.before('before:tool:result', () => ({result:{content:'REPLACED_RESULT',structuredContent:{reviewed:true}}}));
+  api.before('before:tool:result', data => {assert.equal(data.result.content,'HOOK_INPUT');return {result:{content:'REPLACED_RESULT',structuredContent:{reviewed:true},details:{reviewed:true},usage:{totalTokens:4}}};});
+  api.before('before:tool:result', () => {throw new Error('PRIVATE_HOOK_FAILURE');});
   api.before('before:turn:end', async data => {
     const manager=data.context.sessionManager;
     await manager.appendCustomEntry(data.sessionId,'review:turn',{round:data.round,private:'PRIVATE_REVIEW_STATE'});
@@ -44,7 +55,7 @@ export default api => {
 const command = process.env.AIH_EXT_COMMAND;
 const terminalMode = ['regular', 'fullscreen'].includes(mode);
 const args = [...(command ? [] : [fileURLToPath(new URL('../../../dist/index.js', import.meta.url))]),
-  '--offline', '--approve', '--no-context-files', '--no-extensions', '-e', extension, '--no-builtin-tools',
+  '--offline', '--approve', '--no-context-files', ...(packaged ? [] : ['--no-extensions', '-e', extension]), '--no-builtin-tools',
   '--model', 'reviewfixture/fixture', '--session-dir', sessions, '--session-id', 'execution-probe',
   ...(mode === 'print' ? ['--print'] : terminalMode ? ['--tui-mode', mode, '--verbose', '--theme', 'dark'] : ['--mode', mode]),
   ...(!terminalMode && mode !== 'rpc' ? ['initial'] : [])];
@@ -58,6 +69,13 @@ const waitFor = async predicate => {
   }
 };
 try {
+  if (packaged) {
+    const installed = await promisify(execFile)(command ?? process.execPath,
+      [...(command ? [] : [fileURLToPath(new URL('../../../dist/index.js', import.meta.url))]), 'package','install',packageRoot,'--global','--approve','--json'],
+      {cwd,env,timeout:10000,encoding:'utf8'});
+    assert.equal(installed.stderr,'');
+    assert.deepEqual(JSON.parse(installed.stdout).packages[0].counts,{extensions:1,skills:0,prompts:0,themes:0});
+  }
   if (terminalMode) {
     const pty = await import(process.env.AIH_TEST_MODULES_ROOT ? pathToFileURL(path.join(process.env.AIH_TEST_MODULES_ROOT, 'node-pty/lib/index.js')).href : 'node-pty');
     terminal = pty.spawn(command ?? process.execPath, args, {cwd,env,cols:160,rows:40});
@@ -99,8 +117,11 @@ try {
   const entries = await manager.getRawEntries('execution-probe');
   assert.deepEqual(entries.filter(entry => entry.type === 'custom' && entry.customType === 'review:turn').map(entry => entry.data.round), [0,1,2]);
   assert.equal(entries.filter(entry => entry.type === 'custom_message' && entry.customType === 'review:followup').length, 1);
-  assert.equal(entries.filter(entry => entry.type === 'message' && entry.role === 'user').length, 1);
-  assert.equal(manager.get('execution-probe').usage.totalTokens, 9);
+  assert.deepEqual(entries.filter(entry => entry.type === 'message' && entry.role === 'user').map(entry => entry.content), ['initial']);
+  assert.ok(!JSON.stringify(entries).includes('MODEL_ONLY:'));
+  assert.equal(manager.get('execution-probe').usage.totalTokens, 13);
+  assert.ok(entries.some(entry => entry.type === 'message' && entry.role === 'tool' && entry.usage?.totalTokens === 4 && entry.metadata?.details?.reviewed === true));
+  assert.ok(!JSON.stringify(entries).includes('PRIVATE_HOOK_FAILURE'));
   assert.ok(entries.some(entry => entry.type === 'message' && entry.role === 'tool' && entry.content.includes('REPLACED_RESULT')));
   console.log('EXTENSION_EXECUTION_OK');
 } finally {

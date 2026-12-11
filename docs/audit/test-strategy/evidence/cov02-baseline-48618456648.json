@@ -1,0 +1,720 @@
+{
+  "transport": {
+    "run": {
+      "id": 48618456648,
+      "attempt": 1,
+      "event": "pull_request",
+      "head": "a69e72da7751e1373cc65b873a50cb2fbdf80a0c",
+      "checkout": "1aa29d317996316b0fe56ad853f0b685a473cc66",
+      "conclusion": "success",
+      "start": "2026-12-10T18:37:52Z",
+      "updated": "2026-12-10T19:18:41Z"
+    },
+    "jobs": [
+      {
+        "id": 149409836750,
+        "name": "Prepare pinned PlantUML input",
+        "conclusion": "success",
+        "started": "2026-12-10T18:37:55Z",
+        "finished": "2026-12-10T18:38:06Z"
+      },
+      {
+        "id": 149409993920,
+        "name": "Typecheck",
+        "conclusion": "success",
+        "started": "2026-12-10T18:38:08Z",
+        "finished": "2026-12-10T18:44:28Z"
+      },
+      {
+        "id": 149409994049,
+        "name": "Production image build",
+        "conclusion": "success",
+        "started": "2026-12-10T18:38:08Z",
+        "finished": "2026-12-10T18:41:45Z"
+      },
+      {
+        "id": 149409994170,
+        "name": "E2E tests (partition 2/4)",
+        "conclusion": "success",
+        "started": "2026-12-10T18:38:08Z",
+        "finished": "2026-12-10T19:17:31Z"
+      },
+      {
+        "id": 149409994177,
+        "name": "E2E tests (partition 4/4)",
+        "conclusion": "success",
+        "started": "2026-12-10T18:38:08Z",
+        "finished": "2026-12-10T19:18:34Z"
+      },
+      {
+        "id": 149409994205,
+        "name": "Unit tests (partition 2/4)",
+        "conclusion": "success",
+        "started": "2026-12-10T18:38:08Z",
+        "finished": "2026-12-10T19:12:24Z"
+      },
+      {
+        "id": 149409994288,
+        "name": "E2E tests (partition 3/4)",
+        "conclusion": "success",
+        "started": "2026-12-10T18:38:08Z",
+        "finished": "2026-12-10T19:07:44Z"
+      },
+      {
+        "id": 149409994301,
+        "name": "Unit tests (partition 4/4)",
+        "conclusion": "success",
+        "started": "2026-12-10T18:38:08Z",
+        "finished": "2026-12-10T18:59:55Z"
+      },
+      {
+        "id": 149409994578,
+        "name": "Unit tests (partition 1/4)",
+        "conclusion": "success",
+        "started": "2026-12-10T18:38:08Z",
+        "finished": "2026-12-10T18:52:54Z"
+      },
+      {
+        "id": 149409994643,
+        "name": "E2E tests (partition 1/4)",
+        "conclusion": "success",
+        "started": "2026-12-10T18:38:08Z",
+        "finished": "2026-12-10T19:14:23Z"
+      },
+      {
+        "id": 149409994657,
+        "name": "Unit tests (partition 3/4)",
+        "conclusion": "success",
+        "started": "2026-12-10T18:38:08Z",
+        "finished": "2026-12-10T19:01:42Z"
+      },
+      {
+        "id": 149409997040,
+        "name": "Freeze reproducibility image",
+        "conclusion": "skipped",
+        "started": "2026-12-10T18:38:06Z",
+        "finished": "2026-12-10T18:38:06Z"
+      },
+      {
+        "id": 149409998879,
+        "name": "Reproducibility campaign result",
+        "conclusion": "skipped",
+        "started": "2026-12-10T18:38:06Z",
+        "finished": "2026-12-10T18:38:06Z"
+      },
+      {
+        "id": 149410010406,
+        "name": "Repro ${{ matrix.kind }} partition ${{ matrix.partition }}/4",
+        "conclusion": "skipped",
+        "started": "2026-12-10T18:38:07Z",
+        "finished": "2026-12-10T18:38:06Z"
+      },
+      {
+        "id": 149434409909,
+        "name": "Merge unit coverage",
+        "conclusion": "success",
+        "started": "2026-12-10T19:12:26Z",
+        "finished": "2026-12-10T19:17:12Z"
+      },
+      {
+        "id": 149438773257,
+        "name": "CI success",
+        "conclusion": "success",
+        "started": "2026-12-10T19:18:36Z",
+        "finished": "2026-12-10T19:18:40Z"
+      }
+    ],
+    "artifactInventory": [
+      {
+        "id": 16445545130,
+        "name": "playwright-report-partition-4-attempt-1",
+        "bytes": 11485005,
+        "created": "2026-12-10T19:18:31Z",
+        "expires": "2026-12-13T19:18:29Z",
+        "expired": false
+      },
+      {
+        "id": 16444907547,
+        "name": "playwright-report-partition-3-attempt-1",
+        "bytes": 18011193,
+        "created": "2026-12-10T19:07:42Z",
+        "expires": "2026-12-13T19:07:39Z",
+        "expired": false
+      },
+      {
+        "id": 16444669380,
+        "name": "playwright-report-partition-1-attempt-1",
+        "bytes": 5543069,
+        "created": "2026-12-10T19:14:21Z",
+        "expires": "2026-12-13T19:14:19Z",
+        "expired": false
+      },
+      {
+        "id": 16444633094,
+        "name": "unit-coverage-attempt-1",
+        "bytes": 10437275,
+        "created": "2026-12-10T19:17:09Z",
+        "expires": "2026-12-13T19:17:07Z",
+        "expired": false
+      },
+      {
+        "id": 16444498175,
+        "name": "playwright-report-partition-2-attempt-1",
+        "bytes": 12893711,
+        "created": "2026-12-10T19:17:28Z",
+        "expires": "2026-12-13T19:17:26Z",
+        "expired": false
+      },
+      {
+        "id": 16444402507,
+        "name": "unit-results-partition-2-attempt-1",
+        "bytes": 6792718,
+        "created": "2026-12-10T19:12:22Z",
+        "expires": "2026-12-13T19:12:21Z",
+        "expired": false
+      },
+      {
+        "id": 16443206574,
+        "name": "unit-results-partition-3-attempt-1",
+        "bytes": 6842643,
+        "created": "2026-12-10T19:01:41Z",
+        "expires": "2026-12-13T19:01:39Z",
+        "expired": false
+      },
+      {
+        "id": 16442297214,
+        "name": "unit-results-partition-4-attempt-1",
+        "bytes": 6639343,
+        "created": "2026-12-10T18:59:52Z",
+        "expires": "2026-12-13T18:59:51Z",
+        "expired": false
+      },
+      {
+        "id": 16441127513,
+        "name": "unit-results-partition-1-attempt-1",
+        "bytes": 6782342,
+        "created": "2026-12-10T18:52:52Z",
+        "expires": "2026-12-13T18:52:51Z",
+        "expired": false
+      },
+      {
+        "id": 16439736710,
+        "name": "plantuml-input-attempt-1",
+        "bytes": 26582963,
+        "created": "2026-12-10T18:38:04Z",
+        "expires": "2026-12-13T18:38:02Z",
+        "expired": false
+      }
+    ],
+    "digestVerifiedArtifacts": [
+      {
+        "id": 16444633094,
+        "name": "unit-coverage-attempt-1",
+        "sha256": "sha256:e564252e4580abdd383b9a50b4f21f9878b72fc7eaa2495003e1b677d0158edd",
+        "bytes": 10437275
+      },
+      {
+        "id": 16444402507,
+        "name": "unit-results-partition-2-attempt-1",
+        "sha256": "sha256:9aa06c5038f90b41d30b7f56dc1c1d979e7abe932cd3d007962b29a73c33ccc5",
+        "bytes": 6792718
+      },
+      {
+        "id": 16443206574,
+        "name": "unit-results-partition-3-attempt-1",
+        "sha256": "sha256:3841b632409f2909c89d7759c7877b5069a600cab6d3fe4c453efb9c73cd3c73",
+        "bytes": 6842643
+      },
+      {
+        "id": 16442297214,
+        "name": "unit-results-partition-4-attempt-1",
+        "sha256": "sha256:ed942d44b3d591deb9ded88ce677b6e446223ec7381f23b714f3bb2a555633f6",
+        "bytes": 6639343
+      },
+      {
+        "id": 16441127513,
+        "name": "unit-results-partition-1-attempt-1",
+        "sha256": "sha256:83009e3d8dbf912070ce68d3a4b75f03ce5ae53bec2749b7de849b9c2a6d0189",
+        "bytes": 6782342
+      }
+    ],
+    "checkedOutLogs": {
+      "1_Merge unit coverage.txt": "1aa29d317996316b0fe56ad853f0b685a473cc66",
+      "2_E2E tests (partition 1_4).txt": "1aa29d317996316b0fe56ad853f0b685a473cc66",
+      "3_Unit tests (partition 1_4).txt": "1aa29d317996316b0fe56ad853f0b685a473cc66",
+      "4_Unit tests (partition 3_4).txt": "1aa29d317996316b0fe56ad853f0b685a473cc66",
+      "5_E2E tests (partition 3_4).txt": "1aa29d317996316b0fe56ad853f0b685a473cc66",
+      "6_Unit tests (partition 2_4).txt": "1aa29d317996316b0fe56ad853f0b685a473cc66",
+      "7_E2E tests (partition 2_4).txt": "1aa29d317996316b0fe56ad853f0b685a473cc66",
+      "8_E2E tests (partition 4_4).txt": "1aa29d317996316b0fe56ad853f0b685a473cc66",
+      "10_Production image build.txt": "1aa29d317996316b0fe56ad853f0b685a473cc66",
+      "11_Unit tests (partition 4_4).txt": "1aa29d317996316b0fe56ad853f0b685a473cc66",
+      "12_Typecheck.txt": "1aa29d317996316b0fe56ad853f0b685a473cc66",
+      "15_Prepare pinned PlantUML input.txt": "1aa29d317996316b0fe56ad853f0b685a473cc66"
+    },
+    "selectedCoverageLogs": [
+      "3_Unit tests (partition 1_4).txt",
+      "4_Unit tests (partition 3_4).txt",
+      "6_Unit tests (partition 2_4).txt",
+      "11_Unit tests (partition 4_4).txt"
+    ],
+    "packagingAndNodeGateLogs": [
+      "1_Merge unit coverage.txt",
+      "2_E2E tests (partition 1_4).txt",
+      "3_Unit tests (partition 1_4).txt",
+      "4_Unit tests (partition 3_4).txt",
+      "5_E2E tests (partition 3_4).txt",
+      "6_Unit tests (partition 2_4).txt",
+      "7_E2E tests (partition 2_4).txt",
+      "8_E2E tests (partition 4_4).txt",
+      "11_Unit tests (partition 4_4).txt",
+      "12_Typecheck.txt"
+    ],
+    "mergeLog": "1_Merge unit coverage.txt",
+    "thresholdErrors": []
+  },
+  "scope": {
+    "files": 703,
+    "sources": 546,
+    "tsx": 65,
+    "digest": "f6d4fac7c8bd8d9016f0d80e023f8e3f487ff49d42f7be185ce8b67e5ae1ceab"
+  },
+  "partitions": [
+    {
+      "i": 1,
+      "complete": true,
+      "invocation": "419b7e9d-0306-4673-bdd4-d1672d8d233a",
+      "noRetries": true,
+      "runner": 0,
+      "final": 0,
+      "exportFailed": false,
+      "container": {
+        "imageId": "sha256:b0d95d677136d7b27f52e4c34e6a55e6b7511910756bdc51b0233203e13ca2cf",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-10T18:41:57.929743272Z",
+        "finishedAt": "2026-12-10T18:52:49.699145453Z"
+      },
+      "pairDispositions": {
+        "passed": 3030
+      },
+      "paired": 3030,
+      "reportedFiles": 176,
+      "unhandledErrors": 0,
+      "integrity": {
+        "valid": true,
+        "issueCount": 0,
+        "samples": [],
+        "truncated": false
+      },
+      "failedByFile": {}
+    },
+    {
+      "i": 2,
+      "complete": true,
+      "invocation": "2c5e815e-3860-485b-a228-a015555a54c1",
+      "noRetries": true,
+      "runner": 0,
+      "final": 0,
+      "exportFailed": false,
+      "container": {
+        "imageId": "sha256:3a45c1af7ca1fe944385896a544f82ab191ed8e0e59d71c196017d8dbc4e9953",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-10T18:41:55.838558012Z",
+        "finishedAt": "2026-12-10T19:12:19.282949949Z"
+      },
+      "pairDispositions": {
+        "passed": 3384
+      },
+      "paired": 3384,
+      "reportedFiles": 176,
+      "unhandledErrors": 0,
+      "integrity": {
+        "valid": true,
+        "issueCount": 0,
+        "samples": [],
+        "truncated": false
+      },
+      "failedByFile": {}
+    },
+    {
+      "i": 3,
+      "complete": true,
+      "invocation": "f831154d-5fb7-4447-a386-ef70779a0be0",
+      "noRetries": true,
+      "runner": 0,
+      "final": 0,
+      "exportFailed": false,
+      "container": {
+        "imageId": "sha256:8d92d40c2ab109b6506fe5f6d92b2a7c26066e5a13769097d51af92fe63e0c4d",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-10T18:42:40.932526333Z",
+        "finishedAt": "2026-12-10T19:01:38.671378231Z"
+      },
+      "pairDispositions": {
+        "passed": 3590
+      },
+      "paired": 3590,
+      "reportedFiles": 176,
+      "unhandledErrors": 0,
+      "integrity": {
+        "valid": true,
+        "issueCount": 0,
+        "samples": [],
+        "truncated": false
+      },
+      "failedByFile": {}
+    },
+    {
+      "i": 4,
+      "complete": true,
+      "invocation": "d57228ab-d639-4335-865d-3ba079fe9cb6",
+      "noRetries": true,
+      "runner": 0,
+      "final": 0,
+      "exportFailed": false,
+      "container": {
+        "imageId": "sha256:08cf16b662d0a07cd274ce984cda5461a34a6b8774222b28b97fccc3250b2ac2",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-10T18:42:03.428283369Z",
+        "finishedAt": "2026-12-10T18:59:50.094456982Z"
+      },
+      "pairDispositions": {
+        "passed": 2369
+      },
+      "paired": 2369,
+      "reportedFiles": 175,
+      "unhandledErrors": 0,
+      "integrity": {
+        "valid": true,
+        "issueCount": 0,
+        "samples": [],
+        "truncated": false
+      },
+      "failedByFile": {}
+    }
+  ],
+  "allInputs": {
+    "cases": 12373,
+    "failed": 0,
+    "valid": true,
+    "partitionSeconds": [
+      {
+        "partition": 1,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 651.77
+      },
+      {
+        "partition": 2,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 1823.444
+      },
+      {
+        "partition": 3,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 1137.739
+      },
+      {
+        "partition": 4,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 1066.666
+      }
+    ],
+    "blobs": [
+      {
+        "sha256": "f7073fe78116736791df9bf78ce00e3ae3ade3795eefd6e7c42adb9d36041a8f",
+        "bytes": 26791514
+      },
+      {
+        "sha256": "cd7fba58eec52c7cc10ea8254ea1508571dda65441688e6ec5a1438d1860ee2b",
+        "bytes": 27110823
+      },
+      {
+        "sha256": "6084585ca63ec8774b5dd95fdffc0aea04eb8a05e8cd3fe50906b88b856330c7",
+        "bytes": 27552032
+      },
+      {
+        "sha256": "db76d5f352eaed4cfc197950b4eb53505a4643ca89897eaa5e3cca87e1781492",
+        "bytes": 26175177
+      }
+    ]
+  },
+  "merge": {
+    "available": [
+      "coverage-final.json",
+      "coverage-summary.json",
+      "index.html",
+      "lcov.info",
+      "summary.md",
+      "merge.json"
+    ],
+    "disposition": {
+      "kind": "coverage-merge-replay",
+      "runnerExitCode": 0,
+      "coverage": "copied",
+      "exportFailed": false
+    },
+    "container": {
+      "imageId": "sha256:944529ab5fb8240244667bfded4a9e1d3644526d8de76a0ed2e89a6ad554d6d7",
+      "exitCode": 0,
+      "oomKilled": false,
+      "startedAt": "2026-12-10T19:16:53.771593585Z",
+      "finishedAt": "2026-12-10T19:17:05.992811457Z"
+    },
+    "native": {
+      "kind": "coverage-merge-replay",
+      "context": "1aa29d317996316b0fe56ad853f0b685a473cc66:48618456648:1",
+      "code": 0,
+      "signal": null,
+      "spawnFailed": false,
+      "exitCode": 0,
+      "diagnostic": false,
+      "integrity": {
+        "valid": true,
+        "issueCount": 0,
+        "partitions": [
+          {
+            "partition": 1,
+            "valid": true,
+            "issueCount": 0,
+            "samples": [],
+            "truncated": false
+          },
+          {
+            "partition": 2,
+            "valid": true,
+            "issueCount": 0,
+            "samples": [],
+            "truncated": false
+          },
+          {
+            "partition": 3,
+            "valid": true,
+            "issueCount": 0,
+            "samples": [],
+            "truncated": false
+          },
+          {
+            "partition": 4,
+            "valid": true,
+            "issueCount": 0,
+            "samples": [],
+            "truncated": false
+          }
+        ],
+        "merged": {
+          "valid": true,
+          "issueCount": 0,
+          "samples": [],
+          "truncated": false
+        }
+      },
+      "failedTerminalCases": 0,
+      "elapsedSeconds": 9.59,
+      "reportedTerminalCases": 12373,
+      "timings": [
+        {
+          "partition": 1,
+          "runnerExitCode": 0,
+          "failedCases": 0,
+          "containerSeconds": 651.77
+        },
+        {
+          "partition": 2,
+          "runnerExitCode": 0,
+          "failedCases": 0,
+          "containerSeconds": 1823.444
+        },
+        {
+          "partition": 3,
+          "runnerExitCode": 0,
+          "failedCases": 0,
+          "containerSeconds": 1137.739
+        },
+        {
+          "partition": 4,
+          "runnerExitCode": 0,
+          "failedCases": 0,
+          "containerSeconds": 1066.666
+        }
+      ]
+    },
+    "integrity": {
+      "valid": true,
+      "issueCount": 0,
+      "samples": [],
+      "truncated": false
+    },
+    "global": {
+      "statements": {
+        "total": 76039,
+        "covered": 54253,
+        "skipped": 0,
+        "pct": 71.34
+      },
+      "branches": {
+        "total": 74444,
+        "covered": 50240,
+        "skipped": 0,
+        "pct": 67.48
+      },
+      "functions": {
+        "total": 14146,
+        "covered": 9908,
+        "skipped": 0,
+        "pct": 70.04
+      },
+      "lines": {
+        "total": 55684,
+        "covered": 41945,
+        "skipped": 0,
+        "pct": 75.32
+      }
+    },
+    "packageSummary": "# Unit coverage\n\nIn-process TS/TSX only; not browser/installed-child instrumentation.\n\n| Scope | Statements | Branches | Functions | Lines |\n|---|---|---|---|---|\n| total | 71.35% (54253/76039) | 67.49% (50240/74444) | 70.04% (9908/14146) | 75.33% (41945/55684) |\n| core | 86.37% (34853/40354) | 82.27% (33489/40706) | 90.20% (6403/7099) | 91.75% (26023/28364) |\n| cli | 56.35% (6548/11621) | 50.30% (5536/11007) | 55.37% (1103/1992) | 60.46% (5244/8673) |\n| server | 83.92% (9538/11365) | 80.21% (8351/10412) | 89.37% (1698/1900) | 87.78% (7958/9066) |\n| web | 26.10% (3314/12699) | 23.25% (2864/12319) | 22.31% (704/3155) | 28.39% (2720/9581) |\n",
+    "thresholds": {
+      "statements": {
+        "required": 68,
+        "attained": 71.34,
+        "pass": true
+      },
+      "branches": {
+        "required": 55,
+        "attained": 67.48,
+        "pass": true
+      },
+      "functions": {
+        "required": 70,
+        "attained": 70.04,
+        "pass": true
+      },
+      "lines": {
+        "required": 70,
+        "attained": 75.32,
+        "pass": true
+      }
+    }
+  },
+  "owners": {
+    "matchesFocusedCatalog": true,
+    "planned": 51,
+    "reported": 51
+  },
+  "evidenceEligibleForCleanReview": true,
+  "sourceBinding": {
+    "sha": "1aa29d317996316b0fe56ad853f0b685a473cc66",
+    "tree": "757aa7d46ca9f0310b1b14787ed99bf2c6b527b7",
+    "coverageManifest": "f6d4fac7c8bd8d9016f0d80e023f8e3f487ff49d42f7be185ce8b67e5ae1ceab",
+    "physicallyVerifiedGitBlobs": 1256,
+    "workflowSHA256": "65f69a6514510a6259dbc55978c755138a39e97566c981fd7a22c5d30b51265c",
+    "readerSourceSHA256": "ba6687c46acbb1b033b728130281dc49fa8160e63cae825f7509a893e92fa119",
+    "scope": "Hosted job logs identify checkout; retained-image Docker metadata verifies the corresponding input bytes separately."
+  },
+  "monitor": {
+    "deltas": [
+      [
+        300039,
+        316815
+      ],
+      [
+        300027,
+        316782
+      ],
+      [
+        300029,
+        315196
+      ],
+      [
+        300006,
+        316847
+      ],
+      [
+        300033,
+        316855
+      ],
+      [
+        300015,
+        316795
+      ],
+      [
+        300041,
+        316758
+      ],
+      [
+        300008,
+        316879
+      ]
+    ],
+    "clockOrder": [
+      "UTC",
+      "monotonic"
+    ],
+    "startFromDiscoveryMs": [
+      309361,
+      326137
+    ],
+    "polls": 8,
+    "samples": 430,
+    "healthySamples": 429,
+    "collectionSamples": 111,
+    "operationsWithObservedBytes": 6,
+    "collectionGrowthSamples": 75,
+    "terminalObserverState": "Z",
+    "scope": "Sampled identity and output growth, not continuous liveness. A foreground read once raced an unfinished poll; independent observer was not restarted."
+  },
+  "reader": {
+    "dockerExit": 0,
+    "comparisonDockerExit": 0,
+    "logArchiveSHA256": "323c85f601548476940f0ccd512d74ea9a2b9323bfe49db845141c4cc652278d",
+    "unpackSHA256": "e234b40aaba17fb9fb05bddf03f3299afe8749817da9a214eb6322bfd5c153a1",
+    "reviewSHA256": "2574979f80387f500f380b1997b6598e3f820d62c94a2bdf117ff6e75db14155",
+    "compareSHA256": "410869c6568bb47010b5c8a2f670cc6b9fda967fdd0b45068043e2443ff212e1",
+    "manifestSHA256": "fc8f8aae869597330b4e43553969e7b0234a1b4d566e5364a74f1574694468df"
+  },
+  "comparison": {
+    "oldMapSHA256": "b3e94bb5d052dbbac8aa2f3e54763ded2e97bc42c0f2b4d7383e96a09f5e5442",
+    "newMapSHA256": "0966c2aa8fb5f60c965661aa9b011088bcfe91b9855de87ecad793a0b92f21ad",
+    "equalFunctionMaps": 546,
+    "gained": 121,
+    "lost": 0,
+    "observedGainMatchesSection143Exact": true,
+    "gainsByFile": {
+      "packages/core/src/sdk/configured-models.ts": 6,
+      "packages/core/src/sdk/configured-session.ts": 14,
+      "packages/server/src/runtime/skill-registry.ts": 6,
+      "packages/server/src/runtime/web-instance.ts": 33,
+      "packages/web/src/services/api.ts": 53,
+      "packages/web/src/services/extension-oauth.ts": 4,
+      "packages/web/src/services/history-edit.ts": 1,
+      "packages/web/src/services/side-chat.ts": 3,
+      "packages/web/src/services/terminal-replay.ts": 1
+    },
+    "metadataOnly": true
+  },
+  "originalCriterion": {
+    "source": "ebd7a7ac",
+    "id": "COV-02",
+    "retentionOnFailure": "§83 local retained failure controls; §142 covered source c3212b86, merged native/final1 after functions threshold failure and real HTML/JSON/LCOV/Markdown publication; same collector remains.",
+    "sourceBoundActualRun": "PR attempt 1 (no manual dispatch); native reports and checkout logs.",
+    "reviewedBaseline": "546-file/65-TSX map and every report agree; all four unchanged thresholds pass; zero native signals or invalid producer/merged counters.",
+    "perPackageMetrics": "Recomputed from per-file raw map and native summary; package Markdown matches.",
+    "status": "DONE"
+  },
+  "closure": {
+    "done": 31,
+    "partial": 4,
+    "absent": 0,
+    "total": 35
+  }
+}

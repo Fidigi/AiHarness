@@ -18,9 +18,10 @@ test('container E2E entry point and preparation inputs survive the Docker build 
   assert.equal(packageJson.scripts['test:e2e'], 'node .docker/e2e-suites.mjs');
   for (const file of [
     '.docker/e2e-suites.mjs', '.docker/e2e-suites.d.mts', '.docker/run-e2e.mjs',
+    '.docker/e2e-artifacts.mjs', '.docker/e2e-artifacts.test.mjs',
     '.docker/baseline-artifacts.mjs', '.docker/test-fonts.test.mjs', '.docker/test-fonts.conf',
     'playwright.config.ts', 'demo/tests/demo.test.mjs', 'demo/scripts/build.mjs',
-    'demo/tsconfig.json', '.github/workflows/demo-pages.yml', '.github/workflows/ci.yml',
+    'demo/tsconfig.json', 'scripts/run-typescript.mjs', '.github/workflows/demo-pages.yml', '.github/workflows/ci.yml',
   ]) assert.ok((await readFile(file)).length > 0, `Missing container input: ${file}`);
 });
 
@@ -49,9 +50,32 @@ test('default executes every owning configuration with zero retries, one worker 
   const browser = calls.filter(call => call.args.includes('node_modules/@playwright/test/cli.js'));
   assert.equal(browser.length, suites.length);
   for (const call of browser) {
-    assert.equal(call.args[0], '--no-maglev');
+    assert.deepEqual(call.args.slice(0, 3), ['--no-maglev', '--no-turbofan', 'node_modules/@playwright/test/cli.js']);
     assert.ok(call.args.includes('--workers=1')); assert.ok(call.args.includes('--retries=0'));
     assert.ok(call.args.some(arg => arg.startsWith('--output=test-results/')));
+  }
+});
+
+test('all owning configs retain active JSON and retry-zero failure traces', async () => {
+  const previous = { CI: process.env.CI, DEMO_E2E: process.env.DEMO_E2E };
+  process.env.CI = 'true';
+  try {
+    for (const file of ['../playwright.config.ts', '../demo/playwright.config.ts']) {
+      const { default: config } = await import(file);
+      assert.ok(config.reporter.some(([name]) => name === 'json'));
+      assert.ok(config.reporter.some(([name]) => name === 'html'));
+      assert.equal(config.use.trace, 'retain-on-failure');
+      assert.equal(config.retries, 0);
+    }
+    for (const { config } of suites.filter(row => !['standard', 'demo'].includes(row.name))) {
+      const source = await readFile(config, 'utf8');
+      assert.match(source, /\.\.\.base/);
+      assert.doesNotMatch(source, /\breporter\s*:|\btrace\s*:/);
+    }
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
   }
 });
 
@@ -79,6 +103,22 @@ test('explicit focused configuration is not replaced by an unrelated suite', asy
   assert.deepEqual(result.results, [{ name: 'focused', status: 0 }]);
   assert.deepEqual(calls.at(-1).args.slice(-2), ['--workers=1', '--retries=0']);
   assert.equal(calls.at(-1).args.filter(arg => arg.startsWith('--config=')).length, 1);
+});
+
+test('named whole-suite lanes retain their owner, preparation and exact files without filters', async () => {
+  for (const { name, config } of suites) {
+    const { calls, run } = recorder();
+    const result = await runE2e([`--suite=${name}`], run);
+    assert.deepEqual(result.results, [{ name, status: 0 }]);
+    const browser = calls.filter(call => call.args.includes('node_modules/@playwright/test/cli.js'));
+    assert.equal(browser.length, 1); assert.ok(browser[0].args.includes(`--config=${config}`));
+    assert.ok(browser[0].args.includes(`--output=test-results/${name}`));
+    if (name === 'demo') assert.ok(calls.some(call => call.args.includes('demo/scripts/build.mjs')));
+  }
+  for (const args of [['--suite=unknown'], ['--suite'], ['--suite=standard', '--suite=demo'],
+    ['--suite=demo', '--all-suites'], ['--suite=standard', '--ci-partition=1/4'], ['--suite=standard', '--grep=one']]) {
+    const { calls, run } = recorder(); await assert.rejects(runE2e(args, run), /suite|Whole-suite/); assert.equal(calls.length, 0);
+  }
 });
 
 test('all-suite flags cannot replace each owning configuration with one filtered suite', async () => {
@@ -155,9 +195,11 @@ test('CI discovery and reporter flags retain all ownership and demo preparation 
     assert.ok(!call.args.some(arg => arg.startsWith('--ci-partition')));
   }
   const policy = calls.findIndex(call => call.args.includes('demo/tests/demo.test.mjs'));
+  const typecheck = calls.findIndex(call => call.args.includes('demo/tsconfig.json'));
   const build = calls.findIndex(call => call.args.includes('demo/scripts/build.mjs'));
   const browser = calls.findIndex(call => call.args.includes('--config=demo/playwright.config.ts'));
-  assert.ok(policy > 0 && build > policy && browser > build);
+  assert.deepEqual(calls[typecheck].args, ['scripts/run-typescript.mjs', '--noEmit', '-p', 'demo/tsconfig.json']);
+  assert.ok(policy > 0 && typecheck > policy && build > typecheck && browser > build);
 });
 
 test('GitHub matrix matches the dispatcher and retains every result and artifact', async () => {
@@ -167,10 +209,10 @@ test('GitHub matrix matches the dispatcher and retains every result and artifact
   assert.deepEqual(matrix, ciPartitions.map(partition => partition.index));
   assert.match(job, /fail-fast: false/); assert.match(job, /max-parallel: 4/);
   assert.ok(job.includes("make test-e2e E2E_ARGS='--ci-partition=${{ matrix.partition }}/4'"));
-  assert.ok(job.includes('name: playwright-report-partition-${{ matrix.partition }}'));
+  assert.ok(job.includes('name: playwright-report-partition-${{ matrix.partition }}-attempt-${{ github.run_attempt }}'));
   assert.match(job, /if: \$\{\{ !cancelled\(\) \}\}/);
-  assert.match(workflow, /needs: \[typecheck, test, test-e2e, build-prod\]/);
-  for (const name of ['typecheck', 'test', 'test-e2e', 'build-prod']) {
+  assert.match(workflow, /needs: \[plantuml, typecheck, test, test-e2e, build-prod, coverage\]/);
+  for (const name of ['plantuml', 'typecheck', 'test', 'test-e2e', 'build-prod']) {
     assert.ok(workflow.includes(`needs.${name}.result == 'success'`));
   }
 });
@@ -202,6 +244,8 @@ for (const kind of ['signal', 'interrupt', 'nonzero', 'success', 'spawn-error'])
       assert.equal(report.results[0].status, result.status);
       assert.equal(report.results[0].code, ['spawn-error', 'signal', 'interrupt'].includes(kind) ? null : result.status);
       assert.equal(report.results[0].signal, kind === 'signal' ? 'SIGTERM' : kind === 'interrupt' ? 'SIGINT' : null);
+      assert.equal(report.finished, true); assert.equal(report.attempt.contextValid, true);
+      assert.ok(report.phases.every(phase => phase.state === 'finished' && Number.isFinite(phase.controllerWaitDurationMs) && phase.controllerWaitDurationMs >= 0));
       if (kind === 'spawn-error') assert.equal(report.results[0].spawnErrorCode, 'ENOENT');
       assert.ok(!JSON.stringify(report).includes(root));
       assert.ok(!JSON.stringify(report).includes('synthetic.config.ts'));
@@ -226,6 +270,24 @@ test('process receipts survive build, CI shard and preparation failures without 
 
 test('failed build prevents starting tests and is not reported as green', async () => {
   const { calls, run } = recorder(call => call.command === 'npm' ? 9 : 0);
-  assert.deepEqual(await runE2e([], run), { status: 9, results: [{ name: 'build', status: 9 }] });
-  assert.equal(calls.length, 1);
+  const result = await runE2e([], run);
+  assert.equal(result.status, 9); assert.deepEqual(result.results, [{ name: 'build', status: 9 }]);
+  assert.deepEqual(result.uninvokedSuites, suites.map(suite => suite.name));
+  assert.equal(result.finished, true); assert.equal(result.phases[0].kind, 'build');
+  assert.equal(result.phases[0].status, 9); assert.equal(calls.length, 1);
+});
+
+test('durable E2E plan distinguishes interrupted preparation or invocation from completed case evidence', async () => {
+  const snapshots = [];
+  await assert.rejects(runE2e(['--suite=standard'], async command => {
+    if (command === 'npm') return 0;
+    throw new Error('synthetic transport loss');
+  }, async receipt => snapshots.push(JSON.parse(JSON.stringify(receipt)))), /synthetic transport loss/);
+  assert.deepEqual(snapshots[0].plannedSuites, ['standard']); assert.deepEqual(snapshots[0].results, []);
+  const last = snapshots.at(-1);
+  assert.equal(last.finished, false); assert.equal(last.status, 1); assert.deepEqual(last.results, []);
+  assert.equal(last.phases[0].state, 'finished'); assert.equal(last.phases[0].status, 0);
+  assert.equal(last.phases[1].kind, 'browser'); assert.equal(last.phases[1].state, 'running');
+  assert.equal(last.phases[1].controllerWaitDurationMs, undefined);
+  assert.ok(!JSON.stringify(last).includes('synthetic transport loss'));
 });

@@ -17,6 +17,24 @@ afterEach(async () => {
 });
 
 describe('ResourceManager', () => {
+  it('prioritizes first temporary package skills/prompts over persistent packages even with automatic discovery suppressed', async () => {
+    const root=await temporaryDirectory(),cwd=path.join(root,'project'),home=path.join(root,'home');await mkdir(cwd);
+    const packages=await Promise.all(['first','second','persistent'].map(async name=>{
+      const directory=path.join(root,name);await mkdir(path.join(directory,'skill'),{recursive:true});
+      await writeFile(path.join(directory,'skill','SKILL.md'),`---\nname: shared\ndescription: Shared resource\n---\nSKILL_${name}`);
+      const prompt=path.join(directory,'shared.md');await writeFile(prompt,`---\nname: shared\n---\nPROMPT_${name}`);
+      return {skill:path.join(directory,'skill'),prompt};
+    }));
+    for(const automatic of [true,false]) {
+      const manager=new ResourceManager({cwd,homeDir:home,projectTrusted:true,discoverSkills:automatic,discoverPrompts:automatic,
+        projectPackageSkillPaths:[packages[2]!.skill],projectPackagePromptPaths:[packages[2]!.prompt],
+        temporaryPackageSkillPaths:packages.slice(0,2).map(item=>item.skill),temporaryPackagePromptPaths:packages.slice(0,2).map(item=>item.prompt)});
+      expect((await manager.loadAll()).errors).toEqual([]);
+      expect(manager.getSkill('shared')).toMatchObject({instructions:'SKILL_first',provenance:{scope:'temporary',source:'package'}});
+      expect(manager.expandPrompt('shared',[])).toBe('PROMPT_first');
+    }
+  });
+
   it('discovers and parses Agent Skills from user and project directories', async () => {
     const root = await temporaryDirectory();
     const home = path.join(root, 'home');

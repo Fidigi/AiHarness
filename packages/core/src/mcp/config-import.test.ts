@@ -137,6 +137,7 @@ describe('previewMcpImport', () => {
           url: 'https://example.test',
           headers: {
             Authorization: 'Bearer ${AI_HARNESS_AUTH_TOKEN}',
+            'X-Web': '${AI_HARNESS_WEB_BASIC_PASSWORD}',
             'X-Optional': '${UNSET_TOKEN}',
           },
         },
@@ -146,6 +147,7 @@ describe('previewMcpImport', () => {
 
     expect(entry.variables).toEqual(expect.arrayContaining([
       expect.objectContaining({ name: 'AI_HARNESS_AUTH_TOKEN', availability: 'reserved' }),
+      expect.objectContaining({ name: 'AI_HARNESS_WEB_BASIC_PASSWORD', availability: 'reserved' }),
       expect.objectContaining({ name: 'UNSET_TOKEN', availability: 'missing' }),
     ]));
     expect(entry.scopes.global).toEqual({ allowed: false, reasons: ['reserved-variable'], confirmations: [] });

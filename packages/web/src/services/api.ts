@@ -7,6 +7,7 @@ import type {
   AgentEvent,
   AgentRunSnapshot,
   AgentStateSnapshot,
+  TerminalComponentInput,
   ExtensionInteractionSnapshot,
   CustomModelDefinition,
   CustomProviderDefinition,
@@ -16,6 +17,7 @@ import type {
   McpConfigInventory,
   ModelCatalog,
   PluginCatalog,
+  PluginReleaseNotesStatus,
   PluginEnableBatchResult,
   PluginEnableChange,
   PluginReloadResult,
@@ -45,6 +47,7 @@ const API_BASE = '/api';
 export interface WebAuthStatus {
   required: boolean;
   authenticated: boolean;
+  basicAuthAvailable?: true;
   role?: 'anonymous' | 'user' | 'admin';
   expiresAt?: string;
 }
@@ -125,6 +128,8 @@ export interface SessionMessagePageInfo {
   nextBefore?: string;
   nextAfter?: string;
   revision: number;
+  tailMessageId?: string;
+  readEpoch?: string;
   targetIndex?: number;
 }
 
@@ -133,7 +138,8 @@ export interface CacheNoticeProjection {
   cacheNotices?: import('@ai-harness/core').CacheTranscriptNotice[];
   showCacheMissNotices?: boolean;
 }
-export type ApiSession = SerializedSession & CacheNoticeProjection & { messagePage?: SessionMessagePageInfo };
+export type ApiSession = SerializedSession & CacheNoticeProjection & { messagePage?: SessionMessagePageInfo; activeNavigationLabel?: string;
+  sideChat?: { parentSessionId: string; boundaryEntryId: string } };
 
 export interface SessionMessagePage extends SessionMessagePageInfo, CacheNoticeProjection {
   messages: SerializedSession['messages'];
@@ -141,14 +147,17 @@ export interface SessionMessagePage extends SessionMessagePageInfo, CacheNoticeP
   hasMore?: boolean;
 }
 
-export interface AgentStartResponse {
+export type AgentStartResponse = {
   run: AgentRunSnapshot;
+  handled?: false;
   session: ApiSession;
   workspace: WorkspaceDescriptor;
-}
+} | {handled:true;run?:never;session:ApiSession;workspace:WorkspaceDescriptor};
 
 export interface AgentStateResponse extends AgentStateSnapshot {
   session: ApiSession;
+  visibleCustom?:{cwd:string;items:Array<{id:string;text:string}>};
+  widgets?:ExtensionWidget[];
 }
 
 export interface WorkspaceBrowseResponse {
@@ -193,8 +202,10 @@ export async function getEffectiveConfiguration(
 
 export async function startAgentRun(input: {
   sessionId?: string;
-  cwd: string;
-  provider: string;
+  expectedActiveLeafId?: string | null;
+  expectedTreeRevision?: string;
+  cwd?: string;
+  provider?: string;
   input: string;
   blocks?: Message['blocks'];
   model?: string;
@@ -202,10 +213,10 @@ export async function startAgentRun(input: {
   toolPreset?: string;
   autoCompaction?: boolean;
   settingOverrides?: Array<'model' | 'thinking' | 'toolPreset' | 'autoCompaction'>;
-}): Promise<ApiResponse<AgentStartResponse>> {
+}, signal?: AbortSignal): Promise<ApiResponse<AgentStartResponse>> {
   try {
     const response = await apiFetch(`${API_BASE}/agent/runs`, {
-      method: 'POST',
+      method: 'POST', signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
     });
@@ -217,10 +228,10 @@ export async function startAgentRun(input: {
   }
 }
 
-export async function getAgentState(sessionId: string, messageLimit = 80): Promise<ApiResponse<AgentStateResponse>> {
+export async function getAgentState(sessionId: string, messageLimit = 80, visibleCustom = false, signal?: AbortSignal): Promise<ApiResponse<AgentStateResponse>> {
   try {
-    const params = new URLSearchParams({ messageLimit: String(messageLimit) });
-    const response = await apiFetch(`${API_BASE}/agent/sessions/${encodeURIComponent(sessionId)}/state?${params}`);
+    const params = new URLSearchParams({ messageLimit: String(messageLimit), ...(visibleCustom?{visibleCustom:'true',widgets:'true'}:{}) });
+    const response = await apiFetch(`${API_BASE}/agent/sessions/${encodeURIComponent(sessionId)}/state?${params}`, { signal });
     const data = await response.json().catch(() => ({})) as AgentStateResponse & { error?: string };
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     return { success: true, data };
@@ -295,11 +306,12 @@ export interface PaletteItem {
   source: 'builtin' | 'extension' | 'prompt' | 'skill';
 }
 
-export async function getAgentPalette(cwd?: string, projectId?: string): Promise<ApiResponse<PaletteItem[]>> {
+export async function getAgentPalette(cwd?: string, projectId?: string, sessionId?: string): Promise<ApiResponse<PaletteItem[]>> {
   try {
     const query = new URLSearchParams();
     if (cwd) query.set('cwd', cwd);
     if (projectId) query.set('projectId', projectId);
+    if (sessionId) query.set('sessionId', sessionId);
     const response = await apiFetch(`${API_BASE}/agent/palette${query.size ? `?${query}` : ''}`);
     const data = await response.json().catch(() => []) as PaletteItem[];
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -312,6 +324,8 @@ export async function getAgentPalette(cwd?: string, projectId?: string): Promise
 export async function reloadAgentResources(input: { cwd?: string; projectId?: string } = {}): Promise<ApiResponse<{
   generation: number;
   loadedExtensions: string[];
+  committed?: boolean;
+  packageWarnings?: Array<{source:string;reason:string}>;
   errors: Array<{ path: string; message: string }>;
 }>> {
   try {
@@ -349,6 +363,13 @@ export async function getPaletteResource(
 
 export interface AgentCapabilities {
   systemPrompt: string;
+  promptInspection?: {
+    sessionId: string;
+    observedAt: string;
+    configured: string;
+    resolvedPreview: string;
+    historical?: { stage: 'post-hook-pre-dispatch'; branchLeafId: string | null; provider: string; model: string | null; systemPrompt: string };
+  };
   toolPreset: string;
   tools: Array<{ name: string; description: string; parameters: Record<string, unknown>; extensionId: string }>;
 }
@@ -371,16 +392,19 @@ export async function getExtensionWidgets(sessionId: string): Promise<ApiRespons
   }
 }
 
+interface CommandReply { output:string; extensionsReloaded?:true; titleIntent?: {sessionId:string; cwd:string; text:string}; draftIntent?: {sessionId:string; cwd:string; text:string; kind?:'paste'}; viewSwitch?: {sessionId:string; cwd:string; targetId:string; text?:string} }
+
 export async function runExtensionCommand(
   sessionId: string,
   name: string,
   args: string,
-): Promise<ApiResponse<{ output: string }>> {
+  acceptViewIntents = false,
+): Promise<ApiResponse<CommandReply>> {
   try {
     const response = await apiFetch(`${API_BASE}/agent/sessions/${encodeURIComponent(sessionId)}/commands/${encodeURIComponent(name)}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ args }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ args, ...(acceptViewIntents ? {acceptDraftText:true,acceptEditorPaste:true,acceptViewSwitch:true,acceptViewCreate:true,acceptIdleWait:true,acceptViewTitle:true,acceptTreeNavigation:true,acceptTreeSummary:true,acceptCommandCompaction:true,acceptSessionReload:true} : {}) }),
     });
-    const data = await response.json().catch(() => ({})) as { output: string; error?: string };
+    const data = await response.json().catch(() => ({})) as CommandReply & {error?:string};
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     return { success: true, data };
   } catch (error) {
@@ -485,6 +509,18 @@ export async function respondToExtensionInteraction(
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Extension interaction failed' };
   }
+}
+
+export async function sendTerminalComponentInput(sessionId: string, componentId: string,
+  input: TerminalComponentInput, signal?: AbortSignal): Promise<ApiResponse<AgentStateSnapshot>> {
+  try {
+    const response = await apiFetch(`${API_BASE}/agent/sessions/${encodeURIComponent(sessionId)}/components/${encodeURIComponent(componentId)}/input`, {
+      signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+    });
+    const data = await response.json().catch(() => ({})) as AgentStateSnapshot & { error?: string };
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    return { success: true, data };
+  } catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Component input failed' }; }
 }
 
 export async function getAgentCapabilities(sessionId: string): Promise<ApiResponse<AgentCapabilities>> {
@@ -673,6 +709,7 @@ export async function createSession(title?: string, cwd?: string): Promise<ApiRe
 
 export interface SessionSearchResult {
   sessionId: string;
+  parentSessionId?: string;
   messageId?: string;
   title?: string;
   cwd?: string;
@@ -1118,6 +1155,7 @@ export interface WorkspaceFileContent {
   language: string;
   binary: boolean;
   tooLarge?: boolean;
+  sourcePageable?: boolean;
   lineCount?: number;
   content?: string;
 }
@@ -1226,14 +1264,15 @@ export async function uploadFiles(
   } = {},
 ): Promise<ApiResponse<{ files: string[]; collision?: string }>> {
   try {
+    const maxBytes = 100 * 1024 * 1024;
     if (!Array.isArray(files) || files.length < 1 || files.length > 20
       || files.some(file => !file || !Number.isSafeInteger(file.size) || file.size < 0
-        || file.size > 6 * 1024 * 1024 || typeof file.name !== 'string' || file.name.length > 255)) {
+        || file.size > maxBytes || typeof file.name !== 'string' || file.name.length > 255)) {
       throw new Error('Invalid upload selection.');
     }
     const totalSourceBytes = files.reduce((total, file) => total + file.size, 0);
-    if (totalSourceBytes > 9 * 1024 * 1024) throw new Error('Upload selection is too large.');
-    const encoded: Array<{ name: string; content: string }> = [];
+    if (totalSourceBytes > maxBytes) throw new Error('Upload selection is too large.');
+    const body = new FormData();
     let preparedBytes = 0;
     options.onProgress?.({
       phase: 'preparing', loadedBytes: 0, totalBytes: totalSourceBytes,
@@ -1241,35 +1280,27 @@ export async function uploadFiles(
     });
     for (const [fileIndex, file] of files.entries()) {
       if (options.signal?.aborted) throw new DOMException('Upload cancelled.', 'AbortError');
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      if (bytes.byteLength > 6 * 1024 * 1024 || preparedBytes + bytes.byteLength > 9 * 1024 * 1024) {
-        throw new Error('Upload selection is too large.');
-      }
-      let binary = '';
-      for (let index = 0; index < bytes.length; index += 0x8000) {
-        binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
-      }
-      encoded.push({ name: file.name, content: btoa(binary) });
-      preparedBytes += bytes.byteLength;
+      body.append('files', file);
+      preparedBytes += file.size;
       options.onProgress?.({
         phase: 'preparing', loadedBytes: preparedBytes, totalBytes: totalSourceBytes,
         completedFiles: fileIndex + 1, totalFiles: files.length,
       });
     }
 
-    const body = JSON.stringify({ cwd, path, files: encoded, collision: options.collision ?? 'reject' });
+    if (options.signal?.aborted) throw new DOMException('Upload cancelled.', 'AbortError');
+    const query = new URLSearchParams({ cwd, path, collision: options.collision ?? 'reject' });
     const data = await new Promise<{ files: string[]; collision?: string; error?: string }>((resolve, reject) => {
       const request = new XMLHttpRequest();
       const abort = () => request.abort();
-      request.open('POST', `${API_BASE}/files/upload`);
+      request.open('POST', `${API_BASE}/files/upload?${query}`);
       request.timeout = 120_000;
       request.withCredentials = true;
-      request.setRequestHeader('Content-Type', 'application/json');
       authenticateXhr(request);
       request.upload.addEventListener('progress', event => {
         options.onProgress?.({
           phase: 'uploading', loadedBytes: event.loaded,
-          totalBytes: event.lengthComputable ? event.total : body.length,
+          totalBytes: event.lengthComputable ? event.total : Math.max(totalSourceBytes, event.loaded),
           completedFiles: 0, totalFiles: files.length,
         });
       });
@@ -1442,11 +1473,12 @@ export async function* streamTerminalEvents(
 // ===================================================================
 
 /** Load the provider-grouped model catalogue and its effective enabled state. */
-export async function getModelCatalog(projectId?: string, refresh = false): Promise<ApiResponse<ModelCatalog>> {
+export async function getModelCatalog(projectId?: string, refresh = false,sessionId?:string): Promise<ApiResponse<ModelCatalog>> {
   try {
     const query = new URLSearchParams();
     if (projectId) query.set('projectId', projectId);
     if (refresh) query.set('refresh', 'true');
+    if (sessionId) query.set('sessionId',sessionId);
     const response = await apiFetch(`${API_BASE}/models${query.size ? `?${query}` : ''}`);
     const data = await response.json().catch(() => ({})) as ModelCatalog & { error?: string };
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
@@ -1532,6 +1564,20 @@ export async function getMcpConfig(cwd?: string): Promise<ApiResponse<McpConfigI
 export type PluginMutationAction = 'install' | 'enable' | 'disable' | 'remove' | 'update';
 
 /** Read metadata only. Install and remote checks always require an explicit POST action. */
+export async function pluginReleaseNotes(input: { cwd?: string; projectId?: string; key?: string; receipt?: string }, action?: 'initialize' | 'acknowledge'): Promise<ApiResponse<PluginReleaseNotesStatus>> {
+  try {
+    const query = new URLSearchParams();
+    if (input.cwd) query.set('cwd', input.cwd);
+    if (input.projectId) query.set('projectId', input.projectId);
+    const response = await apiFetch(`${API_BASE}/plugins/release-notes${action ? '/' + action : query.size ? '?' + query : ''}`, action ? {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+    } : undefined);
+    const data = await response.json() as PluginReleaseNotesStatus;
+    if (!response.ok) return { success: false, error: 'Release notes unavailable' };
+    return { success: true, data };
+  } catch { return { success: false, error: 'Release notes unavailable' }; }
+}
+
 export async function getPluginCatalog(
   cwd?: string,
   projectId?: string,

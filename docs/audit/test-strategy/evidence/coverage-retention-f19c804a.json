@@ -1,0 +1,307 @@
+{
+  "recordedOn": "2026-12-04",
+  "sourceStart": "f19c804ad26183d353d05d2e9d64747a7a199783",
+  "scope": "COV-02report-generation/canonicalcoverage-export foundation;not a completebaseline orCIcoveragepublication.",
+  "inputs": [
+    {
+      "file": "Makefile",
+      "sha256": "0ebe6628120ce526384b6d0e7e50d8fda89f226a3a984b73658afba4f67bf49a"
+    },
+    {
+      "file": ".docker/run-unit.sh",
+      "sha256": "9e1172b8efaa54cc8adc5a57459ca0358d11b46637fed0e82d409a1f6bdac341"
+    },
+    {
+      "file": ".docker/run-unit.test.mjs",
+      "sha256": "d2ec2778f81cbf0f6d469fa83a84cb42cd0321e636d4eb026b4287015f3b093f"
+    },
+    {
+      "file": ".docker/test-build.test.mjs",
+      "sha256": "ea2760ab60251ea6e1cf49d64110c17a9461ad1c6ae0e4403bbe1cc17ec900b4"
+    },
+    {
+      "file": "vitest.config.ts",
+      "sha256": "55ea645fb3f87f792b3198d910550302c21414cadf42a39e43cb68aba8ea0f8f"
+    }
+  ],
+  "plan": {
+    "sourceStart": "f19c804a",
+    "scope": "Canonical Makecoverageusesexistingunitcollector;persist JSON/HTMLcoverage after successful/failedruns,generateonassertionfailure;no fullbaseline/shardmerge/CIpublication or hostbodycampaign.",
+    "coverageGap": "Existingcollector preserves testJSON/outcomes/container but notcoveragetree;Makecoverage docker--rm discards generatedreports. Vitest5reportOnFailuredefaultsfalse.",
+    "order": [
+      "newselectedactualMake/fakeDockerretentioncontrolbeforecode,expectmissingreceipt/reportfailure",
+      "freeze minimalMake/collector/failure-reportingchanges andexistingfixtureextension",
+      "4newNodecontrols thencomplete60launcher+10packagingcontrols on retainedMakeimage+sourceoverlay/networknone",
+      "3realcollector runs on explicitretainedimage+temporaryDockerforwarder/sourceoverlay:synthetic100percentPASS;syntheticassertionFAILwithreport;actualrootfocusedTSXthresholdFAIL;actualMakecovered forsyntheticprofileswithoutglobalbodyrun",
+      "data/status/docsverification and localcommit;no push"
+    ],
+    "counts": {
+      "newNodeCases": 4,
+      "launcherControls": 60,
+      "packagingControls": 10,
+      "realCollectorRuns": 3,
+      "wholeRootCampaigns": 0,
+      "newHostedRuns": 0
+    },
+    "limits": {
+      "fileBytes": 67108864,
+      "treeBytes": 268435456,
+      "entries": 10000,
+      "depth": 24
+    },
+    "measurement": {
+      "priorTreeFiles": 600,
+      "priorTreeBytes": 47973868,
+      "largestFileBytes": 21895527,
+      "depth": 5
+    },
+    "policy": "Nativefailingexit alwayswins;nominal0missing/unsafe/incompletecollectionfails. Copiedbytesnotparsedvalidity/passproof. Safeincompletetreepreserved,unsafetree rejected. ValidationafterDockerCPdoesnotboundstreamcopyI/O;notafullhardlossbound. Ordinaryunit/parityschema/argsunchanged whennotcoverage.",
+    "stop": "Stop at unexpected setup/assertion/native/OOM/watchdog;remainingnotrun,no unchangedretry. Expected syntheticassertion/thresholdnative1 are negativeproofs,nevergreencoverage. Metadata/docsmaycontinue.",
+    "profiles": "RetainedMake52431260image plus exactoverlay and syntheticDockertransport;realMakeprofiles explicitlysyntheticcoverageconfigandmockbuildforwarder,no actualcandidateimageorfullrootpositiveclaim. Rootfocusednegative usesunchangedthresholds/denominator and2existingtemporaryTSXfixtures.",
+    "arbitration": "Ask userbefore expensiveglobalbaseline,newthresholds/storageincrease,hostedcost/permissions/service/policy decision. No needto inferanysuchauthorizationfromcurrenttask."
+  },
+  "implementation": {
+    "make": "Fullunchangeddefaulttestscope via npmtest--coverage,existingunitcollector;uniqueunit-test-results/coverage-RUN_ID;no TEST_ARGSorfiltersadded.",
+    "collector": "Detectcanonical--coverage,forcecontainerreportdirectory,copyJSON/HTMLtreebeforecontainerremoval alongsideuntouchedtestJSON/outcomes/container receipt. Ordinaryunit/parityargv/schemaunchanged.",
+    "failureGeneration": "Vitest5coverage.reportOnFailuretrue;original68/55/70/70thresholds/V8/textJSONHTML/sourceglobs unchanged.",
+    "coverageDisposition": [
+      "copied",
+      "unavailable",
+      "incomplete",
+      "rejected"
+    ],
+    "nativePolicy": "Originalfailingexit preserved evenifcollectionfails. Nominal0missing/partial/unsafe requiredcoveragefailscollection. Incomplete safe tree retained;unsafe tree removed. coverage:copied meansboundedregularbytes+nonemptyJSON/HTML,not parsedvalidity/passproof.",
+    "limits": {
+      "fileBytes": 67108864,
+      "totalBytes": 268435456,
+      "entries": 10000,
+      "depth": 24,
+      "reject": "Root/childsymlink,hardlink/nonregular,oversize,excessdepth/count/aggregatebytes"
+    },
+    "limitRationale": "PriorCOV-01sample600files/47973868bytes/maxfile21895527/depth5;newretained-treeboundsaredeclaredartifactpolicy,not product/testquota changes.",
+    "copyLimit": "ValidationoccursafterDockerCP;stream-copyI/O/hard-loss/hostdisksafetyisnotfullyboundedbyretentionchecks. Do notclaimcompleteOBS/RELretentionclosure."
+  },
+  "before": {
+    "selectedExit": 1,
+    "reason": "ActualoldMakecoveragereturns0withoutcollectorreceipt;newselectedguardgenuinelyfailsundefined!==0,not setup."
+  },
+  "controls": {
+    "focusedExit": 0,
+    "newNamedCases": 4,
+    "launcherExit": 0,
+    "launcherCases": 60,
+    "packagingExit": 0,
+    "packagingCases": 10,
+    "baseImage": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+    "profile": "Frozen tool/Make/config sourceoverlay on retainedMakeimage,networknone;not newwholecandidatebuild.",
+    "vectors": "ActualMake full-scope argv,success/failure copybefore removal;missing/JSONonly/failedCPsafe partial;rootlink/childlink/hardlink/oversize/deep/10001entries/256MiBaggregate;simulated1/137retainexactrunnercode. Existingordinaryunit/parity/stale/setupnegativecontrols also pass."
+  },
+  "real": [
+    {
+      "profile": "pass",
+      "commandExit": 0,
+      "output": "unit-test-results/coverage-retention-pass-133ha1",
+      "receipt": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false,
+        "coverage": "copied"
+      },
+      "container": {
+        "imageId": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-04T20:53:38.532516791Z",
+        "finishedAt": "2026-12-04T20:53:39.149374447Z"
+      },
+      "testCounts": {
+        "passed": 1,
+        "failed": 0,
+        "pending": 0
+      },
+      "terminalCases": [
+        {
+          "file": "/app/coverage-export-fixture/pass.test.ts",
+          "name": "synthetic covered success",
+          "state": "passed"
+        }
+      ],
+      "unhandledErrors": 0,
+      "coverageFiles": 1,
+      "coverageAllHitCountersZero": false,
+      "tree": {
+        "files": 10,
+        "bytes": 50035,
+        "maxFile": 26708,
+        "maxDepth": 1
+      },
+      "jsonSha256": "591242544296163c02a45b0573c78e872bcd488aed914148c97c11c0923b4fc6",
+      "htmlSha256": "ee6d8b2b1f42f88a02145a137e4f7315fc6333649d053ba94df4db5ceaf3d9ea",
+      "containerAfterRemovalInspectExit": 1,
+      "dockerCommands": [
+        "build",
+        "create",
+        "start",
+        "inspect",
+        "cp",
+        "cp",
+        "cp",
+        "rm"
+      ],
+      "qualification": "ActualMakecoverage/collector/DockerV8bodies using explicitsynthetic100percentmoduleconfigandmockbuildforwarder;notactualcandidateimage orwhole-rootcoveragepositive."
+    },
+    {
+      "profile": "fail",
+      "commandExit": 2,
+      "output": "unit-test-results/coverage-retention-fail-133ha1",
+      "receipt": {
+        "runnerExitCode": 1,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false,
+        "coverage": "copied"
+      },
+      "container": {
+        "imageId": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+        "status": "exited",
+        "exitCode": 1,
+        "oomKilled": false,
+        "startedAt": "2026-12-04T20:53:39.644004991Z",
+        "finishedAt": "2026-12-04T20:53:40.136970763Z"
+      },
+      "testCounts": {
+        "passed": 0,
+        "failed": 1,
+        "pending": 0
+      },
+      "terminalCases": [
+        {
+          "file": "/app/coverage-export-fixture/fail.test.ts",
+          "name": "synthetic assertion failure with coverage",
+          "state": "failed"
+        }
+      ],
+      "unhandledErrors": 0,
+      "coverageFiles": 1,
+      "coverageAllHitCountersZero": false,
+      "tree": {
+        "files": 10,
+        "bytes": 50035,
+        "maxFile": 26708,
+        "maxDepth": 1
+      },
+      "jsonSha256": "591242544296163c02a45b0573c78e872bcd488aed914148c97c11c0923b4fc6",
+      "htmlSha256": "9439d9e36416384ab5d80ea5c15643db654fa1aa18db804105ae9e32a4876ad0",
+      "containerAfterRemovalInspectExit": 1,
+      "dockerCommands": [
+        "build",
+        "create",
+        "start",
+        "inspect",
+        "cp",
+        "cp",
+        "cp",
+        "rm"
+      ],
+      "qualification": "ActualMakecoverage/collector/DockerV8bodies using explicitsynthetic100percentmoduleconfigandmockbuildforwarder;notactualcandidateimage orwhole-rootcoveragepositive."
+    },
+    {
+      "profile": "root",
+      "commandExit": 1,
+      "output": "unit-test-results/coverage-retention-root133ha1",
+      "receipt": {
+        "runnerExitCode": 1,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false,
+        "coverage": "copied"
+      },
+      "container": {
+        "imageId": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+        "status": "exited",
+        "exitCode": 1,
+        "oomKilled": false,
+        "startedAt": "2026-12-04T20:53:40.575349455Z",
+        "finishedAt": "2026-12-04T20:53:43.911882224Z"
+      },
+      "testCounts": {
+        "passed": 1,
+        "failed": 0,
+        "pending": 0
+      },
+      "terminalCases": [
+        {
+          "file": "/app/packages/web/src/audit-coverage/denominator.test.tsx",
+          "name": "collects and executes real JSX in a TSX test",
+          "state": "passed"
+        }
+      ],
+      "unhandledErrors": 0,
+      "coverageFiles": 547,
+      "coverageAllHitCountersZero": true,
+      "tree": {
+        "files": 600,
+        "bytes": 47973868,
+        "maxFile": 21895527,
+        "maxDepth": 5
+      },
+      "jsonSha256": "da90ae06e69e7b510304dda1ff14458e05e20d39d39610c82324f6ec55b29834",
+      "htmlSha256": "745e0588167fd6c766792081d4f9543a4adb00785208fd2e2c39f885b7453a87",
+      "containerAfterRemovalInspectExit": 1,
+      "dockerCommands": [
+        "create",
+        "start",
+        "inspect",
+        "cp",
+        "cp",
+        "cp",
+        "rm"
+      ],
+      "qualification": "Actualrootconfig546tracked+1unimportedTSX;1JSXtestPASSbutunchangedglobalthresholdFAIL/native1. Notwhole-rootbaseline."
+    }
+  ],
+  "realProfileRecipe": {
+    "baseImage": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+    "mechanism": "TemporaryoutsideGitDockerforwarder simulatesMakeimagebuildonly and injects exactdeclaredconfig/fixtures between actualcreate/start. create/start/cp/inspect/rm use realDocker. ImageIDalone doesnotidentifyoverlay.",
+    "synthetic": "Configextendsactualroot,changesonlytest/sourceinclude toone authoredmodule andone case;keepsactualthresholds/reporters/reportOnFailure. Positiveandassertion-negativearetransportfixtures,notbaseline.",
+    "root": "Actualcandidateconfigwithnoinclude/exclude/thresholdoverride,focusedrealJSXcase andunimportedTSXfromCOV-01;report546eligible+1control.",
+    "generation": "Syntheticfailedassertionstillgeneratesactualcoverage100percent viareportOnFailuretrue;native1/Make2remainfailed.",
+    "sourceFilesOutsideGit": [
+      "real/bin/docker",
+      "real/pass-overlay",
+      "real/fail-overlay",
+      "real/root-overlay"
+    ],
+    "setupNote": "Apreparation-onlycpomitted-randcopiednofixtures;explicit2TSXcopycorrectedbeforeanyrealvalidationcommand,no test/buildreplay."
+  },
+  "criterion": {
+    "COV02": {
+      "before": "ABSENT",
+      "after": "PARTIAL",
+      "delivered": "Reports survive real successful/failedcoveragecommands andactualcontainerremoval;canonicalMaketargetandfailuregeneration wired/controlled.",
+      "missing": "No completecurrentrootbaseline/perpackagelinesbranchesfunctionsstatementsreview;no completedwhole-rootcoveragecampaign."
+    },
+    "CI03": {
+      "status": "ABSENT",
+      "reason": "No workflowcoveragejob/artifact/summary/LCOV/shardmerge/aggregategateadded."
+    },
+    "COV01": "DONEunchanged"
+  },
+  "currentAuditStatus": {
+    "done": 23,
+    "partial": 11,
+    "absent": 1,
+    "total": 35,
+    "closurePercent": 65.7
+  },
+  "limits": [
+    "60launcher/10packaging controls and3boundedactualcollectorprofiles are not awholecandidateimage/fullrootorbrowsercampaign.",
+    "No thresholdlowering,retry,push,dispatch,extraCIjob/service/permissions,sourcePNG/runtimeflags/quota/deadlinechange.",
+    "Nativeassertion1andthreshold1retained;rawJSONsuccessdoesnotmakeaggregatecoveragegreen.",
+    "Globalbaseline run requires explicituserarbitrationbecausecost/duration/nativefailureexposureunmeasured."
+  ],
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/coverage-retention-133ha1",
+  "nextArbitration": "Askuserbefore1globalMakecoverageattempt(no retries)or newexpensivebaseline/coveragegate. Localretentiontaskcompletewithoutthatcampaign."
+}

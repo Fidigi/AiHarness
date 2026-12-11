@@ -60,7 +60,7 @@ export interface ToolLoopOptions {
   onTurnStart?(round: number): void | Promise<void>;
   onAssistantResponse?(response: ChatResponse, round: number, durationMs: number): void | Promise<void>;
   onToolCall?(call: ToolCall): void | Promise<void>;
-  onToolResult?(result: ToolExecutionResult): void | Promise<void>;
+  onToolResult?(result: ToolExecutionResult, messageId?: string): void | Promise<void>;
   onCodemodeProgress?(progress: CodemodeProgress): void;
   onToolProgress?(progress: ToolProgressSnapshot): void | Promise<void>;
   onToolUsage?(usage: TokenUsage): void | Promise<void>;
@@ -68,7 +68,9 @@ export interface ToolLoopOptions {
   /** Persist or transform queued input after tools and before the next provider turn. */
   beforeNextTurn?(response: ChatResponse, toolResults: ToolExecutionResult[], round: number): void | Promise<void>;
   onUsage?(response: ChatResponse, round: number): void | Promise<void>;
-  onFinalResponse?(content: string, response: ChatResponse): void | Promise<void>;
+  /** Display-only notification for a committed, visible custom continuation. No model-context transform. */
+  onContinuationDisplay?(entry:Readonly<{id:string;customType:string;content:string}>):void|Promise<void>;
+  onFinalResponse?(content: string, response: ChatResponse, messageId?:string): void | Promise<void>;
   maxToolRounds?: number;
   maxToolResultLength?: number;
   signal?: AbortSignal;
@@ -125,7 +127,8 @@ export { AgentAbortError } from './agent-errors.js';
 export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
   const maxToolRounds = options.maxToolRounds ?? 8;
   const maxToolResultLength = options.maxToolResultLength ?? 50_000;
-  const defaultTools = options.tools ?? options.extensionRegistry.getTools()
+  const source=options.sessionManager.get(options.sessionId), cwd=source?.cwd, workspaceId=source?.workspaceId;
+  const defaultTools = options.tools ?? options.extensionRegistry.getTools({projectCwd:cwd})
     .filter(tool => isDeclaredToolExposure(agentToolExposure(tool)))
     .map(tool => ({
       name: tool.name,
@@ -155,23 +158,31 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
     }));
   let messages = effectiveMessages();
   let trigger = copyAgentRunTrigger(options.trigger);
+  const displayContinuation=options.onContinuationDisplay;
   const hookSignal = options.signal ?? new AbortController().signal;
+  const hookWorkspace={cwd,current:()=>!!source&&options.sessionManager.get(options.sessionId)===source
+    &&source.cwd===cwd&&source.workspaceId===workspaceId};
   const endTurn = async (round: number, toolCount: number, settle: boolean): Promise<ExtensionCustomTrigger | null | undefined> => {
     const event = { sessionId: options.sessionId, round, toolCount, trigger,
       context: options.toolContext, signal: hookSignal };
-    const turn = await options.extensionRegistry.runBefore('before:turn:end', event);
+    const turn = await options.extensionRegistry.runBefore('before:turn:end', event, hookSignal, hookWorkspace);
     if (turn.cancelled) throw new Error('Extension turn cancelled.');
     if (!settle) return turn.data.continuation;
-    const final = await options.extensionRegistry.runBefore('before:agent:settle', { ...event, continuation: turn.data.continuation });
+    const final = await options.extensionRegistry.runBefore('before:agent:settle', { ...event, continuation: turn.data.continuation }, hookSignal, hookWorkspace);
     if (final.cancelled) throw new Error('Extension settlement cancelled.');
     return final.data.continuation;
   };
   const continueWith = async (continuation: ExtensionCustomTrigger, round: number): Promise<void> => {
     throwIfAborted();
     if (round + 1 >= maxToolRounds) throw new Error(`Limite de ${maxToolRounds} tours d'outils atteinte.`);
-    await options.sessionManager.appendCustomMessage(options.sessionId, continuation.type, continuation.content,
+    const written=await options.sessionManager.appendCustomMessage(options.sessionId, continuation.type, continuation.content,
       { display: true }, { signal: options.signal });
     throwIfAborted();
+    if(written?.display && displayContinuation){
+      const {id,customType,content}=written;
+      try{await awaitAgentAdmission(()=>displayContinuation(Object.freeze({id,customType,content})),hookSignal);}catch{/* Display cannot veto an accepted continuation. */}
+      throwIfAborted();
+    }
     trigger = { kind: 'custom', type: continuation.type };
     messages = effectiveMessages();
   };
@@ -235,7 +246,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
     try {
       const messageHook = await options.extensionRegistry.runBefore('before:message', {
         sessionId: options.sessionId, content: response.content, signal: hookSignal,
-      });
+      }, hookSignal, hookWorkspace);
       if (messageHook.cancelled) throw new Error('Extension message cancelled.');
       response = { ...response, content: options.redactText?.(messageHook.data.content) ?? messageHook.data.content };
     } catch (error) {
@@ -252,8 +263,9 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
     const toolCalls = response.toolCalls ?? [];
 
     if (toolCalls.length === 0) {
+      let partialId:string|undefined;
       if (response.content || originalContent || response.reasoning || response.blocks?.length || response.stopReason === 'length') {
-        await options.sessionManager.addMessage(options.sessionId, {
+        partialId=await options.sessionManager.addMessageWithId(options.sessionId, {
           role: 'assistant',
           content: response.content,
           blocks: assistantBlocks(response),
@@ -269,7 +281,6 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
           durationMs,
         }, { signal: options.signal, ...(response.stopReason === 'length' ? { skipAutoCompaction: true } : {}) });
       }
-      const partialId = options.sessionManager.get(options.sessionId)?.messages.at(-1)?.id;
       await options.onTurnEnd?.(response, [], round);
       if (response.stopReason === 'length' && partialId && await recover('length')) {
         if (effectiveMessages().some(message => message.id === partialId)) {
@@ -281,7 +292,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
         round--;
         continue;
       }
-      await options.onFinalResponse?.(response.content, response);
+      await options.onFinalResponse?.(response.content,response,partialId);
       const continuation = await endTurn(round, 0, true);
       throwIfAborted();
       if (continuation) {
@@ -321,11 +332,13 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
       let isError = false;
       let activatedTools: string[] | undefined;
       let resultMetadata: Record<string, unknown> | undefined;
+      let resultUsage: TokenUsage | undefined;
       let blocks: Array<Extract<MessageContentBlock, { type: 'image' }>> = [];
       let structuredContent: unknown;
       let nested: ReturnType<typeof nestedToolScope> | undefined;
       const progressChannel = new ToolProgressChannel(call, options.onToolProgress, options.signal, options.redactText);
       try {
+        throwIfAborted(); // Presentation can await; never start the executor after caller withdrawal.
         const context: ExtensionRuntimeContext = { ...options.toolContext, toolCallId: call.id,
           // The legacy raw sink/path is single-owner. Opted-in parallel tools use onProgress.
           ...(parallel ? { onProcessOutput: undefined, processOutputPath: undefined } : {}),
@@ -340,7 +353,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
                 : options.toolContext.requestInteraction!({ ...interaction,
                   signal: interaction.signal ? AbortSignal.any([signal, interaction.signal]) : signal }) : undefined,
             };
-            const hook = await options.extensionRegistry.runBefore('before:model', { type, request, context: hookContext, signal });
+            const hook = await options.extensionRegistry.runBefore('before:model', { type, request, context: hookContext, signal }, signal, hookWorkspace);
             if (hook.cancelled || hook.data.type !== type || signal.aborted) throw new Error('Model request cancelled.');
             return hook.data.request;
           },
@@ -352,13 +365,18 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
         nested = nestedToolScope(context, call, execute, name => (options.resolveTools?.() ?? tools)
           .some(tool => tool.name.toLowerCase() === name.toLowerCase()), options.signal, options.redactText);
         const result = await execute(call.name, call.input, nested.context);
-        // Extract host-authenticated metadata from the original identity only.
+        // Execution capabilities still come from the original identity, not plugin details.
         resultMetadata = options.getToolResultMetadata?.(call.name, result);
+        resultUsage = result.usage ?? (resultMetadata?.codemode as CodemodeDetails | undefined)?.usage;
         const resultHook = await options.extensionRegistry.runBefore('before:tool:result', {
-          sessionId: options.sessionId, tool: call.name, result: copyExtensionResult(result), signal: hookSignal,
-        });
+          sessionId: options.sessionId, tool: call.name, result: copyExtensionResult({ ...result, ...(resultUsage ? { usage: resultUsage } : {}) }), signal: hookSignal,
+        }, hookSignal, hookWorkspace);
         if (resultHook.cancelled) throw new Error('Extension tool result cancelled.');
-        const owned = ownToolResult(resultHook.data.result, options.redactText);
+        const transformed = resultHook.data.result;
+        resultUsage = transformed.usage;
+        if (transformed.details !== undefined) resultMetadata = { ...resultMetadata,
+          details: ownToolResult({ content: '', structuredContent: transformed.details }, options.redactText).structuredContent };
+        const owned = ownToolResult(transformed, options.redactText);
         const imageProvider = response.selection
           ? response.provider && owned.blocks.some(block => block.type === 'image')
             ? await awaitAgentAdmission(() => Promise.resolve(options.resolveImageProvider?.(response.provider!)), options.signal ?? new AbortController().signal) : undefined
@@ -412,7 +430,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
       const truncated = content.length > maxToolResultLength;
       if (truncated) content = `${content.slice(0, maxToolResultLength)}\n[Résultat tronqué — sortie complète disponible]`;
       const durationMs = Math.max(0, Math.round(performance.now() - toolStartedAt));
-      const usage = (resultMetadata?.codemode as CodemodeDetails | undefined)?.usage;
+      const usage = resultUsage;
       return {
         call,
         content,
@@ -429,7 +447,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
       };
     };
     const save = async (result: ToolExecutionResult): Promise<void> => {
-      await options.sessionManager.addMessage(options.sessionId, {
+      const messageId=await options.sessionManager.addMessageWithId(options.sessionId, {
         role: 'tool', content: result.content, toolCallId: result.call.id, name: result.call.name,
         isError: result.isError, durationMs: result.durationMs,
         blocks: [{ type: 'tool_result', toolCallId: result.call.id, name: result.call.name,
@@ -444,10 +462,10 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
       }, { skipAutoCompaction: true });
       if (result.usage) await options.onToolUsage?.(result.usage);
       toolResults.push(result);
-      await options.onToolResult?.(result);
+      await options.onToolResult?.(result,messageId);
     };
     const readOnly = (call: ToolCall): boolean => !['codemode', 'tool_search', 'spawn_subagent'].includes(call.name.toLowerCase())
-      && (options.canExecuteInParallel?.(call.name) ?? (!options.executeTool && options.extensionRegistry.getTools()
+      && (options.canExecuteInParallel?.(call.name) ?? (!options.executeTool && options.extensionRegistry.getTools({projectCwd:cwd})
         .some(tool => tool.name.toLowerCase() === call.name.toLowerCase() && tool.readOnly === true)));
     for (let index = 0; index < toolCalls.length;) {
       throwIfAborted();

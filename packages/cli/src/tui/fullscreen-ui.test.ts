@@ -4,6 +4,7 @@ import { SessionManager } from '@ai-harness/core';
 import chalk from 'chalk';
 import { createTerminalStatus } from './status.js';
 import { plainTerminalText, terminalWidth } from './terminal-text.js';
+import { TerminalUI } from './terminal-ui.js';
 import { FullscreenUI } from './fullscreen-ui';
 
 function createScreen(columns = 40, rows = 12) {
@@ -20,6 +21,34 @@ function createScreen(columns = 40, rows = 12) {
 }
 
 describe('FullscreenUI', () => {
+  it('owns display caches, redraws raw text after revision retirement and exports only original transcript',()=>{
+    const {screen,chunks}=createScreen(80,20),ui=new FullscreenUI({output:screen});let revision=7;ui.setDisplayRevisionSource(()=>revision);ui.enter();
+    const display={text:'DISPLAY_ONLY',revision};ui.addTranscriptEntry({type:'assistant',content:'ORIGINAL_MODEL_TEXT',display});display.text='MUTATED';ui.render();expect(chunks.at(-1)).toContain('DISPLAY_ONLY');expect(chunks.at(-1)).not.toContain('ORIGINAL_MODEL_TEXT');expect(ui.getTranscriptMarkdown()).toContain('ORIGINAL_MODEL_TEXT');expect(ui.getTranscriptMarkdown()).not.toContain('DISPLAY_ONLY');
+    revision++;ui.render();expect(chunks.at(-1)).toContain('ORIGINAL_MODEL_TEXT');expect(chunks.at(-1)).not.toContain('DISPLAY_ONLY');ui.leave();
+  });
+  it('reflows only tool results when an admitted output preference changes', () => {
+    const { screen, chunks } = createScreen(100, 20), ui = new FullscreenUI({ output: screen });
+    ui.enter();
+    let expanded: boolean | undefined = false;
+    ui.setToolOutputView(() => expanded);
+    ui.displayCommand('tool-name', 'RAW_TOOL_RESULT', undefined, true);
+    ui.displayCommand('other', 'Visible command output');
+    expect(chunks.at(-1)).toContain('[tool-name] [Tool output collapsed]');
+    expect(chunks.at(-1)).not.toContain('RAW_TOOL_RESULT');
+    expect(chunks.at(-1)).toContain('Visible command output');
+    expanded = undefined;
+    ui.render();
+    expect(chunks.at(-1)).toContain('RAW_TOOL_RESULT');
+    expect(chunks.at(-1)).not.toContain('[Tool output collapsed]');
+    ui.leave();
+  });
+  it('falls back to raw content when a display cache cannot fit the existing entry budget',()=>{
+    const {screen,chunks}=createScreen(80,20),ui=new FullscreenUI({output:screen});ui.setDisplayRevisionSource(()=>1);ui.enter();ui.addTranscriptEntry({type:'assistant',content:'RAW_BUDGET_FALLBACK',display:{revision:1,text:'x'.repeat(1024*1024)}});expect(chunks.at(-1)).toContain('RAW_BUDGET_FALLBACK');ui.leave();
+  });
+  it('uses the inert cache for regular transcript view but never for export',()=>{
+    const ui=new TerminalUI();let revision=2;ui.setDisplayRevisionSource(()=>revision);ui.addTranscriptEntry({type:'assistant',content:'RAW_TRANSCRIPT',display:{text:'DISPLAY_TRANSCRIPT',revision}});
+    const log=vi.spyOn(console,'log').mockImplementation(()=>{});try{ui.displayTranscript();expect(log.mock.calls.flat().join(' ')).toContain('DISPLAY_TRANSCRIPT');expect(ui.getTranscriptMarkdown()).toContain('RAW_TRANSCRIPT');log.mockClear();revision++;ui.displayTranscript();expect(log.mock.calls.flat().join(' ')).toContain('RAW_TRANSCRIPT');}finally{log.mockRestore();}
+  });
   it('enters and leaves the ANSI alternate screen', () => {
     const { screen, chunks } = createScreen();
     const ui = new FullscreenUI({ output: screen });
@@ -30,6 +59,82 @@ describe('FullscreenUI', () => {
     expect(chunks.join('')).toContain('\u001b[?1049h');
     expect(chunks.join('')).toContain('\u001b[?1049l');
     expect(ui.isActive()).toBe(false);
+  });
+
+  it.each(['transcript', 'resume-hint'] as const)('owns %s output only on final exit', mode => {
+    const { screen, chunks } = createScreen(), ui = new FullscreenUI({ output: screen });
+    ui.enter();
+    ui.addTranscriptEntry({ type: 'assistant', content: 'SAFE_REPLY\x1b]52;c;PRIVATE_OSC\x07' });
+    ui.setInput('UNSENT_DRAFT');
+    ui.setViewProvider(() => ['ACTIVE_OVERLAY']);
+    ui.leave();
+    expect(chunks.at(-1)).toBe('\x1b[?25h\x1b[?1049l');
+    ui.enter(); chunks.length = 0;
+    ui.exitMessage('Goodbye', mode, 'resume fixture');
+    ui.exitMessage('Duplicate', mode);
+    expect(chunks.join('')).toBe(`\x1b[?25h\x1b[?1049l${mode === 'transcript' ? 'Assistant: SAFE_REPLY\n' : ''}Goodbye\nPour reprendre cette session :\nresume fixture\n`);
+  });
+
+  it('renders always, hidden and transient scrollbars without widening the frame', () => {
+    vi.useFakeTimers();
+    const { screen, chunks } = createScreen(), settings = { fullscreenScrollbar: 'always' as 'always' | 'hidden' | 'auto' };
+    const ui = new FullscreenUI({ output: screen, viewportSettings: () => settings });
+    try {
+      ui.enter(); expect(chunks.at(-1)).toContain('┃');
+      ui.writeOutput(Array.from({ length: 30 }, (_, index) => `line ${index}`).join('\n'));
+      settings.fullscreenScrollbar = 'hidden'; ui.render();
+      ui.scrollUp(); expect(chunks.at(-1)).not.toMatch(/[┃│]/u);
+      settings.fullscreenScrollbar = 'auto'; ui.scrollUp();
+      expect(chunks.at(-1)).toMatch(/[┃│]/u);
+      expect(Math.max(...stripVTControlCharacters(chunks.at(-1)!).split('\n').map(terminalWidth))).toBe(screen.columns);
+      vi.advanceTimersByTime(1_000);
+      expect(chunks.at(-1)).not.toMatch(/[┃│]/u);
+    } finally { ui.leave(); vi.useRealTimers(); }
+  });
+
+  it.each(['kitty', 'iterm2'] as const)('paints one owned %s preview, preserves it across repaints and retires it before exit', protocol => {
+    const { screen, chunks } = createScreen(80, 24);
+    const ui = new FullscreenUI({ output: screen, terminalImage: () => ({ protocol, cells: 8 }) });
+    const image = { data: Buffer.alloc(5_000, 11).toString('base64'), width: 80, height: 48 };
+    let current = true;
+    ui.enter(); ui.displayToolImage(image, () => current);
+    const packet = protocol === 'kitty' ? '\x1b_Ga=T' : '\x1b]1337;File=';
+    expect(chunks.join('').split(packet)).toHaveLength(2);
+    ui.setInput('not copied'); ui.render();
+    expect(chunks.join('').split(packet)).toHaveLength(2);
+    current = false; chunks.length = 0; ui.render();
+    expect(chunks.join('')).not.toContain(packet);
+    if (protocol === 'kitty') expect(chunks.join('')).toContain('\x1b_Ga=d,d=I');
+    ui.exitMessage('Goodbye');
+    expect(chunks.join('').split('\x1b[?1049l')[1]).toContain('[Image d’outil]');
+    expect(chunks.join('').split('\x1b[?1049l')[1]).not.toContain(packet);
+  });
+
+  it('applies live layout preferences without modifying drafts or underlying transcript', () => {
+    const { screen, chunks } = createScreen(60, 24);
+    const settings = { editorPaddingX: 2, outputPad: 1 as 0 | 1, autocompleteMaxVisible: 3, showHardwareCursor: false,
+      hideThinkingBlock: true, markdown: { codeBlockIndent: '    ' } };
+    const ui = new FullscreenUI({ output: screen, layoutSettings: () => settings });
+    const thinking = vi.fn(() => 'THINKING_PROJECTION');
+    ui.enter(); ui.setInput('a🙂z', 1);
+    expect(chunks.join('')).toContain('\x1b[?25l');
+    expect(chunks.at(-1)).toContain('\x1b[7m🙂\x1b[27m');
+    expect(stripVTControlCharacters(chunks.at(-1)!).split('\n').at(-1)).toBe('  > a🙂z');
+    const original = '```ts\nRAW_CODE\n```';
+    ui.addTranscriptEntry({ type: 'assistant', content: original, hiddenThinking: thinking });
+    expect(thinking).not.toHaveBeenCalled();
+    expect(stripVTControlCharacters(chunks.at(-1)!)).toContain('\n     RAW_CODE');
+    expect(ui.getTranscriptMarkdown()).toContain(original);
+    ui.showCompletions(['/aaa', '/bbb', '/ccc', '/ddd']);
+    expect(chunks.at(-1)).toContain('/ccc'); expect(chunks.at(-1)).not.toContain('/ddd');
+    ui.setInput('a🙂z', 1);
+    settings.showHardwareCursor = true; settings.hideThinkingBlock = false; settings.outputPad = 0;
+    ui.render();
+    expect(chunks.at(-2)).toBe('\x1b[?25h');
+    expect(chunks.at(-1)).toContain('THINKING_PROJECTION');
+    expect(chunks.at(-1)).not.toContain('/ccc');
+    expect(stripVTControlCharacters(chunks.at(-1)!)).toContain('\n    RAW_CODE');
+    ui.leave();
   });
 
   it('renders transcript and input in separate regions', () => {
@@ -61,6 +166,77 @@ describe('FullscreenUI', () => {
     stream.finish();
     expect(ui.isCurrentlyStreaming()).toBe(false);
     expect(chunks.at(-1)).not.toContain('Assistant: Bonjour');
+  });
+
+  it('hides only the working line and restores the default after withdrawal', () => {
+    const { screen, chunks } = createScreen(100, 20);
+    const ui = new FullscreenUI({ output: screen });
+    ui.enter();
+    let current = true;
+    const stream = ui.startStreaming(() => current ? '' : undefined);
+    stream.write('Visible assistant text');
+    expect(chunks.at(-1)).not.toContain('Réponse en cours');
+    expect(chunks.at(-1)).toContain('Assistant: Visible assistant text');
+    expect(ui.isCurrentlyStreaming()).toBe(true);
+    current = false;
+    ui.render();
+    expect(chunks.at(-1)).toContain('Réponse en cours');
+    stream.cancel();
+    expect(chunks.at(-1)).toContain('Réponse interrompue');
+    expect(ui.isCurrentlyStreaming()).toBe(false);
+    ui.leave();
+  });
+
+  it('animates owned working frames during a quiet stream and stops after withdrawal or cancellation', () => {
+    vi.useFakeTimers();
+    const { screen, chunks } = createScreen(100, 20);
+    const ui = new FullscreenUI({ output: screen });
+    try {
+      ui.enter();
+      let current = true;
+      const frame = (step = 0) => current ? ['First status', 'Second status'][step % 2] : undefined;
+      ui.startStreaming(frame, true);
+      expect(chunks.at(-1)).toContain('First status');
+      vi.advanceTimersByTime(120);
+      expect(chunks.at(-1)).toContain('Second status');
+      current = false;
+      vi.advanceTimersByTime(120);
+      expect(chunks.at(-1)).toContain('Réponse en cours');
+      expect(vi.getTimerCount()).toBe(0);
+      current = true;
+      const stream = ui.startStreaming(frame, true);
+      stream.cancel();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { ui.leave(); vi.useRealTimers(); }
+  });
+
+  it('shows an admitted hidden-thinking label only on the live frame', () => {
+    const { screen, chunks } = createScreen(100, 20);
+    const ui = new FullscreenUI({ output: screen });
+    ui.enter();
+    const stream = ui.startStreaming();
+    expect(chunks.at(-1)).not.toContain('Reasoning hidden');
+    let current = true;
+    stream.showHiddenThinking(() => current ? 'Reasoning hidden' : undefined);
+    stream.write('Visible answer');
+    expect(chunks.at(-1)).toContain('Reasoning hidden');
+    expect(chunks.at(-1)).toContain('Visible answer');
+    expect(ui.getTranscriptMarkdown()).not.toContain('Reasoning hidden');
+    current = false;
+    ui.render();
+    expect(chunks.at(-1)).not.toContain('Reasoning hidden');
+    stream.finish();
+    expect(chunks.at(-1)).not.toContain('Reasoning hidden');
+    current = true;
+    ui.addTranscriptEntry({ type: 'assistant', content: 'Committed answer', hiddenThinking: () => current ? 'Reasoning hidden' : undefined });
+    expect(chunks.at(-1)).toContain('Reasoning hidden');
+    expect(chunks.at(-1)).toContain('Committed answer');
+    expect(ui.getTranscriptMarkdown()).toContain('Committed answer');
+    expect(ui.getTranscriptMarkdown()).not.toContain('Reasoning hidden');
+    current = false;
+    ui.render();
+    expect(chunks.at(-1)).not.toContain('Reasoning hidden');
+    ui.leave();
   });
 
   it('renders native MCP defaults and retained authorization in help', () => {
@@ -132,7 +308,14 @@ describe('FullscreenUI', () => {
     expect(chunks.at(-1)).toContain('editor ready · Enter send');
     screen.columns = 180;
     screen.rows = 30;
-    ui.setPanelProvider(() => ['extension panel']);
+    let chrome=true;
+    ui.setPanelProvider(() => ({lines:['extension panel'],...(chrome?{header:'Owned header',footer:'Owned footer\n'.repeat(100)}:{})}));
+    const replaced=plainTerminalText(chunks.at(-1)!);
+    expect(replaced.split('\n')[0]).toContain('Owned header');
+    expect(replaced).toContain('Owned footer');expect(replaced).not.toContain('cwd /actual');
+    screen.rows=6;ui.render();expect(plainTerminalText(chunks.at(-1)!).split('\n').length).toBeLessThanOrEqual(6);
+    chrome=false;screen.rows=30;ui.render();expect(chunks.at(-1)).not.toContain('Owned header');
+    expect(chunks.at(-1)).toContain('cwd /actual');
     for (let i = 0; i < 20; i++) ui.addTranscriptEntry({ type: 'user', content: `line ${i}` });
     ui.setInput('界🙂 editor text', 4);
     let frame = chunks.at(-1)!;
@@ -169,7 +352,7 @@ describe('FullscreenUI', () => {
     try {
       const ui = new FullscreenUI({ output: screen });
       ui.enter();
-      ui.setPanelProvider(() => ['panel\x1b]52;c;FORGED\x07']);
+      ui.setPanelProvider(() => ({lines:['panel\x1b]52;c;FORGED\x07']}));
       ui.setPrompt('prompt\x1b[2J: ');
       ui.setInput('editor\u009d0;FORGED\u009c');
       ui.addTranscriptEntry({ type: 'user', content: 'user\x1b[?1049l\x1b]0;FORGED\x1b\\' });

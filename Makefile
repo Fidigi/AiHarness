@@ -18,6 +18,8 @@ PROD_BIND_ADDRESS  ?= 127.0.0.1
 PROD_PORT          ?= 3080
 PROD_DOCKER_ARGS   ?=
 E2E_DOCKER_ARGS    ?= --shm-size=1g
+COVERAGE_INPUT    ?= coverage-input
+COVERAGE_OUTPUT   ?= coverage-results
 
 # Couleurs pour le terminal
 GREEN  := \033[0;32m
@@ -37,7 +39,9 @@ help: ## Afficher cette aide
 	@echo "Commandes disponibles :"
 	@echo ""
 	@echo "  $(GREEN)Tests (toujours dans Docker)$(NC)"
-	@echo "    make test              Lancer tous les tests unitaires"
+	@echo "    make test              Suite Vitest complète (source/API/processus/émis/installé)"
+	@echo "    make test-lane LANE=source|http|emitted|process|installed"
+	@echo "    make test-controls CONTROL=packaging|build|baseline|demo|architecture|desktop"
 	@echo "    make test-watch        Lancer les tests en mode watch"
 	@echo "    make test-coverage     Lancer les tests avec couverture"
 	@echo "    make test-parity       Lancer les contrats CLI/JSON/RPC/session/extension/SDK"
@@ -71,7 +75,12 @@ help: ## Afficher cette aide
 # IMAGES DOCKER
 # =============================================================================
 
-.PHONY: build-test build-prod build run-prod shell-prod clean-images clean-containers clean
+.PHONY: build-test build-prod build run-prod shell-prod clean-images clean-containers clean prepare-plantuml
+
+prepare-plantuml: ## Acquérir une fois ou vérifier le JAR PlantUML épinglé
+	bash .docker/prepare-plantuml.sh
+
+build-test build-prod typecheck test test-lane test-controls test-watch test-coverage test-coverage-merge test-architecture test-parity test-e2e test-accessibility shell: prepare-plantuml
 
 build-test: ## Construire l'image de test
 	@printf "$(YELLOW)[BUILD] Construction de l'image de test...$(NC)\n"
@@ -119,10 +128,10 @@ clean-containers: ## Supprimer les conteneurs du projet
 clean: clean-containers clean-images ## Nettoyage complet (images + conteneurs)
 
 # =============================================================================
-# TESTS UNITAIRES (Vitest)
+# CONTRATS VITEST (source, HTTP/API, processus, émis et installé)
 # =============================================================================
 
-.PHONY: test test-watch test-coverage test-parity test-architecture typecheck
+.PHONY: test test-lane test-controls test-watch test-coverage test-parity test-architecture typecheck
 
 typecheck: ## Vérifier les types TypeScript dans Docker (rebuild inclus)
 	@printf "$(GREEN)[TYPECHECK] Build de l'image + vérification TypeScript...$(NC)\n"
@@ -136,17 +145,27 @@ typecheck: ## Vérifier les types TypeScript dans Docker (rebuild inclus)
 		$(IMAGE_TYPECHECK) \
 		npm run typecheck
 
-test: ## Lancer tous les tests unitaires dans Docker (rebuild inclus)
+test: ## Lancer toute la suite Vitest dans Docker (pas seulement des unités rapides)
 	@printf "$(GREEN)[TEST] Build de l'image + exécution des tests...$(NC)\n"
 	docker build -f .docker/Dockerfile.test \
 		--target test-runner \
 		-t $(IMAGE_TEST_RUN) \
 		.
-	docker run --rm \
-		--name $(CONTAINER_PREFIX)-unit-$(RUN_ID) \
-		-e CI=true \
-		$(IMAGE_TEST_RUN) \
-		npm test -- $(TEST_ARGS)
+	bash .docker/run-unit.sh $(IMAGE_TEST_RUN) \
+		$(CONTAINER_PREFIX)-unit-$(RUN_ID) \
+		unit-test-results/$(RUN_ID) $(TEST_ARGS)
+
+test-lane: ## Sélectionner une famille Vitest exhaustive dans Docker
+	@case "$(LANE)" in source|http|emitted|process|installed) ;; *) echo 'LANE invalide' >&2; exit 2 ;; esac
+	docker build -f .docker/Dockerfile.test --target test-runner -t $(IMAGE_TEST_RUN) .
+	bash .docker/run-unit.sh $(IMAGE_TEST_RUN) \
+		$(CONTAINER_PREFIX)-lane-$(LANE)-$(RUN_ID) \
+		unit-test-results/lane-$(LANE)-$(RUN_ID) --config=vitest.lanes.config.ts --project=$(LANE)
+
+test-controls: ## Sélectionner les contrôles Node, sans les confondre avec Vitest
+	@case "$(CONTROL)" in packaging|build|baseline|demo|architecture|desktop) ;; *) echo 'CONTROL invalide' >&2; exit 2 ;; esac
+	docker build -f .docker/Dockerfile.test --target test-runner -t $(IMAGE_TEST_RUN) .
+	docker run --rm $(IMAGE_TEST_RUN) node .docker/test-lanes.mjs node $(CONTROL)
 
 test-watch: ## Lancer les tests en mode watch dans Docker (rebuild inclus)
 	@printf "$(GREEN)[TEST] Mode watch...$(NC)\n"
@@ -154,7 +173,7 @@ test-watch: ## Lancer les tests en mode watch dans Docker (rebuild inclus)
 		--target test-runner \
 		-t $(IMAGE_TEST_RUN) \
 		.
-	docker run --rm -it \
+	docker run --rm --init -it \
 		--name $(CONTAINER_PREFIX)-unit-watch-$(RUN_ID) \
 		-e CI=true \
 		$(IMAGE_TEST_RUN) \
@@ -166,11 +185,15 @@ test-coverage: ## Lancer les tests avec couverture dans Docker (rebuild inclus)
 		--target test-runner \
 		-t $(IMAGE_TEST_RUN) \
 		.
-	docker run --rm \
-		--name $(CONTAINER_PREFIX)-unit-cov-$(RUN_ID) \
-		-e CI=true \
-		$(IMAGE_TEST_RUN) \
-		npm run test:coverage
+	bash .docker/run-unit.sh $(IMAGE_TEST_RUN) \
+		$(CONTAINER_PREFIX)-unit-cov-$(RUN_ID) \
+		unit-test-results/coverage-$(RUN_ID) --coverage
+
+.PHONY: test-coverage-merge
+test-coverage-merge: ## Fusionner les quatre partitions instrumentées sans rejouer leurs tests
+	docker build -f .docker/Dockerfile.test --target test-runner -t $(IMAGE_TEST_RUN) .
+	bash .docker/run-coverage-merge.sh $(IMAGE_TEST_RUN) \
+		$(CONTAINER_PREFIX)-coverage-merge-$(RUN_ID) $(COVERAGE_INPUT) $(COVERAGE_OUTPUT)
 
 test-architecture: ## Vérifier les frontières architecturales dans Docker
 	docker build -f .docker/Dockerfile.test \
@@ -189,11 +212,9 @@ test-parity: ## Lancer le harnais de parité fonctionnelle dans Docker
 		--target test-runner \
 		-t $(IMAGE_TEST_RUN) \
 		.
-	docker run --rm \
-		--name $(CONTAINER_PREFIX)-parity-$(RUN_ID) \
-		-e CI=true \
-		$(IMAGE_TEST_RUN) \
-		npm run test:parity
+	bash .docker/run-unit.sh $(IMAGE_TEST_RUN) \
+		$(CONTAINER_PREFIX)-parity-$(RUN_ID) \
+		unit-test-results/parity-$(RUN_ID) tests/functional-parity
 
 # =============================================================================
 # TESTS E2E (Playwright)
@@ -207,19 +228,20 @@ test-accessibility: ## Tester le bureau/lecteur d'écran isolé, hors suite head
 test-e2e: ## Lancer les tests e2e Playwright dans Docker (rebuild inclus)
 	@printf "$(GREEN)[TEST] Exécution des tests e2e...$(NC)\n"
 	@set -eu; \
+		node .docker/e2e-artifacts.mjs --check-tools; \
 		run_id=$$$$; \
 		image="$(IMAGE_TEST)-run-$$run_id"; \
 		container="$(CONTAINER_PREFIX)-e2e-$$run_id"; \
+		created=0; \
 		cleanup() { \
 			status=$$?; \
 			trap - EXIT; \
-			mkdir -p playwright-report test-results; \
-			docker cp "$${container}:/app/playwright-report/." playwright-report/ 2>/dev/null || true; \
-			docker cp "$${container}:/app/test-results/." test-results/ 2>/dev/null || true; \
-			docker cp "$${container}:/app/.e2e-updated-baselines/." . 2>/dev/null || true; \
-			docker rm -f "$$container" >/dev/null 2>&1 || true; \
+			set +e; \
+			owned=""; [ "$$created" = 0 ] || owned="$$container"; \
+			node .docker/e2e-artifacts.mjs "$$owned" "$$status"; \
+			exported=$$?; \
 			docker image rm "$$image" >/dev/null 2>&1 || true; \
-			exit $$status; \
+			exit $$exported; \
 		}; \
 		trap cleanup EXIT; \
 		rm -rf playwright-report test-results; \
@@ -228,12 +250,15 @@ test-e2e: ## Lancer les tests e2e Playwright dans Docker (rebuild inclus)
 			--target test-runner \
 			-t "$$image" \
 			.; \
+		timing_env=""; \
+		if [ "$${PERF_TIMING:-}" = 1 ]; then timing_env="-e PERF_TIMING=1"; fi; \
 		docker create \
 			--name "$$container" \
-			-e CI=true \
+			-e CI=true -e "COVERAGE_CONTEXT=$${COVERAGE_CONTEXT:-}" $$timing_env \
 			$(E2E_DOCKER_ARGS) \
 			"$$image" \
 			node .docker/run-e2e.mjs $(E2E_ARGS) >/dev/null; \
+		created=1; \
 		docker start --attach "$$container"
 
 # =============================================================================
@@ -258,7 +283,7 @@ shell: ## Ouvrir un shell interactif dans le conteneur (rebuild inclus)
 		--target test-runner \
 		-t $(IMAGE_TEST_RUN) \
 		.
-	docker run --rm -it \
+	docker run --rm --init -it \
 		--name $(CONTAINER_PREFIX)-shell-$(RUN_ID) \
 		-e CI=true \
 		$(IMAGE_TEST_RUN) \

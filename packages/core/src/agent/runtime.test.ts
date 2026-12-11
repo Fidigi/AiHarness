@@ -170,6 +170,7 @@ class GatedProvider extends AiProvider {
 }
 
 class BlockingProvider extends AiProvider {
+  readonly started = Promise.withResolvers<void>();
   constructor() { super({ type: 'mock' as never }); }
   validateConfig(): boolean { return true; }
   async chat(): Promise<ChatResponse> { return { content: 'unused' }; }
@@ -185,11 +186,12 @@ class BlockingProvider extends AiProvider {
         onError?.(new Error('aborted'));
         resolve();
       }, { once: true });
+      this.started.resolve();
     });
   }
 }
 
-async function setup(provider: AiProvider, onUsage?: AgentRuntimeOptions['onUsage']) {
+async function setup(provider: AiProvider, onUsage?: AgentRuntimeOptions['onUsage'], selection: Pick<AgentRuntimeOptions,'resolveHostSelection'> = {}) {
   const sessionManager = new SessionManager();
   const session = await sessionManager.create({ cwd: process.cwd(), workspaceId: 'workspace-1' });
   const extensionRegistry = new ExtensionRegistry();
@@ -200,6 +202,7 @@ async function setup(provider: AiProvider, onUsage?: AgentRuntimeOptions['onUsag
     resolveProvider: () => provider,
     isProjectTrusted: () => true,
     onUsage,
+    ...selection,
   });
   return { runtime, sessionManager, session, extensionRegistry };
 }
@@ -289,7 +292,11 @@ describe('AgentRuntime', () => {
     const usage = vi.fn();
     const { runtime, sessionManager, session, extensionRegistry } = await setup(provider, usage);
     const hook = vi.fn((data: BeforeHookMap['before:model']) => ({ request: { ...data.request, input: 'transformed' } }));
-    await extensionRegistry.load('model-hook', api => { api.before('before:model', hook); });
+    await extensionRegistry.load('model-hook', api => { api.before('before:model', hook); },
+      {cwd:process.cwd(),project:true,isTrusted:()=>true});
+    const foreignHook = vi.fn(() => ({cancel:true as const}));
+    await extensionRegistry.load('foreign-model-hook', api => { api.before('before:model', foreignHook); },
+      {cwd:process.cwd()+'/foreign-workspace',project:true,isTrusted:()=>true});
     const run = await runtime.start({ sessionId: session.id, cwd: process.cwd(), provider: 'mock', input: 'classify',
       codemode: { enabled: true }, allowedTools: ['codemode'] });
     await vi.waitFor(() => expect(runtime.snapshot(session.id).run?.activeTool?.nestedCalls).toHaveLength(1));
@@ -313,6 +320,7 @@ describe('AgentRuntime', () => {
     expect(sessionManager.get(session.id)?.usage).toMatchObject({ totalTokens: 4, costUsd: 0.002 });
     expect(usage).toHaveBeenCalledTimes(1);
     expect(hook).toHaveBeenCalledTimes(1);
+    expect(foreignHook).not.toHaveBeenCalled();
     expect(provider.classify).toHaveBeenCalledWith(expect.objectContaining({ input: 'transformed' }), expect.anything());
     const modelHook = hook.mock.calls[0]![0];
     expect(modelHook.signal.aborted).toBe(true);
@@ -368,10 +376,10 @@ describe('AgentRuntime', () => {
     expect(usage).toHaveBeenCalledOnce();
   });
 
-  it('reads live reasoning between tool turns and queued prompts, leaving in-flight options unchanged', async () => {
+  it.each([false,true])('reads live reasoning without changing in-flight options (native selection=%s)', async selection => {
     const provider = new MockProvider({ type: 'mock' });
     const options: ChatOptions[] = [];
-    const { runtime, sessionManager, session, extensionRegistry } = await setup(provider);
+    const { runtime, sessionManager, session, extensionRegistry } = await setup(provider,undefined,selection?{resolveHostSelection:async session=>({provider:'mock',thinking:session.thinking??'off',activeTools:['hold'],availableTools:['hold']})}:{});
     await sessionManager.update(session.id, { thinking: 'off' });
     let release!: () => void;
     const gate = new Promise<void>(resolve => { release = resolve; });
@@ -390,7 +398,7 @@ describe('AgentRuntime', () => {
     expect(options[0]?.thinking).toBe('off');
     release();
     await runtime.wait(run.id);
-    expect(options.map(request => request.thinking)).toEqual(['off', 'xhigh', 'xhigh']);
+    expect(options.map(request => request.thinking)).toEqual(selection?['off','max','max']:['off','xhigh','xhigh']);
     expect(sessionManager.get(session.id)?.thinking).toBe('max');
   });
 
@@ -733,7 +741,7 @@ describe('AgentRuntime', () => {
       expect.any(AbortSignal),
     );
     const searchResult = sessionManager.get(session.id)?.messages.find(message => message.name === 'tool_search');
-    expect(searchResult?.metadata).toEqual({ toolSearch: { loaded: [deferredTool.name] } });
+    expect(searchResult?.metadata).toEqual({ toolSearch: { loaded: [deferredTool.name] }, details: { loaded: [deferredTool.name] } });
 
     const fork = await sessionManager.forkSession(session.id, undefined, 'Deferred branch');
     expect(fork).toBeTruthy();
@@ -784,11 +792,16 @@ describe('AgentRuntime', () => {
   });
 
   it('stops a detached provider request and requires explicit project trust', async () => {
-    const { runtime, session } = await setup(new BlockingProvider());
+    const provider = new BlockingProvider();
+    const { runtime, session } = await setup(provider);
     const started = await runtime.start({ sessionId: session.id, cwd: process.cwd(), provider: 'mock', input: 'wait' });
+    await provider.started.promise;
     expect(runtime.stop(started.id).phase).toBe('stopped');
     await runtime.wait(started.id);
     expect(runtime.getRun(started.id)?.phase).toBe('stopped');
+    expect(session.messages.map(message => [message.role, message.content])).toEqual([['user', 'wait']]);
+    expect(runtime.journal.replay(session.id).events.filter(event => /^run\.(stopped|failed|completed)$/.test(event.type))
+      .map(event => event.type)).toEqual(['run.stopped']);
 
     const manager = new SessionManager();
     const untrustedSession = await manager.create({ cwd: process.cwd() });

@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { collectProviderModelCatalog, EncryptedCredentialStore, ProviderCredentialService, ProviderFactory } from '../index.js';
+import type { ResolveProviderCredentialOptions } from './credentials.js';
 
 const roots: string[] = [];
 afterEach(async () => { await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
@@ -55,16 +56,45 @@ describe('explicit passive Core provider policies', () => {
       const bytes = persistent ? await readFile(filename) : undefined;
       const descriptors = service.list(); let getterCalls = 0;
       const fetcher = vi.fn(async () => new Response(JSON.stringify({ access_token: 'fresh-access', expires_in: 3600 }), { status: 200 }));
-      expect(await service.resolve('openai', { env: {}, allowRefresh: false, fetcher, get oauth(): never { getterCalls++; throw new Error('Must not read refresh settings'); } })).toBeUndefined();
+      for (const name of ['oauth', 'oauthRefresh', 'authorizeRefresh', 'refreshTimeoutMs', 'fetcher']) {
+        const options = Object.freeze(Object.defineProperty({ env: {}, allowCommands: false, allowRefresh: false, fetcher }, name, {
+          enumerable: true, get(): never { getterCalls++; throw new Error('Must not read refresh settings'); },
+        }));
+        expect(await service.resolve('openai', options)).toBeUndefined();
+        expect(await service.reveal('openai', options)).toBeUndefined();
+      }
       expect(getterCalls).toBe(0); expect(fetcher).not.toHaveBeenCalled(); expect(service.list()).toEqual(descriptors);
       if (persistent) expect(await readFile(filename)).toEqual(bytes);
-      expect(await service.reveal('openai', { env: {}, allowRefresh: false })).toBeUndefined();
       const refreshed = await service.resolve('openai', { env: {}, fetcher, oauth: { tokenUrl: 'https://oauth.example.test/token', clientId: 'fixture-client' } });
       expect(fetcher).toHaveBeenCalledTimes(1); expect(refreshed?.credential).toMatchObject({ accessToken: 'fresh-access' });
       if (persistent) expect(await readFile(filename)).not.toEqual(bytes);
       expect((await service.resolve('openai', { env: {}, allowRefresh: false }))?.credential).toMatchObject({ accessToken: 'fresh-access' });
     });
   }
+  it.each([false, true])('captures passive policy and caller lifetime before encrypted load (cancelled=%s)', async cancelled => {
+    const root = await fixture(), filename = path.join(root, 'credentials.enc');
+    const store = new EncryptedCredentialStore(filename, 'a sufficiently long offline fixture key');
+    const service = new ProviderCredentialService({ store }); await service.load();
+    await service.setOAuth('openai', { accessToken: 'expired-access', refreshToken: 'held-refresh', expiresAt: 1 });
+    const bytes = await readFile(filename), descriptors = service.list(), controller = new AbortController();
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; }), load = store.load.bind(store);
+    const loading = vi.spyOn(store, 'load').mockImplementationOnce(async () => { await held; await load(); });
+    const refreshSettings = vi.fn((): never => { throw new Error('Must not read refresh settings'); });
+    const options: ResolveProviderCredentialOptions = { env: {}, allowRefresh: false, signal: controller.signal,
+      get oauth() { return refreshSettings(); } };
+    const pending = service.resolve('openai', options);
+    try {
+      expect(loading).toHaveBeenCalledOnce();
+      options.allowRefresh = true; options.signal = new AbortController().signal;
+      if (cancelled) controller.abort(new Error('Passive caller retired'));
+      release();
+      if (cancelled) await expect(pending).rejects.toThrow('Passive caller retired');
+      else expect(await pending).toBeUndefined();
+      expect(refreshSettings).not.toHaveBeenCalled(); expect(service.list()).toEqual(descriptors);
+      expect(await readFile(filename)).toEqual(bytes);
+    } finally { release(); loading.mockRestore(); }
+  });
   it('retains missing-refresh diagnostics by default but permits passive inspection without configuration', async () => {
     const service = new ProviderCredentialService(); await service.setOAuth('openai', { accessToken: 'expired-access', expiresAt: 1 }, false);
     await expect(service.resolve('openai', { env: {} })).rejects.toMatchObject({ code: 'refresh-unavailable' });

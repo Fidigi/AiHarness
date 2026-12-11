@@ -228,9 +228,8 @@ test('real target replacement invalidates the open browser selector and requires
 
 test('closing a real in-flight file open aborts its retired modal without late content or focus', async ({ page }) => {
   test.setTimeout(95_000);
-  // The preceding real product journeys share the normal 300/minute loopback limiter.
-  // Respect its window rather than exempting routes or raising the production limit.
-  await page.waitForTimeout(61_000);
+  // The automatic quota fixture admits this case using genuine server headers,
+  // on its independent clock. Keep the95s parent and actual1600ms late-result proof.
   const endpoint = '/api/workspaces/linked-directories';
   const initial = await page.request.get(endpoint, { params: { cwd: source } }).then(response => response.json());
   expect((await page.request.post(`${endpoint}/consent`, { data: { cwd: source, directory: '.', id: initial.entries[0].id, revision: initial.revision, allowed: true, confirm: true } })).ok()).toBe(true);

@@ -1,5 +1,5 @@
 import {
-  CODEMODE_REGISTRATION, CODEMODE_TOOL_NAME, collectCodemodeStore, isNestedCallable, runCodemode,
+  CODEMODE_REGISTRATION, CODEMODE_TOOL_NAME, collectCodemodeStore, isNestedCallable, runCodemodeWithin,
   CODEMODE_EXTENSION_ID, type CodemodeSettings, type HostedCodemodeTool,
 } from './codemode.js';
 import { resolveCodemodeLimits } from '../config/codemode-limits.js';
@@ -96,7 +96,11 @@ export type HostedToolSearchTool = ExtensionTool<Record<string, unknown>, ToolSe
 
 export interface ToolSearchLoadout<T extends RegisteredAgentTool> {
   /** Direct/model-only tools, the discovery tool, and branch-loaded matches. */
-  getTools(): Array<T | HostedToolSearchTool | HostedCodemodeTool>;
+  getTools(renderCodemode?: boolean): Array<T | HostedToolSearchTool | HostedCodemodeTool>;
+  /** Passive admitted declarations, including cached deferred candidates; never connects sources. */
+  getAvailableTools(): Array<T | HostedToolSearchTool | HostedCodemodeTool>;
+  /** Explicit host selection may activate deferred/codemode declarations within the existing cap. */
+  activateTools(names: Iterable<string>): void;
   /** True only for the synthetic search tool owned by this loadout. */
   isToolSearch(name: string): boolean;
   executeToolSearch(
@@ -352,6 +356,7 @@ export function createToolSearchLoadout<T extends RegisteredAgentTool>(
   const directNames = new Set(direct.map(tool => normalizedName(tool.name)));
   const registeredSearch = tools.some(tool => normalizedName(tool.name) === TOOL_SEARCH_TOOL_NAME);
   const loadedNames = new Set(boundedToolNames(options.initialLoadedTools ?? []));
+  const promotedNames = new Set<string>();
   const issuedDetails = new WeakSet<object>();
   let searchable = new Map<string, T>();
 
@@ -363,6 +368,7 @@ export function createToolSearchLoadout<T extends RegisteredAgentTool>(
       blocked,
     );
     searchable = new Map(next.map(tool => [normalizedName(tool.name), tool]));
+    for(const name of promotedNames)if(!searchable.has(name))promotedNames.delete(name);
   };
   replaceSearchable(tools);
 
@@ -414,8 +420,22 @@ export function createToolSearchLoadout<T extends RegisteredAgentTool>(
       refreshCurrent();
       const loaded = [...loadedNames]
         .map(name => searchable.get(name))
-        .filter((tool): tool is T => Boolean(tool) && agentToolExposure(tool!) !== 'codemode');
+        .filter((tool): tool is T => Boolean(tool) && (agentToolExposure(tool!) !== 'codemode'||promotedNames.has(normalizedName(tool!.name))));
       return [...direct, ...(searchTool ? [searchTool] : []), ...loaded];
+    },
+    getAvailableTools() {
+      refreshCurrent();
+      return [...direct, ...(searchTool ? [searchTool] : []), ...searchable.values()];
+    },
+    activateTools(names) {
+      refreshCurrent();
+      for(const name of loadedNames)if(!searchable.has(name))loadedNames.delete(name);
+      for(const name of boundedToolNames(names)){
+        const tool=searchable.get(name);
+        if(!tool||!loadedNames.has(name)&&loadedNames.size>=MAX_TOOL_SEARCH_LOADED)continue;
+        loadedNames.add(name);
+        if(agentToolExposure(tool)==='codemode')promotedNames.add(name);
+      }
     },
     isToolSearch(name) {
       return Boolean(searchTool) && normalizedName(name) === TOOL_SEARCH_TOOL_NAME;
@@ -522,9 +542,11 @@ export function createAgentToolLoadout<
   };
   return {
     ...loadout,
-    getTools() {
+    getTools(renderCodemode = true) {
       const tools = loadout.getTools();
       if (!codemodeEnabled) return tools;
+      const visible = options.codemode?.mode === 'only' ? tools.filter(tool => !isNestedCallable(tool)) : tools;
+      if (!renderCodemode) return [...visible, codemodeTool];
       const budget = Math.min(12_000, Math.max(0, (options.codemode?.inlineBudget ?? 3_000) * 4));
       let inline = '';
       for (const tool of nestedTools()) {
@@ -534,12 +556,18 @@ export function createAgentToolLoadout<
         inline += `${tool.name}: ${tool.description.slice(0, 200)} ${schema}\n`.slice(0, budget - inline.length);
       }
       codemodeTool.description = `${CODEMODE_REGISTRATION.description}\nEffective host limits: ${JSON.stringify(limits)}. Scripts cannot override them.\n${inline}`;
-      return [...(options.codemode?.mode === 'only' ? tools.filter(tool => !isNestedCallable(tool)) : tools), codemodeTool];
+      return [...visible, codemodeTool];
+    },
+    getAvailableTools() {
+      const tools=loadout.getAvailableTools();
+      if(!codemodeEnabled)return tools;
+      return [...(options.codemode?.mode==='only'?tools.filter(tool=>!isNestedCallable(tool)):tools),codemodeTool];
     },
     isCodemode: name => codemodeEnabled && normalizedName(name) === CODEMODE_TOOL_NAME,
     async executeCodemode(input, context, execute, signal) {
       if (!codemodeEnabled || !isRecord(input) || typeof input.code !== 'string'
         || Object.keys(input).some(key => key !== 'code')) throw new Error('Invalid or disabled codemode input.');
+      const expiresAt = performance.now() + limits.timeoutMs;
       const deadline = new AbortController();
       const timer = setTimeout(() => deadline.abort(new Error('Codemode deadline exceeded.')), limits.timeoutMs);
       const boundedSignal = signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal;
@@ -556,8 +584,8 @@ export function createAgentToolLoadout<
           return collectCodemodeStore(entries, session?.activeLeafId);
         };
         const store = await Promise.race([preparation(), cancelled]);
-        const result = await runCodemode({ code: input.code, context, signal: boundedSignal, store,
-          tools: nestedTools, execute, redact: options.redactText, limits });
+        const result = await runCodemodeWithin({ code: input.code, context, signal: boundedSignal, store,
+          tools: nestedTools, execute, redact: options.redactText, limits }, expiresAt);
         issuedResults.add(result);
         return result;
       } finally {

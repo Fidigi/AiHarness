@@ -1,15 +1,121 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
+import { setTimeout as delay } from 'node:timers/promises';
 import { spawn as spawnPty } from 'node-pty';
 import { describe, expect, it, vi } from 'vitest';
 import { JsonlSessionStore, SessionManager } from '@ai-harness/core';
 
 const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
+
+describe.each(['regular', 'fullscreen'] as const)('real %s terminal session selector', mode => {
+  it.each(['tree', 'fork', 'none'] as const)('owns /tree and double Escape (%s)', async action => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'aih-selector-pty-'));
+    const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
+    let terminal: ReturnType<typeof spawnPty> | undefined;
+    let exited: { exitCode: number; signal?: number } | undefined;
+    let output = '';
+    const visible = () => stripVTControlCharacters(output);
+    const wait = (text: string) => vi.waitFor(() => expect(visible(), JSON.stringify(exited)).toContain(text), { timeout: 2_000 });
+    const ready = () => wait('editor ready · Enter send');
+    const send = (keys: string) => { output = ''; terminal!.write(keys); };
+    try {
+      await mkdir(cwd); await mkdir(agent);
+      await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ quietStartup: true,
+        treeFilterMode: 'no-tools', ...(action === 'tree' ? {} : { doubleEscapeAction: action }) }));
+      const store = new JsonlSessionStore(sessions);
+      const manager = new SessionManager({ store });
+      const source = await manager.create({ title: 'Selector fixture', cwd });
+      await manager.addMessage(source.id, { role: 'user', content: 'Common root' });
+      const branchPoint = source.activeLeafId!;
+      await manager.addMessage(source.id, { role: 'tool', content: 'Tool result marker', toolCallId: 'fixture-tool' });
+      await manager.appendCustomMessage(source.id, 'private', 'PRIVATE SELECTOR CONTENT', { display: false });
+      await manager.addMessage(source.id, { role: 'assistant', content: 'Inactive branch marker' });
+      const inactive = source.activeLeafId!;
+      const off = manager.onBeforeBranch(event => event.entryId === inactive ? { label: 'Audit label' } : undefined);
+      await manager.navigateTree(source.id, branchPoint);
+      await manager.navigateTree(source.id, inactive);
+      off();
+      await manager.navigateTree(source.id, branchPoint);
+      await manager.addMessage(source.id, { role: 'user', content: '!never-execute' });
+      await manager.addMessage(source.id, { role: 'assistant', content: 'Active leaf marker' });
+      const leaf = source.activeLeafId!;
+      const file = store.getSessionFilePath(source.id)!;
+      const before = await readFile(file);
+      const launch = () => {
+        exited = undefined; output = '';
+        terminal = spawnPty(process.execPath, [cli, '--offline', '--no-approve', '--no-extensions', '--no-context-files', '--model', 'mock/mock-model',
+          '--session-dir', sessions, '--session-id', source.id, '--verbose', '--tui-mode', mode, '--theme', 'dark'], {
+          cwd, cols: 200, rows: 40, env: { PATH: process.env.PATH, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent,
+            TERM: 'xterm-256color', NO_COLOR: '1' },
+        });
+        terminal.onData(text => { output += text; }); terminal.onExit(value => { exited = value; });
+      };
+      const quit = async () => {
+        send('/quit\r');
+        await vi.waitFor(() => expect(exited, visible()).toMatchObject({ exitCode: 0 }), { timeout: 2_000 });
+      };
+      launch(); await ready();
+      if (action === 'fork') {
+        send('\x1b\x1b'); await wait('Fork before user message');
+        expect(visible()).toMatch(/> ○ +\[user\] !never-execute/u);
+        send('\r'); await wait('Forked to new session.'); await wait('!never-execute'); await ready();
+        send('\u0015'); await quit();
+        const reloaded = new SessionManager({ store }); await reloaded.loadAllSessions();
+        const copy = reloaded.list().find(row => row.id !== source.id);
+        expect(copy?.parentId).toBe(source.id);
+        expect(copy?.messages.map(message => message.content)).toEqual(['Common root']);
+        expect((await readFile(file)).equals(before)).toBe(true);
+        return;
+      }
+      // A nonempty draft cannot trigger the shortcut, and is not cleared by it.
+      send('kept\x1b[D\x1b\x1b'); await wait('kept'); await delay(175);
+      expect(visible()).not.toContain('Session tree [');
+      send('X'); await wait('kepXt'); terminal!.write('\u0005\u0015');
+      send('\x1b'); await delay(170);
+      expect(visible()).not.toContain('Session tree [');
+      send('\x1b');
+      if (action === 'none') {
+        await delay(175);
+        expect(visible()).not.toContain('Session tree [');
+        send('/tree\r');
+      }
+      await wait('Session tree [no-tools]');
+      expect(visible()).not.toContain('[tool] Tool result marker');
+      send('\x1b[Z'); await wait('Session tree [default]'); await wait('Tool result marker');
+      send('\t\t'); await wait('Session tree [user-only]'); await wait('[user] Common root');
+      send('\t'); await wait('Session tree [labeled-only]'); await wait('Audit label — Inactive branch marker');
+      send('\t'); await wait('Session tree [all]'); await wait('[custom_message]');
+      expect(visible()).not.toContain('PRIVATE SELECTOR CONTENT');
+      send('\x1b'); await ready();
+      expect((await readFile(file)).equals(before)).toBe(true);
+      send('/tree\r'); await wait('Session tree [no-tools]');
+      send('inactive branch'); await wait('Search: inactive branch');
+      send('\r'); await wait('Summarize branch?');
+      send('\x1b'); await wait('Search: inactive branch');
+      send('\r'); await wait('Summarize branch?');
+      send('\r'); await wait(`Navigated to ${inactive}.`); await ready();
+      await quit();
+      const reloaded = new SessionManager({ store }); await reloaded.loadAllSessions();
+      expect(reloaded.get(source.id)?.activeLeafId).toBe(inactive);
+      expect((await reloaded.getRawEntries(source.id)).some(row => row.id === leaf)).toBe(true);
+      expect(await reloaded.getBranchSummaries(source.id)).toEqual([]);
+      if (action === 'tree') {
+        launch(); await ready();
+        send('/tree\r'); await wait('Session tree [no-tools]');
+        expect(visible()).toMatch(/> ● +\[assistant\] Audit label — Inactive branch marker/u);
+        send('\x1b'); await ready(); await quit();
+      }
+    } finally {
+      if (terminal && !exited) terminal.kill();
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});
 
 describe('real terminal optional branch navigation', () => {
   for (const mode of ['regular', 'fullscreen'] as const) for (const scenario of ['choice', 'summary', 'abort'] as const) {
@@ -63,8 +169,9 @@ describe('real terminal optional branch navigation', () => {
           await vi.waitFor(() => expect(requests).toHaveLength(1), { timeout: 2_000 });
           terminal.write('/new MustNotRun\r');
           await vi.waitFor(() => expect(visible()).toContain('Une commande ou saisie est déjà en cours.'), { timeout: 1_000 });
-          terminal.write('\u0003');
+          terminal.write('\x1b\x1b');
           await vi.waitFor(() => expect(visible()).toContain('Navigation cancelled.'), { timeout: 2_000 });
+          expect(visible()).not.toContain('Session tree [');
         } else {
           await vi.waitFor(() => expect(visible()).toContain(scenario === 'choice'
             ? 'Repeat with --summarize or --no-summary' : 'Branch summary saved.'), { timeout: 2_000 });

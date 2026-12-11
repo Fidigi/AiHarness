@@ -21,6 +21,8 @@ const RUNNING_UNDER_VITEST = Reflect.has(globalThis, '__vitest_worker__');
 
 class ExtensionDiscoveryLimitError extends Error {}
 
+type ExtensionPackageFile = string | Readonly<{path:string;scope:'global'|'project'}>;
+
 export interface ExtensionModuleLoaderOptions {
   cwd?: string;
   homeDir?: string;
@@ -32,6 +34,9 @@ export interface ExtensionModuleLoaderOptions {
   includeGlobalLocation?: boolean;
   includeProjectLocation?: boolean;
   includeEnvironmentPaths?: boolean;
+  /** Host-selected package files whose import/factory errors isolate only that file.
+   * A project record retains its workspace scope even outside the workspace tree. */
+  isolatedPackageFiles?: () => readonly ExtensionPackageFile[] | Promise<readonly ExtensionPackageFile[]>;
 }
 
 export interface ExtensionModuleLoadError {
@@ -201,7 +206,7 @@ async function importExtensionFactory(
   }
 }
 
-/** Discovers trusted JavaScript/TypeScript modules and swaps registrations transactionally. */
+/** Trusted module discovery; atomic by default, with explicit per-package isolation. */
 export class ExtensionModuleLoader {
   private cwd: string;
   private readonly homeDir: string;
@@ -211,6 +216,7 @@ export class ExtensionModuleLoader {
   private readonly includeGlobalLocation: boolean;
   private readonly includeProjectLocation: boolean;
   private readonly includeEnvironmentPaths: boolean;
+  private readonly isolatedPackageFiles?: ExtensionModuleLoaderOptions['isolatedPackageFiles'];
   private managedIds = new Set<string>();
   private generation = 0;
   // Failed candidates are still cached by ESM. Never reuse an attempted import URL.
@@ -230,18 +236,30 @@ export class ExtensionModuleLoader {
     this.includeGlobalLocation = options.includeGlobalLocation !== false;
     this.includeProjectLocation = options.includeProjectLocation !== false;
     this.includeEnvironmentPaths = options.includeEnvironmentPaths !== false;
+    this.isolatedPackageFiles = options.isolatedPackageFiles;
+  }
+
+  /** Capture only this loader's old generation, for delivery after a successful in-place reload. */
+  captureReloadDeparture(): ReturnType<ExtensionRegistry['captureReloadDeparture']> {
+    const generation=this.generation, cwd=this.cwd, notify=this.registry.captureReloadDeparture(this.managedIds);
+    return async (scope,sessionId)=>{
+      if (this.generation===generation+1 && this.cwd===cwd) await notify({
+        ...scope,current:()=>this.generation===generation+1&&this.cwd===cwd&&scope.current(),
+      },sessionId);
+    };
   }
 
   loadAll(): Promise<ExtensionModuleLoadResult> {
     return this.reload();
   }
 
-  reload(cwd = this.cwd): Promise<ExtensionModuleLoadResult> {
+  reload(cwd = this.cwd, checkAdmission?: () => Promise<void>): Promise<ExtensionModuleLoadResult> {
     if (this.activeReload) {
+      if (checkAdmission) return Promise.reject(new Error('Guarded extension reload requires a settled generation.'));
       if (path.resolve(cwd) !== path.resolve(this.cwd)) return Promise.reject(new Error('Extension workspace rebind requires a settled generation.'));
       return this.activeReload;
     }
-    this.activeReload = this.performReload(cwd).finally(() => { this.activeReload = undefined; });
+    this.activeReload = this.performReload(cwd, checkAdmission).finally(() => { this.activeReload = undefined; });
     return this.activeReload;
   }
 
@@ -350,7 +368,7 @@ export class ExtensionModuleLoader {
     return [...files];
   }
 
-  private async performReload(cwd: string): Promise<ExtensionModuleLoadResult> {
+  private async performReload(cwd: string, checkAdmission?: () => Promise<void>): Promise<ExtensionModuleLoadResult> {
     if (path.resolve(cwd) !== path.resolve(this.cwd)) {
       // A workspace switch may never roll back executable registrations to the old root.
       await this.registry.replaceManaged(this.managedIds, []);
@@ -361,9 +379,27 @@ export class ExtensionModuleLoader {
     const nextGeneration = this.generation + 1;
     const importAttempt = ++this.importAttempt;
     const errors: ExtensionModuleLoadError[] = [];
-    const candidates: Array<{ id: string; factory: ExtensionFactory; source: ExtensionMcpSource }> = [];
+    const candidates: Array<{ id: string; factory: ExtensionFactory; source: ExtensionMcpSource; packageContributions: boolean }> = [];
     let files: string[];
-    try { files = await this.discover(); }
+    let isolated: Set<string>;
+    const projectPackages = new Set<string>();
+    try {
+      files = await this.discover();
+      const packageFiles = (await this.isolatedPackageFiles?.() ?? []).map(file => {
+        if (typeof file === 'string') return path.resolve(file);
+        const resolved = path.resolve(file.path);
+        if (file.scope === 'project') projectPackages.add(resolved);
+        return resolved;
+      });
+      isolated = new Set(packageFiles);
+      if (projectPackages.size && await this.isProjectTrusted() !== true) {
+        files = files.filter(file => !projectPackages.has(path.resolve(file)));
+      }
+      // Shared selector discovery sorts paths; package resolution order must
+      // survive that sort for first/last contribution precedence.
+      const order = new Map([...isolated].map((file,index)=>[file,index]));
+      files.sort((a,b)=>(order.get(path.resolve(a))??Number.MAX_SAFE_INTEGER)-(order.get(path.resolve(b))??Number.MAX_SAFE_INTEGER));
+    }
     catch (error) {
       return { loaded: [...this.managedIds], errors: [{ path: '<discovery>',
         error: error instanceof Error ? error : new Error('Extension discovery failed.') }],
@@ -372,29 +408,39 @@ export class ExtensionModuleLoader {
     const releases: Array<() => void> = [];
     try {
       for (const filePath of files) {
+        if(checkAdmission)await checkAdmission();
         try {
           const imported = await importExtensionFactory(filePath, `${this.importIdentity}-${importAttempt}`);
           releases.push(imported.release);
-          candidates.push({ id: filePath, factory: imported.factory, source: {
-            cwd: this.cwd, project: isExtensionPathWithin(filePath, this.cwd), isTrusted: this.isProjectTrusted,
+          candidates.push({ id: filePath, factory: imported.factory, packageContributions: isolated.has(path.resolve(filePath)), source: {
+            cwd: this.cwd, project: projectPackages.has(path.resolve(filePath)) || isExtensionPathWithin(filePath, this.cwd), isTrusted: this.isProjectTrusted,
           } });
         } catch (error) {
           errors.push({ path: filePath, error: error instanceof Error ? error : new Error(String(error)) });
         }
       }
-      if (errors.length) {
+      if (errors.some(item => !isolated.has(path.resolve(item.path)))) {
         return { loaded: [...this.managedIds], errors, generation: this.generation, committed: false };
       }
 
-      try {
-        await this.registry.replaceManaged(this.managedIds, candidates);
-      } catch (error) {
-        errors.push({ path: '<generation>', error: error instanceof Error ? error : new Error(String(error)) });
-        return { loaded: [...this.managedIds], errors, generation: this.generation, committed: false };
-      }
-      this.managedIds = new Set(candidates.map(candidate => candidate.id));
+      const failed = new Set<string>();
+      await this.registry.replaceManaged(this.managedIds, candidates, {
+        checkAdmission,
+        handleCandidateError: (id, error) => {
+          if (!isolated.has(path.resolve(id))) return false;
+          failed.add(id);
+          errors.push({ path: id, error: error instanceof Error ? error : new Error('Package extension factory failed.') });
+          return true;
+        },
+      });
+      this.managedIds = new Set(candidates.filter(candidate => !failed.has(candidate.id)).map(candidate => candidate.id));
       this.generation = nextGeneration;
-      return { loaded: [...this.managedIds], errors: [], generation: this.generation, committed: true };
+      for (const diagnostic of this.registry.getContributionDiagnostics()) errors.push({path:diagnostic.owners[1] ?? '<package>',
+        error:new Error(`Package ${diagnostic.kind} collision: ${diagnostic.name}; kind-specific precedence applies.`)});
+      return { loaded: [...this.managedIds], errors, generation: this.generation, committed: true };
+    } catch (error) {
+      errors.push({ path: '<generation>', error: error instanceof Error ? error : new Error(String(error)) });
+      return { loaded: [...this.managedIds], errors, generation: this.generation, committed: false };
     } finally {
       // Registry factories own active/rollback leases. Pending imports own only
       // temporary leases, including candidates never reached after a failure.

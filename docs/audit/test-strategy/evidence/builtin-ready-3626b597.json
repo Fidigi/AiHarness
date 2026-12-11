@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "baseCommit": "3626b597ee4c01ff291e4c30effc3ac2d3ae6f03",
+  "kind": "builtin-pty-current-response-ready-boundary",
+  "originalFailure": {
+    "run": 47520710572,
+    "file": "packages/cli/src/cli/builtin-extensions-process.test.ts",
+    "case": "interactive reload retires live MCP bindings and reenables lazily while preserving explicit option values",
+    "classification": "Reloaded assertion after actual native slash-command refusal during an active response",
+    "historicalResultUnchanged": true
+  },
+  "source": {
+    "file": "packages/cli/src/cli/builtin-extensions-process.test.ts",
+    "beforeSha256": "554381f2b8e7aa2cc761f973d4b5fe6f46d4b10b61110ed092ec4741ffc7e324",
+    "afterSha256": "3e59db824e9bb788ca651dd6085706ad7e557b2056aabdd072b69410c8e4d1b8",
+    "expectCallsBefore": 33,
+    "expectCallsAfter": 34
+  },
+  "gap": "Existing native scenario asserted builtin tools/MCP/options but prompt() accepted ready/prompt text before current response retirement.",
+  "repair": "Reuse existing complete CSI/OSC projection;require current complete Mock reply then a later ready then prompt before allowing another command. No new permanent case/framework.",
+  "resources": {
+    "cpus": 2,
+    "memoryGiB": 8,
+    "network": "none",
+    "CI": true,
+    "workers": 1,
+    "retries": 0
+  },
+  "profile": {
+    "image": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+    "qualification": "retained normal Make image plus exact single-test overlay;not a fresh product build or hosted run",
+    "corroboratedCoreCliAndRootInputHashes": 878,
+    "inputManifestSha256": "914cda87b6acde7359ceb69e0f5103771f34d3af57574198b9cab1e027e5dec5",
+    "node": "v24.15.0"
+  },
+  "controlledFault": {
+    "location": "private generated provider probe/test observer outside Git",
+    "generatorSha256": "ab5241aaf112278b3d9062e934ab1c9eccd8dd8b30cbd7f6ef06062a6814ba58",
+    "planSha256": "1e2f0387fe8832c75369862a6cb1bec8fe4eecbe317201badaf1c9af15a498c8",
+    "fault": "Second before-provider hook emits intentionally stale ready/prompt output and holds continuation1500ms.",
+    "stages": [
+      {
+        "profile": "private controlled before",
+        "controlSourceSha256": "30b55af32a257fbcb8b8d38988e7c2f8b0310723439a808cd4a60d569bd19fa8",
+        "image": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+        "runnerNativeExitCode": 1,
+        "selectedCases": 1,
+        "selectedStatus": "failed",
+        "durationMs": 10825.529608,
+        "eventIndexes": {
+          "hold": 5,
+          "refused": 6,
+          "released": 7
+        },
+        "originalPolicyTurns": 2,
+        "logSha256": "cb038c3e3985858fa9887a9af22c56d7792835a3e0f6b4249dc12676de90a16e",
+        "rawTerminalSha256": "0fe565a221be1797271848571f5bf450bcce04a758fdb02c8986948909e10601",
+        "recordsSha256": "6784257efc85196cca1fae861cfce569518c7fc8152fbdf2c3ce3228ce33f9f1",
+        "scope": "filtered one existing native case;other file cases are not claimed as executed/passed"
+      },
+      {
+        "profile": "private controlled after",
+        "controlSourceSha256": "24d66d9cb5fab57f8e6f6b6d89969f32f49191832b63cc1e4dbaadfb1215757a",
+        "image": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+        "runnerNativeExitCode": 0,
+        "selectedCases": 1,
+        "selectedStatus": "passed",
+        "durationMs": 3172.4479740000006,
+        "eventIndexes": {
+          "hold": 5,
+          "refused": -1,
+          "released": 6
+        },
+        "originalPolicyTurns": 4,
+        "logSha256": "62119a69fb045c203142eb84b9310e016c269191721c6023c3eb99e153325e12",
+        "rawTerminalSha256": "ca5eaea76215b3090be6daaa77a97b162e9f587821e8bd1623c0bb6fcf99fc7d",
+        "recordsSha256": "4afa8386893a4fcb33ec7c9f7d58d807288b6e2744be99c6a1e38769f8b4c6c9",
+        "scope": "filtered one existing native case;other file cases are not claimed as executed/passed"
+      }
+    ],
+    "limits": "Controlled driver-admission regression on real emitted CLI/MCP,not an unperturbed replay of historical GitHub timing or a native-cause diagnosis."
+  },
+  "final": {
+    "strictExitCode": 0,
+    "runnerNativeExitCode": 0,
+    "oomKilled": false,
+    "passed": 36,
+    "failed": 0,
+    "pending": 0,
+    "unhandledErrors": 0,
+    "files": [
+      {
+        "file": "packages/cli/src/cli/builtin-extensions-process.test.ts",
+        "passed": 29
+      },
+      {
+        "file": "packages/cli/src/cli/terminal-output.test.ts",
+        "passed": 7
+      }
+    ],
+    "originalInteractiveCase": [
+      {
+        "name": "emitted built-in extension selection interactive reload retires live MCP bindings and reenables lazily while preserving explicit option values",
+        "status": "passed",
+        "durationMs": 1771.6266590000014
+      }
+    ],
+    "jsonSha256": "27cde2a214d12b7420b57abfc9161a137114cbfb5d46d95b10b60a0e82f20371",
+    "outcomesSha256": "f9ed6ef879d7f75de5db9027a4d7fc4247afcb4ee381fc536df46dfc7211a2e7",
+    "logSha256": "c8249b83939eab638e54c1bb75d96add3a2984113fcd458046b6f28a26c37c60"
+  },
+  "unchanged": [
+    "product sources/runtime flags",
+    "original reload/tool/policy/MCP/option/exit assertions",
+    "45s interactive parent",
+    "10s wait values (two readiness waits now share one stricter 10s bound)",
+    "security/trust/quotas",
+    "screenshots",
+    "coverage thresholds/publication policy",
+    "CI workflows"
+  ],
+  "remaining": [
+    "fresh/hosted candidate integration",
+    "global root/coverage baseline and overhead",
+    "historical PTY Command failed and MCP SIGSEGV causes"
+  ],
+  "noPushOrDispatch": true,
+  "tracker": {
+    "done": 23,
+    "partial": 12,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 65.7
+  }
+}

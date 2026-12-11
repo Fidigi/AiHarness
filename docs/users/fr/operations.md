@@ -16,6 +16,10 @@ Exemple local, après préparation de l’environnement :
 ai-harness-web --hostname 127.0.0.1 --port 3080 --no-open
 ```
 
+Sous Unix, utilisez `ai-harness-web status`, `ai-harness-web open [--port <port>]` et `ai-harness-web stop [--port <port>]` avec le même compte système, le même répertoire temporaire et le même espace réseau que le lanceur. `open` et `stop` refusent de choisir si plusieurs instances correspondent. Le lanceur utilise un reçu local privé et un canal loopback authentifié, pas une route HTTP publique ni un signal envoyé à un PID enregistré. Un reçu périmé est ignoré, pas supprimé. `stop` attend la confirmation de l’arrêt propre ; un délai expiré n’annule pas une demande déjà admise. Laissez Docker ou systemd gérer les instances qu’ils supervisent. Sous Windows ou sans répertoire temporaire privé utilisable, le démarrage reste possible mais ces commandes locales sont indisponibles.
+
+`ai-harness-web update --check` compare sur demande la version installée du lanceur avec la dernière version stable publiée par AiHarness sur GitHub. Il ne transmet aucun identifiant et ne télécharge ni n’installe de paquet. `AI_HARNESS_DISABLE_UPDATE_CHECK=1` ou `AI_HARNESS_OFFLINE=1` bloque la vérification ; l’URL personnalisée de la rubrique À propos n’affecte pas cette commande. Mettez à jour via la méthode d’installation d’origine.
+
 En développement, API3099 et Vite3080 sont deux processus ; le lanceur de production sert un seul port. Consultez les [modes de lancement](./user-guide.md) plutôt que d’exposer un serveur de développement comme artefact de production.
 
 | Configuration | Frontière opérationnelle |
@@ -28,9 +32,14 @@ En développement, API3099 et Vite3080 sont deux processus ; le lanceur de produ
 | `AI_HARNESS_MASTER_KEY` | Credentials fournisseur/MCP chiffrés durables. Séparez-la des sauvegardes et fichiers projet. |
 | `AI_HARNESS_ALLOWED_ORIGINS` | Origines supplémentaires acceptées, sans remplacer l’authentification ou HTTPS. |
 | `AI_HARNESS_DEFAULT_PROVIDER`, `AI_HARNESS_DEFAULT_MODEL`, `AI_HARNESS_DEFAULT_THINKING`, `AI_HARNESS_DEFAULT_TOOL_PRESET`, `AI_HARNESS_AUTO_COMPACTION` | Overrides d’environnement serveur, visibles comme valeurs effectives verrouillées plutôt que préférences navigateur modifiables. |
+| `AI_HARNESS_WEB_SESSION_IDLE_TIMEOUT_MS` | Rétention des connexions MCP et des instances d’extensions isolées des sessions Web inactives : 600 000 ms par défaut, 0 pour désactiver l’expiration. Valeurs positives de 1 000 à 2 147 483 647 ms. Lu au démarrage du serveur. |
 | `AI_HARNESS_OFFLINE` / CLI `--offline` | Supprime découverte et travail automatique sur les credentials du CLI. **Ni pare-feu réseau, ni mode hors ligne du Web**. |
 
 La grammaire exacte, les valeurs par défaut et les contrôles supplémentaires restent dans le [guide utilisateur](./user-guide.md). Les clés propres aux fournisseurs ne doivent apparaître ni dans les captures ni dans les rapports d’incident.
+
+**Basic Auth en option.** Laissez `AI_HARNESS_WEB_BASIC_USER` et `AI_HARNESS_WEB_BASIC_PASSWORD` non définies pour conserver le comportement actuel. Pour l’activer, définissez les deux variables côté serveur et redémarrez. Utilisez un mot de passe fort et généré (au moins 16 octets) ; une configuration invalide ou incomplète bloque le démarrage. Sur l’écran de connexion HTTPS, choisissez **Se connecter avec un nom d’utilisateur et un mot de passe**. La session a le rôle utilisateur, jamais administrateur ; l’administration reste accessible par jeton. Le mot de passe n’est pas une clé d’API. Se déconnecter révoque le cookie de session, mais le navigateur peut retenir les identifiants pour la prochaine connexion explicite.
+
+Pour le serveur HTTP distribué, placez un proxy inverse TLS sur le même hôte, dans le même espace réseau que le serveur lié à la boucle locale. Définissez `AI_HARNESS_TRUST_PROXY=1` et ajoutez l’origine publique exacte `https://…` à `AI_HARNESS_ALLOWED_ORIGINS`. Conservez le `Host` public, réécrivez `X-Forwarded-Proto` d’après la connexion réelle, ne journalisez pas `Authorization` et n’exposez pas le port du serveur interne. Cette option ne lit ni ne partage les identifiants de Pi ou Pi Web.
 
 ## 2. MCP : configurer, tester, autoriser, puis utiliser
 
@@ -52,6 +61,8 @@ La grammaire exacte, les valeurs par défaut et les contrôles supplémentaires 
 
 Administration CLI et rafraîchissement passif partagent les contrats Core :
 
+Un chat visible prolonge les connexions MCP déjà ouvertes pour sa session. Sans renouvellement, elles expirent après le délai configuré. Un run actif n’est pas évincé. Rouvrir le chat ne reconnecte pas MCP : le prochain run autorisé le fait. Le journal et le brouillon de l’onglet ne sont pas modifiés, mais les téléchargements MCP conservés peuvent expirer avec leur connexion. Les instances d’extensions isolées sont aussi libérées. Le prochain prompt autorisé les recrée à partir des fabriques déjà admises, pas des fichiers modifiés depuis. Rouvrir le chat ne les réactive pas. Le registre d’extensions partagé n’est pas évincé.
+
 ```sh
 ai-harness mcp login documentation --no-open --timeout 120
 ai-harness mcp logout documentation
@@ -64,6 +75,7 @@ Les prompts CLI/RPC/Web ordinaires peuvent réutiliser ou rafraîchir un état O
 - Vérifiez **Tools and presets** pour le projet choisi. La liste effective croise enregistrement courant, preset, réglages et allowlists ; trouver un outil n’autorise pas son appel.
 - Vérifiez le résultat de santé QuickJS en cache, choisissez la politique globale/projet et autorisez le helper ainsi que les outils imbriqués voulus. Chat-only le désactive ; read-only reste applicable. Élargir les racines ne répare pas un helper indisponible.
 - Le guest QuickJS est borné en mémoire, durée, appels et résultats, sans Node/fichiers/réseau ambiants. **Outils hôtes, processus MCP et extensions approuvées gardent leurs droits système/réseau réels**. Isolez ces droits au niveau processus/conteneur.
+- Si les huit workers Code Mode du processus sont occupés, jusqu’à huit scripts préparés attendent dans l’ordre d’arrivée. L’attente compte dans le délai du script, dix secondes par défaut. Stop ou l’expiration empêche un script en attente de démarrer ; si la file est pleine, les nouvelles demandes sont refusées.
 - Les valeurs du store suivent la branche et ne publient qu’au succès. Les appels hôtes déjà exécutés et helpers de modèles déjà facturés ne sont ni annulés ni remboursés par un échec ultérieur. Le store n’est pas un coffre à secrets.
 - Consultez les cartes Process/code-mode pour le statut imbriqué, la troncature et les coûts incomplets. Un sous-total connu n’est pas un total complet. La restauration d’affichage n’assure pas la durabilité de la progression après crash.
 

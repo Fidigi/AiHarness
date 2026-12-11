@@ -1,0 +1,253 @@
+{
+  "recordedOn": "2026-12-04",
+  "sourceStart": "0e03ba93",
+  "scope": "Explicitly separate retained-Make-image+two-file-overlay diagnostic,not a replacement build pass. Four current native catalogs qualified without invoking product hooks/test bodies. No fresh Vite build or remote action.",
+  "plan": {
+    "objective": "Separate retained-image diagnostic qualification of current collector and four full catalogs,not rescue of failed fresh Vite build.",
+    "source": "0e03ba93",
+    "baseImage": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+    "overlayFiles": [
+      ".docker/unit-inventory.mjs",
+      ".docker/unit-inventory.test.mjs"
+    ],
+    "sequence": [
+      "Freeze two tool inputs and verify package/build-policy compatibility with91a8bcf2;no source changes during this scope.",
+      "One fresh base-image container with exact source overlay runs45standard launcher controls (4existing Nodecontrol files),not product tests.",
+      "Four fresh base-image containers with same overlay,collection-only order3,1,2,4. Existing public dynamic collect API,CIworker1/defaultbridge/normal Node flags/300s safety each. Hash overlay inside each container. No hooks/product test bodies or new build.",
+      "Compare complete catalogs with raw12326unit JSON/final-state identities fromCI47266186316,retaining duplicates and Native ids. This is post-CI comparison,not retroactive execution planning.",
+      "Docker data/docs/status verification,versioned audit evidence,commit. Ask user push for fresh hosted CI build/integration;no assistant push/dispatch/manualcampaign."
+    ],
+    "stoppingRule": "Stop at first unexpected assertion/native/OOM/watchdog/setup or incomplete catalog;remaining not-run. No same-source retry or Vite rebuild. Expected deliberate synthetic failures inside launcher controls retain their original native failures and are not spontaneous signals.",
+    "limits": "Baseimage+overlayhashes identify this diagnostic profile;no new whole candidate image or fresh production build claimed. Historical ViteSIGSEGV/shard3incomplete failure remain failed and causal unknown. No flags/deadlines/policies/quotas/assertions/PNG changes. Import side effects isolated;untrackedPNG untouched/unstaged. Audit statuses stay criterion-specific."
+  },
+  "inputs": [
+    {
+      "file": ".docker/unit-inventory.mjs",
+      "sha256": "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb"
+    },
+    {
+      "file": ".docker/unit-inventory.test.mjs",
+      "sha256": "2348cb9afae574cac71a92a5012058abe89e3838bc49f559493e5b41b93fff48"
+    }
+  ],
+  "baseImage": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+  "sourceCompatibility": {
+    "packageSourceDelta": "",
+    "buildPolicyDeltaFrom91a8bcf2": [
+      ".docker/unit-inventory.mjs",
+      ".docker/unit-inventory.test.mjs"
+    ],
+    "interpretation": "Current package/application sources unchanged from91a8bcf2;only two existing whitelisted private tool inputs differ. All five containers prove exact copied bytes. Base id alone does not identify modified container;overlay hashes are required."
+  },
+  "controls": {
+    "passed": 45,
+    "runnerExit": 0,
+    "container": {
+      "imageId": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+      "status": "exited",
+      "exitCode": 0,
+      "oomKilled": false,
+      "startedAt": "2026-12-04T05:51:40.033825644Z",
+      "finishedAt": "2026-12-04T05:51:42.07619049Z"
+    },
+    "sourceRecipe": [
+      "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb  .docker/unit-inventory.mjs",
+      "2348cb9afae574cac71a92a5012058abe89e3838bc49f559493e5b41b93fff48  .docker/unit-inventory.test.mjs"
+    ],
+    "consoleSha256": "5d465baae7f2ecd355533f7548968423873aab850ee25871bffc3118ca0a2020",
+    "claim": "45standard launcher controls pass only in this retained-image overlay profile. Includes explicit synthetic import/worker-loss tests with preserved child failures,no new product qualification."
+  },
+  "catalogOrder": [
+    3,
+    1,
+    2,
+    4
+  ],
+  "catalogs": [
+    {
+      "partition": 3,
+      "runnerExit": 0,
+      "container": {
+        "imageId": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-04T05:51:42.484831597Z",
+        "finishedAt": "2026-12-04T05:52:25.510575867Z"
+      },
+      "complete": true,
+      "moduleCount": 175,
+      "caseCount": 3581,
+      "unhandledErrors": 0,
+      "discoveryErrorCount": 0,
+      "discoveryErrorsTruncated": 0,
+      "sourceRecipe": [
+        "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb  .docker/unit-inventory.mjs",
+        "2348cb9afae574cac71a92a5012058abe89e3838bc49f559493e5b41b93fff48  .docker/unit-inventory.test.mjs"
+      ],
+      "inventorySha256": "ca15f319ad7f734a5a2854d47332352825b92c1b7cb3b77648a9a61177b8628d",
+      "consoleSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminalTextCases": 14
+    },
+    {
+      "partition": 1,
+      "runnerExit": 0,
+      "container": {
+        "imageId": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-04T05:52:25.948730151Z",
+        "finishedAt": "2026-12-04T05:53:12.180944704Z"
+      },
+      "complete": true,
+      "moduleCount": 176,
+      "caseCount": 3010,
+      "unhandledErrors": 0,
+      "discoveryErrorCount": 0,
+      "discoveryErrorsTruncated": 0,
+      "sourceRecipe": [
+        "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb  .docker/unit-inventory.mjs",
+        "2348cb9afae574cac71a92a5012058abe89e3838bc49f559493e5b41b93fff48  .docker/unit-inventory.test.mjs"
+      ],
+      "inventorySha256": "7114986f10c154a46e6ab4b260c9cf227aec416d257733a2c7c4bb6de9623cd2",
+      "consoleSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminalTextCases": null
+    },
+    {
+      "partition": 2,
+      "runnerExit": 0,
+      "container": {
+        "imageId": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-04T05:53:12.800114031Z",
+        "finishedAt": "2026-12-04T05:54:01.368757376Z"
+      },
+      "complete": true,
+      "moduleCount": 175,
+      "caseCount": 3370,
+      "unhandledErrors": 0,
+      "discoveryErrorCount": 0,
+      "discoveryErrorsTruncated": 0,
+      "sourceRecipe": [
+        "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb  .docker/unit-inventory.mjs",
+        "2348cb9afae574cac71a92a5012058abe89e3838bc49f559493e5b41b93fff48  .docker/unit-inventory.test.mjs"
+      ],
+      "inventorySha256": "64f6a9ad0a15ed54d371be0ca47ba91343b5bf17bd421d8804d1e6f882dd22b2",
+      "consoleSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminalTextCases": null
+    },
+    {
+      "partition": 4,
+      "runnerExit": 0,
+      "container": {
+        "imageId": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-04T05:54:01.846172782Z",
+        "finishedAt": "2026-12-04T05:54:43.64120829Z"
+      },
+      "complete": true,
+      "moduleCount": 175,
+      "caseCount": 2365,
+      "unhandledErrors": 0,
+      "discoveryErrorCount": 0,
+      "discoveryErrorsTruncated": 0,
+      "sourceRecipe": [
+        "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb  .docker/unit-inventory.mjs",
+        "2348cb9afae574cac71a92a5012058abe89e3838bc49f559493e5b41b93fff48  .docker/unit-inventory.test.mjs"
+      ],
+      "inventorySha256": "23226818a9d3c2b66147768c90683eacb8f1b4ada065e4a1fda8d79662a1dda4",
+      "consoleSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminalTextCases": null
+    }
+  ],
+  "comparison": {
+    "order": [
+      3,
+      1,
+      2,
+      4
+    ],
+    "rows": [
+      {
+        "partition": 1,
+        "modules": 176,
+        "cases": 3010,
+        "corroboratedWithPriorCi": 3010,
+        "missing": 0,
+        "unexpected": 0,
+        "nativeIdNameModeMultisetSha256": "1462fd144b5204d5127071c0a4b28274d9251847b47cda3eb22d4ed1cf4586ec"
+      },
+      {
+        "partition": 2,
+        "modules": 175,
+        "cases": 3370,
+        "corroboratedWithPriorCi": 3370,
+        "missing": 0,
+        "unexpected": 0,
+        "nativeIdNameModeMultisetSha256": "1d4d3b6b011be5d0e83eb09ac7d21a713d101421cd5680bf8a07b362c0983563"
+      },
+      {
+        "partition": 3,
+        "modules": 175,
+        "cases": 3581,
+        "corroboratedWithPriorCi": 3581,
+        "missing": 0,
+        "unexpected": 0,
+        "nativeIdNameModeMultisetSha256": "f02d9b75b9d3ab5d5bd24caf33a0f50bb7be43b35b875b488efdb85aab800ab4"
+      },
+      {
+        "partition": 4,
+        "modules": 175,
+        "cases": 2365,
+        "corroboratedWithPriorCi": 2365,
+        "missing": 0,
+        "unexpected": 0,
+        "nativeIdNameModeMultisetSha256": "69ea96d406192a035531c2647d18f7fe20286b7f671fa7283a161f0566db7397"
+      }
+    ],
+    "totalFiles": 701,
+    "totalCases": 12326,
+    "comparativeCiRun": 47266186316,
+    "ciComparisonIsRetrospective": true,
+    "newBodiesExecuted": false,
+    "baseImage": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+    "overlayRecipe": "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb  .docker/unit-inventory.mjs\n2348cb9afae574cac71a92a5012058abe89e3838bc49f559493e5b41b93fff48  .docker/unit-inventory.test.mjs\n"
+  },
+  "historicalFailures": [
+    {
+      "record": "unit-census-8cade667.json",
+      "scope": "Earlier shard3incomplete with1unhandled error/14registrations absent,shard4not-run",
+      "status": "failure retained;causeunknown",
+      "notReplacedByCurrentCatalogs": true
+    },
+    {
+      "record": "census-discovery-details-ed046c93.json",
+      "scope": "Fresh Make2/Web Vite code:null SIGSEGV before final controls/four catalogs",
+      "status": "failure retained;no unchanged rebuild",
+      "notReplacedByOverlayControls": true
+    }
+  ],
+  "limits": [
+    "No new complete candidate image,production build or hosted CI integration of the diagnostic fields qualified by this retained-image profile.",
+    "Current four catalogs are independent collection-only data for this input/profile;comparison to earlierCI is retrospective,not planning of that completed CI.",
+    "Module import side effects may execute,isolated in fresh containers. Native API controls verify hooks/body nonexecution;no claim that imports are side-effect-free.",
+    "45synthetic tool controls are distinct from12326registered product cases;registered cases are not new test passes.",
+    "Earlier native causes still unknown;finite successful current collections do not prove a native cure,cold-host equivalence or sustained-load behavior.",
+    "Independent browser census,exhaustive lane accounting and broader phase/coverage/cost criteria remain open."
+  ],
+  "status": {
+    "done": 22,
+    "partial": 11,
+    "absent": 2,
+    "total": 35,
+    "closurePercent": 62.9,
+    "changed": false
+  },
+  "nextBoundary": "User push for ordinary hosted CI fresh build/45control integration;manual reproducibility dispatch remains separately unauthorized. OrdinaryCI does not run full new pre-body census.",
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/retained-census-Pxv2px"
+}

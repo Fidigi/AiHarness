@@ -18,7 +18,8 @@ import {
   GITHUB_COPILOT_MODELS,
   OPENAI_CODEX_MODELS,
   getSessionAccounting,
-  getSessionCacheWarmingStatus,
+  readSideChat,
+  DEFAULT_CACHE_WARMING_MODE, getSessionCacheWarmingStatus,
   prepareCompactionContext,
   assertCompactionTranscript,
   getSummaryModelMessages,
@@ -31,7 +32,10 @@ import {
   resolveModelReference,
   resolveModelScope,
   ProviderFactory,
-  SessionBranchCancelledError,
+  bindExtensionProviderHost,
+  getProviderPublication,
+  getProviderPublishedModels,
+  SessionBranchCancelledError, AgentAbortError,
   serializeSessionForExport,
   readBoundedResourceText,
   WorkspaceManager
@@ -41,6 +45,10 @@ import type {
   AgentSettings,
   ExtensionRegistry,
   ExtensionRuntimeContext,
+  ExtensionDirectChatHost,
+  ExtensionHostSessionAction,
+  ExtensionCatalogueCommand,
+  ExtensionShortcut,
   McpConfigInventory,
   PreparedMcpTools,
   ModelCatalogEntry,
@@ -68,6 +76,7 @@ import { loginMeta } from '../security/meta-login.js';
 import { loginXai } from '../security/xai-login.js';
 import { loginAnthropic } from '../security/anthropic-login.js';
 import { loginOpenRouter } from '../security/openrouter-login.js';
+import { chooseExtensionLogin } from './extension-login.js';
 import { terminalText } from '../tui/terminal-text.js';
 import * as path from 'path';
 
@@ -136,14 +145,28 @@ interface CommandEntry {
   name: string;
   description: string;
   usage?: string;
-  handler: (args: string[], ctx: CommandContext) => Promise<CommandOutput>;
+  handler: (args: string[], ctx: CommandContext, admission?: CommandSessionAdmission) => Promise<CommandOutput>;
 }
 
 export interface CommandContext {
   offline?: boolean;
   /** Foreground command lifetime supplied by the interactive input owner. */
   signal?: AbortSignal;
+  requestInteraction?: ExtensionRuntimeContext['requestInteraction'];
+  requestPrivateInput?(title:string,signal:AbortSignal):Promise<string|undefined>;
+  requestTerminalComponent?: ExtensionRuntimeContext['requestTerminalComponent'];
+  createHostControl?(signal?: AbortSignal, command?: boolean): ExtensionRuntimeContext['hostControl'];
+  captureSessionSelection?(signal?:AbortSignal): ReturnType<ExtensionRegistry['captureSessionSelection']>|undefined;
+  captureSelectionChange?(signal?: AbortSignal): (() => Promise<void>) | undefined;
+  captureCommandDraft?(ownsCommand:()=>boolean,projectCwd?:string): {
+    replace(text:string):void;
+    paste(text:string):void;
+    publish():Promise<void>;
+  } | undefined;
+  createDirectChatHost?(provider: AiProvider, sessionId?: string): ExtensionDirectChatHost | undefined;
+  cachedModels?: {sources:ReadonlyMap<string,AiProvider>;models:ModelCatalogEntry[]};
   providerLifetime?: AbortSignal;
+  enrollProviderCredential?(value: string | undefined): void;
   sessionManager: SessionManager;
   jsonlStore: JsonlSessionStore;
   terminal: TerminalUI;
@@ -151,6 +174,8 @@ export interface CommandContext {
   writeWarning?: (message: string) => void;
   currentSessionId?: string;
   provider?: AiProvider;
+  /** Selected map key, never inferred from instance identity when multiple aliases share it. */
+  providerKey?: string;
   providers: Map<string, AiProvider>;
   extensionRegistry?: ExtensionRegistry;
   extensionProviderNames: Set<string>;
@@ -192,6 +217,7 @@ export interface CommandMcpControl {
 export interface CommandWorkspaceContext {
   offline?: boolean;
   providerLifetime?: AbortSignal;
+  enrollProviderCredential?(value: string | undefined): void;
   writeWarning?: (message: string) => void;
   cwd: string;
   workspaceManager?: WorkspaceManager;
@@ -214,7 +240,7 @@ export interface CommandWorkspaceContext {
 
 function commandChat(ctx: CommandContext, provider: AiProvider): AiProvider['chat'] {
   return (messages, options) => ctx.extensionRegistry
-    ? ctx.extensionRegistry.chat(provider, messages, options, name => ctx.providers.get(name))
+    ? ctx.extensionRegistry.chat(provider, messages, options, name => ctx.providers.get(name),options?.signal?ctx.createDirectChatHost?.(provider,options.sessionId):undefined)
     : provider.chat(messages, options);
 }
 
@@ -314,8 +340,142 @@ async function resolveCommandPath(
   return manager.resolve(input, { base: ctx.cwd, mustExist: true, kind: options.kind });
 }
 
+interface CommandSessionAdmission {
+  signal: AbortSignal;
+  check(): void;
+  commit(): void;
+  target(session: Session): Promise<void>;
+  canRestoreDraft?(text:string):boolean;
+  restoreDraft?(text:string):void;
+}
+async function createCommandSession(ctx: CommandContext, title: string, admission?: CommandSessionAdmission): Promise<Session> {
+  admission?.check();
+  const sourceId=ctx.currentSessionId, guard=ctx.captureSessionSelection?.(admission?.signal);
+  const session = await ctx.sessionManager.create({title,cwd:ctx.cwd,workspaceId:ctx.workspaceId},guard&&sourceId?{
+    signal:guard.signal,current:guard.current,authorize:()=>guard.authorize({sessionId:sourceId,reason:'new'}),
+  }:undefined).catch(error=>{
+    if (guard && error instanceof DOMException && error.name==='AbortError') throw new AgentAbortError();
+    throw error;
+  });
+  if (guard && !guard.current()) throw new AgentAbortError();
+  await admission?.target(session);
+  if (guard && !guard.current()) throw new AgentAbortError();
+  admission?.commit();
+  ctx.currentSessionId = session.id;
+  return session;
+}
+async function switchCommandSession(ctx: CommandContext, target: string, admission?: CommandSessionAdmission, checkSelection=true) {
+  admission?.check();
+  const sourceId=ctx.currentSessionId, guard=checkSelection?ctx.captureSessionSelection?.(admission?.signal):undefined;
+  let session: Session | null | undefined = ctx.sessionManager.get(target);
+  if (!session) session = await ctx.sessionManager.loadFromStore(target);
+  admission?.check();
+  // The interactive command also supports indices; owned actions accept exact IDs only.
+  const numericIndex = !admission && /^[1-9]\d*$/u.test(target) && Number.isSafeInteger(Number(target)) ? Number(target) : 0;
+  if (!session && numericIndex > 0) session = ctx.sessionManager.list()[numericIndex - 1];
+  if (!session && numericIndex > 0) {
+    const allIds = await ctx.jsonlStore.listSessionIds(), persistedId = allIds[numericIndex - 1];
+    if (persistedId) session = await ctx.sessionManager.loadFromStore(persistedId);
+  }
+  if (!session || readSideChat(session) !== undefined) return undefined;
+  const selected=session, {cwd,workspaceId,activeLeafId}=selected;
+  const sameTarget=()=>ctx.sessionManager.get(selected.id)===selected&&selected.cwd===cwd&&selected.workspaceId===workspaceId&&selected.activeLeafId===activeLeafId;
+  await admission?.target(session);
+  const fallback = ctx.extensionRegistry ? await resolveVirtualModelFallback(ctx.sessionManager, session.id,
+    ctx.extensionRegistry.virtualModels, name => ctx.providers.get(name), undefined, admission?.signal ?? ctx.signal) : undefined;
+  admission?.check();
+  if (guard && sourceId && session.id!==sourceId && !await guard.authorize({sessionId:sourceId,reason:'switch',targetSessionId:session.id},sameTarget)) throw new AgentAbortError();
+  if (guard && (!guard.current() || !sameTarget())) throw new AgentAbortError();
+  if (fallback) await ctx.sessionManager.update(session.id, { model: fallback.selection.id, providerConfig: { type: fallback.selection.provider } });
+  await admission?.target(session);
+  if (guard && (!guard.current() || !sameTarget())) throw new AgentAbortError();
+  admission?.commit();
+  if (fallback) {
+    ctx.providerKey = fallback.selection.provider; ctx.provider = fallback.provider; ctx.provider.setConfiguredModel(fallback.selection.id);
+    ctx.thinkingLevel = fallback.selection.thinkingLevel ?? 'off';
+  } else if (ctx.provider && session.providerConfig?.type && ctx.providers.get(session.providerConfig.type)===ctx.provider) {
+    ctx.providerKey=session.providerConfig.type;
+  }
+  ctx.currentSessionId = session.id;
+  return {session,fallback};
+}
+/** Native Main adapter: shares the ordinary /new and /switch effects, without dispatching input. */
+export async function applyCommandSessionAction(ctx: CommandContext, action: ExtensionHostSessionAction, admission: CommandSessionAdmission): Promise<string | {sessionId:string;text:string} | undefined> {
+  if(action.kind==='reload'){
+    admission.check();const source=ctx.currentSessionId?ctx.sessionManager.get(ctx.currentSessionId):undefined;if(!source||!ctx.extensionRegistry)return undefined;
+    await admission.target(source);admission.check();admission.commit();
+    const output=await commands.find(command=>command.name==='reload')!.handler([],ctx);
+    if(typeof output==='string'&&output)ctx.terminal.writeOutput(output);
+    return source.id;
+  }
+  if(action.kind==='fork'){
+    admission.check();const source=ctx.currentSessionId?ctx.sessionManager.get(ctx.currentSessionId):undefined;if(!source)return undefined;
+    await admission.target(source);
+    const selected=(await ctx.sessionManager.getRawEntries(source.id)).find(entry=>entry.type==='message'&&entry.role==='user'&&entry.id===action.entryId);
+    admission.check();if(!selected||selected.type!=='message'||Buffer.byteLength(selected.content)>4*1024*1024||admission.canRestoreDraft?.(selected.content)===false)return undefined;
+    const current = () => { try { admission.check(); return !admission.signal.aborted; } catch (error) { if (error instanceof AgentAbortError) return false; throw error; } };
+    let copy:Session|null;
+    try {
+      copy=await ctx.sessionManager.forkSessionAtEntry(source.id,action.entryId,undefined,{before:true,signal:admission.signal},{
+        signal:admission.signal,current,authorize:async()=>{await admission.target(source);return current();},acceptText:text=>text===selected.content,
+      });
+    } catch(error){if(error instanceof SessionBranchCancelledError || error instanceof DOMException && error.name==='AbortError')return undefined;throw error;}
+    admission.check();if(!copy||!await switchCommandSession(ctx,copy.id,admission,false))return undefined;
+    admission.restoreDraft?.(selected.content);return {sessionId:copy.id,text:selected.content};
+  }
+  if(action.kind==='forkBefore'){
+    admission.check();const source=ctx.currentSessionId?ctx.sessionManager.get(ctx.currentSessionId):undefined;if(!source)return undefined;
+    let selected:Message|null;
+    try{selected=await ctx.sessionManager.branchBeforeEntry(source.id,action.entryId,{signal:admission.signal},{
+      authorize:async message=>{await admission.target(source);return typeof message.content==='string'&&Buffer.byteLength(message.content)<=4*1024*1024&&(admission.canRestoreDraft?.(message.content)??true);},commit:admission.commit,
+    });}catch(error){if(error instanceof SessionBranchCancelledError)return undefined;throw error;}
+    if(!selected)return undefined;admission.restoreDraft?.(selected.content);return {sessionId:source.id,text:selected.content};
+  }
+  if (action.kind === 'compact') {
+    admission.check();
+    const source=ctx.currentSessionId?ctx.sessionManager.get(ctx.currentSessionId):undefined;
+    if(!source)return undefined;
+    const before=source.metadata?.compactionEntryId;let admitted=false;
+    await commands.find(command=>command.name==='compact')!.handler(action.instructions?[action.instructions]:[],ctx,{...admission,commit:()=>{admission.commit();admitted=true;}});
+    return admitted&&source.metadata?.compactionEntryId!==before?source.id:undefined;
+  }
+  if (action.kind === 'clone') {
+    admission.check();
+    const source = ctx.currentSessionId ? ctx.sessionManager.get(ctx.currentSessionId) : undefined;
+    if (!source) return undefined;
+    await admission.target(source);
+    let cloned: Session | null;
+    try { cloned = await ctx.sessionManager.cloneSession(source.id,undefined,undefined,{signal:admission.signal}); }
+    catch(error) { if(error instanceof SessionBranchCancelledError)return undefined;throw error; }
+    admission.check();
+    return cloned ? (await switchCommandSession(ctx,cloned.id,admission,false))?.session.id : undefined;
+  }
+  if (action.kind === 'navigate') {
+    admission.check();
+    const session = ctx.currentSessionId ? ctx.sessionManager.get(ctx.currentSessionId) : undefined;
+    if (!session) return undefined;
+    const summarize=action.summarize===true;
+    if(summarize&&!ctx.provider)return undefined;
+    const summary=summarize?createProviderBranchSummarizer(ctx.provider!,undefined,commandChat(ctx,ctx.provider!),session.id):undefined;
+    const result = await ctx.sessionManager.navigateTree(session.id,action.entryId,{summarize,...summary,signal:admission.signal,
+      ...(summarize?{reserveTokens:ctx.agentSettings?.().branchSummary?.reserveTokens}:{}),customInstructions:action.instructions},{
+      authorize:async()=>{await admission.target(session);return true;},commit:admission.commit,
+    });
+    return result.status === 'navigated' ? session.id : undefined;
+  }
+  return action.kind === 'new' ? (await createCommandSession(ctx, `Conversation ${ctx.sessionManager.list().length + 1}`,admission)).id
+    : (await switchCommandSession(ctx,action.sessionId,admission))?.session.id;
+}
+
 function createExtensionContext(ctx: CommandContext): ExtensionRuntimeContext {
+  const signal = ctx.signal;
+  const requester = ctx.requestInteraction;
   return {
+    ...(requester ? { requestInteraction: (request: Parameters<NonNullable<ExtensionRuntimeContext['requestInteraction']>>[0]) => requester({
+      ...request, signal: signal && request.signal ? AbortSignal.any([signal, request.signal]) : signal ?? request.signal,
+    }) } : {}),
+    ...(ctx.requestTerminalComponent ? { requestTerminalComponent: ctx.requestTerminalComponent } : {}),
+    ...(ctx.createHostControl ? { hostControl: ctx.createHostControl(signal) } : {}),
     sessionManager: ctx.sessionManager,
     currentSessionId: ctx.currentSessionId,
     provider: ctx.provider,
@@ -333,47 +493,56 @@ function createExtensionContext(ctx: CommandContext): ExtensionRuntimeContext {
   };
 }
 
+const providerHosts = new WeakMap<CommandContext, { host: ReturnType<typeof bindExtensionProviderHost>; signal?: AbortSignal }>();
 function syncExtensionProviders(ctx: CommandContext): void {
-  for (const name of ctx.extensionProviderNames) ctx.providers.delete(name);
-  ctx.extensionProviderNames.clear();
-
-  for (const { type, definition } of ctx.extensionRegistry?.getProviderDefinitions() ?? []) {
-    try {
-      const network = ctx.providerNetwork;
-      const credential = ctx.providerCredentialValues?.get(type);
-      const provider = ProviderFactory.create({
-        ...definition.defaultConfig,
-        ...(credential ? { apiKey: credential } : {}),
-        ...(network ? {
-          transport: network.transport,
-          ...(network.httpProxy ? { httpProxy: network.httpProxy } : {}),
-          httpIdleTimeoutMs: network.httpIdleTimeoutMs,
-          websocketConnectTimeoutMs: network.websocketConnectTimeoutMs,
-          requestTimeoutMs: network.requestTimeoutMs,
-          providerMaxRetries: network.maxRetries,
+  const registry = ctx.extensionRegistry;
+  if (!registry) return;
+  let binding = providerHosts.get(ctx);
+  if (binding && binding.signal !== ctx.providerLifetime) { binding.host.dispose(); providerHosts.delete(ctx); binding = undefined; }
+  if (!binding) {
+    const host = bindExtensionProviderHost({ registry, providers: ctx.providers, signal: ctx.providerLifetime,
+      configure: (type, definition) => {
+        const secret = definition.defaultConfig?.apiKey;
+        if (typeof secret === 'string') ctx.enrollProviderCredential?.(secret);
+        const network = ctx.providerNetwork, credential = ctx.providerCredentialValues?.get(type);
+        return { ...definition.defaultConfig, ...(credential ? { apiKey: credential } : {}), ...(network ? {
+          transport: network.transport, ...(network.httpProxy ? { httpProxy: network.httpProxy } : {}),
+          httpIdleTimeoutMs: network.httpIdleTimeoutMs, websocketConnectTimeoutMs: network.websocketConnectTimeoutMs,
+          requestTimeoutMs: network.requestTimeoutMs, providerMaxRetries: network.maxRetries,
           providerMaxRetryDelayMs: network.maxRetryDelayMs,
-        } : {}),
-        type,
-      });
-      ctx.providers.set(type, provider);
-      ctx.extensionProviderNames.add(type);
-    } catch (error) {
-      ctx.terminal.showError(safeText(ctx, `Failed to initialize extension provider "${type}": ${error instanceof Error ? error.message : String(error)}`));
-    }
-  }
-
-  ctx.extensionRegistry?.addVirtualProviders(ctx.providers);
-  const activeType = ctx.provider?.getProviderType();
-  if (activeType && !ctx.providers.has(activeType)) ctx.provider = ctx.providers.get('mock');
+        } : {}), type };
+      },
+      changed: (type, previous, current) => {
+        if (ctx.provider === previous && (!ctx.providerKey || ctx.providerKey === type)) {
+          const lifetime = ctx.providerLifetime;
+          if (lifetime?.aborted) { ctx.provider = current ?? ctx.providers.get('mock');ctx.providerKey=current?type:'mock'; }
+          else {
+            const model = previous ? getProviderPublication(previous)?.configuredModel ?? previous.getConfiguredModel() : undefined;
+            if (lifetime?.aborted || ctx.provider !== previous) return;
+            ctx.provider = current ?? ctx.providers.get('mock');ctx.providerKey=current?type:'mock';
+            const published = current ? getProviderPublishedModels(current) : undefined;
+            if (model && (published === undefined || published.some(row => row.id === model))) current?.setConfiguredModel(model);
+          }
+        }
+        ctx.extensionProviderNames.clear();
+        for (const row of registry.getProviderDefinitions()) ctx.extensionProviderNames.add(row.type);
+      },
+    });
+    providerHosts.set(ctx, { host, signal: ctx.providerLifetime });
+  } else binding.host.refresh();
+  registry.addVirtualProviders(ctx.providers);
 }
 
-async function availableCommandModels(ctx: CommandContext): Promise<ModelCatalogEntry[]> {
-  return flattenModelCatalog(await collectProviderModelCatalog(ctx.providers, {
+export async function availableCommandModels(ctx: CommandContext): Promise<ModelCatalogEntry[]> {
+  const sources=new Map(ctx.providers);
+  const models=flattenModelCatalog(await collectProviderModelCatalog(ctx.providers, {
     virtualModels: ctx.extensionRegistry?.virtualModels,
     discover: ctx.offline !== true,
     timeoutMs: 2_000,
     retries: 0,
   })).filter(model => model.available);
+  ctx.cachedModels={sources,models:structuredClone(models)};
+  return models;
 }
 
 function modelLabel(model: ModelCatalogEntry): string {
@@ -412,7 +581,7 @@ function importedMessage(value: unknown): Message {
   };
 }
 
-async function selectCommandModel(
+export async function selectCommandModel(
   ctx: CommandContext,
   model: ModelCatalogEntry,
   thinkingLevel?: ThinkingLevel,
@@ -420,7 +589,7 @@ async function selectCommandModel(
   const provider = ctx.providers.get(model.provider);
   if (!provider) throw new Error(`Provider unavailable: ${model.provider}`);
   provider.setConfiguredModel(model.id);
-  ctx.provider = provider;
+  ctx.provider = provider;ctx.providerKey=model.provider;
   if (thinkingLevel) {
     ctx.thinkingLevel = clampPublishedThinkingLevel(
       thinkingLevel,
@@ -452,14 +621,13 @@ const commands: CommandEntry[] = [
     usage: '/new [title]',
     handler: async (args, ctx) => {
       const title = args.length > 0 ? args.join(' ') : `Conversation ${ctx.sessionManager.list().length + 1}`;
-      const session = await ctx.sessionManager.create({
-        title,
-        cwd: ctx.cwd,
-        workspaceId: ctx.workspaceId,
-      });
-      // Switch to the newly created session
-      ctx.currentSessionId = session.id;
-      return `Created: ${chalk.cyan(session.id)} - ${chalk.dim(title)}`;
+      try {
+        const session = await createCommandSession(ctx, title);
+        return `Created: ${chalk.cyan(session.id)} - ${chalk.dim(title)}`;
+      } catch (error) {
+        if (error instanceof AgentAbortError) return chalk.yellow('Session creation cancelled.');
+        throw error;
+      }
     },
   },
   {
@@ -516,34 +684,13 @@ const commands: CommandEntry[] = [
     handler: async (args, ctx) => {
       if (!args[0]) return chalk.red('Usage: /switch <id>');
 
-      const target = args[0];
-      let session: Session | null | undefined = ctx.sessionManager.get(target);
-
-      if (!session) session = await ctx.sessionManager.loadFromStore(target);
-
-      const numericIndex = /^[1-9]\d*$/u.test(target) && Number.isSafeInteger(Number(target)) ? Number(target) : 0;
-      if (!session && numericIndex > 0) {
-        session = ctx.sessionManager.list()[numericIndex - 1];
-      }
-
-      if (!session && numericIndex > 0) {
-        const allIds = await ctx.jsonlStore.listSessionIds();
-        const persistedId = allIds[numericIndex - 1];
-        if (persistedId) session = await ctx.sessionManager.loadFromStore(persistedId);
-      }
-
-      if (!session) {
-        return chalk.red(`Session not found: ${chalk.yellow(target)}. Use /list to see available sessions.`);
-      }
-
-      const fallback = ctx.extensionRegistry ? await resolveVirtualModelFallback(ctx.sessionManager, session.id,
-        ctx.extensionRegistry.virtualModels, name => ctx.providers.get(name), undefined, ctx.signal) : undefined;
-      if (fallback) {
-        await ctx.sessionManager.update(session.id, { model: fallback.selection.id, providerConfig: { type: fallback.selection.provider } });
-        ctx.provider = fallback.provider; ctx.provider.setConfiguredModel(fallback.selection.id);
-        ctx.thinkingLevel = fallback.selection.thinkingLevel ?? 'off';
-      }
-      ctx.currentSessionId = session.id;
+      const selected = await switchCommandSession(ctx, args[0]).catch(error=>{
+        if (error instanceof AgentAbortError) return null;
+        throw error;
+      });
+      if (selected===null) return chalk.yellow('Session switch cancelled.');
+      if (!selected) return chalk.red(`Session not found: ${chalk.yellow(args[0])}. Use /list to see available sessions.`);
+      const { session, fallback } = selected;
       return `${fallback ? 'Saved virtual router unavailable; resuming its last physical model.\n' : ''}Switched to session: ${chalk.cyan(session.id)} - ${chalk.dim(session.title || 'Untitled')} (${session.messages.length} msgs)`;
     },
   },
@@ -588,26 +735,26 @@ const commands: CommandEntry[] = [
       if (args[0]) {
         // Try to set the provider
         const providerName = args[0].toLowerCase();
-        let newProvider: AiProvider | undefined;
+        let newProvider: AiProvider | undefined, key: string | undefined;
 
-        for (const [, p] of ctx.providers) {
+        for (const [name, p] of ctx.providers) {
           const configType = p.constructor.name.toLowerCase().replace('provider', '');
           if (configType.includes(providerName)) {
-            newProvider = p;
+            newProvider = p;key=name;
             break;
           }
         }
 
         // Also check by type string in config
-        for (const [, p] of ctx.providers) {
+        for (const [name, p] of ctx.providers) {
           if (p.getProviderType() === providerName) {
-            newProvider = p;
+            newProvider = p;key=name;
             break;
           }
         }
 
         if (newProvider) {
-          ctx.provider = newProvider;
+          ctx.provider = newProvider;ctx.providerKey=key;
           return `Switched to provider: ${chalk.cyan(providerName)}`;
         }
 
@@ -615,7 +762,7 @@ const commands: CommandEntry[] = [
         if (providerName === 'mock' && !ctx.providers.has('mock')) {
           const mockProvider = ProviderFactory.create({ type: 'mock', apiKey: '' });
           ctx.providers.set('mock', mockProvider);
-          ctx.provider = mockProvider;
+          ctx.provider = mockProvider;ctx.providerKey='mock';
           return `Switched to provider: ${chalk.cyan('mock')} (for testing)`;
         }
 
@@ -721,6 +868,10 @@ const commands: CommandEntry[] = [
     usage: '/login <provider> [--issuer github-copilot|openai-codex|kimi-coding|openrouter|anthropic|meta|xai] [--method device|browser]',
     handler: async (args, ctx) => {
       const providerName = args[0]?.trim().toLowerCase();
+      if (!args.length) {
+        const result=await chooseExtensionLogin(ctx);
+        if(result!==undefined)return result;
+      }
       let issuer: string | undefined, method: string | undefined, valid = true;
       for (let i = 1; i < args.length; i++) {
         const raw = args[i]!, equal = raw.indexOf('='), key = equal < 0 ? raw : raw.slice(0, equal);
@@ -843,7 +994,7 @@ const commands: CommandEntry[] = [
         apiKey: credential.accessToken,
       });
       ctx.providers.set(providerName, provider);
-      ctx.provider = provider;
+      ctx.provider = provider;ctx.providerKey=providerName;
       return chalk.green(`Authentification OAuth réussie pour ${providerName}.`);
     },
   },
@@ -859,7 +1010,7 @@ const commands: CommandEntry[] = [
       await closeProviderNetworkDispatchers();
       ctx.providers.delete(providerName);
       if ((ctx.provider as unknown as { config?: { type?: string } } | undefined)?.config?.type === providerName) {
-        ctx.provider = ctx.providers.get('mock');
+        ctx.provider = ctx.providers.get('mock');ctx.providerKey='mock';
       }
       return chalk.green(`Identifiants supprimés pour ${providerName}.`);
     },
@@ -917,8 +1068,8 @@ const commands: CommandEntry[] = [
     name: 'compact',
     description: 'Compact conversation context (summarize old messages)',
     usage: '/compact [instructions]',
-    handler: async (args, ctx) => {
-      const manager = ctx.sessionManager, selectedSessionId = ctx.currentSessionId, signal = ctx.signal;
+    handler: async (args, ctx, admission) => {
+      const manager = ctx.sessionManager, selectedSessionId = ctx.currentSessionId, signal = admission?.signal ?? ctx.signal;
       const sessions = manager.list();
       if (!sessions.length) return chalk.yellow('No active session to compact.');
       const session = (selectedSessionId && manager.get(selectedSessionId)) || sessions[0];
@@ -926,11 +1077,13 @@ const commands: CommandEntry[] = [
       const summaryProvider = provider?.getProviderType(), summaryModel = provider?.getConfiguredModel();
       const redactText = ctx.redactText?.bind(ctx) ?? ((value: string) => value);
       const redactJson = ctx.redactJson?.bind(ctx);
-      const leaf = session.activeLeafId;
+      const leaf = session.activeLeafId, registry=ctx.extensionRegistry;
+      let observeFailure:ReturnType<SessionManager['captureManualCompactionFailure']>|undefined;
       const identity = Object.getOwnPropertyDescriptor(session, 'id');
       const sessionId: string | undefined = identity && Object.hasOwn(identity, 'value') && typeof identity.value === 'string'
         ? identity.value : undefined;
       const validate = () => {
+        admission?.check();
         if (signal && compactionAbortState.call(signal)) throw new DOMException('Compaction cancelled', 'AbortError');
         const currentIdentity = Object.getOwnPropertyDescriptor(session, 'id');
         if (!sessionId || !currentIdentity || !Object.hasOwn(currentIdentity, 'value') || currentIdentity.value !== sessionId
@@ -962,25 +1115,32 @@ const commands: CommandEntry[] = [
         ];
         assertCompactionTranscript(summaryMessages);
         validate();
-        const result = await chat(summaryMessages, {
+        await admission?.target(session);
+        validate();
+        const supplied=await manager.checkManualCompaction(source,firstKeptId,signal);
+        validate();
+        observeFailure=manager.captureManualCompactionFailure(session,signal,()=>ctx.sessionManager===manager
+          &&ctx.extensionRegistry===registry&&ctx.currentSessionId===selectedSessionId);
+        const result = supplied===undefined ? await chat(summaryMessages, {
           systemPrompt: args.join(' ') || 'Summarize this conversation concisely, preserving key information and context.',
           sessionId,
           signal,
           tools: [],
           maxTokens: 4096,
-        });
+        }) : {content:supplied};
         validate();
         const content = result && typeof result === 'object' ? Object.getOwnPropertyDescriptor(result, 'content') : undefined;
-        if (content && 'value' in content && content.value === '') return chalk.red('Compaction failed: no summary generated.');
+        if (content && 'value' in content && content.value === '') throw new Error('no summary generated.');
         const ownedResponse = copyCompactionResponse(result);
         const summary = readCompactionSummary({ content: redactText(ownedResponse.content) });
-        await manager.applyCompaction(sessionId, summary, firstKeptId, { provider: ownedResponse.provider ?? summaryProvider,
-          model: ownedResponse.model ?? summaryModel, usage: normalizeProviderUsage(ownedResponse.usage) }, { signal, source });
+        await manager.applyCompaction(sessionId, summary, firstKeptId, supplied===undefined ? { provider: ownedResponse.provider ?? summaryProvider,
+          model: ownedResponse.model ?? summaryModel, usage: normalizeProviderUsage(ownedResponse.usage) } : {}, { signal, source },admission?{authorize:async()=>{await admission.target(session);return true;},commit:admission.commit}:undefined);
         const appliedSummary = typeof session.metadata?.compactionSummary === 'string' ? session.metadata.compactionSummary : summary;
         // Cancellation after final save admission must not turn durable success into failure.
         return chalk.green(`✅ Compacted ${chalk.bold(session.title || 'conversation')}\n` +
           `   Summary: ${appliedSummary.slice(0, 100)}${appliedSummary.length > 100 ? '...' : ''}`);
       } catch (error) {
+        await observeFailure?.(error);
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         return chalk.red(`Compaction failed: ${redactText(errorMessage)}`);
       }
@@ -1020,7 +1180,8 @@ const commands: CommandEntry[] = [
         const listed = entries.slice(-128).map(entry => {
           const safeId = entry.id.slice(0, 256).replace(/[^\x20-\x7e]/gu,
             char => `\\u{${char.codePointAt(0)!.toString(16)}}`);
-          return `${entry.id === session.activeLeafId ? '●' : '○'} ${safeId} [${entry.type}]`;
+          const label = ctx.sessionManager.getNavigationLabel(session.id, entry.id);
+          return `${entry.id === session.activeLeafId ? '●' : '○'} ${safeId} [${entry.type}]${label ? ` — ${label}` : ''}`;
         });
         return ['Session entries (latest 128):', ...listed,
           'Use /navigate <entry-id> --summarize or --no-summary.'].join('\n');
@@ -1042,7 +1203,7 @@ const commands: CommandEntry[] = [
       summarize ??= false;
       if (customInstructions !== undefined && !summarize) return chalk.red('--instructions requires --summarize.');
       if (summarize && !ctx.provider) return chalk.red('No configured provider for branch summarization.');
-      const summaryProvider = summarize ? createProviderBranchSummarizer(ctx.provider!, undefined, commandChat(ctx, ctx.provider!)) : undefined;
+      const summaryProvider = summarize ? createProviderBranchSummarizer(ctx.provider!, undefined, commandChat(ctx, ctx.provider!),session.id) : undefined;
       const result = await ctx.sessionManager.navigateTree(session.id, args[0], {
         summarize, ...summaryProvider, ...(summarize ? { reserveTokens: settings?.reserveTokens } : {}),
         customInstructions, signal: ctx.signal,
@@ -1344,7 +1505,7 @@ const commands: CommandEntry[] = [
         output += `   History accounting: ${usageText(accounting.history)}\n`;
         output += `   Context (est.): ${contextTokens === null ? 'unknown' : `~${contextTokens.toLocaleString()} tokens`} (effective model context, not accounting totals)\n`;
         const warming = getSessionCacheWarmingStatus(ctx.sessionManager, session.id);
-        output += `   Cache warming: ${ctx.agentSettings?.().cacheWarming ?? 'streaming'} / ${warming.state}${warming.reason ? ` (${warming.reason})` : ''}${warming.extensionOverride ? ' [extension override]' : ''}\n`;
+        output += `   Cache warming: ${ctx.agentSettings?.().cacheWarming ?? DEFAULT_CACHE_WARMING_MODE} / ${warming.state}${warming.reason ? ` (${warming.reason})` : ''}${warming.extensionOverride ? ' [extension override]' : ''}\n`;
         if (warming.decision) output += `   Expected cache savings: $${warming.decision.expectedSavings.toFixed(5)}\n`;
         output += `   Created: ${new Date(session.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}\n`;
         output += `   Updated: ${chalk.dim(new Date(session.updatedAt).toLocaleString('fr-FR'))}\n\n`;
@@ -1693,8 +1854,18 @@ const commands: CommandEntry[] = [
     description: 'Reload extension modules',
     handler: async (_args, ctx) => {
       if (!ctx.extensionRegistry) return chalk.yellow('Extension loading is not configured.');
+      const matches = [...ctx.providers].filter(([,provider]) => provider === ctx.provider);
+      const selected = ctx.providerKey ? (ctx.providers.get(ctx.providerKey) === ctx.provider ? ctx.providerKey : undefined)
+        : matches.length === 1 ? matches[0][0] : undefined;
+      const model = ctx.provider?.getConfiguredModel(), sessionId = ctx.currentSessionId;
       await ctx.extensionRegistry.reload();
       syncExtensionProviders(ctx);
+      const replacement = selected ? ctx.providers.get(selected) : undefined;
+      if (replacement && ctx.currentSessionId === sessionId && !ctx.signal?.aborted) {
+        ctx.provider = replacement;ctx.providerKey=selected;
+        const published = getProviderPublishedModels(replacement);
+        if (model && (published === undefined || published.some(row => row.id === model))) replacement.setConfiguredModel(model);
+      }
       return chalk.green(`Reloaded ${ctx.extensionRegistry.list().length} extension(s).`);
     },
   },
@@ -1739,6 +1910,7 @@ export class CommandHandler {
       modelPatterns: workspace.modelPatterns,
       offline: workspace.offline,
       providerLifetime: workspace.providerLifetime,
+      enrollProviderCredential: workspace.enrollProviderCredential,
       settingsInfo: workspace.settingsInfo,
       agentSettings: workspace.agentSettings,
       credentialService: workspace.credentialService,
@@ -1753,10 +1925,22 @@ export class CommandHandler {
     syncExtensionProviders(this.ctx);
   }
 
+  refreshExtensionProviders(): void { syncExtensionProviders(this.ctx); }
+
   hasCommand(name: string): boolean {
     const normalized = name.trim().toLowerCase().replace(/^\//, '');
     return commands.some(command => command.name === normalized)
       || Boolean(this.ctx.extensionRegistry?.getCommand(normalized));
+  }
+
+  async executeShortcut(shortcut:ExtensionShortcut,signal:AbortSignal,ui:Pick<CommandContext,'requestInteraction'|'requestTerminalComponent'>):Promise<void>{
+    await shortcut.handler(createExtensionContext({...this.ctx,...ui,signal}),signal);
+  }
+
+  getCommandCatalogue(): ExtensionCatalogueCommand[] {
+    const registered=this.ctx.extensionRegistry?.getCommands()??[];
+    return [...commands.filter(command=>command.name!=='mcp'||!registered.some(row=>row.name==='mcp')).map(command=>({name:command.name,description:command.description,...(command.usage?{usage:command.usage}:{}),source:'builtin' as const})),
+      ...registered.filter(row=>row.name==='mcp'||!commands.some(command=>command.name===row.name)).map(row=>({...row,source:'extension' as const}))];
   }
 
   getCommandNames(): string[] {
@@ -1785,12 +1969,17 @@ export class CommandHandler {
     }
 
     const exactCommand = commands.find(command => command.name === commandName);
-    const extensionCommand = !exactCommand || commandName === 'mcp'
-      ? this.ctx.extensionRegistry?.getCommand(commandName) : undefined;
+    const registry=this.ctx.extensionRegistry;
+    const registration = !exactCommand || commandName === 'mcp' ? registry?.captureCommand(commandName) : undefined;
 
-    if (extensionCommand) {
+    if (registration) {
+      const {command,projectCwd}=registration;
       try {
-        const output = await extensionCommand.handler(safeText(this.ctx, args.join(' ')), createExtensionContext(this.ctx));
+        const draft=this.ctx.captureCommandDraft?.(()=>this.ctx.extensionRegistry===registry&&registry?.getCommand(commandName)===command,projectCwd);
+        const output = await command.handler(safeText(this.ctx, args.join(' ')), {
+          ...createExtensionContext(this.ctx), hostControl: this.ctx.createHostControl?.(this.ctx.signal,true),
+        },draft?.replace,undefined,draft?.paste);
+        await draft?.publish();
         if (output) this.writeOutput(output);
       } catch (error) {
         this.ctx.terminal.showError(safeText(this.ctx, `Extension command failed: ${error instanceof Error ? error.message : String(error)}`));
@@ -1816,10 +2005,14 @@ export class CommandHandler {
         : this.ctx;
       const previousProvider = this.ctx.provider, previousModel = previousProvider?.getConfiguredModel();
       const previousSession = this.ctx.currentSessionId;
+      const observe = ['provider', 'model', 'thinking'].includes(selectedCommand.name)
+        ? this.ctx.captureSelectionChange?.(this.ctx.signal) : undefined;
       this.refreshCompactionSettings();
       const output = await selectedCommand.handler(args, commandContext);
+      syncExtensionProviders(this.ctx);
       this.refreshCompactionSettings(previousProvider !== this.ctx.provider
         || previousModel !== this.ctx.provider?.getConfiguredModel() || previousSession !== this.ctx.currentSessionId);
+      await observe?.();
       if (typeof output === 'string') {
         if (output) this.writeOutput(output);
       } else if (output.text) {

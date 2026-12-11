@@ -91,6 +91,8 @@ export type { ParsedShellCommandInput } from './shell-input.js';
 export { ShellCommandRuntime } from './shell-command-runtime.js';
 export type {
   ShellCommandEvent,
+  ShellCommandOperation,
+  ShellCommandReplacement,
   ShellCommandRuntimeOptions,
   ShellCommandSnapshot,
   StartShellCommandInput,

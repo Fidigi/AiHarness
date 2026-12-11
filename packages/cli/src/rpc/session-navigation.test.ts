@@ -5,7 +5,7 @@ import { RpcController } from './rpc-controller.js';
 afterEach(() => vi.restoreAllMocks());
 async function fixture() {
   const manager = new SessionManager();
-  const session = await manager.create({ title: 'RPC navigation' });
+  const session = await manager.create({ title: 'RPC navigation', cwd: '/workspace' });
   await manager.addMessage(session.id, { role: 'user', content: 'Common' });
   const target = session.activeLeafId!;
   await manager.addMessage(session.id, { role: 'assistant', content: 'Abandoned' });

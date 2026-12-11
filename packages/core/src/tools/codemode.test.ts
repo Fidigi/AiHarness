@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ExtensionRegistry, type ExtensionRuntimeContext } from '../extensions/extension-registry.js';
 import { SessionManager } from '../sessions/session-manager.js';
+import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import { MockProvider, TypesafeProvider, type AiProvider } from '../providers/index.js';
 import { SpecializedModelError } from '../providers/specialized-models.js';
 import type { CodemodeProgress } from '../types/index.js';
@@ -180,18 +181,24 @@ describe('bounded QuickJS codemode', () => {
     }
   });
 
-  it('enforces the worker quota and releases capacity after cancellation', async () => {
+  it('admits a waiting hosted script using only the tools still authorized at admission', async () => {
     const controller = new AbortController();
-    const pending = Array.from({ length: 8 }, () => run('await new Promise(() => {});', {
-      signal: controller.signal, limits: { timeoutMs: 5_000 },
+    const pending = Array.from({ length: 8 }, () => run('await tools.read({});', {
+      signal: controller.signal, execute: () => new Promise(() => {}),
     }));
+    let current = [read];
+    const execute = vi.fn();
+    const loadout = createAgentToolLoadout({ staticTools: [read], currentStaticTools: () => current, codemode: { enabled: true } });
+    const queued = loadout.executeCodemode({ code: 'return await describeTool("read");' }, context, execute);
+    // Observe rejection during the deliberate pre-release turn; assert below.
+    void queued.catch(() => {});
     try {
-      await expect(run('return 1;')).rejects.toThrow('capacity');
-    } finally {
+      await new Promise<void>(resolve => setImmediate(resolve));
+      current = [];
       controller.abort();
-      await Promise.all(pending);
-    }
-    expect((await run('return 42;')).isError).toBe(false);
+      await expect(queued).resolves.toMatchObject({ content: /\nnull$/ });
+      expect(execute).not.toHaveBeenCalled();
+    } finally { controller.abort(); await Promise.allSettled([...pending, queued]); }
   });
 
   it('uses explicit auxiliary TypeSafe authority through the worker without borrowing conversational credentials', async () => {
@@ -211,12 +218,12 @@ describe('bounded QuickJS codemode', () => {
     expect(provider.getConfiguredModel()).toBe('chat'); expect(JSON.stringify(result)).not.toContain('synthetic-private-key');
   });
 
-  it('accounts a retired auxiliary call once without publishing its answer into guest state', async () => {
+  it.each([true, false])('accounts a retired auxiliary call once without publishing its answer into guest state (measured=%s)', async measured => {
     const provider = new MockProvider({ type: 'mock', model: 'chat' });
     const auxiliary = new TypesafeProvider({ type: 'operator-typesafe', apiKey: 'synthetic-private-key' });
     const source = new Map<string, AiProvider>([['typesafe', auxiliary]]);
     vi.spyOn(auxiliary, 'classify').mockImplementation(async () => {
-      source.clear(); return { label: 'safe', usage: { inputTokens: 4, outputTokens: 1, totalTokens: 5 } };
+      source.clear(); return { label: 'safe', ...(measured ? { usage: { inputTokens: 4, outputTokens: 1, totalTokens: 5 } } : {}) };
     });
     const result = await run(`
       try { const result = await models.classify({model:'typesafe::jev-latest', input:'reviewed', labels:['safe']});
@@ -225,8 +232,10 @@ describe('bounded QuickJS codemode', () => {
     `, { context: { ...context, provider, specializedProviders: () => source, toolCallId: 'outer' } });
     expect(result.isError).toBe(false); expect(result.content).toContain('retired');
     expect(result.details?.store ?? {}).not.toHaveProperty('answer');
-    expect(result.details).toMatchObject({ usage: { totalTokens: 5 }, costComplete: false,
-      nestedCalls: [{ id: 'outer:1', kind: 'classifier', state: 'failed', usage: { totalTokens: 5 } }] });
+    expect(result.details).toMatchObject({ ...(measured ? { usage: { totalTokens: 5 } } : {}), costComplete: false,
+      nestedCalls: [{ id: 'outer:1', kind: 'classifier', state: 'failed', ...(measured ? { usage: { totalTokens: 5 } } : {}) }] });
+    if (!measured) expect(Object.hasOwn(result.details!.nestedCalls[0]!, 'usage')).toBe(false);
+    expect(copySessionCustomValue(result.details)).toEqual(result.details);
     expect(JSON.stringify(result)).not.toContain('synthetic-private-key');
   });
 
@@ -251,6 +260,8 @@ describe('bounded QuickJS codemode', () => {
       { id: 'outer:4', parentId: 'outer', kind: 'image', state: 'completed' },
       { id: 'outer:5', parentId: 'outer', kind: 'tool', state: 'completed' },
     ] });
+    expect(Object.hasOwn(result.details!.nestedCalls[1]!, 'usage')).toBe(false);
+    expect(copySessionCustomValue(result.details)).toEqual(result.details);
     expect(result.details?.usage?.costUsd).toBe(0.002); // Retain the known subtotal; the image is never silently free.
     expect(progress.map(event => event.call.state)).toEqual(['running', 'completed', 'running', 'completed', 'running', 'completed']);
     expect(new Set(progress.map(event => event.call.id)).size).toBe(3);

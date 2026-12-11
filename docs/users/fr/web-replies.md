@@ -20,4 +20,4 @@ Le raisonnement, les outils et les sorties de commande liés partagent un groupe
 
 La reconnexion restaure la phase active et la dernière progression des outils dans la génération actuelle du serveur. Une connexion lente peut omettre une progression courante remplacée ou des deltas de texte uniquement si des enregistrements de remplacement complets existent ; le cycle de vie et les événements terminaux ne sont pas supprimés silencieusement. La progression courante est locale au processus, **pas durable après crash**. Les réponses/résultats terminaux enregistrés sont distincts.
 
-Consultez [le guide utilisateur](./user-guide.md) pour la confiance, les sessions et les commandes, et [le contrat technique](../../ai/topics/detached-streams.md) pour les sources et les limites.
+Consultez [le guide utilisateur](./user-guide.md) pour la confiance, les sessions et les commandes, et [le contrat technique](../../ai/topics/web/detached-streams.md) pour les sources et les limites.

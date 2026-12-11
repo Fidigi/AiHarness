@@ -14,6 +14,12 @@ async function setup() {
 }
 
 describe('arbitrary registered/hosted progress in the shared loop', () => {
+  it('does not enter a host executor after withdrawal during tool-call presentation',async()=>{
+    const {sessionManager,session,extensionRegistry,streamTurn}=await setup(),caller=new AbortController(),executeTool=vi.fn(async()=>({content:'not reached'}));
+    await expect(runToolLoop({sessionManager,sessionId:session.id,extensionRegistry,streamTurn,signal:caller.signal,executeTool,
+      tools:[{name:'work',description:'Work',parameters:{}}],toolContext:{sessionManager,notify:vi.fn()},onToolCall:async()=>{await Promise.resolve();caller.abort();}})).rejects.toThrow();
+    expect(executeTool).not.toHaveBeenCalled();
+  });
   it.each(['registered', 'hosted'])('correlates, drains, redacts and persists %s display progress without trusting metadata', async mode => {
     const state = await setup();
     const { sessionManager, session, extensionRegistry, streamTurn } = state;
@@ -49,7 +55,9 @@ describe('arbitrary registered/hosted progress in the shared loop', () => {
       content: '[redacted]:second', details: hostile } });
     expect(usage).not.toHaveBeenCalled();
     const tool = session.messages.find(message => message.role === 'tool')!;
-    expect(tool.metadata).toEqual({ toolProgress: results[0]!.progress });
+    // Result details remain inert durable data, not usage/activation/store authority.
+    expect(tool.metadata).toEqual({ details: hostile, toolProgress: results[0]!.progress });
+    expect(results[0]!.metadata?.details).toEqual(hostile);
     expect(tool.usage).toBeUndefined(); expect(results[0]!.activatedTools).toBeUndefined();
     expect(tool.metadata!.codemode).toBeUndefined();
     await late({ version: 1, content: 'late' });

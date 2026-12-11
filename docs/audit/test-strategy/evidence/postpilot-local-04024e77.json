@@ -1,0 +1,640 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-06",
+  "sourceHead": "04024e77e219863f67a46500de6acb707fceeac1",
+  "localEvidenceDirectory": "/tmp/aih-close-fix/postpilot-local-04024e77-uYcNeU",
+  "scope": "Bounded local retained-image/test-only changes; no push, CI, full suite, production edit, threshold, dependency, PNG, security or deadline change.",
+  "image": "sha256:719262e2d54099d555f97b956159ad6a33c12d8dc40a3b133017dfa45ea613d8",
+  "inputs": {
+    "selected": 1838,
+    "matched": 1835,
+    "excludedUnverified": [
+      {
+        "file": ".docker/Dockerfile.lockfile",
+        "sha256": "c18371acd760775507f90d09de611c4f3b8b71fad09d41c16ec2719c91a9c4ed"
+      },
+      {
+        "file": "scripts/check-doc-versioning.sh",
+        "sha256": "b7f45a75fb062c35b1ae26934ee66fb1a9940c595bc25db92ed9c3d1a1506037"
+      },
+      {
+        "file": "scripts/sync-doc-screenshots.sh",
+        "sha256": "97da7f92f2f0e524ce5a510256712af1925b850b075adbeade4b396949a543f1"
+      }
+    ],
+    "qualification": "Actual image bytes checked; three unused files absent/unequal in initial manifest remain unverified. Only the two test files are subsequently overlaid. Not fresh Make/full context equivalence."
+  },
+  "changes": [
+    {
+      "file": "e2e/conversation-live.spec.ts",
+      "sha256": "ee70708a2d2fdbb422ed32024edb05f222197c759aced47d95e51a441a5e6c75"
+    },
+    {
+      "file": "packages/core/src/mcp/oauth-provider-factory.test.ts",
+      "sha256": "06a8cf47b9a8cbd20de13c8becf9aab7004cdf979b564c2ea4b8c1fb89675ae9"
+    }
+  ],
+  "selection": {
+    "hostedFailureRemains": true,
+    "clickCall": "call@25166",
+    "inputPoint": {
+      "x": 313.53,
+      "y": 216.28
+    },
+    "positions": [
+      {
+        "callId": "call@25158",
+        "phase": "after",
+        "timestamp": 780761.961,
+        "styles": [
+          "left: 351.312px; top: 311.281px;"
+        ]
+      },
+      {
+        "callId": "call@25160",
+        "phase": "before",
+        "timestamp": 780765.004,
+        "styles": [
+          "left: 351.312px; top: 311.281px;"
+        ]
+      },
+      {
+        "callId": "call@25160",
+        "phase": "after",
+        "timestamp": 780797.176,
+        "styles": [
+          "left: 351.312px; top: 265.375px;"
+        ]
+      },
+      {
+        "callId": "call@25162",
+        "phase": "after",
+        "timestamp": 780808.3,
+        "styles": [
+          "left: 351.312px; top: 265.375px;"
+        ]
+      },
+      {
+        "callId": "call@25164",
+        "phase": "before",
+        "timestamp": 780811.252,
+        "styles": [
+          "left: 351.312px; top: 265.375px;"
+        ]
+      },
+      {
+        "callId": "call@25166",
+        "phase": "action",
+        "timestamp": 780865.647,
+        "styles": [
+          "left: 351.312px; top: 242.375px;"
+        ]
+      },
+      {
+        "callId": "call@25166",
+        "phase": "after",
+        "timestamp": 780884.978,
+        "styles": [
+          "left: 351.312px; top: 212.375px;"
+        ]
+      },
+      {
+        "callId": "call@25168",
+        "phase": "before",
+        "timestamp": 780889.124,
+        "styles": [
+          "left: 351.312px; top: 212.375px;"
+        ]
+      },
+      {
+        "callId": "call@25168",
+        "phase": "after",
+        "timestamp": 785892.065,
+        "styles": [
+          "left: 351.312px; top: 184.375px;"
+        ]
+      }
+    ],
+    "conclusion": "Native snapshots show toolbar movement during completed physical click, then toolbar remains and composer stays empty. This does not prove event dispatch target/internal onQuote cause. Change activates existing asserted keyboard focus with page.keyboard.press(Enter), without locator refocus. Pointer controls remain separate; no claim to fix moving-pointer product behavior. Old local case passes: nonreproduction."
+  },
+  "reasoning": {
+    "hostedFailureRemains": true,
+    "testTimeoutMs": 30000,
+    "pollStart": 1921851.383,
+    "pollEnd": 1921860.163,
+    "pollElapsedMs": 8.78000000002794,
+    "timeoutMessage": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: \"completed\"\nReceived: \"prompting\"\n\nCall Log:\n- Test timeout of 30000ms exceeded",
+    "lastCallSite": [
+      "    at send (/app/e2e/reasoning-budgets-live.spec.ts:187:10)",
+      "    at /app/e2e/reasoning-budgets-live.spec.ts:537:72"
+    ],
+    "conclusion": "Final reload-overflow child poll is preempted by test timeout after only 8.780ms. Loopback upstream assertions occur after poll failure, during finally. No established provider hang/whole-flow cure; no deadline or fixture edit. Parent containment decision needs user arbitration."
+  },
+  "browsers": [
+    {
+      "profile": "selection-before-canonical",
+      "nativeExit": 0,
+      "containerExit": 0,
+      "oomKilled": false,
+      "stats": {
+        "startTime": "2026-12-06T08:51:56.417Z",
+        "duration": 19027.394,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "title": "native historical selection and its focused action survive new live output",
+          "status": "passed",
+          "durationMs": 2456,
+          "retry": 0
+        }
+      ]
+    },
+    {
+      "profile": "reasoning-before-canonical",
+      "nativeExit": 0,
+      "containerExit": 0,
+      "oomKilled": false,
+      "stats": {
+        "startTime": "2026-12-06T08:52:29.168Z",
+        "duration": 48193.316,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "title": "native signed minimax/MiniMax-M3 blocks survive server restart, replay and guarded export",
+          "status": "passed",
+          "durationMs": 16903,
+          "retry": 0
+        },
+        {
+          "title": "native signed minimax-cn/MiniMax-M3 blocks survive server restart, replay and guarded export",
+          "status": "passed",
+          "durationMs": 16031,
+          "retry": 0
+        }
+      ]
+    },
+    {
+      "profile": "selection-keyboard",
+      "nativeExit": 0,
+      "containerExit": 0,
+      "oomKilled": false,
+      "stats": {
+        "startTime": "2026-12-06T08:53:22.946Z",
+        "duration": 18243.47,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "title": "native historical selection and its focused action survive new live output",
+          "status": "passed",
+          "durationMs": 2487,
+          "retry": 0
+        }
+      ]
+    },
+    {
+      "profile": "selection-pointer-owners",
+      "nativeExit": 0,
+      "containerExit": 0,
+      "oomKilled": false,
+      "stats": {
+        "startTime": "2026-12-06T08:53:45.959Z",
+        "duration": 10172.015,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "title": "built desktop selection actions stay anchored after native viewport scroll without stealing keyboard focus",
+          "status": "passed",
+          "durationMs": 1773,
+          "retry": 0
+        },
+        {
+          "title": "built mobile selection actions stay anchored after native viewport scroll without stealing keyboard focus",
+          "status": "passed",
+          "durationMs": 1638,
+          "retry": 0
+        }
+      ]
+    }
+  ],
+  "units": [
+    {
+      "profile": "units-plain",
+      "nativeExit": 0,
+      "containerExit": 0,
+      "oomKilled": false,
+      "jsonSuccess": true,
+      "passed": 5,
+      "failed": 0,
+      "terminal": {
+        "version": 1,
+        "unhandledErrors": 0,
+        "cases": [
+          {
+            "file": "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+            "id": "-1283595487_0_0",
+            "name": "persistent MCP OAuth provider factory > isolates registration OAuth credentials from files, foreign owners and replacement generations",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+            "id": "-1283595487_0_1",
+            "name": "persistent MCP OAuth provider factory > loads configured metadata only after challenge, revalidates, and never echoes malformed bodies",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+            "id": "-1283595487_0_2",
+            "name": "persistent MCP OAuth provider factory > refuses cancellation before target resolution without running a secret command or writing credentials",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+            "id": "-1283595487_0_3",
+            "name": "persistent MCP OAuth provider factory > refuses cancellation after target resolution without running a secret command or writing credentials",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+            "id": "-1283595487_0_4",
+            "name": "persistent MCP OAuth provider factory > defers configured secret commands until an auth challenge and revalidates first",
+            "mode": "run",
+            "state": "passed"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "units-v8",
+      "nativeExit": 1,
+      "containerExit": 1,
+      "oomKilled": false,
+      "jsonSuccess": true,
+      "passed": 5,
+      "failed": 0,
+      "terminal": {
+        "version": 1,
+        "unhandledErrors": 0,
+        "cases": [
+          {
+            "file": "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+            "id": "-1283595487_0_0",
+            "name": "persistent MCP OAuth provider factory > isolates registration OAuth credentials from files, foreign owners and replacement generations",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+            "id": "-1283595487_0_1",
+            "name": "persistent MCP OAuth provider factory > loads configured metadata only after challenge, revalidates, and never echoes malformed bodies",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+            "id": "-1283595487_0_2",
+            "name": "persistent MCP OAuth provider factory > refuses cancellation before target resolution without running a secret command or writing credentials",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+            "id": "-1283595487_0_3",
+            "name": "persistent MCP OAuth provider factory > refuses cancellation after target resolution without running a secret command or writing credentials",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+            "id": "-1283595487_0_4",
+            "name": "persistent MCP OAuth provider factory > defers configured secret commands until an auth challenge and revalidates first",
+            "mode": "run",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  ],
+  "usefulCoverage": {
+    "file": "packages/core/src/mcp/oauth-provider-factory.ts",
+    "function": "abortError",
+    "previousHits": 0,
+    "focusedV8Hits": 2,
+    "behavior": "Two rows cancel before/after real current-target resolution; exact public AbortError excludes private reason, no secret command marker or durable memory write. Existing three owning scenarios retained. Same five bodies pass plain and V8; V8 command remains native1 on unchanged global focused thresholds."
+  },
+  "counterMapping": {
+    "slots": [
+      {
+        "file": "packages/cli/src/commands/handler.ts",
+        "counter": "253",
+        "branch": 1,
+        "type": "if",
+        "location": {
+          "start": {
+            "line": 916,
+            "column": 10
+          },
+          "end": {
+            "line": 922,
+            "column": null
+          }
+        },
+        "source": "          if (providerName === issuer && !process.env[`AI_HARNESS_${issuer.toUpperCase().replace(/-/g, '_')}_API_KEY_COMMAND`] && !ctx.agentSettings?.().providerApiKeyCommands?.[issuer]) {\n            const oauth = { credential, credentialSource: cliSubscriptionCredentialSource(credentialService, issuer, ctx.providerLifetime, !ctx.offline, realm) };\n            const provider = createConfiguredProviders(process.env, { network: ctx.providerNetwork,\n              ...(issuer === 'kimi-coding' ? { kimiOAuth: oauth } : issuer === 'meta' ? { metaOAuth: oauth } : issuer === 'xai' ? { xaiOAuth: oauth } : { anthropicOAuth: oauth }),\n            }).get(issuer);\n            if (provider) ctx.providers.set(providerName, provider);\n          }",
+        "producerValues": [
+          null,
+          -2,
+          null,
+          null
+        ],
+        "merged": [
+          7,
+          -2
+        ],
+        "sourceSha256": "731d369b538856ba795d644544f925094265d74e7da1c084822ba64475ac024a"
+      },
+      {
+        "file": "packages/core/src/agent/runtime.ts",
+        "counter": "192",
+        "branch": 1,
+        "type": "if",
+        "location": {
+          "start": {
+            "line": 718,
+            "column": 4
+          },
+          "end": {
+            "line": 718,
+            "column": null
+          }
+        },
+        "source": "    if(!display||!current()||this.registryFor(session)!==registry||display.revision!==registry.getMarkdownRevision()||display.revision!==rendererRevision)return;",
+        "producerValues": [
+          null,
+          -13,
+          -27,
+          -21
+        ],
+        "merged": [
+          450,
+          -55
+        ],
+        "sourceSha256": "344a16b5878b934bf1d68a51475d79cb3f97ed66ded471eb37d8bd58ddeb1639"
+      },
+      {
+        "file": "packages/core/src/extensions/extension-registry.ts",
+        "counter": "372",
+        "branch": 1,
+        "type": "if",
+        "location": {
+          "start": {
+            "line": 1515,
+            "column": 16
+          },
+          "end": {
+            "line": 1515,
+            "column": null
+          }
+        },
+        "source": "                if(result===false||withdrawn()||entry.ownerSignal.aborted||event.signal.aborted)return false;",
+        "producerValues": [
+          null,
+          -2,
+          null,
+          null
+        ],
+        "merged": [
+          5,
+          3
+        ],
+        "sourceSha256": "d17d6eaae3929bfeb9018e4244cbd8b86305345baed19c16e916cf4937101357"
+      },
+      {
+        "file": "packages/core/src/tools/shell-command-runtime.ts",
+        "counter": "42",
+        "branch": 1,
+        "type": "if",
+        "location": {
+          "start": {
+            "line": 317,
+            "column": 6
+          },
+          "end": {
+            "line": 319,
+            "column": null
+          }
+        },
+        "source": "      if (active.snapshot.status === 'running') {\n        active.snapshot.status = result.exitCode === 0 ? 'completed' : 'failed';\n      }",
+        "producerValues": [
+          null,
+          -1,
+          null,
+          -2
+        ],
+        "merged": [
+          15,
+          -3
+        ],
+        "sourceSha256": "67ad14c176336839aa4dbc51fb51af2bae8f14fbeba0a1fae676aab46066a05e"
+      },
+      {
+        "file": "packages/core/src/extensions/extension-registry.ts",
+        "counter": "307",
+        "branch": 1,
+        "type": "if",
+        "location": {
+          "start": {
+            "line": 1390,
+            "column": 6
+          },
+          "end": {
+            "line": 1390,
+            "column": null
+          }
+        },
+        "source": "      if (captured.signal.aborted || withdrawn() || result === false) return { data: captured, cancelled: true };",
+        "producerValues": [
+          null,
+          null,
+          null,
+          -7
+        ],
+        "merged": [
+          95,
+          277
+        ],
+        "sourceSha256": "d17d6eaae3929bfeb9018e4244cbd8b86305345baed19c16e916cf4937101357"
+      },
+      {
+        "file": "packages/core/src/providers/index.ts",
+        "counter": "922",
+        "branch": 1,
+        "type": "if",
+        "location": {
+          "start": {
+            "line": 3481,
+            "column": 6
+          },
+          "end": {
+            "line": 3481,
+            "column": null
+          }
+        },
+        "source": "      if (owner) response = { ...response, ...owner };",
+        "producerValues": [
+          null,
+          null,
+          null,
+          -18
+        ],
+        "merged": [
+          21398,
+          136
+        ],
+        "sourceSha256": "58ced9a84b513dabf832c1f1ec544e9a223de36d2225275498a3c13c4d7ff8b9"
+      }
+    ],
+    "producerIssueCounts": [
+      0,
+      4,
+      1,
+      4
+    ],
+    "rawV8PresentInBlobs": false,
+    "note": "Retained blobs bind converted Istanbul coverage, not original V8 ranges. All six affected if guards are synchronous, several follow await/conditional await. Installed Vitest5.0.3 provider merges raw scripts before conversion per project/environment; merging reset windows repairs the toy, so reset-only toy is not a diagnosis of actual merged product data."
+  },
+  "counterProbe": {
+    "nativeExit": 0,
+    "rawArtifact": "counter/product-repro.json",
+    "sha256": "4b528c986c5ec2f26603ed24a68b863cef12e0159b5540594d83aec6867073c4",
+    "node": "v24.15.0",
+    "productExecuted": false,
+    "cohorts": [
+      {
+        "shape": "handler",
+        "reset": false,
+        "results": [
+          1,
+          0
+        ],
+        "rawCountsNonnegative": true,
+        "negatives": [],
+        "combinedNegatives": null
+      },
+      {
+        "shape": "handler",
+        "reset": true,
+        "results": [
+          1,
+          0
+        ],
+        "rawCountsNonnegative": true,
+        "negatives": [],
+        "combinedNegatives": 0
+      },
+      {
+        "shape": "runtime",
+        "reset": false,
+        "results": [
+          1,
+          0
+        ],
+        "rawCountsNonnegative": true,
+        "negatives": [],
+        "combinedNegatives": null
+      },
+      {
+        "shape": "runtime",
+        "reset": true,
+        "results": [
+          1,
+          0
+        ],
+        "rawCountsNonnegative": true,
+        "negatives": [],
+        "combinedNegatives": 0
+      },
+      {
+        "shape": "shell",
+        "reset": false,
+        "results": [
+          "completed",
+          "aborted"
+        ],
+        "rawCountsNonnegative": true,
+        "negatives": [],
+        "combinedNegatives": null
+      },
+      {
+        "shape": "shell",
+        "reset": true,
+        "results": [
+          "completed",
+          "aborted"
+        ],
+        "rawCountsNonnegative": true,
+        "negatives": [],
+        "combinedNegatives": 0
+      },
+      {
+        "shape": "awaitCondition",
+        "reset": true,
+        "results": [
+          1
+        ],
+        "rawCountsNonnegative": true,
+        "negatives": [
+          -1
+        ],
+        "combinedNegatives": 0
+      }
+    ]
+  },
+  "types": {
+    "workspaceParityExit": 0,
+    "strictExit": 0
+  },
+  "setupFailures": [
+    "Host read-only trace printer SyntaxError before reading input; corrected, no product body.",
+    "Initial Docker bind-mounted metadata preflight ENOENT /diag/inputs.json; corrected to Docker copy, no product body.",
+    "Copied metadata preflight native1 identifies three unused absent/unequal inputs; 1835 other selected inputs match, no whole-manifest pass claimed.",
+    "Initial anchored browser grep native1/No tests found, zero cases; corrected before registration/body admission.",
+    "Next selection command native1/one failed auto fixture: ECONNREFUSED localhost3080 while reserving read budget before use. Canonical webServer configuration restored before first selected body. Failed JSON/trace retained."
+  ],
+  "scopeDeviation": "Declared one unchanged MiniMax-M3 case but substring grep admitted both existing minimax and minimax-cn MiniMax-M3 cases: two passing unchanged bodies, not one. This was an over-selection, not an authorized repeat or model-specific fix; no further product bodies admitted beyond recorded profiles.",
+  "totals": {
+    "passingBrowserExecutions": 6,
+    "passingUnitExecutions": 10,
+    "failedAutoFixtureCases": 1,
+    "emptyCollectionNativeFailures": 1,
+    "syntheticExportCalls": 13,
+    "cleanWholeProductBaseline": false
+  },
+  "arbitration": [
+    "Review measured last-child/30s-parent containment before permitting a narrowly scoped parent change or separating lifetimes; preserve cumulative restart/tool/compaction/export evidence and inner budgets.",
+    "Any further raw-V8 instrumentation campaign must have a separately reviewed finite capture/retention plan and authorization. No converter/dependency patch or new pilot follows from the toy."
+  ],
+  "criteria": {
+    "done": 23,
+    "partial": 12,
+    "absent": 0
+  }
+}

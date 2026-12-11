@@ -1,5 +1,5 @@
 import type { AiProvider } from './index.js';
-import { getProviderPublishedModels } from './provider-model-metadata.js';
+import { getProviderPublishedModels, getProviderPublication, readPublishedProviderApi } from './provider-model-metadata.js';
 import type { VirtualModelRegistry } from './virtual-models.js';
 import {
   getPublishedModelMetadata,
@@ -257,10 +257,12 @@ export async function collectProviderModelCatalog(
   options: CollectModelCatalogOptions = {},
 ): Promise<ProviderModelCatalog[]> {
   const states: ProviderModelState[] = await Promise.all([...providers].map(async ([providerName, provider]) => {
-    let configured = false;
-    try { configured = provider.validateConfig(); } catch { /* Treat invalid providers as unavailable. */ }
-    let discoveredModels: string[] = options.discover === false ? [...(provider.getCachedAvailableModelIds?.() ?? [])] : [];
-    if (options.discover !== false && provider.canDiscoverModels()) {
+    const publication = getProviderPublication(provider);
+    let configured = publication?.available ?? false;
+    if (!publication) { try { configured = provider.validateConfig(); } catch { /* Treat invalid providers as unavailable. */ } }
+    let discoveredModels: string[] = options.discover === false
+      ? publication?.cachedModels ?? [...(provider.getCachedAvailableModelIds?.() ?? [])] : [];
+    if (options.discover !== false && (publication?.canDiscover ?? provider.canDiscoverModels())) {
       try {
         discoveredModels = await discoverProviderModelIds(provider, options);
       } catch {
@@ -270,11 +272,11 @@ export async function collectProviderModelCatalog(
     return {
       provider: providerName,
       configured,
-      configuredModel: provider.getConfiguredModel(),
+      configuredModel: publication ? publication.configuredModel : provider.getConfiguredModel(),
       publishedModels: getProviderPublishedModels(provider),
       discoveredModels,
-      discoveryAuthoritative: provider.isModelDiscoveryAuthoritative?.() === true,
-      getModelApi: model => provider.getModelApi?.(model),
+      discoveryAuthoritative: publication?.discoveryAuthoritative ?? provider.isModelDiscoveryAuthoritative?.() === true,
+      getModelApi: model => readPublishedProviderApi(provider, model),
     } satisfies ProviderModelState;
   }));
 

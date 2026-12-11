@@ -1,0 +1,1428 @@
+{
+  "date": "2026-12-08",
+  "scope": "Userrequestedread-onlyordinaryCI+StaticDemofollowup;publicmetadataonlybecausefirstjoblogdownloaddenied403. No CIrerun/push/dispatch/performanceactivation/productreplay.",
+  "source": {
+    "head": "b1520b575b9fe9634d551bf71f3be0f88c249cce",
+    "tree": "429cf5ec1545b5129d554ac21c1a228148077ff7",
+    "PR": 7,
+    "branch": "feature/v0.1.2",
+    "base": "develop",
+    "publicPRAndRunHeadVerified": true,
+    "publicHeadCommitTreeMatchesLocal": true,
+    "actualExecutedCheckoutSHA": null,
+    "actualExecutedCheckoutTree": null,
+    "actualCheckoutAuthority": "No job log downloaded;APIintendedhead/treeisnotexecutedcheckoutproof.",
+    "sourceFiles": [
+      {
+        "file": ".github/workflows/ci.yml",
+        "bytes": 13857,
+        "sha256": "a8496fde800e96627dd16532a8a928aec5e0b849ed8f1470a2286fe2528a1494"
+      },
+      {
+        "file": ".github/workflows/demo-pages.yml",
+        "bytes": 3860,
+        "sha256": "7e23be3e7f5f70036d69d473269cf2f1617ee578d8beffd1eab03b5d0bb75e51"
+      },
+      {
+        "file": "packages/server/src/index.ts",
+        "bytes": 85600,
+        "sha256": "785fb4287383f98c61ec5219e725368073dd249bbe49329c7f21f879cd454f09"
+      },
+      {
+        "file": "packages/server/src/api/sidebar-routes.ts",
+        "bytes": 4979,
+        "sha256": "7caac96f04c0a9cb9fc75f70134a4f39a6bedc937fa90efd3acc5ea7cc2aeee1"
+      },
+      {
+        "file": "packages/server/src/api/sidebar-http.test.ts",
+        "bytes": 18072,
+        "sha256": "a686177d193bebe0e85b3d7059fdecd9b816800bcb73a8939c3d524e08f57a67"
+      }
+    ]
+  },
+  "runs": [
+    {
+      "id": 48148217458,
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/48148217458",
+      "head": "b1520b575b9fe9634d551bf71f3be0f88c249cce",
+      "event": "pull_request",
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-08T19:57:54Z",
+      "updatedAt": "2026-12-08T20:39:37Z",
+      "wallSeconds": 2503,
+      "rawCompletedNonSkippedJobElapsedSeconds": 14624,
+      "jobs": [
+        {
+          "id": 147767908986,
+          "name": "Prepare pinned PlantUML input",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T19:57:54Z",
+          "startedAt": "2026-12-08T19:57:56Z",
+          "completedAt": "2026-12-08T19:58:07Z",
+          "elapsedSeconds": 11,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "number": 1,
+              "startedAt": "2026-12-08T19:57:57Z",
+              "completedAt": "2026-12-08T19:57:58Z"
+            },
+            {
+              "name": "Reject combined optional campaigns",
+              "conclusion": "skipped",
+              "number": 2,
+              "startedAt": "2026-12-08T19:57:58Z",
+              "completedAt": "2026-12-08T19:57:58Z"
+            },
+            {
+              "name": "Run actions/checkout@v5",
+              "conclusion": "success",
+              "number": 3,
+              "startedAt": "2026-12-08T19:57:58Z",
+              "completedAt": "2026-12-08T19:58:02Z"
+            },
+            {
+              "name": "Restore exact pinned input",
+              "conclusion": "success",
+              "number": 4,
+              "startedAt": "2026-12-08T19:58:02Z",
+              "completedAt": "2026-12-08T19:58:03Z"
+            },
+            {
+              "name": "Verify cache or acquire once from canonical source",
+              "conclusion": "success",
+              "number": 5,
+              "startedAt": "2026-12-08T19:58:03Z",
+              "completedAt": "2026-12-08T19:58:03Z"
+            },
+            {
+              "name": "Save verified pinned input",
+              "conclusion": "skipped",
+              "number": 6,
+              "startedAt": "2026-12-08T19:58:03Z",
+              "completedAt": "2026-12-08T19:58:03Z"
+            },
+            {
+              "name": "Publish verified workflow input",
+              "conclusion": "success",
+              "number": 7,
+              "startedAt": "2026-12-08T19:58:03Z",
+              "completedAt": "2026-12-08T19:58:05Z"
+            },
+            {
+              "name": "Post Run actions/checkout@v5",
+              "conclusion": "success",
+              "number": 14,
+              "startedAt": "2026-12-08T19:58:05Z",
+              "completedAt": "2026-12-08T19:58:05Z"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "number": 15,
+              "startedAt": "2026-12-08T19:58:05Z",
+              "completedAt": "2026-12-08T19:58:05Z"
+            }
+          ]
+        },
+        {
+          "id": 147768049738,
+          "name": "Production image build",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T19:58:07Z",
+          "startedAt": "2026-12-08T19:58:09Z",
+          "completedAt": "2026-12-08T20:01:34Z",
+          "elapsedSeconds": 205,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "number": 1,
+              "startedAt": "2026-12-08T19:58:10Z",
+              "completedAt": "2026-12-08T19:58:11Z"
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "number": 2,
+              "startedAt": "2026-12-08T19:58:11Z",
+              "completedAt": "2026-12-08T19:58:16Z"
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "number": 3,
+              "startedAt": "2026-12-08T19:58:16Z",
+              "completedAt": "2026-12-08T19:58:20Z"
+            },
+            {
+              "name": "Build production Docker image",
+              "conclusion": "success",
+              "number": 4,
+              "startedAt": "2026-12-08T19:58:20Z",
+              "completedAt": "2026-12-08T20:01:31Z"
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "number": 8,
+              "startedAt": "2026-12-08T20:01:31Z",
+              "completedAt": "2026-12-08T20:01:31Z"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "number": 9,
+              "startedAt": "2026-12-08T20:01:31Z",
+              "completedAt": "2026-12-08T20:01:31Z"
+            }
+          ]
+        },
+        {
+          "id": 147768049857,
+          "name": "Typecheck",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T19:58:07Z",
+          "startedAt": "2026-12-08T19:58:09Z",
+          "completedAt": "2026-12-08T20:05:16Z",
+          "elapsedSeconds": 427,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "number": 1,
+              "startedAt": "2026-12-08T19:58:10Z",
+              "completedAt": "2026-12-08T19:58:11Z"
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "number": 2,
+              "startedAt": "2026-12-08T19:58:11Z",
+              "completedAt": "2026-12-08T19:58:18Z"
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "number": 3,
+              "startedAt": "2026-12-08T19:58:18Z",
+              "completedAt": "2026-12-08T19:58:21Z"
+            },
+            {
+              "name": "Run TypeScript checks (Docker)",
+              "conclusion": "success",
+              "number": 4,
+              "startedAt": "2026-12-08T19:58:21Z",
+              "completedAt": "2026-12-08T20:04:15Z"
+            },
+            {
+              "name": "Check architecture policy and negative controls (Docker)",
+              "conclusion": "success",
+              "number": 5,
+              "startedAt": "2026-12-08T20:04:15Z",
+              "completedAt": "2026-12-08T20:05:13Z"
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "number": 10,
+              "startedAt": "2026-12-08T20:05:13Z",
+              "completedAt": "2026-12-08T20:05:13Z"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "number": 11,
+              "startedAt": "2026-12-08T20:05:13Z",
+              "completedAt": "2026-12-08T20:05:13Z"
+            }
+          ]
+        },
+        {
+          "id": 147768049934,
+          "name": "Unit tests (partition 2/4)",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T19:58:07Z",
+          "startedAt": "2026-12-08T19:58:09Z",
+          "completedAt": "2026-12-08T20:39:31Z",
+          "elapsedSeconds": 2482,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "number": 1,
+              "startedAt": "2026-12-08T19:58:09Z",
+              "completedAt": "2026-12-08T19:58:11Z"
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "number": 2,
+              "startedAt": "2026-12-08T19:58:11Z",
+              "completedAt": "2026-12-08T19:58:15Z"
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "number": 3,
+              "startedAt": "2026-12-08T19:58:15Z",
+              "completedAt": "2026-12-08T19:58:16Z"
+            },
+            {
+              "name": "Run isolated Vitest partition (Docker)",
+              "conclusion": "success",
+              "number": 4,
+              "startedAt": "2026-12-08T19:58:16Z",
+              "completedAt": "2026-12-08T20:39:28Z"
+            },
+            {
+              "name": "Upload available unit results and container disposition",
+              "conclusion": "success",
+              "number": 5,
+              "startedAt": "2026-12-08T20:39:28Z",
+              "completedAt": "2026-12-08T20:39:29Z"
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "number": 10,
+              "startedAt": "2026-12-08T20:39:29Z",
+              "completedAt": "2026-12-08T20:39:29Z"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "number": 11,
+              "startedAt": "2026-12-08T20:39:29Z",
+              "completedAt": "2026-12-08T20:39:29Z"
+            }
+          ]
+        },
+        {
+          "id": 147768049943,
+          "name": "Unit tests (partition 4/4)",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T19:58:07Z",
+          "startedAt": "2026-12-08T19:58:08Z",
+          "completedAt": "2026-12-08T20:22:39Z",
+          "elapsedSeconds": 1471,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "number": 1,
+              "startedAt": "2026-12-08T19:58:09Z",
+              "completedAt": "2026-12-08T19:58:10Z"
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "number": 2,
+              "startedAt": "2026-12-08T19:58:10Z",
+              "completedAt": "2026-12-08T19:58:12Z"
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "number": 3,
+              "startedAt": "2026-12-08T19:58:12Z",
+              "completedAt": "2026-12-08T19:58:13Z"
+            },
+            {
+              "name": "Run isolated Vitest partition (Docker)",
+              "conclusion": "success",
+              "number": 4,
+              "startedAt": "2026-12-08T19:58:13Z",
+              "completedAt": "2026-12-08T20:22:36Z"
+            },
+            {
+              "name": "Upload available unit results and container disposition",
+              "conclusion": "success",
+              "number": 5,
+              "startedAt": "2026-12-08T20:22:36Z",
+              "completedAt": "2026-12-08T20:22:37Z"
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "number": 10,
+              "startedAt": "2026-12-08T20:22:37Z",
+              "completedAt": "2026-12-08T20:22:37Z"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "number": 11,
+              "startedAt": "2026-12-08T20:22:37Z",
+              "completedAt": "2026-12-08T20:22:37Z"
+            }
+          ]
+        },
+        {
+          "id": 147768049985,
+          "name": "E2E tests (partition 1/4)",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T19:58:07Z",
+          "startedAt": "2026-12-08T19:58:09Z",
+          "completedAt": "2026-12-08T20:34:37Z",
+          "elapsedSeconds": 2188,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "number": 1,
+              "startedAt": "2026-12-08T19:58:10Z",
+              "completedAt": "2026-12-08T19:58:14Z"
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "number": 2,
+              "startedAt": "2026-12-08T19:58:14Z",
+              "completedAt": "2026-12-08T19:58:20Z"
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "number": 3,
+              "startedAt": "2026-12-08T19:58:20Z",
+              "completedAt": "2026-12-08T19:58:24Z"
+            },
+            {
+              "name": "Run isolated Playwright partition (Docker)",
+              "conclusion": "success",
+              "number": 4,
+              "startedAt": "2026-12-08T19:58:24Z",
+              "completedAt": "2026-12-08T20:34:31Z"
+            },
+            {
+              "name": "Upload Playwright report",
+              "conclusion": "success",
+              "number": 5,
+              "startedAt": "2026-12-08T20:34:31Z",
+              "completedAt": "2026-12-08T20:34:34Z"
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "number": 10,
+              "startedAt": "2026-12-08T20:34:34Z",
+              "completedAt": "2026-12-08T20:34:34Z"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "number": 11,
+              "startedAt": "2026-12-08T20:34:34Z",
+              "completedAt": "2026-12-08T20:34:34Z"
+            }
+          ]
+        },
+        {
+          "id": 147768050029,
+          "name": "E2E tests (partition 3/4)",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T19:58:07Z",
+          "startedAt": "2026-12-08T19:58:09Z",
+          "completedAt": "2026-12-08T20:19:46Z",
+          "elapsedSeconds": 1297,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "number": 1,
+              "startedAt": "2026-12-08T19:58:09Z",
+              "completedAt": "2026-12-08T19:58:10Z"
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "number": 2,
+              "startedAt": "2026-12-08T19:58:10Z",
+              "completedAt": "2026-12-08T19:58:14Z"
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "number": 3,
+              "startedAt": "2026-12-08T19:58:14Z",
+              "completedAt": "2026-12-08T19:58:16Z"
+            },
+            {
+              "name": "Run isolated Playwright partition (Docker)",
+              "conclusion": "success",
+              "number": 4,
+              "startedAt": "2026-12-08T19:58:16Z",
+              "completedAt": "2026-12-08T20:19:42Z"
+            },
+            {
+              "name": "Upload Playwright report",
+              "conclusion": "success",
+              "number": 5,
+              "startedAt": "2026-12-08T20:19:42Z",
+              "completedAt": "2026-12-08T20:19:44Z"
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "number": 10,
+              "startedAt": "2026-12-08T20:19:44Z",
+              "completedAt": "2026-12-08T20:19:44Z"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "number": 11,
+              "startedAt": "2026-12-08T20:19:44Z",
+              "completedAt": "2026-12-08T20:19:44Z"
+            }
+          ]
+        },
+        {
+          "id": 147768050047,
+          "name": "E2E tests (partition 2/4)",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T19:58:07Z",
+          "startedAt": "2026-12-08T19:58:09Z",
+          "completedAt": "2026-12-08T20:33:21Z",
+          "elapsedSeconds": 2112,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "number": 1,
+              "startedAt": "2026-12-08T19:58:09Z",
+              "completedAt": "2026-12-08T19:58:10Z"
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "number": 2,
+              "startedAt": "2026-12-08T19:58:10Z",
+              "completedAt": "2026-12-08T19:58:12Z"
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "number": 3,
+              "startedAt": "2026-12-08T19:58:12Z",
+              "completedAt": "2026-12-08T19:58:14Z"
+            },
+            {
+              "name": "Run isolated Playwright partition (Docker)",
+              "conclusion": "success",
+              "number": 4,
+              "startedAt": "2026-12-08T19:58:14Z",
+              "completedAt": "2026-12-08T20:33:17Z"
+            },
+            {
+              "name": "Upload Playwright report",
+              "conclusion": "success",
+              "number": 5,
+              "startedAt": "2026-12-08T20:33:17Z",
+              "completedAt": "2026-12-08T20:33:19Z"
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "number": 10,
+              "startedAt": "2026-12-08T20:33:19Z",
+              "completedAt": "2026-12-08T20:33:19Z"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "number": 11,
+              "startedAt": "2026-12-08T20:33:19Z",
+              "completedAt": "2026-12-08T20:33:19Z"
+            }
+          ]
+        },
+        {
+          "id": 147768050071,
+          "name": "E2E tests (partition 4/4)",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T19:58:07Z",
+          "startedAt": "2026-12-08T19:58:09Z",
+          "completedAt": "2026-12-08T20:38:30Z",
+          "elapsedSeconds": 2421,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "number": 1,
+              "startedAt": "2026-12-08T19:58:09Z",
+              "completedAt": "2026-12-08T19:58:10Z"
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "number": 2,
+              "startedAt": "2026-12-08T19:58:10Z",
+              "completedAt": "2026-12-08T19:58:12Z"
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "number": 3,
+              "startedAt": "2026-12-08T19:58:12Z",
+              "completedAt": "2026-12-08T19:58:13Z"
+            },
+            {
+              "name": "Run isolated Playwright partition (Docker)",
+              "conclusion": "success",
+              "number": 4,
+              "startedAt": "2026-12-08T19:58:13Z",
+              "completedAt": "2026-12-08T20:38:27Z"
+            },
+            {
+              "name": "Upload Playwright report",
+              "conclusion": "success",
+              "number": 5,
+              "startedAt": "2026-12-08T20:38:27Z",
+              "completedAt": "2026-12-08T20:38:29Z"
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "number": 10,
+              "startedAt": "2026-12-08T20:38:29Z",
+              "completedAt": "2026-12-08T20:38:29Z"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "number": 11,
+              "startedAt": "2026-12-08T20:38:29Z",
+              "completedAt": "2026-12-08T20:38:29Z"
+            }
+          ]
+        },
+        {
+          "id": 147768050075,
+          "name": "Unit tests (partition 3/4)",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T19:58:07Z",
+          "startedAt": "2026-12-08T19:58:08Z",
+          "completedAt": "2026-12-08T20:15:29Z",
+          "elapsedSeconds": 1041,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "number": 1,
+              "startedAt": "2026-12-08T19:58:09Z",
+              "completedAt": "2026-12-08T19:58:10Z"
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "number": 2,
+              "startedAt": "2026-12-08T19:58:10Z",
+              "completedAt": "2026-12-08T19:58:11Z"
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "number": 3,
+              "startedAt": "2026-12-08T19:58:11Z",
+              "completedAt": "2026-12-08T19:58:12Z"
+            },
+            {
+              "name": "Run isolated Vitest partition (Docker)",
+              "conclusion": "success",
+              "number": 4,
+              "startedAt": "2026-12-08T19:58:12Z",
+              "completedAt": "2026-12-08T20:15:27Z"
+            },
+            {
+              "name": "Upload available unit results and container disposition",
+              "conclusion": "success",
+              "number": 5,
+              "startedAt": "2026-12-08T20:15:27Z",
+              "completedAt": "2026-12-08T20:15:28Z"
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "number": 10,
+              "startedAt": "2026-12-08T20:15:28Z",
+              "completedAt": "2026-12-08T20:15:28Z"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "number": 11,
+              "startedAt": "2026-12-08T20:15:28Z",
+              "completedAt": "2026-12-08T20:15:28Z"
+            }
+          ]
+        },
+        {
+          "id": 147768050099,
+          "name": "Unit tests (partition 1/4)",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T19:58:07Z",
+          "startedAt": "2026-12-08T19:58:09Z",
+          "completedAt": "2026-12-08T20:14:15Z",
+          "elapsedSeconds": 966,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "number": 1,
+              "startedAt": "2026-12-08T19:58:10Z",
+              "completedAt": "2026-12-08T19:58:11Z"
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "number": 2,
+              "startedAt": "2026-12-08T19:58:11Z",
+              "completedAt": "2026-12-08T19:58:16Z"
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "number": 3,
+              "startedAt": "2026-12-08T19:58:16Z",
+              "completedAt": "2026-12-08T19:58:19Z"
+            },
+            {
+              "name": "Run isolated Vitest partition (Docker)",
+              "conclusion": "success",
+              "number": 4,
+              "startedAt": "2026-12-08T19:58:19Z",
+              "completedAt": "2026-12-08T20:14:11Z"
+            },
+            {
+              "name": "Upload available unit results and container disposition",
+              "conclusion": "success",
+              "number": 5,
+              "startedAt": "2026-12-08T20:14:11Z",
+              "completedAt": "2026-12-08T20:14:13Z"
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "number": 10,
+              "startedAt": "2026-12-08T20:14:13Z",
+              "completedAt": "2026-12-08T20:14:13Z"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "number": 11,
+              "startedAt": "2026-12-08T20:14:13Z",
+              "completedAt": "2026-12-08T20:14:13Z"
+            }
+          ]
+        },
+        {
+          "id": 147768053004,
+          "name": "Freeze reproducibility image",
+          "status": "completed",
+          "conclusion": "skipped",
+          "createdAt": "2026-12-08T19:58:07Z",
+          "startedAt": "2026-12-08T19:58:07Z",
+          "completedAt": "2026-12-08T19:58:07Z",
+          "elapsedSeconds": 0,
+          "steps": []
+        },
+        {
+          "id": 147768053236,
+          "name": "Repro ${{ matrix.kind }} partition ${{ matrix.partition }}/4",
+          "status": "completed",
+          "conclusion": "skipped",
+          "createdAt": "2026-12-08T19:58:07Z",
+          "startedAt": "2026-12-08T19:58:07Z",
+          "completedAt": "2026-12-08T19:58:07Z",
+          "elapsedSeconds": 0,
+          "steps": []
+        },
+        {
+          "id": 147768054297,
+          "name": "Reproducibility campaign result",
+          "status": "completed",
+          "conclusion": "skipped",
+          "createdAt": "2026-12-08T19:58:07Z",
+          "startedAt": "2026-12-08T19:58:07Z",
+          "completedAt": "2026-12-08T19:58:07Z",
+          "elapsedSeconds": 0,
+          "steps": []
+        },
+        {
+          "id": 147796360476,
+          "name": "CI success",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T20:39:31Z",
+          "startedAt": "2026-12-08T20:39:33Z",
+          "completedAt": "2026-12-08T20:39:36Z",
+          "elapsedSeconds": 3,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "number": 1,
+              "startedAt": "2026-12-08T20:39:34Z",
+              "completedAt": "2026-12-08T20:39:34Z"
+            },
+            {
+              "name": "Check required jobs",
+              "conclusion": "success",
+              "number": 2,
+              "startedAt": "2026-12-08T20:39:34Z",
+              "completedAt": "2026-12-08T20:39:34Z"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "number": 3,
+              "startedAt": "2026-12-08T20:39:34Z",
+              "completedAt": "2026-12-08T20:39:34Z"
+            }
+          ]
+        },
+        {
+          "id": 147796363168,
+          "name": "Merge opt-in unit coverage",
+          "status": "completed",
+          "conclusion": "skipped",
+          "createdAt": "2026-12-08T20:39:32Z",
+          "startedAt": "2026-12-08T20:39:32Z",
+          "completedAt": "2026-12-08T20:39:31Z",
+          "elapsedSeconds": -1,
+          "steps": []
+        }
+      ],
+      "artifactsInventoryOnly": [
+        {
+          "id": 16214115223,
+          "name": "unit-results-partition-2-attempt-1",
+          "bytes": 342671,
+          "expired": false
+        },
+        {
+          "id": 16214020242,
+          "name": "playwright-report-partition-4-attempt-1",
+          "bytes": 11485921,
+          "expired": false
+        },
+        {
+          "id": 16212905903,
+          "name": "playwright-report-partition-2-attempt-1",
+          "bytes": 12716859,
+          "expired": false
+        },
+        {
+          "id": 16211224770,
+          "name": "playwright-report-partition-1-attempt-1",
+          "bytes": 5543053,
+          "expired": false
+        },
+        {
+          "id": 16211208097,
+          "name": "unit-results-partition-4-attempt-1",
+          "bytes": 273142,
+          "expired": false
+        },
+        {
+          "id": 16210922011,
+          "name": "unit-results-partition-3-attempt-1",
+          "bytes": 361092,
+          "expired": false
+        },
+        {
+          "id": 16210852698,
+          "name": "playwright-report-partition-3-attempt-1",
+          "bytes": 18006288,
+          "expired": false
+        },
+        {
+          "id": 16209565877,
+          "name": "plantuml-input-attempt-1",
+          "bytes": 26582963,
+          "expired": false
+        },
+        {
+          "id": 16209158683,
+          "name": "unit-results-partition-1-attempt-1",
+          "bytes": 329650,
+          "expired": false
+        }
+      ]
+    },
+    {
+      "id": 48148217364,
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/48148217364",
+      "head": "b1520b575b9fe9634d551bf71f3be0f88c249cce",
+      "event": "pull_request",
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-08T19:57:54Z",
+      "updatedAt": "2026-12-08T20:04:18Z",
+      "wallSeconds": 384,
+      "rawCompletedNonSkippedJobElapsedSeconds": 381,
+      "jobs": [
+        {
+          "id": 147767908657,
+          "name": "build",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T19:57:54Z",
+          "startedAt": "2026-12-08T19:57:56Z",
+          "completedAt": "2026-12-08T20:04:17Z",
+          "elapsedSeconds": 381,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "number": 1,
+              "startedAt": "2026-12-08T19:57:56Z",
+              "completedAt": "2026-12-08T19:57:58Z"
+            },
+            {
+              "name": "Run actions/checkout@v5",
+              "conclusion": "success",
+              "number": 2,
+              "startedAt": "2026-12-08T19:57:58Z",
+              "completedAt": "2026-12-08T19:58:02Z"
+            },
+            {
+              "name": "Validate repository-derived Pages base, build and test in Docker",
+              "conclusion": "success",
+              "number": 3,
+              "startedAt": "2026-12-08T19:58:02Z",
+              "completedAt": "2026-12-08T20:04:13Z"
+            },
+            {
+              "name": "Upload test evidence",
+              "conclusion": "success",
+              "number": 4,
+              "startedAt": "2026-12-08T20:04:13Z",
+              "completedAt": "2026-12-08T20:04:14Z"
+            },
+            {
+              "name": "Upload validated static Pages artifact",
+              "conclusion": "success",
+              "number": 5,
+              "startedAt": "2026-12-08T20:04:14Z",
+              "completedAt": "2026-12-08T20:04:16Z"
+            },
+            {
+              "name": "Post Run actions/checkout@v5",
+              "conclusion": "success",
+              "number": 10,
+              "startedAt": "2026-12-08T20:04:16Z",
+              "completedAt": "2026-12-08T20:04:16Z"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "number": 11,
+              "startedAt": "2026-12-08T20:04:16Z",
+              "completedAt": "2026-12-08T20:04:16Z"
+            }
+          ]
+        },
+        {
+          "id": 147772336230,
+          "name": "deploy",
+          "status": "completed",
+          "conclusion": "skipped",
+          "createdAt": "2026-12-08T20:04:18Z",
+          "startedAt": "2026-12-08T20:04:18Z",
+          "completedAt": "2026-12-08T20:04:18Z",
+          "elapsedSeconds": 0,
+          "steps": []
+        }
+      ],
+      "artifactsInventoryOnly": [
+        {
+          "id": 16210730654,
+          "name": "demo-test-evidence",
+          "bytes": 2105536,
+          "expired": false
+        },
+        {
+          "id": 16209572957,
+          "name": "github-pages",
+          "bytes": 1581443,
+          "expired": false
+        }
+      ]
+    }
+  ],
+  "observedStatus": {
+    "CI": "SUCCESS",
+    "StaticDemo": "SUCCESS",
+    "unitPartitions": 4,
+    "browserPartitions": 4,
+    "typesAndArchitectureAndProductionAndAggregate": "SUCCESS accordingtoGitHubjob/stepmetadata",
+    "freshSourceIntegration": "PUBLIC_WORKFLOW_STATUS_VERIFIED;DETAILED_NATIVE_REPORT_QUALIFICATION_NOT_REVIEWED"
+  },
+  "nativeEvidence": {
+    "unitCases": null,
+    "browserCases": null,
+    "standaloneDemoCases": null,
+    "canonicalHTMLContentsVerified": false,
+    "UUIDContextPairsVerified": false,
+    "newSidebarCasesIndividuallyVerified": false,
+    "mandatory123Node10PackagingBodyCountsVerified": false,
+    "unknownsNotZero": true,
+    "reportData": "Not downloaded/parsed;do notsubstitutehistorical12349/12351/916/8oroldpassingreceiptsforcurrentcounts. JobAPIstatusSUCCESSisnotnativeJSON/APIcasepairing."
+  },
+  "collection": {
+    "artifactInventories": 2,
+    "advertisedMainArtifacts": 9,
+    "advertisedDemoArtifacts": 2,
+    "jobLogAttempts": 1,
+    "successfulJobLogs": 0,
+    "artifactArchiveAttempts": 0,
+    "artifactArchivesDownloaded": 0,
+    "accessFailure": {
+      "status": 403,
+      "endpoint": "actions/jobs/147767908986/logs",
+      "message": "Must have admin rights to Repository.",
+      "authorizationSent": false,
+      "classification": "Publicdownloadunavailable,NOTCIfailure/testfailure. Generic403doesnotjustifyrequestingadminscopeorcredentialbypass."
+    },
+    "observerNative": 1,
+    "completedPublicMetadataBeforeBlockedProof": true,
+    "noRetryFallbackOrCredentialChange": true,
+    "actualCollectionStarted": {
+      "wallMs": 1796762589755,
+      "monoMs": 9678032
+    },
+    "actualCollectionEnded": {
+      "wallMs": 1796762594228,
+      "monoMs": 9682505
+    },
+    "spanSeconds": 4.473,
+    "logsAndArtifactsNotClaimedCollected": true
+  },
+  "monitoring": {
+    "observer": {
+      "pid": 20425,
+      "state": "R",
+      "startTicks": "816905",
+      "cmdline": [
+        "/usr/local/bin/node",
+        "/tmp/aih-close-fix/authorized-ci-b1520b57-RjTALd/watch.mjs"
+      ],
+      "wallMs": 1796761082011,
+      "monoMs": 8169070,
+      "label": "observer"
+    },
+    "independentIdentities": {
+      "health": {
+        "pid": 20432,
+        "state": "R",
+        "startTicks": "816908",
+        "cmdline": [
+          "/usr/local/bin/node",
+          "/tmp/aih-close-fix/authorized-ci-b1520b57-RjTALd/monitor.mjs",
+          "health"
+        ],
+        "wallMs": 1796761082038,
+        "monoMs": 8169097,
+        "label": "health"
+      },
+      "follow": {
+        "pid": 20433,
+        "state": "R",
+        "startTicks": "816908",
+        "cmdline": [
+          "/usr/local/bin/node",
+          "/tmp/aih-close-fix/authorized-ci-b1520b57-RjTALd/monitor.mjs",
+          "follow"
+        ],
+        "wallMs": 1796761082038,
+        "monoMs": 8169097,
+        "label": "follow"
+      }
+    },
+    "firstWait": {
+      "observerStart": {
+        "pid": 20425,
+        "state": "R",
+        "startTicks": "816905",
+        "cmdline": [
+          "/usr/local/bin/node",
+          "/tmp/aih-close-fix/authorized-ci-b1520b57-RjTALd/watch.mjs"
+        ],
+        "wallMs": 1796761082011,
+        "monoMs": 8169070,
+        "label": "observer"
+      },
+      "discoveryEnd": {
+        "wallMs": 1796760366942,
+        "monoMs": 7454001
+      },
+      "first": {
+        "wallMs": 1796761382038,
+        "monoMs": 8469097
+      },
+      "wallFromObserverMs": 300027,
+      "monoFromObserverMs": 300027,
+      "wallFromDiscoveryMs": 1015096,
+      "monoFromDiscoveryMs": 1015096
+    },
+    "polls": [
+      {
+        "round": 1,
+        "start": {
+          "wallMs": 1796761382039,
+          "monoMs": 8469098
+        },
+        "end": {
+          "wallMs": 1796761383167,
+          "monoMs": 8470226
+        },
+        "runRequest": {
+          "method": "GET",
+          "apiEndpoint": "repos/Fidigi/AiHarness/actions/runs/48148217458",
+          "host": "api.github.com",
+          "urlSHA256": "0e9b0431684f1b1c86ee0709468b31e6bfa23bea365d97c4992e0a7f7b68b893",
+          "authorization": false,
+          "start": {
+            "wallMs": 1796761382040,
+            "monoMs": 8469099
+          },
+          "status": 200,
+          "remaining": "59",
+          "reset": "1796764981",
+          "bytes": 12074,
+          "end": {
+            "wallMs": 1796761382510,
+            "monoMs": 8469569
+          }
+        },
+        "jobsRequest": {
+          "method": "GET",
+          "apiEndpoint": "repos/Fidigi/AiHarness/actions/runs/48148217458/jobs?per_page=100",
+          "host": "api.github.com",
+          "urlSHA256": "64c28ef56d80a8bf90e84b94ceb6cbc44dceaa1f55568b8812418ad2cde8bb68",
+          "authorization": false,
+          "start": {
+            "wallMs": 1796761382510,
+            "monoMs": 8469569
+          },
+          "status": 200,
+          "remaining": "58",
+          "reset": "1796764981",
+          "bytes": 24054,
+          "end": {
+            "wallMs": 1796761383167,
+            "monoMs": 8470226
+          }
+        },
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "round": 2,
+        "start": {
+          "wallMs": 1796761683194,
+          "monoMs": 8770661
+        },
+        "end": {
+          "wallMs": 1796761684250,
+          "monoMs": 8771717
+        },
+        "runRequest": {
+          "method": "GET",
+          "apiEndpoint": "repos/Fidigi/AiHarness/actions/runs/48148217458",
+          "host": "api.github.com",
+          "urlSHA256": "0e9b0431684f1b1c86ee0709468b31e6bfa23bea365d97c4992e0a7f7b68b893",
+          "authorization": false,
+          "start": {
+            "wallMs": 1796761683194,
+            "monoMs": 8770661
+          },
+          "status": 200,
+          "remaining": "56",
+          "reset": "1796763931",
+          "bytes": 12074,
+          "end": {
+            "wallMs": 1796761683555,
+            "monoMs": 8771022
+          }
+        },
+        "jobsRequest": {
+          "method": "GET",
+          "apiEndpoint": "repos/Fidigi/AiHarness/actions/runs/48148217458/jobs?per_page=100",
+          "host": "api.github.com",
+          "urlSHA256": "64c28ef56d80a8bf90e84b94ceb6cbc44dceaa1f55568b8812418ad2cde8bb68",
+          "authorization": false,
+          "start": {
+            "wallMs": 1796761683555,
+            "monoMs": 8771022
+          },
+          "status": 200,
+          "remaining": "55",
+          "reset": "1796763931",
+          "bytes": 24054,
+          "end": {
+            "wallMs": 1796761684250,
+            "monoMs": 8771717
+          }
+        },
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "round": 3,
+        "start": {
+          "wallMs": 1796761984257,
+          "monoMs": 9072132
+        },
+        "end": {
+          "wallMs": 1796761985371,
+          "monoMs": 9073246
+        },
+        "runRequest": {
+          "method": "GET",
+          "apiEndpoint": "repos/Fidigi/AiHarness/actions/runs/48148217458",
+          "host": "api.github.com",
+          "urlSHA256": "0e9b0431684f1b1c86ee0709468b31e6bfa23bea365d97c4992e0a7f7b68b893",
+          "authorization": false,
+          "start": {
+            "wallMs": 1796761984257,
+            "monoMs": 9072132
+          },
+          "status": 200,
+          "remaining": "57",
+          "reset": "1796764981",
+          "bytes": 12074,
+          "end": {
+            "wallMs": 1796761984606,
+            "monoMs": 9072481
+          }
+        },
+        "jobsRequest": {
+          "method": "GET",
+          "apiEndpoint": "repos/Fidigi/AiHarness/actions/runs/48148217458/jobs?per_page=100",
+          "host": "api.github.com",
+          "urlSHA256": "64c28ef56d80a8bf90e84b94ceb6cbc44dceaa1f55568b8812418ad2cde8bb68",
+          "authorization": false,
+          "start": {
+            "wallMs": 1796761984606,
+            "monoMs": 9072482
+          },
+          "status": 200,
+          "remaining": "56",
+          "reset": "1796764981",
+          "bytes": 24054,
+          "end": {
+            "wallMs": 1796761985371,
+            "monoMs": 9073246
+          }
+        },
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "round": 4,
+        "start": {
+          "wallMs": 1796762285397,
+          "monoMs": 9373273
+        },
+        "end": {
+          "wallMs": 1796762288686,
+          "monoMs": 9376561
+        },
+        "runRequest": {
+          "method": "GET",
+          "apiEndpoint": "repos/Fidigi/AiHarness/actions/runs/48148217458",
+          "host": "api.github.com",
+          "urlSHA256": "0e9b0431684f1b1c86ee0709468b31e6bfa23bea365d97c4992e0a7f7b68b893",
+          "authorization": false,
+          "start": {
+            "wallMs": 1796762285398,
+            "monoMs": 9373273
+          },
+          "status": 200,
+          "remaining": "55",
+          "reset": "1796764981",
+          "bytes": 12074,
+          "end": {
+            "wallMs": 1796762288051,
+            "monoMs": 9375926
+          }
+        },
+        "jobsRequest": {
+          "method": "GET",
+          "apiEndpoint": "repos/Fidigi/AiHarness/actions/runs/48148217458/jobs?per_page=100",
+          "host": "api.github.com",
+          "urlSHA256": "64c28ef56d80a8bf90e84b94ceb6cbc44dceaa1f55568b8812418ad2cde8bb68",
+          "authorization": false,
+          "start": {
+            "wallMs": 1796762288051,
+            "monoMs": 9375926
+          },
+          "status": 200,
+          "remaining": "54",
+          "reset": "1796764981",
+          "bytes": 24618,
+          "end": {
+            "wallMs": 1796762288686,
+            "monoMs": 9376561
+          }
+        },
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "round": 5,
+        "start": {
+          "wallMs": 1796762588712,
+          "monoMs": 9676988
+        },
+        "end": {
+          "wallMs": 1796762589755,
+          "monoMs": 9678031
+        },
+        "runRequest": {
+          "method": "GET",
+          "apiEndpoint": "repos/Fidigi/AiHarness/actions/runs/48148217458",
+          "host": "api.github.com",
+          "urlSHA256": "0e9b0431684f1b1c86ee0709468b31e6bfa23bea365d97c4992e0a7f7b68b893",
+          "authorization": false,
+          "start": {
+            "wallMs": 1796762588712,
+            "monoMs": 9676989
+          },
+          "status": 200,
+          "remaining": "54",
+          "reset": "1796763931",
+          "bytes": 12077,
+          "end": {
+            "wallMs": 1796762589044,
+            "monoMs": 9677320
+          }
+        },
+        "jobsRequest": {
+          "method": "GET",
+          "apiEndpoint": "repos/Fidigi/AiHarness/actions/runs/48148217458/jobs?per_page=100",
+          "host": "api.github.com",
+          "urlSHA256": "64c28ef56d80a8bf90e84b94ceb6cbc44dceaa1f55568b8812418ad2cde8bb68",
+          "authorization": false,
+          "start": {
+            "wallMs": 1796762589044,
+            "monoMs": 9677320
+          },
+          "status": 200,
+          "remaining": "53",
+          "reset": "1796763931",
+          "bytes": 27377,
+          "end": {
+            "wallMs": 1796762589755,
+            "monoMs": 9678031
+          }
+        },
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "wallIntervalsSeconds": [
+      301.155,
+      301.063,
+      301.14,
+      303.315
+    ],
+    "monotonicIntervalsSeconds": [
+      301.563,
+      301.471,
+      301.141,
+      303.715
+    ],
+    "afterBatchEndWallSeconds": [
+      300.027,
+      300.007,
+      300.026,
+      300.026
+    ],
+    "bothClockGatesVerified": true,
+    "sampling": {
+      "health": {
+        "samples": 153,
+        "withinCollection": 1,
+        "duringOperations": 0,
+        "lastState": "Z",
+        "finalAlive": false
+      },
+      "follow": {
+        "samples": 153,
+        "withinCollection": 1,
+        "duringOperations": 0,
+        "lastState": "Z",
+        "finalAlive": false
+      },
+      "foreground": {
+        "samples": 629,
+        "withinCollection": 2,
+        "duringOperations": 1,
+        "lastState": "Z",
+        "finalAlive": false
+      }
+    },
+    "samplingAuthority": "IndependentPID/cmdline/startTicks/nonzombie/nonstoppedobserverchecks/progresssamplesduringpublicmetadata/proofattemptcollection. ReadinessnotIOprogress;samplesnotcontinuity;finalZnothealthy. Proofcollectionstopsafter403;no claimedlaterlog/archivecoverage.",
+    "noObserverRestartOrSIGSTOP": true,
+    "independentCollectionCommandSamples": 0,
+    "independentCollectionIOProgressEstablished": false,
+    "fullObservationContractCompliant": false,
+    "collectionSamplingLimit": "Oneindependentsamplepermonitorinsideprimaryspan,atreadinessonly;ZEROindependentduringmetadata/logcommands. Oneforegroundduringoperation. ThereforeindependentactiveIOprogressduringcommandsisNOTestablished. DoNOTfillgapbyreadiness/PIDalive/finalZ/retrospectivepoll/download. Dualclockpollgatesaresuccessfulbutnotfullcollection-observationproof."
+  },
+  "cost": {
+    "mainWorkflowCreationToUpdatedSeconds": 2503,
+    "rawCompletedJobElapsedSeconds": 14624,
+    "authority": "GitHubAPIwall/rawnon-skippedjobelapsed,notbilling/CPU/controlledgain/freshnativephasecost. No per-case/nativebodyaccounting."
+  },
+  "authTransport": {
+    "initialGhCLI": 4,
+    "originalFailureRetained": true,
+    "directGitPushWitness": "Priorreadonlygitls-remoteconfirmsb1520b57;no newnetworkrecheckafter403",
+    "publicMetadataGET": "SucceededwithoutAuthorization;CLIauthrefusaldidnotmeanpushmissing/publicstatusunavailable",
+    "publicProofGET": "Firstlog403;no credential-storeinspection/login/permissionchange orartifactattempt. Initialblanketloginadvicewastoo broad;onlypublicstatuseswerepromisedavailable."
+  },
+  "decision": {
+    "requestedCIStatusFollowup": "COMPLETE_SUCCESS_CONFIRMED",
+    "detailedNativeQualification": "BLOCKED_UNAVAILABLE_NOT_COMPLETE",
+    "noFullCasePASSCountOrENOTEMPTYCureClaim": true,
+    "strict46": "Priorunchangedprivate-strictdebtremainsFAIL;publicworkspaceTypecheckSUCCESSdoesnotrepairthatdifferentprofile",
+    "remaining": "If detailednativeauditneeded,obtainlawfullyaccessiblelogs/artifactsunderaseparateread-onlycollectiondecision,withoutrequestingcredentialsinchat/rerunningCI. No automaticpush/doc-onlytrigger/performance/coverage/repro."
+  },
+  "statusCounts": {
+    "done": 30,
+    "partial": 5,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 85.7
+  },
+  "verification": {
+    "metadataOnly": true,
+    "frozenInputs": 88,
+    "inputManifestSHA256": "e19580c2252bb067768f53e541e67064b5eae2869bb93470b8d904232a59150a",
+    "executedReaderSHA256": "78d7a7d12afb131351e40f772b733e206226e8e123dfe4fe564bd7e5400a7b59",
+    "productBodyReplaysByMetadataReader": 0,
+    "metadataNative": 0,
+    "metadataNonOOM": true,
+    "metadataImage": "sha256:3edcfee470804ecd2150e36fbc4f2d20e8928e68b62d6680aa37e4df1241ba6c",
+    "all88FrozenInputsUnchanged": true
+  }
+}

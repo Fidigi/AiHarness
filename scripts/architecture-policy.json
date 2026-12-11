@@ -35,14 +35,18 @@
       ]
     },
     {
-      "reason": "Intentional deferred imports of the actual public Core namespace preserve extension class/private-owner identity. Replacing either deferred edge with an eager import is forbidden, even with identical module membership.",
+      "reason": "Deferred imports of the actual public Core namespace preserve extension class/private-owner identity. Only the zero-argument SDK path defers into configured startup, which uses the same native loader; never load that composition on explicit SDK startup or replace any of these deferred edges with eager imports.",
       "edges": [
         "packages/core/src/extensions/index.ts -> packages/core/src/extensions/module-loader.ts (eager)",
         "packages/core/src/extensions/module-loader.ts -> packages/core/src/extensions/native-module-alias.ts (eager)",
         "packages/core/src/extensions/module-loader.ts -> packages/core/src/extensions/typescript-module.ts (eager)",
         "packages/core/src/extensions/native-module-alias.ts -> packages/core/src/index.ts (deferred)",
         "packages/core/src/extensions/typescript-module.ts -> packages/core/src/index.ts (deferred)",
-        "packages/core/src/index.ts -> packages/core/src/extensions/index.ts (eager)"
+        "packages/core/src/index.ts -> packages/core/src/extensions/index.ts (eager)",
+        "packages/core/src/index.ts -> packages/core/src/sdk/index.ts (eager)",
+        "packages/core/src/sdk/index.ts -> packages/core/src/sdk/agent-session.ts (eager)",
+        "packages/core/src/sdk/agent-session.ts -> packages/core/src/sdk/configured-session.ts (deferred)",
+        "packages/core/src/sdk/configured-session.ts -> packages/core/src/extensions/module-loader.ts (eager)"
       ]
     },
     {

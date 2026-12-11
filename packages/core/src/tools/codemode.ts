@@ -38,7 +38,49 @@ export const CODEMODE_REGISTRATION: RegisteredAgentTool = {
 };
 const CONTROL_TOOLS = new Set(['codemode', 'tool_search', 'spawn_subagent']);
 const MAX_ACTIVE_SANDBOXES = 8;
+const MAX_WAITING_SANDBOXES = 8;
+const DEADLINE_ERROR = 'Codemode deadline exceeded.';
 let activeSandboxes = 0;
+const sandboxWaiters = new Set<() => boolean>();
+
+function sandboxAdmissionError(deadline: number, signal?: AbortSignal): Error | undefined {
+  if (performance.now() >= deadline || (signal?.aborted && signal.reason?.message === DEADLINE_ERROR)) {
+    return new Error(DEADLINE_ERROR);
+  }
+  if (signal?.aborted) return Object.assign(new Error('Codemode was aborted.'), { name: 'AbortError' });
+  return undefined;
+}
+
+function waitForSandbox(deadline: number, signal?: AbortSignal): Promise<void> {
+  const error = sandboxAdmissionError(deadline, signal);
+  if (error) return Promise.reject(error);
+  if (sandboxWaiters.size >= MAX_WAITING_SANDBOXES) {
+    return Promise.reject(new Error('Codemode sandbox capacity exceeded: wait queue is full.'));
+  }
+  return new Promise((resolve, reject) => {
+    const settle = (error?: Error) => {
+      sandboxWaiters.delete(admit);
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+      if (error) reject(error);
+      else { activeSandboxes++; resolve(); }
+    };
+    const admit = () => {
+      const error = sandboxAdmissionError(deadline, signal);
+      settle(error);
+      return !error;
+    };
+    const abort = () => { if (signal?.aborted) settle(sandboxAdmissionError(deadline, signal)); };
+    const timer = setTimeout(() => settle(new Error(DEADLINE_ERROR)), Math.ceil(deadline - performance.now()));
+    sandboxWaiters.add(admit);
+    signal?.addEventListener('abort', abort);
+  });
+}
+
+function releaseSandbox(): void {
+  activeSandboxes--;
+  for (const admit of sandboxWaiters) if (admit()) break;
+}
 
 /** Exposure is a presentation rule, never authorization. The caller must supply policy-filtered tools. */
 export function isNestedCallable(tool: RegisteredAgentTool): boolean {
@@ -96,25 +138,42 @@ export interface RunCodemodeOptions {
 }
 
 /** One disposable worker/VM per script. The hard host deadline also covers an uncooperative tool. */
-export async function runCodemode(options: RunCodemodeOptions): Promise<ExtensionToolResult<CodemodeDetails>> {
+export function runCodemode(options: RunCodemodeOptions): Promise<ExtensionToolResult<CodemodeDetails>> {
+  return runCodemodeWithin(options, Infinity);
+}
+
+/** Internal entry for hosted preparation: charge time to the same absolute deadline. */
+export async function runCodemodeWithin(options: RunCodemodeOptions, expiresAt: number): Promise<ExtensionToolResult<CodemodeDetails>> {
+  const started = performance.now();
   const limits = Object.fromEntries(Object.entries(CODEMODE_LIMITS).map(([name, maximum]) => {
     const requested = options.limits?.[name as keyof typeof CODEMODE_LIMITS];
     return [name, Number.isSafeInteger(requested) && requested! > 0 ? Math.min(requested!, maximum) : maximum];
   })) as CodemodeLimits;
-  if (typeof options.code !== 'string' || Buffer.byteLength(options.code) > limits.sourceBytes) {
+  const code = options.code;
+  if (typeof code !== 'string' || Buffer.byteLength(code) > limits.sourceBytes) {
     throw new Error('Codemode source limit exceeded.');
   }
-  if (options.signal?.aborted) throw Object.assign(new Error('Codemode was aborted.'), { name: 'AbortError' });
+  const deadline = Math.min(expiresAt, started + limits.timeoutMs);
+  const invocation = { ...options, code };
+  const error = sandboxAdmissionError(deadline, invocation.signal);
+  if (error) throw error;
+  const initialStore = boundedCodemodeStore(invocation.store ?? {});
+  if (activeSandboxes >= MAX_ACTIVE_SANDBOXES) await waitForSandbox(deadline, invocation.signal);
+  else activeSandboxes++;
+  try { return await runAdmittedCodemode(invocation, limits, initialStore, started, deadline); }
+  finally { releaseSandbox(); }
+}
+
+async function runAdmittedCodemode(options: RunCodemodeOptions, limits: CodemodeLimits, initialStore: Record<string, unknown>,
+  started: number, deadline: number): Promise<ExtensionToolResult<CodemodeDetails>> {
+  const admissionError = sandboxAdmissionError(deadline, options.signal);
+  if (admissionError) throw admissionError;
   const redact = options.redact ?? (value => value);
   const selected = () => options.tools().filter(isNestedCallable).slice(0, 2_000);
   const toolMetadata = (tool: RegisteredAgentTool) => ({
     name: tool.name, description: tool.description.slice(0, 500), namespace: tool.namespace,
   });
-  const initialTools = selected();
-  const initialStore = boundedCodemodeStore(options.store ?? {});
-  if (activeSandboxes >= MAX_ACTIVE_SANDBOXES) throw new Error('Codemode sandbox capacity exceeded.');
   const controller = new AbortController();
-  const started = performance.now();
   const nestedCalls: CodemodeDetails['nestedCalls'] = [];
   const parentId = options.context.toolCallId ?? randomUUID();
   const models = options.context.provider ? new SpecializedModels(options.context.provider, redact, options.context.beforeSpecializedModel, options.context.specializedProviders) : undefined;
@@ -141,23 +200,23 @@ export async function runCodemode(options: RunCodemodeOptions): Promise<Extensio
   const images: Array<Extract<MessageContentBlock, { type: 'image' }>> = [];
   let imageBytes = 0;
   const queue: Array<() => void> = [];
+  const tools = selected().map(toolMetadata);
+  const quickjsModule = createRequire(import.meta.url).resolve('quickjs-emscripten');
+  const beforeLaunch = sandboxAdmissionError(deadline, options.signal);
+  if (beforeLaunch) throw beforeLaunch;
   const worker = new Worker(CODEMODE_WORKER_SOURCE, {
     eval: true,
     workerData: {
-      quickjsModule: createRequire(import.meta.url).resolve('quickjs-emscripten'),
-      code: options.code, limits, tools: initialTools.map(toolMetadata),
-      store: initialStore,
+      quickjsModule, code: options.code, limits, tools, store: initialStore, deadline,
     },
     resourceLimits: { maxOldGenerationSizeMb: 64, maxYoungGenerationSizeMb: 16, stackSizeMb: 2 },
     // No environment is exposed to QuickJS; do not inherit credential channels even into the worker.
     env: {},
   });
-  activeSandboxes++;
   let settled = false;
   let timer: ReturnType<typeof setTimeout>;
   let stop!: (error?: string, store?: unknown) => void;
-  const abort = () => stop(options.signal?.reason instanceof Error && options.signal.reason.message === 'Codemode deadline exceeded.'
-    ? 'Codemode deadline exceeded.' : 'Codemode was aborted.');
+  const abort = () => { if (options.signal?.aborted) stop(sandboxAdmissionError(deadline, options.signal)?.message); };
   const done = new Promise<ExtensionToolResult<CodemodeDetails>>(resolve => {
     stop = (error, store) => {
       if (settled) return;
@@ -191,12 +250,13 @@ export async function runCodemode(options: RunCodemodeOptions): Promise<Extensio
         details: { engine: 'QuickJS', parentId, durationMs, nestedCalls, ...accounting(), ...(safeStore ? { store: safeStore } : {}) },
       });
     };
-    timer = setTimeout(() => stop('Codemode deadline exceeded.'), limits.timeoutMs);
+    timer = setTimeout(() => stop(DEADLINE_ERROR), Math.ceil(deadline - performance.now()));
     options.signal?.addEventListener('abort', abort, { once: true });
     worker.on('error', () => stop('QuickJS sandbox failed.'));
     worker.on('exit', () => { if (!settled) stop('QuickJS sandbox exited.'); });
     worker.on('message', (message: unknown) => {
       if (settled || !record(message)) return;
+      if (performance.now() >= deadline) { stop(DEADLINE_ERROR); return; }
       if (message.type === 'output' && typeof message.value === 'string') {
         outputBytes += Buffer.byteLength(message.value) + (output.length > 0 ? 1 : 0);
         if (outputBytes > limits.outputBytes || output.length >= 1_000) { stop('Script output limit exceeded.'); return; }
@@ -220,6 +280,7 @@ export async function runCodemode(options: RunCodemodeOptions): Promise<Extensio
         if (activity) { nestedCalls.push(activity); progress(activity); }
         const task = async () => {
           if (settled) return;
+          if (performance.now() >= deadline) { stop(DEADLINE_ERROR); return; }
           active++;
           const callStarted = performance.now();
           let value: unknown;
@@ -238,7 +299,7 @@ export async function runCodemode(options: RunCodemodeOptions): Promise<Extensio
               };
               const implementation = Object.getOwnPropertyDescriptor(tool, 'execute')?.value;
               bindHostToolAdmission(nestedContext, () => {
-                if (controller.signal.aborted || !selected().some(current => current.name === tool.name
+                if (controller.signal.aborted || performance.now() >= deadline || !selected().some(current => current.name === tool.name
                   && current.extensionId === tool.extensionId
                   && Object.getOwnPropertyDescriptor(current, 'execute')?.value === implementation)) throw new Error('Nested tool is not enabled.');
               });
@@ -287,7 +348,8 @@ export async function runCodemode(options: RunCodemodeOptions): Promise<Extensio
                 : message.operation === 'classifyQuestions' ? await models.classifyQuestions(input as QuestionClassificationRequest, { signal: controller.signal })
                 : await models.generateImages(input as ImageGenerationRequest, { signal: controller.signal });
               if (settled) return;
-              if (activity) activity.usage = (value as { usage?: TokenUsage }).usage;
+              const usage = (value as { usage?: TokenUsage }).usage;
+              if (activity && usage !== undefined) activity.usage = usage;
             } else throw new Error('Unknown sandbox operation.');
             const serialized = redact(JSON.stringify(value ?? null));
             resultBytes += Buffer.byteLength(serialized);
@@ -299,7 +361,7 @@ export async function runCodemode(options: RunCodemodeOptions): Promise<Extensio
           } catch (failure) {
             error = redact(failure instanceof Error ? failure.message : 'Nested call failed.').slice(0, 2_000);
             if (!settled) {
-              if (activity && activity.kind !== 'tool' && failure instanceof SpecializedModelError) activity.usage = failure.usage;
+              if (activity && activity.kind !== 'tool' && failure instanceof SpecializedModelError && failure.usage !== undefined) activity.usage = failure.usage;
               if (activity) { activity.state = 'failed'; activity.isError = true; activity.durationMs = Math.max(0, Math.round(performance.now() - callStarted)); progress(activity); }
               worker.postMessage({ type: 'response', id: message.id, error });
             }
@@ -315,7 +377,7 @@ export async function runCodemode(options: RunCodemodeOptions): Promise<Extensio
   });
   if (options.signal?.aborted) abort();
   try { return await done; }
-  finally { await worker.terminate(); activeSandboxes--; }
+  finally { await worker.terminate(); }
 }
 
 export interface CodemodeSelfTest { state: 'passed' | 'failed'; engine: 'QuickJS'; limits: typeof CODEMODE_LIMITS }

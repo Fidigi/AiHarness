@@ -1,0 +1,1547 @@
+{
+  "retrievedOn": "2026-12-01",
+  "scope": "Read-only GitHub evidence; not a new local execution or bug-fix validation. Titles are source-language runner output, sometimes truncated by the runner. No raw channels, headers, environments or screenshots are embedded.",
+  "run": {
+    "id": 46592046842,
+    "attempt": 1,
+    "event": "pull_request",
+    "headSha": "09880957ae373987793dd878892796c2f7945ae5",
+    "checkoutMergeSha": "e9ef825e36f87b3128bb62b6d58328775e404d0f",
+    "headAndMergeTree": "8aa2069fdea61b90f8c07ee9d41b1bedf4494493",
+    "url": "https://github.com/Fidigi/AiHarness/actions/runs/46592046842",
+    "conclusion": "failure",
+    "createdAt": "2026-12-01T06:38:45Z",
+    "updatedAt": "2026-12-01T07:24:41Z"
+  },
+  "jobs": [
+    {
+      "id": 142452023054,
+      "name": "Unit tests (partition 2/4)",
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023054",
+      "conclusion": "failure",
+      "logSha256": "d9f5fd3e5981ae546c2cc7d7c8be69af034b13c5a8ae72b4d04a52432154e846",
+      "logBytes": 891927,
+      "vitest": {
+        "files": {
+          "failed": 10,
+          "passed": 165,
+          "total": 175
+        },
+        "cases": {
+          "failed": 40,
+          "passed": 3338,
+          "total": 3378
+        },
+        "durationSeconds": 2472.22,
+        "failedFiles": [
+          {
+            "file": "tests/functional-parity/installed-executable.test.ts",
+            "failedCases": 16,
+            "runnerPrintedTitles": [
+              "CLI-RUN-01 genuine locally packed installed executable > preserves explicit SSE error/retry boundaries through installed public packages (print/prefix)",
+              "CLI-RUN-01 genuine locally packed installed executable > preserves explicit SSE error/retry boundaries through installed public packages (json/prefix)",
+              "CLI-RUN-01 genuine locally packed installed executable > preserves explicit SSE error/retry boundaries through installed public packages (print/durable-prefix)",
+              "CLI-RUN-01 genuine locally packed installed executable > preserves explicit SSE error/retry boundaries through installed public packages (json/durable-prefix)",
+              "CLI-RUN-01 genuine locally packed installed executable > retains bounded QuickJS intrinsics through installed public packages (print/image)",
+              "CLI-RUN-01 genuine locally packed installed executable > retains bounded QuickJS intrinsics through installed public packages (json/image)",
+              "CLI-RUN-01 genuine locally packed installed executable > retains bounded QuickJS intrinsics through installed public packages (rpc/image)",
+              "CLI-RUN-01 genuine locally packed installed executable > owns installed terminal branch lifetimes and exact copies (regular-memory/cancellation)",
+              "CLI-RUN-01 genuine locally packed installed executable > owns installed terminal branch lifetimes and exact copies (regular-durable/cancellation)",
+              "CLI-RUN-01 genuine locally packed installed executable > owns installed terminal branch lifetimes and exact copies (fullscreen-memory/cancellation)",
+              "CLI-RUN-01 genuine locally packed installed executable > owns installed terminal branch lifetimes and exact copies (fullscreen-durable/cancellation)",
+              "CLI-RUN-01 genuine locally packed installed executable > executes owned session messages and stop through the actual installed main PATH-bin (fullscreen)",
+              "CLI-RUN-01 genuine locally packed installed executable > executes owned session messages and stop through the actual installed RPC PATH-bin",
+              "CLI-RUN-01 genuine locally packed installed executable > completes the owned draft through the actual installed PATH-bin (fullscreen)",
+              "CLI-RUN-01 genuine locally packed installed executable > executes owned executable reload through the actual installed PATH-bin (fullscreen)",
+              "CLI-RUN-01 genuine locally packed installed executable > enforces the installed RPC input contract (held-overflow)"
+            ]
+          },
+          {
+            "file": "packages/cli/src/cli/codemode-intrinsics-process.test.ts",
+            "failedCases": 3,
+            "runnerPrintedTitles": [
+              "A3-CLI-05 public QuickJS worker/bridge compatibility > print/image preserves intrinsics, data authority, bounds and channels",
+              "A3-CLI-05 public QuickJS worker/bridge compatibility > json/image preserves intrinsics, data authority, bounds and channels",
+              "A3-CLI-05 public QuickJS worker/bridge compatibility > rpc/image preserves intrinsics, data authority, bounds and channels"
+            ]
+          },
+          {
+            "file": "packages/cli/src/cli/rpc-input-process.test.ts",
+            "failedCases": 1,
+            "runnerPrintedTitles": [
+              "emitted CLI RPC input contract > held-overflow preserves framing, privacy and admitted-write cleanup"
+            ]
+          },
+          {
+            "file": "packages/cli/src/cli/session-branch-terminal-process.test.ts",
+            "failedCases": 4,
+            "runnerPrintedTitles": [
+              "emitted terminal regular-memory: owns cancellation, summary overrides, exact copies and restart",
+              "emitted terminal regular-durable: owns cancellation, summary overrides, exact copies and restart",
+              "emitted terminal fullscreen-memory: owns cancellation, summary overrides, exact copies and restart",
+              "emitted terminal fullscreen-durable: owns cancellation, summary overrides, exact copies and restart"
+            ]
+          },
+          {
+            "file": "packages/cli/src/cli/tool-progress-child.test.ts",
+            "failedCases": 6,
+            "runnerPrintedTitles": [
+              "real CLI arbitrary-tool incremental progress > print has real incremental/backpressured progress and durable final snapshots",
+              "real CLI arbitrary-tool incremental progress > json has real incremental/backpressured progress and durable final snapshots",
+              "real CLI arbitrary-tool incremental progress > rpc has real incremental/backpressured progress and durable final snapshots",
+              "real CLI arbitrary-tool incremental progress > json emits/persists exactly one failure after partial progress",
+              "real CLI arbitrary-tool incremental progress > rpc emits/persists exactly one failure after partial progress",
+              "real CLI arbitrary-tool incremental progress > RPC abort acknowledges before settlement, then durably replays one cancelled result without late updates"
+            ]
+          },
+          {
+            "file": "packages/cli/src/rpc/session-navigation.test.ts",
+            "failedCases": 3,
+            "runnerPrintedTitles": [
+              "RPC tree navigation > serializes an opt-in, tool-free, accounted summary on the destination branch",
+              "RPC tree navigation > allows reads and abort, but refuses competing foreground work during generation",
+              "RPC tree navigation > closes an in-flight summary without publishing a new context"
+            ]
+          },
+          {
+            "file": "packages/core/src/sessions/session-compaction-generation-preparation.test.ts",
+            "failedCases": 3,
+            "runnerPrintedTitles": [
+              "automatic preparation failure boundary (memory) > initial-source-accessor",
+              "automatic preparation failure boundary (native) > initial-source-accessor",
+              "automatic preparation failure boundary (structural) > initial-source-accessor"
+            ]
+          },
+          {
+            "file": "packages/core/src/providers/offline-policy.test.ts",
+            "failedCases": 2,
+            "runnerPrintedTitles": [
+              "explicit passive Core provider policies > memory: refuses expired OAuth without refresh/config getters or mutation, retaining explicit refresh",
+              "explicit passive Core provider policies > encrypted: refuses expired OAuth without refresh/config getters or mutation, retaining explicit refresh"
+            ]
+          },
+          {
+            "file": "packages/server/src/api/nvidia-http.test.ts",
+            "failedCases": 1,
+            "runnerPrintedTitles": [
+              "reloads encrypted explicit NVIDIA hosts and preserves native C policy across retired-chat rejection, agent and virtual guests"
+            ]
+          },
+          {
+            "file": "packages/web/src/components/settings-locale.test.ts",
+            "failedCases": 1,
+            "runnerPrintedTitles": [
+              "Settings locale allocation > relocates all projected inventoried EN/FR literals byte-for-byte and changes no retained key/value"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 142452023331,
+      "name": "Unit tests (partition 4/4)",
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023331",
+      "conclusion": "failure",
+      "logSha256": "5fc4a37cf9628516cbc4f1bcfa3a25dbacebcbf47714ea3d54029da485799d0d",
+      "logBytes": 445788,
+      "vitest": {
+        "files": {
+          "failed": 5,
+          "passed": 170,
+          "total": 175
+        },
+        "cases": {
+          "failed": 32,
+          "passed": 2331,
+          "total": 2363
+        },
+        "durationSeconds": 1128.85,
+        "failedFiles": [
+          {
+            "file": "packages/core/src/agent/provider-request-options-flow.test.ts",
+            "failedCases": 15,
+            "runnerPrintedTitles": [
+              "actual requested-output admission and passive options before redaction > identity: stable conserves ordinary replies or refuses before provider work without getter execution",
+              "actual requested-output admission and passive options before redaction > identity: exact-reserve conserves ordinary replies or refuses before provider work without getter execution",
+              "actual requested-output admission and passive options before redaction > identity: output-over-window conserves ordinary replies or refuses before provider work without getter execution",
+              "actual requested-output admission and passive options before redaction > identity: legacy-getter conserves ordinary replies or refuses before provider work without getter execution",
+              "actual requested-output admission and passive options before redaction > identity: inert-toJSON-data conserves ordinary replies or refuses before provider work without getter execution",
+              "actual requested-output admission and passive options before redaction > json: stable conserves ordinary replies or refuses before provider work without getter execution",
+              "actual requested-output admission and passive options before redaction > json: exact-reserve conserves ordinary replies or refuses before provider work without getter execution",
+              "actual requested-output admission and passive options before redaction > json: output-over-window conserves ordinary replies or refuses before provider work without getter execution",
+              "actual requested-output admission and passive options before redaction > json: legacy-getter conserves ordinary replies or refuses before provider work without getter execution",
+              "actual requested-output admission and passive options before redaction > json: inert-toJSON-data conserves ordinary replies or refuses before provider work without getter execution",
+              "actual requested-output admission and passive options before redaction > credential: stable conserves ordinary replies or refuses before provider work without getter execution",
+              "actual requested-output admission and passive options before redaction > credential: exact-reserve conserves ordinary replies or refuses before provider work without getter execution",
+              "actual requested-output admission and passive options before redaction > credential: output-over-window conserves ordinary replies or refuses before provider work without getter execution",
+              "actual requested-output admission and passive options before redaction > credential: legacy-getter conserves ordinary replies or refuses before provider work without getter execution",
+              "actual requested-output admission and passive options before redaction > credential: inert-toJSON-data conserves ordinary replies or refuses before provider work without getter execution"
+            ]
+          },
+          {
+            "file": "packages/core/src/providers/index.test.ts",
+            "failedCases": 2,
+            "runnerPrintedTitles": [
+              "OpenAiResponsesProvider transport > reuses a session socket and sends a bounded previous-response delta",
+              "OpenAiResponsesProvider transport > does not replay a request over SSE after any WebSocket response event"
+            ]
+          },
+          {
+            "file": "packages/cli/src/cli/extension-manifests-process.test.ts",
+            "failedCases": 10,
+            "runnerPrintedTitles": [
+              "emitted directory-manifest extension resolution > print: explicit manifest with ordinary startup",
+              "emitted directory-manifest extension resolution > json: explicit manifest with ordinary startup",
+              "emitted directory-manifest extension resolution > rpc: explicit manifest with ordinary startup",
+              "emitted directory-manifest extension resolution > print: explicit manifest with contributed startup",
+              "emitted directory-manifest extension resolution > json: explicit manifest with contributed startup",
+              "emitted directory-manifest extension resolution > rpc: explicit manifest with contributed startup",
+              "emitted directory-manifest extension resolution > print: automatic suppression and explicit duplicate preservation precede manifest resolution",
+              "emitted directory-manifest extension resolution > json: automatic suppression and explicit duplicate preservation precede manifest resolution",
+              "emitted directory-manifest extension resolution > rpc: automatic suppression and explicit duplicate preservation precede manifest resolution",
+              "emitted directory-manifest extension resolution > genuine PTY reload refreshes manifest selection only on reload and retains it after invalid metadata"
+            ]
+          },
+          {
+            "file": "packages/cli/src/cli/stream-error-process.test.ts",
+            "failedCases": 4,
+            "runnerPrintedTitles": [
+              "emitted CLI and public SDK explicit SSE errors > print/prefix retains error/retry boundaries without tool effects or false success",
+              "emitted CLI and public SDK explicit SSE errors > json/prefix retains error/retry boundaries without tool effects or false success",
+              "emitted CLI and public SDK explicit SSE errors > print/durable-prefix retains error/retry boundaries without tool effects or false success",
+              "emitted CLI and public SDK explicit SSE errors > json/durable-prefix retains error/retry boundaries without tool effects or false success"
+            ]
+          },
+          {
+            "file": "packages/cli/src/cli/typescript-extensions-process.test.ts",
+            "failedCases": 1,
+            "runnerPrintedTitles": [
+              "emitted TypeScript extension startup and ownership > actual CLI resolves declarations and temporary packages with retained offline/failure caches and contributed argv"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 142452023363,
+      "name": "Typecheck",
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023363",
+      "conclusion": "success",
+      "logSha256": "7b5e4134ffc0268ae31b5270ca0e38c464892a7df97d42828e94928d6f1fb032",
+      "logBytes": 245226
+    },
+    {
+      "id": 142452023395,
+      "name": "E2E tests (partition 2/4)",
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023395",
+      "conclusion": "failure",
+      "logSha256": "90dfaef134e60e027e5a4595d98cf70f949212f095f58da6b4ef389fb1f77a76",
+      "logBytes": 441395
+    },
+    {
+      "id": 142452023413,
+      "name": "Unit tests (partition 3/4)",
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023413",
+      "conclusion": "failure",
+      "logSha256": "121cc4f6934cfb82d8a6b681542c6a8baa0c270d4f395e6d09b284f24b755bd9",
+      "logBytes": 512723,
+      "vitest": {
+        "files": {
+          "failed": 5,
+          "passed": 170,
+          "total": 175
+        },
+        "cases": {
+          "failed": 15,
+          "passed": 3560,
+          "total": 3575
+        },
+        "durationSeconds": 1037.51,
+        "failedFiles": [
+          {
+            "file": "tests/functional-parity/functional-parity.test.ts",
+            "failedCases": 1,
+            "runnerPrintedTitles": [
+              "rpc-bash > streams and completes a trusted bounded shell command over RPC"
+            ]
+          },
+          {
+            "file": "packages/cli/src/cli/invocation.test.ts",
+            "failedCases": 5,
+            "runnerPrintedTitles": [
+              "CLI invocation contract > reuses owned contributed values in real RPC processes with pure framing and consistent shutdown",
+              "CLI invocation contract > queues interactive steering/follow-ups and restores pending input on Escape",
+              "CLI invocation contract > executes model/nested QuickJS bridges in json outside the installation with authenticated accounting",
+              "CLI invocation contract > executes model/nested QuickJS bridges in print outside the installation with authenticated accounting",
+              "CLI invocation contract > executes model/nested QuickJS bridges in rpc outside the installation with authenticated accounting"
+            ]
+          },
+          {
+            "file": "packages/cli/src/cli/keybindings-process.test.ts",
+            "failedCases": 6,
+            "runnerPrintedTitles": [
+              "actual emitted CLI keybinding hosts > regular: Unicode/multiline paste stays inert, grapheme edits undo and draft/history survive resize",
+              "actual emitted CLI keybinding hosts > regular: remapped named word actions dispatch in the real editor, not as native key fall-through",
+              "actual emitted CLI keybinding hosts > regular: settings distinguish active renderer/palette from stored unsupported preferences after reload",
+              "actual emitted CLI keybinding hosts > regular: real help honors explicit native pass-through without submitting the old draft",
+              "actual emitted CLI keybinding hosts > regular: configured editor action invokes the real host and restores its result",
+              "actual emitted CLI keybinding hosts > fullscreen: settings distinguish active renderer/palette from stored unsupported preferences after reload"
+            ]
+          },
+          {
+            "file": "packages/server/src/api/mcp-oauth-routes.test.ts",
+            "failedCases": 1,
+            "runnerPrintedTitles": [
+              "MCP OAuth routes > keeps the inventory GET passive"
+            ]
+          },
+          {
+            "file": "packages/core/src/extensions/terminal-component-ownership.test.ts",
+            "failedCases": 2,
+            "runnerPrintedTitles": [
+              "retires actual command component work on unload, without granting a retained requester to a replacement generation",
+              "retires actual tool component work on unload, without granting a retained requester to a replacement generation"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 142452023457,
+      "name": "Unit tests (partition 1/4)",
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023457",
+      "conclusion": "failure",
+      "logSha256": "e4de3e7677b8f2aeb1aaed3f1383c18226177f5439b96606dc41e52b73d5bc1d",
+      "logBytes": 487303,
+      "vitest": {
+        "files": {
+          "failed": 6,
+          "passed": 169,
+          "total": 175
+        },
+        "cases": {
+          "failed": 99,
+          "passed": 2896,
+          "total": 2995
+        },
+        "durationSeconds": 1193.26,
+        "failedFiles": [
+          {
+            "file": "packages/cli/src/cli/editor-theme-validation-process.test.ts",
+            "failedCases": 3,
+            "runnerPrintedTitles": [
+              "native fullscreen startup/reload theme validation > applies the same appearance refusal, safe fallback and last-good reload authority",
+              "native fullscreen startup/reload theme validation > applies the same color metadata refusal, safe fallback and last-good reload authority",
+              "native fullscreen startup/reload theme validation > applies the same export metadata refusal, safe fallback and last-good reload authority"
+            ]
+          },
+          {
+            "file": "packages/cli/src/cli/extension-execution-process.test.ts",
+            "failedCases": 2,
+            "runnerPrintedTitles": [
+              "owned draft completion in emitted Main …",
+              "owned executable reload in emitted full…"
+            ]
+          },
+          {
+            "file": "packages/cli/src/cli/module-entry-process.test.ts",
+            "failedCases": 16,
+            "runnerPrintedTitles": [
+              "actual emitted module-entry resolution > print: explicit main, ordinary startup",
+              "actual emitted module-entry resolution > json: explicit main, ordinary startup",
+              "actual emitted module-entry resolution > rpc: explicit main, ordinary startup",
+              "actual emitted module-entry resolution > print: explicit suffix, ordinary startup",
+              "actual emitted module-entry resolution > json: explicit suffix, ordinary startup",
+              "actual emitted module-entry resolution > rpc: explicit suffix, ordinary startup",
+              "actual emitted module-entry resolution > print: explicit main, contributed startup",
+              "actual emitted module-entry resolution > json: explicit main, contributed startup",
+              "actual emitted module-entry resolution > rpc: explicit main, contributed startup",
+              "actual emitted module-entry resolution > print: explicit suffix, contributed startup",
+              "actual emitted module-entry resolution > json: explicit suffix, contributed startup",
+              "actual emitted module-entry resolution > rpc: explicit suffix, contributed startup",
+              "actual emitted module-entry resolution > print refuses project main metadata and preserves explicit module selection under automatic suppression",
+              "actual emitted module-entry resolution > json refuses project main metadata and preserves explicit module selection under automatic suppression",
+              "actual emitted module-entry resolution > rpc refuses project main metadata and preserves explicit module selection under automatic suppression",
+              "actual emitted module-entry resolution > genuine PTY reload reselects main only on reload, retains the previous entry after an escape, and recovers"
+            ]
+          },
+          {
+            "file": "packages/cli/src/cli/session-statistics-process.test.ts",
+            "failedCases": 1,
+            "runnerPrintedTitles": [
+              "actual terminal session statistics and management > regular/durable=false: reports real accounting and safely names/searches/resumes/deletes"
+            ]
+          },
+          {
+            "file": "packages/cli/src/rpc/session-compaction-lifecycle.test.ts",
+            "failedCases": 76,
+            "runnerPrintedTitles": [
+              "RPC owned manual compaction (memory) > withdraws abort before a non-cooperative provider may resolve",
+              "RPC owned manual compaction (memory) > withdraws eof before a non-cooperative provider may resolve",
+              "RPC owned manual compaction (memory) > withdraws close before a non-cooperative provider may resolve",
+              "RPC owned manual compaction (memory) > withdraws abort before a non-cooperative provider may reject",
+              "RPC owned manual compaction (memory) > withdraws eof before a non-cooperative provider may reject",
+              "RPC owned manual compaction (memory) > withdraws close before a non-cooperative provider may reject",
+              "RPC owned manual compaction (native) > withdraws abort before a non-cooperative provider may resolve",
+              "RPC owned manual compaction (native) > withdraws eof before a non-cooperative provider may resolve",
+              "RPC owned manual compaction (native) > withdraws close before a non-cooperative provider may resolve",
+              "RPC owned manual compaction (native) > withdraws abort before a non-cooperative provider may reject",
+              "RPC owned manual compaction (native) > withdraws eof before a non-cooperative provider may reject",
+              "RPC owned manual compaction (native) > withdraws close before a non-cooperative provider may reject",
+              "RPC owned manual compaction (structural) > withdraws abort before a non-cooperative provider may resolve",
+              "RPC owned manual compaction (structural) > withdraws eof before a non-cooperative provider may resolve",
+              "RPC owned manual compaction (structural) > withdraws close before a non-cooperative provider may resolve",
+              "RPC owned manual compaction (structural) > withdraws abort before a non-cooperative provider may reject",
+              "RPC owned manual compaction (structural) > withdraws eof before a non-cooperative provider may reject",
+              "RPC owned manual compaction (structural) > withdraws close before a non-cooperative provider may reject",
+              "RPC compaction captured structural preparation > revalidates abort after preparation but before save",
+              "RPC compaction captured structural preparation > revalidates eof after preparation but before save",
+              "RPC compaction captured structural preparation > revalidates close after preparation but before save",
+              "RPC compaction captured structural preparation > revalidates replace after preparation but before save",
+              "RPC compaction captured structural preparation > revalidates replace-restore after preparation but before save",
+              "RPC compaction captured structural preparation > revalidates same-store after preparation but before save",
+              "RPC compaction admitted native save > finishes the captured write after abort without false cancellation",
+              "RPC compaction admitted native save > finishes the captured write after eof without false cancellation",
+              "RPC compaction admitted native save > finishes the captured write after close without false cancellation",
+              "RPC compaction admitted native save > finishes the captured write after replace without false cancellation",
+              "RPC compaction admitted native save > finishes the captured write after replace-restore without false cancellation",
+              "RPC compaction admitted structural save > finishes the captured write after abort without false cancellation",
+              "RPC compaction admitted structural save > finishes the captured write after eof without false cancellation",
+              "RPC compaction admitted structural save > finishes the captured write after close without false cancellation",
+              "RPC compaction admitted structural save > finishes the captured write after replace without false cancellation",
+              "RPC compaction admitted structural save > finishes the captured write after replace-restore without false cancellation",
+              "RPC summary retry admission (memory) > revalidates cancel-start without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (memory) > revalidates cancel-delay without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (native) > revalidates cancel-start without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (native) > revalidates cancel-delay without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (structural) > revalidates cancel-start without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (structural) > revalidates cancel-delay without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (memory) > revalidates provider-immediate without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (memory) > revalidates provider-microtask without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (memory) > revalidates retry-finished without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (memory) > revalidates shadowed-signal without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (memory) > revalidates success without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (native) > revalidates provider-immediate without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (native) > revalidates provider-microtask without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (native) > revalidates retry-finished without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (native) > revalidates shadowed-signal without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (native) > revalidates success without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (structural) > revalidates provider-immediate without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (structural) > revalidates provider-microtask without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (structural) > revalidates retry-finished without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (structural) > revalidates shadowed-signal without changing retry defaults or exposing withdrawn results",
+              "RPC summary retry admission (structural) > revalidates success without changing retry defaults or exposing withdrawn results",
+              "RPC summary listener lifetime (memory) > captures one cancellation subscription before callbacks and removes it after an otherwise normal retry",
+              "RPC summary listener lifetime (native) > captures one cancellation subscription before callbacks and removes it after an otherwise normal retry",
+              "RPC summary listener lifetime (structural) > captures one cancellation subscription before callbacks and removes it after an otherwise normal retry",
+              "RPC compaction passive canonical identity (memory) > validates source-getter without evaluating or redirecting source identity",
+              "RPC compaction passive canonical identity (memory) > validates sibling-getter without evaluating or redirecting source identity",
+              "RPC compaction passive canonical identity (memory) > validates value without evaluating or redirecting source identity",
+              "RPC compaction passive canonical identity (memory) > validates title without evaluating or redirecting source identity",
+              "RPC compaction passive canonical identity (native) > validates source-getter without evaluating or redirecting source identity",
+              "RPC compaction passive canonical identity (native) > validates sibling-getter without evaluating or redirecting source identity",
+              "RPC compaction passive canonical identity (native) > validates value without evaluating or redirecting source identity",
+              "RPC compaction passive canonical identity (native) > validates title without evaluating or redirecting source identity",
+              "RPC compaction passive canonical identity (structural) > validates source-getter without evaluating or redirecting source identity",
+              "RPC compaction passive canonical identity (structural) > validates sibling-getter without evaluating or redirecting source identity",
+              "RPC compaction passive canonical identity (structural) > validates value without evaluating or redirecting source identity",
+              "RPC compaction passive canonical identity (structural) > validates title without evaluating or redirecting source identity",
+              "RPC compaction pre-provider native source > retains authority across replace only when the store generation stays live",
+              "RPC compaction pre-provider native source > retains authority across replace-restore only when the store generation stays live",
+              "RPC compaction pre-provider native source > retains authority across same-store only when the store generation stays live",
+              "RPC compaction pre-provider structural source > retains authority across replace only when the store generation stays live",
+              "RPC compaction pre-provider structural source > retains authority across replace-restore only when the store generation stays live",
+              "RPC compaction pre-provider structural source > retains authority across same-store only when the store generation stays live"
+            ]
+          },
+          {
+            "file": "packages/core/src/sessions/session-compaction-admission.test.ts",
+            "failedCases": 1,
+            "runnerPrintedTitles": [
+              "automatic compaction admission > rejects stale output after manual-compaction while summarization was pending"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 142452023461,
+      "name": "E2E tests (partition 3/4)",
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023461",
+      "conclusion": "failure",
+      "logSha256": "b4b47fb13266ea45566e0418f6a667779ced9ca1a8d15438fe7b7f036a5a1d56",
+      "logBytes": 341024
+    },
+    {
+      "id": 142452023486,
+      "name": "Production image build",
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023486",
+      "conclusion": "success",
+      "logSha256": "253abd4f27426d7acb9b0b7ad89d88d5752e3c04ecb072db37fc45f47f2e1d3d",
+      "logBytes": 193906
+    },
+    {
+      "id": 142452023540,
+      "name": "E2E tests (partition 4/4)",
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023540",
+      "conclusion": "failure",
+      "logSha256": "1c2398fd1c0531455aed91ac1fba0403730e96107842f1c0f7f7aa380067f60c",
+      "logBytes": 349753
+    },
+    {
+      "id": 142452023633,
+      "name": "E2E tests (partition 1/4)",
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023633",
+      "conclusion": "failure",
+      "logSha256": "c3820299cfb75ed0b6f95c3c9d2f5e0178d9a0408a5dc86443ae0acc6c20561d",
+      "logBytes": 271042
+    },
+    {
+      "id": 142472194727,
+      "name": "CI success",
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142472194727",
+      "conclusion": "failure",
+      "logSha256": "a955fcb78a26d9f191ea6029c4a10dc3858797ac8deb00024f1d6e7183d2afd1",
+      "logBytes": 2418
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 15461308525,
+      "name": "playwright-report-partition-4",
+      "apiDigest": "sha256:4daf70ea3872a77813554b7d1ada03b56518df44c7a3b003811bd9eb5d3aa430",
+      "compressedBytes": 11355664,
+      "expiresAt": "2026-12-08T07:12:34Z"
+    },
+    {
+      "id": 15461273552,
+      "name": "playwright-report-partition-2",
+      "apiDigest": "sha256:b6a91f988efd9a8c0a99596d62e65a9009b6c66cc927976e73cdf59b0b4826d4",
+      "compressedBytes": 10676041,
+      "expiresAt": "2026-12-08T07:11:40Z"
+    },
+    {
+      "id": 15460568463,
+      "name": "playwright-report-partition-3",
+      "apiDigest": "sha256:053c9ad0b8960a44eb13aa89258c4f7e8a87584d1cb987d2b6e6d73c88e85b99",
+      "compressedBytes": 16329216,
+      "expiresAt": "2026-12-08T07:03:10Z"
+    },
+    {
+      "id": 15460099576,
+      "name": "playwright-report-partition-1",
+      "apiDigest": "sha256:0d7eb01558f2b3d5e03e984c846a2c01ac8aee928bc312033a6d93f90cac7f28",
+      "compressedBytes": 4634660,
+      "expiresAt": "2026-12-08T07:05:30Z"
+    }
+  ],
+  "playwrightReports": [
+    {
+      "partition": 1,
+      "suite": "interactions",
+      "stats": {
+        "total": 70,
+        "expected": 69,
+        "unexpected": 1,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": false
+      },
+      "durationMs": 85110.79000000001,
+      "reportHtmlSha256": "e187292c88aae7b4a5a39d6996f0d56fa37c8933309556cf09248ad2d7776f02",
+      "failures": [
+        {
+          "file": "e2e/interaction-single-asset-load.spec.ts",
+          "line": 350,
+          "title": "pending optional form leaves IME composer and genuine Stop usable without global suspension",
+          "outcome": "unexpected",
+          "durationMs": 30025,
+          "retries": [
+            0
+          ]
+        }
+      ],
+      "skippedCases": []
+    },
+    {
+      "partition": 1,
+      "suite": "standard",
+      "stats": {
+        "total": 176,
+        "expected": 159,
+        "unexpected": 2,
+        "flaky": 0,
+        "skipped": 15,
+        "ok": false
+      },
+      "durationMs": 1259948.66,
+      "reportHtmlSha256": "2c726c4a3220d92fa0b759d965777ccd15a5259fc6d2fde99dab29b4ff64a5e0",
+      "failures": [
+        {
+          "file": "e2e/extension-execution-live.spec.ts",
+          "line": 12,
+          "title": "native package Settings bulk-global actions reach real output hooks and withdraw only after reload",
+          "outcome": "unexpected",
+          "durationMs": 10299,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/linked-directories.spec.ts",
+          "line": 38,
+          "title": "desktop-dark real metadata, exact consent, scoped files, reload, revocation and focus",
+          "outcome": "unexpected",
+          "durationMs": 30023,
+          "retries": [
+            0
+          ]
+        }
+      ],
+      "skippedCases": [
+        {
+          "file": "e2e/extension-execution-live.spec.ts",
+          "line": 12,
+          "title": "native package Settings release-notes actions reach real output hooks and withdraw only after reload",
+          "outcome": "skipped"
+        },
+        {
+          "file": "e2e/extension-execution-live.spec.ts",
+          "line": 12,
+          "title": "native package Settings host-control actions reach real output hooks and withdraw only after reload",
+          "outcome": "skipped"
+        },
+        {
+          "file": "e2e/extension-execution-live.spec.ts",
+          "line": 12,
+          "title": "native package Settings wire actions reach real output hooks and withdraw only after reload",
+          "outcome": "skipped"
+        },
+        {
+          "file": "e2e/extension-execution-live.spec.ts",
+          "line": 12,
+          "title": "native package Settings wire-compact actions reach real output hooks and withdraw only after reload",
+          "outcome": "skipped"
+        },
+        {
+          "file": "e2e/extension-execution-live.spec.ts",
+          "line": 12,
+          "title": "native package Settings markdown actions reach real output hooks and withdraw only after reload",
+          "outcome": "skipped"
+        },
+        {
+          "file": "e2e/extension-execution-live.spec.ts",
+          "line": 559,
+          "title": "owned Web command reloads only the addressed session executable",
+          "outcome": "skipped"
+        },
+        {
+          "file": "e2e/linked-directories.spec.ts",
+          "line": 38,
+          "title": "mobile-light real metadata, exact consent, scoped files, reload, revocation and focus",
+          "outcome": "skipped"
+        },
+        {
+          "file": "e2e/linked-directories.spec.ts",
+          "line": 38,
+          "title": "mobile-dark real metadata, exact consent, scoped files, reload, revocation and focus",
+          "outcome": "skipped"
+        },
+        {
+          "file": "e2e/linked-directories.spec.ts",
+          "line": 109,
+          "title": "real link swap refuses a stale confirmation without reading target body",
+          "outcome": "skipped"
+        },
+        {
+          "file": "e2e/linked-directories.spec.ts",
+          "line": 118,
+          "title": "real source trust is independent of consent; direct files, Git, tools and execution stay forbidden",
+          "outcome": "skipped"
+        },
+        {
+          "file": "e2e/linked-directories.spec.ts",
+          "line": 161,
+          "title": "real external consent revocation retires stale file content and revision-bound descendants",
+          "outcome": "skipped"
+        },
+        {
+          "file": "e2e/linked-directories.spec.ts",
+          "line": 195,
+          "title": "real target replacement invalidates the open browser selector and requires new explicit consent",
+          "outcome": "skipped"
+        },
+        {
+          "file": "e2e/linked-directories.spec.ts",
+          "line": 229,
+          "title": "closing a real in-flight file open aborts its retired modal without late content or focus",
+          "outcome": "skipped"
+        },
+        {
+          "file": "e2e/linked-directories.spec.ts",
+          "line": 267,
+          "title": "real in-root file links retain ordinary file opening without consent requests",
+          "outcome": "skipped"
+        },
+        {
+          "file": "e2e/linked-directories.spec.ts",
+          "line": 293,
+          "title": "real nested directory refresh follows filesystem additions and removals",
+          "outcome": "skipped"
+        }
+      ]
+    },
+    {
+      "partition": 2,
+      "suite": "linked",
+      "stats": {
+        "total": 44,
+        "expected": 44,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": true
+      },
+      "durationMs": 193622.519,
+      "reportHtmlSha256": "853dcc6a3eb8894c555b1d613bde507c5acdc3e2bcac6027ae982b4207e1ce49",
+      "failures": [],
+      "skippedCases": []
+    },
+    {
+      "partition": 2,
+      "suite": "pane",
+      "stats": {
+        "total": 19,
+        "expected": 19,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": true
+      },
+      "durationMs": 32857.066,
+      "reportHtmlSha256": "0b637b9d8cfe9ff6f512b6a216a94b7f4f69ffc07fa6e20cf465f05aca2699eb",
+      "failures": [],
+      "skippedCases": []
+    },
+    {
+      "partition": 2,
+      "suite": "standard",
+      "stats": {
+        "total": 176,
+        "expected": 139,
+        "unexpected": 37,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": false
+      },
+      "durationMs": 1495648.558,
+      "reportHtmlSha256": "533a09cadcc352d02c3e745af4cac4295ddf139eb90be4f5939100e83a2abb18",
+      "failures": [
+        {
+          "file": "e2e/model-cache-live.spec.ts",
+          "line": 11,
+          "title": "en/light: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+          "outcome": "unexpected",
+          "durationMs": 15178,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/model-cache-live.spec.ts",
+          "line": 11,
+          "title": "fr/dark: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+          "outcome": "unexpected",
+          "durationMs": 16378,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "en/light/1440/modified: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 2547,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "en/light/1440/middle: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1834,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "en/light/1440/explicit: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 2358,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "en/light/1440/project: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1558,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "en/light/1440/search: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 3435,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "en/light/1440/plain: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1800,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "en/light/1440/missing: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1730,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "en/dark/390/modified: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 2492,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "en/dark/390/middle: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1944,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "en/dark/390/explicit: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 2454,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "en/dark/390/project: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1654,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "en/dark/390/search: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 2759,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "en/dark/390/plain: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1504,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "en/dark/390/missing: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1634,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "fr/dark/1440/modified: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 2260,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "fr/dark/1440/middle: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1873,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "fr/dark/1440/explicit: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1872,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "fr/dark/1440/project: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1604,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "fr/dark/1440/search: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 3318,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "fr/dark/1440/plain: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1459,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "fr/dark/1440/missing: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1549,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "fr/light/390/modified: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 2081,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "fr/light/390/middle: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1943,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "fr/light/390/explicit: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 2430,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "fr/light/390/project: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1692,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "fr/light/390/search: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 2616,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "fr/light/390/plain: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1587,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 167,
+          "title": "fr/light/390/missing: actual native links conserve identity and history",
+          "outcome": "unexpected",
+          "durationMs": 1544,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 219,
+          "title": "real Vite /navigation/ base: modified keeps exact native destination",
+          "outcome": "unexpected",
+          "durationMs": 2970,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 219,
+          "title": "real Vite /navigation/ base: middle keeps exact native destination",
+          "outcome": "unexpected",
+          "durationMs": 2461,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 219,
+          "title": "real Vite /navigation/ base: explicit keeps exact native destination",
+          "outcome": "unexpected",
+          "durationMs": 2967,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 219,
+          "title": "real Vite /navigation/ base: project keeps exact native destination",
+          "outcome": "unexpected",
+          "durationMs": 2122,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 219,
+          "title": "real Vite /navigation/ base: search keeps exact native destination",
+          "outcome": "unexpected",
+          "durationMs": 3545,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 219,
+          "title": "real Vite /navigation/ base: plain keeps exact native destination",
+          "outcome": "unexpected",
+          "durationMs": 2367,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/native-session-links-live.spec.ts",
+          "line": 219,
+          "title": "real Vite /navigation/ base: missing keeps exact native destination",
+          "outcome": "unexpected",
+          "durationMs": 2463,
+          "retries": [
+            0
+          ]
+        }
+      ],
+      "skippedCases": []
+    },
+    {
+      "partition": 3,
+      "suite": "locale",
+      "stats": {
+        "total": 11,
+        "expected": 11,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": true
+      },
+      "durationMs": 42849.880999999994,
+      "reportHtmlSha256": "a434b7e81227a6ac21687ecac4108a0c338fd3f8f102fdaacd10e881498c9d9d",
+      "failures": [],
+      "skippedCases": []
+    },
+    {
+      "partition": 3,
+      "suite": "standard",
+      "stats": {
+        "total": 175,
+        "expected": 161,
+        "unexpected": 14,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": false
+      },
+      "durationMs": 1046593.5140000001,
+      "reportHtmlSha256": "7f72fab87620daaff16d62be2a73be9620f321dfbe6b9f5a3c44aed377c46a54",
+      "failures": [
+        {
+          "file": "e2e/session-event-lifetime.spec.ts",
+          "line": 34,
+          "title": "matching terminal frame reconciles once after canonical discovery observed its watermark",
+          "outcome": "unexpected",
+          "durationMs": 5670,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/session-row-copy-live.spec.ts",
+          "line": 11,
+          "title": "en/light/1440: real row copy captures non-message leaf, retains source and native keyboard/menu ownership",
+          "outcome": "unexpected",
+          "durationMs": 3054,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/session-row-copy-live.spec.ts",
+          "line": 11,
+          "title": "en/dark/390: real row copy captures non-message leaf, retains source and native keyboard/menu ownership",
+          "outcome": "unexpected",
+          "durationMs": 3454,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/session-row-copy-live.spec.ts",
+          "line": 11,
+          "title": "fr/dark/1440: real row copy captures non-message leaf, retains source and native keyboard/menu ownership",
+          "outcome": "unexpected",
+          "durationMs": 3169,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/session-row-copy-live.spec.ts",
+          "line": 11,
+          "title": "fr/light/390: real row copy captures non-message leaf, retains source and native keyboard/menu ownership",
+          "outcome": "unexpected",
+          "durationMs": 3188,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/settings-administration-live.spec.ts",
+          "line": 17,
+          "title": "native Settings administration en/light/1280",
+          "outcome": "unexpected",
+          "durationMs": 10561,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/settings-administration-live.spec.ts",
+          "line": 17,
+          "title": "native Settings administration en/dark/390",
+          "outcome": "unexpected",
+          "durationMs": 10793,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/settings-administration-live.spec.ts",
+          "line": 17,
+          "title": "native Settings administration fr/light/390",
+          "outcome": "unexpected",
+          "durationMs": 10883,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/settings-administration-live.spec.ts",
+          "line": 17,
+          "title": "native Settings administration fr/dark/1280",
+          "outcome": "unexpected",
+          "durationMs": 10916,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/settings-administration.spec.ts",
+          "line": 36,
+          "title": "packages withdraw stale controls after failed canonical readback and recover by explicit refresh",
+          "outcome": "unexpected",
+          "durationMs": 6873,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/settings-administration.spec.ts",
+          "line": 117,
+          "title": "a retired package action cannot reread or announce into a newer Settings lifetime",
+          "outcome": "unexpected",
+          "durationMs": 30070,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/settings-drafts.spec.ts",
+          "line": 153,
+          "title": "Settings history departure keeps drafts until admitted: 1280px en",
+          "outcome": "unexpected",
+          "durationMs": 6157,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/settings-drafts.spec.ts",
+          "line": 153,
+          "title": "Settings history departure keeps drafts until admitted: 390px fr",
+          "outcome": "unexpected",
+          "durationMs": 6320,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/settings-drafts.spec.ts",
+          "line": 283,
+          "title": "Pending palette Escape does not ask to discard Settings drafts",
+          "outcome": "unexpected",
+          "durationMs": 7237,
+          "retries": [
+            0
+          ]
+        }
+      ],
+      "skippedCases": []
+    },
+    {
+      "partition": 3,
+      "suite": "title",
+      "stats": {
+        "total": 2,
+        "expected": 2,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": true
+      },
+      "durationMs": 3768.808,
+      "reportHtmlSha256": "434e3a7d00a83d5452178a107333411a19cfd9af6932a49b4ed213f6856cca2e",
+      "failures": [],
+      "skippedCases": []
+    },
+    {
+      "partition": 3,
+      "suite": "workspace",
+      "stats": {
+        "total": 17,
+        "expected": 17,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": true
+      },
+      "durationMs": 30978.543999999998,
+      "reportHtmlSha256": "9e855072e2668817deeca373aaab15b72afa146d307e8e808d526a91eb84117d",
+      "failures": [],
+      "skippedCases": []
+    },
+    {
+      "partition": 4,
+      "suite": "demo",
+      "stats": {
+        "total": 8,
+        "expected": 8,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": true
+      },
+      "durationMs": 28969.266,
+      "reportHtmlSha256": "ab5f4759c23f2c59475f94f5c7225a90c703500b6c8aee8d80e9da45d98139e0",
+      "failures": [],
+      "skippedCases": []
+    },
+    {
+      "partition": 4,
+      "suite": "progress",
+      "stats": {
+        "total": 37,
+        "expected": 37,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": true
+      },
+      "durationMs": 984985.231,
+      "reportHtmlSha256": "5abadd426073ec0fe6aefd0b7bb198634fc2b1bf06c91cc9087c267793ad0fe8",
+      "failures": [],
+      "skippedCases": []
+    },
+    {
+      "partition": 4,
+      "suite": "standard",
+      "stats": {
+        "total": 175,
+        "expected": 159,
+        "unexpected": 16,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": false
+      },
+      "durationMs": 776152.8269999999,
+      "reportHtmlSha256": "97f985d7dd7443c7113856d9ab2b4c69ed5f041e3c25c2db1d90d3e883995e6a",
+      "failures": [
+        {
+          "file": "e2e/subagent-lifecycle-live.spec.ts",
+          "line": 12,
+          "title": "delegates sync/background, stops, notifies, acknowledges and opens durable linked history",
+          "outcome": "unexpected",
+          "durationMs": 10609,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/subagent-lifecycle-live.spec.ts",
+          "line": 12,
+          "title": "delegates sync/background, stops, notifies, acknowledges and opens durable linked history",
+          "outcome": "unexpected",
+          "durationMs": 10624,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/subagent-lifecycle-live.spec.ts",
+          "line": 12,
+          "title": "delegates sync/background, stops, notifies, acknowledges and opens durable linked history",
+          "outcome": "unexpected",
+          "durationMs": 10599,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/subagent-lifecycle-live.spec.ts",
+          "line": 12,
+          "title": "delegates sync/background, stops, notifies, acknowledges and opens durable linked history",
+          "outcome": "unexpected",
+          "durationMs": 10623,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/visual.spec.ts",
+          "line": 537,
+          "title": "desktop-dark garde sources, ressources et actions explicites lisibles",
+          "outcome": "unexpected",
+          "durationMs": 3319,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/visual.spec.ts",
+          "line": 537,
+          "title": "desktop-light garde sources, ressources et actions explicites lisibles",
+          "outcome": "unexpected",
+          "durationMs": 3599,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/visual.spec.ts",
+          "line": 537,
+          "title": "tablet-dark garde sources, ressources et actions explicites lisibles",
+          "outcome": "unexpected",
+          "durationMs": 3260,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/visual.spec.ts",
+          "line": 537,
+          "title": "tablet-light garde sources, ressources et actions explicites lisibles",
+          "outcome": "unexpected",
+          "durationMs": 3097,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/visual.spec.ts",
+          "line": 537,
+          "title": "mobile-dark garde sources, ressources et actions explicites lisibles",
+          "outcome": "unexpected",
+          "durationMs": 2956,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/visual.spec.ts",
+          "line": 537,
+          "title": "mobile-light garde sources, ressources et actions explicites lisibles",
+          "outcome": "unexpected",
+          "durationMs": 2949,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/visual.spec.ts",
+          "line": 893,
+          "title": "desktop-dark garde modèle, usage et fichiers écrits lisibles",
+          "outcome": "unexpected",
+          "durationMs": 30025,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/visual.spec.ts",
+          "line": 893,
+          "title": "desktop-light garde modèle, usage et fichiers écrits lisibles",
+          "outcome": "unexpected",
+          "durationMs": 30037,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/visual.spec.ts",
+          "line": 893,
+          "title": "tablet-dark garde modèle, usage et fichiers écrits lisibles",
+          "outcome": "unexpected",
+          "durationMs": 30043,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/visual.spec.ts",
+          "line": 893,
+          "title": "tablet-light garde modèle, usage et fichiers écrits lisibles",
+          "outcome": "unexpected",
+          "durationMs": 30051,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/visual.spec.ts",
+          "line": 893,
+          "title": "mobile-dark garde modèle, usage et fichiers écrits lisibles",
+          "outcome": "unexpected",
+          "durationMs": 30045,
+          "retries": [
+            0
+          ]
+        },
+        {
+          "file": "e2e/visual.spec.ts",
+          "line": 893,
+          "title": "mobile-light garde modèle, usage et fichiers écrits lisibles",
+          "outcome": "unexpected",
+          "durationMs": 30034,
+          "retries": [
+            0
+          ]
+        }
+      ],
+      "skippedCases": []
+    }
+  ],
+  "totals": {
+    "vitestCases": {
+      "total": 12311,
+      "passed": 12125,
+      "failed": 186
+    },
+    "vitestFiles": {
+      "total": 700,
+      "passed": 674,
+      "failed": 26
+    },
+    "playwright": {
+      "total": 910,
+      "expected": 825,
+      "unexpected": 70,
+      "skipped": 15,
+      "flaky": 0
+    }
+  }
+}

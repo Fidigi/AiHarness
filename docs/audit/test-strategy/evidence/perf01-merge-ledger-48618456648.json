@@ -1,0 +1,1163 @@
+{
+  "scope": "Offline timing supplement to §145; no tests, merge replay, rebuild, hosted call, or timing instrumentation.",
+  "source": {
+    "checkout": "1aa29d317996316b0fe56ad853f0b685a473cc66",
+    "checkoutTree": "757aa7d46ca9f0310b1b14787ed99bf2c6b527b7",
+    "head": "a69e72da7751e1373cc65b873a50cb2fbdf80a0c",
+    "headTree": "757aa7d46ca9f0310b1b14787ed99bf2c6b527b7",
+    "reviewHead": "d7cb0345e1f6c7b551fc91f21205082f0287cf1d",
+    "inputFreezeUTC": "2026-12-11T11:00:20.588Z",
+    "image": "sha256:6f151a684702cc5b83b76a4a0a86e68430761ba007b3be65d200d95cbb471da7",
+    "sha256": {
+      "Makefile": "15a722fdb75e15e3da5349335f1bdcb6de8b43b95cc2c82462c84b0cfe21bacc",
+      "ci.yml": "65f69a6514510a6259dbc55978c755138a39e97566c981fd7a22c5d30b51265c",
+      "comparison.json": "4a7072a2e1edd56860fd6c010f66a3513b285cc07d0d5f137ebb8649d9cb6095",
+      "coverage-baseline.json": "d4c0a5051f3b2e2fc3e34d40b077e4b9f713803d3b60682c8811cc4f1a04230e",
+      "coverage-ci.mjs": "ba6687c46acbb1b033b728130281dc49fa8160e63cae825f7509a893e92fa119",
+      "coverage-failed.json": "e885f742092d6a4cfd1c0e8702d8b29e2fc029ed33723bc08f763aa48d59f551",
+      "jobs.json": "e84461c7e85b06f3f5398a09fbcd46c6247e2e7e79a0bd3eeeb8fea14413acf7",
+      "ledger.py": "47a3c024d5341479fd0b7632e7bdbfa55c209e704856b8c61b13ddd8daf22514",
+      "logs.zip": "323c85f601548476940f0ccd512d74ea9a2b9323bfe49db845141c4cc652278d",
+      "merge.zip": "e564252e4580abdd383b9a50b4f21f9878b72fc7eaa2495003e1b677d0158edd",
+      "prior-merge.zip": "30daef220f671e001a4642d91380928f7492848701ab583d4aba585fa2402d28",
+      "run-coverage-merge.sh": "27dc2ae7b2907af81b9d34150142abde8d713ec5c72e7d5da120db812d3641ec",
+      "terminal.json": "6b86b8be9dee7288621d702435fc31944f3ac8068aec2bb80f845e304a442cbe"
+    },
+    "readerCorrectionUTC": "2026-12-11T11:00:50.493Z"
+  },
+  "run": {
+    "id": 48618456648,
+    "attempt": 1,
+    "event": "pull_request",
+    "conclusion": "success",
+    "start": "2026-12-10T18:37:52Z",
+    "terminal": "2026-12-10T19:18:41Z",
+    "wallSeconds": 2449,
+    "sumJobElapsedSeconds": 15301,
+    "rawRunnerMinutes": 255.01666666666668,
+    "measurementLimits": "Whole-second workflow/job/step clocks; raw elapsed, not billing or CPU. Created→started is dispatch, not isolated queue capacity. Skipped jobs excluded even if API has timestamps."
+  },
+  "criticalPath": [
+    {
+      "begin": "Workflow start",
+      "end": "Prepare pinned PlantUML input Created",
+      "seconds": 1
+    },
+    {
+      "begin": "Prepare pinned PlantUML input Created",
+      "end": "Prepare pinned PlantUML input Started",
+      "seconds": 2
+    },
+    {
+      "begin": "Prepare pinned PlantUML input Started",
+      "end": "Prepare pinned PlantUML input Completed",
+      "seconds": 11
+    },
+    {
+      "begin": "Prepare pinned PlantUML input Completed",
+      "end": "E2E tests (partition 4/4) Created",
+      "seconds": 0
+    },
+    {
+      "begin": "E2E tests (partition 4/4) Created",
+      "end": "E2E tests (partition 4/4) Started",
+      "seconds": 2
+    },
+    {
+      "begin": "E2E tests (partition 4/4) Started",
+      "end": "E2E tests (partition 4/4) Completed",
+      "seconds": 2426
+    },
+    {
+      "begin": "E2E tests (partition 4/4) Completed",
+      "end": "CI success Created",
+      "seconds": 0
+    },
+    {
+      "begin": "CI success Created",
+      "end": "CI success Started",
+      "seconds": 2
+    },
+    {
+      "begin": "CI success Started",
+      "end": "CI success Completed",
+      "seconds": 4
+    },
+    {
+      "begin": "CI success Completed",
+      "end": "Workflow terminal update",
+      "seconds": 1
+    }
+  ],
+  "mergeFeederAndGateWaitPath": [
+    {
+      "begin": "Workflow start",
+      "end": "Prepare pinned PlantUML input Created",
+      "seconds": 1
+    },
+    {
+      "begin": "Prepare pinned PlantUML input Created",
+      "end": "Prepare pinned PlantUML input Started",
+      "seconds": 2
+    },
+    {
+      "begin": "Prepare pinned PlantUML input Started",
+      "end": "Prepare pinned PlantUML input Completed",
+      "seconds": 11
+    },
+    {
+      "begin": "Prepare pinned PlantUML input Completed",
+      "end": "Unit tests (partition 2/4) Created",
+      "seconds": 0
+    },
+    {
+      "begin": "Unit tests (partition 2/4) Created",
+      "end": "Unit tests (partition 2/4) Started",
+      "seconds": 2
+    },
+    {
+      "begin": "Unit tests (partition 2/4) Started",
+      "end": "Unit tests (partition 2/4) Completed",
+      "seconds": 2056
+    },
+    {
+      "begin": "Unit tests (partition 2/4) Completed",
+      "end": "Merge unit coverage Created",
+      "seconds": 0
+    },
+    {
+      "begin": "Merge unit coverage Created",
+      "end": "Merge unit coverage Started",
+      "seconds": 2
+    },
+    {
+      "begin": "Merge unit coverage Started",
+      "end": "Merge unit coverage Completed",
+      "seconds": 286
+    },
+    {
+      "begin": "Merge unit coverage Completed",
+      "end": "CI success Created",
+      "seconds": 82
+    },
+    {
+      "begin": "CI success Created",
+      "end": "CI success Started",
+      "seconds": 2
+    },
+    {
+      "begin": "CI success Started",
+      "end": "CI success Completed",
+      "seconds": 4
+    },
+    {
+      "begin": "CI success Completed",
+      "end": "Workflow terminal update",
+      "seconds": 1
+    }
+  ],
+  "mergeFinishToGateEligibleSeconds": 82,
+  "jobs": {
+    "Prepare pinned PlantUML input": {
+      "id": 149409836750,
+      "runnerId": 1000000660,
+      "created": "2026-12-10T18:37:53Z",
+      "started": "2026-12-10T18:37:55Z",
+      "finished": "2026-12-10T18:38:06Z",
+      "dispatchSeconds": 2,
+      "elapsedSeconds": 11,
+      "steps": [
+        [
+          1,
+          "Set up job",
+          "2026-12-10T18:37:55Z",
+          "2026-12-10T18:37:56Z",
+          1
+        ],
+        [
+          3,
+          "Run actions/checkout@v5",
+          "2026-12-10T18:37:56Z",
+          "2026-12-10T18:38:01Z",
+          5
+        ],
+        [
+          4,
+          "Restore exact pinned input",
+          "2026-12-10T18:38:01Z",
+          "2026-12-10T18:38:02Z",
+          1
+        ],
+        [
+          5,
+          "Verify cache or acquire once from canonical source",
+          "2026-12-10T18:38:02Z",
+          "2026-12-10T18:38:02Z",
+          0
+        ],
+        [
+          7,
+          "Publish verified workflow input",
+          "2026-12-10T18:38:02Z",
+          "2026-12-10T18:38:04Z",
+          2
+        ],
+        [
+          14,
+          "Post Run actions/checkout@v5",
+          "2026-12-10T18:38:04Z",
+          "2026-12-10T18:38:04Z",
+          0
+        ],
+        [
+          15,
+          "Complete job",
+          "2026-12-10T18:38:04Z",
+          "2026-12-10T18:38:04Z",
+          0
+        ]
+      ]
+    },
+    "Typecheck": {
+      "id": 149409993920,
+      "runnerId": 1000000662,
+      "created": "2026-12-10T18:38:06Z",
+      "started": "2026-12-10T18:38:08Z",
+      "finished": "2026-12-10T18:44:28Z",
+      "dispatchSeconds": 2,
+      "elapsedSeconds": 380,
+      "steps": [
+        [
+          1,
+          "Set up job",
+          "2026-12-10T18:38:09Z",
+          "2026-12-10T18:38:10Z",
+          1
+        ],
+        [
+          2,
+          "Checkout",
+          "2026-12-10T18:38:10Z",
+          "2026-12-10T18:38:20Z",
+          10
+        ],
+        [
+          3,
+          "Run actions/download-artifact@v6",
+          "2026-12-10T18:38:20Z",
+          "2026-12-10T18:38:23Z",
+          3
+        ],
+        [
+          4,
+          "Run TypeScript checks (Docker)",
+          "2026-12-10T18:38:23Z",
+          "2026-12-10T18:43:44Z",
+          321
+        ],
+        [
+          5,
+          "Check architecture policy and negative controls (Docker)",
+          "2026-12-10T18:43:44Z",
+          "2026-12-10T18:44:25Z",
+          41
+        ],
+        [
+          10,
+          "Post Checkout",
+          "2026-12-10T18:44:25Z",
+          "2026-12-10T18:44:25Z",
+          0
+        ],
+        [
+          11,
+          "Complete job",
+          "2026-12-10T18:44:25Z",
+          "2026-12-10T18:44:25Z",
+          0
+        ]
+      ]
+    },
+    "Production image build": {
+      "id": 149409994049,
+      "runnerId": 1000000663,
+      "created": "2026-12-10T18:38:06Z",
+      "started": "2026-12-10T18:38:08Z",
+      "finished": "2026-12-10T18:41:45Z",
+      "dispatchSeconds": 2,
+      "elapsedSeconds": 217,
+      "steps": [
+        [
+          1,
+          "Set up job",
+          "2026-12-10T18:38:09Z",
+          "2026-12-10T18:38:10Z",
+          1
+        ],
+        [
+          2,
+          "Checkout",
+          "2026-12-10T18:38:10Z",
+          "2026-12-10T18:38:14Z",
+          4
+        ],
+        [
+          3,
+          "Run actions/download-artifact@v6",
+          "2026-12-10T18:38:14Z",
+          "2026-12-10T18:38:16Z",
+          2
+        ],
+        [
+          4,
+          "Build production Docker image",
+          "2026-12-10T18:38:16Z",
+          "2026-12-10T18:41:43Z",
+          207
+        ],
+        [
+          8,
+          "Post Checkout",
+          "2026-12-10T18:41:43Z",
+          "2026-12-10T18:41:43Z",
+          0
+        ],
+        [
+          9,
+          "Complete job",
+          "2026-12-10T18:41:43Z",
+          "2026-12-10T18:41:43Z",
+          0
+        ]
+      ]
+    },
+    "E2E tests (partition 2/4)": {
+      "id": 149409994170,
+      "runnerId": 1000000664,
+      "created": "2026-12-10T18:38:06Z",
+      "started": "2026-12-10T18:38:08Z",
+      "finished": "2026-12-10T19:17:31Z",
+      "dispatchSeconds": 2,
+      "elapsedSeconds": 2363,
+      "steps": [
+        [
+          1,
+          "Set up job",
+          "2026-12-10T18:38:08Z",
+          "2026-12-10T18:38:10Z",
+          2
+        ],
+        [
+          2,
+          "Checkout",
+          "2026-12-10T18:38:10Z",
+          "2026-12-10T18:38:12Z",
+          2
+        ],
+        [
+          3,
+          "Run actions/download-artifact@v6",
+          "2026-12-10T18:38:12Z",
+          "2026-12-10T18:38:14Z",
+          2
+        ],
+        [
+          4,
+          "Run isolated Playwright partition (Docker)",
+          "2026-12-10T18:38:14Z",
+          "2026-12-10T19:17:26Z",
+          2352
+        ],
+        [
+          5,
+          "Upload Playwright report",
+          "2026-12-10T19:17:26Z",
+          "2026-12-10T19:17:28Z",
+          2
+        ],
+        [
+          10,
+          "Post Checkout",
+          "2026-12-10T19:17:28Z",
+          "2026-12-10T19:17:28Z",
+          0
+        ],
+        [
+          11,
+          "Complete job",
+          "2026-12-10T19:17:28Z",
+          "2026-12-10T19:17:28Z",
+          0
+        ]
+      ]
+    },
+    "E2E tests (partition 4/4)": {
+      "id": 149409994177,
+      "runnerId": 1000000665,
+      "created": "2026-12-10T18:38:06Z",
+      "started": "2026-12-10T18:38:08Z",
+      "finished": "2026-12-10T19:18:34Z",
+      "dispatchSeconds": 2,
+      "elapsedSeconds": 2426,
+      "steps": [
+        [
+          1,
+          "Set up job",
+          "2026-12-10T18:38:09Z",
+          "2026-12-10T18:38:10Z",
+          1
+        ],
+        [
+          2,
+          "Checkout",
+          "2026-12-10T18:38:10Z",
+          "2026-12-10T18:38:14Z",
+          4
+        ],
+        [
+          3,
+          "Run actions/download-artifact@v6",
+          "2026-12-10T18:38:14Z",
+          "2026-12-10T18:38:16Z",
+          2
+        ],
+        [
+          4,
+          "Run isolated Playwright partition (Docker)",
+          "2026-12-10T18:38:16Z",
+          "2026-12-10T19:18:29Z",
+          2413
+        ],
+        [
+          5,
+          "Upload Playwright report",
+          "2026-12-10T19:18:29Z",
+          "2026-12-10T19:18:31Z",
+          2
+        ],
+        [
+          10,
+          "Post Checkout",
+          "2026-12-10T19:18:31Z",
+          "2026-12-10T19:18:31Z",
+          0
+        ],
+        [
+          11,
+          "Complete job",
+          "2026-12-10T19:18:31Z",
+          "2026-12-10T19:18:31Z",
+          0
+        ]
+      ]
+    },
+    "Unit tests (partition 2/4)": {
+      "id": 149409994205,
+      "runnerId": 1000000668,
+      "created": "2026-12-10T18:38:06Z",
+      "started": "2026-12-10T18:38:08Z",
+      "finished": "2026-12-10T19:12:24Z",
+      "dispatchSeconds": 2,
+      "elapsedSeconds": 2056,
+      "steps": [
+        [
+          1,
+          "Set up job",
+          "2026-12-10T18:38:08Z",
+          "2026-12-10T18:38:09Z",
+          1
+        ],
+        [
+          2,
+          "Checkout",
+          "2026-12-10T18:38:09Z",
+          "2026-12-10T18:38:14Z",
+          5
+        ],
+        [
+          3,
+          "Run actions/download-artifact@v6",
+          "2026-12-10T18:38:14Z",
+          "2026-12-10T18:38:15Z",
+          1
+        ],
+        [
+          4,
+          "Run isolated Vitest partition (Docker)",
+          "2026-12-10T18:38:15Z",
+          "2026-12-10T19:12:20Z",
+          2045
+        ],
+        [
+          5,
+          "Upload available unit results and container disposition",
+          "2026-12-10T19:12:20Z",
+          "2026-12-10T19:12:22Z",
+          2
+        ],
+        [
+          10,
+          "Post Checkout",
+          "2026-12-10T19:12:22Z",
+          "2026-12-10T19:12:22Z",
+          0
+        ],
+        [
+          11,
+          "Complete job",
+          "2026-12-10T19:12:23Z",
+          "2026-12-10T19:12:23Z",
+          0
+        ]
+      ]
+    },
+    "E2E tests (partition 3/4)": {
+      "id": 149409994288,
+      "runnerId": 1000000667,
+      "created": "2026-12-10T18:38:06Z",
+      "started": "2026-12-10T18:38:08Z",
+      "finished": "2026-12-10T19:07:44Z",
+      "dispatchSeconds": 2,
+      "elapsedSeconds": 1776,
+      "steps": [
+        [
+          1,
+          "Set up job",
+          "2026-12-10T18:38:09Z",
+          "2026-12-10T18:38:10Z",
+          1
+        ],
+        [
+          2,
+          "Checkout",
+          "2026-12-10T18:38:10Z",
+          "2026-12-10T18:38:13Z",
+          3
+        ],
+        [
+          3,
+          "Run actions/download-artifact@v6",
+          "2026-12-10T18:38:13Z",
+          "2026-12-10T18:38:15Z",
+          2
+        ],
+        [
+          4,
+          "Run isolated Playwright partition (Docker)",
+          "2026-12-10T18:38:15Z",
+          "2026-12-10T19:07:39Z",
+          1764
+        ],
+        [
+          5,
+          "Upload Playwright report",
+          "2026-12-10T19:07:39Z",
+          "2026-12-10T19:07:42Z",
+          3
+        ],
+        [
+          10,
+          "Post Checkout",
+          "2026-12-10T19:07:42Z",
+          "2026-12-10T19:07:42Z",
+          0
+        ],
+        [
+          11,
+          "Complete job",
+          "2026-12-10T19:07:42Z",
+          "2026-12-10T19:07:42Z",
+          0
+        ]
+      ]
+    },
+    "Unit tests (partition 4/4)": {
+      "id": 149409994301,
+      "runnerId": 1000000666,
+      "created": "2026-12-10T18:38:06Z",
+      "started": "2026-12-10T18:38:08Z",
+      "finished": "2026-12-10T18:59:55Z",
+      "dispatchSeconds": 2,
+      "elapsedSeconds": 1307,
+      "steps": [
+        [
+          1,
+          "Set up job",
+          "2026-12-10T18:38:08Z",
+          "2026-12-10T18:38:10Z",
+          2
+        ],
+        [
+          2,
+          "Checkout",
+          "2026-12-10T18:38:10Z",
+          "2026-12-10T18:38:14Z",
+          4
+        ],
+        [
+          3,
+          "Run actions/download-artifact@v6",
+          "2026-12-10T18:38:14Z",
+          "2026-12-10T18:38:16Z",
+          2
+        ],
+        [
+          4,
+          "Run isolated Vitest partition (Docker)",
+          "2026-12-10T18:38:16Z",
+          "2026-12-10T18:59:51Z",
+          1295
+        ],
+        [
+          5,
+          "Upload available unit results and container disposition",
+          "2026-12-10T18:59:51Z",
+          "2026-12-10T18:59:53Z",
+          2
+        ],
+        [
+          10,
+          "Post Checkout",
+          "2026-12-10T18:59:53Z",
+          "2026-12-10T18:59:53Z",
+          0
+        ],
+        [
+          11,
+          "Complete job",
+          "2026-12-10T18:59:53Z",
+          "2026-12-10T18:59:53Z",
+          0
+        ]
+      ]
+    },
+    "Unit tests (partition 1/4)": {
+      "id": 149409994578,
+      "runnerId": 1000000670,
+      "created": "2026-12-10T18:38:06Z",
+      "started": "2026-12-10T18:38:08Z",
+      "finished": "2026-12-10T18:52:54Z",
+      "dispatchSeconds": 2,
+      "elapsedSeconds": 886,
+      "steps": [
+        [
+          1,
+          "Set up job",
+          "2026-12-10T18:38:08Z",
+          "2026-12-10T18:38:09Z",
+          1
+        ],
+        [
+          2,
+          "Checkout",
+          "2026-12-10T18:38:09Z",
+          "2026-12-10T18:38:13Z",
+          4
+        ],
+        [
+          3,
+          "Run actions/download-artifact@v6",
+          "2026-12-10T18:38:13Z",
+          "2026-12-10T18:38:14Z",
+          1
+        ],
+        [
+          4,
+          "Run isolated Vitest partition (Docker)",
+          "2026-12-10T18:38:14Z",
+          "2026-12-10T18:52:51Z",
+          877
+        ],
+        [
+          5,
+          "Upload available unit results and container disposition",
+          "2026-12-10T18:52:51Z",
+          "2026-12-10T18:52:52Z",
+          1
+        ],
+        [
+          10,
+          "Post Checkout",
+          "2026-12-10T18:52:52Z",
+          "2026-12-10T18:52:52Z",
+          0
+        ],
+        [
+          11,
+          "Complete job",
+          "2026-12-10T18:52:52Z",
+          "2026-12-10T18:52:52Z",
+          0
+        ]
+      ]
+    },
+    "E2E tests (partition 1/4)": {
+      "id": 149409994643,
+      "runnerId": 1000000671,
+      "created": "2026-12-10T18:38:06Z",
+      "started": "2026-12-10T18:38:08Z",
+      "finished": "2026-12-10T19:14:23Z",
+      "dispatchSeconds": 2,
+      "elapsedSeconds": 2175,
+      "steps": [
+        [
+          1,
+          "Set up job",
+          "2026-12-10T18:38:09Z",
+          "2026-12-10T18:38:10Z",
+          1
+        ],
+        [
+          2,
+          "Checkout",
+          "2026-12-10T18:38:10Z",
+          "2026-12-10T18:38:14Z",
+          4
+        ],
+        [
+          3,
+          "Run actions/download-artifact@v6",
+          "2026-12-10T18:38:14Z",
+          "2026-12-10T18:38:16Z",
+          2
+        ],
+        [
+          4,
+          "Run isolated Playwright partition (Docker)",
+          "2026-12-10T18:38:16Z",
+          "2026-12-10T19:14:19Z",
+          2163
+        ],
+        [
+          5,
+          "Upload Playwright report",
+          "2026-12-10T19:14:19Z",
+          "2026-12-10T19:14:21Z",
+          2
+        ],
+        [
+          10,
+          "Post Checkout",
+          "2026-12-10T19:14:21Z",
+          "2026-12-10T19:14:21Z",
+          0
+        ],
+        [
+          11,
+          "Complete job",
+          "2026-12-10T19:14:21Z",
+          "2026-12-10T19:14:21Z",
+          0
+        ]
+      ]
+    },
+    "Unit tests (partition 3/4)": {
+      "id": 149409994657,
+      "runnerId": 1000000669,
+      "created": "2026-12-10T18:38:06Z",
+      "started": "2026-12-10T18:38:08Z",
+      "finished": "2026-12-10T19:01:42Z",
+      "dispatchSeconds": 2,
+      "elapsedSeconds": 1414,
+      "steps": [
+        [
+          1,
+          "Set up job",
+          "2026-12-10T18:38:08Z",
+          "2026-12-10T18:38:09Z",
+          1
+        ],
+        [
+          2,
+          "Checkout",
+          "2026-12-10T18:38:09Z",
+          "2026-12-10T18:38:11Z",
+          2
+        ],
+        [
+          3,
+          "Run actions/download-artifact@v6",
+          "2026-12-10T18:38:11Z",
+          "2026-12-10T18:38:12Z",
+          1
+        ],
+        [
+          4,
+          "Run isolated Vitest partition (Docker)",
+          "2026-12-10T18:38:12Z",
+          "2026-12-10T19:01:39Z",
+          1407
+        ],
+        [
+          5,
+          "Upload available unit results and container disposition",
+          "2026-12-10T19:01:39Z",
+          "2026-12-10T19:01:41Z",
+          2
+        ],
+        [
+          10,
+          "Post Checkout",
+          "2026-12-10T19:01:41Z",
+          "2026-12-10T19:01:41Z",
+          0
+        ],
+        [
+          11,
+          "Complete job",
+          "2026-12-10T19:01:41Z",
+          "2026-12-10T19:01:41Z",
+          0
+        ]
+      ]
+    },
+    "Merge unit coverage": {
+      "id": 149434409909,
+      "runnerId": 1000000672,
+      "created": "2026-12-10T19:12:24Z",
+      "started": "2026-12-10T19:12:26Z",
+      "finished": "2026-12-10T19:17:12Z",
+      "dispatchSeconds": 2,
+      "elapsedSeconds": 286,
+      "steps": [
+        [
+          1,
+          "Set up job",
+          "2026-12-10T19:12:27Z",
+          "2026-12-10T19:12:28Z",
+          1
+        ],
+        [
+          2,
+          "Run actions/checkout@v5",
+          "2026-12-10T19:12:28Z",
+          "2026-12-10T19:12:32Z",
+          4
+        ],
+        [
+          3,
+          "Run actions/download-artifact@v6",
+          "2026-12-10T19:12:32Z",
+          "2026-12-10T19:12:34Z",
+          2
+        ],
+        [
+          4,
+          "Run actions/download-artifact@v6",
+          "2026-12-10T19:12:34Z",
+          "2026-12-10T19:12:35Z",
+          1
+        ],
+        [
+          5,
+          "Validate and merge all four native partitions, retaining diagnostic failures (Docker)",
+          "2026-12-10T19:12:35Z",
+          "2026-12-10T19:17:07Z",
+          272
+        ],
+        [
+          6,
+          "Publish coverage summary",
+          "2026-12-10T19:17:07Z",
+          "2026-12-10T19:17:07Z",
+          0
+        ],
+        [
+          7,
+          "Upload coverage and native merge disposition",
+          "2026-12-10T19:17:07Z",
+          "2026-12-10T19:17:10Z",
+          3
+        ],
+        [
+          14,
+          "Post Run actions/checkout@v5",
+          "2026-12-10T19:17:10Z",
+          "2026-12-10T19:17:10Z",
+          0
+        ],
+        [
+          15,
+          "Complete job",
+          "2026-12-10T19:17:10Z",
+          "2026-12-10T19:17:10Z",
+          0
+        ]
+      ]
+    },
+    "CI success": {
+      "id": 149438773257,
+      "runnerId": 1000000673,
+      "created": "2026-12-10T19:18:34Z",
+      "started": "2026-12-10T19:18:36Z",
+      "finished": "2026-12-10T19:18:40Z",
+      "dispatchSeconds": 2,
+      "elapsedSeconds": 4,
+      "steps": [
+        [
+          1,
+          "Set up job",
+          "2026-12-10T19:18:37Z",
+          "2026-12-10T19:18:37Z",
+          0
+        ],
+        [
+          2,
+          "Check required jobs",
+          "2026-12-10T19:18:37Z",
+          "2026-12-10T19:18:38Z",
+          1
+        ],
+        [
+          3,
+          "Complete job",
+          "2026-12-10T19:18:38Z",
+          "2026-12-10T19:18:38Z",
+          0
+        ]
+      ]
+    }
+  },
+  "buildKitLogEnvelopes": {
+    "1_Merge unit coverage.txt": [
+      {
+        "firstBuildKitLog": "2026-12-10T19:12:36.3601545Z",
+        "imageUnpackedLog": "2026-12-10T19:16:45.2760675Z",
+        "eventEnvelopeSeconds": 248.915913,
+        "entirelyCached": false
+      }
+    ],
+    "2_E2E tests (partition 1_4).txt": [
+      {
+        "firstBuildKitLog": "2026-12-10T18:38:16.8549429Z",
+        "imageUnpackedLog": "2026-12-10T18:41:48.7399364Z",
+        "eventEnvelopeSeconds": 211.884994,
+        "entirelyCached": false
+      }
+    ],
+    "3_Unit tests (partition 1_4).txt": [
+      {
+        "firstBuildKitLog": "2026-12-10T18:38:15.4344634Z",
+        "imageUnpackedLog": "2026-12-10T18:41:50.2042839Z",
+        "eventEnvelopeSeconds": 214.76982,
+        "entirelyCached": false
+      }
+    ],
+    "4_Unit tests (partition 3_4).txt": [
+      {
+        "firstBuildKitLog": "2026-12-10T18:38:12.9926459Z",
+        "imageUnpackedLog": "2026-12-10T18:42:33.4669426Z",
+        "eventEnvelopeSeconds": 260.474297,
+        "entirelyCached": false
+      }
+    ],
+    "5_E2E tests (partition 3_4).txt": [
+      {
+        "firstBuildKitLog": "2026-12-10T18:38:16.2538096Z",
+        "imageUnpackedLog": "2026-12-10T18:43:06.1881960Z",
+        "eventEnvelopeSeconds": 289.934387,
+        "entirelyCached": false
+      }
+    ],
+    "6_Unit tests (partition 2_4).txt": [
+      {
+        "firstBuildKitLog": "2026-12-10T18:38:18.6708638Z",
+        "imageUnpackedLog": "2026-12-10T18:41:49.6970878Z",
+        "eventEnvelopeSeconds": 211.026224,
+        "entirelyCached": false
+      }
+    ],
+    "7_E2E tests (partition 2_4).txt": [
+      {
+        "firstBuildKitLog": "2026-12-10T18:38:15.4464504Z",
+        "imageUnpackedLog": "2026-12-10T18:42:32.7958875Z",
+        "eventEnvelopeSeconds": 257.349437,
+        "entirelyCached": false
+      }
+    ],
+    "8_E2E tests (partition 4_4).txt": [
+      {
+        "firstBuildKitLog": "2026-12-10T18:38:17.4567471Z",
+        "imageUnpackedLog": "2026-12-10T18:43:05.6358022Z",
+        "eventEnvelopeSeconds": 288.179055,
+        "entirelyCached": false
+      }
+    ],
+    "10_Production image build.txt": [
+      {
+        "firstBuildKitLog": "2026-12-10T18:38:16.7641755Z",
+        "imageUnpackedLog": "2026-12-10T18:41:43.4672650Z",
+        "eventEnvelopeSeconds": 206.70309,
+        "entirelyCached": false
+      }
+    ],
+    "11_Unit tests (partition 4_4).txt": [
+      {
+        "firstBuildKitLog": "2026-12-10T18:38:16.9724270Z",
+        "imageUnpackedLog": "2026-12-10T18:41:55.9917878Z",
+        "eventEnvelopeSeconds": 219.01936,
+        "entirelyCached": false
+      }
+    ],
+    "12_Typecheck.txt": [
+      {
+        "firstBuildKitLog": "2026-12-10T18:38:27.6674222Z",
+        "imageUnpackedLog": "2026-12-10T18:42:51.8875999Z",
+        "eventEnvelopeSeconds": 264.220177,
+        "entirelyCached": false
+      },
+      {
+        "firstBuildKitLog": "2026-12-10T18:43:44.8840588Z",
+        "imageUnpackedLog": "2026-12-10T18:43:45.5479251Z",
+        "eventEnvelopeSeconds": 0.663867,
+        "entirelyCached": true
+      }
+    ]
+  },
+  "merge": {
+    "archive": {
+      "id": 16444633094,
+      "name": "unit-coverage-attempt-1",
+      "sha256": "sha256:e564252e4580abdd383b9a50b4f21f9878b72fc7eaa2495003e1b677d0158edd",
+      "bytes": 10437275
+    },
+    "context": "1aa29d317996316b0fe56ad853f0b685a473cc66:48618456648:1",
+    "cases": 12373,
+    "nativeExit": 0,
+    "container": {
+      "imageId": "sha256:944529ab5fb8240244667bfded4a9e1d3644526d8de76a0ed2e89a6ad554d6d7",
+      "exitCode": 0,
+      "oomKilled": false,
+      "startedAt": "2026-12-10T19:16:53.771593585Z",
+      "finishedAt": "2026-12-10T19:17:05.992811457Z"
+    },
+    "containerSeconds": 12.221218,
+    "childSpawnToCloseSeconds": 9.59,
+    "unattributedContainerLessChildSeconds": 2.631218,
+    "producerContainerSeconds": [
+      {
+        "partition": 1,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 651.77
+      },
+      {
+        "partition": 2,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 1823.444
+      },
+      {
+        "partition": 3,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 1137.739
+      },
+      {
+        "partition": 4,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 1066.666
+      }
+    ],
+    "makeLogStart": "2026-12-10T19:12:35.8843448Z",
+    "wrapperLaunchLog": "2026-12-10T19:16:45.3903234Z",
+    "jobSummaryLogStart": "2026-12-10T19:17:07.0842701Z",
+    "uploadFinalizedLog": "2026-12-10T19:17:10.1398101Z",
+    "wrapperEnvelopeSeconds": 21.693947,
+    "wrapperLogToContainerStartSeconds": 8.38127,
+    "containerFinishToSummaryLogSeconds": 1.091459,
+    "exclusiveInputValidationCopySeconds": null,
+    "exclusiveReportCopyValidationRetirementSeconds": null
+  },
+  "priorThresholdFailureMerge": {
+    "archive": {
+      "id": 16375549516,
+      "name": "unit-coverage-attempt-1",
+      "sha256": "sha256:30daef220f671e001a4642d91380928f7492848701ab583d4aba585fa2402d28",
+      "bytes": 10436806
+    },
+    "context": "c3212b86982f63ec709a32e1a4c00791b7ca1f86:48488187099:1",
+    "cases": 12351,
+    "nativeExit": 1,
+    "container": {
+      "imageId": "sha256:0a6aebc342da8fb3d23ef1820945a832fa73f3e40629f4e3a46b76ed0d8634bf",
+      "exitCode": 1,
+      "oomKilled": false,
+      "startedAt": "2026-12-10T07:16:14.119002154Z",
+      "finishedAt": "2026-12-10T07:16:27.088302994Z"
+    },
+    "containerSeconds": 12.9693,
+    "childSpawnToCloseSeconds": 10.272,
+    "unattributedContainerLessChildSeconds": 2.6973,
+    "producerContainerSeconds": [
+      {
+        "partition": 1,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 842.622
+      },
+      {
+        "partition": 2,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 2037.92
+      },
+      {
+        "partition": 3,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 892.676
+      },
+      {
+        "partition": 4,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 1504.772
+      }
+    ]
+  },
+  "comparison": {
+    "run": 48011998837,
+    "scope": "Separate immutable-source §123 baseline and same-job 3×48; not an A/B against ordinary coverage."
+  },
+  "gaps": {
+    "vitestExclusiveHookAndCallback": null,
+    "browserWorkerServerCleanupExclusive": null,
+    "artifactCopyValidationRetirementExclusiveForMerge": null
+  },
+  "jobStepArrayColumns": [
+    "number",
+    "name",
+    "started",
+    "finished",
+    "seconds"
+  ],
+  "review": {
+    "date": "2026-12-11",
+    "metadataReaderExit": 0,
+    "oomKilled": false,
+    "budget": "One reader at a time; retained Docker image, network none, 1 CPU/1 GiB/64 PID, 45s TERM plus 5s KILL; ZIP bounds 160/256MiB and 10,000 entries; read-only on the source archives.",
+    "inputsSHA256": "98d70faaebcd55ebf665e614756bbf9cc636afd93ef0bf22071aa37e2af94f4a",
+    "priorReaderFailure": {
+      "exit": 1,
+      "reason": "The earlier §142 threshold text is at nativeThresholdErrors rather than the later transport.thresholdErrors. Corrected reader only, no target-run change.",
+      "scriptSHA256": "8cdc65f5391a33b2ff375f715f4ba828a598735d1559e07bcfd5ed46aad670af",
+      "manifestSHA256": "267ceb1601eab7bff27906249e2d59bc5e2d72e6c62299bd0d1890cd63a20efb",
+      "stderrSHA256": "22fedef4666822c6883e766f776aea6fcf3a67361aefce14f5a68dc6cf300e08"
+    },
+    "phaseProbe": {
+      "scope": "Installed source and module resolution only; no test import, SDK install, traces, or runtime instrumentation.",
+      "stdoutSHA256": "66a5cc1ed418cd17ea4c1d8238d569171c9d0ce465f27d24b22ede31c268658a",
+      "otelSDKPresent": false,
+      "owner": "Vitest 5.0.3 runner spans for beforeEach/callback/afterEach/cleanup; callback includes wrapper or concurrency admission; standalone fixture retirement is not necessarily in test.cleanup."
+    }
+  },
+  "criterion": {
+    "id": "PERF-01",
+    "status": "PARTIAL",
+    "closed": 32,
+    "total": 35,
+    "reason": "Original full reference and bounded comparison from §123 retained; missing merge measured separately in ordinary CI, but representative exclusive hook/callback, worker/server teardown and merge transfer/cleanup authority remain incomplete."
+  }
+}

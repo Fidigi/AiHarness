@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawnOwned } from '../fixtures/owned-process.mjs';
 import { createRequire } from 'node:module';
 import { copyFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
@@ -31,6 +31,7 @@ export interface ProcessScenario {
   args: string[];
   stdin?: string;
   stdinFixture?: string;
+  waitForResponseId?: string;
   workspaceFiles?: Array<{ source: string; destination: string }>;
   environment?: Record<string, string>;
   interaction?: {
@@ -94,24 +95,44 @@ function substitute(value: string, workspace: string): string {
 
 async function prepareWorkspace(scenario: ProcessScenario): Promise<string> {
   const workspace = await mkdtemp(path.join(os.tmpdir(), 'aih-parity-'));
-  for (const file of scenario.workspaceFiles ?? []) {
-    const destination = path.join(workspace, file.destination);
-    await mkdir(path.dirname(destination), { recursive: true });
-    await copyFile(path.join(fixtureRoot, file.source), destination);
+  try {
+    for (const file of scenario.workspaceFiles ?? []) {
+      const destination = path.join(workspace, file.destination);
+      await mkdir(path.dirname(destination), { recursive: true });
+      await copyFile(path.join(fixtureRoot, file.source), destination);
+    }
+    for (const file of scenario.expected.files ?? []) {
+      await mkdir(path.dirname(path.join(workspace, file.path)), { recursive: true });
+    }
+    return workspace;
+  } catch (error) {
+    await rm(workspace, { recursive: true, force: true });
+    throw error;
   }
-  for (const file of scenario.expected.files ?? []) {
-    await mkdir(path.dirname(path.join(workspace, file.path)), { recursive: true });
-  }
-  return workspace;
 }
 
-export async function runProcessScenario(scenario: ProcessScenario): Promise<ProcessScenarioResult> {
+export async function runProcessScenario(scenario: ProcessScenario, signal?: AbortSignal, deadline = performance.now() + 20_000): Promise<ProcessScenarioResult> {
+  const setupStarted = performance.now();
   const workspace = await prepareWorkspace(scenario);
+  const cleanup = async () => {
+    const started = performance.now();
+    try { await rm(workspace, { recursive: true, force: true }); }
+    finally { console.info('[parity-workspace-phase]', JSON.stringify({ phase: 'cleanup', elapsedMs: performance.now() - started })); }
+  };
   const args = scenario.args.map(argument => substitute(argument, workspace));
   const environment = Object.fromEntries(
     Object.entries(scenario.environment ?? {}).map(([key, value]) => [key, substitute(value, workspace)]),
   );
-  const child = spawn(process.execPath, ['--import', tsxImport, cliEntry, ...args], {
+  let input: string | undefined;
+  try { input = scenario.stdinFixture ? await readFile(path.join(fixtureRoot, scenario.stdinFixture), 'utf8') : scenario.stdin; }
+  catch (error) { await cleanup(); throw error; }
+  console.info('[parity-workspace-phase]', JSON.stringify({ phase: 'setup', elapsedMs: performance.now() - setupStarted }));
+  if (performance.now() >= deadline) {
+    await cleanup();
+    throw new Error('Parity scenario deadline: preparation exhausted the caller budget.');
+  }
+  let owned;
+  try { owned = spawnOwned(process.execPath, ['--import', tsxImport, cliEntry, ...args], {
     cwd: workspace,
     env: {
       ...process.env,
@@ -123,13 +144,17 @@ export async function runProcessScenario(scenario: ProcessScenario): Promise<Pro
       NODE_NO_WARNINGS: '1',
       ...environment,
     },
-    stdio: ['pipe', 'pipe', 'pipe'],
-  });
+    stdio: ['pipe', 'pipe', 'pipe'], signal,
+  }); } catch (error) { await cleanup(); throw error; }
+  const { child } = owned;
+  let failure: Error | undefined;
+  child.stdin.on('error', error => { if (!signal?.aborted && (error as NodeJS.ErrnoException).code !== 'EPIPE') { failure ??= error; owned.stop(); } });
 
   let stdout = '';
   let stderr = '';
   let lineBuffer = '';
   let interactionAnswered = false;
+  const waitForResponseId = scenario.interaction?.commandId ?? scenario.waitForResponseId;
   let stdinEnded = false;
   const endInput = (): void => {
     if (stdinEnded) return;
@@ -137,11 +162,11 @@ export async function runProcessScenario(scenario: ProcessScenario): Promise<Pro
     child.stdin.end();
   };
   const inspectLine = (line: string): void => {
-    if (!scenario.interaction || !line.trim()) return;
+    if (!waitForResponseId || !line.trim()) return;
     let record: Record<string, unknown>;
     try { record = JSON.parse(line) as Record<string, unknown>; }
     catch { return; }
-    if (!interactionAnswered
+    if (scenario.interaction && !interactionAnswered
       && record.type === 'extension_ui_request'
       && record.method === scenario.interaction.method
       && typeof record.id === 'string') {
@@ -152,7 +177,7 @@ export async function runProcessScenario(scenario: ProcessScenario): Promise<Pro
         ...scenario.interaction.response,
       })}\n`);
     }
-    if (record.type === 'response' && record.id === scenario.interaction.commandId) endInput();
+    if (record.type === 'response' && record.id === waitForResponseId) endInput();
   };
 
   child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
@@ -168,39 +193,30 @@ export async function runProcessScenario(scenario: ProcessScenario): Promise<Pro
   });
   child.stderr.setEncoding('utf8').on('data', (chunk: string) => { stderr += chunk; });
 
-  if (scenario.interaction) {
-    const input = scenario.stdinFixture
-      ? await readFile(path.join(fixtureRoot, scenario.stdinFixture), 'utf8')
-      : scenario.stdin ?? '';
-    child.stdin.write(input);
-  } else {
-    const input = scenario.stdinFixture
-      ? await readFile(path.join(fixtureRoot, scenario.stdinFixture), 'utf8')
-      : scenario.stdin;
-    child.stdin.end(input);
-    stdinEnded = true;
-  }
-
-  const code = await new Promise<number | null>((resolve, reject) => {
-    const timeout = setTimeout(() => {
-      child.kill('SIGKILL');
-      reject(new Error(`Parity scenario timed out: ${scenario.id}`));
-    }, 20_000);
-    child.once('error', error => {
-      clearTimeout(timeout);
-      reject(error);
-    });
-    child.once('close', value => {
-      clearTimeout(timeout);
-      resolve(value);
-    });
-  }).catch(async error => {
-    await rm(workspace, { recursive: true, force: true });
+  const timeout = setTimeout(() => {
+    if (!signal?.aborted) failure ??= new Error(`Parity scenario timed out: ${scenario.id.slice(0, 128)}`);
+    owned.stop();
+  }, Math.max(0, Math.min(20_000, deadline - performance.now())));
+  const code = await (async () => {
+    try {
+      if (waitForResponseId) child.stdin.write(input ?? '');
+      else { child.stdin.end(input); stdinEnded = true; }
+    } catch (error) {
+      owned.stop(); await owned.result.catch(() => {}); throw error;
+    }
+    const result = await owned.result.catch(error => { throw failure
+      ? Object.assign(failure, { process: { ...error.process, phase: 'deadline-or-input' } }) : error; });
+    console.info('[parity-process-phase]', JSON.stringify({ phase: 'execution', executionMs: result.executionMs, cleanupMs: result.cleanupMs }));
+    if (failure) throw Object.assign(failure, { process: { phase: 'deadline-or-input', ...result } });
+    if (result.signal) console.error('[parity-process] Native child termination.', { code: result.code, signal: result.signal, owner: scenario.id.slice(0, 128) });
+    return result.code;
+  })().finally(() => clearTimeout(timeout)).catch(async error => {
+    await cleanup();
     throw error;
   });
 
   if (scenario.interaction && !interactionAnswered) {
-    await rm(workspace, { recursive: true, force: true });
+    await cleanup();
     throw new Error(`Scenario did not receive its ${scenario.interaction.method} interaction: ${scenario.id}`);
   }
   return {
@@ -208,7 +224,7 @@ export async function runProcessScenario(scenario: ProcessScenario): Promise<Pro
     stdout,
     stderr,
     workspace,
-    cleanup: () => rm(workspace, { recursive: true, force: true }),
+    cleanup,
   };
 }
 
@@ -337,27 +353,27 @@ export function runTypeProbe(relativePath: string): Record<string, unknown> {
   return { success: diagnostics.length === 0, diagnostics };
 }
 
-export async function runRuntimeProbe(relativePath: string): Promise<Record<string, unknown>> {
-  const child = spawn(process.execPath, [path.join(fixtureRoot, relativePath)], {
+export async function runRuntimeProbe(relativePath: string, signal?: AbortSignal, deadline = performance.now() + 10_000): Promise<Record<string, unknown>> {
+  if (performance.now() >= deadline) throw new Error('Runtime SDK probe deadline: caller budget exhausted before admission.');
+  const owned = spawnOwned(process.execPath, [path.join(fixtureRoot, relativePath)], {
     cwd: repositoryRoot,
     env: { ...process.env, NO_COLOR: '1', NODE_NO_WARNINGS: '1' },
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['ignore', 'pipe', 'pipe'], signal,
   });
+  const { child } = owned;
+  let failure: Error | undefined;
   let stdout = '';
   let stderr = '';
   child.stdout.setEncoding('utf8').on('data', (chunk: string) => { stdout += chunk; });
   child.stderr.setEncoding('utf8').on('data', (chunk: string) => { stderr += chunk; });
-  const code = await new Promise<number | null>((resolve, reject) => {
-    const timeout = setTimeout(() => {
-      child.kill('SIGKILL');
-      reject(new Error(`Runtime SDK probe timed out: ${relativePath}`));
-    }, 10_000);
-    child.once('error', reject);
-    child.once('close', value => {
-      clearTimeout(timeout);
-      resolve(value);
-    });
-  });
+  const timeout = setTimeout(() => { if (!signal?.aborted) failure = new Error('Runtime SDK probe timed out: child execution.'); owned.stop(); }, Math.max(0, Math.min(10_000, deadline - performance.now())));
+  const code = await owned.result.then(result => {
+    console.info('[parity-sdk-phase]', JSON.stringify({ phase: 'execution', executionMs: result.executionMs, cleanupMs: result.cleanupMs }));
+    if (failure) throw Object.assign(failure, { process: { phase: 'deadline', ...result } });
+    if (result.signal) console.error('[parity-sdk] Native child termination.', { code: result.code, signal: result.signal });
+    return result.code;
+  }, error => { throw failure ? Object.assign(failure, { process: { ...error.process, phase: 'deadline' } }) : error; })
+    .finally(() => clearTimeout(timeout));
   return {
     code,
     stdout: stdout.trim() ? JSON.parse(stdout) as unknown : null,

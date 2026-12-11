@@ -6,7 +6,8 @@
 
 | Change Type | What to Update in index.md | What to Update in project-map.md |
 |---|---|---|
-| New topic file added | Add row to navigation table with line count | §3 package boundaries if relevant |
+| New topic file added | Add row under its thematic folder with line count | §3 package boundaries if relevant |
+| Topic moved or split | List each resulting file once; update theme ownership and overview routes | Migrate file/heading references; preserve package facts |
 | Topic file removed/merged | Remove or update row, adjust related links | §3 package boundaries if relevant |
 | Entry points changed | Update domain descriptions | §3 files and responsibilities |
 | Validation commands changed | N/A (index doesn't list these) | §8 Validation section |
@@ -14,7 +15,7 @@
 ## Step 2 — Verify Line Counts Are Accurate
 
 ```bash
-wc -l docs/ai/topics/*.md
+find docs/ai/topics -type f -name '*.md' -exec wc -l {} +
 ```
 
 Update line counts in `index.md` within 10% tolerance. If a file has grown significantly, consider whether it needs splitting (see Workflow 1).
@@ -24,7 +25,7 @@ Update line counts in `index.md` within 10% tolerance. If a file has grown signi
 Verify every `.md` file in `docs/ai/topics/` appears in the navigation table:
 
 ```bash
-ls docs/ai/topics/*.md | xargs -n1 basename
+find docs/ai/topics -type f -name '*.md' | sort
 # Compare against index.md table rows
 ```
 
@@ -32,7 +33,9 @@ Also verify that acceptance rules and workflow files are referenced.
 
 ## Step 4 — Validate Before Committing
 
-- [ ] All topic files listed with accurate line counts
+- [ ] All topic files listed once under their owning thematic folder, with accurate line counts
+- [ ] No flat topic files remain; shared overviews route to extracted subtopics
+- [ ] Incoming heading links and outgoing relative paths were migrated after moves/splits
 - [ ] Documents grouped by category (Agent Docs, User Docs, etc.)
 - [ ] `make lint-docs` reports no broken links or versioning violations
 - [ ] `project-map.md` §3 package boundaries match actual code structure

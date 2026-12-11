@@ -88,5 +88,5 @@ Do not copy outputs, schemas, declarations, or fixtures from a reference package
 
 - [CLI extension development](./extensions-cli.md)
 - [Architecture overview](./architecture-overview.md)
-- [AI-agent CLI reference](../../ai/topics/cli-reference.md)
-- [Sessions and persistence](../../ai/topics/sessions.md)
+- [AI-agent CLI reference](../../ai/topics/cli/cli-reference.md)
+- [Sessions and persistence](../../ai/topics/sessions/sessions.md)

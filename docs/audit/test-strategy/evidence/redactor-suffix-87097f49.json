@@ -1,0 +1,491 @@
+{
+  "reviewedOn": "2026-12-05",
+  "authorization": "User approves scoped suffix-matcher correction and security tests,no new CI. No counter-integrity policy,threshold/deadline/storage/security weakening authorized.",
+  "base": "87097f49fe67e754b353eae1aaf3bfaa4001b279",
+  "files": {
+    "beforeSourceSha256": "82c724c4cc5b87391f8a05eabd6ca4ff9ba098b23b2b129e5b5c45cc18fbea05",
+    "beforeTestSha256": "6dfb3930401ce4d05cb6e8098b6332b32d48f9564976ec12a704ac46c7aacca9",
+    "afterSourceSha256": "e42c5d9970f2c4edc5cc30fd437313f295e64ef65f4e4293f6689090686bbe06",
+    "afterTestSha256": "1fafe71f4a336e612d447041398a6443dacd470c0fbb28cd9f328496e1b62bc2"
+  },
+  "change": {
+    "implementation": "Compute maximum active variant length once per immutable matcher;recover suffix state from only lastM UTF16 code units without slicing. Whole-chunk redactPrefix,input/source/cache invalidation/API/limits unchanged.",
+    "reasoning": "Final automaton state is a suffix that is a trie prefix,no longer than longest variant;earlier input cannot affect it. Variant-version rebuild recomputesM,empty matcherM0 returns root. Node-budget early failure remains unchanged.",
+    "productionLinesAdded": 3,
+    "productionLinesRemoved": 1,
+    "noFullCredentialScanBypass": true,
+    "noPublicApiChange": true
+  },
+  "tests": {
+    "existingCoverage": "Encoded short splits,maximum cardinality/overlaps,hostile JSON/getters,credential lifecycle/store,runtime and shell redaction,HTTP byte/hash/permission/credential/cancellation contracts.",
+    "gap": "Deterministic suffix work bound on long safe chunks;long-prefix full+partial secrets across every encoding/split and UTF16boundary;empty-to-dynamic-longer matcher refresh/fail-closed stream limit.",
+    "newPermanentCases": 2,
+    "extendedExistingCase": true,
+    "encodedForms": 7,
+    "syntheticSecrets": 3,
+    "splitVectors": 309,
+    "workRegression": {
+      "beforeGets": 65536,
+      "maximumVariantLength": 10,
+      "wallClockAssertionAdded": false
+    },
+    "allSynthetic": true
+  },
+  "scope": {
+    "image": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+    "qualification": "Retained Make image plus exact currentCore source/test overlays;private existingphase overlays inHTTPV8 only.753selectedCore/Server/root/dependency inputs match before overlays,not fresh full context/wholeRoot/installed/browser/hosted qualification.",
+    "resources": {
+      "cpus": 2,
+      "memoryGiB": 8,
+      "network": "none;loopback only",
+      "ciWorkers": 1,
+      "node": "24.15.0",
+      "testTimeoutMs": 5000,
+      "transferMiB": 100,
+      "outerSeconds": 300
+    },
+    "testCommands": 3,
+    "totalCaseBodyExecutions": 158,
+    "sourceBeforeCandidateFrozen": true,
+    "noRetries": true,
+    "noNewCI": true,
+    "noNativeMerge": true
+  },
+  "profiles": [
+    {
+      "name": "baseline",
+      "nativeExit": 1,
+      "container": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 1,
+        "Error": "",
+        "StartedAt": "2026-12-05T19:04:42.151983377Z",
+        "FinishedAt": "2026-12-05T19:04:45.549715782Z"
+      },
+      "imageId": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+      "inputCheck": {
+        "count": 753,
+        "bad": [],
+        "node": "v24.15.0",
+        "vitest": "5.0.3",
+        "converter": "1.0.7"
+      },
+      "exportExits": "0 0",
+      "counts": {
+        "total": 28,
+        "passed": 27,
+        "failed": 1,
+        "pending": 0
+      },
+      "files": [
+        {
+          "name": "/app/packages/core/src/providers/credentials.test.ts",
+          "cases": 28
+        }
+      ],
+      "terminal": {
+        "unhandledErrors": 0,
+        "states": {
+          "passed": 27,
+          "failed": 1
+        }
+      },
+      "failures": [
+        {
+          "file": "/app/packages/core/src/providers/credentials.test.ts",
+          "title": "bounds suffix-state lookups independently of the safe chunk length",
+          "assertion": "AssertionError: expected 65536 to be less than or equal to 10"
+        }
+      ],
+      "httpCases": [],
+      "hashes": [
+        {
+          "file": "vitest.json",
+          "sha256": "2911013949687f9d12aa07623e6fd0a7533348fdaca1dbafd1c06d6bbaf6fd55"
+        },
+        {
+          "file": "outcomes.json",
+          "sha256": "fc5e4c46da9a3df45e219ad5d8fb43665b1912239462d55685d4b7afe31d74de"
+        },
+        {
+          "file": "console.log",
+          "sha256": "b3241ddea5286275416736ec6ea3fe299731168b71019f268a9f3c03c653150d"
+        }
+      ]
+    },
+    {
+      "name": "candidate",
+      "nativeExit": 0,
+      "container": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-05T19:05:29.156881686Z",
+        "FinishedAt": "2026-12-05T19:05:52.952391816Z"
+      },
+      "imageId": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+      "inputCheck": {
+        "count": 753,
+        "bad": [],
+        "node": "v24.15.0",
+        "vitest": "5.0.3",
+        "converter": "1.0.7"
+      },
+      "exportExits": "0 0",
+      "counts": {
+        "total": 118,
+        "passed": 118,
+        "failed": 0,
+        "pending": 0
+      },
+      "files": [
+        {
+          "name": "/app/packages/core/src/agent/runtime.test.ts",
+          "cases": 19
+        },
+        {
+          "name": "/app/packages/core/src/security/credential-store.test.ts",
+          "cases": 5
+        },
+        {
+          "name": "/app/packages/core/src/tools/shell-command-runtime.test.ts",
+          "cases": 17
+        },
+        {
+          "name": "/app/packages/core/src/providers/credential-lifecycle.test.ts",
+          "cases": 37
+        },
+        {
+          "name": "/app/packages/core/src/providers/credentials.test.ts",
+          "cases": 28
+        },
+        {
+          "name": "/app/packages/server/src/api/file-transfer-http.test.ts",
+          "cases": 12
+        }
+      ],
+      "terminal": {
+        "unhandledErrors": 0,
+        "states": {
+          "passed": 118
+        }
+      },
+      "failures": [],
+      "httpCases": [
+        {
+          "title": "applies the file limit to actual bytes (104857599)",
+          "state": "passed",
+          "duration": 735.0958819999998
+        },
+        {
+          "title": "applies the file limit to actual bytes (104857600)",
+          "state": "passed",
+          "duration": 774.8104670000002
+        },
+        {
+          "title": "applies the file limit to actual bytes (104857601)",
+          "state": "passed",
+          "duration": 99.26641999999993
+        },
+        {
+          "title": "downloads exactly 100 MiB as a byte-identical attachment",
+          "state": "passed",
+          "duration": 622.5511809999998
+        },
+        {
+          "title": "applies the batch limit before publishing any member (104857599)",
+          "state": "passed",
+          "duration": 634.4056039999996
+        },
+        {
+          "title": "applies the batch limit before publishing any member (104857600)",
+          "state": "passed",
+          "duration": 635.7380460000004
+        },
+        {
+          "title": "applies the batch limit before publishing any member (104857601)",
+          "state": "passed",
+          "duration": 104.02431799999977
+        },
+        {
+          "title": "bounds envelope overhead independently of file bytes and rejects oversized attachments",
+          "state": "passed",
+          "duration": 30.201130000000376
+        },
+        {
+          "title": "keeps authentication, path and collision policy before publication",
+          "state": "passed",
+          "duration": 25.569296000000577
+        },
+        {
+          "title": "accepts twenty files but never publishes an over-count batch",
+          "state": "passed",
+          "duration": 95.96588900000006
+        },
+        {
+          "title": "preserves the active credential guard for multipart and beyond the old download ceiling",
+          "state": "passed",
+          "duration": 146.28536900000017
+        },
+        {
+          "title": "does not publish a completed first part when its remaining request is cancelled",
+          "state": "passed",
+          "duration": 7.210544999999911
+        }
+      ],
+      "hashes": [
+        {
+          "file": "vitest.json",
+          "sha256": "5132d497e27f190b6c86e4d549cb33de23a130065c9710b4731d893fd1651dad"
+        },
+        {
+          "file": "outcomes.json",
+          "sha256": "cc74ea57d8acef45aee996295dc257d1c313ccb6f7ae8cf7b7bd736c392d7ed4"
+        },
+        {
+          "file": "console.log",
+          "sha256": "e0af6882165fd308ff4a1e7ec31097ea4294b8e61b162a6022e4bd89b6ae91e0"
+        }
+      ]
+    },
+    {
+      "name": "http-v8",
+      "nativeExit": 1,
+      "container": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 1,
+        "Error": "",
+        "StartedAt": "2026-12-05T19:06:43.9102122Z",
+        "FinishedAt": "2026-12-05T19:06:56.076538342Z"
+      },
+      "imageId": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+      "inputCheck": {
+        "count": 753,
+        "bad": [],
+        "node": "v24.15.0",
+        "vitest": "5.0.3",
+        "converter": "1.0.7"
+      },
+      "exportExits": "0 0",
+      "counts": {
+        "total": 12,
+        "passed": 12,
+        "failed": 0,
+        "pending": 0
+      },
+      "files": [
+        {
+          "name": "/app/packages/server/src/api/file-transfer-http.test.ts",
+          "cases": 12
+        }
+      ],
+      "terminal": {
+        "unhandledErrors": 0,
+        "states": {
+          "passed": 12
+        }
+      },
+      "failures": [],
+      "httpCases": [
+        {
+          "title": "applies the file limit to actual bytes (104857599)",
+          "state": "passed",
+          "duration": 772.4234109999998
+        },
+        {
+          "title": "applies the file limit to actual bytes (104857600)",
+          "state": "passed",
+          "duration": 927.06025
+        },
+        {
+          "title": "applies the file limit to actual bytes (104857601)",
+          "state": "passed",
+          "duration": 137.62604199999987
+        },
+        {
+          "title": "downloads exactly 100 MiB as a byte-identical attachment",
+          "state": "passed",
+          "duration": 651.5780710000004
+        },
+        {
+          "title": "applies the batch limit before publishing any member (104857599)",
+          "state": "passed",
+          "duration": 689.1283539999995
+        },
+        {
+          "title": "applies the batch limit before publishing any member (104857600)",
+          "state": "passed",
+          "duration": 653.4245360000004
+        },
+        {
+          "title": "applies the batch limit before publishing any member (104857601)",
+          "state": "passed",
+          "duration": 109.78052399999979
+        },
+        {
+          "title": "bounds envelope overhead independently of file bytes and rejects oversized attachments",
+          "state": "passed",
+          "duration": 37.93711799999983
+        },
+        {
+          "title": "keeps authentication, path and collision policy before publication",
+          "state": "passed",
+          "duration": 24.160076999999546
+        },
+        {
+          "title": "accepts twenty files but never publishes an over-count batch",
+          "state": "passed",
+          "duration": 98.44948000000022
+        },
+        {
+          "title": "preserves the active credential guard for multipart and beyond the old download ceiling",
+          "state": "passed",
+          "duration": 150.97542900000008
+        },
+        {
+          "title": "does not publish a completed first part when its remaining request is cancelled",
+          "state": "passed",
+          "duration": 7.2498279999999795
+        }
+      ],
+      "hashes": [
+        {
+          "file": "vitest.json",
+          "sha256": "bffaa27197a3de7c4847230fb76028d80f1d4dbb56004cc7d8c75ce8c416b98e"
+        },
+        {
+          "file": "outcomes.json",
+          "sha256": "917a21e0851c799d5f6ccd80b3fc6fbe12a255cb738583343204b53ccc4d775c"
+        },
+        {
+          "file": "console.log",
+          "sha256": "79a112661911bad7c09d808a0ce300ad0c95354d8d70bec41075d37a9836092e"
+        }
+      ]
+    }
+  ],
+  "performance": {
+    "phase": [
+      {
+        "case": "single-104857599",
+        "scanMs": 409.06977400000005,
+        "bytes": 104857599
+      },
+      {
+        "case": "single-104857600",
+        "scanMs": 383.3431300000002,
+        "bytes": 104857600
+      },
+      {
+        "case": "download",
+        "scanMs": 389.78471400000035,
+        "bytes": 104857600
+      },
+      {
+        "case": "batch-104857599",
+        "scanMs": 395.92920199999935,
+        "bytes": 104857599
+      },
+      {
+        "case": "batch-104857600",
+        "scanMs": 386.5761929999999,
+        "bytes": 104857600
+      }
+    ],
+    "priorComparableDiagnostic": "§96instrumented selected single-minus1/download/batch-minus1 scans3.530/3.459/3.480s versus current approximately0.4s. Different invocation/full-owner scope and runner load;not a controlled universal speedup or a diagnosis/cure of remote failures.",
+    "fiveOriginalGithubRowsNowLocalPass": true,
+    "originalGithubFailuresRemainFailed": true,
+    "workBoundIsDeterministicRegression": true,
+    "phaseLimitBytes": 1048576,
+    "phaseActualBytes": 9962
+  },
+  "typesAndEmitted": {
+    "coreWorkspaceExit": 0,
+    "initialStrictExit": 2,
+    "initialStrictReason": "TS2688:temporary config under /diag could not resolve node/vitest type libraries. Setup failure,not source diagnostics;remaining emit/control not admitted.",
+    "correctedStrictExit": 0,
+    "correction": "Same strictconfig moved to /app for normal type resolution;only remaining strict/build/public control run. Core workspace check and product tests not rerun.",
+    "coreBuildExit": 0,
+    "publicEmittedExit": 0,
+    "publicEmitted": {
+      "kind": "direct-emitted-public-Core",
+      "cwd": "/tmp",
+      "inputCodeUnits": 65536,
+      "lookupBound": 44,
+      "observedLookups": 44,
+      "fullChunkAndSplitRedaction": true,
+      "installedPackageQualification": false
+    },
+    "profiles": "Existing scoped compiler launcher --no-maglev/--no-turbofan;normal runtime flags unchanged. Actual compiled publicCore outside checkoutcwd /tmp,not pack/install qualification.",
+    "hashes": [
+      {
+        "file": "compile/core-types.log",
+        "sha256": "e44e41f61440cc9e52b267549380a2ad21680ac69dd71cf823ebb024c3448de3"
+      },
+      {
+        "file": "compile/strict.log",
+        "sha256": "3cf75b8d3891fbf6d450e712f6a912b8a32f136cb9ead355ce858180fba12453"
+      },
+      {
+        "file": "compile-remaining/strict.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "file": "compile-remaining/core-build.log",
+        "sha256": "af7638e208c65fc92e2037e51c681745359da34b5997f812834f5c3c524dacf7"
+      },
+      {
+        "file": "compile-remaining/emitted.log",
+        "sha256": "1d5489de71aec3f1eb07ba7a5691b63a07e17317ff5c25fe3a9102c9a046a592"
+      }
+    ]
+  },
+  "nativeAuthority": {
+    "oldOwner": 1,
+    "newPlain": 0,
+    "newFocusedV8": 1,
+    "focusedV8Reason": "All12HTTP cases pass;unchanged global68/55/70/70 thresholds fail on focused scope. Command remains failed;not a global coverage baseline.",
+    "initialStrictSetup": 2,
+    "correctedStrict": 0,
+    "originalResultsNotRewritten": true
+  },
+  "status": {
+    "done": 23,
+    "partial": 12,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 65.7,
+    "COV02": "PARTIAL",
+    "CI03": "PARTIAL",
+    "changed": false
+  },
+  "remaining": "No new CI/push/dispatch or global campaign. Currentsource still needs user-pushed ordinary hosted integration. Old diagnostic coverage fingerprint isnot current baseline afterCorechange;no oldblob merge. Nine producer negative counts/original V8 cause/clean baseline/functions threshold remain open;counter-quality policy needs separate approval.",
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/redactor-suffix-87097f49-Ht88RC",
+  "validation": {
+    "dockerSourceNativeScopeStatusExit": 0,
+    "documentationCheck": "PASS:163Markdown/2206local links",
+    "gitDiffCheck": "PASS",
+    "pairedTerminalRecords": 158,
+    "oldFailureAndFocusedThresholdNativeExitsRetained": true,
+    "initialStrictSetup2Retained": true,
+    "noNewCI": true
+  }
+}

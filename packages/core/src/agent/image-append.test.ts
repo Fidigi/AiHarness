@@ -34,6 +34,43 @@ it('prepares new prompt and post-hook tool images once before journal append, re
   const journal = await readFile(path.join(f.root, f.session.id + '.jsonl'), 'utf8'); expect(journal).toContain(userImage.url); expect(journal).not.toContain(input.url); expect(journal).not.toContain(replacement.url); const loaded = new SessionManager({ store: new JsonlSessionStore(f.root) }); await loaded.loadAllSessions(); expect(loaded.get(f.session.id)?.messages.find(row => row.id === user.id)?.blocks).toContainEqual(userImage);
   await f.run('next prompt', [{ type: 'text', text: 'next prompt' }, input], 'small'); const last = f.manager.get(f.session.id)!.messages.filter(row => row.role === 'user').at(-1)!; expect(last.blocks, last.content).toContainEqual(expect.objectContaining({ type: 'image' })); expect(width(last.blocks!.find(block => block.type === 'image') as Image)).toBe(16); expect(f.provider.calls.at(-1)?.find(row => row.id === user.id)?.blocks).toContainEqual(userImage); expect(f.manager.get(f.session.id)!.messages.find(row => row.id === tool.id)?.blocks).toContainEqual(toolImage);
 });
+it('prepares native custom-trigger images before their first append and retains custom provenance after cold restore',async()=>{
+  const f=await fixture(),input=image();
+  const run=await f.runtime.start({sessionId:f.session.id,cwd:f.root,provider:'mock',model:'wide',input:'custom media',blocks:[{type:'text',text:'RICH_CUSTOM_TEXT'},input],trigger:{kind:'custom',type:'media:review'},maxRetries:0});expect((await f.runtime.wait(run.id))?.phase).toBe('completed');
+  const custom=(await f.manager.getRawEntries(f.session.id)).find(entry=>entry.type==='custom_message')!;expect(custom).toMatchObject({type:'custom_message',customType:'media:review',display:true,blocks:expect.any(Array)});
+  if(custom.type!=='custom_message')throw Error('Missing custom entry');const prepared=custom.blocks!.find(block=>block.type==='image') as Image;expect(width(prepared)).toBe(64);expect(f.session.messages.filter(message=>message.role==='user')).toEqual([]);
+  const visible=f.provider.calls[0].find(message=>message.content.includes('[Custom Message: media:review]'))!;expect(visible.blocks).toContainEqual(prepared);expect(JSON.stringify(visible)).toContain('RICH_CUSTOM_TEXT');
+  const cold=new SessionManager({store:new JsonlSessionStore(f.root)});await cold.loadAllSessions();expect((await cold.getRawEntries(f.session.id)).find(entry=>entry.id===custom.id)).toMatchObject({blocks:custom.blocks});
+  for(const copy of [await f.manager.forkSession(f.session.id),await f.manager.cloneSession(f.session.id)]){expect(copy).not.toBeNull();expect((await f.manager.getRawEntries(copy!.id)).find(entry=>entry.type==='custom_message')).toMatchObject({blocks:custom.blocks});}
+  await f.run('later',undefined,'small');expect(f.provider.calls.at(-1)?.find(message=>message.content.includes('[Custom Message: media:review]'))?.blocks).toContainEqual(prepared);
+  f.settings.blockImages=true;await f.run('blocked media');expect(f.provider.calls.at(-1)?.find(message=>message.content.includes('[Custom Message: media:review]'))?.blocks?.some(block=>block.type==='image')).toBe(false);
+  const journal=await readFile(path.join(f.root,f.session.id+'.jsonl'),'utf8');expect(journal).toContain(prepared.url);expect(journal).not.toContain(input.url);
+});
+
+it('admits owned rich custom journal data without a model and rejects accessors, authority fields and the unchanged custom-entry size bound',async()=>{
+  const f=await fixture(),input=image(8),blocks=[{type:'text' as const,text:'CUSTOM_RICH'},input],entry=await f.manager.appendCustomMessage(f.session.id,'media:quiet','compat',{blocks,details:{private:'NOT_MODEL'},display:false});
+  input.url='changed';blocks[0].text='changed';expect(entry).toMatchObject({display:false,blocks:[{type:'text',text:'CUSTOM_RICH'},expect.objectContaining({type:'image'})]});expect(f.provider.calls).toEqual([]);expect(f.session.messages).toEqual([]);
+  let accessed=false;for(const invalid of [[null],[{type:'text',get text(){accessed=true;return 'secret';}}],[{type:'image',mediaType:'image/png',url:'https://example.invalid/image'}],[{type:'text',text:'x',sessionId:'foreign'}],[{type:'text',text:'x'.repeat(2*1024*1024)}]])await expect(f.manager.appendCustomMessage(f.session.id,'media:bad','compat',{blocks:invalid as never})).rejects.toThrow();expect(accessed).toBe(false);
+  await f.run('inspect');const projected=JSON.stringify(f.provider.calls[0]);expect(projected).toContain('CUSTOM_RICH');expect(projected).not.toContain('NOT_MODEL');expect(projected).not.toContain('changed');
+});
+
+it('admits idle rich host sends through native preparation without a quiet model turn or fabricated custom users',async()=>{
+  const f=await fixture();await f.manager.update(f.session.id,{cwd:f.root});const runtime=new AgentRuntime({sessionManager:f.manager,extensionRegistry:f.registry,resolveProvider:()=>f.provider,isProjectTrusted:()=>true,resolveImageOptions:()=>f.settings,resolveHostControlCwd:async cwd=>cwd,resolveHostControlRequest:async()=>({provider:'mock',model:'wide',maxRetries:0})});
+  try{const control=runtime.createHostControl(f.session.id)!;
+    expect(await control.send({kind:'custom',type:'media:quiet',content:'quiet media',blocks:[image()]})).toEqual({status:'accepted'});expect(f.provider.calls).toEqual([]);expect(runtime.getSessionRun(f.session.id)).toBeUndefined();expect(f.session.messages).toEqual([]);
+    const quiet=(await f.manager.getRawEntries(f.session.id)).find(entry=>entry.type==='custom_message') as {blocks:MessageContentBlock[]};expect(width(quiet.blocks.find(block=>block.type==='image') as Image)).toBe(64);
+    expect(await control.send({kind:'user',content:'',blocks:[image()]})).toEqual({status:'accepted'});await runtime.wait(runtime.getSessionRun(f.session.id)!.id);expect(f.provider.calls).toHaveLength(1);expect(f.session.messages.filter(message=>message.role==='user')).toHaveLength(1);
+    expect(await control.send({kind:'custom',type:'media:turn',content:'custom media turn',triggerTurn:true,blocks:[image()]})).toEqual({status:'accepted'});await runtime.wait(runtime.getSessionRun(f.session.id)!.id);expect(f.provider.calls).toHaveLength(2);expect(f.session.messages.filter(message=>message.role==='user')).toHaveLength(1);expect((await f.manager.getRawEntries(f.session.id)).filter(entry=>entry.type==='custom_message')).toHaveLength(2);
+    for(const call of f.provider.calls)expect(call.some(message=>message.blocks?.some(block=>block.type==='image'))).toBe(true);
+  }finally{runtime.closeTerminalComponentHost();}
+});
+
+it('withdraws a quiet rich send during image-option admission without a run, image append or model call',async()=>{
+  const f=await fixture();await f.manager.update(f.session.id,{cwd:f.root});let entered!:()=>void,release!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve;}),held=new Promise<void>(resolve=>{release=resolve;}),caller=new AbortController();
+  const runtime=new AgentRuntime({sessionManager:f.manager,extensionRegistry:f.registry,resolveProvider:()=>f.provider,isProjectTrusted:()=>true,resolveImageOptions:async()=>{entered();await held;return f.settings;},resolveHostControlCwd:async cwd=>cwd,resolveHostControlRequest:async()=>({provider:'mock',model:'wide'})});
+  try{const pending=runtime.createHostControl(f.session.id)!.send({kind:'custom',type:'media:cancelled',content:'Not admitted',blocks:[image()]},{signal:caller.signal});await ready;caller.abort();expect(await pending).toEqual({status:'cancelled'});release();await new Promise(resolve=>setTimeout(resolve,0));expect((await f.manager.getRawEntries(f.session.id)).filter(entry=>entry.type==='custom_message')).toEqual([]);expect(f.provider.calls).toEqual([]);expect(runtime.getSessionRun(f.session.id)).toBeUndefined();}finally{release();runtime.closeTerminalComponentHost();}
+});
+
 it('omits failed prompt images with a hint but preserves failed post-hook tool bytes and successful tool accounting', async () => {
   const malformed: Image = { type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,AA==' }, f = await fixture(true, malformed); await f.run('tool invalid', [{ type: 'text', text: 'tool invalid' }, malformed]); const messages = f.manager.get(f.session.id)!.messages, user = messages.find(row => row.role === 'user')!, tool = messages.find(row => row.role === 'tool')!; expect(user.blocks!.some(block => block.type === 'image')).toBe(false); expect(user.content).toContain('Image omitted'); expect(tool.blocks).toContainEqual(malformed); expect(tool.isError).toBe(false); expect(f.manager.get(f.session.id)?.usage?.totalTokens).toBe(20);
 });
@@ -47,6 +84,31 @@ it('prepares queued follow-up images at their own first append without rewriting
   try { await ready; f.runtime.enqueue(run.id, 'follow-up', 'queued', [next]); } finally { release(); }
   expect((await f.runtime.wait(run.id))?.phase).toBe('completed'); const users = f.manager.get(f.session.id)!.messages.filter(row => row.role === 'user'); expect(users).toHaveLength(2); expect(users[0].blocks).toContainEqual({ type: 'text', text: 'initial' }); expect(users[1].blocks).toContainEqual({ type: 'text', text: 'queued' }); for (const row of users) expect(width(row.blocks!.find(block => block.type === 'image') as Image)).toBe(64); expect(f.provider.calls.at(-1)?.find(row => row.id === users[0].id)?.blocks).toEqual(users[0].blocks); const journal = await readFile(path.join(f.root, f.session.id + '.jsonl'), 'utf8'); expect(journal).not.toContain(input.url); expect(journal).not.toContain(next.url);
 });
+it.each(['ordinary','user','custom'] as const)('prepares a %s queued image for an extension-selected destination without rewriting the initial image',async kind=>{
+  const f=await fixture(),initial=image(),queued=image(480),destination=new ImageProvider({type:'picked',model:'small'});
+  await f.manager.update(f.session.id,{cwd:f.root});
+  const providers=new Map([['mock',f.provider],['picked',destination]]);
+  const runtime=new AgentRuntime({sessionManager:f.manager,extensionRegistry:f.registry,resolveProvider:name=>providers.get(name),isProjectTrusted:()=>true,resolveImageOptions:()=>f.settings,
+    resolveHostControlCwd:async cwd=>cwd,resolveHostControlRequest:async()=>({provider:'mock',model:'wide'}),
+    resolveHostSelection:async(session,_signal,current)=>({provider:current?.provider??session.providerConfig?.type??'mock',model:current?.model??session.model??'wide',thinking:'off',availableTools:['select_images'],activeTools:['select_images']}),
+    applyHostSelection:async(session,change,signal,_current,isCurrent)=>{if(change.kind!=='model'||change.provider!=='picked'||change.model!=='small'||signal.aborted||isCurrent?.()===false)return false;await f.manager.update(session.id,{providerConfig:{type:'picked',model:'small'},model:'small'});return true;}});
+  await f.registry.load('image-selection',api=>api.registerTool({name:'select_images',description:'Select the admitted image destination',execute:async(_input,context)=>({content:JSON.stringify(await context.hostControl!.selection!.apply({kind:'model',provider:'picked',model:'small'}))})}));
+  let entered!:()=>void,release!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve;}),hold=new Promise<void>(resolve=>{release=resolve;});
+  f.provider.streamChat=async(messages,_chunk,complete)=>{f.provider.calls.push(structuredClone(messages));entered();await hold;complete?.({content:'',model:'wide',toolCalls:[{id:'select-images',name:'select_images',input:{}}],usage:{promptTokens:8,completionTokens:2,totalTokens:10}});};
+  const run=await runtime.start({sessionId:f.session.id,cwd:f.root,provider:'mock',model:'wide',input:'initial image',blocks:[initial],maxRetries:0});
+  try{await ready;if(kind==='ordinary')runtime.enqueue(run.id,'follow-up','queued image',[queued]);else {
+    const message={content:'queued image',blocks:[queued],delivery:'followUp' as const};
+    expect(await runtime.createHostControl(f.session.id)!.send(kind==='custom'?{...message,kind,type:'media:queued'}:{...message,kind:'user'})).toEqual({status:'accepted'});
+  }}finally{release();}
+  expect((await runtime.wait(run.id))?.phase).toBe('completed');expect(f.provider.calls).toHaveLength(1);expect(destination.calls).toHaveLength(2);
+  const users=f.session.messages.filter(message=>message.role==='user');expect(users).toHaveLength(kind==='custom'?1:2);
+  const queuedEntry=kind==='custom'?(await f.manager.getRawEntries(f.session.id)).find(entry=>entry.type==='custom_message'&&entry.customType==='media:queued'):users[1];
+  const first=users[0].blocks!.find(block=>block.type==='image') as Image,next=(queuedEntry as {blocks:MessageContentBlock[]}).blocks.find(block=>block.type==='image') as Image;
+  expect(width(first)).toBe(64);expect(width(next)).toBe(16);expect(destination.calls.at(-1)?.find(message=>message.id===users[0].id)?.blocks).toEqual(users[0].blocks);
+  expect(f.session.messages.at(-1)).toMatchObject({provider:'picked',model:'small'});expect(f.session.usage.totalTokens).toBe(30);
+  const journal=await readFile(path.join(f.root,f.session.id+'.jsonl'),'utf8');expect(journal).not.toContain(initial.url);expect(journal).not.toContain(queued.url);expect(journal).toContain(next.url);
+});
+
 it('uses last successful physical limits for virtual prompts and the current physical responder for tool images without speculative routing', async () => {
   const f = await fixture(), input = image(); let routes = 0;
   await f.registry.load('image-router', api => { api.registerVirtualModel({ provider: 'router', id: 'auto', route: () => ({ provider: 'physical', id: ++routes <= 2 ? 'wide' : 'small', state: { routes } }) }); });

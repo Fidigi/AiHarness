@@ -1,4 +1,6 @@
 import { chmod, link, lstat, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { releaseStableLockPath } from './stable-lock.js';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -291,6 +293,40 @@ describe('linked directory consent boundary', () => {
     if (kind === 'public') await chmod(file, 0o644);
     if (kind === 'oversized') await writeFile(file, 'x'.repeat(128 * 1024 + 1));
     await expect(f.consent.list(f.cwd)).rejects.toMatchObject({ code: 'store-unavailable' });
+  });
+
+  it.each(['retired', 'unsafe replacement'])('handles a %s lock between exclusive-open refusal and inspection', async kind => {
+    const f = await fixture();
+    const fsPromises = await import('node:fs/promises');
+    const actualOpen = (await vi.importActual<typeof fsPromises>('node:fs/promises')).open;
+    const lockPath = path.join(f.storeDirectory, 'linked-directories.json.lock');
+    const owner = await actualOpen(lockPath, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, 0o600);
+    const identity = await owner.stat();
+    let released = false;
+    const probe = vi.spyOn(fsPromises, 'open').mockImplementation(async (...args: Parameters<typeof actualOpen>) => {
+      try { return await actualOpen(...args); }
+      catch (error) {
+        if (!released && String(args[0]).endsWith('/linked-directories.json.lock')
+          && (error as NodeJS.ErrnoException).code === 'EEXIST') {
+          released = true;
+          await owner.close();
+          expect(await releaseStableLockPath(lockPath, identity)).toBe(true);
+          if (kind === 'unsafe replacement') await symlink(path.join(f.target, 'secret-name.txt'), lockPath);
+        }
+        throw error;
+      }
+    });
+    try {
+      if (kind === 'retired') {
+        await expect(f.consent.list(f.cwd)).resolves.toMatchObject({ entries: [expect.objectContaining({ allowed: false })] });
+        await expect(lstat(lockPath)).rejects.toMatchObject({ code: 'ENOENT' });
+      } else {
+        await expect(f.consent.list(f.cwd)).rejects.toMatchObject({ code: 'store-unavailable' });
+        expect((await lstat(lockPath)).isSymbolicLink()).toBe(true);
+        expect(await readFile(path.join(f.target, 'secret-name.txt'), 'utf8')).toBe('TARGET_BODY_NEVER_BEFORE_CONSENT');
+      }
+      expect(released).toBe(true);
+    } finally { probe.mockRestore(); await owner.close().catch(() => undefined); }
   });
 
   it('rejects linked store directories and store placement under the source', async () => {

@@ -1,26 +1,29 @@
 import { Router, type Request, type Response } from 'express';
 import {
-  loadAgentSettings,
-  prepareCompactionContext,
-  assertCompactionTranscript,
-  getSummaryModelMessages,
-  readCompactionSummary,
-  copyCompactionResponse,
-  normalizeProviderUsage,
+  createExtensionHostSession,
+  createProviderBranchSummarizer,
+  processExtensionInput,
+  isValidSessionId,
+  readSideChat,
   resolveInstructionPrompt,
+  SessionBranchCancelledError,
+  type InputMessageBlock,
+  copyCompactionResponse,
   type AgentEvent,
   type MessageContentBlock,
   type Session,
 } from '@ai-harness/core';
 import type { RuntimeServices } from '../runtime/services.js';
 import type { CommandEvent } from '../runtime/command-runtime.js';
+import { resolveAgentRunPolicy } from '../runtime/agent-run-policy.js';
 import { resolveEffectiveConfiguration } from '../config/effective-configuration.js';
-import { serializeSessionPage, sessionCacheNotices } from './session-pagination.js';
-import { requireCapability } from '../security/request-security.js';
+import { serializeSessionPage, sessionCacheNotices, visibleCustomText } from './session-pagination.js';
+import { capturePackageCaller, requireCapability } from '../security/request-security.js';
 import { SseChannel } from './sse-channel.js';
 import { agentEventPolicy } from './agent-event-policy.js';
 import { providerAdministration, providerOperation } from '../runtime/provider-administration.js';
 import { sessionCopyRequest } from './session-copy-request.js';
+import { compactSession } from '../runtime/manual-compaction.js';
 
 function stringValue(value: unknown, name: string, options: { optional?: boolean; max?: number } = {}): string | undefined {
   if (value === undefined && options.optional) return undefined;
@@ -111,14 +114,13 @@ function initialSessionTitle(input: string): string {
   return `${title.slice(0, 77).trimEnd()}…`;
 }
 
-export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Router {
+export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, readEpoch?: string): Router {
   const router = Router();
   const operation = (handler: Parameters<typeof providerOperation>[1]) => providerOperation(servicesPromise, handler);
 
   router.get('/palette', async (request, response, next) => {
     try {
       const services = await servicesPromise;
-      const { extensionRegistry } = services;
       const builtins = [
         ['auto-compact', 'Set automatic compaction: auto, on, or off'],
         ['compact', 'Compact conversation context'],
@@ -129,16 +131,14 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         ['reload', 'Reload resources'],
         ['stats', 'Open session statistics'],
       ].map(([name, description]) => ({ name, description, source: 'builtin' }));
-      const extensions = extensionRegistry.getCommands().map(command => ({
-        ...command,
-        source: 'extension',
-      }));
       const cwd = typeof request.query.cwd === 'string' ? request.query.cwd : undefined;
       const projectId = typeof request.query.projectId === 'string' ? request.query.projectId : undefined;
       const [skillCatalog, pluginCatalog] = await Promise.all([
         services.skillCatalog.getCatalog({ cwd, projectId }).catch(() => undefined),
         services.pluginService.getCatalog({ cwd, projectId }).catch(() => undefined),
       ]);
+      const sessionId=typeof request.query.sessionId==='string'?request.query.sessionId:undefined;
+      const extensions = (await services.readWorkspaceCommands(cwd,projectId,sessionId)).map(command=>({...command,source:'extension'}));
       const skills = (skillCatalog?.skills ?? []).filter(skill => skill.modelInvocable).map(skill => ({
         name: skill.name,
         description: skill.description,
@@ -220,11 +220,51 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
     }
   });
 
+  router.post('/sessions/:sessionId/components/:componentId/input', async (request, response, next) => {
+    try {
+      const body = request.body;
+      if (!body || typeof body !== 'object' || Array.isArray(body) || !Number.isSafeInteger(body.revision) || body.revision < 0
+        || Object.keys(body).some(key => !['revision', 'data', 'keys', 'cancelled', 'columns', 'rows'].includes(key))
+        || body.cancelled !== undefined && typeof body.cancelled !== 'boolean') throw Object.assign(new Error('Invalid component input.'), { status: 400 });
+      const services = await servicesPromise;
+      response.json(await services.agentRuntime.inputTerminalComponent(request.params.sessionId, request.params.componentId, body));
+    } catch (error) { next(error); }
+  });
+
   router.post('/sessions/:sessionId/commands/:name', async (request, response, next) => {
+    const controller = new AbortController();
+    const disconnected = () => { if (!response.writableEnded) controller.abort(); };
+    response.once('close', disconnected);
+    const reloadCaller=request.body?.acceptSessionReload===true?capturePackageCaller(request):undefined;
+    let projectLease:AbortSignal|undefined, releaseActivity: (() => void) | undefined;
+    const retireProjectCommand=()=>controller.abort();
     try {
       const services = await servicesPromise;
       // Bind before session/trust awaits: an old command cannot inherit a later generation.
       const requestInteraction = services.agentRuntime.createExtensionInteractionRequester(request.params.sessionId);
+      const requestTerminalComponent = services.agentRuntime.createTerminalComponentRequester(request.params.sessionId, controller.signal);
+      const intentSource = services.sessionManager.get(request.params.sessionId);
+      if (intentSource) {
+        if (services.isSessionExtensionDormant?.(intentSource)) {
+          response.status(409).json({ code: 'SESSION_EXTENSIONS_INACTIVE', error: 'Send a prompt to resume the session extensions.' }); return;
+        }
+      }
+      const registry = services.agentRuntime.getSessionExtensionRegistry(request.params.sessionId);
+      const isolated = registry !== services.extensionRegistry;
+      const ownsRegistry = () => services.agentRuntime.getSessionExtensionRegistry(request.params.sessionId) === registry;
+      const bindHostControl = services.agentRuntime.captureHostControl(controller.signal, intentSource);
+      const registration = registry.captureCommand(request.params.name);
+      const intentOwner=registration?.command, projectCwd=registration?.projectCwd;
+      const sameTree=intentSource && services.agentRuntime.captureTreeEpoch(intentSource);
+      const intentCwd = intentSource?.cwd, intentWorkspace = intentSource?.workspaceId;
+      if(!isolated && projectCwd && projectCwd===intentCwd){
+        projectLease=services.captureExtensionWorkspace(projectCwd,intentWorkspace);
+        projectLease?.addEventListener('abort',retireProjectCommand,{once:true});
+      }
+      const allowCreate=request.body?.acceptViewCreate===true && request.body?.acceptViewSwitch===true;
+      const allowTree=request.body?.acceptTreeNavigation===true, allowCompact=request.body?.acceptCommandCompaction===true;
+      const reload=reloadCaller && services.reloadSessionExtensions;
+      const sourceLeaf=intentSource?.activeLeafId, sourceRun=allowCreate||allowTree||allowCompact||reload?services.agentRuntime.getSessionRun(request.params.sessionId)?.id:undefined;
       const execute = async (): Promise<void> => {
         const session = services.sessionManager.get(request.params.sessionId)
           ?? await services.sessionManager.loadFromStore(request.params.sessionId);
@@ -232,7 +272,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           response.status(404).json({ error: 'Session not found' });
           return;
         }
-        const command = services.extensionRegistry.getCommand(request.params.name);
+        if (readSideChat(session) !== undefined) { response.status(409).json({ code: 'SIDE_CHAT_UNAVAILABLE', error: 'Side chat cannot execute extension commands.' }); return; }
+        const command = intentOwner;
         if (!command) {
           response.status(404).json({ error: 'Extension command not found' });
           return;
@@ -245,21 +286,172 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         const providerName = services.redactText(
           effective.values.provider ?? String(session.providerConfig?.type ?? 'mock'),
         );
+        const provider=services.resolveProvider(providerName,registry), summaryEnabled=allowTree && request.body?.acceptTreeSummary===true;
+        const lease=(summaryEnabled || allowCompact) && provider ? registry.captureProviderLease(provider) : undefined;
+        const compactHost=allowCompact && provider && services.createDirectChatHost?.(provider,providerName,session.id);
+        const current = () => sameTree?.()===true && !controller.signal.aborted && command === intentOwner && session === intentSource
+          && services.sessionManager.get(session.id) === session && session.cwd === intentCwd && session.workspaceId === intentWorkspace
+          && ownsRegistry() && registry.getCommand(request.params.name) === command;
+        let draftText: string | undefined, title: string | undefined;
+        const hostControl = bindHostControl(session.id);
+        const cwd=session.cwd,workspaceId=session.workspaceId;
+        const canonical = cwd && (isolated || projectLease)
+          ? await services.workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined)
+          : undefined;
+        const projectTrusted = cwd ? await services.trustManager.isTrusted(cwd) : false;
+        if((isolated || projectCwd) && (!projectTrusted || !cwd || canonical!==cwd
+          || projectCwd && (projectCwd!==cwd || !isolated && (!projectLease || projectLease.aborted)))){
+          if(!response.destroyed)response.status(409).json({error:'Extension command workspace changed.',code:'EXTENSION_COMMAND_CHANGED'});
+          return;
+        }
+        if(controller.signal.aborted)return;
+        if(!ownsRegistry() || registry.getCommand(request.params.name)!==command || services.sessionManager.get(session.id)!==session
+          || (intentSource && (session!==intentSource || cwd!==intentCwd || workspaceId!==intentWorkspace)) || session.cwd!==cwd || session.workspaceId!==workspaceId){
+          response.status(409).json({error:'Extension command context changed.',code:'EXTENSION_COMMAND_CHANGED'});
+          return;
+        }
+        releaseActivity = services.retainSessionActivity?.(session);
+        const viewEligible = !!intentCwd && !!hostControl && projectTrusted && current();
+        const acceptsIntent = request.body?.acceptDraftText === true && viewEligible;
+        const acceptsPaste = request.body?.acceptEditorPaste === true && viewEligible;
+        let insert=false;
+        const acceptsTitle = request.body?.acceptViewTitle === true && viewEligible;
+        // A view switch is a request-local intent, never a Server-wide active session.
+        let target: Session | undefined, forkText:string|undefined;
+        const safeDraft=(text:string)=>Buffer.byteLength(text)<=65_536 && !/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(text);
+        let creationAttempted=false, pendingReload:Promise<boolean>|undefined;
+        const creationCurrent=()=>current() && session.metadata?.subagent!==true && session.activeLeafId===sourceLeaf
+          && services.agentRuntime.getSessionRun(session.id)?.id===sourceRun
+          && !session.commands?.some(row=>row.status==='running'||row.status==='queued');
+        const targetCurrent = (candidate:Session) => (creationAttempted ? creationCurrent() : current()) && session.metadata?.subagent!==true && candidate.metadata?.subagent!==true
+          && candidate!==session && candidate.cwd===intentCwd
+          && candidate.workspaceId===intentWorkspace && services.sessionManager.get(candidate.id)===candidate;
+        const idle = async (signal:AbortSignal) => {
+          const result=await hostControl?.activity?.read({signal});
+          return result?.status==='accepted' && result.state.idle && !signal.aborted && current();
+        };
+        const acceptsView=request.body?.acceptViewSwitch===true, acceptsWait=request.body?.acceptIdleWait===true;
+        const viewSession = (acceptsView||acceptsWait||allowTree||allowCompact||reload) && session.metadata?.subagent!==true && projectTrusted && hostControl?.activity && intentCwd && current()
+          ? createExtensionHostSession({scope:hostControl.scope,signal:controller.signal,
+              authorize:async(_scope,signal)=>current() && (await hostControl.activity!.read({signal})).status==='accepted' && current(),
+              ...(acceptsWait?{capturePending:()=>services.agentRuntime.capturePendingAgentWork(session.id)}:{}),
+              apply:async(action,_scope,signal,commit)=>{
+                if(!await idle(signal)||target||creationAttempted||signal.aborted||!current())return undefined;
+                if(action.kind==='reload'){
+                  if(!reload || !reloadCaller?.current() || !creationCurrent())return undefined;
+                  creationAttempted=true;
+                  pendingReload=reload(session,signal,()=>reloadCaller.current()&&creationCurrent(),commit);
+                  return await pendingReload?session.id:undefined;
+                }
+                if(action.kind==='compact'){
+                  if(!compactHost || !provider || !lease || !creationCurrent())return undefined;
+                  creationAttempted=true;
+                  const compactModel=effective.values.model??provider.getConfiguredModel();
+                  const selected=()=>{
+                    lease();
+                    const fresh=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId:session.id,session});
+                    return !signal.aborted && creationCurrent() && services.resolveProvider(providerName,registry)===provider
+                      && (fresh.values.model??provider.getConfiguredModel())===compactModel
+                      && (fresh.values.provider??session.providerConfig?.type??'mock')===providerName;
+                  };
+                  const authorize=async()=>selected() && await compactHost.authorize() && selected();
+                  await compactSession(services,session,signal,()=>({provider,providerName,model:compactModel,instruction:action.instructions}),{
+                    transport:{...compactHost,authorize},authorize,commit:()=>{if(!selected())throw Error('Command compaction unavailable.');commit();},
+                  });
+                  return session.id;
+                }
+                if(action.kind==='navigate'){
+                  if(!allowTree || !creationCurrent())return undefined;
+                  creationAttempted=true;
+                  const authorized=async()=>creationCurrent() && await idle(signal) && creationCurrent();
+                  if(!action.summarize)return await services.agentRuntime.navigateHostTree(session,action.entryId,signal,authorized,commit)?session.id:undefined;
+                  if(!summaryEnabled || !provider || !lease)return undefined;
+                  const host=services.createDirectChatHost?.(provider,providerName,session.id);
+                  if(!host)return undefined;
+                  const selected=()=>{
+                    lease();const config=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId:session.id,session});
+                    return creationCurrent() && services.resolveProvider(providerName,registry)===provider && config.values.model===effective.values.model
+                      && (config.values.provider??session.providerConfig?.type??'mock')===providerName;
+                  };
+                  // The physical summary owns the runtime reservation; test scope, not idle against itself.
+                  const authorize=async()=>!signal.aborted && selected() && await host.authorize() && !signal.aborted && selected();
+                  const summaryModel=effective.values.model??provider.getConfiguredModel();
+                  const summary=createProviderBranchSummarizer(provider,summaryModel,async(messages,options)=>{
+                    if(!await authorize() || options?.signal?.aborted)throw Error('Branch summary unavailable.');
+                    const raw=await registry.chat(provider,services.redactJson(messages),{...options,maxRetries:0},name=>services.resolveProvider(name,registry),{...host,authorize});
+                    const response=services.redactJson(copyCompactionResponse(raw));
+                    if(response.usage)services.recordUsage(response.provider??providerName,response.model??summaryModel,response.usage);
+                    return response;
+                  },session.id);
+                  if(!await authorize())return undefined;
+                  return await services.agentRuntime.navigateHostTree(session,action.entryId,signal,authorize,()=>{
+                    if(!selected())throw Error('Branch summary unavailable.');commit();
+                  },{...summary,
+                    customInstructions:action.instructions && services.redactText(action.instructions),reserveTokens:(services.agentSettings.cwd===intentCwd?services.agentSettings.settings:services.agentSettings.globalSettings).branchSummary?.reserveTokens})?session.id:undefined;
+                }
+                if(!acceptsView)return undefined;
+                if(action.kind==='switch'){
+                  const candidate=services.sessionManager.get(action.sessionId);
+                  if(!candidate||!targetCurrent(candidate))return undefined;
+                  commit();target=candidate;return candidate.id;
+                }
+                if(!allowCreate || (action.kind!=='new' && action.kind!=='clone' && action.kind!=='fork'))return undefined;
+                creationAttempted=true;
+                const guard={signal,current:creationCurrent,authorize:async()=>creationCurrent() && await idle(signal) && creationCurrent()};
+                if(!creationCurrent())return undefined;
+                let candidate:Session|null;
+                if(action.kind==='new')candidate=await services.sessionManager.create({cwd:intentCwd,workspaceId:intentWorkspace},guard);
+                else if(action.kind==='clone')candidate=await services.sessionManager.cloneSession(session.id,undefined,undefined,{signal},guard);
+                else if(!acceptsIntent)return undefined;
+                else candidate=await services.sessionManager.forkSessionAtEntry(session.id,action.entryId,undefined,{before:true,signal},{...guard,acceptText:text=>{
+                  if(!safeDraft(text))return false;
+                  forkText=services.redactText(text);return safeDraft(forkText);
+                }});
+                if(!candidate || signal.aborted || !targetCurrent(candidate) || !await idle(signal) || !targetCurrent(candidate))return undefined;
+                commit();target=candidate;return forkText===undefined?candidate.id:{sessionId:candidate.id,text:forkText};
+              }}) : undefined;
         const output = await command.handler(args, {
           sessionManager: services.sessionManager,
           currentSessionId: session.id,
           providerName,
-          provider: services.resolveProvider(providerName),
+          provider,
           toolPreset: effective.values.toolPreset,
           cwd: session.cwd,
           workspaceId: session.workspaceId,
-          projectTrusted: session.cwd ? await services.trustManager.isTrusted(session.cwd) : false,
+          projectTrusted,
           notify: (message, level = 'info') => services.agentRuntime.publishSessionEvent(
             session.id, 'notice', { message, level },
           ),
           requestInteraction,
-        });
+          requestTerminalComponent,
+          hostControl:sameTree?.()===false?undefined:viewSession?{...hostControl!,session:viewSession}:hostControl,
+        }, acceptsIntent ? text => { if (current()) {draftText = text;insert=false;} } : undefined,
+        acceptsTitle ? {setTitle:text=>{if(current())title=text;}} : undefined,
+        acceptsPaste ? chunk=>{
+          if(!current() || !chunk)return;
+          const combined=(draftText??'')+chunk;
+          if(!safeDraft(combined))return;
+          if(draftText===undefined)insert=true;
+          draftText=combined;
+        } : undefined);
+        // A self-reload retires the command owner; its cancelled handle is not the host's commit receipt.
+        const reloaded=await pendingReload;
+        const destination:Session|undefined=target;
+        const canSwitch=destination && targetCurrent(destination) && await idle(controller.signal) && targetCurrent(destination);
+        const restore=canSwitch && forkText!==undefined ? services.redactText(forkText) : undefined;
+        const switchView=canSwitch && (restore===undefined || safeDraft(restore));
+        // Never fall back to an earlier draft if a staged switch loses its owner/target.
+        const publish = !destination && !creationAttempted && (draftText !== undefined || title !== undefined) && intentCwd && current()
+          && await services.workspaceManager.resolve(intentCwd,{kind:'directory'}) === intentCwd
+          && await services.trustManager.isTrusted(intentCwd) && current();
+        const text = publish && draftText!==undefined ? services.redactText(draftText) : undefined;
+        const viewTitle = publish && title!==undefined ? services.redactText(title) : undefined;
         response.json({
+          ...(reloaded && !controller.signal.aborted && reloadCaller?.current() && services.sessionManager.get(session.id)===session
+            && session.cwd===intentCwd && session.workspaceId===intentWorkspace ? {extensionsReloaded:true} : {}),
+          ...(viewTitle && Buffer.byteLength(viewTitle)<=1024 ? {titleIntent:{sessionId:session.id,cwd:intentCwd,text:viewTitle}} : {}),
+          ...(switchView ? {viewSwitch:{sessionId:session.id,cwd:intentCwd,targetId:destination.id,...(restore!==undefined?{text:restore}:{})}} : {}),
+          ...(!switchView && text !== undefined && Buffer.byteLength(text)<=65_536 ? {draftIntent:{sessionId:session.id,cwd:intentCwd,text,...(insert?{kind:'paste'}:{})}} : {}),
           output: typeof output === 'string' ? services.redactText(output.slice(0, 200_000)) : '',
         });
         };
@@ -268,6 +460,10 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       else await execute();
     } catch (error) {
       next(error);
+    } finally {
+      releaseActivity?.();
+      projectLease?.removeEventListener('abort',retireProjectCommand);
+      controller.abort(); response.off('close', disconnected);
     }
   });
 
@@ -280,23 +476,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.status(404).json({ error: 'Session not found' });
         return;
       }
-      const effective = resolveEffectiveConfiguration(services, { projectId: session.workspaceId, sessionId: session.id, session });
-      const widgets = services.extensionRegistry.getUIComponents().flatMap(component => {
-        try {
-          return [{
-            name: component.name,
-            placement: component.placement ?? 'status',
-            content: services.redactText(String(component.render({
-              currentSessionId: session.id,
-              provider: effective.values.provider ? services.redactText(effective.values.provider) : undefined,
-            })).slice(0, 20_000)),
-            extensionId: component.extensionId,
-          }];
-        } catch {
-          return [];
-        }
-      });
-      response.json(widgets);
+      const read=services.agentRuntime.captureWidgetRead(session.id),cwd=session.cwd;
+      response.json(read && cwd && await services.workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined)===cwd && await services.trustManager.isTrusted(cwd)?read():[]);
     } catch (error) {
       next(error);
     }
@@ -316,8 +497,32 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         sessionId: session.id,
         session,
       });
+      const cwd = session.cwd, leafId = session.activeLeafId, workspaceId = session.workspaceId;
+      if (cwd && await services.workspaceManager.resolve(cwd, { kind: 'directory' }).catch(() => undefined) !== cwd) {
+        response.status(403).json({ error: 'Workspace unavailable for prompt inspection.' });
+        return;
+      }
+      const projectTrusted = !!cwd && await services.trustManager.isTrusted(cwd);
+      const instructions = cwd ? await resolveInstructionPrompt({ cwd, agentDir: services.agentSettings.agentDir,
+        agentDirTrusted: true, projectTrusted, systemPromptText: effective.values.systemPrompt }) : undefined;
+      if (services.sessionManager.get(session.id) !== session || session.cwd !== cwd
+        || session.workspaceId !== workspaceId || session.activeLeafId !== leafId
+        || (!!cwd && await services.trustManager.isTrusted(cwd)) !== projectTrusted) {
+        response.status(409).json({ error: 'Prompt inspection changed; read again.' });
+        return;
+      }
+      const loadout = services.sessionManager.getSessionLoadout(session.id);
       response.json({
-        systemPrompt: effective.values.systemPrompt ?? '',
+        systemPrompt: services.redactText(effective.values.systemPrompt ?? ''),
+        promptInspection: {
+          sessionId: session.id,
+          observedAt: new Date().toISOString(),
+          configured: services.redactText(effective.values.systemPrompt ?? ''),
+          resolvedPreview: services.redactText(instructions?.systemPrompt ?? ''),
+          ...(loadout ? { historical: { stage: 'post-hook-pre-dispatch', branchLeafId: leafId ?? null,
+            provider: services.redactText(loadout.provider), model: loadout.model === null ? null : services.redactText(loadout.model),
+            systemPrompt: services.redactText(loadout.systemPrompt) } } : {}),
+        },
         toolPreset: effective.values.toolPreset ?? 'default',
         tools: services.agentRuntime.getTools(
           effective.values.toolPreset,
@@ -339,20 +544,92 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
   router.get('/running', async (_request, response, next) => {
     try {
       const { agentRuntime } = await servicesPromise;
-      response.json(agentRuntime.listRunning());
+      response.json(agentRuntime.listRunning().map(run => ({ ...run, readEpoch })));
     } catch (error) {
       next(error);
     }
   });
 
+  const checkSessionReload=(services:RuntimeServices,id:string)=>{
+    if(services.isSessionExtensionReloading?.(id))throw Object.assign(new Error('Session extension reload already in progress.'),
+      {status:409,code:'SESSION_EXTENSION_RELOAD_BUSY'});
+  };
+
+  router.get('/sessions/:sessionId/history', requireCapability('chat'), operation(async (request, response, next) => {
+    try {
+      const { sessionManager, redactJson } = await servicesPromise;
+      const session = sessionManager.get(request.params.sessionId) ?? await sessionManager.loadFromStore(request.params.sessionId);
+      if (!session || readSideChat(session) !== undefined || session.metadata?.subagent === true) {
+        response.status(404).json({ error: 'Session history not found.' }); return;
+      }
+      const query = (stringValue(request.query.q || undefined, 'q', { optional: true, max: 256 }) ?? '').toLowerCase();
+      const rows = [];
+      for (const { entry } of (await sessionManager.getNavigationEntries(session.id)).reverse()) {
+        if (entry.type !== 'message' || entry.role !== 'user' && entry.role !== 'assistant') continue;
+        const text = redactJson(entry.content);
+        if (query && !text.toLowerCase().includes(query)) continue;
+        rows.push({ id: entry.id, role: entry.role, text: text.slice(0, 240) });
+        if (rows.length === 120) break;
+      }
+      response.json(rows);
+    } catch (error) { next(error); }
+  }));
+
+  router.post('/sessions/:sessionId/history', requireCapability('chat'), operation(async (request, response, next) => {
+    const lifetime = sessionCopyRequest(request, response);
+    try {
+      const { sessionManager, agentRuntime, workspaceManager, trustManager, isSessionExtensionReloading } = await servicesPromise;
+      const body = request.body;
+      const entryId = stringValue(body?.entryId, 'entryId', { max: 256 })!;
+      const cwd = stringValue(body?.cwd, 'cwd', { max: 4096 })!;
+      const leaf = body?.expectedActiveLeafId === null ? null : stringValue(body?.expectedActiveLeafId, 'expectedActiveLeafId', { max: 256 });
+      if (body.beforeUser !== undefined && body.beforeUser !== true) { response.sendStatus(400); return; }
+      const session = sessionManager.get(request.params.sessionId) ?? await sessionManager.loadFromStore(request.params.sessionId);
+      if (!session || readSideChat(session) !== undefined || session.metadata?.subagent === true) {
+        response.status(404).json({ error: 'Session history not found.' }); return;
+      }
+      const workspace = session.workspaceId, sameTree = agentRuntime.captureTreeEpoch(session);
+      const registry = agentRuntime.getSessionExtensionRegistry(session.id);
+      const hostControl = agentRuntime.captureHostControl(lifetime.signal, session);
+      const current = () => !lifetime.signal.aborted && sameTree() && sessionManager.get(session.id) === session
+        && session.cwd === cwd && session.workspaceId === workspace && (session.activeLeafId ?? null) === leaf
+        && agentRuntime.getSessionExtensionRegistry(session.id) === registry
+        && !isSessionExtensionReloading?.(session.id);
+      const fail = () => Object.assign(new Error('The conversation is busy or its branch changed.'), { status: 409, code: 'SESSION_BRANCH_CHANGED' });
+      const authorize = async () => current() && await workspaceManager.resolve(cwd, { kind: 'directory' }) === cwd
+        && await trustManager.isTrusted(cwd) && current();
+      if (!current()) throw fail();
+      if (agentRuntime.capturePendingAgentWork(session.id) || session.commands?.some(row => row.status === 'queued' || row.status === 'running')) {
+        throw Object.assign(new Error('The conversation is busy.'), { status: 409, code: 'SESSION_BUSY' });
+      }
+      if (body.beforeUser && !(await sessionManager.getActiveBranchEntries(session.id)).some(entry => entry.id === entryId
+        && entry.type === 'message' && entry.role === 'user')) throw fail();
+      if (!await authorize()) throw fail();
+      if (!hostControl(session.id)) throw fail();
+      if (!await agentRuntime.navigateHostTree(session, entryId, lifetime.signal, authorize, () => {
+        if (!current()) throw fail();
+      }, undefined, body.beforeUser)) throw fail();
+      if (!lifetime.signal.aborted) response.json({ session: serializeSessionPage(session, { limit: 80 }),
+        treeRevision: agentRuntime.sessionTreeRevision(session) });
+    } catch (error) {
+      if (lifetime.signal.aborted) return;
+      if (error instanceof SessionBranchCancelledError) {
+        response.status(409).json({ code: error.code, error: error.message }); return;
+      }
+      next(error);
+    } finally { lifetime.dispose(); }
+  }));
+
   router.post('/runs', operation(async (request: Request, response: Response, next): Promise<void> => {
+    let releaseActivity: (() => void) | undefined;
     const lifetime = sessionCopyRequest(request, response);
     const current = (): void => lifetime.signal.throwIfAborted();
     try {
       const services = await servicesPromise;
       current();
       const body = request.body as Record<string, unknown>;
-      const input = stringValue(body.input, 'input')!;
+      let input = stringValue(body.input, 'input')!;
+      let blocks = userBlocks(body.blocks);
       let session: Session | undefined;
       if (typeof body.sessionId === 'string') {
         session = services.sessionManager.get(body.sessionId)
@@ -363,6 +640,22 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           return;
         }
       }
+      const expectedActiveLeafId = body.expectedActiveLeafId === null ? null
+        : stringValue(body.expectedActiveLeafId, 'expectedActiveLeafId', { optional: true, max: 256 });
+      const expectedTreeRevision = stringValue(body.expectedTreeRevision, 'expectedTreeRevision', { optional: expectedActiveLeafId === undefined, max: 64 });
+      const sameTree = session && expectedActiveLeafId !== undefined ? services.agentRuntime.captureTreeEpoch(session) : undefined;
+      const checkBranch = () => {
+        if (expectedActiveLeafId === undefined) return;
+        if (!session || !sameTree?.() || (session.activeLeafId ?? null) !== expectedActiveLeafId
+          || services.agentRuntime.sessionTreeRevision(session) !== expectedTreeRevision) {
+          throw Object.assign(new Error('The conversation branch changed before sending.'), { status: 409, code: 'SESSION_BRANCH_CHANGED' });
+        }
+        if (services.agentRuntime.capturePendingAgentWork(session.id) || session.commands?.some(row => row.status === 'queued' || row.status === 'running')) {
+          throw Object.assign(new Error('The conversation is busy.'), { status: 409, code: 'SESSION_BUSY' });
+        }
+      };
+      checkBranch();
+      if (session) checkSessionReload(services,session.id);
       const cwdInput = typeof body.cwd === 'string'
         ? body.cwd
         : session?.cwd ?? await services.workspaceManager.getDefaultCwd();
@@ -396,6 +689,22 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
             ],
       );
       const explicitOverrideProtocol = Array.isArray(body.settingOverrides);
+      checkBranch();
+      if (session) {
+        checkSessionReload(services, session.id);
+        if (session.cwd === cwd && session.workspaceId === workspace.id) releaseActivity = services.retainSessionActivity?.(session);
+        if (services.isSessionExtensionDormant?.(session)) {
+          const source = session;
+          const live = () => !lifetime.signal.aborted && services.sessionManager.get(source.id) === source
+            && source.cwd === cwd && source.workspaceId === workspace.id && (!sameTree || sameTree());
+          if (!live() || !await services.resumeSessionExtensions?.(source, lifetime.signal, live)) {
+            throw Object.assign(new Error('Session extensions could not be resumed.'), { status: 409, code: 'SESSION_EXTENSIONS_INACTIVE' });
+          }
+          current(); checkBranch();
+        }
+      }
+      const side = session ? readSideChat(session) : undefined;
+      if (side === false) { response.status(409).json({ code: 'SIDE_CHAT_UNAVAILABLE', error: 'Invalid side chat policy.' }); return; }
       if (!session) {
         session = await services.sessionManager.create({
           title: initialSessionTitle(input),
@@ -406,6 +715,10 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           ...(overrideKeys.has('toolPreset') ? { toolPreset: requestedToolPreset } : {}),
           ...(overrideKeys.has('autoCompaction') ? { autoCompaction: requestedAutoCompaction } : {}),
         });
+      } else if (side) {
+        if (session.cwd !== cwd || requestedProvider !== undefined || overrideKeys.size > 0 || body.systemPrompt !== undefined) {
+          response.status(409).json({ code: 'SIDE_CHAT_UNAVAILABLE', error: 'Side chat start cannot override the saved context.' }); return;
+        }
       } else if (explicitOverrideProtocol) {
         session = await services.sessionManager.update(session.id, {
           model: overrideKeys.has('model') ? requestedModel ?? null : null,
@@ -428,64 +741,43 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.status(409).json({ error: 'La session appartient à un autre workspace.' });
         return;
       }
-      const effective = resolveEffectiveConfiguration(services, {
-        projectId: workspace.id,
-        sessionId: session.id,
-        session,
-      });
-      const selectedProvider = (effective.provenance.provider?.scope === 'environment' ? effective.values.provider : requestedProvider)
-        ?? effective.values.provider ?? session.providerConfig?.type ?? 'mock';
-      const selectedModel = effective.values.model ?? requestedModel;
-      const configuredSystemPrompt = stringValue(body.systemPrompt, 'systemPrompt', { optional: true, max: 200_000 })
-        ?? effective.values.systemPrompt;
-      const instructions = await resolveInstructionPrompt({
-        cwd,
-        agentDir: services.agentSettings.agentDir,
-        agentDirTrusted: true,
-        projectTrusted: trusted,
-        systemPromptText: configuredSystemPrompt,
-      });
-      const modelSupportsTools = services.modelCatalog.getCapabilities(selectedProvider, selectedModel)?.toolCalls !== false;
-      const agentSettings = await loadAgentSettings({ cwd, projectTrusted: trusted });
-      current();
-      const run = await services.agentRuntime.start({
-        signal: lifetime.signal,
-        sessionId: session.id,
-        cwd,
-        workspaceId: workspace.id,
-        provider: selectedProvider,
-        input,
-        blocks: userBlocks(body.blocks),
-        model: selectedModel,
-        thinking: effective.values.thinking,
-        thinkingBudgets: effective.values.thinkingBudgets ?? agentSettings.settings.thinkingBudgets,
-        cacheWarming: agentSettings.settings.cacheWarming,
-        toolPreset: effective.values.toolPreset,
-        persistSettings: false,
-        systemPrompt: instructions.systemPrompt,
-        maxRetries: integerValue(body.maxRetries, 2, 0, 5),
-        maxToolRounds: integerValue(body.maxToolRounds, 8, 1, 32),
-        allowedTools: modelSupportsTools ? effective.values.enabledTools : [],
-        codemode: {
-          enabled: services.codemodeSelfTest?.state === 'passed' ? undefined : false,
-          activation: effective.values.codemodeEnabled ? 'on' : 'automatic',
-          mode: effective.values.codemodeMode ?? agentSettings.settings.codemode?.mode,
-          inlineBudget: effective.values.codemodeInlineBudget ?? agentSettings.settings.codemode?.inlineBudget,
-          limits: effective.values.codemodeLimits ?? agentSettings.settings.codemode?.limits,
-        },
-        excludedTools: modelSupportsTools && effective.values.powershellEnabled !== true
-          ? ['powershell']
-          : undefined,
-        steeringMode: agentSettings.settings.steeringMode,
-        followUpMode: agentSettings.settings.followUpMode,
-      });
+      checkSessionReload(services,session.id);
+      const capturedSession=session,runtime=services.agentRuntime;
+      const registry=runtime.getSessionExtensionRegistry(session.id), control=runtime.captureHostControl(lifetime.signal,session)(session.id);
+      const sourceWorkspace=session.workspaceId;
+      const ownsInput=()=>services.sessionManager.get(capturedSession.id)===capturedSession && capturedSession.workspaceId===sourceWorkspace
+        && (!capturedSession.cwd || capturedSession.cwd===cwd) && runtime.getSessionExtensionRegistry(capturedSession.id)===registry;
+      const checkInput=()=>{checkBranch();if(!ownsInput())throw Object.assign(new Error('Session changed while admitting input.'),{status:409});};
+      checkInput();
+      const processed=await processExtensionInput(registry, {
+        sessionId:session.id,cwd,source:'server',signal:lifetime.signal,
+        input:{content:input,...(blocks?{blocks:blocks as InputMessageBlock[]}:{})},
+        context:{sessionManager:services.sessionManager,currentSessionId:session.id,cwd,
+          notify:(message,level='info')=>services.agentRuntime.publishSessionEvent(capturedSession.id,'notice',{message,level}),
+          ...(control?{hostControl:control}:{})},
+      },async()=>ownsInput() && await services.workspaceManager.resolve(cwd,{kind:'directory'})===cwd
+        &&await services.trustManager.isTrusted(cwd)===true && ownsInput()).catch(error=>{checkInput();throw error;});
+      current();checkInput();
+      if(processed.status==='handled'){
+        response.status(200).json({handled:true,session:serializeSessionPage(session,{limit:80}),workspace});return;
+      }
+      input=stringValue(processed.input.content,'input')!;blocks=userBlocks(processed.input.blocks);
+      const policy = await resolveAgentRunPolicy(services, session, { cwd, workspaceId: workspace.id, projectTrusted: trusted,
+        registry:registry===services.extensionRegistry?undefined:registry,
+        provider: requestedProvider, model: requestedModel,
+        systemPrompt: stringValue(body.systemPrompt, 'systemPrompt', { optional: true, max: 200_000 }),
+        maxRetries: body.maxRetries === undefined ? undefined : integerValue(body.maxRetries, 0, 0, 5),
+        maxToolRounds: integerValue(body.maxToolRounds, 8, 1, 32) });
+      current();checkInput();checkSessionReload(services,session.id);
+      const run = await runtime.start({ ...policy, signal: lifetime.signal, sessionId: session.id, cwd, input, blocks, expectedActiveLeafId, expectedTreeRevision });
       // Ownership transfers to the detached runtime at admission. Closing the
       // response or a later SSE subscription must not cancel the accepted run.
       lifetime.dispose();
-      response.status(202).json({ run, session: serializeSessionPage(session, { limit: 80 }), workspace });
+      response.status(202).json({ run: { ...run, readEpoch }, session: serializeSessionPage(session, { limit: 80 }), workspace });
     } catch (error) {
       next(error);
     } finally {
+      releaseActivity?.();
       lifetime.dispose();
     }
   }));
@@ -498,7 +790,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.status(404).json({ error: 'Run not found' });
         return;
       }
-      response.json(run);
+      response.json({ ...run, readEpoch });
     } catch (error) {
       next(error);
     }
@@ -524,6 +816,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
   });
 
   router.post('/runs/:runId/queue', async (request, response, next) => {
+    const lifetime=sessionCopyRequest(request,response);
     try {
       const { agentRuntime } = await servicesPromise;
       const kind = request.body?.kind;
@@ -531,16 +824,27 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.status(400).json({ error: 'kind doit valoir steer ou follow-up.' });
         return;
       }
-      const content = stringValue(request.body?.content, 'content')!;
-      response.status(202).json(agentRuntime.enqueue(
-        request.params.runId,
-        kind,
-        content,
-        userBlocks(request.body?.blocks),
-      ));
-    } catch (error) {
-      next(error);
-    }
+      const services=await servicesPromise,run=agentRuntime.getRun(request.params.runId);
+      if(!run)throw Object.assign(new Error('Run not found'),{status:404});
+      const session=services.sessionManager.get(run.sessionId);
+      if(!session)throw Object.assign(new Error('Session not found'),{status:404});
+      const cwd=run.cwd;
+      const registry=agentRuntime.getSessionExtensionRegistry(session.id),control=agentRuntime.captureHostControl(lifetime.signal,session)(session.id);
+      const workspace=session.workspaceId;
+      const ownsInput=()=>services.sessionManager.get(session.id)===session && session.cwd===cwd && session.workspaceId===workspace
+        && agentRuntime.getSessionExtensionRegistry(session.id)===registry && agentRuntime.getSessionRun(session.id)?.id===run.id;
+      const checkInput=()=>{if(!ownsInput())throw Object.assign(new Error('Run changed while admitting input.'),{status:409});};
+      const content=stringValue(request.body?.content,'content')!,blocks=userBlocks(request.body?.blocks);
+      const processed=await processExtensionInput(registry,{sessionId:session.id,cwd,source:'server',signal:lifetime.signal,delivery:kind==='steer'?'steer':'followUp',
+        input:{content,...(blocks?{blocks:blocks as InputMessageBlock[]}:{})},
+        context:{sessionManager:services.sessionManager,currentSessionId:session.id,cwd,notify:(message,level='info')=>agentRuntime.publishSessionEvent(session.id,'notice',{message,level}),...(control?{hostControl:control}:{})}},
+        async()=>ownsInput()&&await services.workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await services.trustManager.isTrusted(cwd)===true&&ownsInput())
+        .catch(error=>{checkInput();throw error;});
+      lifetime.signal.throwIfAborted();checkInput();
+      if(processed.status==='handled'){response.status(200).json({...agentRuntime.getRun(run.id),inputHandled:true});return;}
+      response.status(202).json(agentRuntime.enqueue(run.id,kind,stringValue(processed.input.content,'content')!,userBlocks(processed.input.blocks)));
+    } catch (error) { next(error); }
+    finally {lifetime.dispose();}
   });
 
   router.delete('/runs/:runId/queue', async (request, response, next) => {
@@ -557,6 +861,22 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
     }
   });
 
+  router.post('/sessions/:sessionId/lease', async (request, response, next) => {
+    const lifetime = sessionCopyRequest(request, response);
+    try {
+      const services = await servicesPromise;
+      const id = request.params.sessionId;
+      const session = isValidSessionId(id) ? services.sessionManager.get(id) : undefined;
+      if (!session || readSideChat(session) !== undefined) {
+        response.status(404).json({ error: 'Session not found' });
+        return;
+      }
+      const renewAfterMs = await services.renewSessionRetention?.(session, lifetime.signal) ?? null;
+      if (!lifetime.signal.aborted) response.json({ renewAfterMs });
+    } catch (error) { next(error); }
+    finally { lifetime.dispose(); }
+  });
+
   router.get('/sessions/:sessionId/state', async (request, response, next) => {
     try {
       const services = await servicesPromise;
@@ -571,19 +891,35 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.status(400).json({ error: 'includeCommands invalide.' });
         return;
       }
+      const requested=request.query.visibleCustom==='true',wantWidgets=request.query.widgets==='true';
+      const cached=wantWidgets?services.agentRuntime.captureWidgetRead(session.id):undefined;
+      const sameTree=(requested || cached) && services.agentRuntime.captureTreeEpoch(session);
+      let widgets:ReturnType<NonNullable<typeof cached>>=[];
       await services.configurationStore.load();
       const snapshot = services.agentRuntime.snapshot(session.id);
       const serialized = serializeSessionPage(session, {
         limit: integerValue(request.query.messageLimit, 80, 0, 250),
         includeCommands: includeCommands !== 'false',
       });
-      response.json({
-        ...snapshot,
-        session: { ...serialized,
-          ...await sessionCacheNotices(services.sessionManager, session.id, serialized.messages.map(message => message.id),
-            services.configurationStore.get('global').showCacheMissNotices !== false),
-        },
-      });
+      const manager=services.sessionManager,cwd=session.cwd,leaf=session.activeLeafId,workspace=session.workspaceId;
+      const activeNavigationLabel = leaf && manager.getNavigationLabel(session.id, leaf);
+      let entries:ReturnType<typeof manager.getActiveBranchEntries>|undefined;
+      const read=()=>entries??=manager.getActiveBranchEntries(session.id);
+      const notices=await sessionCacheNotices(manager,session.id,serialized.messages.map(row=>row.id),services.configurationStore.get('global').showCacheMissNotices!==false,read);
+      let items:ReturnType<typeof visibleCustomText>=[];
+      if(sameTree && sameTree() && cwd){
+        try{
+          const branch=requested?await read():[];
+          if((cached || branch.some(row=>row.type==='custom_message'&&row.display===true)) && await services.workspaceManager.resolve(cwd,{kind:'directory'})===cwd && await services.trustManager.isTrusted(cwd)
+            && sameTree() && manager.get(session.id)===session && session.cwd===cwd && session.workspaceId===workspace){
+            widgets=cached?.()??[];
+            if(session.activeLeafId===leaf && branch.at(-1)?.id===leaf)items=visibleCustomText(branch,row=>services.redactText(services.agentRuntime.customDisplayText(session,row)??row.content));
+          }
+        }catch{ /* A missing or untrusted ancestry has no display projection. */ }
+      }
+      response.json({...snapshot,...(snapshot.run ? {run:{...snapshot.run,readEpoch}} : {}),
+        session:{...serialized,messagePage:{...serialized.messagePage,readEpoch},...notices,...(activeNavigationLabel ? {activeNavigationLabel} : {})},
+        ...(wantWidgets?{widgets}:{}),...(requested?{visibleCustom:{cwd,items}}:{})});
     } catch (error) {
       next(error);
     }
@@ -592,109 +928,25 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
   router.post('/sessions/:sessionId/compact', operation(async (request, response, next) => {
     const lifetime = sessionCopyRequest(request, response);
     const sessionId = request.params.sessionId;
-    const aborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, 'aborted')!.get!.bind(lifetime.signal);
-    let redactText = (value: string): string => value;
-    let failed = (_message: string): void => undefined;
     try {
       const services = await servicesPromise;
-      const manager = services.sessionManager;
-      redactText = services.redactText.bind(services);
-      const redactJson = services.redactJson.bind(services), recordUsage = services.recordUsage.bind(services);
-      const publish = services.agentRuntime.publishSessionEvent.bind(services.agentRuntime);
-      failed = message => { publish(sessionId, 'compaction.failed', { message }); };
-      if (aborted()) throw new DOMException('Compaction cancelled', 'AbortError');
-      const session = manager.get(sessionId) ?? await manager.loadFromStore(sessionId);
-      if (!session) {
-        response.status(404).json({ error: 'Session not found' });
-        return;
-      }
-      const source = manager.captureCompactionSource(sessionId);
-      if (!source) throw new Error('Compaction context or policy changed.');
-      const activeRun = services.agentRuntime.getSessionRun(sessionId);
-      if (activeRun && !['completed', 'failed', 'stopped'].includes(activeRun.phase)) {
-        response.status(409).json({ error: 'Arrêtez l’agent avant de compacter la session.' });
-        return;
-      }
-      if (session.messages.length < 4) {
-        response.status(400).json({ error: 'Au moins quatre messages sont requis.' });
-        return;
-      }
-      const preparation = prepareCompactionContext(manager, sessionId);
-      if (!preparation) {
-        response.status(400).json({ error: 'No complete context prefix to compact.' });
-        return;
-      }
-      assertCompactionTranscript(preparation.toCompact);
-      const before = manager.getTokenCount(sessionId), firstKeptEntryId = preparation.firstKeptEntryId;
-      const retainedEstimate = Math.ceil(preparation.keptMessages.reduce((sum, message) => sum + message.content.length, 0) / 4);
-      const effective = resolveEffectiveConfiguration(services, {
-        projectId: session.workspaceId,
-        sessionId,
-        session,
+      if(lifetime.signal.aborted)throw new DOMException('Compaction cancelled','AbortError');
+      const manager=services.sessionManager;
+      const session=manager.get(sessionId)??await manager.loadFromStore(sessionId);
+      if(!session){response.status(404).json({error:'Session not found'});return;}
+      if (readSideChat(session) !== undefined) { response.status(409).json({ code: 'SIDE_CHAT_UNAVAILABLE', error: 'Side chat compaction is disabled.' }); return; }
+      if(services.sessionManager!==manager)throw new Error('Compaction context or policy changed.');
+      const result=await compactSession(services,session,lifetime.signal,()=>{
+        const effective=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId,session});
+        const providerName=typeof request.body?.provider==='string'?request.body.provider:effective.values.provider??session.providerConfig?.type??'mock';
+        const provider=services.resolveProvider(providerName,services.agentRuntime.getSessionExtensionRegistry(session.id));
+        if(!provider)throw Object.assign(new Error(`Provider inconnu : ${providerName}`),{status:400});
+        return {provider,providerName,model:typeof request.body?.model==='string'?request.body.model:effective.values.model,
+          instruction:typeof request.body?.instruction==='string'?request.body.instruction.slice(0,10_000):undefined};
       });
-      const providerName = typeof request.body?.provider === 'string'
-        ? request.body.provider
-        : effective.values.provider ?? session.providerConfig?.type ?? 'mock';
-      const rawInstruction = typeof request.body?.instruction === 'string'
-        ? request.body.instruction.slice(0, 10_000)
-        : 'Summarize concisely while preserving decisions, constraints, commands, and unresolved work.';
-      const instruction = redactText(rawInstruction);
-      const provider = services.resolveProvider(providerName);
-      if (!provider) throw Object.assign(new Error(`Provider inconnu : ${providerName}`), { status: 400 });
-      const chat: typeof provider.chat = (messages, options) => services.extensionRegistry.chat(provider, messages, options, services.resolveProvider);
-      const rawModel = typeof request.body?.model === 'string' ? request.body.model : effective.values.model;
-      const requestedModel = rawModel ? redactText(rawModel) : undefined;
-      const summaryMessages = redactJson(getSummaryModelMessages(preparation.toCompact));
-      assertCompactionTranscript(summaryMessages);
-      const validateBinding = (): void => {
-        if (services.sessionManager !== manager) throw new Error('Compaction context or policy changed.');
-      };
-      validateBinding();
-      publish(sessionId, 'compaction.started', { tokensBefore: before });
-      validateBinding();
-      if (aborted()) throw new DOMException('Compaction cancelled', 'AbortError');
-      const rawSummaryResponse = await chat(summaryMessages, {
-        model: requestedModel,
-        sessionId,
-        systemPrompt: `You summarize an agent conversation. ${instruction}`,
-        tools: [], maxTokens: 4096,
-        signal: lifetime.signal,
-      });
-      const content = Object.getOwnPropertyDescriptor(rawSummaryResponse, 'content');
-      if (content && 'value' in content && typeof content.value === 'string' && !content.value.trim()) {
-        throw new Error('Le provider a renvoyé un résumé vide.');
-      }
-      const summaryResponse = redactJson(copyCompactionResponse(rawSummaryResponse));
-      if (summaryResponse.usage) recordUsage(summaryResponse.provider ?? providerName, summaryResponse.model ?? requestedModel, summaryResponse.usage);
-      if (!summaryResponse.content.trim()) throw new Error('Le provider a renvoyé un résumé vide.');
-      let summary = readCompactionSummary(summaryResponse).trim();
-      let afterEstimate = Math.ceil(summary.length / 4) + retainedEstimate;
-      validateBinding();
-      await manager.applyCompaction(sessionId, summary, firstKeptEntryId, {
-        instruction,
-        tokensBefore: before,
-        tokensAfter: afterEstimate,
-        provider: summaryResponse.provider ?? providerName,
-        model: summaryResponse.model ?? requestedModel,
-        usage: normalizeProviderUsage(summaryResponse.usage),
-      }, { signal: lifetime.signal, source });
-      summary = typeof session.metadata?.compactionSummary === 'string' ? session.metadata.compactionSummary : summary;
-      afterEstimate = (session.metadata?.compactionStats as { tokensAfter?: number } | undefined)?.tokensAfter ?? afterEstimate;
-      publish(sessionId, 'compaction.completed', {
-        tokensBefore: before,
-        tokensAfter: afterEstimate,
-        tokensSaved: Math.max(0, before - afterEstimate),
-      });
-      if (!response.destroyed && !response.writableEnded) response.json({
-        session: serializeSessionPage(session, { limit: 80 }),
-        summary,
-        tokensBefore: before,
-        tokensAfter: afterEstimate,
-        tokensSaved: Math.max(0, before - afterEstimate),
-      });
+      if(!response.destroyed&&!response.writableEnded)response.json({session:serializeSessionPage(session,{limit:80}),...result});
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Compaction failed';
-      failed(redactText(message));
       if (!response.destroyed && !response.writableEnded) {
         next(error instanceof Error && ['Compaction cancelled', 'Compaction context or policy changed.'].includes(message)
           ? Object.assign(error, { status: 409 }) : error);
@@ -712,6 +964,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.status(404).json({ error: 'Session not found' });
         return;
       }
+      if (readSideChat(session) !== undefined) { response.status(409).json({ code: 'SIDE_CHAT_UNAVAILABLE', error: 'Side chat shell is available only within its tool policy.' }); return; }
       const cwd = await services.workspaceManager.resolve(request.body?.cwd ?? session.cwd, { kind: 'directory' });
       if (session.cwd && session.cwd !== cwd) {
         response.status(409).json({ error: 'La session appartient à un autre workspace.' });
@@ -721,6 +974,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.status(409).json({ error: 'Workspace non approuvé.', code: 'PROJECT_TRUST_REQUIRED' });
         return;
       }
+      checkSessionReload(services,sessionId);
       const started = services.commandRuntime.start({
         sessionId,
         command,
@@ -824,7 +1078,10 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         return;
       }
       const lastEventId = request.headers['last-event-id'];
-      const after = integerValue(request.query.after ?? lastEventId, 0, 0, Number.MAX_SAFE_INTEGER);
+      const prefix = `${session.id}:`;
+      const headerCursor = typeof lastEventId === 'string' && lastEventId.startsWith(prefix)
+        ? lastEventId.slice(prefix.length) : lastEventId;
+      const after = integerValue(request.query.after ?? headerCursor, 0, 0, Number.MAX_SAFE_INTEGER);
       response.status(200);
       response.setHeader('Content-Type', 'text/event-stream');
       response.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -847,12 +1104,12 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       };
       const unsubscribe = services.agentRuntime.journal.subscribe(session.id, emit);
       const replay = services.agentRuntime.journal.replay(session.id, after);
-      channel.send('connection.ready', services.redactJson({
-        protocolVersion: 1,
-        reset: replay.reset,
-        snapshot: services.agentRuntime.snapshot(session.id),
-      }));
-      for (const event of replay.events) {
+      const snapshot = services.agentRuntime.snapshot(session.id);
+      // An expired cursor cannot reconstruct the missing prefix. Start at the
+      // current checkpoint rather than filling the channel with its old suffix.
+      if (replay.reset) sent = snapshot.lastSequence;
+      channel.send('connection.ready', services.redactJson({ protocolVersion: 1, reset: replay.reset, snapshot }));
+      if (!replay.reset) for (const event of replay.events) {
         sent = Math.max(sent, event.sequence);
         channel.send(event.type, services.redactJson(event), event.id, agentEventPolicy(event));
       }

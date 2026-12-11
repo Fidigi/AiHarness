@@ -638,7 +638,14 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
-    const body = readRequestBody(route);
+    const type = request.headers()['content-type'];
+    let body: unknown;
+    if (url.pathname === '/api/files/upload' && type?.startsWith('multipart/form-data')) {
+      const form = await new Response(new Uint8Array(request.postDataBuffer() ?? []), { headers: { 'Content-Type': type } }).formData();
+      const files = await Promise.all(form.getAll('files').filter((value): value is File => typeof value !== 'string')
+        .map(async file => ({ name: file.name, content: Buffer.from(await file.arrayBuffer()).toString('base64') })));
+      body = { ...Object.fromEntries(url.searchParams), files };
+    } else body = readRequestBody(route);
     controller.requests.push({ method, path: url.pathname, headers: request.headers(), ...(body === undefined ? {} : { body }) });
 
     if (options.unavailable) {
@@ -1152,6 +1159,10 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
         skills: skillCatalog.skills.map(skill => ({ ...skill, modelInvocable: enabledSkills.has(skill.key) && skill.trusted })),
       };
       await fulfillJson(route, skillCatalog); return;
+    }
+    if (url.pathname === '/api/plugins/release-notes' && method === 'GET') {
+      const workspace = describeWorkspace(url.searchParams.get('cwd'));
+      await fulfillJson(route, { cwd: workspace.cwd, projectId: workspace.id, truncated: false, packages: [] }); return;
     }
     if (url.pathname === '/api/plugins' && method === 'GET') {
       if (url.searchParams.get('refresh') === 'true') pluginCatalog.updatedAt = '2025-01-01T12:01:00.000Z';
@@ -1897,6 +1908,16 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       await fulfillJson(route, command); return;
     }
 
+    const historyMatch = url.pathname.match(/^\/api\/agent\/sessions\/([^/]+)\/history$/);
+    if (historyMatch && method === 'POST') {
+      const session = controller.sessions.find(item => item.id === decodeURIComponent(historyMatch[1]!));
+      const input = body as { entryId: string; beforeUser?: boolean };
+      const index = session?.messages.findIndex(message => message.id === input.entryId) ?? -1;
+      if (!session || index < 0) { await fulfillJson(route, { error: 'History entry not found' }, 404); return; }
+      session.messages = session.messages.slice(0, index + (input.beforeUser ? 0 : 1));
+      await fulfillJson(route, { session, treeRevision: 'mock-tree-revision' }); return;
+    }
+
     if (url.pathname === '/api/agent/runs' && method === 'POST') {
       if (options.createSessionError) { await fulfillJson(route, { error: 'Failed to create session' }, 500); return; }
       const input = body as {
@@ -1963,6 +1984,9 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       return;
     }
 
+    if (method === 'POST' && /^\/api\/agent\/sessions\/[^/]+\/lease$/.test(url.pathname)) {
+      await fulfillJson(route, { renewAfterMs: null }); return;
+    }
     const stateMatch = url.pathname.match(/^\/api\/agent\/sessions\/([^/]+)\/state$/);
     if (stateMatch && method === 'GET') {
       const sessionId = decodeURIComponent(stateMatch[1]!);
@@ -1971,7 +1995,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       const run = runs.get(sessionId);
       const rawLimit = url.searchParams.get('messageLimit');
       const responseSession = rawLimit === null ? session : paginatedSession(session, { limit: Number(rawLimit) || 0 });
-      await fulfillJson(route, { sessionId, lastSequence: run?.lastSequence ?? 0, run, session: responseSession }); return;
+      await fulfillJson(route, { sessionId, lastSequence: run?.lastSequence ?? 0, run, session: responseSession, ...(url.searchParams.get('widgets')==='true'?{widgets:options.extensionWidgets??[]}:{}) }); return;
     }
 
     const eventsMatch = url.pathname.match(/^\/api\/agent\/sessions\/([^/]+)\/events$/);

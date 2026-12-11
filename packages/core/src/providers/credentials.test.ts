@@ -99,6 +99,29 @@ describe('ProviderCredentialService', () => {
     })).rejects.toMatchObject({ code: 'command-failed', message: 'The provider credential command failed.' });
   });
 
+  it('does not revoke a prepared credential writer when a new-slot chooser is refused',async()=>{
+    const {service:credentials}=await service();await credentials.setApiKey('extension-flow','synthetic-existing');
+    const publish=await credentials.prepareOAuthLogin('extension-flow');
+    await expect(credentials.prepareOAuthLogin('extension-flow',undefined,{requireAbsent:true})).rejects.toMatchObject({code:'credential-changed'});
+    await publish({accessToken:'synthetic-authorized'});expect(credentials.readStoredCredential('extension-flow')).toMatchObject({accessToken:'synthetic-authorized'});
+  });
+  it('explicitly refreshes generic OAuth through a callback under native encrypted CAS and redaction', async () => {
+    const {service:credentials,filePath}=await service();await credentials.setOAuth('extension-flow',{accessToken:'synthetic-old',refreshToken:'synthetic-refresh',expiresAt:1});
+    const callback=vi.fn(async current=>{expect(Object.isFrozen(current)).toBe(true);expect(current.accessToken).toBe('synthetic-old');return {version:1 as const,type:'oauth' as const,accessToken:'synthetic-fresh',refreshToken:'synthetic-next',expiresAt:Date.now()+3600000};});
+    const result=await credentials.resolve('extension-flow',{env:{},oauthRefresh:callback});expect(result?.descriptor.source).toBe('encrypted-store');expect(credentials.readStoredCredential('extension-flow')?.type).toBe('oauth');expect(credentials.redactor.redact('synthetic-fresh synthetic-next')).not.toContain('synthetic-');expect((await readFile(filePath,'utf8'))).not.toContain('synthetic-fresh');expect(callback).toHaveBeenCalledOnce();
+  });
+  it('does not let a late generic OAuth refresh overwrite a newer native writer',async()=>{
+    const {service:credentials}=await service();await credentials.setOAuth('extension-flow',{accessToken:'synthetic-old',refreshToken:'synthetic-refresh',expiresAt:1});let entered!:()=>void,finish!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve;});const held=new Promise<void>(resolve=>{finish=resolve;});
+    const pending=credentials.resolve('extension-flow',{env:{},oauthRefresh:async()=>{entered();await held;return {version:1,type:'oauth',accessToken:'synthetic-late',expiresAt:Date.now()+3600000};}});await ready;await credentials.setApiKey('extension-flow','synthetic-new-writer');finish();await expect(pending).rejects.toMatchObject({code:'credential-changed'});expect((await credentials.resolve('extension-flow',{env:{}}))?.credential).toMatchObject({type:'api-key',apiKey:'synthetic-new-writer'});
+  });
+  it('withdraws an ignored generic OAuth refresh without publishing late credentials',async()=>{
+    const {service:credentials}=await service();await credentials.setOAuth('extension-flow',{accessToken:'synthetic-old',refreshToken:'synthetic-refresh',expiresAt:1});const controller=new AbortController();let entered!:()=>void,finish!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve;});const held=new Promise<void>(resolve=>{finish=resolve;});const pending=credentials.resolve('extension-flow',{env:{},signal:controller.signal,oauthRefresh:async()=>{entered();await held;return {version:1,type:'oauth',accessToken:'synthetic-late',expiresAt:Date.now()+3600000};}});await ready;controller.abort(Error('Withdrawn'));await expect(pending).rejects.toThrow('Withdrawn');finish();await Promise.resolve();expect(credentials.readStoredCredential('extension-flow')).toMatchObject({accessToken:'synthetic-old'});
+  });
+  it('never routes native issuer credentials to a generic OAuth callback or accepts an issuer upgrade',async()=>{
+    const {service:credentials}=await service();await credentials.setOAuth('extension-flow',{accessToken:'synthetic-old',refreshToken:'synthetic-refresh',expiresAt:1});const subscription={provider:'anthropic' as const,grantId:'293da824-4f8b-4d80-84b9-e542c22215eb'};
+    await expect(credentials.resolve('extension-flow',{env:{},oauthRefresh:async()=>({version:1,type:'oauth',accessToken:'synthetic-private',refreshToken:'synthetic-refresh',expiresAt:Date.now()+3600000,subscription})})).rejects.toMatchObject({code:'refresh-failed'});expect(credentials.readStoredCredential('extension-flow')).toMatchObject({accessToken:'synthetic-old'});
+    await credentials.setOAuth('extension-flow',{accessToken:'synthetic-native',refreshToken:'synthetic-refresh',expiresAt:1,subscription});const callback=vi.fn();await expect(credentials.resolve('extension-flow',{env:{},subscriptionProvider:'anthropic',oauthRefresh:callback,fetcher:async()=>new Response('{}',{status:401})})).rejects.toMatchObject({code:'refresh-failed'});expect(callback).not.toHaveBeenCalled();
+  });
   it('refreshes an expired OAuth token and persists the replacement without leaking it', async () => {
     const { service: credentials } = await service();
     await credentials.setOAuth('openai', {
@@ -293,23 +316,24 @@ describe('ProviderCredentialService', () => {
 
   it('redacts credentials split across streaming chunks and bounds hostile JSON shapes', () => {
     const secret = 'split+credential';
-    const redactor = new CredentialRedactor([secret]);
-    const variants = [
-      secret,
-      encodeURIComponent(secret),
-      encodeURI(secret),
-      Buffer.from(secret).toString('base64'),
-      Buffer.from(secret).toString('base64url'),
-      Buffer.from(secret).toString('hex'),
-      JSON.stringify(secret).slice(1, -1),
-    ];
-    for (const variant of variants) {
+    const secrets = [secret, 'ababa', 'é😀"\\'];
+    const redactor = new CredentialRedactor(secrets);
+    const variants = secrets.flatMap(value => [
+      value,
+      encodeURIComponent(value),
+      encodeURI(value),
+      Buffer.from(value).toString('base64'),
+      Buffer.from(value).toString('base64url'),
+      Buffer.from(value).toString('hex'),
+      JSON.stringify(value).slice(1, -1),
+    ]);
+    const padding = '!'.repeat(64 * 1024);
+    for (const variant of variants) for (let split = 0; split <= variant.length; split++) {
       const stream = redactor.createStream();
-      const split = Math.max(1, Math.floor(variant.length / 2));
-      const output = stream.push(`before:${variant.slice(0, split)}`)
+      const output = stream.push(`before:${variant}:${padding}${variant.slice(0, split)}`)
         + stream.push(`${variant.slice(split)}:after`)
         + stream.flush();
-      expect(output).toBe('before:[REDACTED]:after');
+      expect(output).toBe(`before:[REDACTED]:${padding}[REDACTED]:after`);
       expect(output).not.toContain(variant);
       expect(stream.redacted).toBe(true);
     }
@@ -323,6 +347,40 @@ describe('ProviderCredentialService', () => {
     const serialized = JSON.stringify(result);
     expect(serialized).not.toContain(secret);
     expect(serialized).toContain('safe redaction limit');
+  });
+
+  it('bounds suffix-state lookups independently of the safe chunk length', () => {
+    const secret = 'short';
+    const stream = new CredentialRedactor([secret]).createStream();
+    expect(stream.push('!')).toBe('!'); // Build the matcher before measuring its scan.
+    const chunk = '!'.repeat(64 * 1024);
+    const get = vi.spyOn(Map.prototype, 'get');
+    let output = '', lookups = 0;
+    try {
+      output = stream.push(chunk);
+      lookups = get.mock.calls.length;
+    } finally { get.mockRestore(); }
+    expect(output).toBe(chunk);
+    expect(lookups).toBeLessThanOrEqual(Buffer.from(secret).toString('hex').length);
+    expect(stream.redacted).toBe(false);
+  });
+
+  it('refreshes long pending suffixes after additions and retains fail-closed stream limits', () => {
+    const redactor = new CredentialRedactor();
+    const stream = redactor.createStream();
+    const padding = '!'.repeat(64 * 1024);
+    expect(stream.push(padding)).toBe(padding);
+    redactor.add('ababa');
+    expect(stream.push('abab')).toBe('');
+    redactor.add('abab-longer-é😀');
+    expect(stream.push('-longer-é')).toBe('');
+    expect(stream.push('😀!') + stream.flush()).toBe('[REDACTED]!');
+    expect(stream.redacted).toBe(true);
+    const blocked = redactor.createStream();
+    expect(blocked.push('!'.repeat(1024 * 1024 + 1))).toContain('safe redaction limit');
+    expect(blocked.redacted).toBe(true);
+    expect(blocked.push('ordinary')).toBe('');
+    expect(blocked.flush()).toBe('');
   });
 
   it('does not invoke accessors or allow special keys to mutate clone prototypes', () => {

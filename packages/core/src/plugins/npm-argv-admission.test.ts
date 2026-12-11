@@ -162,10 +162,10 @@ describe('shared argv boundary and frozen snapshots', () => {
     ]) {
       const options = capturePluginNpmCommandOptions({ npmCommand: command }).options;
       expect(Object.isFrozen(options.npmCommand)).toBe(true);
-      expect(pluginNpmInvocation(options, ['view'])).toEqual({ executable: 'npm', args: [...command.slice(1), 'view'] });
+      expect(pluginNpmInvocation(options, ['view'])).toEqual({ executable: 'npm', args: [...command.slice(1), 'view'], manager: 'npm' });
     }
     const options = capturePluginNpmCommandOptions({ npmCommand: ['./npm wrapper', 'literal $value'], npmCommandBaseDirectory: '/settings' }).options;
-    expect(pluginNpmInvocation(options, ['view'])).toEqual({ executable: '/settings/npm wrapper', args: ['literal $value', 'view'] });
+    expect(pluginNpmInvocation(options, ['view'])).toEqual({ executable: '/settings/npm wrapper', args: ['literal $value', 'view'], manager: 'npm wrapper' });
   });
 
   it('direct invocation also rejects own accessors without invoking getters or iterators', () => {

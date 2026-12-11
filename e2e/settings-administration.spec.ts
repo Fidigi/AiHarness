@@ -45,6 +45,12 @@ test('packages withdraw stale controls after failed canonical readback and recov
     body: JSON.stringify({ error: 'private-package-error' }) });
   await page.route('**/api/plugins', failure);
   await page.route('**/api/plugins?**', failure);
+  await page.route('**/api/plugins/enabled', async route => {
+    expect(route.request().method()).toBe('PATCH');
+    expect(route.request().postDataJSON()).toEqual({ cwd: '/workspace', projectId: 'workspace-e2e',
+      changes: [{ key: 'global:global:11111111111111111111', scope: 'global', enabled: false }] });
+    await failure(route);
+  });
   await checkbox.uncheck();
   await expect(plugins.getByRole('alert')).toContainText('save result is uncertain');
   await expect(plugins.locator('.plugin-card')).toHaveCount(0);
@@ -121,8 +127,10 @@ test('a retired package action cannot reread or announce into a newer Settings l
   const held = new Promise<void>(resolve => { release = resolve; });
   let entered!: () => void;
   const pending = new Promise<void>(resolve => { entered = resolve; });
-  await page.route('**/api/plugins', async route => {
-    if (route.request().method() !== 'POST') return route.fallback();
+  await page.route('**/api/plugins/enabled', async route => {
+    expect(route.request().method()).toBe('PATCH');
+    expect(route.request().postDataJSON()).toEqual({ cwd: '/workspace', projectId: 'workspace-e2e',
+      changes: [{ key: 'global:global:11111111111111111111', scope: 'global', enabled: false }] });
     entered(); await held;
     await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'retired-package-error' }) });
   });
@@ -138,7 +146,7 @@ test('a retired package action cannot reread or announce into a newer Settings l
     await page.getByRole('button', { name: 'Settings', exact: false }).click();
     await expect(checkbox).toBeChecked();
     const reads = api.requests.filter(request => request.path === '/api/plugins').length;
-    const response = page.waitForResponse(response => response.url().endsWith('/api/plugins') && response.request().method() === 'POST');
+    const response = page.waitForResponse(response => response.url().endsWith('/api/plugins/enabled') && response.request().method() === 'PATCH');
     release(); await response;
     await page.evaluate(async () => { await fetch('/api/auth/status'); await new Promise(requestAnimationFrame); });
     await expect(checkbox).toBeChecked();

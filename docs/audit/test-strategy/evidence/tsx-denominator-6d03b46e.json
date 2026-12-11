@@ -1,0 +1,239 @@
+{
+  "recordedOn": "2026-12-04",
+  "sourceStart": "6d03b46e+qualifiedhelper/retrydeltas",
+  "criterion": "COV-01",
+  "decision": "DONE",
+  "inputs": [
+    {
+      "file": "vitest.config.ts",
+      "sha256": "57edc1ec1dae9db5c489651a7ab2e00aa5ebf48f92749429501879ab5103b688"
+    },
+    {
+      "file": ".docker/test-build.test.mjs",
+      "sha256": "ab140d1b118473ba191f9b2b060bdc2fc537c1d4595291acfe47c20b003584a5"
+    }
+  ],
+  "plan": {
+    "sourceStart": "6d03b46e+qualifiedlocalhelper/retrydeltas",
+    "criterion": "COV-01 only;COV-02currentfullbaseline/CI-03publication remainabsent",
+    "scope": "ExplicitTS+TSX source/testglobs for4packages,exclude tests/mocks/type-onlydeclarations but no newruntime exclusions;no threshold reduction. Count65trackedproductTSX/0trackedtestTSX/2declarationfiles.",
+    "order": [
+      "newpackagingguard selected against unchangedconfig expect assertionfail",
+      "actualephemeral.test.tsx discovery on unchangedconfig expectNoTestFiles",
+      "updateconfig/freeze;selectedguard thenfull10packagingcontrols on retainedMakeimageoverlay/networknone",
+      "one V8focused TSX testcase with JSX plus unimportedTSXmodule under unchangedcanonicalcoverage thresholds;expect1testPASS and native1coverage-thresholdFAIL with all65originalTSX+1unimportedfixture incoverageJSON",
+      "source/denominator/nativeoutcome/status/docsverification and localcommit withoutpush"
+    ],
+    "counts": {
+      "beforeSelectedGuard": 1,
+      "beforeDiscovery": 1,
+      "afterSelectedGuard": 1,
+      "packagingControls": 10,
+      "focusedTsxTestCases": 1,
+      "actualUnimportedTsxControl": 1,
+      "wholeRootCampaigns": 0,
+      "newHostedRuns": 0
+    },
+    "profile": "ExplicitretainedMake52431260image plus declaredconfig/control overlay and2temporary syntheticTSXfiles;networknone/CItrue/worker1/V8coverage. Not wholecandidatebuild/fullsourcebaseline/browsercoverage.",
+    "stop": "Stop at unexpected setup/assertion/native/OOM/watchdog;remainingnotrun,no unchangedretry. Controlled old-configNoTestFiles and candidatecoverage-thresholdfailureareexpectednative1 and nevergreenwholecoverage.",
+    "thresholds": {
+      "statements": 68,
+      "branches": 55,
+      "functions": 70,
+      "lines": 70
+    },
+    "docs": "Vitest5.0.3officialcoverage.include includesunimportedfiles whenexplicitlyconfigured;onlyimportedfilesbydefault. Candidate config addsd.ts exclusion (noexecutablecode),preserves existingmock/tests scope. No arbitrarysupportfolder exclusion.",
+    "limits": "No sourceUI/product/pin/security/quota/screenshot/runtimeflags/retries/deadlines or gatepermissions changes;no claims ofbrowser/subprocessinstrumentation/globalpass. Assess COV-01completiononlyafter realTSXdenominator proof;uncertaintymeansPARTIAL."
+  },
+  "requirements": [
+    {
+      "criterion": "ExplicitTS/TSXsourcescope andtestdiscoveryagree",
+      "evidence": "All4packages use src/**/*.{ts,tsx}coverage andsrc/**/*.test.{ts,tsx}discovery;temporaryrealJSXtestwasnotdiscoveredbeforeandpassesnow."
+    },
+    {
+      "criterion": "Support/generatedexclusionsjustified",
+      "evidence": "Existingtests/mocks/testsdirectories excludedconsistentlyforbothTS/TSX;new*.d.ts exclusion removesonlyglobal.d.ts/vite-env.d.ts(noexecutableJS). Dist/node_modules outsidepositive src scope. No supportfolder/productcode exclusionadded."
+    },
+    {
+      "criterion": "UnimportedTSXcontrolappearsuncovered",
+      "evidence": "RealV8JSONcontainsunimportedJSXfunction with1statement/1function andzerocounters,plusall65originalTSXfiles. Testitselfexcluded."
+    }
+  ],
+  "config": {
+    "packages": [
+      "core",
+      "cli",
+      "server",
+      "web"
+    ],
+    "source": "packages/PKG/src/**/*.{ts,tsx}",
+    "tests": "packages/PKG/src/**/*.test.{ts,tsx}",
+    "unchangedParityIncludes": [
+      "tests/functional-parity/**/*.test.ts",
+      "tests/functional-parity/**/*.test.mjs"
+    ],
+    "exclude": [
+      "**/*.test.{ts,tsx}",
+      "**/*.mock.{ts,tsx}",
+      "**/*.d.ts",
+      "**/tests/**"
+    ],
+    "thresholds": {
+      "statements": 68,
+      "branches": 55,
+      "functions": 70,
+      "lines": 70
+    },
+    "provider": "v8",
+    "reporters": [
+      "text",
+      "json",
+      "html"
+    ]
+  },
+  "before": {
+    "guardExit": 1,
+    "discoveryExit": 1,
+    "discovery": "No testfilesfoundforactual.test.tsx underoldrootglobs,not fakepass/skip."
+  },
+  "controls": {
+    "selectedExit": 0,
+    "packagingExit": 0,
+    "packagingCases": 10
+  },
+  "actualV8": {
+    "runnerExit": 1,
+    "container": {
+      "imageId": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+      "exitCode": 1,
+      "oomKilled": false
+    },
+    "tests": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0
+    },
+    "terminal": [
+      {
+        "file": "/app/packages/web/src/audit-coverage/denominator.test.tsx",
+        "name": "collects and executes real JSX in a TSX test",
+        "state": "passed"
+      }
+    ],
+    "unhandledErrors": 0,
+    "nativeFailureReason": "All1syntheticJSXtestpasses,butfocusedfixtureimportsno productcode;unchangedglobal68/55/70/70thresholdsallfail0percent. Wholecoveragecommandremainsnative1,notgreenbaseline.",
+    "summary": {
+      "coverageFiles": 547,
+      "eligibleTracked": 546,
+      "eligibleTrackedMissing": [],
+      "trackedTsx": 65,
+      "trackedTsxMissing": [],
+      "actualTsxEntries": 66,
+      "testFilesIncluded": [],
+      "declarationsIncluded": [],
+      "unimported": {
+        "exists": true,
+        "statements": 1,
+        "functions": 1,
+        "sumStatements": 0,
+        "sumFunctions": 0
+      }
+    },
+    "eligibleTrackedPathsSha256": "4f3cf43c8692977e3072f2905a581f5c5a535169b8da984a190db51a499b13ea",
+    "trackedTsxPaths": [
+      "packages/web/src/App.tsx",
+      "packages/web/src/components/AnsiOutput.tsx",
+      "packages/web/src/components/CacheNoticeSettings.tsx",
+      "packages/web/src/components/CacheNotices.tsx",
+      "packages/web/src/components/ChatView.tsx",
+      "packages/web/src/components/CodemodeCard.tsx",
+      "packages/web/src/components/CommandPalette.tsx",
+      "packages/web/src/components/CommandPaletteBoundary.tsx",
+      "packages/web/src/components/ConversationMinimap.tsx",
+      "packages/web/src/components/DocumentPreview.tsx",
+      "packages/web/src/components/EcosystemSettings.tsx",
+      "packages/web/src/components/ExtensionInteractionBoundary.tsx",
+      "packages/web/src/components/ExtensionInteractionDialog.tsx",
+      "packages/web/src/components/ExtensionOAuthSettings.tsx",
+      "packages/web/src/components/Icon.tsx",
+      "packages/web/src/components/IconControlHints.tsx",
+      "packages/web/src/components/LanguageSelector.tsx",
+      "packages/web/src/components/LinkedDirectoryBoundary.tsx",
+      "packages/web/src/components/LinkedDirectoryModal.tsx",
+      "packages/web/src/components/LlamaRouterSettings.tsx",
+      "packages/web/src/components/LoginView.tsx",
+      "packages/web/src/components/MarkdownContent.tsx",
+      "packages/web/src/components/MarkdownContentRenderer.tsx",
+      "packages/web/src/components/McpImportPreview.tsx",
+      "packages/web/src/components/McpSettings.tsx",
+      "packages/web/src/components/OAuthPastePanel.tsx",
+      "packages/web/src/components/PagedSource.tsx",
+      "packages/web/src/components/PdfPreview.tsx",
+      "packages/web/src/components/PlantUmlPreview.tsx",
+      "packages/web/src/components/PluginReleaseNotes.tsx",
+      "packages/web/src/components/PluginSettings.tsx",
+      "packages/web/src/components/ProcessBlock.tsx",
+      "packages/web/src/components/ProcessBlockBoundary.tsx",
+      "packages/web/src/components/PromptInspection.tsx",
+      "packages/web/src/components/ProviderRenamePanel.tsx",
+      "packages/web/src/components/ProviderUsageSettings.tsx",
+      "packages/web/src/components/PwaStatus.tsx",
+      "packages/web/src/components/ResourceBatchControls.tsx",
+      "packages/web/src/components/SelectionActions.tsx",
+      "packages/web/src/components/SessionHistory.tsx",
+      "packages/web/src/components/SessionInfoPanel.tsx",
+      "packages/web/src/components/SessionLease.tsx",
+      "packages/web/src/components/SessionRead.tsx",
+      "packages/web/src/components/SessionRowCopyMenu.tsx",
+      "packages/web/src/components/SettingsLocaleBoundary.tsx",
+      "packages/web/src/components/SettingsView.tsx",
+      "packages/web/src/components/SideChatPanel.tsx",
+      "packages/web/src/components/Sidebar.tsx",
+      "packages/web/src/components/SidebarProjects.tsx",
+      "packages/web/src/components/SkillContentPane.tsx",
+      "packages/web/src/components/StatusCenter.tsx",
+      "packages/web/src/components/SubagentMonitor.tsx",
+      "packages/web/src/components/SubagentPanel.tsx",
+      "packages/web/src/components/SubagentSettings.tsx",
+      "packages/web/src/components/TerminalExtraKeys.tsx",
+      "packages/web/src/components/TerminalPanel.tsx",
+      "packages/web/src/components/ToolProgressBoundary.tsx",
+      "packages/web/src/components/ToolProgressCard.tsx",
+      "packages/web/src/components/WorkspacePanel.tsx",
+      "packages/web/src/components/WorkspacePanelBoundary.tsx",
+      "packages/web/src/components/provider-settings.fixture.tsx",
+      "packages/web/src/components/session-links.tsx",
+      "packages/web/src/components/settings-drafts.tsx",
+      "packages/web/src/hooks/useI18n.tsx",
+      "packages/web/src/index.tsx"
+    ],
+    "declarationFiles": [
+      "packages/core/src/global.d.ts",
+      "packages/web/src/vite-env.d.ts"
+    ],
+    "coverageJsonSha256": "da90ae06e69e7b510304dda1ff14458e05e20d39d39610c82324f6ec55b29834",
+    "coverageJsonBytes": 21895527
+  },
+  "fixture": {
+    "test": "import React from 'react';\nimport { expect, it } from 'vitest';\nit('collects and executes real JSX in a TSX test', () => {\n  const element = <span data-note=\"synthetic-denominator\">fixture</span>;\n  expect(element.type).toBe('span');\n});\n",
+    "unimported": "export function neverImportedComponent() {\n  return <section>synthetic unimported coverage control</section>;\n}\n",
+    "temporaryOnly": true
+  },
+  "baseImage": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+  "profile": "RetainedMake52431260image plus exactconfig/control overlay and2temporaryTSXfixtures,networknone/CItrue/worker1;no wholecandidateimage or rootcampaign.",
+  "limits": [
+    "COV-02currentfullperpackagebaseline remainsABSENT;focused0percent isnot source-bound globalqualitybaseline.",
+    "CI-03publication andcanonicalcoveragecopyout/merging remainABSENT/unimplemented.",
+    "No claim ofbrowser/subprocessinstrumentationor applicationUI/DOMbehavior fromthisReactJSXfixture.",
+    "Thresholds preserved;expectedcoverageFAILnot erasedbytestPASS. No additionalhostedrun,push,dispatch,retry,sourcePNG/pin/security/runtimeflag/deadline change."
+  ],
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/tsx-denominator-1mxnyk",
+  "currentAuditStatus": {
+    "done": 23,
+    "partial": 10,
+    "absent": 2,
+    "total": 35,
+    "closurePercent": 65.7,
+    "reason": "COV-01 only completes after independent actual denominator proof;REL-03/04 remainPARTIAL."
+  }
+}

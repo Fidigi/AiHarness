@@ -11,33 +11,14 @@ import {
   ProviderFactory,
   OpenAiMixedProvider,
   AnthropicProvider, AnthropicOAuthProvider, MetaOAuthProvider, XaiOAuthProvider,
-  DeepSeekProvider,
-  GroqProvider,
-  ZaiProvider,
-  NvidiaProvider,
-  MiniMaxProvider,
-  MiniMaxCnProvider,
-  KimiCodingProvider,
+  configuredNativeAdapters as NATIVE_PROVIDERS,
   KimiCodingOAuthProvider,
-  MoonshotProvider,
-  MoonshotCnProvider,
-  AntLingProvider,
-  BasetenProvider,
-  TogetherProvider,
-  HuggingFaceProvider,
-  XiaomiProvider,
-  MetaProvider,
-  XaiProvider,
-  FireworksProvider,
   OpenCodeProvider,
-  OpenCodeGoProvider,
   OpenRouterProvider,
   OPENROUTER_COMPLETION_MODELS, OPENROUTER_MESSAGE_MODELS,
   CloudflareWorkersAiMixedProvider,
   TypesafeProvider,
   CloudflareAiGatewayProvider, VercelAiGatewayProvider,
-  QwenTokenPlanProvider, QwenTokenPlanCnProvider, QwenTokenPlanIndividualProvider,
-  XiaomiTokenPlanAmsProvider, XiaomiTokenPlanCnProvider, XiaomiTokenPlanSgpProvider, ZaiCodingCnProvider,
   GitHubCopilotProvider,
   OpenAICodexProvider,
   providerCredentialEnvironmentKeys,
@@ -109,24 +90,6 @@ export interface ResolvedStartupProvider {
   /** Nonfatal scope failures; adapters warn on stderr without protocol records. */
   scopeDiagnostics?: ModelScopeDiagnostic[];
 }
-
-// CLI composition only: explicit extension factories keep precedence and names remain unreserved.
-const NATIVE_PROVIDERS = {
-  anthropic: AnthropicProvider,
-  deepseek: DeepSeekProvider, groq: GroqProvider, zai: ZaiProvider, nvidia: NvidiaProvider,
-  minimax: MiniMaxProvider, 'minimax-cn': MiniMaxCnProvider, 'kimi-coding': KimiCodingProvider,
-  moonshotai: MoonshotProvider, 'moonshotai-cn': MoonshotCnProvider, 'ant-ling': AntLingProvider,
-  baseten: BasetenProvider, together: TogetherProvider, huggingface: HuggingFaceProvider,
-  xiaomi: XiaomiProvider, meta: MetaProvider, xai: XaiProvider,
-  fireworks: FireworksProvider, opencode: OpenCodeProvider, 'opencode-go': OpenCodeGoProvider,
-  openrouter: OpenRouterProvider, 'cloudflare-workers-ai': CloudflareWorkersAiMixedProvider,
-  'qwen-token-plan': QwenTokenPlanProvider, 'qwen-token-plan-cn': QwenTokenPlanCnProvider,
-  'qwen-token-plan-individual': QwenTokenPlanIndividualProvider,
-  'xiaomi-token-plan-ams': XiaomiTokenPlanAmsProvider, 'xiaomi-token-plan-cn': XiaomiTokenPlanCnProvider,
-  'xiaomi-token-plan-sgp': XiaomiTokenPlanSgpProvider, 'zai-coding-cn': ZaiCodingCnProvider,
-  typesafe: TypesafeProvider, 'openai-native': OpenAiMixedProvider,
-  'cloudflare-ai-gateway': CloudflareAiGatewayProvider, 'vercel-ai-gateway': VercelAiGatewayProvider,
-};
 
 /** Existing native specialized services only; names/Mock factories never grant auxiliary authority. */
 export function getConfiguredSpecializedProviders(providers: ReadonlyMap<string, AiProvider>): ReadonlyMap<string, AiProvider> {

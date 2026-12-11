@@ -1,0 +1,3787 @@
+{
+  "date": "2026-12-07",
+  "criterion": "PERF-01",
+  "status": "PARTIAL",
+  "workingHead": "a5b13b94da0b77d16eca8a3b75e68c7ebcae8ca8",
+  "original": "| PERF-01 | ABSENT | P0 | Current suite receipts omit durations and main CI has no persisted timing history. Measure queue/build/setup/body/cleanup/quota/artifact/merge cost and critical path before predicting savings. Complete with at least one full baseline plus a bounded repeated comparison on the same runner class; report both wall time and total runner-minutes (§10). |",
+  "scope": "Analysisofoncedownloadedsource-boundnativebytesonly,noAPI/body/campaign/push/newbenchmark. Source909baselineNOTcurrenta5newparitycasequalification.",
+  "baseline": {
+    "source": "909d43c2649b5335fb4078e1dba2a3d18876b54c",
+    "checkout": "568ebf30684fec4fd4feb70285888af2b4f0931d",
+    "tree": "150996ccfb72eb3dfec8970fe689ffef20829f9f",
+    "run": 47838631345,
+    "fullNativeCases": {
+      "unit": 12348,
+      "browser": 916
+    },
+    "conclusion": "success",
+    "workflowWallSeconds": 2564,
+    "runnerJobSecondsSum": 14150,
+    "runnerMinutes": 235.83333333333334,
+    "schedulingSecondsSum": 23,
+    "criticalPath": {
+      "branch": "E2E tests (partition 1/4)",
+      "workflowCreationToPlantCreationSeconds": 1,
+      "plantSchedulingSeconds": 2,
+      "plantJobSeconds": 13,
+      "dependencyCompletionToConsumerCreationSeconds": 0,
+      "consumerSchedulingSeconds": 2,
+      "consumerJobSeconds": 2541,
+      "consumerCompletionToGateCreationSeconds": 0,
+      "gateSchedulingSeconds": 2,
+      "gateJobSeconds": 2,
+      "gateCompletionToWorkflowUpdatedSeconds": 1,
+      "sumSeconds": 2564
+    },
+    "jobRows": [
+      {
+        "id": 146696103637,
+        "name": "Prepare pinned PlantUML input",
+        "createdAt": "2026-12-07T14:10:03Z",
+        "startedAt": "2026-12-07T14:10:05Z",
+        "completedAt": "2026-12-07T14:10:18Z",
+        "runnerId": 1000000570,
+        "runnerName": "GitHub Actions 1000000570",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "schedulingSeconds": 2,
+        "jobSeconds": 13,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:06Z",
+            "completedAt": "2026-12-07T14:10:06Z",
+            "seconds": 0
+          },
+          {
+            "name": "Run actions/checkout@v5",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:06Z",
+            "completedAt": "2026-12-07T14:10:11Z",
+            "seconds": 5
+          },
+          {
+            "name": "Restore exact pinned input",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:11Z",
+            "completedAt": "2026-12-07T14:10:12Z",
+            "seconds": 1
+          },
+          {
+            "name": "Verify cache or acquire once from canonical source",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:12Z",
+            "completedAt": "2026-12-07T14:10:13Z",
+            "seconds": 1
+          },
+          {
+            "name": "Publish verified workflow input",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:13Z",
+            "completedAt": "2026-12-07T14:10:15Z",
+            "seconds": 2
+          },
+          {
+            "name": "Post Run actions/checkout@v5",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:15Z",
+            "completedAt": "2026-12-07T14:10:15Z",
+            "seconds": 0
+          },
+          {
+            "name": "Complete job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:15Z",
+            "completedAt": "2026-12-07T14:10:15Z",
+            "seconds": 0
+          }
+        ]
+      },
+      {
+        "id": 146696277025,
+        "name": "Typecheck",
+        "createdAt": "2026-12-07T14:10:18Z",
+        "startedAt": "2026-12-07T14:10:20Z",
+        "completedAt": "2026-12-07T14:17:51Z",
+        "runnerId": 1000000574,
+        "runnerName": "GitHub Actions 1000000574",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "schedulingSeconds": 2,
+        "jobSeconds": 451,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:21Z",
+            "completedAt": "2026-12-07T14:10:22Z",
+            "seconds": 1
+          },
+          {
+            "name": "Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:22Z",
+            "completedAt": "2026-12-07T14:10:28Z",
+            "seconds": 6
+          },
+          {
+            "name": "Run actions/download-artifact@v6",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:28Z",
+            "completedAt": "2026-12-07T14:10:31Z",
+            "seconds": 3
+          },
+          {
+            "name": "Run TypeScript checks (Docker)",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:31Z",
+            "completedAt": "2026-12-07T14:16:51Z",
+            "seconds": 380
+          },
+          {
+            "name": "Check architecture policy and negative controls (Docker)",
+            "status": "success",
+            "startedAt": "2026-12-07T14:16:51Z",
+            "completedAt": "2026-12-07T14:17:48Z",
+            "seconds": 57
+          },
+          {
+            "name": "Post Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:17:48Z",
+            "completedAt": "2026-12-07T14:17:48Z",
+            "seconds": 0
+          },
+          {
+            "name": "Complete job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:17:48Z",
+            "completedAt": "2026-12-07T14:17:48Z",
+            "seconds": 0
+          }
+        ]
+      },
+      {
+        "id": 146696277042,
+        "name": "Production image build",
+        "createdAt": "2026-12-07T14:10:18Z",
+        "startedAt": "2026-12-07T14:10:20Z",
+        "completedAt": "2026-12-07T14:13:51Z",
+        "runnerId": 1000000572,
+        "runnerName": "GitHub Actions 1000000572",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "schedulingSeconds": 2,
+        "jobSeconds": 211,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:20Z",
+            "completedAt": "2026-12-07T14:10:21Z",
+            "seconds": 1
+          },
+          {
+            "name": "Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:21Z",
+            "completedAt": "2026-12-07T14:10:25Z",
+            "seconds": 4
+          },
+          {
+            "name": "Run actions/download-artifact@v6",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:25Z",
+            "completedAt": "2026-12-07T14:10:27Z",
+            "seconds": 2
+          },
+          {
+            "name": "Build production Docker image",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:27Z",
+            "completedAt": "2026-12-07T14:13:50Z",
+            "seconds": 203
+          },
+          {
+            "name": "Post Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:13:50Z",
+            "completedAt": "2026-12-07T14:13:50Z",
+            "seconds": 0
+          },
+          {
+            "name": "Complete job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:13:50Z",
+            "completedAt": "2026-12-07T14:13:50Z",
+            "seconds": 0
+          }
+        ]
+      },
+      {
+        "id": 146696277096,
+        "name": "Unit tests (partition 1/4)",
+        "createdAt": "2026-12-07T14:10:18Z",
+        "startedAt": "2026-12-07T14:10:20Z",
+        "completedAt": "2026-12-07T14:23:50Z",
+        "runnerId": 1000000573,
+        "runnerName": "GitHub Actions 1000000573",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "schedulingSeconds": 2,
+        "jobSeconds": 810,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:20Z",
+            "completedAt": "2026-12-07T14:10:21Z",
+            "seconds": 1
+          },
+          {
+            "name": "Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:21Z",
+            "completedAt": "2026-12-07T14:10:25Z",
+            "seconds": 4
+          },
+          {
+            "name": "Run actions/download-artifact@v6",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:25Z",
+            "completedAt": "2026-12-07T14:10:27Z",
+            "seconds": 2
+          },
+          {
+            "name": "Run isolated Vitest partition (Docker)",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:27Z",
+            "completedAt": "2026-12-07T14:23:47Z",
+            "seconds": 800
+          },
+          {
+            "name": "Upload available unit results and container disposition",
+            "status": "success",
+            "startedAt": "2026-12-07T14:23:47Z",
+            "completedAt": "2026-12-07T14:23:48Z",
+            "seconds": 1
+          },
+          {
+            "name": "Post Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:23:48Z",
+            "completedAt": "2026-12-07T14:23:48Z",
+            "seconds": 0
+          },
+          {
+            "name": "Complete job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:23:48Z",
+            "completedAt": "2026-12-07T14:23:48Z",
+            "seconds": 0
+          }
+        ]
+      },
+      {
+        "id": 146696277118,
+        "name": "Unit tests (partition 2/4)",
+        "createdAt": "2026-12-07T14:10:18Z",
+        "startedAt": "2026-12-07T14:10:20Z",
+        "completedAt": "2026-12-07T14:39:42Z",
+        "runnerId": 1000000579,
+        "runnerName": "GitHub Actions 1000000579",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "schedulingSeconds": 2,
+        "jobSeconds": 1762,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:21Z",
+            "completedAt": "2026-12-07T14:10:22Z",
+            "seconds": 1
+          },
+          {
+            "name": "Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:22Z",
+            "completedAt": "2026-12-07T14:10:30Z",
+            "seconds": 8
+          },
+          {
+            "name": "Run actions/download-artifact@v6",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:30Z",
+            "completedAt": "2026-12-07T14:10:31Z",
+            "seconds": 1
+          },
+          {
+            "name": "Run isolated Vitest partition (Docker)",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:31Z",
+            "completedAt": "2026-12-07T14:39:39Z",
+            "seconds": 1748
+          },
+          {
+            "name": "Upload available unit results and container disposition",
+            "status": "success",
+            "startedAt": "2026-12-07T14:39:39Z",
+            "completedAt": "2026-12-07T14:39:40Z",
+            "seconds": 1
+          },
+          {
+            "name": "Post Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:39:40Z",
+            "completedAt": "2026-12-07T14:39:40Z",
+            "seconds": 0
+          },
+          {
+            "name": "Complete job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:39:40Z",
+            "completedAt": "2026-12-07T14:39:40Z",
+            "seconds": 0
+          }
+        ]
+      },
+      {
+        "id": 146696277153,
+        "name": "Unit tests (partition 3/4)",
+        "createdAt": "2026-12-07T14:10:18Z",
+        "startedAt": "2026-12-07T14:10:20Z",
+        "completedAt": "2026-12-07T14:34:17Z",
+        "runnerId": 1000000575,
+        "runnerName": "GitHub Actions 1000000575",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "schedulingSeconds": 2,
+        "jobSeconds": 1437,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:21Z",
+            "completedAt": "2026-12-07T14:10:22Z",
+            "seconds": 1
+          },
+          {
+            "name": "Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:22Z",
+            "completedAt": "2026-12-07T14:10:26Z",
+            "seconds": 4
+          },
+          {
+            "name": "Run actions/download-artifact@v6",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:26Z",
+            "completedAt": "2026-12-07T14:10:28Z",
+            "seconds": 2
+          },
+          {
+            "name": "Run isolated Vitest partition (Docker)",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:28Z",
+            "completedAt": "2026-12-07T14:34:12Z",
+            "seconds": 1424
+          },
+          {
+            "name": "Upload available unit results and container disposition",
+            "status": "success",
+            "startedAt": "2026-12-07T14:34:12Z",
+            "completedAt": "2026-12-07T14:34:14Z",
+            "seconds": 2
+          },
+          {
+            "name": "Post Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:34:14Z",
+            "completedAt": "2026-12-07T14:34:14Z",
+            "seconds": 0
+          },
+          {
+            "name": "Complete job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:34:14Z",
+            "completedAt": "2026-12-07T14:34:14Z",
+            "seconds": 0
+          }
+        ]
+      },
+      {
+        "id": 146696277233,
+        "name": "Unit tests (partition 4/4)",
+        "createdAt": "2026-12-07T14:10:18Z",
+        "startedAt": "2026-12-07T14:10:19Z",
+        "completedAt": "2026-12-07T14:28:43Z",
+        "runnerId": 1000000577,
+        "runnerName": "GitHub Actions 1000000577",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "schedulingSeconds": 1,
+        "jobSeconds": 1104,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:20Z",
+            "completedAt": "2026-12-07T14:10:20Z",
+            "seconds": 0
+          },
+          {
+            "name": "Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:20Z",
+            "completedAt": "2026-12-07T14:10:24Z",
+            "seconds": 4
+          },
+          {
+            "name": "Run actions/download-artifact@v6",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:24Z",
+            "completedAt": "2026-12-07T14:10:25Z",
+            "seconds": 1
+          },
+          {
+            "name": "Run isolated Vitest partition (Docker)",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:25Z",
+            "completedAt": "2026-12-07T14:28:40Z",
+            "seconds": 1095
+          },
+          {
+            "name": "Upload available unit results and container disposition",
+            "status": "success",
+            "startedAt": "2026-12-07T14:28:40Z",
+            "completedAt": "2026-12-07T14:28:41Z",
+            "seconds": 1
+          },
+          {
+            "name": "Post Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:28:41Z",
+            "completedAt": "2026-12-07T14:28:41Z",
+            "seconds": 0
+          },
+          {
+            "name": "Complete job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:28:41Z",
+            "completedAt": "2026-12-07T14:28:41Z",
+            "seconds": 0
+          }
+        ]
+      },
+      {
+        "id": 146696277235,
+        "name": "E2E tests (partition 4/4)",
+        "createdAt": "2026-12-07T14:10:18Z",
+        "startedAt": "2026-12-07T14:10:20Z",
+        "completedAt": "2026-12-07T14:45:55Z",
+        "runnerId": 1000000580,
+        "runnerName": "GitHub Actions 1000000580",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "schedulingSeconds": 2,
+        "jobSeconds": 2135,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:20Z",
+            "completedAt": "2026-12-07T14:10:21Z",
+            "seconds": 1
+          },
+          {
+            "name": "Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:21Z",
+            "completedAt": "2026-12-07T14:10:28Z",
+            "seconds": 7
+          },
+          {
+            "name": "Run actions/download-artifact@v6",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:28Z",
+            "completedAt": "2026-12-07T14:10:30Z",
+            "seconds": 2
+          },
+          {
+            "name": "Run isolated Playwright partition (Docker)",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:30Z",
+            "completedAt": "2026-12-07T14:45:51Z",
+            "seconds": 2121
+          },
+          {
+            "name": "Upload Playwright report",
+            "status": "success",
+            "startedAt": "2026-12-07T14:45:51Z",
+            "completedAt": "2026-12-07T14:45:53Z",
+            "seconds": 2
+          },
+          {
+            "name": "Post Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:45:53Z",
+            "completedAt": "2026-12-07T14:45:53Z",
+            "seconds": 0
+          },
+          {
+            "name": "Complete job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:45:53Z",
+            "completedAt": "2026-12-07T14:45:53Z",
+            "seconds": 0
+          }
+        ]
+      },
+      {
+        "id": 146696277238,
+        "name": "E2E tests (partition 2/4)",
+        "createdAt": "2026-12-07T14:10:18Z",
+        "startedAt": "2026-12-07T14:10:20Z",
+        "completedAt": "2026-12-07T14:49:34Z",
+        "runnerId": 1000000576,
+        "runnerName": "GitHub Actions 1000000576",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "schedulingSeconds": 2,
+        "jobSeconds": 2354,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:20Z",
+            "completedAt": "2026-12-07T14:10:22Z",
+            "seconds": 2
+          },
+          {
+            "name": "Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:22Z",
+            "completedAt": "2026-12-07T14:10:30Z",
+            "seconds": 8
+          },
+          {
+            "name": "Run actions/download-artifact@v6",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:30Z",
+            "completedAt": "2026-12-07T14:10:32Z",
+            "seconds": 2
+          },
+          {
+            "name": "Run isolated Playwright partition (Docker)",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:32Z",
+            "completedAt": "2026-12-07T14:49:29Z",
+            "seconds": 2337
+          },
+          {
+            "name": "Upload Playwright report",
+            "status": "success",
+            "startedAt": "2026-12-07T14:49:29Z",
+            "completedAt": "2026-12-07T14:49:32Z",
+            "seconds": 3
+          },
+          {
+            "name": "Post Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:49:32Z",
+            "completedAt": "2026-12-07T14:49:32Z",
+            "seconds": 0
+          },
+          {
+            "name": "Complete job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:49:32Z",
+            "completedAt": "2026-12-07T14:49:32Z",
+            "seconds": 0
+          }
+        ]
+      },
+      {
+        "id": 146696277296,
+        "name": "E2E tests (partition 3/4)",
+        "createdAt": "2026-12-07T14:10:18Z",
+        "startedAt": "2026-12-07T14:10:20Z",
+        "completedAt": "2026-12-07T14:32:30Z",
+        "runnerId": 1000000578,
+        "runnerName": "GitHub Actions 1000000578",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "schedulingSeconds": 2,
+        "jobSeconds": 1330,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:21Z",
+            "completedAt": "2026-12-07T14:10:25Z",
+            "seconds": 4
+          },
+          {
+            "name": "Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:25Z",
+            "completedAt": "2026-12-07T14:10:35Z",
+            "seconds": 10
+          },
+          {
+            "name": "Run actions/download-artifact@v6",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:35Z",
+            "completedAt": "2026-12-07T14:10:38Z",
+            "seconds": 3
+          },
+          {
+            "name": "Run isolated Playwright partition (Docker)",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:38Z",
+            "completedAt": "2026-12-07T14:32:23Z",
+            "seconds": 1305
+          },
+          {
+            "name": "Upload Playwright report",
+            "status": "success",
+            "startedAt": "2026-12-07T14:32:23Z",
+            "completedAt": "2026-12-07T14:32:27Z",
+            "seconds": 4
+          },
+          {
+            "name": "Post Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:32:27Z",
+            "completedAt": "2026-12-07T14:32:27Z",
+            "seconds": 0
+          },
+          {
+            "name": "Complete job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:32:27Z",
+            "completedAt": "2026-12-07T14:32:27Z",
+            "seconds": 0
+          }
+        ]
+      },
+      {
+        "id": 146696278321,
+        "name": "E2E tests (partition 1/4)",
+        "createdAt": "2026-12-07T14:10:18Z",
+        "startedAt": "2026-12-07T14:10:20Z",
+        "completedAt": "2026-12-07T14:52:41Z",
+        "runnerId": 1000000581,
+        "runnerName": "GitHub Actions 1000000581",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "schedulingSeconds": 2,
+        "jobSeconds": 2541,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:21Z",
+            "completedAt": "2026-12-07T14:10:22Z",
+            "seconds": 1
+          },
+          {
+            "name": "Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:22Z",
+            "completedAt": "2026-12-07T14:10:30Z",
+            "seconds": 8
+          },
+          {
+            "name": "Run actions/download-artifact@v6",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:30Z",
+            "completedAt": "2026-12-07T14:10:32Z",
+            "seconds": 2
+          },
+          {
+            "name": "Run isolated Playwright partition (Docker)",
+            "status": "success",
+            "startedAt": "2026-12-07T14:10:32Z",
+            "completedAt": "2026-12-07T14:52:36Z",
+            "seconds": 2524
+          },
+          {
+            "name": "Upload Playwright report",
+            "status": "success",
+            "startedAt": "2026-12-07T14:52:36Z",
+            "completedAt": "2026-12-07T14:52:38Z",
+            "seconds": 2
+          },
+          {
+            "name": "Post Checkout",
+            "status": "success",
+            "startedAt": "2026-12-07T14:52:38Z",
+            "completedAt": "2026-12-07T14:52:38Z",
+            "seconds": 0
+          },
+          {
+            "name": "Complete job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:52:38Z",
+            "completedAt": "2026-12-07T14:52:38Z",
+            "seconds": 0
+          }
+        ]
+      },
+      {
+        "id": 146725767217,
+        "name": "CI success",
+        "createdAt": "2026-12-07T14:52:41Z",
+        "startedAt": "2026-12-07T14:52:43Z",
+        "completedAt": "2026-12-07T14:52:45Z",
+        "runnerId": 1000000582,
+        "runnerName": "GitHub Actions 1000000582",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "schedulingSeconds": 2,
+        "jobSeconds": 2,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:52:43Z",
+            "completedAt": "2026-12-07T14:52:43Z",
+            "seconds": 0
+          },
+          {
+            "name": "Check required jobs",
+            "status": "success",
+            "startedAt": "2026-12-07T14:52:43Z",
+            "completedAt": "2026-12-07T14:52:44Z",
+            "seconds": 1
+          },
+          {
+            "name": "Complete job",
+            "status": "success",
+            "startedAt": "2026-12-07T14:52:44Z",
+            "completedAt": "2026-12-07T14:52:44Z",
+            "seconds": 0
+          }
+        ]
+      }
+    ],
+    "builds": [
+      {
+        "job": "Typecheck",
+        "jobId": 146696277025,
+        "dockerfile": "Dockerfile.test",
+        "firstLogAt": "2026-12-07T14:10:31.7179106Z",
+        "lastLogAt": "2026-12-07T14:15:47.6793153Z",
+        "observedLogEnvelopeSeconds": 315.962,
+        "stages": [
+          {
+            "id": 7,
+            "kind": "global-tools",
+            "title": "[base  2/19] RUN npm install --global npm@12.1.0",
+            "firstLogAt": "2026-12-07T14:10:35.1109712Z",
+            "lastLogAt": "2026-12-07T14:10:40.6257575Z",
+            "disposition": "executed",
+            "reportedSeconds": 5.5
+          },
+          {
+            "id": 8,
+            "kind": "global-tools",
+            "title": "[base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun",
+            "firstLogAt": "2026-12-07T14:10:40.6258187Z",
+            "lastLogAt": "2026-12-07T14:10:46.4192440Z",
+            "disposition": "executed",
+            "reportedSeconds": 5.9
+          },
+          {
+            "id": 9,
+            "kind": "system-packages",
+            "title": "[base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*",
+            "firstLogAt": "2026-12-07T14:10:46.5711789Z",
+            "lastLogAt": "2026-12-07T14:11:53.4651997Z",
+            "disposition": "executed",
+            "reportedSeconds": 67
+          },
+          {
+            "id": 13,
+            "kind": "other-build-step",
+            "title": "[base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256",
+            "firstLogAt": "2026-12-07T14:11:53.8012721Z",
+            "lastLogAt": "2026-12-07T14:11:53.9700168Z",
+            "disposition": "executed",
+            "reportedSeconds": 0.3
+          },
+          {
+            "id": 20,
+            "kind": "npm-install",
+            "title": "[base 15/19] RUN npm ci",
+            "firstLogAt": "2026-12-07T14:11:54.2039980Z",
+            "lastLogAt": "2026-12-07T14:12:52.1832575Z",
+            "disposition": "executed",
+            "reportedSeconds": 58.1
+          },
+          {
+            "id": 22,
+            "kind": "emitted-product-build",
+            "title": "[base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web",
+            "firstLogAt": "2026-12-07T14:12:53.0741292Z",
+            "lastLogAt": "2026-12-07T14:14:12.7421072Z",
+            "disposition": "executed",
+            "reportedSeconds": 79.7
+          },
+          {
+            "id": 23,
+            "kind": "packaging-controls",
+            "title": "[base 18/19] RUN node --test .docker/test-build.test.mjs",
+            "firstLogAt": "2026-12-07T14:14:12.7421773Z",
+            "lastLogAt": "2026-12-07T14:14:14.5042001Z",
+            "disposition": "executed",
+            "reportedSeconds": 1.8
+          },
+          {
+            "id": 24,
+            "kind": "launcher-controls",
+            "title": "[base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs",
+            "firstLogAt": "2026-12-07T14:14:14.5043778Z",
+            "lastLogAt": "2026-12-07T14:14:36.6818852Z",
+            "disposition": "executed",
+            "reportedSeconds": 22.2
+          },
+          {
+            "id": 25,
+            "kind": "image-export",
+            "title": "exporting to image",
+            "firstLogAt": "2026-12-07T14:14:36.6819478Z",
+            "lastLogAt": "2026-12-07T14:15:47.6793153Z",
+            "disposition": "executed",
+            "reportedSeconds": 71
+          }
+        ],
+        "authority": "BuildKitreportedstepelapsed orlog-emissionwindow;parallel/nestedstagesarenotadditive,CACHEDmeansunmeasurednotzero,stdoutbufferingnotexcluded."
+      },
+      {
+        "job": "Typecheck",
+        "jobId": 146696277025,
+        "dockerfile": "Dockerfile.test",
+        "firstLogAt": "2026-12-07T14:16:51.1979338Z",
+        "lastLogAt": "2026-12-07T14:16:51.9488319Z",
+        "observedLogEnvelopeSeconds": 0.751,
+        "stages": [
+          {
+            "id": 9,
+            "kind": "packaging-controls",
+            "title": "[base 18/19] RUN node --test .docker/test-build.test.mjs",
+            "firstLogAt": "2026-12-07T14:16:51.9460028Z",
+            "lastLogAt": "2026-12-07T14:16:51.9460606Z",
+            "disposition": "cached",
+            "reportedSeconds": null
+          },
+          {
+            "id": 13,
+            "kind": "emitted-product-build",
+            "title": "[base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web",
+            "firstLogAt": "2026-12-07T14:16:51.9465474Z",
+            "lastLogAt": "2026-12-07T14:16:51.9467109Z",
+            "disposition": "cached",
+            "reportedSeconds": null
+          },
+          {
+            "id": 15,
+            "kind": "other-build-step",
+            "title": "[base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256",
+            "firstLogAt": "2026-12-07T14:16:51.9469719Z",
+            "lastLogAt": "2026-12-07T14:16:51.9471335Z",
+            "disposition": "cached",
+            "reportedSeconds": null
+          },
+          {
+            "id": 17,
+            "kind": "system-packages",
+            "title": "[base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*",
+            "firstLogAt": "2026-12-07T14:16:51.9474769Z",
+            "lastLogAt": "2026-12-07T14:16:51.9477361Z",
+            "disposition": "cached",
+            "reportedSeconds": null
+          },
+          {
+            "id": 18,
+            "kind": "npm-install",
+            "title": "[base 15/19] RUN npm ci",
+            "firstLogAt": "2026-12-07T14:16:51.9477576Z",
+            "lastLogAt": "2026-12-07T14:16:51.9477803Z",
+            "disposition": "cached",
+            "reportedSeconds": null
+          },
+          {
+            "id": 21,
+            "kind": "global-tools",
+            "title": "[base  2/19] RUN npm install --global npm@12.1.0",
+            "firstLogAt": "2026-12-07T14:16:51.9478901Z",
+            "lastLogAt": "2026-12-07T14:16:51.9479190Z",
+            "disposition": "cached",
+            "reportedSeconds": null
+          },
+          {
+            "id": 22,
+            "kind": "global-tools",
+            "title": "[base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun",
+            "firstLogAt": "2026-12-07T14:16:51.9479503Z",
+            "lastLogAt": "2026-12-07T14:16:51.9479892Z",
+            "disposition": "cached",
+            "reportedSeconds": null
+          },
+          {
+            "id": 24,
+            "kind": "launcher-controls",
+            "title": "[base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs",
+            "firstLogAt": "2026-12-07T14:16:51.9482002Z",
+            "lastLogAt": "2026-12-07T14:16:51.9483282Z",
+            "disposition": "cached",
+            "reportedSeconds": null
+          },
+          {
+            "id": 25,
+            "kind": "image-export",
+            "title": "exporting to image",
+            "firstLogAt": "2026-12-07T14:16:51.9483473Z",
+            "lastLogAt": "2026-12-07T14:16:51.9488319Z",
+            "disposition": "executed",
+            "reportedSeconds": 0.1
+          }
+        ],
+        "authority": "BuildKitreportedstepelapsed orlog-emissionwindow;parallel/nestedstagesarenotadditive,CACHEDmeansunmeasurednotzero,stdoutbufferingnotexcluded."
+      },
+      {
+        "job": "Production image build",
+        "jobId": 146696277042,
+        "dockerfile": "Dockerfile.prod",
+        "firstLogAt": "2026-12-07T14:10:27.5904711Z",
+        "lastLogAt": "2026-12-07T14:13:50.0159092Z",
+        "observedLogEnvelopeSeconds": 202.425,
+        "stages": [
+          {
+            "id": 8,
+            "kind": "system-packages",
+            "title": "[builder  2/14] RUN npm install --global npm@12.1.0     && apt-get update     && apt-get install -y --no-install-recommends ca-certificates g++ libseccomp-dev make python3     && rm -rf /var/lib/apt/lists/*",
+            "firstLogAt": "2026-12-07T14:10:55.3742516Z",
+            "lastLogAt": "2026-12-07T14:10:55.3760331Z",
+            "disposition": "executed",
+            "reportedSeconds": 24.8
+          },
+          {
+            "id": 11,
+            "kind": "other-build-step",
+            "title": "[builder  5/14] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/plantuml.jar /tmp/plantuml.sha256",
+            "firstLogAt": "2026-12-07T14:10:56.0335437Z",
+            "lastLogAt": "2026-12-07T14:10:56.0340450Z",
+            "disposition": "executed",
+            "reportedSeconds": 0.5
+          },
+          {
+            "id": 7,
+            "kind": "system-packages",
+            "title": "[prod  2/17] RUN npm install --global npm@12.1.0     && apt-get update     && apt-get install -y --no-install-recommends g++ make python3 fonts-dejavu-core graphviz libseccomp2 openjdk-17-jre-headless     && rm -rf /var/lib/apt/lists/*",
+            "firstLogAt": "2026-12-07T14:11:08.8931251Z",
+            "lastLogAt": "2026-12-07T14:11:08.8932836Z",
+            "disposition": "executed",
+            "reportedSeconds": 38.5
+          },
+          {
+            "id": 19,
+            "kind": "other-build-step",
+            "title": "[prod  3/17] RUN groupadd -r aiharness && useradd -r -g aiharness -d /app -s /sbin/nologin aiharness",
+            "firstLogAt": "2026-12-07T14:11:09.0447725Z",
+            "lastLogAt": "2026-12-07T14:11:09.1052036Z",
+            "disposition": "executed",
+            "reportedSeconds": 0.2
+          },
+          {
+            "id": 26,
+            "kind": "npm-install",
+            "title": "[prod 10/17] RUN npm ci --omit=dev     && apt-get purge -y --auto-remove g++ make python3     && rm -rf /var/lib/apt/lists/* /root/.npm",
+            "firstLogAt": "2026-12-07T14:11:09.3677192Z",
+            "lastLogAt": "2026-12-07T14:11:23.2316910Z",
+            "disposition": "executed",
+            "reportedSeconds": 14
+          },
+          {
+            "id": 18,
+            "kind": "npm-install",
+            "title": "[builder 12/14] RUN npm ci",
+            "firstLogAt": "2026-12-07T14:11:23.2317418Z",
+            "lastLogAt": "2026-12-07T14:11:53.1627292Z",
+            "disposition": "executed",
+            "reportedSeconds": 57
+          },
+          {
+            "id": 28,
+            "kind": "emitted-product-build",
+            "title": "[builder 14/14] RUN npm run build",
+            "firstLogAt": "2026-12-07T14:11:54.7614721Z",
+            "lastLogAt": "2026-12-07T14:13:11.1825947Z",
+            "disposition": "executed",
+            "reportedSeconds": 76.6
+          },
+          {
+            "id": 35,
+            "kind": "other-build-step",
+            "title": "[prod 17/17] RUN mkdir -p /app/.ai-harness     && chmod +x /app/packages/server/dist/web-cli.js     && ln -s /app/packages/server/dist/web-cli.js /usr/local/bin/ai-harness-web     && chown -R aiharness:aiharness /app",
+            "firstLogAt": "2026-12-07T14:13:11.8879684Z",
+            "lastLogAt": "2026-12-07T14:13:18.6727130Z",
+            "disposition": "executed",
+            "reportedSeconds": 6.9
+          },
+          {
+            "id": 36,
+            "kind": "image-export",
+            "title": "exporting to image",
+            "firstLogAt": "2026-12-07T14:13:18.8261841Z",
+            "lastLogAt": "2026-12-07T14:13:50.0159092Z",
+            "disposition": "executed",
+            "reportedSeconds": 31.2
+          }
+        ],
+        "authority": "BuildKitreportedstepelapsed orlog-emissionwindow;parallel/nestedstagesarenotadditive,CACHEDmeansunmeasurednotzero,stdoutbufferingnotexcluded."
+      },
+      {
+        "job": "Unit tests (partition 1/4)",
+        "jobId": 146696277096,
+        "dockerfile": "Dockerfile.test",
+        "firstLogAt": "2026-12-07T14:10:27.6995623Z",
+        "lastLogAt": "2026-12-07T14:14:01.7717976Z",
+        "observedLogEnvelopeSeconds": 214.072,
+        "stages": [
+          {
+            "id": 7,
+            "kind": "global-tools",
+            "title": "[base  2/19] RUN npm install --global npm@12.1.0",
+            "firstLogAt": "2026-12-07T14:10:30.6600723Z",
+            "lastLogAt": "2026-12-07T14:10:38.4185394Z",
+            "disposition": "executed",
+            "reportedSeconds": 7.9
+          },
+          {
+            "id": 8,
+            "kind": "global-tools",
+            "title": "[base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun",
+            "firstLogAt": "2026-12-07T14:10:38.5694156Z",
+            "lastLogAt": "2026-12-07T14:10:45.8682360Z",
+            "disposition": "executed",
+            "reportedSeconds": 7.4
+          },
+          {
+            "id": 9,
+            "kind": "system-packages",
+            "title": "[base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*",
+            "firstLogAt": "2026-12-07T14:10:46.0189766Z",
+            "lastLogAt": "2026-12-07T14:11:23.4519729Z",
+            "disposition": "executed",
+            "reportedSeconds": 37.6
+          },
+          {
+            "id": 13,
+            "kind": "other-build-step",
+            "title": "[base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256",
+            "firstLogAt": "2026-12-07T14:11:23.8695054Z",
+            "lastLogAt": "2026-12-07T14:11:24.0719746Z",
+            "disposition": "executed",
+            "reportedSeconds": 0.4
+          },
+          {
+            "id": 20,
+            "kind": "npm-install",
+            "title": "[base 15/19] RUN npm ci",
+            "firstLogAt": "2026-12-07T14:11:24.2884245Z",
+            "lastLogAt": "2026-12-07T14:12:02.0647319Z",
+            "disposition": "executed",
+            "reportedSeconds": 37.9
+          },
+          {
+            "id": 22,
+            "kind": "emitted-product-build",
+            "title": "[base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web",
+            "firstLogAt": "2026-12-07T14:12:03.6180208Z",
+            "lastLogAt": "2026-12-07T14:12:48.6079549Z",
+            "disposition": "executed",
+            "reportedSeconds": 45.1
+          },
+          {
+            "id": 23,
+            "kind": "packaging-controls",
+            "title": "[base 18/19] RUN node --test .docker/test-build.test.mjs",
+            "firstLogAt": "2026-12-07T14:12:48.7595297Z",
+            "lastLogAt": "2026-12-07T14:12:49.8295289Z",
+            "disposition": "executed",
+            "reportedSeconds": 1.1
+          },
+          {
+            "id": 24,
+            "kind": "launcher-controls",
+            "title": "[base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs",
+            "firstLogAt": "2026-12-07T14:12:49.8295964Z",
+            "lastLogAt": "2026-12-07T14:13:09.9281683Z",
+            "disposition": "executed",
+            "reportedSeconds": 20.1
+          },
+          {
+            "id": 25,
+            "kind": "image-export",
+            "title": "exporting to image",
+            "firstLogAt": "2026-12-07T14:13:09.9281889Z",
+            "lastLogAt": "2026-12-07T14:14:01.7717976Z",
+            "disposition": "executed",
+            "reportedSeconds": 51.9
+          }
+        ],
+        "authority": "BuildKitreportedstepelapsed orlog-emissionwindow;parallel/nestedstagesarenotadditive,CACHEDmeansunmeasurednotzero,stdoutbufferingnotexcluded."
+      },
+      {
+        "job": "Unit tests (partition 2/4)",
+        "jobId": 146696277118,
+        "dockerfile": "Dockerfile.test",
+        "firstLogAt": "2026-12-07T14:10:32.3102561Z",
+        "lastLogAt": "2026-12-07T14:13:55.0266768Z",
+        "observedLogEnvelopeSeconds": 202.716,
+        "stages": [
+          {
+            "id": 7,
+            "kind": "global-tools",
+            "title": "[base  2/19] RUN npm install --global npm@12.1.0",
+            "firstLogAt": "2026-12-07T14:10:35.1898368Z",
+            "lastLogAt": "2026-12-07T14:10:44.4335583Z",
+            "disposition": "executed",
+            "reportedSeconds": 9.4
+          },
+          {
+            "id": 8,
+            "kind": "global-tools",
+            "title": "[base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun",
+            "firstLogAt": "2026-12-07T14:10:44.5844199Z",
+            "lastLogAt": "2026-12-07T14:10:52.2818300Z",
+            "disposition": "executed",
+            "reportedSeconds": 7.8
+          },
+          {
+            "id": 9,
+            "kind": "system-packages",
+            "title": "[base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*",
+            "firstLogAt": "2026-12-07T14:10:52.4328748Z",
+            "lastLogAt": "2026-12-07T14:11:28.3152980Z",
+            "disposition": "executed",
+            "reportedSeconds": 36
+          },
+          {
+            "id": 13,
+            "kind": "other-build-step",
+            "title": "[base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256",
+            "firstLogAt": "2026-12-07T14:11:28.7490383Z",
+            "lastLogAt": "2026-12-07T14:11:28.9798288Z",
+            "disposition": "executed",
+            "reportedSeconds": 0.4
+          },
+          {
+            "id": 20,
+            "kind": "npm-install",
+            "title": "[base 15/19] RUN npm ci",
+            "firstLogAt": "2026-12-07T14:11:29.1891590Z",
+            "lastLogAt": "2026-12-07T14:12:01.5864974Z",
+            "disposition": "executed",
+            "reportedSeconds": 32.5
+          },
+          {
+            "id": 22,
+            "kind": "emitted-product-build",
+            "title": "[base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web",
+            "firstLogAt": "2026-12-07T14:12:03.1980243Z",
+            "lastLogAt": "2026-12-07T14:12:44.8734261Z",
+            "disposition": "executed",
+            "reportedSeconds": 41.8
+          },
+          {
+            "id": 23,
+            "kind": "packaging-controls",
+            "title": "[base 18/19] RUN node --test .docker/test-build.test.mjs",
+            "firstLogAt": "2026-12-07T14:12:45.0247614Z",
+            "lastLogAt": "2026-12-07T14:12:46.0753441Z",
+            "disposition": "executed",
+            "reportedSeconds": 1.1
+          },
+          {
+            "id": 24,
+            "kind": "launcher-controls",
+            "title": "[base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs",
+            "firstLogAt": "2026-12-07T14:12:46.0754837Z",
+            "lastLogAt": "2026-12-07T14:13:06.2352534Z",
+            "disposition": "executed",
+            "reportedSeconds": 20.2
+          },
+          {
+            "id": 25,
+            "kind": "image-export",
+            "title": "exporting to image",
+            "firstLogAt": "2026-12-07T14:13:06.2352728Z",
+            "lastLogAt": "2026-12-07T14:13:55.0266768Z",
+            "disposition": "executed",
+            "reportedSeconds": 48.8
+          }
+        ],
+        "authority": "BuildKitreportedstepelapsed orlog-emissionwindow;parallel/nestedstagesarenotadditive,CACHEDmeansunmeasurednotzero,stdoutbufferingnotexcluded."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "jobId": 146696277153,
+        "dockerfile": "Dockerfile.test",
+        "firstLogAt": "2026-12-07T14:10:29.2346891Z",
+        "lastLogAt": "2026-12-07T14:15:14.1671752Z",
+        "observedLogEnvelopeSeconds": 284.933,
+        "stages": [
+          {
+            "id": 7,
+            "kind": "global-tools",
+            "title": "[base  2/19] RUN npm install --global npm@12.1.0",
+            "firstLogAt": "2026-12-07T14:10:32.6902289Z",
+            "lastLogAt": "2026-12-07T14:10:38.2536154Z",
+            "disposition": "executed",
+            "reportedSeconds": 5.7
+          },
+          {
+            "id": 8,
+            "kind": "global-tools",
+            "title": "[base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun",
+            "firstLogAt": "2026-12-07T14:10:38.4053889Z",
+            "lastLogAt": "2026-12-07T14:10:44.5832389Z",
+            "disposition": "executed",
+            "reportedSeconds": 6.3
+          },
+          {
+            "id": 9,
+            "kind": "system-packages",
+            "title": "[base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*",
+            "firstLogAt": "2026-12-07T14:10:44.7531250Z",
+            "lastLogAt": "2026-12-07T14:11:21.6932335Z",
+            "disposition": "executed",
+            "reportedSeconds": 37.1
+          },
+          {
+            "id": 13,
+            "kind": "other-build-step",
+            "title": "[base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256",
+            "firstLogAt": "2026-12-07T14:11:22.0271846Z",
+            "lastLogAt": "2026-12-07T14:11:22.2066517Z",
+            "disposition": "executed",
+            "reportedSeconds": 0.3
+          },
+          {
+            "id": 20,
+            "kind": "npm-install",
+            "title": "[base 15/19] RUN npm ci",
+            "firstLogAt": "2026-12-07T14:11:22.4449900Z",
+            "lastLogAt": "2026-12-07T14:12:19.4491968Z",
+            "disposition": "executed",
+            "reportedSeconds": 57.2
+          },
+          {
+            "id": 22,
+            "kind": "emitted-product-build",
+            "title": "[base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web",
+            "firstLogAt": "2026-12-07T14:12:20.3330921Z",
+            "lastLogAt": "2026-12-07T14:13:39.4588112Z",
+            "disposition": "executed",
+            "reportedSeconds": 79.1
+          },
+          {
+            "id": 23,
+            "kind": "packaging-controls",
+            "title": "[base 18/19] RUN node --test .docker/test-build.test.mjs",
+            "firstLogAt": "2026-12-07T14:13:39.4588675Z",
+            "lastLogAt": "2026-12-07T14:13:41.1639045Z",
+            "disposition": "executed",
+            "reportedSeconds": 1.7
+          },
+          {
+            "id": 24,
+            "kind": "launcher-controls",
+            "title": "[base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs",
+            "firstLogAt": "2026-12-07T14:13:41.1640985Z",
+            "lastLogAt": "2026-12-07T14:14:03.3012011Z",
+            "disposition": "executed",
+            "reportedSeconds": 22.1
+          },
+          {
+            "id": 25,
+            "kind": "image-export",
+            "title": "exporting to image",
+            "firstLogAt": "2026-12-07T14:14:03.3012997Z",
+            "lastLogAt": "2026-12-07T14:15:14.1671752Z",
+            "disposition": "executed",
+            "reportedSeconds": 70.9
+          }
+        ],
+        "authority": "BuildKitreportedstepelapsed orlog-emissionwindow;parallel/nestedstagesarenotadditive,CACHEDmeansunmeasurednotzero,stdoutbufferingnotexcluded."
+      },
+      {
+        "job": "Unit tests (partition 4/4)",
+        "jobId": 146696277233,
+        "dockerfile": "Dockerfile.test",
+        "firstLogAt": "2026-12-07T14:10:26.1063305Z",
+        "lastLogAt": "2026-12-07T14:13:38.5779979Z",
+        "observedLogEnvelopeSeconds": 192.471,
+        "stages": [
+          {
+            "id": 7,
+            "kind": "global-tools",
+            "title": "[base  2/19] RUN npm install --global npm@12.1.0",
+            "firstLogAt": "2026-12-07T14:10:28.2537982Z",
+            "lastLogAt": "2026-12-07T14:10:37.0438980Z",
+            "disposition": "executed",
+            "reportedSeconds": 8.9
+          },
+          {
+            "id": 8,
+            "kind": "global-tools",
+            "title": "[base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun",
+            "firstLogAt": "2026-12-07T14:10:37.1948808Z",
+            "lastLogAt": "2026-12-07T14:10:40.9947541Z",
+            "disposition": "executed",
+            "reportedSeconds": 3.8
+          },
+          {
+            "id": 9,
+            "kind": "system-packages",
+            "title": "[base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*",
+            "firstLogAt": "2026-12-07T14:10:40.9948719Z",
+            "lastLogAt": "2026-12-07T14:11:14.5154615Z",
+            "disposition": "executed",
+            "reportedSeconds": 33.7
+          },
+          {
+            "id": 13,
+            "kind": "other-build-step",
+            "title": "[base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256",
+            "firstLogAt": "2026-12-07T14:11:14.9459861Z",
+            "lastLogAt": "2026-12-07T14:11:15.1253794Z",
+            "disposition": "executed",
+            "reportedSeconds": 0.3
+          },
+          {
+            "id": 20,
+            "kind": "npm-install",
+            "title": "[base 15/19] RUN npm ci",
+            "firstLogAt": "2026-12-07T14:11:15.3510632Z",
+            "lastLogAt": "2026-12-07T14:11:49.5976248Z",
+            "disposition": "executed",
+            "reportedSeconds": 34.4
+          },
+          {
+            "id": 22,
+            "kind": "emitted-product-build",
+            "title": "[base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web",
+            "firstLogAt": "2026-12-07T14:11:51.1770898Z",
+            "lastLogAt": "2026-12-07T14:12:31.3755231Z",
+            "disposition": "executed",
+            "reportedSeconds": 40.3
+          },
+          {
+            "id": 23,
+            "kind": "packaging-controls",
+            "title": "[base 18/19] RUN node --test .docker/test-build.test.mjs",
+            "firstLogAt": "2026-12-07T14:12:31.5267401Z",
+            "lastLogAt": "2026-12-07T14:12:32.5074946Z",
+            "disposition": "executed",
+            "reportedSeconds": 1
+          },
+          {
+            "id": 24,
+            "kind": "launcher-controls",
+            "title": "[base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs",
+            "firstLogAt": "2026-12-07T14:12:32.5076744Z",
+            "lastLogAt": "2026-12-07T14:12:50.2090909Z",
+            "disposition": "executed",
+            "reportedSeconds": 17.7
+          },
+          {
+            "id": 25,
+            "kind": "image-export",
+            "title": "exporting to image",
+            "firstLogAt": "2026-12-07T14:12:50.2091099Z",
+            "lastLogAt": "2026-12-07T14:13:38.5779979Z",
+            "disposition": "executed",
+            "reportedSeconds": 48.4
+          }
+        ],
+        "authority": "BuildKitreportedstepelapsed orlog-emissionwindow;parallel/nestedstagesarenotadditive,CACHEDmeansunmeasurednotzero,stdoutbufferingnotexcluded."
+      },
+      {
+        "job": "E2E tests (partition 4/4)",
+        "jobId": 146696277235,
+        "dockerfile": "Dockerfile.test",
+        "firstLogAt": "2026-12-07T14:10:33.2907653Z",
+        "lastLogAt": "2026-12-07T14:14:10.8254402Z",
+        "observedLogEnvelopeSeconds": 217.535,
+        "stages": [
+          {
+            "id": 7,
+            "kind": "global-tools",
+            "title": "[base  2/19] RUN npm install --global npm@12.1.0",
+            "firstLogAt": "2026-12-07T14:10:36.2085138Z",
+            "lastLogAt": "2026-12-07T14:10:44.3423925Z",
+            "disposition": "executed",
+            "reportedSeconds": 8.3
+          },
+          {
+            "id": 8,
+            "kind": "global-tools",
+            "title": "[base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun",
+            "firstLogAt": "2026-12-07T14:10:44.4935967Z",
+            "lastLogAt": "2026-12-07T14:10:51.2843593Z",
+            "disposition": "executed",
+            "reportedSeconds": 6.9
+          },
+          {
+            "id": 9,
+            "kind": "system-packages",
+            "title": "[base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*",
+            "firstLogAt": "2026-12-07T14:10:51.4353894Z",
+            "lastLogAt": "2026-12-07T14:11:28.4619516Z",
+            "disposition": "executed",
+            "reportedSeconds": 37.2
+          },
+          {
+            "id": 13,
+            "kind": "other-build-step",
+            "title": "[base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256",
+            "firstLogAt": "2026-12-07T14:11:28.8914539Z",
+            "lastLogAt": "2026-12-07T14:11:29.0979517Z",
+            "disposition": "executed",
+            "reportedSeconds": 0.4
+          },
+          {
+            "id": 20,
+            "kind": "npm-install",
+            "title": "[base 15/19] RUN npm ci",
+            "firstLogAt": "2026-12-07T14:11:29.3076129Z",
+            "lastLogAt": "2026-12-07T14:12:07.2089856Z",
+            "disposition": "executed",
+            "reportedSeconds": 38.1
+          },
+          {
+            "id": 22,
+            "kind": "emitted-product-build",
+            "title": "[base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web",
+            "firstLogAt": "2026-12-07T14:12:08.7628542Z",
+            "lastLogAt": "2026-12-07T14:12:56.0065567Z",
+            "disposition": "executed",
+            "reportedSeconds": 47.4
+          },
+          {
+            "id": 23,
+            "kind": "packaging-controls",
+            "title": "[base 18/19] RUN node --test .docker/test-build.test.mjs",
+            "firstLogAt": "2026-12-07T14:12:56.1576261Z",
+            "lastLogAt": "2026-12-07T14:12:57.3387118Z",
+            "disposition": "executed",
+            "reportedSeconds": 1.2
+          },
+          {
+            "id": 24,
+            "kind": "launcher-controls",
+            "title": "[base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs",
+            "firstLogAt": "2026-12-07T14:12:57.3388848Z",
+            "lastLogAt": "2026-12-07T14:13:18.2514724Z",
+            "disposition": "executed",
+            "reportedSeconds": 20.9
+          },
+          {
+            "id": 25,
+            "kind": "image-export",
+            "title": "exporting to image",
+            "firstLogAt": "2026-12-07T14:13:18.2515329Z",
+            "lastLogAt": "2026-12-07T14:14:10.8254402Z",
+            "disposition": "executed",
+            "reportedSeconds": 52.7
+          }
+        ],
+        "authority": "BuildKitreportedstepelapsed orlog-emissionwindow;parallel/nestedstagesarenotadditive,CACHEDmeansunmeasurednotzero,stdoutbufferingnotexcluded."
+      },
+      {
+        "job": "E2E tests (partition 2/4)",
+        "jobId": 146696277238,
+        "dockerfile": "Dockerfile.test",
+        "firstLogAt": "2026-12-07T14:10:32.7981008Z",
+        "lastLogAt": "2026-12-07T14:14:39.6372997Z",
+        "observedLogEnvelopeSeconds": 246.839,
+        "stages": [
+          {
+            "id": 7,
+            "kind": "global-tools",
+            "title": "[base  2/19] RUN npm install --global npm@12.1.0",
+            "firstLogAt": "2026-12-07T14:10:35.7922965Z",
+            "lastLogAt": "2026-12-07T14:10:44.1020654Z",
+            "disposition": "executed",
+            "reportedSeconds": 8.5
+          },
+          {
+            "id": 8,
+            "kind": "global-tools",
+            "title": "[base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun",
+            "firstLogAt": "2026-12-07T14:10:44.2529810Z",
+            "lastLogAt": "2026-12-07T14:10:48.8639527Z",
+            "disposition": "executed",
+            "reportedSeconds": 4.6
+          },
+          {
+            "id": 9,
+            "kind": "system-packages",
+            "title": "[base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*",
+            "firstLogAt": "2026-12-07T14:10:48.8642439Z",
+            "lastLogAt": "2026-12-07T14:11:29.4682411Z",
+            "disposition": "executed",
+            "reportedSeconds": 40.8
+          },
+          {
+            "id": 13,
+            "kind": "other-build-step",
+            "title": "[base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256",
+            "firstLogAt": "2026-12-07T14:11:29.9165590Z",
+            "lastLogAt": "2026-12-07T14:11:30.1388862Z",
+            "disposition": "executed",
+            "reportedSeconds": 0.4
+          },
+          {
+            "id": 20,
+            "kind": "npm-install",
+            "title": "[base 15/19] RUN npm ci",
+            "firstLogAt": "2026-12-07T14:11:30.3497062Z",
+            "lastLogAt": "2026-12-07T14:12:17.1812250Z",
+            "disposition": "executed",
+            "reportedSeconds": 47
+          },
+          {
+            "id": 22,
+            "kind": "emitted-product-build",
+            "title": "[base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web",
+            "firstLogAt": "2026-12-07T14:12:18.8075917Z",
+            "lastLogAt": "2026-12-07T14:13:15.5786782Z",
+            "disposition": "executed",
+            "reportedSeconds": 56.9
+          },
+          {
+            "id": 23,
+            "kind": "packaging-controls",
+            "title": "[base 18/19] RUN node --test .docker/test-build.test.mjs",
+            "firstLogAt": "2026-12-07T14:13:15.7301978Z",
+            "lastLogAt": "2026-12-07T14:13:17.0587730Z",
+            "disposition": "executed",
+            "reportedSeconds": 1.3
+          },
+          {
+            "id": 24,
+            "kind": "launcher-controls",
+            "title": "[base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs",
+            "firstLogAt": "2026-12-07T14:13:17.0589177Z",
+            "lastLogAt": "2026-12-07T14:13:39.2490596Z",
+            "disposition": "executed",
+            "reportedSeconds": 22.2
+          },
+          {
+            "id": 25,
+            "kind": "image-export",
+            "title": "exporting to image",
+            "firstLogAt": "2026-12-07T14:13:39.2491620Z",
+            "lastLogAt": "2026-12-07T14:14:39.6372997Z",
+            "disposition": "executed",
+            "reportedSeconds": 60.5
+          }
+        ],
+        "authority": "BuildKitreportedstepelapsed orlog-emissionwindow;parallel/nestedstagesarenotadditive,CACHEDmeansunmeasurednotzero,stdoutbufferingnotexcluded."
+      },
+      {
+        "job": "E2E tests (partition 3/4)",
+        "jobId": 146696277296,
+        "dockerfile": "Dockerfile.test",
+        "firstLogAt": "2026-12-07T14:10:49.1258699Z",
+        "lastLogAt": "2026-12-07T14:14:11.7064843Z",
+        "observedLogEnvelopeSeconds": 202.581,
+        "stages": [
+          {
+            "id": 7,
+            "kind": "global-tools",
+            "title": "[base  2/19] RUN npm install --global npm@12.1.0",
+            "firstLogAt": "2026-12-07T14:10:51.5481324Z",
+            "lastLogAt": "2026-12-07T14:10:55.3949618Z",
+            "disposition": "executed",
+            "reportedSeconds": 4
+          },
+          {
+            "id": 8,
+            "kind": "global-tools",
+            "title": "[base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun",
+            "firstLogAt": "2026-12-07T14:10:55.5457236Z",
+            "lastLogAt": "2026-12-07T14:11:00.7560877Z",
+            "disposition": "executed",
+            "reportedSeconds": 5.4
+          },
+          {
+            "id": 9,
+            "kind": "system-packages",
+            "title": "[base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*",
+            "firstLogAt": "2026-12-07T14:11:00.8802882Z",
+            "lastLogAt": "2026-12-07T14:11:29.3553753Z",
+            "disposition": "executed",
+            "reportedSeconds": 28.6
+          },
+          {
+            "id": 13,
+            "kind": "other-build-step",
+            "title": "[base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256",
+            "firstLogAt": "2026-12-07T14:11:29.6767864Z",
+            "lastLogAt": "2026-12-07T14:11:29.7435067Z",
+            "disposition": "executed",
+            "reportedSeconds": 0.2
+          },
+          {
+            "id": 20,
+            "kind": "npm-install",
+            "title": "[base 15/19] RUN npm ci",
+            "firstLogAt": "2026-12-07T14:11:29.9358176Z",
+            "lastLogAt": "2026-12-07T14:12:09.1263154Z",
+            "disposition": "executed",
+            "reportedSeconds": 39.3
+          },
+          {
+            "id": 22,
+            "kind": "emitted-product-build",
+            "title": "[base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web",
+            "firstLogAt": "2026-12-07T14:12:09.5862903Z",
+            "lastLogAt": "2026-12-07T14:13:03.3594916Z",
+            "disposition": "executed",
+            "reportedSeconds": 53.8
+          },
+          {
+            "id": 23,
+            "kind": "packaging-controls",
+            "title": "[base 18/19] RUN node --test .docker/test-build.test.mjs",
+            "firstLogAt": "2026-12-07T14:13:03.3595319Z",
+            "lastLogAt": "2026-12-07T14:13:04.4589664Z",
+            "disposition": "executed",
+            "reportedSeconds": 1.1
+          },
+          {
+            "id": 24,
+            "kind": "launcher-controls",
+            "title": "[base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs",
+            "firstLogAt": "2026-12-07T14:13:04.4591467Z",
+            "lastLogAt": "2026-12-07T14:13:19.3198539Z",
+            "disposition": "executed",
+            "reportedSeconds": 14.9
+          },
+          {
+            "id": 25,
+            "kind": "image-export",
+            "title": "exporting to image",
+            "firstLogAt": "2026-12-07T14:13:19.3198783Z",
+            "lastLogAt": "2026-12-07T14:14:11.7064843Z",
+            "disposition": "executed",
+            "reportedSeconds": 52.4
+          }
+        ],
+        "authority": "BuildKitreportedstepelapsed orlog-emissionwindow;parallel/nestedstagesarenotadditive,CACHEDmeansunmeasurednotzero,stdoutbufferingnotexcluded."
+      },
+      {
+        "job": "E2E tests (partition 1/4)",
+        "jobId": 146696278321,
+        "dockerfile": "Dockerfile.test",
+        "firstLogAt": "2026-12-07T14:10:35.3967772Z",
+        "lastLogAt": "2026-12-07T14:15:23.4821904Z",
+        "observedLogEnvelopeSeconds": 288.086,
+        "stages": [
+          {
+            "id": 7,
+            "kind": "global-tools",
+            "title": "[base  2/19] RUN npm install --global npm@12.1.0",
+            "firstLogAt": "2026-12-07T14:10:38.8464564Z",
+            "lastLogAt": "2026-12-07T14:10:44.2912312Z",
+            "disposition": "executed",
+            "reportedSeconds": 5.6
+          },
+          {
+            "id": 8,
+            "kind": "global-tools",
+            "title": "[base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun",
+            "firstLogAt": "2026-12-07T14:10:44.4423129Z",
+            "lastLogAt": "2026-12-07T14:10:49.9096063Z",
+            "disposition": "executed",
+            "reportedSeconds": 5.5
+          },
+          {
+            "id": 9,
+            "kind": "system-packages",
+            "title": "[base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*",
+            "firstLogAt": "2026-12-07T14:10:49.9100411Z",
+            "lastLogAt": "2026-12-07T14:11:27.8363860Z",
+            "disposition": "executed",
+            "reportedSeconds": 38.1
+          },
+          {
+            "id": 13,
+            "kind": "other-build-step",
+            "title": "[base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256",
+            "firstLogAt": "2026-12-07T14:11:28.1676555Z",
+            "lastLogAt": "2026-12-07T14:11:28.3365741Z",
+            "disposition": "executed",
+            "reportedSeconds": 0.3
+          },
+          {
+            "id": 20,
+            "kind": "npm-install",
+            "title": "[base 15/19] RUN npm ci",
+            "firstLogAt": "2026-12-07T14:11:28.5797007Z",
+            "lastLogAt": "2026-12-07T14:12:26.5000245Z",
+            "disposition": "executed",
+            "reportedSeconds": 58.1
+          },
+          {
+            "id": 22,
+            "kind": "emitted-product-build",
+            "title": "[base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web",
+            "firstLogAt": "2026-12-07T14:12:27.3880690Z",
+            "lastLogAt": "2026-12-07T14:13:48.5233071Z",
+            "disposition": "executed",
+            "reportedSeconds": 81.1
+          },
+          {
+            "id": 23,
+            "kind": "packaging-controls",
+            "title": "[base 18/19] RUN node --test .docker/test-build.test.mjs",
+            "firstLogAt": "2026-12-07T14:13:48.5233620Z",
+            "lastLogAt": "2026-12-07T14:13:50.2474351Z",
+            "disposition": "executed",
+            "reportedSeconds": 1.7
+          },
+          {
+            "id": 24,
+            "kind": "launcher-controls",
+            "title": "[base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs",
+            "firstLogAt": "2026-12-07T14:13:50.2476969Z",
+            "lastLogAt": "2026-12-07T14:14:12.3031078Z",
+            "disposition": "executed",
+            "reportedSeconds": 22
+          },
+          {
+            "id": 25,
+            "kind": "image-export",
+            "title": "exporting to image",
+            "firstLogAt": "2026-12-07T14:14:12.3031870Z",
+            "lastLogAt": "2026-12-07T14:15:23.4821904Z",
+            "disposition": "executed",
+            "reportedSeconds": 71.2
+          }
+        ],
+        "authority": "BuildKitreportedstepelapsed orlog-emissionwindow;parallel/nestedstagesarenotadditive,CACHEDmeansunmeasurednotzero,stdoutbufferingnotexcluded."
+      }
+    ],
+    "units": [
+      {
+        "partition": 1,
+        "jobId": 146696277096,
+        "cases": 3024,
+        "files": 176,
+        "image": "sha256:551aeb6408189cd569311fe53912c79c8e3cae866b617d632016da23fbe92875",
+        "containerSeconds": 577.083,
+        "nativeCaseSumSeconds": 521.9100926169998,
+        "nativeModuleSumSeconds": 522.711757778,
+        "containerMinusModulesSignedSeconds": 54.37124222199998,
+        "jobMinusContainerSignedSeconds": 232.91700000000003,
+        "postContainerUntilUploadStartSeconds": 0.44,
+        "bodyPureSeconds": null,
+        "beforeAllSeconds": null,
+        "cleanupExclusiveSeconds": null,
+        "exportExclusiveSeconds": null,
+        "authority": "Nativecase/module/setup-filelifetimes andsignedcross-authorityresiduals,notanexclusivephasepartition orbodyCPU."
+      },
+      {
+        "partition": 2,
+        "jobId": 146696277118,
+        "cases": 3370,
+        "files": 175,
+        "image": "sha256:882c96ac78f1fbe02479370ad0b7b1c738e4b591e848095651a9de2aa227adf2",
+        "containerSeconds": 1536.688,
+        "nativeCaseSumSeconds": 1426.873012001,
+        "nativeModuleSumSeconds": 1481.1848359349988,
+        "containerMinusModulesSignedSeconds": 55.50316406500133,
+        "jobMinusContainerSignedSeconds": 225.3119999999999,
+        "postContainerUntilUploadStartSeconds": 0.141,
+        "bodyPureSeconds": null,
+        "beforeAllSeconds": null,
+        "cleanupExclusiveSeconds": null,
+        "exportExclusiveSeconds": null,
+        "authority": "Nativecase/module/setup-filelifetimes andsignedcross-authorityresiduals,notanexclusivephasepartition orbodyCPU."
+      },
+      {
+        "partition": 3,
+        "jobId": 146696277153,
+        "cases": 3587,
+        "files": 175,
+        "image": "sha256:ce9a4a9f32fe2bdd723a5500aee5f2a0975c1862ec5fc96ed75634b76845fc2c",
+        "containerSeconds": 1134.25,
+        "nativeCaseSumSeconds": 1052.1089745349996,
+        "nativeModuleSumSeconds": 1053.62747728,
+        "containerMinusModulesSignedSeconds": 80.62252272,
+        "jobMinusContainerSignedSeconds": 302.75,
+        "postContainerUntilUploadStartSeconds": -0.029,
+        "bodyPureSeconds": null,
+        "beforeAllSeconds": null,
+        "cleanupExclusiveSeconds": null,
+        "exportExclusiveSeconds": null,
+        "authority": "Nativecase/module/setup-filelifetimes andsignedcross-authorityresiduals,notanexclusivephasepartition orbodyCPU."
+      },
+      {
+        "partition": 4,
+        "jobId": 146696277233,
+        "cases": 2367,
+        "files": 175,
+        "image": "sha256:3417a42d1fdf6d22e168b1b42b47a36a1804752b22d4b793991289c688578df2",
+        "containerSeconds": 894.939,
+        "nativeCaseSumSeconds": 842.786405899,
+        "nativeModuleSumSeconds": 850.2196818629998,
+        "containerMinusModulesSignedSeconds": 44.71931813700019,
+        "jobMinusContainerSignedSeconds": 209.06100000000004,
+        "postContainerUntilUploadStartSeconds": -0.391,
+        "bodyPureSeconds": null,
+        "beforeAllSeconds": null,
+        "cleanupExclusiveSeconds": null,
+        "exportExclusiveSeconds": null,
+        "authority": "Nativecase/module/setup-filelifetimes andsignedcross-authorityresiduals,notanexclusivephasepartition orbodyCPU."
+      }
+    ],
+    "moduleTimingRows": 701,
+    "moduleTimingsSHA256": "b67eae53713f42e7cfaee8c312785838ed50b34a3d54b4edf9b96cb4aa3f75c6",
+    "slowestModules": [
+      {
+        "partition": 2,
+        "file": "tests/functional-parity/installed-executable.test.ts",
+        "cases": 459,
+        "nativeModuleDurationSeconds": 934.260334092,
+        "nativeCaseSumSeconds": 882.333332107999,
+        "moduleMinusCaseSignedSeconds": 51.92700198400102,
+        "setupFileImportSeconds": 0,
+        "environmentSetupSeconds": 0.0000839250000000007,
+        "prepareSeconds": 0.0035930800000000007,
+        "collectSeconds": 1.873446795
+      },
+      {
+        "partition": 3,
+        "file": "packages/cli/src/cli/bedrock-profile-role-process.test.ts",
+        "cases": 7,
+        "nativeModuleDurationSeconds": 130.114642648,
+        "nativeCaseSumSeconds": 130.112332486,
+        "moduleMinusCaseSignedSeconds": 0.002310161999979755,
+        "setupFileImportSeconds": 0,
+        "environmentSetupSeconds": 0.00015620000000001255,
+        "prepareSeconds": 0.006062652999999998,
+        "collectSeconds": 0.03520769299999999
+      },
+      {
+        "partition": 4,
+        "file": "packages/cli/src/cli/anthropic-thinking-process.test.ts",
+        "cases": 118,
+        "nativeModuleDurationSeconds": 122.58053874299999,
+        "nativeCaseSumSeconds": 122.56593058099999,
+        "moduleMinusCaseSignedSeconds": 0.014608162000004086,
+        "setupFileImportSeconds": 0,
+        "environmentSetupSeconds": 0.00010549900000000179,
+        "prepareSeconds": 0.003299856999999996,
+        "collectSeconds": 0.04810872099999999
+      },
+      {
+        "partition": 4,
+        "file": "packages/cli/src/cli/stream-error-process.test.ts",
+        "cases": 22,
+        "nativeModuleDurationSeconds": 107.622232136,
+        "nativeCaseSumSeconds": 107.61798833200001,
+        "moduleMinusCaseSignedSeconds": 0.0042438039999833565,
+        "setupFileImportSeconds": 0,
+        "environmentSetupSeconds": 0.00007976999999999634,
+        "prepareSeconds": 0.003232998000000002,
+        "collectSeconds": 0.0076369920000000065
+      },
+      {
+        "partition": 3,
+        "file": "packages/core/src/providers/openrouter-completions.test.ts",
+        "cases": 386,
+        "nativeModuleDurationSeconds": 95.718543129,
+        "nativeCaseSumSeconds": 95.71001857499984,
+        "moduleMinusCaseSignedSeconds": 0.008524554000163335,
+        "setupFileImportSeconds": 0,
+        "environmentSetupSeconds": 0.00018631599999999082,
+        "prepareSeconds": 0.006256661000000008,
+        "collectSeconds": 0.6056841930000001
+      },
+      {
+        "partition": 1,
+        "file": "packages/cli/src/cli/module-entry-process.test.ts",
+        "cases": 86,
+        "nativeModuleDurationSeconds": 83.19342203400001,
+        "nativeCaseSumSeconds": 83.18148661500003,
+        "moduleMinusCaseSignedSeconds": 0.01193541899997217,
+        "setupFileImportSeconds": 0,
+        "environmentSetupSeconds": 0.00009329099999999357,
+        "prepareSeconds": 0.0038792119999999956,
+        "collectSeconds": 0.017084767
+      },
+      {
+        "partition": 3,
+        "file": "packages/cli/src/cli/copilot-interactive-process.test.ts",
+        "cases": 11,
+        "nativeModuleDurationSeconds": 74.984246076,
+        "nativeCaseSumSeconds": 74.981121655,
+        "moduleMinusCaseSignedSeconds": 0.0031244210000149907,
+        "setupFileImportSeconds": 0,
+        "environmentSetupSeconds": 0.00016713000000000022,
+        "prepareSeconds": 0.006542978000000005,
+        "collectSeconds": 0.012797010000000001
+      },
+      {
+        "partition": 3,
+        "file": "packages/cli/src/cli/bedrock-web-identity-process.test.ts",
+        "cases": 4,
+        "nativeModuleDurationSeconds": 73.671231331,
+        "nativeCaseSumSeconds": 73.669201692,
+        "moduleMinusCaseSignedSeconds": 0.002029639000000316,
+        "setupFileImportSeconds": 0,
+        "environmentSetupSeconds": 0.00023911300000000325,
+        "prepareSeconds": 0.006417061000000004,
+        "collectSeconds": 0.029999094
+      },
+      {
+        "partition": 2,
+        "file": "packages/cli/src/cli/bedrock-profile-process.test.ts",
+        "cases": 6,
+        "nativeModuleDurationSeconds": 67.55126260600001,
+        "nativeCaseSumSeconds": 67.549712255,
+        "moduleMinusCaseSignedSeconds": 0.0015503509999980451,
+        "setupFileImportSeconds": 0,
+        "environmentSetupSeconds": 0.00007705499999999432,
+        "prepareSeconds": 0.003335819999999998,
+        "collectSeconds": 0.017807142000000005
+      },
+      {
+        "partition": 3,
+        "file": "packages/cli/src/cli/invocation.test.ts",
+        "cases": 20,
+        "nativeModuleDurationSeconds": 66.183271569,
+        "nativeCaseSumSeconds": 66.18117095299999,
+        "moduleMinusCaseSignedSeconds": 0.002100616000010632,
+        "setupFileImportSeconds": 0,
+        "environmentSetupSeconds": 0.00016519599999999457,
+        "prepareSeconds": 0.006321659999999995,
+        "collectSeconds": 0.05132626099999999
+      },
+      {
+        "partition": 4,
+        "file": "packages/cli/src/cli/typescript-extensions-process.test.ts",
+        "cases": 49,
+        "nativeModuleDurationSeconds": 63.548379002000004,
+        "nativeCaseSumSeconds": 63.54213933399999,
+        "moduleMinusCaseSignedSeconds": 0.00623966800000926,
+        "setupFileImportSeconds": 0,
+        "environmentSetupSeconds": 0.00007933900000000449,
+        "prepareSeconds": 0.0033573129999999976,
+        "collectSeconds": 0.315565993
+      },
+      {
+        "partition": 1,
+        "file": "packages/cli/src/cli/extension-execution-process.test.ts",
+        "cases": 34,
+        "nativeModuleDurationSeconds": 60.221804515,
+        "nativeCaseSumSeconds": 60.215777642,
+        "moduleMinusCaseSignedSeconds": 0.006026873000002524,
+        "setupFileImportSeconds": 0,
+        "environmentSetupSeconds": 0.00009719699999999421,
+        "prepareSeconds": 0.004187674999999998,
+        "collectSeconds": 0.010537774999999996
+      }
+    ],
+    "browser": [
+      {
+        "partition": 1,
+        "owner": "interactions",
+        "cases": 70,
+        "nativeReportSeconds": 86.61609000000001,
+        "nativeAttemptDurationSeconds": {
+          "count": 70,
+          "sum": 73.93400000000001,
+          "min": 0.703,
+          "median": 0.885,
+          "max": 3.558
+        },
+        "reportMinusAttemptsSignedSeconds": 12.682090000000002,
+        "quotaAdmissionSeconds": {
+          "count": 70,
+          "sum": 0.741878885999996,
+          "min": 0.007559596999999485,
+          "median": 0.0098596890000008,
+          "max": 0.04133290199999999
+        },
+        "ownedAdmissionCleanupSeconds": {
+          "count": 70,
+          "sum": 0.005119140999983985,
+          "min": 0.000042548999997961804,
+          "median": 0.00006031200000143144,
+          "max": 0.00027864800000020296
+        },
+        "hookSetupExclusiveSeconds": null,
+        "bodyPureSeconds": null,
+        "globalCleanupExclusiveSeconds": null,
+        "authority": "Nativeattemptlifetimes+explicitquotasetup/ownedcleanup;quotaandcaselifetimesnotsummed/disjointnessnotassumed. Missingattachmentnotzero.",
+        "controllerWaitSeconds": 87.41337543200002,
+        "controllerMinusNativeReportSignedSeconds": 0.7972854320000096
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "cases": 180,
+        "nativeReportSeconds": 2074.587797,
+        "nativeAttemptDurationSeconds": {
+          "count": 180,
+          "sum": 1012.952,
+          "min": 0.064,
+          "median": 3.965,
+          "max": 22.282
+        },
+        "reportMinusAttemptsSignedSeconds": 1061.6357970000001,
+        "quotaAdmissionSeconds": {
+          "count": 179,
+          "sum": 647.5706903580008,
+          "min": 0.0069252840001136065,
+          "median": 0.009554112000012537,
+          "max": 54.33003952099988
+        },
+        "ownedAdmissionCleanupSeconds": {
+          "count": 179,
+          "sum": 0.017977513000201725,
+          "min": 0.00004642600000079256,
+          "median": 0.0000771330000134185,
+          "max": 0.0003925789999993867
+        },
+        "hookSetupExclusiveSeconds": null,
+        "bodyPureSeconds": null,
+        "globalCleanupExclusiveSeconds": null,
+        "authority": "Nativeattemptlifetimes+explicitquotasetup/ownedcleanup;quotaandcaselifetimesnotsummed/disjointnessnotassumed. Missingattachmentnotzero.",
+        "controllerWaitSeconds": 2076.55344991,
+        "controllerMinusNativeReportSignedSeconds": 1.9656529099997897
+      },
+      {
+        "partition": 2,
+        "owner": "linked",
+        "cases": 45,
+        "nativeReportSeconds": 161.01335,
+        "nativeAttemptDurationSeconds": {
+          "count": 45,
+          "sum": 55.90799999999999,
+          "min": 0.198,
+          "median": 0.97,
+          "max": 3.369
+        },
+        "reportMinusAttemptsSignedSeconds": 105.10535000000002,
+        "quotaAdmissionSeconds": {
+          "count": 45,
+          "sum": 102.50372458299985,
+          "min": 0.004427316999994218,
+          "median": 0.005798755999974673,
+          "max": 53.894065801
+        },
+        "ownedAdmissionCleanupSeconds": {
+          "count": 45,
+          "sum": 0.00330578899997363,
+          "min": 0.00004838299998664297,
+          "median": 0.00005836799999815412,
+          "max": 0.00023927099999855272
+        },
+        "hookSetupExclusiveSeconds": null,
+        "bodyPureSeconds": null,
+        "globalCleanupExclusiveSeconds": null,
+        "authority": "Nativeattemptlifetimes+explicitquotasetup/ownedcleanup;quotaandcaselifetimesnotsummed/disjointnessnotassumed. Missingattachmentnotzero.",
+        "controllerWaitSeconds": 161.64685022799998,
+        "controllerMinusNativeReportSignedSeconds": 0.6335002279999742
+      },
+      {
+        "partition": 2,
+        "owner": "pane",
+        "cases": 19,
+        "nativeReportSeconds": 37.456654,
+        "nativeAttemptDurationSeconds": {
+          "count": 19,
+          "sum": 29.334999999999997,
+          "min": 0.636,
+          "median": 1.166,
+          "max": 6.293
+        },
+        "reportMinusAttemptsSignedSeconds": 8.121654000000003,
+        "quotaAdmissionSeconds": {
+          "count": 19,
+          "sum": 0.19164646299999746,
+          "min": 0.006342895999998291,
+          "median": 0.008340284000001702,
+          "max": 0.041151805999999964
+        },
+        "ownedAdmissionCleanupSeconds": {
+          "count": 19,
+          "sum": 0.001514786000007007,
+          "min": 0.0000393690000018978,
+          "median": 0.00006116300000212505,
+          "max": 0.00020733300000028975
+        },
+        "hookSetupExclusiveSeconds": null,
+        "bodyPureSeconds": null,
+        "globalCleanupExclusiveSeconds": null,
+        "authority": "Nativeattemptlifetimes+explicitquotasetup/ownedcleanup;quotaandcaselifetimesnotsummed/disjointnessnotassumed. Missingattachmentnotzero.",
+        "controllerWaitSeconds": 38.01368176200008,
+        "controllerMinusNativeReportSignedSeconds": 0.5570277620000823
+      },
+      {
+        "partition": 2,
+        "owner": "standard",
+        "cases": 174,
+        "nativeReportSeconds": 1829.001892,
+        "nativeAttemptDurationSeconds": {
+          "count": 174,
+          "sum": 741.6509999999997,
+          "min": 0.004,
+          "median": 3.22,
+          "max": 20.487
+        },
+        "reportMinusAttemptsSignedSeconds": 1087.3508920000004,
+        "quotaAdmissionSeconds": {
+          "count": 174,
+          "sum": 1053.4652154550008,
+          "min": 0.005256445000006352,
+          "median": 0.008244570999988354,
+          "max": 56.451765068999954
+        },
+        "ownedAdmissionCleanupSeconds": {
+          "count": 174,
+          "sum": 0.014743247999683271,
+          "min": 0.00003201799999806098,
+          "median": 0.000069405000002007,
+          "max": 0.00019167900000047666
+        },
+        "hookSetupExclusiveSeconds": null,
+        "bodyPureSeconds": null,
+        "globalCleanupExclusiveSeconds": null,
+        "authority": "Nativeattemptlifetimes+explicitquotasetup/ownedcleanup;quotaandcaselifetimesnotsummed/disjointnessnotassumed. Missingattachmentnotzero.",
+        "controllerWaitSeconds": 1830.5769154579998,
+        "controllerMinusNativeReportSignedSeconds": 1.575023457999805
+      },
+      {
+        "partition": 3,
+        "owner": "locale",
+        "cases": 11,
+        "nativeReportSeconds": 38.020687,
+        "nativeAttemptDurationSeconds": {
+          "count": 11,
+          "sum": 30.793000000000003,
+          "min": 1.081,
+          "median": 1.884,
+          "max": 10.855
+        },
+        "reportMinusAttemptsSignedSeconds": 7.2276869999999995,
+        "quotaAdmissionSeconds": {
+          "count": 11,
+          "sum": 0.11959375500000306,
+          "min": 0.007469642000000022,
+          "median": 0.009140312999999877,
+          "max": 0.030505525000000033
+        },
+        "ownedAdmissionCleanupSeconds": {
+          "count": 11,
+          "sum": 0.0008502690000041183,
+          "min": 0.00005172200000015437,
+          "median": 0.00007733299999927112,
+          "max": 0.00010326200000054087
+        },
+        "hookSetupExclusiveSeconds": null,
+        "bodyPureSeconds": null,
+        "globalCleanupExclusiveSeconds": null,
+        "authority": "Nativeattemptlifetimes+explicitquotasetup/ownedcleanup;quotaandcaselifetimesnotsummed/disjointnessnotassumed. Missingattachmentnotzero.",
+        "controllerWaitSeconds": 38.489223103000086,
+        "controllerMinusNativeReportSignedSeconds": 0.4685361030000834
+      },
+      {
+        "partition": 3,
+        "owner": "standard",
+        "cases": 177,
+        "nativeReportSeconds": 974.191458,
+        "nativeAttemptDurationSeconds": {
+          "count": 177,
+          "sum": 745.1299999999997,
+          "min": 0.629,
+          "median": 3.308,
+          "max": 18.324
+        },
+        "reportMinusAttemptsSignedSeconds": 229.06145800000036,
+        "quotaAdmissionSeconds": {
+          "count": 177,
+          "sum": 199.80317015599957,
+          "min": 0.005571464999986347,
+          "median": 0.007984409000026062,
+          "max": 54.533351999000004
+        },
+        "ownedAdmissionCleanupSeconds": {
+          "count": 177,
+          "sum": 0.011661772000422392,
+          "min": 0.00003690800000913441,
+          "median": 0.000056954000028781594,
+          "max": 0.0002507610000002387
+        },
+        "hookSetupExclusiveSeconds": null,
+        "bodyPureSeconds": null,
+        "globalCleanupExclusiveSeconds": null,
+        "authority": "Nativeattemptlifetimes+explicitquotasetup/ownedcleanup;quotaandcaselifetimesnotsummed/disjointnessnotassumed. Missingattachmentnotzero.",
+        "controllerWaitSeconds": 975.569551175,
+        "controllerMinusNativeReportSignedSeconds": 1.3780931750000036
+      },
+      {
+        "partition": 3,
+        "owner": "title",
+        "cases": 2,
+        "nativeReportSeconds": 2.984113,
+        "nativeAttemptDurationSeconds": {
+          "count": 2,
+          "sum": 1.502,
+          "min": 0.731,
+          "median": 0.771,
+          "max": 0.771
+        },
+        "reportMinusAttemptsSignedSeconds": 1.4821129999999998,
+        "quotaAdmissionSeconds": {
+          "count": 0,
+          "sum": null,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "ownedAdmissionCleanupSeconds": {
+          "count": 0,
+          "sum": null,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "hookSetupExclusiveSeconds": null,
+        "bodyPureSeconds": null,
+        "globalCleanupExclusiveSeconds": null,
+        "authority": "Nativeattemptlifetimes+explicitquotasetup/ownedcleanup;quotaandcaselifetimesnotsummed/disjointnessnotassumed. Missingattachmentnotzero.",
+        "controllerWaitSeconds": 3.431545746000018,
+        "controllerMinusNativeReportSignedSeconds": 0.44743274600001826
+      },
+      {
+        "partition": 3,
+        "owner": "workspace",
+        "cases": 17,
+        "nativeReportSeconds": 24.796323,
+        "nativeAttemptDurationSeconds": {
+          "count": 17,
+          "sum": 17.375,
+          "min": 0.584,
+          "median": 0.899,
+          "max": 2.148
+        },
+        "reportMinusAttemptsSignedSeconds": 7.421323000000001,
+        "quotaAdmissionSeconds": {
+          "count": 17,
+          "sum": 0.19286269399999215,
+          "min": 0.007018708999999944,
+          "median": 0.009195031999999628,
+          "max": 0.03026492400000001
+        },
+        "ownedAdmissionCleanupSeconds": {
+          "count": 17,
+          "sum": 0.0017513590000055499,
+          "min": 0.00004591900000013993,
+          "median": 0.000059312000001227714,
+          "max": 0.000747037999999975
+        },
+        "hookSetupExclusiveSeconds": null,
+        "bodyPureSeconds": null,
+        "globalCleanupExclusiveSeconds": null,
+        "authority": "Nativeattemptlifetimes+explicitquotasetup/ownedcleanup;quotaandcaselifetimesnotsummed/disjointnessnotassumed. Missingattachmentnotzero.",
+        "controllerWaitSeconds": 25.29075505300006,
+        "controllerMinusNativeReportSignedSeconds": 0.49443205300005744
+      },
+      {
+        "partition": 4,
+        "owner": "demo",
+        "cases": 8,
+        "nativeReportSeconds": 40.646429000000005,
+        "nativeAttemptDurationSeconds": {
+          "count": 8,
+          "sum": 39.685,
+          "min": 1.757,
+          "median": 5.825,
+          "max": 8.277
+        },
+        "reportMinusAttemptsSignedSeconds": 0.9614290000000025,
+        "quotaAdmissionSeconds": {
+          "count": 0,
+          "sum": null,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "ownedAdmissionCleanupSeconds": {
+          "count": 0,
+          "sum": null,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "hookSetupExclusiveSeconds": null,
+        "bodyPureSeconds": null,
+        "globalCleanupExclusiveSeconds": null,
+        "authority": "Nativeattemptlifetimes+explicitquotasetup/ownedcleanup;quotaandcaselifetimesnotsummed/disjointnessnotassumed. Missingattachmentnotzero.",
+        "controllerWaitSeconds": 41.18050710800011,
+        "controllerMinusNativeReportSignedSeconds": 0.5340781080001022
+      },
+      {
+        "partition": 4,
+        "owner": "progress",
+        "cases": 37,
+        "nativeReportSeconds": 987.9163960000001,
+        "nativeAttemptDurationSeconds": {
+          "count": 37,
+          "sum": 109.38599999999998,
+          "min": 1.151,
+          "median": 2.173,
+          "max": 13.098
+        },
+        "reportMinusAttemptsSignedSeconds": 878.5303960000001,
+        "quotaAdmissionSeconds": {
+          "count": 37,
+          "sum": 870.5380757010003,
+          "min": 0.007592235999996774,
+          "median": 0.012134817000012845,
+          "max": 56.688566405000046
+        },
+        "ownedAdmissionCleanupSeconds": {
+          "count": 37,
+          "sum": 0.003628241000536946,
+          "min": 0.000049584000022150574,
+          "median": 0.00009158600005321205,
+          "max": 0.0002694090000004508
+        },
+        "hookSetupExclusiveSeconds": null,
+        "bodyPureSeconds": null,
+        "globalCleanupExclusiveSeconds": null,
+        "authority": "Nativeattemptlifetimes+explicitquotasetup/ownedcleanup;quotaandcaselifetimesnotsummed/disjointnessnotassumed. Missingattachmentnotzero.",
+        "controllerWaitSeconds": 988.5168101260001,
+        "controllerMinusNativeReportSignedSeconds": 0.6004141260000324
+      },
+      {
+        "partition": 4,
+        "owner": "standard",
+        "cases": 176,
+        "nativeReportSeconds": 802.894005,
+        "nativeAttemptDurationSeconds": {
+          "count": 176,
+          "sum": 499.5860000000002,
+          "min": 1.111,
+          "median": 2.22,
+          "max": 11.355
+        },
+        "reportMinusAttemptsSignedSeconds": 303.3080049999998,
+        "quotaAdmissionSeconds": {
+          "count": 176,
+          "sum": 276.07665824999975,
+          "min": 0.006302641000016592,
+          "median": 0.010226749000023119,
+          "max": 57.71071710400001
+        },
+        "ownedAdmissionCleanupSeconds": {
+          "count": 176,
+          "sum": 0.0180485469998548,
+          "min": 0.000051126000005751846,
+          "median": 0.00010568699997384101,
+          "max": 0.0002523540000001958
+        },
+        "hookSetupExclusiveSeconds": null,
+        "bodyPureSeconds": null,
+        "globalCleanupExclusiveSeconds": null,
+        "authority": "Nativeattemptlifetimes+explicitquotasetup/ownedcleanup;quotaandcaselifetimesnotsummed/disjointnessnotassumed. Missingattachmentnotzero.",
+        "controllerWaitSeconds": 803.730757798,
+        "controllerMinusNativeReportSignedSeconds": 0.8367527980000204
+      }
+    ],
+    "exports": [
+      {
+        "partition": 1,
+        "containerSeconds": 2225.009,
+        "phaseWaitSeconds": 2224.402833912,
+        "phases": [
+          {
+            "kind": "build",
+            "owner": null,
+            "seconds": 60.43600857,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:15:26.994Z",
+            "finishedAt": "2026-12-07T14:16:27.431Z"
+          },
+          {
+            "kind": "browser",
+            "owner": "standard",
+            "seconds": 2076.55344991,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:16:27.434Z",
+            "finishedAt": "2026-12-07T14:51:03.988Z"
+          },
+          {
+            "kind": "browser",
+            "owner": "interactions",
+            "seconds": 87.41337543200002,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:51:03.989Z",
+            "finishedAt": "2026-12-07T14:52:31.403Z"
+          }
+        ],
+        "containerMinusPhasesSignedSeconds": 0.606166088000009,
+        "postContainerUntilUploadStartSeconds": 4.461,
+        "exportExclusiveSeconds": null,
+        "payloadBytes": {
+          "playwright-report": 4213394,
+          "test-results": 3320887,
+          ".e2e-updated-baselines": 0
+        },
+        "authority": "Controllerwaitsspanpreparation/ownercommands;notdescent-tree/bodyCPUproof. Postcontainerwindowincludesexport/bookkeeping,notmeasuredexclusiveI/O."
+      },
+      {
+        "partition": 2,
+        "containerSeconds": 2074.696,
+        "phaseWaitSeconds": 2074.2484050519997,
+        "phases": [
+          {
+            "kind": "build",
+            "owner": null,
+            "seconds": 44.010957604000005,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:14:47.573Z",
+            "finishedAt": "2026-12-07T14:15:31.585Z"
+          },
+          {
+            "kind": "browser",
+            "owner": "standard",
+            "seconds": 1830.5769154579998,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:15:31.588Z",
+            "finishedAt": "2026-12-07T14:46:02.165Z"
+          },
+          {
+            "kind": "browser",
+            "owner": "pane",
+            "seconds": 38.01368176200008,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:46:02.166Z",
+            "finishedAt": "2026-12-07T14:46:40.180Z"
+          },
+          {
+            "kind": "browser",
+            "owner": "linked",
+            "seconds": 161.64685022799998,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:46:40.181Z",
+            "finishedAt": "2026-12-07T14:49:21.828Z"
+          }
+        ],
+        "containerMinusPhasesSignedSeconds": 0.4475949480001873,
+        "postContainerUntilUploadStartSeconds": 7.052,
+        "exportExclusiveSeconds": null,
+        "payloadBytes": {
+          "playwright-report": 12192780,
+          "test-results": 18664539,
+          ".e2e-updated-baselines": 0
+        },
+        "authority": "Controllerwaitsspanpreparation/ownercommands;notdescent-tree/bodyCPUproof. Postcontainerwindowincludesexport/bookkeeping,notmeasuredexclusiveI/O."
+      },
+      {
+        "partition": 3,
+        "containerSeconds": 1084.612,
+        "phaseWaitSeconds": 1083.657532613,
+        "phases": [
+          {
+            "kind": "build",
+            "owner": null,
+            "seconds": 40.876457536000004,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:14:18.946Z",
+            "finishedAt": "2026-12-07T14:14:59.824Z"
+          },
+          {
+            "kind": "browser",
+            "owner": "standard",
+            "seconds": 975.569551175,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:14:59.826Z",
+            "finishedAt": "2026-12-07T14:31:15.396Z"
+          },
+          {
+            "kind": "browser",
+            "owner": "locale",
+            "seconds": 38.489223103000086,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:31:15.396Z",
+            "finishedAt": "2026-12-07T14:31:53.886Z"
+          },
+          {
+            "kind": "browser",
+            "owner": "workspace",
+            "seconds": 25.29075505300006,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:31:53.887Z",
+            "finishedAt": "2026-12-07T14:32:19.178Z"
+          },
+          {
+            "kind": "browser",
+            "owner": "title",
+            "seconds": 3.431545746000018,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:32:19.179Z",
+            "finishedAt": "2026-12-07T14:32:22.611Z"
+          }
+        ],
+        "containerMinusPhasesSignedSeconds": 0.9544673870000224,
+        "postContainerUntilUploadStartSeconds": 0.279,
+        "exportExclusiveSeconds": null,
+        "payloadBytes": {
+          "playwright-report": 9202758,
+          "test-results": 12422926,
+          ".e2e-updated-baselines": 0
+        },
+        "authority": "Controllerwaitsspanpreparation/ownercommands;notdescent-tree/bodyCPUproof. Postcontainerwindowincludesexport/bookkeeping,notmeasuredexclusiveI/O."
+      },
+      {
+        "partition": 4,
+        "containerSeconds": 1885.51,
+        "phaseWaitSeconds": 1885.0815784800004,
+        "phases": [
+          {
+            "kind": "build",
+            "owner": null,
+            "seconds": 36.05177632600001,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:14:18.996Z",
+            "finishedAt": "2026-12-07T14:14:55.049Z"
+          },
+          {
+            "kind": "browser",
+            "owner": "standard",
+            "seconds": 803.730757798,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:14:55.051Z",
+            "finishedAt": "2026-12-07T14:28:18.782Z"
+          },
+          {
+            "kind": "browser",
+            "owner": "progress",
+            "seconds": 988.5168101260001,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:28:18.783Z",
+            "finishedAt": "2026-12-07T14:44:47.301Z"
+          },
+          {
+            "kind": "policy",
+            "owner": "demo",
+            "seconds": 2.926385398000013,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:44:47.301Z",
+            "finishedAt": "2026-12-07T14:44:50.228Z"
+          },
+          {
+            "kind": "fonts",
+            "owner": "demo",
+            "seconds": 0.10867643600003794,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:44:50.229Z",
+            "finishedAt": "2026-12-07T14:44:50.339Z"
+          },
+          {
+            "kind": "types",
+            "owner": "demo",
+            "seconds": 11.481171645000112,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:44:50.339Z",
+            "finishedAt": "2026-12-07T14:45:01.821Z"
+          },
+          {
+            "kind": "demo-build",
+            "owner": "demo",
+            "seconds": 1.0854936430000235,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:45:01.822Z",
+            "finishedAt": "2026-12-07T14:45:02.908Z"
+          },
+          {
+            "kind": "browser",
+            "owner": "demo",
+            "seconds": 41.18050710800011,
+            "native": 0,
+            "code": 0,
+            "signal": null,
+            "startedAt": "2026-12-07T14:45:02.909Z",
+            "finishedAt": "2026-12-07T14:45:44.090Z"
+          }
+        ],
+        "containerMinusPhasesSignedSeconds": 0.42842151999957423,
+        "postContainerUntilUploadStartSeconds": 6.811,
+        "exportExclusiveSeconds": null,
+        "payloadBytes": {
+          "playwright-report": 5536199,
+          "test-results": 9092367,
+          ".e2e-updated-baselines": 0
+        },
+        "authority": "Controllerwaitsspanpreparation/ownercommands;notdescent-tree/bodyCPUproof. Postcontainerwindowincludesexport/bookkeeping,notmeasuredexclusiveI/O."
+      }
+    ],
+    "directHelperPhaseObservations": [
+      {
+        "job": "Unit tests (partition 1/4)",
+        "tag": "native-tool-history-phase",
+        "phase": "setup",
+        "elapsedMs": 104.063285,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 1/4)",
+        "tag": "native-tool-history-phase",
+        "phase": "body",
+        "elapsedMs": 1783.1491110000002,
+        "cumulativeBudgetMs": 25000,
+        "parentBudgetMs": 30000,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 1/4)",
+        "tag": "native-tool-history-phase",
+        "phase": "cleanup",
+        "elapsedMs": 2.10034399999995,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 2/4)",
+        "tag": "installed-fixture-phase",
+        "phase": "setup",
+        "elapsedMs": 51072.840636,
+        "executionBudgetMs": 110000,
+        "hookBudgetMs": 120000,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 2/4)",
+        "tag": "installed-fixture-phase",
+        "phase": "cleanup",
+        "elapsedMs": 788.1172720000613,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.34597099999996317,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 865.7786830001442,
+        "cleanupMs": 0.03220999997211038,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.8303579999999329,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.28151200000002063,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 864.625371999864,
+        "cleanupMs": 0.03633699998317752,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.43525599999975384,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.2765529999996943,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 846.8920139998772,
+        "cleanupMs": 0.031258000035450095,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.37894299999970826,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 1.0360789999999724,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 1150.0791949999893,
+        "cleanupMs": 0.025957999923775787,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 1.1343110000007073,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.3657679999996617,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 1145.8031199999823,
+        "cleanupMs": 0.026679000029616873,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.9868779999997059,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.21493800000007468,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 844.5481840001321,
+        "cleanupMs": 0.026949999892167398,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.7429309999997713,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.3636930000002394,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 1189.4698129999597,
+        "cleanupMs": 0.024103999976432533,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.24270900000010442,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.2202579999993759,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 1013.2129429998713,
+        "cleanupMs": 0.03725900000972615,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.4028859999998531,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.5907740000002377,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 945.9989699998914,
+        "cleanupMs": 0.02971499998238869,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.8384430000005523,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.29408499999954074,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 845.0708889999987,
+        "cleanupMs": 0.04301900003156334,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 1.4057059999995545,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.7780709999988176,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 886.5415959999154,
+        "cleanupMs": 0.03633699998317752,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 1.0965009999999893,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.7853050000012445,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 904.5919300001515,
+        "cleanupMs": 0.03164899999319459,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.44145799999932933,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 1.3904160000001866,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 1010.468069999888,
+        "cleanupMs": 0.06283600009737711,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.18972200000098383,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.4387940000015078,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 932.179989999895,
+        "cleanupMs": 0.028423000003385823,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 1.0655540000007022,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.6809920000014245,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 925.9949289998985,
+        "cleanupMs": 0.03403400000934198,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.2409669999997277,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.6529780000000756,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 909.2571599999246,
+        "cleanupMs": 0.03118799986623344,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 2.3119540000006964,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 1.0925999999999476,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 907.389417000104,
+        "cleanupMs": 0.032118999797603465,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.9601130000010016,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.9972100000013597,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-process-phase",
+        "phase": "execution",
+        "executionMs": 928.3078979999573,
+        "cleanupMs": 0.03825099997811776,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.24455400000078953,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "setup",
+        "elapsedMs": 0.3481659999997646,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-workspace-phase",
+        "phase": "cleanup",
+        "elapsedMs": 0.25698600000032457,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-sdk-phase",
+        "phase": "execution",
+        "executionMs": 60.90077599992583,
+        "cleanupMs": 5.800527000019429,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-sdk-phase",
+        "phase": "execution",
+        "executionMs": 503.60246399986863,
+        "cleanupMs": 0.026459000082468265,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      },
+      {
+        "job": "Unit tests (partition 3/4)",
+        "tag": "parity-sdk-phase",
+        "phase": "execution",
+        "executionMs": 462.24266000012904,
+        "cleanupMs": 0.03229999992981902,
+        "authority": "Explicitowninghelperphaseclock;notgeneralpureCPU/allhooktiming."
+      }
+    ],
+    "quotaAcrossAttachments": {
+      "count": 905,
+      "sumSeconds": 3151.203516301001,
+      "maxAttachmentSeconds": 57.71071710400001,
+      "authority": "Cross-owneraccumulationofexplicitquotasetupmeasurements,notthecriticalpath/purebodycost or anadditivereportpartition."
+    },
+    "totalQuotaAttachmentCount": 905,
+    "merge": {
+      "coverage": "not-run",
+      "coverageMergeSeconds": null,
+      "reportMergeExclusiveSeconds": null,
+      "ciGateSeconds": 2,
+      "authority": "Coveragejobs skipped;CI gate checksstatuses,notcoverage/reportmerge. Unrun/unseparatedmergecostnotinventedzero."
+    },
+    "costAuthority": "Rawcompletedjobelapsed sum only,notbilling/CPU/paidminutes. GitHubtimestampssecondresolution;DateparsedcontainerUTCmillisecondprecision;runnerdiagnosticsmonotonicnative authorityseparate."
+  },
+  "historicalComparison": {
+    "run": 46945452424,
+    "source": "ce0ab70f54a55236826b1c398886c351f4257f31",
+    "workflowCreatedToUpdatedSeconds": 6795,
+    "previousVerifiedStartedToCompletedWallMinutes": 113.25,
+    "successfulJobSecondsSum": 37219,
+    "previousVerifiedSuccessfulJobMinutes": 620.3166666666666,
+    "repeats": [
+      {
+        "kind": "unit",
+        "partition": 1,
+        "jobId": 143696128231,
+        "runnerId": 1000000336,
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "source": "ce0ab70f54a55236826b1c398886c351f4257f31",
+        "sourceTree": "58181cc351cd8e0f1ca17ea376d4390e2101f808",
+        "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+        "host": {
+          "serverVersion": "29.4.2",
+          "kernel": "7.0.0-1020-azure",
+          "os": "Ubuntu 26.04.1 LTS",
+          "architecture": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16759427072
+        },
+        "samples": [
+          {
+            "pass": 1,
+            "seconds": 567.99,
+            "startedAt": "2026-12-02T19:05:06.027735966Z",
+            "finishedAt": "2026-12-02T19:14:34.01708725Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 113
+          },
+          {
+            "pass": 2,
+            "seconds": 546.192,
+            "startedAt": "2026-12-02T19:14:34.253215861Z",
+            "finishedAt": "2026-12-02T19:23:40.445003531Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 109
+          },
+          {
+            "pass": 3,
+            "seconds": 544.968,
+            "startedAt": "2026-12-02T19:23:40.672386091Z",
+            "finishedAt": "2026-12-02T19:32:45.640613535Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 108
+          }
+        ],
+        "statistics": {
+          "count": 3,
+          "sum": 1659.15,
+          "min": 544.968,
+          "median": 546.192,
+          "max": 567.99
+        },
+        "pass3MinusPass1Seconds": -23.022000000000048,
+        "pass3ToPass1Ratio": 0.9594675962604975,
+        "interPassGapSeconds": [
+          0.236,
+          0.227
+        ],
+        "jobSeconds": 1855,
+        "jobMinusContainerSumSignedSeconds": 195.8499999999999,
+        "authority": "Threeoriginalfullshardpassesononesamejob/runnerandfrozenimage,notnewexecution/current-sourcebenchmark. OS/cache/loadnotreset;order1,2,3;no causalwarmup/speedup/flake-rate inference."
+      },
+      {
+        "kind": "unit",
+        "partition": 2,
+        "jobId": 143696128244,
+        "runnerId": 1000000337,
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "source": "ce0ab70f54a55236826b1c398886c351f4257f31",
+        "sourceTree": "58181cc351cd8e0f1ca17ea376d4390e2101f808",
+        "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+        "host": {
+          "serverVersion": "29.4.2",
+          "kernel": "7.0.0-1018-aws",
+          "os": "Ubuntu 26.04.1 LTS",
+          "architecture": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16463384576
+        },
+        "samples": [
+          {
+            "pass": 1,
+            "seconds": 1659.51,
+            "startedAt": "2026-12-02T19:08:08.967375832Z",
+            "finishedAt": "2026-12-02T19:35:48.477758031Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 331
+          },
+          {
+            "pass": 2,
+            "seconds": 1672.712,
+            "startedAt": "2026-12-02T19:35:48.729475656Z",
+            "finishedAt": "2026-12-02T20:03:41.441485564Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 334
+          },
+          {
+            "pass": 3,
+            "seconds": 1683.058,
+            "startedAt": "2026-12-02T20:03:41.64137967Z",
+            "finishedAt": "2026-12-02T20:31:44.699161474Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 336
+          }
+        ],
+        "statistics": {
+          "count": 3,
+          "sum": 5015.28,
+          "min": 1659.51,
+          "median": 1672.712,
+          "max": 1683.058
+        },
+        "pass3MinusPass1Seconds": 23.548000000000002,
+        "pass3ToPass1Ratio": 1.0141897307036414,
+        "interPassGapSeconds": [
+          0.252,
+          0.2
+        ],
+        "jobSeconds": 5394,
+        "jobMinusContainerSumSignedSeconds": 378.72000000000025,
+        "authority": "Threeoriginalfullshardpassesononesamejob/runnerandfrozenimage,notnewexecution/current-sourcebenchmark. OS/cache/loadnotreset;order1,2,3;no causalwarmup/speedup/flake-rate inference."
+      },
+      {
+        "kind": "unit",
+        "partition": 3,
+        "jobId": 143696128341,
+        "runnerId": 1000000335,
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "source": "ce0ab70f54a55236826b1c398886c351f4257f31",
+        "sourceTree": "58181cc351cd8e0f1ca17ea376d4390e2101f808",
+        "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+        "host": {
+          "serverVersion": "29.4.2",
+          "kernel": "7.0.0-1018-aws",
+          "os": "Ubuntu 26.04.1 LTS",
+          "architecture": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16463376384
+        },
+        "samples": [
+          {
+            "pass": 1,
+            "seconds": 857.815,
+            "startedAt": "2026-12-02T19:13:45.764910778Z",
+            "finishedAt": "2026-12-02T19:28:03.57987125Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 171
+          },
+          {
+            "pass": 2,
+            "seconds": 858.976,
+            "startedAt": "2026-12-02T19:28:03.792130918Z",
+            "finishedAt": "2026-12-02T19:42:22.768774719Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 171
+          },
+          {
+            "pass": 3,
+            "seconds": 856.77,
+            "startedAt": "2026-12-02T19:42:22.958874657Z",
+            "finishedAt": "2026-12-02T19:56:39.728155545Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 171
+          }
+        ],
+        "statistics": {
+          "count": 3,
+          "sum": 2573.561,
+          "min": 856.77,
+          "median": 857.815,
+          "max": 858.976
+        },
+        "pass3MinusPass1Seconds": -1.0450000000000728,
+        "pass3ToPass1Ratio": 0.9987817886140951,
+        "interPassGapSeconds": [
+          0.213,
+          0.19
+        ],
+        "jobSeconds": 3290,
+        "jobMinusContainerSumSignedSeconds": 716.4389999999999,
+        "authority": "Threeoriginalfullshardpassesononesamejob/runnerandfrozenimage,notnewexecution/current-sourcebenchmark. OS/cache/loadnotreset;order1,2,3;no causalwarmup/speedup/flake-rate inference."
+      },
+      {
+        "kind": "unit",
+        "partition": 4,
+        "jobId": 143696128295,
+        "runnerId": 1000000339,
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "source": "ce0ab70f54a55236826b1c398886c351f4257f31",
+        "sourceTree": "58181cc351cd8e0f1ca17ea376d4390e2101f808",
+        "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+        "host": {
+          "serverVersion": "29.4.2",
+          "kernel": "7.0.0-1020-azure",
+          "os": "Ubuntu 26.04.1 LTS",
+          "architecture": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16759431168
+        },
+        "samples": [
+          {
+            "pass": 1,
+            "seconds": 933.671,
+            "startedAt": "2026-12-02T19:11:25.74131847Z",
+            "finishedAt": "2026-12-02T19:26:59.41275985Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 186
+          },
+          {
+            "pass": 2,
+            "seconds": 917.715,
+            "startedAt": "2026-12-02T19:26:59.656748374Z",
+            "finishedAt": "2026-12-02T19:42:17.371132076Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 183
+          },
+          {
+            "pass": 3,
+            "seconds": 943.001,
+            "startedAt": "2026-12-02T19:42:17.61543626Z",
+            "finishedAt": "2026-12-02T19:58:00.616897639Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 188
+          }
+        ],
+        "statistics": {
+          "count": 3,
+          "sum": 2794.3869999999997,
+          "min": 917.715,
+          "median": 933.671,
+          "max": 943.001
+        },
+        "pass3MinusPass1Seconds": 9.329999999999927,
+        "pass3ToPass1Ratio": 1.0099928133143259,
+        "interPassGapSeconds": [
+          0.244,
+          0.244
+        ],
+        "jobSeconds": 3371,
+        "jobMinusContainerSumSignedSeconds": 576.6130000000003,
+        "authority": "Threeoriginalfullshardpassesononesamejob/runnerandfrozenimage,notnewexecution/current-sourcebenchmark. OS/cache/loadnotreset;order1,2,3;no causalwarmup/speedup/flake-rate inference."
+      },
+      {
+        "kind": "e2e",
+        "partition": 1,
+        "jobId": 143696128438,
+        "runnerId": 1000000338,
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "source": "ce0ab70f54a55236826b1c398886c351f4257f31",
+        "sourceTree": "58181cc351cd8e0f1ca17ea376d4390e2101f808",
+        "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+        "host": {
+          "serverVersion": "29.4.2",
+          "kernel": "7.0.0-1020-azure",
+          "os": "Ubuntu 26.04.1 LTS",
+          "architecture": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16759431168
+        },
+        "samples": [
+          {
+            "pass": 1,
+            "seconds": 2023.342,
+            "startedAt": "2026-12-02T19:07:10.668210224Z",
+            "finishedAt": "2026-12-02T19:40:54.010409669Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 404
+          },
+          {
+            "pass": 2,
+            "seconds": 2014.533,
+            "startedAt": "2026-12-02T19:40:54.678152764Z",
+            "finishedAt": "2026-12-02T20:14:29.211015716Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 402
+          },
+          {
+            "pass": 3,
+            "seconds": 2086.42,
+            "startedAt": "2026-12-02T20:14:29.819736051Z",
+            "finishedAt": "2026-12-02T20:49:16.239694172Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 416
+          }
+        ],
+        "statistics": {
+          "count": 3,
+          "sum": 6124.295,
+          "min": 2014.533,
+          "median": 2023.342,
+          "max": 2086.42
+        },
+        "pass3MinusPass1Seconds": 63.077999999999975,
+        "pass3ToPass1Ratio": 1.0311751547686945,
+        "interPassGapSeconds": [
+          0.668,
+          0.608
+        ],
+        "jobSeconds": 6448,
+        "jobMinusContainerSumSignedSeconds": 323.7049999999999,
+        "authority": "Threeoriginalfullshardpassesononesamejob/runnerandfrozenimage,notnewexecution/current-sourcebenchmark. OS/cache/loadnotreset;order1,2,3;no causalwarmup/speedup/flake-rate inference."
+      },
+      {
+        "kind": "e2e",
+        "partition": 2,
+        "jobId": 143696128243,
+        "runnerId": 1000000333,
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "source": "ce0ab70f54a55236826b1c398886c351f4257f31",
+        "sourceTree": "58181cc351cd8e0f1ca17ea376d4390e2101f808",
+        "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+        "host": {
+          "serverVersion": "29.4.2",
+          "kernel": "7.0.0-1020-azure",
+          "os": "Ubuntu 26.04.1 LTS",
+          "architecture": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16759431168
+        },
+        "samples": [
+          {
+            "pass": 1,
+            "seconds": 2038.614,
+            "startedAt": "2026-12-02T19:04:04.974019784Z",
+            "finishedAt": "2026-12-02T19:38:03.588440668Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 408
+          },
+          {
+            "pass": 2,
+            "seconds": 1947.536,
+            "startedAt": "2026-12-02T19:38:04.222643381Z",
+            "finishedAt": "2026-12-02T20:10:31.758534894Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 389
+          },
+          {
+            "pass": 3,
+            "seconds": 1961.897,
+            "startedAt": "2026-12-02T20:10:32.3851515Z",
+            "finishedAt": "2026-12-02T20:43:14.282474174Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 391
+          }
+        ],
+        "statistics": {
+          "count": 3,
+          "sum": 5948.0470000000005,
+          "min": 1947.536,
+          "median": 1961.897,
+          "max": 2038.614
+        },
+        "pass3MinusPass1Seconds": -76.7170000000001,
+        "pass3ToPass1Ratio": 0.962368059868126,
+        "interPassGapSeconds": [
+          0.634,
+          0.627
+        ],
+        "jobSeconds": 6089,
+        "jobMinusContainerSumSignedSeconds": 140.95299999999952,
+        "authority": "Threeoriginalfullshardpassesononesamejob/runnerandfrozenimage,notnewexecution/current-sourcebenchmark. OS/cache/loadnotreset;order1,2,3;no causalwarmup/speedup/flake-rate inference."
+      },
+      {
+        "kind": "e2e",
+        "partition": 3,
+        "jobId": 143696128278,
+        "runnerId": 1000000332,
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "source": "ce0ab70f54a55236826b1c398886c351f4257f31",
+        "sourceTree": "58181cc351cd8e0f1ca17ea376d4390e2101f808",
+        "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+        "host": {
+          "serverVersion": "29.4.2",
+          "kernel": "7.0.0-1020-azure",
+          "os": "Ubuntu 26.04.1 LTS",
+          "architecture": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16759431168
+        },
+        "samples": [
+          {
+            "pass": 1,
+            "seconds": 1455.529,
+            "startedAt": "2026-12-02T19:07:12.173205542Z",
+            "finishedAt": "2026-12-02T19:31:27.702030889Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 291
+          },
+          {
+            "pass": 2,
+            "seconds": 1448.98,
+            "startedAt": "2026-12-02T19:31:28.33875909Z",
+            "finishedAt": "2026-12-02T19:55:37.318427541Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 289
+          },
+          {
+            "pass": 3,
+            "seconds": 1454.514,
+            "startedAt": "2026-12-02T19:55:37.948381519Z",
+            "finishedAt": "2026-12-02T20:19:52.462861933Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 290
+          }
+        ],
+        "statistics": {
+          "count": 3,
+          "sum": 4359.023,
+          "min": 1448.98,
+          "median": 1454.514,
+          "max": 1455.529
+        },
+        "pass3MinusPass1Seconds": -1.0150000000001,
+        "pass3ToPass1Ratio": 0.9993026590332449,
+        "interPassGapSeconds": [
+          0.636,
+          0.63
+        ],
+        "jobSeconds": 4686,
+        "jobMinusContainerSumSignedSeconds": 326.97699999999986,
+        "authority": "Threeoriginalfullshardpassesononesamejob/runnerandfrozenimage,notnewexecution/current-sourcebenchmark. OS/cache/loadnotreset;order1,2,3;no causalwarmup/speedup/flake-rate inference."
+      },
+      {
+        "kind": "e2e",
+        "partition": 4,
+        "jobId": 143696128327,
+        "runnerId": 1000000334,
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "source": "ce0ab70f54a55236826b1c398886c351f4257f31",
+        "sourceTree": "58181cc351cd8e0f1ca17ea376d4390e2101f808",
+        "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+        "host": {
+          "serverVersion": "29.4.2",
+          "kernel": "7.0.0-1020-azure",
+          "os": "Ubuntu 26.04.1 LTS",
+          "architecture": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16759422976
+        },
+        "samples": [
+          {
+            "pass": 1,
+            "seconds": 1883.471,
+            "startedAt": "2026-12-02T19:03:14.447825805Z",
+            "finishedAt": "2026-12-02T19:34:37.91814558Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 376
+          },
+          {
+            "pass": 2,
+            "seconds": 1892.106,
+            "startedAt": "2026-12-02T19:34:38.540186101Z",
+            "finishedAt": "2026-12-02T20:06:10.646983966Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 378
+          },
+          {
+            "pass": 3,
+            "seconds": 1886.742,
+            "startedAt": "2026-12-02T20:06:11.28740446Z",
+            "finishedAt": "2026-12-02T20:37:38.029561263Z",
+            "image": "sha256:9a4b7720158cdb7d16217326e164f6d32cff53325fd8634c158b5280cf11c518",
+            "native": 0,
+            "resourceSamples": 376
+          }
+        ],
+        "statistics": {
+          "count": 3,
+          "sum": 5662.319,
+          "min": 1883.471,
+          "median": 1886.742,
+          "max": 1892.106
+        },
+        "pass3MinusPass1Seconds": 3.270999999999958,
+        "pass3ToPass1Ratio": 1.0017366872120674,
+        "interPassGapSeconds": [
+          0.622,
+          0.641
+        ],
+        "jobSeconds": 5750,
+        "jobMinusContainerSumSignedSeconds": 87.68099999999959,
+        "authority": "Threeoriginalfullshardpassesononesamejob/runnerandfrozenimage,notnewexecution/current-sourcebenchmark. OS/cache/loadnotreset;order1,2,3;no causalwarmup/speedup/flake-rate inference."
+      }
+    ],
+    "notCurrentBaselineComparison": true
+  },
+  "gaps": [
+    {
+      "phase": "queue",
+      "available": "Perjobcreated->started schedulingandDAGrelease times",
+      "missing": "Purecapacityqueueversusdispatch/setup withinintervalunseparated;runnerclasslabeldoesnotguaranteeidenticalhardware."
+    },
+    {
+      "phase": "build",
+      "available": "NativeBuildKitRUN/exportdurations+log-envelopes+controllerworkspace-buildwaits",
+      "missing": "Concurrentbuildstagesnotadditive;CACHEDexecutedcostunknown,not0;logemissionnotbodywall/CPU."
+    },
+    {
+      "phase": "setup-body-cleanup",
+      "available": "Nativecase/module/setup-filelifetimes,explicitnamedhelpermetrics,905quotaadmission/ownedcleanup attachments",
+      "missing": "ExclusivebeforeAll/beforeEach/body/afterEach/afterAllwindowspartitionnotgenerallyavailable. setupDurationissetup-fileimport,notbeforeAll;nativecaseandquotanotprovennonoverlapping."
+    },
+    {
+      "phase": "export",
+      "available": "Uploadstepduration/payloadbytes/postcontainer-to-uploadwindow",
+      "missing": "ExclusiveDockertransfer/tarvalidation/accounting/cleanupdurationnotpersisted;postcontainerwindowisbound/residual,notexactI/O."
+    },
+    {
+      "phase": "merge",
+      "available": "OrdinaryCIstatusesandgateelapsed;coverageunselected",
+      "missing": "Noactualcoverage/reportmergecostinthisprofile;null/notrun,noseparateV8campaignauthorized."
+    },
+    {
+      "phase": "controlledcomparison",
+      "available": "Historicalce0sameimage/samejobthreepasselapsedcomparison;current909completeordinarybaseline",
+      "missing": "Not aphase-completecurrent-sourcepairedcomparisononsamemeasuredrunnerclass/resourceprofile;do notmergeoldsource/passcostwithnewbaselineastestedgain."
+    }
+  ],
+  "statusCounts": {
+    "done": 30,
+    "partial": 5,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 85.7
+  },
+  "validation": {
+    "metadataNativeExit": 0,
+    "inputs": 184,
+    "inputManifestSHA256": "8c37dc3a9b7fc630ad5740ab5c3ffec1010d05539ae56ce7d8b38a6f5def14af",
+    "productBodiesExecuted": 0,
+    "newDispatches": 0,
+    "validatorSHA256": "799344396445b977699d29336e161499d4dabb34b77dc075ae2ee6031582d23e",
+    "localEvidenceDirectory": "/tmp/aih-close-fix/perf01-ledger-a5b13b94-hyxAVD",
+    "metadataImage": "sha256:fd30cd35e40527111ca8c44a378d61d0a43bb462f4cf90ad60a3c6969f9e12fe",
+    "immutableInputsStillMatch": true,
+    "emptyObservationDisplay": "Originalprivate stats([]).sum=0 isempty-arithmeticonly;versionedmissingattachmentcostsarenull/notmeasured,counts0areobservedattachmentcounts. Rawreports/reader/outputretained,nofabricatedcostorbodyreplay."
+  },
+  "next": "Submitfinitecontrolledmeasurementprotocolbeforeexecution;PERF01staysPARTIAL,no automaticnewpilot/push/dispatch.",
+  "proposedControlledComparison": {
+    "status": "PROPOSAL ONLY;notimplementedorlaunched",
+    "requiresUserApproval": true,
+    "source": "Onenextcoherentuser-pushedsource/tree+fullordinaryCIbaseline;notassumecurrenta5equalsold909timingbaseline.",
+    "mode": "Defaultoffworkflowinput/exclusivewithcoverageandrepro;oneexistingunitpartition1jobretainsitscompleteoriginalshardbeforeoptionalcomparison. No newjobfanout/permissions/service andno removedassertions/deadlines.",
+    "scope": "3serialfreshcontainers,exactimmutableimageIDfromthatjob,current48existingselectedunitcases(17installedprocessowners+30parity+1Anthropicloopback),worker1/retry0,sameGitHubrunnerinstance/classandrecordedresources/runtime. 144selectedcaseexecutionsnominal,notfullRoot/browser/installed459replay. Actualcountsvalidatedbeforeadmission.",
+    "budget": "8minouterfortheentireoptionalcomparison,eachcommandboundedwithinthatremainingownerbudget;no case/hooktimeoutincrease. Onlyoneexistingrunnerjob getsadditionalwork;upperboundnotameasuredcostprediction. Firstunexpectednative/assertion/setup/report/identity/provenancemismatchstopsremainingbodies,alloutcomesretained,noretry.",
+    "phases": "Beforeimplementationdefinepassivebegin/end boundaries forbuild/collect/setup/nativelabeledcasewindows/ownedcleanup/quota/export/accounting. Reuseexistingpublicnative/progressandhelperclocks;bufferedhookeventnotbodywitness. Never sumoverlappingwindowsorcallcase/windowpureCPU. Nativecoverage merge remainsnotrun/nullinordinaryprofile;donotlaunchV8justtofillit.",
+    "baselineAcceptance": "Fullordinarybaseline12349expectedunitcases/701files+916browseronlyifactualnewreportsprovethatcurrentmanifest;allnativeoutcomes+sourceprofiles andphaseavailabilityrecorded. Boundedrepeatsmustsameimage/source andsamejobrunner,notoldce0/current909/futurea5passingunion. Do not closetheseparateCOV02/REL01requirements.",
+    "artifacts": "Existingread-only7daymechanism/separatecomparisonnamespace/uniqueUUIDs;nevermixwithfourcanonicalunitshardresults orcoverageownership,nomissing=zero. Preservefirstfailures/no overwrite. Source-boundmanifest/image/JAR/nestedDocs/resourceprovenance.",
+    "nonGoals": [
+      "noimage/cacheoptimizationyet(PERF02)",
+      "noshard4/6/8redesignyet(CI01)",
+      "nonativecauseorflake-rateclaim",
+      "nobilling/speedupclaimfromoneuncontrolledcohort",
+      "nopush/dispatchwithoutauthorization"
+    ]
+  }
+}

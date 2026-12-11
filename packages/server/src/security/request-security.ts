@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { CredentialRedactor } from '@ai-harness/core';
@@ -58,13 +58,13 @@ function webSession(header: string | undefined): { token: string; role: 'user' |
   return { token, ...session };
 }
 
-export function webAuthenticationStatus(request: Request): {
+export function webAuthenticationStatus(request: Request, requireBasicLogin = false): {
   required: boolean;
   authenticated: boolean;
   role?: ApiRole;
   expiresAt?: string;
 } {
-  const required = Boolean(process.env.AI_HARNESS_AUTH_TOKEN || process.env.AI_HARNESS_ADMIN_TOKEN);
+  const required = requireBasicLogin || Boolean(process.env.AI_HARNESS_AUTH_TOKEN || process.env.AI_HARNESS_ADMIN_TOKEN);
   if (!required) return { required: false, authenticated: true, role: 'admin' };
   const session = webSession(request.headers.cookie);
   return session
@@ -77,7 +77,10 @@ export function createWebSession(providedToken: string): { token: string; role: 
   const adminToken = process.env.AI_HARNESS_ADMIN_TOKEN || userToken;
   const role = equalsSecret(providedToken, adminToken) ? 'admin'
     : equalsSecret(providedToken, userToken) ? 'user' : undefined;
-  if (!role) return undefined;
+  return role ? issueWebSession(role) : undefined;
+}
+
+function issueWebSession(role: 'user' | 'admin') {
   const now = Date.now();
   if (webSessions.size >= MAX_WEB_SESSIONS) {
     for (const [existing, session] of webSessions) {
@@ -196,14 +199,59 @@ export function isAllowedOrigin(request: Request | IncomingMessage): boolean {
   return expectedOrigins(request).has(origin);
 }
 
-export function authenticationMiddleware(): RequestHandler {
+type BasicWebAccess = (authorization: string | undefined) => boolean;
+
+/** Startup-only admission. Incomplete settings must not expose an anonymous host. */
+export function configureBasicWebAccess(env: NodeJS.ProcessEnv, enroll: (secret: string) => void): BasicWebAccess | undefined {
+  const user = env.AI_HARNESS_WEB_BASIC_USER;
+  const password = env.AI_HARNESS_WEB_BASIC_PASSWORD;
+  if (user === undefined && password === undefined) return undefined;
+  const controls = /[\u0000-\u001f\u007f-\u009f]/u;
+  if (!user || !password || user.includes(':') || controls.test(user) || controls.test(password)
+    || Buffer.byteLength(user) > 128 || Buffer.byteLength(password) < 16 || Buffer.byteLength(password) > 512) {
+    throw new Error('Basic Web access requires a valid username and password of at least 16 bytes.');
+  }
+  const pair = Buffer.from(`${user}:${password}`, 'utf8');
+  const expected = createHash('sha256').update(pair).digest();
+  enroll(password); enroll(pair.toString('base64'));
+  return authorization => {
+    if (!authorization || authorization.length > 1_024) return false;
+    const encoded = /^Basic ([a-z0-9+/]+={0,2})$/iu.exec(authorization)?.[1];
+    if (!encoded) return false;
+    const bytes = Buffer.from(encoded, 'base64');
+    return bytes.toString('base64') === encoded && timingSafeEqual(createHash('sha256').update(bytes).digest(), expected);
+  };
+}
+
+/** Do not accept forwarded HTTPS from a non-loopback or unconfigured peer. */
+export function permitsBasicWebLogin(request: Request, trustLoopbackProxy: boolean): boolean {
+  const encrypted = Boolean((request.socket as typeof request.socket & { encrypted?: boolean }).encrypted);
+  const address = request.socket.remoteAddress?.replace(/^::ffff:/u, '');
+  const proxied = trustLoopbackProxy && (address === '127.0.0.1' || address === '::1')
+    && request.headers['x-forwarded-proto'] === 'https';
+  if (!encrypted && !proxied) return false;
+  const host = request.headers.host;
+  const origin = typeof host === 'string' && host.length <= 255 && !/[\u0000-\u0020\u007f/\\]/u.test(host)
+    ? canonicalHttpOrigin(`https://${host}`) : undefined;
+  if (!origin || !expectedOrigins(request).has(origin) || (requestOrigin(request) ?? origin) !== origin) return false;
+  const site = request.headers['sec-fetch-site'];
+  return site === undefined || site === 'same-origin' || site === 'none';
+}
+
+/** The Basic entry grants only the native user cookie; API middleware never consumes Basic. */
+export function loginWebWithBasic(request: Request, access: BasicWebAccess, trustLoopbackProxy: boolean) {
+  if (!permitsBasicWebLogin(request, trustLoopbackProxy) || !access(request.headers.authorization)) return undefined;
+  return issueWebSession('user');
+}
+
+export function authenticationMiddleware(requireBasicLogin = false): RequestHandler {
   return (request, response, next) => {
     const userToken = process.env.AI_HARNESS_AUTH_TOKEN || undefined;
     const adminToken = process.env.AI_HARNESS_ADMIN_TOKEN || userToken;
     const token = bearer(request.headers.authorization);
     const browserSession = webSession(request.headers.cookie);
     let context: AuthContext;
-    if (!userToken && !adminToken) context = { role: 'admin', capabilities: ADMIN_CAPABILITIES };
+    if (!userToken && !adminToken && !requireBasicLogin) context = { role: 'admin', capabilities: ADMIN_CAPABILITIES };
     else if (browserSession?.role === 'admin' || equalsSecret(token, adminToken)) context = { role: 'admin', capabilities: ADMIN_CAPABILITIES };
     else if (browserSession?.role === 'user' || equalsSecret(token, userToken)) context = { role: 'user', capabilities: USER_CAPABILITIES };
     else {
@@ -233,6 +281,31 @@ export function requireCapability(capability: ApiCapability): RequestHandler {
       return;
     }
     next();
+  };
+}
+
+/** Pin a multi-request credential operation to the admitted authentication, not just its role. */
+export function captureCredentialCaller(request: Request) { return captureAdminCaller(request,'credentials'); }
+
+export function capturePackageCaller(request:Request) { return captureAdminCaller(request,'packages'); }
+
+export function captureConfigurationCaller(request: Request) { return captureAdminCaller(request, 'configuration'); }
+
+function captureAdminCaller(request: Request, capability:'credentials'|'packages'|'configuration'): {current():boolean;matches(other:Request):boolean}|undefined {
+  if(!contexts.get(request)?.capabilities.has(capability))return;
+  const identity=(candidate:Request):string|undefined=>{
+    const userToken=process.env.AI_HARNESS_AUTH_TOKEN || undefined;
+    const adminToken=process.env.AI_HARNESS_ADMIN_TOKEN || userToken;
+    if(!userToken && !adminToken)return 'local';
+    const session=webSession(candidate.headers.cookie);
+    if(session?.role==='admin')return `cookie:${session.token}`;
+    const token=bearer(candidate.headers.authorization);
+    return equalsSecret(token,adminToken)?`bearer:${token}`:undefined;
+  };
+  const captured=identity(request);if(captured===undefined)return;
+  return {
+    current:()=>equalsSecret(identity(request),captured),
+    matches:other=>contexts.get(other)?.capabilities.has(capability)===true && equalsSecret(identity(other),captured),
   };
 }
 

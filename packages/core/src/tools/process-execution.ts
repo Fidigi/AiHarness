@@ -152,7 +152,7 @@ function terminateProcess(child: ReturnType<typeof spawn>, detached: boolean): N
   return force;
 }
 
-function boundedUtf8Tail(chunks: Buffer[], bytes: number, maximum: number): {
+export function boundedUtf8Tail(chunks: Buffer[], bytes: number, maximum: number): {
   chunks: Buffer[];
   bytes: number;
   truncated: boolean;

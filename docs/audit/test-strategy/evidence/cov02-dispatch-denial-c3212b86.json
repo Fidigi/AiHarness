@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-10",
+  "ref": "feature/v0.1.2",
+  "verifiedRemoteHead": "c3212b86982f63ec709a32e1a4c00791b7ca1f86",
+  "qualifiedCandidate": "9996c7c49e01365a6d82842b0d8c32aeb5a96834",
+  "candidateToHeadChanges": "Five files under docs/ only.",
+  "pullRequest": 7,
+  "ordinaryRun": {
+    "id": 48487806989,
+    "event": "pull_request",
+    "attempt": 1,
+    "statusAtReview": "in_progress",
+    "conclusion": null,
+    "nativeResults": null,
+    "observedArtifact": {
+      "name": "plantuml-input-attempt-1",
+      "createdAt": "2026-12-10T06:30:01Z",
+      "expiresAt": "2026-12-13T06:30:00Z",
+      "retentionSecondsFromCreation": 259199,
+      "scope": "GitHub metadata only, for one artifact; not proof of all publishers or artifact content."
+    }
+  },
+  "authorizedAttempt": {
+    "workflow": ".github/workflows/ci.yml",
+    "inputs": { "coverage": true, "performance": false, "reproducibility": false },
+    "postRequests": 1,
+    "httpStatus": 403,
+    "cliExit": 1,
+    "message": "Resource not accessible by personal access token",
+    "matchingManualRunsBefore": 0,
+    "matchingManualRunsAfter": 0,
+    "coverageRunId": null
+  },
+  "conclusion": "User push verified. No hosted coverage execution or baseline from the denied request. Do not retry with the denied credential; an authorized user may dispatch the same branch and inputs."
+}

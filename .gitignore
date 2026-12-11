@@ -3,6 +3,7 @@ node_modules/
 **/node_modules/
 
 # Build outputs
+build-inputs/
 dist/
 .turbo/
 *.tsbuildinfo
@@ -35,6 +36,14 @@ yarn-error.log*
 # E2E test reports
 playwright-report/
 test-results/
+.e2e-source.json
+.e2e-export-*/
+unit-test-results/
+coverage-input/
+coverage-results/
+coverage-merge-blobs/
+repro-results/
+repro-image/
 
 # Temporary files
 tmp/

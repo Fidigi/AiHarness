@@ -7,14 +7,19 @@ import {
   realpath,
   rename,
   rm,
+  writeFile,
 } from 'node:fs/promises';
 import path from 'node:path';
-import { readStableDirectoryEntries } from '../security/stable-directory.js';
+import { packageReleaseNotes, compareReleaseVersions } from './package-release-notes.js';
+import { readStableDirectoryEntries, openStableDirectoryHandle } from '../security/stable-directory.js';
 import { isExtensionModulePath } from '../extensions/module-format.js';
 import { releaseStableLockPath } from '../security/stable-lock.js';
-import type { ResolvedAgentSettings } from '../config/agent-settings.js';
+import type { AgentPackageSource, ResolvedAgentSettings } from '../config/agent-settings.js';
 import type {
   PluginCatalog,
+  PluginReleaseNotes,
+  PluginReleaseNotesStatus,
+  PluginPackageReleaseNotes,
   PluginDiagnostic,
   PluginEnableBatchResult,
   PluginEnableChange,
@@ -29,6 +34,7 @@ import type {
   PluginSourceType,
   PluginStandaloneExtensionInfo,
   PluginUpdateResult,
+  PluginUpdateOutcome,
 } from '../types/index.js';
 import type { ProjectTrustManager } from '../security/project-trust.js';
 import type { WorkspaceManager } from '../security/workspace-manager.js';
@@ -61,12 +67,15 @@ const CHECK_TIMEOUT_MS = 20_000;
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 const UNSAFE_METADATA_CHARACTERS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/;
 const PLUGIN_KEY_PATTERN = /^(?:global|project):[a-zA-Z0-9._:-]{1,200}:[a-f0-9]{20}$/;
+const GIT_COMMIT_PATTERN = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i;
+const NPM_EXACT_VERSION_PATTERN = /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const EMPTY_COUNTS: PluginResourceCounts = { extensions: 0, skills: 0, prompts: 0, themes: 0 };
 
 interface PluginStateFile {
   version: typeof FILE_VERSION;
   generation: number;
   packages: StoredPlugin[];
+  releaseNoteVersions?: Record<string, string>;
 }
 
 interface StoredPlugin {
@@ -133,6 +142,7 @@ export interface PluginSkillRoot {
 }
 
 export interface PluginResourceLocation {
+  temporary?: boolean;
   kind: PluginResourceKind;
   path: string;
   /** Sanitized catalogue path retained for adapters that expose metadata. */
@@ -158,6 +168,7 @@ interface InventoryResource extends PluginResourceInfo {
 }
 
 interface PackageInventory {
+  manifestFallback?: boolean;
   packageName?: string;
   version?: string;
   description?: string;
@@ -530,16 +541,43 @@ async function readPackageText(filePath: string, maxBytes: number): Promise<stri
   }
 }
 
-async function readPackageManifest(root: string): Promise<Record<string, unknown>> {
+async function readPackageChangelog(root: string, relative: string): Promise<string> {
+  if (!validRelativePath(relative) || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(relative) || UNSAFE_METADATA_CHARACTERS.test(relative)) throw new Error('Invalid package changelog path.');
+  const target = path.resolve(root, relative.replaceAll('\\', '/'));
+  if (!inside(root, target) || target === root) throw new Error('Package changelog escaped its root.');
+  const parentPath = path.dirname(target), rootBefore = await lstat(root);
+  if (!rootBefore.isDirectory() || rootBefore.isSymbolicLink()) throw new Error('Unsafe package root.');
+  const parent = await openStableDirectoryHandle(parentPath);
+  try {
+    const opened = await parent.stat(), before = await lstat(parentPath);
+    if (!before.isDirectory() || before.isSymbolicLink() || before.dev !== opened.dev || before.ino !== opened.ino
+      || await realpath(parentPath) !== parentPath) throw new Error('Unsafe changelog directory.');
+    const anchored = process.platform === 'linux' ? path.join(`/proc/self/fd/${parent.fd}`, path.basename(target)) : target;
+    const text = await readPackageText(anchored, MAX_MANIFEST_BYTES);
+    const [after, rootAfter] = await Promise.all([lstat(parentPath), lstat(root)]);
+    if (!after.isDirectory() || after.isSymbolicLink() || after.dev !== opened.dev || after.ino !== opened.ino
+      || !rootAfter.isDirectory() || rootAfter.isSymbolicLink() || rootAfter.dev !== rootBefore.dev || rootAfter.ino !== rootBefore.ino) {
+      throw new Error('Package changelog directory changed.');
+    }
+    return text;
+  } finally { await parent.close(); }
+}
+
+async function readPackageManifest(root: string): Promise<{ value: Record<string, unknown>; fallback: boolean }> {
   const manifestPath = path.join(root, 'package.json');
-  try { await lstat(manifestPath); }
+  let text: string;
+  try { text = await readPackageText(manifestPath, MAX_MANIFEST_BYTES); }
   catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};
-    throw error;
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') return { value: {}, fallback: false };
+    if (code === 'EACCES' || code === 'EPERM') return { value: {}, fallback: true };
+    throw error; // Unsafe kinds, links, changes and bounds remain fatal.
   }
-  const parsed = JSON.parse(await readPackageText(manifestPath, MAX_MANIFEST_BYTES)) as unknown;
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid package manifest');
-  return parsed as Record<string, unknown>;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { value: {}, fallback: true };
+    return { value: parsed as Record<string, unknown>, fallback: false };
+  } catch { return { value: {}, fallback: true }; }
 }
 
 async function inventoryPackage(
@@ -547,10 +585,13 @@ async function inventoryPackage(
   displayRoot: string,
   standaloneFile?: string,
   resourceFilters?: PluginResourceFilters,
+  filterLayers: readonly PluginResourceFilters[] = [],
 ): Promise<PackageInventory> {
   const rootInfo = await lstat(root);
   if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) throw new Error('Plugin package root is not a safe directory');
-  const manifest = standaloneFile ? {} : await readPackageManifest(root);
+  const loaded = standaloneFile ? { value: {}, fallback: false } : await readPackageManifest(root);
+  const manifest = loaded.value;
+  let manifestFallback = loaded.fallback;
   const resourceManifest = manifest.aiHarness && typeof manifest.aiHarness === 'object' && !Array.isArray(manifest.aiHarness)
     ? manifest.aiHarness as Record<string, unknown>
     : {};
@@ -572,11 +613,13 @@ async function inventoryPackage(
   for (const kind of ['extension', 'skill', 'prompt', 'theme'] as PluginResourceKind[]) {
     const candidates = files.map(file => candidateForKind(file, kind)).filter((item): item is NonNullable<typeof item> => Boolean(item));
     const field = `${kind}s`;
-    const configured = resourceManifest[field];
-    if (configured !== undefined && (!Array.isArray(configured) || configured.length > MAX_PATTERNS)) {
-      throw new Error(`Invalid ${field} package manifest entry`);
+    let configured = resourceManifest[field];
+    if (Array.isArray(configured) && configured.length > MAX_PATTERNS) throw new Error(`Too many ${field} manifest entries`);
+    if (configured !== undefined && (!Array.isArray(configured) || !configured.every(entry => typeof entry === 'string'))) {
+      configured = undefined;
+      manifestFallback = true;
     }
-    const patterns = configured === undefined ? undefined : configured.map(normalizedPattern);
+    const patterns = configured === undefined ? undefined : (configured as string[]).map(normalizedPattern);
     const userPatterns = resourceFilters?.[field as keyof PluginResourceFilters]?.map(normalizedPattern);
     const unique = new Map<string, { relativePath: string; absolutePath: string }>();
     for (const candidate of candidates) {
@@ -587,7 +630,9 @@ async function inventoryPackage(
         ? true
         : selectedByPatterns(candidate, skillDocument, patterns, conventional(candidate, kind));
       const selected = manifestSelected
-        && selectedByPatterns(candidate, skillDocument, userPatterns, true);
+        && selectedByPatterns(candidate, skillDocument, userPatterns, true)
+        && filterLayers.every(layer => selectedByPatterns(candidate, skillDocument,
+          layer[field as keyof PluginResourceFilters]?.map(normalizedPattern), true));
       if (selected) unique.set(candidate.absolutePath, candidate);
     }
     for (const candidate of unique.values()) {
@@ -610,6 +655,7 @@ async function inventoryPackage(
     ...(cleanText(manifest.name, 214) ? { packageName: cleanText(manifest.name, 214) } : {}),
     ...(cleanText(manifest.version, 100) ? { version: cleanText(manifest.version, 100) } : {}),
     ...(cleanText(manifest.description, 500) ? { description: cleanText(manifest.description, 500) } : {}),
+    ...(manifestFallback ? { manifestFallback: true } : {}),
     resources,
     counts: countsFor(resources),
   };
@@ -810,6 +856,12 @@ export class PluginService {
   private readonly pluginRoot: string;
   private readonly npmOptions: PluginNpmCommandOptions;
   private readonly npmSourceTrustInvalid: boolean;
+  private runtimePackages: Array<{ service: PluginService; declaration: string }> = [];
+  private runtimeCwd?: string;
+  private runtimeDeclarations = new Map<string, PluginScope>();
+  private unresolvedRuntimePackages = new Set<string>();
+  private runtimeWarnings: Array<{source:string;reason:string}> = [];
+  private filterLayers: PluginResourceFilters[] = [];
 
   constructor(
     private readonly workspaceManager: WorkspaceManager,
@@ -842,7 +894,7 @@ export class PluginService {
     if (cached && !input.refresh && cached.projectTrusted === context.projectTrusted) {
       this.catalogCache.delete(context.cwd);
       this.catalogCache.set(context.cwd, cached);
-      return cloneCatalog(cached);
+      return this.runtimeCatalog(cloneCatalog(cached), input);
     }
     const catalog = await this.scanCatalog(context, this.state.generation);
     this.catalogCache.delete(context.cwd);
@@ -852,7 +904,36 @@ export class PluginService {
       if (oldest === undefined) break;
       this.catalogCache.delete(oldest);
     }
-    return cloneCatalog(catalog);
+    return this.runtimeCatalog(cloneCatalog(catalog), input);
+  }
+
+  /** Adopt only the current runtime selection; cache entries are not permanent declarations. */
+  adoptRuntimePackages(resolver: PluginService): void {
+    this.runtimePackages = resolver.runtimePackages;
+    this.runtimeCwd = resolver.runtimeCwd;
+    this.runtimeDeclarations = resolver.runtimeDeclarations;
+    this.unresolvedRuntimePackages = resolver.unresolvedRuntimePackages;
+    this.runtimeWarnings = resolver.runtimeWarnings;
+    this.invalidate();
+  }
+
+  private async runtimeCatalog(catalog: PluginCatalog, input: PluginContextInput): Promise<PluginCatalog> {
+    catalog.diagnostics=catalog.diagnostics.filter(diagnostic=>!diagnostic.code.startsWith('PLUGIN_RESOLUTION_'));
+    for(const warning of catalog.cwd === this.runtimeCwd ? this.runtimeWarnings : []) catalog.diagnostics.push({severity:'warning',code:'PLUGIN_RESOLUTION_'+warning.reason.replaceAll('-','_').toUpperCase(),
+      source:warning.source,message:`${warning.source}: ${warning.reason}`});
+    const packages = new Map(catalog.packages.map(pkg => [pkg.key, pkg]));
+    for (const {service, declaration} of catalog.cwd === this.runtimeCwd ? this.runtimePackages : []) {
+      for (const pkg of (await service.getCatalog(input)).packages) {
+        const identity=parsePluginSource(pkg.source,catalog.cwd).identity;
+        if (declaration !== '<temporary>') for(const [key,previous] of packages) if(previous.scope===pkg.scope&&parsePluginSource(previous.source,catalog.cwd).identity===identity) packages.delete(key);
+        const key = declaration === '<temporary>' ? pkg.key.replace(':', ':temporary:') : pkg.key;
+        packages.set(key, {...pkg, key, configurationSource:declaration});
+      }
+    }
+    catalog.packages = [...packages.values()];
+    const selected = new Set((await this.selectedRecords(await this.context(input))).map(item => `${item.record.scope}:${item.record.source}`));
+    catalog.totals = countsFor([...catalog.packages.filter(pkg=>selected.has(`${pkg.scope}:${pkg.source}`)&&pkg.enabled&&pkg.trusted).flatMap(pkg=>pkg.resources), ...catalog.standaloneExtensions.filter(item=>item.enabled)]);
+    return catalog;
   }
 
   async install(
@@ -949,7 +1030,10 @@ export class PluginService {
     return this.queued(async () => {
       const context = await this.context(input);
       const initial = await this.scanCatalog(context, this.state.generation);
-      const initialPackages = new Map(initial.packages.map(pkg => [`${pkg.scope}:${pkg.key}`, pkg]));
+      // Even a package with no executable resources can mask/unmask code from
+      // another scope of the same identity. Catalogue counts include both records.
+      const executableIdentities = new Set(initial.packages.filter(pkg => pkg.counts.extensions > 0)
+        .map(pkg => parsePluginSource(pkg.source).identity));
       const records = this.visibleRecords(context);
       const snapshots: Array<{ record: StoredPlugin; enabled: boolean; updatedAt: string }> = [];
       const outcomes: PluginEnableOutcome[] = [];
@@ -1003,7 +1087,7 @@ export class PluginService {
         // Never reopen an untrusted project package merely to classify cleanup. Its prior runtime
         // generation may still contain executable code, so disabling it conservatively requires reload.
         if (snapshot.record.scope === 'project' && !context.projectTrusted) return true;
-        return (initialPackages.get(`${snapshot.record.scope}:${snapshot.record.key}`)?.counts.extensions ?? 0) > 0;
+        return executableIdentities.has(parsePluginSource(snapshot.record.source).identity);
       });
       const catalog = await this.getCatalog({
         cwd: context.cwd,
@@ -1087,13 +1171,163 @@ export class PluginService {
     });
   }
 
+  /** Materialize configuration/CLI sources at runtime boundaries, never from inventory GETs. */
+  async resolveRuntimePackages(settings: ResolvedAgentSettings, options: {
+    offline?: boolean; passive?: boolean; temporarySources?: readonly string[]; signal?: AbortSignal;
+    resolveNpmOptions?: () => PluginNpmCommandOptions;
+    /** Only an explicit process-local trust choice; never copy resolved settings trust here. */
+    projectTrusted?: boolean;
+  } = {}): Promise<Array<{source:string;reason:string}>> {
+    const request = {...options,temporarySources:[...(options.temporarySources??[])]};
+    const context = await this.context({cwd:settings.cwd,projectTrusted:request.projectTrusted});
+    const admission:PluginContextInput={cwd:context.cwd,projectId:context.projectId,
+      ...(request.projectTrusted===undefined?{}:{projectTrusted:request.projectTrusted})};
+    const warnings: Array<{source:string;reason:string}> = [];
+    const unresolved = new Set<string>();
+    for (const diagnostic of settings.diagnostics) if (!diagnostic.setting || diagnostic.setting.startsWith('packages')) {
+      if (context.cwd===this.runtimeCwd && this.runtimePackages.some(pkg=>pkg.declaration===diagnostic.path)) {
+        throw httpError('Configured package declarations are unreadable.',409,'PLUGIN_DECLARATIONS_INVALID');
+      }
+      warnings.push({source:'<configuration>',reason:'invalid-declarations'});
+    }
+    if (!settings.agentDirTrusted) {
+      this.runtimePackages=[];this.runtimeDeclarations=new Map();this.unresolvedRuntimePackages=unresolved;this.runtimeWarnings=warnings;this.runtimeCwd=context.cwd;this.invalidate();return warnings;
+    }
+    const saved = await this.getCatalog({...admission,refresh:true});
+    const needsWriter=!request.offline&&saved.packages.some(pkg=>!pkg.configurationSource&&pkg.enabled&&pkg.trusted&&pkg.status==='missing'&&pkg.sourceType!=='path');
+    try {
+      if(!request.passive) {
+      const writer=needsWriter&&request.resolveNpmOptions?new PluginService(this.workspaceManager,this.trustManager,this.stateFile,this.dataDir,this.runner,request.resolveNpmOptions()):this;
+      const restored = await writer.restoreMissingPackages({...admission,offline:request.offline},request.signal);
+      for (const failure of restored.failures) {
+        unresolved.add(failure.key);
+        warnings.push({source:restored.catalog.packages.find(pkg=>pkg.key===failure.key)?.source??'<saved>',reason:failure.reason});
+      }
+      }
+    } catch {
+      if(request.signal?.aborted) throw httpError('Résolution annulée.',499,'PLUGIN_OPERATION_ABORTED');
+      for(const pkg of saved.packages) if(!pkg.configurationSource&&pkg.enabled&&pkg.trusted&&pkg.status==='missing') unresolved.add(pkg.key);
+      warnings.push({source:'<saved>',reason:'install-failed'});
+    }
+    type Entry = {source:string;scope:PluginScope;layers:PluginResourceFilters[];declaration:string;temporary:boolean};
+    const entries = new Map<string,Entry>();
+    const add = (value:AgentPackageSource,scope:PluginScope,declaration:string,temporary=false) => {
+      try {
+        const raw = typeof value==='string'?value:value.source;
+        const source = /^(?:npm:|git:)/.test(raw)?raw:path.resolve(path.dirname(declaration),raw);
+        const parsed = parsePluginSource(source,context.cwd);
+        const filters = typeof value==='string'?undefined:validateResourceFilters(Object.fromEntries(
+          Object.entries(value).filter(([key])=>['extensions','skills','prompts','themes'].includes(key))));
+        const identity = temporary ? `temporary:${parsed.identity}` : parsed.identity;
+        const base = entries.get(identity);
+        if (scope==='project' && typeof value!=='string' && value.autoload===false) {
+          if(base) entries.set(identity,{...base,layers:[...base.layers,...(filters?[filters]:[])],declaration});
+        } else entries.set(identity,{source:parsed.normalized,scope,layers:filters?[filters]:[],declaration,temporary});
+      } catch { warnings.push({source:'<configuration>',reason:'invalid-source-or-filter'}); }
+    };
+    for (const entry of settings.globalSettings.packages??[]) add(entry,'global',settings.paths.global);
+    if (context.projectTrusted) for (const entry of settings.projectSettings.packages??[]) add(entry,'project',settings.paths.project);
+    for (const source of request.temporarySources!) add(source,'global',path.join(context.cwd,'<command-line>'),true);
+    if (entries.size>MAX_PACKAGES) throw httpError('Trop de packages configurés.',400,'PLUGIN_LIMIT');
+    const selected: Array<{service:PluginService;declaration:string}> = [];
+    for (const entry of entries.values()) {
+      if (request.signal?.aborted) throw httpError('Résolution annulée.',499,'PLUGIN_OPERATION_ABORTED');
+      try {
+        const hash=createHash('sha256').update(`${entry.scope==='project'?context.projectId:'global'}:${entry.source}`).digest('hex');
+        const cache=path.join(this.dataDir,...(entry.temporary?['tmp','extensions']:['package-cache']),hash);
+        const create=(write=false)=>new PluginService(this.workspaceManager,this.trustManager,path.join(cache,'plugins.json'),cache,this.runner,
+          write&&request.resolveNpmOptions?request.resolveNpmOptions():this.npmOptions);
+        let service=create();
+        await service.load();
+        let catalog=await service.getCatalog(admission),pkg=catalog.packages[0];
+        const parsed=parsePluginSource(entry.source,context.cwd),remote=parsed.type!=='path';
+        if (!pkg) {
+          if (request.passive||(remote&&request.offline)) {warnings.push({source:entry.source,reason:request.passive?'not-resolved':'offline-missing'});continue;}
+          service=create(remote);
+          try {catalog=await service.install({...admission,scope:entry.scope,source:entry.source},request.signal);}
+          catch(error) {if(errorCode(error)!=='PLUGIN_EXISTS') throw error;catalog=await service.getCatalog({...admission,refresh:true});}
+          pkg=catalog.packages[0];
+        } else if (pkg.status==='missing'&&!request.passive) {
+          service=create(remote&&!request.offline);
+          const repair=await service.restoreMissingPackages({...admission,offline:request.offline},request.signal);
+          pkg=repair.catalog.packages[0];
+          if (repair.failures.length) {warnings.push({source:entry.source,reason:repair.failures[0]!.reason});continue;}
+        } else if (entry.temporary&&remote&&!request.offline&&!request.passive) {
+          const pinned=parsed.type==='npm'?!!parsed.configuredVersion&&NPM_EXACT_VERSION_PATTERN.test(parsed.configuredVersion)
+            :!!parsed.gitRef&&GIT_COMMIT_PATTERN.test(parsed.gitRef)&&pkg.installedRevision?.toLowerCase()===parsed.gitRef.toLowerCase();
+          if (!pinned) try {
+            service=create(true);
+            const update=parsed.type==='npm'?(await service.checkUpdates({...admission,key:pkg.key,scope:entry.scope},request.signal))[0]:undefined;
+            if(update?.state==='error') warnings.push({source:entry.source,reason:'cached-refresh-failed'});
+            else if(!update||update.state==='update-available') await service.update({...admission,key:pkg.key,scope:entry.scope},request.signal);
+          } catch {if(request.signal?.aborted) throw new Error('Aborted');warnings.push({source:entry.source,reason:'cached-refresh-failed'});}
+        }
+        service.filterLayers=entry.layers;service.invalidate();
+        selected.push({service,declaration:entry.temporary?'<temporary>':entry.declaration});
+      } catch {
+        if(request.signal?.aborted) throw httpError('Résolution annulée.',499,'PLUGIN_OPERATION_ABORTED');
+        warnings.push({source:entry.source,reason:'install-failed'});
+      }
+    }
+    if(request.signal?.aborted) throw httpError('Résolution annulée.',499,'PLUGIN_OPERATION_ABORTED');
+    this.runtimePackages=selected;
+    this.runtimeDeclarations=new Map([...entries].filter(([,entry])=>!entry.temporary).map(([identity,entry])=>[identity,entry.scope]));
+    this.unresolvedRuntimePackages=unresolved;this.runtimeWarnings=warnings;this.runtimeCwd=context.cwd;this.invalidate();return warnings;
+  }
+
+  /** Explicit runtime resolution action, never called by passive catalogue/resource reads. */
+  async restoreMissingPackages(
+    input: PluginContextInput & { offline?: boolean } = {},
+    signal?: AbortSignal,
+  ): Promise<{ catalog: PluginCatalog; failures: Array<{ key: string; reason: 'offline' | 'local-source-missing' | 'install-failed' }> }> {
+    const request = { ...input };
+    const initial = await this.getCatalog({ ...request, refresh: true });
+    const failures: Array<{ key: string; reason: 'offline' | 'local-source-missing' | 'install-failed' }> = [];
+    for (const pkg of initial.packages) {
+      if (pkg.configurationSource || !pkg.enabled || !pkg.trusted || pkg.status !== 'missing') continue;
+      if (signal?.aborted) throw httpError('Restauration annulée.', 499, 'PLUGIN_OPERATION_ABORTED');
+      if (pkg.sourceType === 'path') {
+        failures.push({ key: pkg.key, reason: 'local-source-missing' });
+        continue;
+      }
+      try {
+        await this.replacePackage({ ...request, key: pkg.key, scope: pkg.scope }, signal, { offline: request.offline });
+      } catch (error) {
+        if (signal?.aborted) throw httpError('Restauration annulée.', 499, 'PLUGIN_OPERATION_ABORTED');
+        failures.push({ key: pkg.key, reason: errorCode(error) === 'PLUGIN_RESTORE_OFFLINE' ? 'offline' : 'install-failed' });
+      }
+    }
+    return { catalog: await this.getCatalog({ ...request, refresh: true }), failures };
+  }
+
   async update(
     input: PluginContextInput & { key: string; scope: PluginScope },
     signal?: AbortSignal,
   ): Promise<PluginCatalog> {
+    return this.replacePackage(input, signal);
+  }
+
+  private async replacePackage(
+    input: PluginContextInput & { key: string; scope: PluginScope },
+    signal?: AbortSignal,
+    restore?: { offline?: boolean },
+  ): Promise<PluginCatalog> {
     return this.queued(async () => {
       const context = await this.context(input);
       const current = this.findMutable(input.key, input.scope, context);
+      if (restore) {
+        if (!current.enabled || (!context.projectTrusted
+          && (current.scope === 'project' || isWorkspaceControlledPackage(current, context)))) return this.getCatalog(context);
+        try {
+          await this.resolveInstalled(current);
+          return this.getCatalog(context); // Another resolver may already have restored it under the same lock.
+        } catch (error) {
+          if (errorCode(error) !== 'ENOENT') throw error;
+        }
+        if (current.sourceType !== 'path' && restore.offline) {
+          throw httpError('Package absent en mode offline.', 409, 'PLUGIN_RESTORE_OFFLINE');
+        }
+      }
       this.requireTrustedMutation(current.scope, context, 'mettre à jour');
       if (current.sourceType === 'path') {
         throw httpError('Les sources locales sont rechargées directement et ne se mettent pas à jour automatiquement.', 400, 'PLUGIN_UPDATE_UNSUPPORTED');
@@ -1104,8 +1338,15 @@ export class PluginService {
       const stagingPath = prepared.stagingPath!;
       const backupPath = path.join(this.pluginRoot, `.backup-${crypto.randomUUID()}`);
       const index = this.state.packages.indexOf(current);
+      let backedUp = false;
       try {
-        await rename(finalPath, backupPath);
+        try {
+          await rename(finalPath, backupPath);
+          backedUp = true;
+        } catch (error) {
+          if (!restore || errorCode(error) !== 'ENOENT') throw error;
+          await mkdir(path.dirname(finalPath), { recursive: true, mode: 0o700 });
+        }
         try {
           await rename(stagingPath, finalPath);
           this.state.packages[index] = prepared.record;
@@ -1113,10 +1354,10 @@ export class PluginService {
         } catch (error) {
           this.state.packages[index] = current;
           await rm(finalPath, { recursive: true, force: true });
-          await rename(backupPath, finalPath);
+          if (backedUp) await rename(backupPath, finalPath);
           throw error;
         }
-        await rm(backupPath, { recursive: true, force: true });
+        if (backedUp) await rm(backupPath, { recursive: true, force: true });
       } finally {
         await rm(stagingPath, { recursive: true, force: true });
       }
@@ -1137,19 +1378,43 @@ export class PluginService {
     const initial = await this.getCatalog({ ...input, refresh: true });
     const targets = initial.packages.filter(item => item.canCheckForUpdates
       && (!input.scope || item.scope === input.scope));
-    let catalog = initial;
+    const outcomes: PluginUpdateOutcome[] = [];
+    let admitted = false;
     for (const target of targets) {
-      if (signal?.aborted) throw httpError('Mise à jour annulée.', 499, 'PLUGIN_OPERATION_ABORTED');
-      if (target.scope === 'project' && !initial.projectTrusted) continue;
-      catalog = await this.update({
-        cwd: initial.cwd,
-        projectId: initial.projectId,
-        projectTrusted: initial.projectTrusted,
-        key: target.key,
-        scope: target.scope,
-      }, signal);
+      const item = { key: target.key, source: target.source, scope: target.scope };
+      if (signal?.aborted) {
+        outcomes.push({ ...item, state: 'not-attempted', code: 'PLUGIN_OPERATION_ABORTED' });
+        continue;
+      }
+      if (target.configurationSource) {
+        outcomes.push({ ...item, state: 'skipped', reason: 'configuration-managed' });
+        continue;
+      }
+      if (!target.trusted) {
+        outcomes.push({ ...item, state: 'skipped', reason: 'untrusted' });
+        continue;
+      }
+      const parsed = parsePluginSource(target.source);
+      if (parsed.type === 'npm' && parsed.configuredVersion && NPM_EXACT_VERSION_PATTERN.test(parsed.configuredVersion)) {
+        outcomes.push({ ...item, state: 'skipped', reason: 'pinned' });
+        continue;
+      }
+      // Invalid shared executable/source policy is batch-wide, not a package failure.
+      if (!admitted) { await this.npmInvocation([]); admitted = true; }
+      try {
+        // Preserve only an explicit host override; never promote a cached trust read.
+        await this.update({ ...input, cwd: initial.cwd, projectId: initial.projectId, key: target.key, scope: target.scope }, signal);
+        outcomes.push({ ...item, state: 'updated' });
+      } catch (error) {
+        if (signal?.aborted) outcomes.push({ ...item, state: 'cancelled', code: 'PLUGIN_OPERATION_ABORTED' });
+        else {
+          const code = errorCode(error);
+          outcomes.push({ ...item, state: 'failed', code: code === 'PROJECT_TRUST_REQUIRED' || code === 'INVALID_PLUGIN_NPM_COMMAND' || code === 'PLUGIN_NOT_FOUND' ? code : 'PLUGIN_UPDATE_FAILED' });
+        }
+      }
     }
-    return catalog;
+    return { ...await this.getCatalog({ ...input, cwd: initial.cwd, projectId: initial.projectId, refresh: true }),
+      updateBatch: { outcomes, cancelled: signal?.aborted === true } };
   }
 
   async checkUpdates(
@@ -1173,8 +1438,10 @@ export class PluginService {
   async reload(input: PluginContextInput = {}): Promise<{ catalog: PluginCatalog; reload: PluginReloadResult }> {
     return this.queued(async () => {
       const context = await this.context(input);
-      const candidate = await this.scanCatalog(context, this.state.generation + 1);
-      const blocking = candidate.packages.find(item => item.enabled && item.trusted
+      const candidate = await this.runtimeCatalog(await this.scanCatalog(context, this.state.generation + 1), context);
+      const selected = new Set((await this.selectedRecords(context)).map(item=>item.record.key));
+      const blocking = candidate.packages.find(item => selected.has(item.key) && item.enabled && item.trusted
+        && !(context.cwd===this.runtimeCwd&&this.unresolvedRuntimePackages.has(item.key))
         && (item.status === 'missing' || item.status === 'error'));
       if (blocking) {
         throw httpError(`Reload annulé : ${blocking.source} n'est pas valide.`, 409, 'PLUGIN_RELOAD_FAILED');
@@ -1208,17 +1475,114 @@ export class PluginService {
     });
   }
 
+  /** Passive local notes for selected enabled packages of every resource kind. Never advances seen state. */
+  async getReleaseNotes(input: PluginContextInput & { afterVersions?: Readonly<Record<string, string>> } = {}): Promise<PluginReleaseNotes> {
+    input = { ...input, afterVersions: { ...input.afterVersions } };
+    await this.refreshState();
+    const context = await this.context(input), admission = { ...input, cwd: context.cwd, projectId: context.projectId };
+    const results: Array<{ item: PluginPackageReleaseNotes; record: StoredPlugin }> = [];
+    const paths = new Set<string>(); let bytes = 0;
+    const selected = await this.selectedRecords(context);
+    for (const { service, record } of selected.slice(0, MAX_PACKAGES)) {
+      if (context.cwd === this.runtimeCwd && service === this && this.unresolvedRuntimePackages.has(record.key)) continue;
+      const declaration = context.cwd === this.runtimeCwd ? this.runtimePackages.find(entry => entry.service === service)?.declaration : undefined;
+      const key = declaration === '<temporary>' ? record.key.replace(':', ':temporary:') : record.key;
+      const item: PluginPackageReleaseNotes = { key, source: record.source, scope: record.scope,
+        ...(declaration ? { configurationSource: declaration } : {}), state: 'unavailable', entries: [] };
+      try {
+        const { root, standaloneFile, displayRoot } = await service.resolveInstalled(record);
+        if (standaloneFile || paths.has(root)) continue;
+        paths.add(root);
+        const before = await lstat(root), metadataPath = path.join(root, 'package.json');
+        const metadataBefore = await lstat(metadataPath).catch(error => { if (errorCode(error) === 'ENOENT') return undefined; throw error; });
+        const inventory = await inventoryPackage(root, displayRoot, undefined, record.resourceFilters, service.filterLayers);
+        if (!inventory.resources.length) continue;
+        const manifest = (await readPackageManifest(root)).value;
+        item.packageName = cleanText(manifest.name, 214) ?? record.packageName;
+        item.version = cleanText(manifest.version, 100) ?? record.version;
+        const metadata = manifest.aiHarness && typeof manifest.aiHarness === 'object' && !Array.isArray(manifest.aiHarness)
+          ? manifest.aiHarness as Record<string, unknown> : {};
+        const relative = typeof metadata.changelogPath === 'string' ? metadata.changelogPath : 'CHANGELOG.md';
+        if (relative === '') item.state = 'disabled';
+        else if (!item.version || packageReleaseNotes('', item.version, input.afterVersions?.[key]) === undefined) item.state = 'unsupported-version';
+        else {
+          const text = await readPackageChangelog(root, relative);
+          const entries = packageReleaseNotes(text, item.version, input.afterVersions?.[key])!;
+          item.changelogPath = relative; item.entries = entries; item.state = 'available';
+        }
+        const after = await lstat(root), metadataAfter = await lstat(metadataPath).catch(error => { if (errorCode(error) === 'ENOENT') return undefined; throw error; });
+        if (after.isSymbolicLink() || before.dev !== after.dev || before.ino !== after.ino
+          || metadataBefore?.dev !== metadataAfter?.dev || metadataBefore?.ino !== metadataAfter?.ino
+          || metadataBefore?.size !== metadataAfter?.size || metadataBefore?.mtimeMs !== metadataAfter?.mtimeMs || metadataBefore?.ctimeMs !== metadataAfter?.ctimeMs) {
+          throw new Error('Package changed while reading release notes.');
+        }
+        const size = Buffer.byteLength(JSON.stringify(item.entries));
+        if (bytes + size > MAX_STATE_BYTES) throw new Error('Release notes exceed the shared bounded result size.');
+        bytes += size;
+      } catch (error) { item.entries = []; delete item.changelogPath;
+        item.state = errorCode(error) === 'ENOENT' || errorCode(error) === 'NOT_FOUND' ? 'missing' : 'unavailable'; }
+      results.push({ item, record });
+    }
+    const fresh = await this.context(admission);
+    return { cwd: context.cwd, projectId: context.projectId, truncated: selected.length > MAX_PACKAGES, packages: results.filter(({ record }) => fresh.projectTrusted
+      || record.scope === 'global' && !isWorkspaceControlledPackage(record, context)).map(({ item }) => item) };
+  }
+
+  private releaseNoteKey(projectId: string, pkg: PluginPackageReleaseNotes): string {
+    return pluginHash(`${pkg.configurationSource === '<temporary>' ? projectId : ''}:${pkg.key}`);
+  }
+
+  /** Passive: collection and GET never initialize or acknowledge versions. */
+  async getReleaseNoteStatus(input: PluginContextInput = {}): Promise<PluginReleaseNotesStatus> {
+    const notes = await this.getReleaseNotes(input);
+    const versions = this.state.releaseNoteVersions ?? {};
+    return { ...notes, packages: notes.packages.map(pkg => {
+      const seen = versions[this.releaseNoteKey(notes.projectId, pkg)];
+      return { ...pkg, firstEncounter: seen === undefined,
+        receipt: createHash('sha256').update(JSON.stringify([notes.projectId, pkg])).digest('hex'),
+        unreadEntries: seen === undefined ? [] : pkg.entries.filter(entry => (compareReleaseVersions(entry.version, seen) ?? 0) > 0) };
+    }) };
+  }
+
+  /** Explicit silent initial baseline only; never advances an existing watermark. */
+  async initializeReleaseNotes(input: PluginContextInput = {}): Promise<PluginReleaseNotesStatus> {
+    return this.saveReleaseNoteVersions(input);
+  }
+
+  /** Acknowledge only an unchanged, freshly admitted publication, never client-supplied versions. */
+  async acknowledgeReleaseNotes(input: PluginContextInput & { key: string; receipt: string }): Promise<PluginReleaseNotesStatus> {
+    return this.saveReleaseNoteVersions(input, { key: input.key, receipt: input.receipt });
+  }
+
+  private async saveReleaseNoteVersions(input: PluginContextInput, acknowledgement?: {key: string; receipt: string}): Promise<PluginReleaseNotesStatus> {
+    return this.queued(async () => {
+      const notes = await this.getReleaseNoteStatus(input);
+      const selected = acknowledgement ? notes.packages.filter(pkg => pkg.key === acknowledgement.key && pkg.receipt === acknowledgement.receipt && pkg.state === 'available') : notes.packages.filter(pkg => pkg.firstEncounter && ['available','missing','disabled'].includes(pkg.state) && pkg.version && compareReleaseVersions(pkg.version, pkg.version) === 0);
+      if (acknowledgement && selected.length !== 1) throw httpError('Release notes changed or are unavailable.', 409, 'PLUGIN_NOTES_STALE');
+      const versions = { ...this.state.releaseNoteVersions };
+      for (const pkg of selected) {
+        const key = this.releaseNoteKey(notes.projectId, pkg), previous = versions[key];
+        if (pkg.version && (previous === undefined || (compareReleaseVersions(pkg.version, previous) ?? 0) > 0)) versions[key] = pkg.version;
+      }
+      if (Object.keys(versions).length > 1_000) throw httpError('Release note state limit reached.', 409, 'PLUGIN_NOTES_LIMIT');
+      if (JSON.stringify(versions) !== JSON.stringify(this.state.releaseNoteVersions ?? {})) {
+        this.state.releaseNoteVersions = versions;
+        try { await this.persist(); } catch (error) { await this.refreshState(); throw error; }
+      }
+      return this.getReleaseNoteStatus(input);
+    });
+  }
+
   /** Resolve an enabled prompt as inert text; executable or markup content is never evaluated. */
   async resolvePrompt(name: string, input: PluginContextInput = {}): Promise<{ content: string; source: string } | undefined> {
     const requested = name.trim().toLowerCase();
     await this.refreshState();
     const context = await this.context(input);
-    for (const record of [...this.visibleRecords(context)].reverse()) {
-      if (!record.enabled || (!context.projectTrusted
-        && (record.scope === 'project' || isWorkspaceControlledPackage(record, context)))) continue;
+    for (const {service, record} of await this.selectedRecords(context)) {
+      if (context.cwd===this.runtimeCwd && service===this && this.unresolvedRuntimePackages.has(record.key)) continue;
       try {
-        const { root, standaloneFile, displayRoot } = await this.resolveInstalled(record);
-        const inventory = await inventoryPackage(root, displayRoot, standaloneFile, record.resourceFilters);
+        const { root, standaloneFile, displayRoot } = await service.resolveInstalled(record);
+        const inventory = await inventoryPackage(root, displayRoot, standaloneFile, record.resourceFilters, service.filterLayers);
         const resource = inventory.resources.find(item => item.kind === 'prompt' && item.name.toLowerCase() === requested);
         if (!resource) continue;
         return {
@@ -1236,23 +1600,20 @@ export class PluginService {
   async getEnabledResourceLocations(
     kind: PluginResourceKind,
     input: PluginContextInput = {},
+    options: { rejectInvalid?: boolean; onlyTemporary?: boolean } = {},
   ): Promise<PluginResourceLocation[]> {
     await this.refreshState();
     const context = await this.context(input);
     const locations: PluginResourceLocation[] = [];
-    const records = this.visibleRecords(context).sort((left, right) => (
-      Number(left.scope === 'project') - Number(right.scope === 'project')
-      || left.source.localeCompare(right.source)
-    ));
-    for (const record of records) {
-      if (!record.enabled || (!context.projectTrusted
-        && (record.scope === 'project' || isWorkspaceControlledPackage(record, context)))) continue;
+    for (const {service, record} of await this.selectedRecords(context, options.onlyTemporary)) {
+      if(context.cwd===this.runtimeCwd&&service===this&&this.unresolvedRuntimePackages.has(record.key)) continue;
       try {
-        const { root, standaloneFile, displayRoot } = await this.resolveInstalled(record);
-        const inventory = await inventoryPackage(root, displayRoot, standaloneFile, record.resourceFilters);
+        const { root, standaloneFile, displayRoot } = await service.resolveInstalled(record);
+        const inventory = await inventoryPackage(root, displayRoot, standaloneFile, record.resourceFilters, service.filterLayers);
         for (const resource of inventory.resources.filter(item => item.kind === kind)) {
           if (kind === 'extension' && !isExtensionModulePath(resource.absolutePath)) continue;
           locations.push({
+            ...(this.runtimePackages.some(item=>item.service===service&&item.declaration==='<temporary>')?{temporary:true}:{}),
             kind,
             path: resource.absolutePath,
             displayPath: resource.path,
@@ -1263,6 +1624,9 @@ export class PluginService {
           if (locations.length >= MAX_RESOURCES) return locations;
         }
       } catch {
+        if (options.rejectInvalid) {
+          throw httpError('Enabled plugin package could not be inventoried.', 409, 'PLUGIN_RESOURCE_DISCOVERY_FAILED');
+        }
         // Invalid packages remain visible through catalogue diagnostics but are never consumed.
       }
     }
@@ -1270,9 +1634,9 @@ export class PluginService {
   }
 
   /** Executable files are consumed only by a trusted Core module-loader composition root. */
-  async getEnabledExtensionFiles(input: PluginContextInput = {}): Promise<string[]> {
-    return [...new Set((await this.getEnabledResourceLocations('extension', input))
-      .map(location => location.path))].sort();
+  async getEnabledExtensionFiles(input: PluginContextInput = {}, options: { rejectInvalid?: boolean; onlyTemporary?: boolean } = {}): Promise<string[]> {
+    return [...new Set((await this.getEnabledResourceLocations('extension', input, options))
+      .map(location => location.path))];
   }
 
   /** Package skill roots are consumed internally; their instruction bodies never enter the plugin API. */
@@ -1356,25 +1720,28 @@ export class PluginService {
     let installedRevision: string | undefined;
     try {
       if (parsed.type === 'npm') {
-        await this.runNpm([
-          'install', '--prefix', stagingPath, '--ignore-scripts', '--no-audit', '--no-fund',
-          '--package-lock=false', '--omit=dev', parsed.normalized.slice(4),
-        ], { cwd: stagingPath, timeoutMs: INSTALL_TIMEOUT_MS, signal });
+        await writeFile(path.join(stagingPath, 'package.json'), JSON.stringify({ name: 'ai-harness-packages', private: true, version: '0.0.0' }));
+        await this.runPackageInstall(stagingPath, parsed.normalized.slice(4), { cwd: stagingPath, timeoutMs: INSTALL_TIMEOUT_MS, signal });
         packageRelativePath = path.join('node_modules', ...parsed.packageName!.split('/'));
       } else {
         packageRelativePath = 'repository';
         const repository = path.join(stagingPath, packageRelativePath);
-        const cloneArguments = ['clone', '--depth', '1', '--single-branch'];
-        if (parsed.gitRef) cloneArguments.push('--branch', parsed.gitRef);
-        cloneArguments.push('--', parsed.gitUrl!, repository);
-        await this.runGit(cloneArguments, { timeoutMs: INSTALL_TIMEOUT_MS, signal });
+        if (parsed.gitRef && GIT_COMMIT_PATTERN.test(parsed.gitRef)) {
+          await this.runGit(['init', `--object-format=${parsed.gitRef.length === 64 ? 'sha256' : 'sha1'}`, repository], { timeoutMs: INSTALL_TIMEOUT_MS, signal });
+          await this.runGit(['-C', repository, 'remote', 'add', 'origin', parsed.gitUrl!], { timeoutMs: INSTALL_TIMEOUT_MS, signal });
+          await this.runGit(['-C', repository, 'fetch', '--depth', '1', '--no-tags', '--', 'origin', parsed.gitRef.toLowerCase()], { timeoutMs: INSTALL_TIMEOUT_MS, signal });
+          await this.runGit(['-C', repository, 'checkout', '--detach', '--force', 'FETCH_HEAD'], { timeoutMs: INSTALL_TIMEOUT_MS, signal });
+        } else {
+          const cloneArguments = ['clone', '--depth', '1', '--single-branch'];
+          if (parsed.gitRef) cloneArguments.push('--branch', parsed.gitRef);
+          cloneArguments.push('--', parsed.gitUrl!, repository);
+          await this.runGit(cloneArguments, { timeoutMs: INSTALL_TIMEOUT_MS, signal });
+        }
         const packageJson = path.join(repository, 'package.json');
         try {
           const info = await lstat(packageJson);
           if (info.isFile() && !info.isSymbolicLink()) {
-            await this.runNpm([
-              'install', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false', '--omit=dev',
-            ], { cwd: repository, timeoutMs: INSTALL_TIMEOUT_MS, signal });
+            await this.runPackageInstall(repository, undefined, { cwd: repository, timeoutMs: INSTALL_TIMEOUT_MS, signal });
           }
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
@@ -1382,7 +1749,8 @@ export class PluginService {
         installedRevision = (await this.runGit(
           ['-C', repository, 'rev-parse', 'HEAD'], { timeoutMs: CHECK_TIMEOUT_MS, signal },
         )).stdout.trim();
-        if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(installedRevision)) {
+        if (!GIT_COMMIT_PATTERN.test(installedRevision)
+          || (parsed.gitRef && GIT_COMMIT_PATTERN.test(parsed.gitRef) && installedRevision.toLowerCase() !== parsed.gitRef.toLowerCase())) {
           throw new Error('Git returned an invalid installed revision');
         }
       }
@@ -1429,14 +1797,38 @@ export class PluginService {
     return invocation;
   }
 
+  private async runPackageInstall(
+    root: string,
+    spec: string | undefined,
+    options: { cwd: string; timeoutMs: number; signal?: AbortSignal },
+  ): Promise<PluginCommandResult> {
+    const invocation = await this.npmInvocation([]);
+    let args: string[];
+    if (invocation.manager === 'bun') {
+      args = spec ? ['install', spec, '--cwd', root, '--omit=peer'] : ['install', '--omit=dev', '--omit=peer'];
+      // Managed resource files must not share hardlinks with the manager cache.
+      args.push('--backend=copyfile');
+    } else if (invocation.manager === 'pnpm') {
+      args = ['install', ...(spec ? [spec, '--prefix', root] : ['--prod']),
+        '--config.auto-install-peers=false', '--config.strict-peer-dependencies=false', '--config.strict-dep-builds=false',
+        // Keep native roots/resources real and single-linked instead of relaxing admission for pnpm's store links.
+        '--config.node-linker=hoisted', '--config.package-import-method=copy'];
+    } else if (spec || invocation.manager === 'npm') {
+      args = ['install', ...(spec ? ['--prefix', root] : ['--omit=dev']),
+        '--legacy-peer-deps', '--no-audit', '--no-fund', '--package-lock=false', ...(spec ? [spec] : [])];
+    } else args = ['install']; // Pi's opaque-wrapper Git fallback, not guessed npm branding.
+    return this.runner.run(invocation.executable, [...invocation.args, ...args], options);
+  }
+
   private async runNpm(
     args: string[],
     options: { cwd?: string; timeoutMs: number; signal?: AbortSignal },
   ): Promise<PluginCommandResult> {
     // Settings remain the admission snapshot, but executable source trust does not.
     // Recheck here even after candidate preflight or an earlier awaited Git process.
-    const invocation = await this.npmInvocation(args);
-    return this.runner.run(invocation.executable, invocation.args, options);
+    const invocation = await this.npmInvocation([]);
+    const managerArgs = invocation.manager === 'bun' && args[0] === 'view' ? ['pm', ...args] : args;
+    return this.runner.run(invocation.executable, [...invocation.args, ...managerArgs], options);
   }
 
   private async runGit(
@@ -1465,8 +1857,15 @@ export class PluginService {
       const parsed = parsePluginSource(record.source);
       if (record.sourceType === 'npm') {
         const specification = `${parsed.packageName}${parsed.configuredVersion ? `@${parsed.configuredVersion}` : ''}`;
+        let metadataCwd = this.dataDir;
+        if ((await this.npmInvocation([])).manager === 'bun') {
+          // Bun's metadata utility requires a project manifest. Use the owned install
+          // project, not the workspace or the package's executable resource directory.
+          await this.resolveInstalled(record);
+          metadataCwd = this.managedPath(record);
+        }
         const output = await this.runNpm(
-          ['view', specification, 'version', '--json'], { cwd: this.dataDir, timeoutMs: CHECK_TIMEOUT_MS, signal },
+          ['view', specification, 'version', '--json'], { cwd: metadataCwd, timeoutMs: CHECK_TIMEOUT_MS, signal },
         );
         const value = JSON.parse(output.stdout) as unknown;
         const availableVersion = Array.isArray(value)
@@ -1479,6 +1878,10 @@ export class PluginService {
           state: record.version === availableVersion ? 'up-to-date' : 'update-available',
         };
       }
+      if (parsed.gitRef && GIT_COMMIT_PATTERN.test(parsed.gitRef)) return {
+        ...base, availableVersion: parsed.gitRef.toLowerCase(),
+        state: record.installedRevision?.toLowerCase() === parsed.gitRef.toLowerCase() ? 'up-to-date' : 'update-available',
+      };
       const references = parsed.gitRef ? [parsed.gitRef, `${parsed.gitRef}^{}`] : ['HEAD'];
       const output = await this.runGit(
         ['ls-remote', parsed.gitUrl!, ...references], { timeoutMs: CHECK_TIMEOUT_MS, signal },
@@ -1528,7 +1931,10 @@ export class PluginService {
             installed.displayRoot,
             installed.standaloneFile,
             record.resourceFilters,
+            this.filterLayers,
           );
+          if (inventory.manifestFallback) packageDiagnostics.push({severity:'warning',code:'PLUGIN_MANIFEST_FALLBACK',source:record.source,
+            message:'Invalid package metadata was ignored; conventional resource discovery applies where declarations are unavailable.'});
           status = record.enabled ? 'active' : 'disabled';
         } catch (error) {
           const missing = ['ENOENT', 'NOT_FOUND'].includes(String((error as NodeJS.ErrnoException).code));
@@ -1639,6 +2045,35 @@ export class PluginService {
     return result;
   }
 
+  /** Select identity before inventory: unavailable project bytes must not activate global code. */
+  private async selectedRecords(context: PluginContext, onlyTemporary = false): Promise<Array<{service: PluginService; record: StoredPlugin}>> {
+    const selected = new Map<string, {service: PluginService; record: StoredPlugin}>();
+    const temporary: Array<{service: PluginService; record: StoredPlugin}> = [];
+    const current = context.cwd === this.runtimeCwd;
+    const add = (service: PluginService, record: StoredPlugin) => {
+      if (!record.enabled || (!context.projectTrusted && (record.scope === 'project' || isWorkspaceControlledPackage(record, context)))) return;
+      const identity = parsePluginSource(record.source, context.cwd).identity;
+      const previous = selected.get(identity);
+      if (previous?.record.scope === 'project' && record.scope === 'global') return;
+      selected.set(identity, {service, record});
+    };
+    if (!onlyTemporary) for (const record of this.visibleRecords(context)) {
+      const declaration = current ? this.runtimeDeclarations.get(parsePluginSource(record.source, context.cwd).identity) : undefined;
+      if (declaration && (declaration !== 'project' || context.projectTrusted) && (declaration === 'project' || record.scope === 'global')) continue;
+      add(this, record);
+    }
+    if (current) for (const {service, declaration} of this.runtimePackages) {
+      if (onlyTemporary && declaration !== '<temporary>') continue;
+      await service.refreshState();
+      for (const record of service.visibleRecords(context)) {
+        if (declaration === '<temporary>') {
+          if (record.enabled && (context.projectTrusted || (record.scope === 'global' && !isWorkspaceControlledPackage(record, context)))) temporary.push({service, record});
+        } else add(service, record);
+      }
+    }
+    return [...temporary, ...[...selected.values()].sort((a,b) => Number(b.record.scope === 'project') - Number(a.record.scope === 'project') || a.record.source.localeCompare(b.record.source))];
+  }
+
   private visibleRecords(context: PluginContext): StoredPlugin[] {
     return this.state.packages.filter(record => record.scope === 'global' || record.projectId === context.projectId);
   }
@@ -1715,7 +2150,11 @@ export class PluginService {
       if (parsed.version !== FILE_VERSION || !Array.isArray(parsed.packages)
         || parsed.packages.length > MAX_PACKAGES
         || !Number.isSafeInteger(parsed.generation) || (parsed.generation ?? -1) < 0
-        || !parsed.packages.every(record => this.validStored(record))) {
+        || !parsed.packages.every(record => this.validStored(record))
+        || (parsed.releaseNoteVersions !== undefined && (!parsed.releaseNoteVersions || typeof parsed.releaseNoteVersions !== 'object'
+          || Array.isArray(parsed.releaseNoteVersions) || Object.keys(parsed.releaseNoteVersions).length > 1_000
+          || !Object.entries(parsed.releaseNoteVersions).every(([key, value]) => /^[a-f0-9]{20}$/.test(key)
+            && typeof value === 'string' && value.length <= 100 && compareReleaseVersions(value, value) === 0)))) {
         throw new Error('Plugin state is invalid or uses an unsupported version.');
       }
       const keys = new Set(parsed.packages.map(record => record.key));
@@ -1724,6 +2163,7 @@ export class PluginService {
         version: FILE_VERSION,
         generation: parsed.generation!,
         packages: structuredClone(parsed.packages),
+        ...(parsed.releaseNoteVersions ? { releaseNoteVersions: { ...parsed.releaseNoteVersions } } : {}),
       };
     }
     if (JSON.stringify(next) !== JSON.stringify(this.state)) {

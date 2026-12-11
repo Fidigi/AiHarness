@@ -5,10 +5,16 @@
 // ============================================================
 
 import chalk from 'chalk';
+import { randomInt } from 'node:crypto';
+import type { RasterPreview } from '@ai-harness/core';
 import type { Interface, Key } from 'readline';
 import { ThemeManager, type TerminalTheme } from './theme-manager.js';
 import { statusLines, type TerminalStatus } from './status.js';
 import { clipTerminalText, TerminalTextFilter, terminalText, wrapTerminalText } from './terminal-text.js';
+import { terminalLink } from './terminal-presentation.js';
+import { graphicsSequence, sizePreview, type TerminalImageOptions } from './terminal-graphics.js';
+import type { TerminalLayoutSettings } from './terminal-settings.js';
+import { MermaidStream, TerminalMermaid, type MermaidMode } from './terminal-mermaid.js';
 
 interface TerminalTextRedactor {
   push(chunk: string): string;
@@ -22,12 +28,19 @@ export interface TerminalOptions {
   theme?: 'dark' | 'light' | TerminalTheme;
   redactText?: (value: string) => string;
   createTextRedactor?: () => TerminalTextRedactor;
+  terminalLinks?: () => boolean;
+  terminalImage?: () => TerminalImageOptions | undefined;
+  layoutSettings?: () => TerminalLayoutSettings;
 }
 
 export interface TranscriptEntry {
   type: 'user' | 'assistant' | 'system' | 'command';
   content: string;
   timestamp: Date;
+  display?:Readonly<{text:string;revision:number}>;
+  /** Passive host-owned frame; never included in the transcript export. */
+  hiddenThinking?: () => string | undefined;
+  toolResult?: string;
 }
 
 export interface ShellCommandSummary {
@@ -64,6 +77,17 @@ export class TerminalUI {
   protected isStreaming = false;
   private readonly redact: (value: string) => string;
   private readonly createTextRedactor?: () => TerminalTextRedactor;
+  private readonly terminalLinks?: () => boolean;
+  protected readonly terminalImage?: () => TerminalImageOptions | undefined;
+  protected readonly layoutSettings?: () => TerminalLayoutSettings;
+  protected readonly mermaid = new TerminalMermaid();
+  protected mermaidMode(): MermaidMode { return this.layoutSettings ? this.layoutSettings().markdown?.mermaid ?? 'streaming' : 'off'; }
+
+  async projectMermaid(text: string, signal?: AbortSignal): Promise<string> {
+    if (this.mermaidMode() === 'off') return text;
+    return this.mermaid.project(this.safeText(text), Math.max(1, (process.stdout.columns ?? 80) - 4), signal);
+  }
+  protected nextImageId(): number { return randomInt(1, 2 ** 32); }
   protected terminalStatus?: TerminalStatus;
 
   /** Composition owns snapshots; rendering never reads journals or contacts providers. */
@@ -91,6 +115,26 @@ export class TerminalUI {
   // Transcript for session conversations (scrollable)
   private transcript: TranscriptEntry[] = [];
   private transcriptBytes = 0;
+  private displayRevision?:()=>number;
+  setDisplayRevisionSource(read:()=>number):void{this.displayRevision=read;}
+  private toolOutputView?: () => boolean | undefined;
+  setToolOutputView(read?: () => boolean | undefined): void { this.toolOutputView = read; }
+  toolOutputCollapsed(): boolean { return this.toolOutputView?.() === false; }
+  protected displayText(entry:Pick<TranscriptEntry,'content'|'display'|'hiddenThinking'|'toolResult'>):string {
+    const text = entry.display && entry.display.revision === this.displayRevision?.() ? entry.display.text : entry.content;
+    if (entry.toolResult !== undefined && this.toolOutputCollapsed()) {
+      return `${entry.toolResult ? `[${entry.toolResult}] ` : ''}[Tool output collapsed]`;
+    }
+    const label = this.layoutSettings?.().hideThinkingBlock ? undefined : entry.hiddenThinking?.();
+    return label ? `${this.safeText(label)}${text ? `\n${text}` : ''}` : text;
+  }
+  protected entryBytes(entry:Pick<TranscriptEntry,'content'|'display'|'toolResult'>):number{return Buffer.byteLength(entry.content)+Buffer.byteLength(entry.display?.text??'')+Buffer.byteLength(entry.toolResult??'');}
+  protected ownTranscriptEntry(entry:Omit<TranscriptEntry,'timestamp'>):Omit<TranscriptEntry,'timestamp'>{
+    const display=entry.display&&Number.isSafeInteger(entry.display.revision)&&entry.display.revision>=0?Object.freeze({text:this.safeText(entry.display.text),revision:entry.display.revision}):undefined;
+    return {type:entry.type,content:this.safeText(entry.content),...(display?{display}:{}),
+      ...(entry.toolResult !== undefined ? {toolResult:this.safeText(entry.toolResult).slice(0, 256)} : {}),
+      ...(entry.type === 'assistant' && entry.hiddenThinking ? {hiddenThinking:entry.hiddenThinking} : {})};
+  }
   private readonly maxTranscriptEntries = 500;
   private scrollPosition = 0;
   private isScrolling = false;
@@ -103,6 +147,9 @@ export class TerminalUI {
   constructor(options: TerminalOptions = {}) {
     this.redact = options.redactText ?? (value => value);
     this.createTextRedactor = options.createTextRedactor;
+    this.terminalLinks = options.terminalLinks;
+    this.terminalImage = options.terminalImage;
+    this.layoutSettings = options.layoutSettings;
     const mode = typeof options.theme === 'string' ? options.theme : options.theme?.mode || 'dark';
     this.theme = typeof options.theme === 'object'
       ? options.theme
@@ -170,7 +217,7 @@ export class TerminalUI {
     }
 
     const prompt = chalk.bold.hex(this.theme.colors.userMessageText)('you> ');
-    console.log(prompt + this.safeText(content));
+    console.log(this.padOutput(prompt + this.safeText(content)));
   }
 
   /** Display assistant response (non-streaming, for /command output) */
@@ -182,11 +229,11 @@ export class TerminalUI {
 
     const border = chalk.hex(this.theme.colors.borderMuted);
     const body = chalk.hex(this.theme.colors.text);
-    console.log(border('┌─ Assistant'));
+    console.log(this.padOutput(border('┌─ Assistant')));
     // Render Markdown before formatting the assistant frame.
     const lines = this.renderMarkdown(this.safeText(content)).split('\n');
-    for (const line of lines) console.log(border('│ ') + body(line));
-    console.log(border('└──────────────'));
+    for (const line of lines) console.log(this.padOutput(border('│ ') + body(line)));
+    console.log(this.padOutput(border('└──────────────')));
     console.log();
   }
 
@@ -223,44 +270,109 @@ export class TerminalUI {
   }
 
   /** Start a streaming response and return control for adding chunks */
-  startStreaming(): {
-    write: (text: string) => void;
-    finish: () => void;
+  startStreaming(workingFrame?: (step?: number) => string | undefined, _animated?: boolean, runSignal?: AbortSignal): {
+    write: (text: string) => void | Promise<void>;
+    showHiddenThinking: (frame: () => string | undefined) => void;
+    finish: () => void | Promise<void>;
     cancel: () => void;
   } {
     this.isStreaming = true;
     const border = chalk.hex(this.theme.colors.borderMuted);
     const redactor = this.createSafeTextRedactor();
-    process.stdout.write(border('┌─ Assistant\n│ '));
+    const label = workingFrame?.();
+    const mode = this.mermaidMode(), lifetime = new AbortController();
+    const signal = runSignal ? AbortSignal.any([runSignal, lifetime.signal]) : lifetime.signal;
+    const stream = this.layoutSettings ? new MermaidStream(mode, this.mermaid, () => Math.max(1, (process.stdout.columns ?? 80) - 4), signal, () => this.codeIndent()) : undefined;
+    process.stdout.write(this.padOutput(border(`┌─ Assistant${label ? ` · ${this.safeText(label)}` : ''}\n│ `)));
     const write = (text: string): void => {
       if (!text) return;
       if (text.includes('\n')) {
         const parts = text.split('\n');
         for (let i = 0; i < parts.length; i++) {
           process.stdout.write(parts[i]);
-          if (i < parts.length - 1) process.stdout.write('\n' + border('│ '));
+          if (i < parts.length - 1) process.stdout.write('\n' + this.padOutput(border('│ ')));
         }
       } else process.stdout.write(text);
     };
 
+    let tail = '';
+    const present = (text: string, done = false): void => {
+      let value = tail + text;
+      tail = '';
+      if (!done && this.terminalLinks?.()) {
+        const candidate = value.lastIndexOf('[');
+        if (candidate >= 0 && value.length - candidate <= 2304 && !/[\n)]/u.test(value.slice(candidate))) {
+          tail = value.slice(candidate); value = value.slice(0, candidate);
+        }
+      }
+      write(this.presentLinks(value));
+    };
+    const project = (value: string, done = false): void | Promise<void> => {
+      if (!stream) { if (!signal.aborted) present(value, done); return; }
+      return stream.feed(value, done).then(next => { if (!signal.aborted) present(next, done); });
+    };
+    const settle = (): void => {
+      if (signal.aborted) return;
+      console.log('\n' + border('└──────────────'));
+      this.isStreaming = false;
+      lifetime.abort();
+    };
     return {
-      write: (text: string) => write(redactor.push(text)),
-      finish: () => {
-        write(redactor.flush());
-        console.log('\n' + border('└──────────────'));
-        this.isStreaming = false;
+      write: (text: string) => project(redactor.push(text)),
+      showHiddenThinking: frame => {
+        const label = this.isStreaming && !this.layoutSettings?.().hideThinkingBlock && frame();
+        if (label) present(`\n${this.safeText(label)}\n`);
+      },
+      finish: (): void | Promise<void> => {
+        const projected = project(redactor.flush(), true);
+        if (projected) return projected.then(settle);
+        settle();
       },
       cancel: () => {
-        write(redactor.flush());
+        lifetime.abort();
+        present((stream?.cancel() ?? '') + redactor.flush(), true);
         console.log(chalk.hex(this.theme.colors.warning)('[Interrupted]'));
         this.isStreaming = false;
       },
     };
   }
 
+  /** Physical tool-result presentation; never included in the model or transcript data. */
+  displayToolImage(image?: RasterPreview, current = () => true): void {
+    if (!current()) return;
+    const options = this.terminalImage?.();
+    const placement = image && options && sizePreview(image, (process.stdout.columns ?? 80) - 1, Math.min(16, (process.stdout.rows ?? 24) - 2), options.cells);
+    this.writeOutput('[Image d’outil]');
+    if (image && options && placement) process.stdout.write(`${graphicsSequence(options.protocol, image, placement, this.nextImageId())}\n`);
+  }
+
+  protected padOutput(text: string): string {
+    const pad = this.layoutSettings && (this.layoutSettings().outputPad ?? 1);
+    return pad === 1 ? text.replace(/^(?=.)/gm, ' ') : text;
+  }
+
+  protected codeIndent(): string {
+    const value = this.layoutSettings?.().markdown?.codeBlockIndent ?? (this.layoutSettings ? '  ' : '');
+    return this.safeText(value).replace(/[\n\t]/gu, ' ').slice(0, 128);
+  }
+
+  protected indentCodeFences(text: string): string {
+    const indent = this.codeIndent();
+    if (!indent) return text;
+    let fence: string | undefined;
+    return text.split('\n').map(line => {
+      const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/u.exec(line);
+      if (!fence && marker) { fence = marker[1]; return line; }
+      if (fence && marker && marker[1]![0] === fence[0] && marker[1]!.length >= fence.length && marker[2]!.trim() === '') {
+        fence = undefined; return line;
+      }
+      return fence ? indent + line : line;
+    }).join('\n');
+  }
+
   /** Write unframed command output. Fullscreen backends override this sink. */
   writeOutput(output: string): void {
-    process.stdout.write(`${this.safeText(output, true)}\n\n`);
+    process.stdout.write(`${this.padOutput(this.safeText(output, true))}\n\n`);
   }
 
   /** Deliberate local-only bypass used solely by `/credential reveal <provider>`. */
@@ -305,13 +417,15 @@ export class TerminalUI {
   }
 
   /** Display command output */
-  displayCommand(name: string, output: string): void {
+  displayCommand(name: string, output: string, display?:TranscriptEntry['display'], toolResult = false): void {
+    if (display || toolResult) this.addTranscriptEntry({type:'command',content:`[${name}]\n${output}`,...(toolResult ? {toolResult:name} : {}),
+      ...(display ? {display:{text:`[${name}]\n${display.text}`,revision:display.revision}} : {})});
     if (this.isStreaming) {
       this.clearCurrentLine();
       process.stdout.write('\n');
     }
     console.log(chalk.hex(this.theme.colors.toolTitle)(`[${this.safeText(name)}]`));
-    const lines = this.safeText(output).split('\n');
+    const lines = this.safeText(this.displayText({content:output,display,toolResult:toolResult ? '' : undefined})).split('\n');
     for (const line of lines) {
       console.log(line);
     }
@@ -353,7 +467,8 @@ ${chalk.bold('Providers and context')}
   ${chalk.cyan('/summarize-branch [id] [text]')} Store a branch summary
   ${chalk.cyan('/fork <id> [index] [title]')}    Fork a conversation
   ${chalk.cyan('/clone <id> [title]')}           Clone a conversation
-  ${chalk.cyan('/tree [branch-id]')}             Show the session tree
+  ${chalk.cyan('/tree')}                         Browse entries in the active session
+  ${chalk.cyan('/tree <branch-id>')}             List sessions in a branch
 
 ${chalk.bold('Files, resources and sharing')}
   ${chalk.cyan('/export <format> [path]')}        Export json/markdown/jsonl/html
@@ -435,13 +550,13 @@ ${chalk.bold('Main environment variables:')}
 
   /** Add an entry to the transcript buffer */
   addTranscriptEntry(entry: Omit<TranscriptEntry, 'timestamp'>): void {
-    const content = this.safeText(entry.content);
-    this.transcript.push({ ...entry, content, timestamp: new Date() });
+    const owned=this.ownTranscriptEntry(entry);
+    this.transcript.push({ ...owned, timestamp: new Date() });
     if (this.scrollPosition > 0) this.scrollPosition++;
-    this.transcriptBytes += Buffer.byteLength(content);
+    this.transcriptBytes += this.entryBytes(owned);
     while (this.transcript.length > this.maxTranscriptEntries || this.transcriptBytes > MAX_TRANSCRIPT_BYTES) {
       const removed = this.transcript.shift();
-      if (removed) this.transcriptBytes -= Buffer.byteLength(removed.content);
+      if (removed) this.transcriptBytes -= this.entryBytes(removed);
     }
     this.scrollPosition = Math.min(this.scrollPosition, Math.max(0, this.transcript.length - TRANSCRIPT_PAGE_ENTRIES));
   }
@@ -461,15 +576,16 @@ ${chalk.bold('Main environment variables:')}
     for (const entry of displayEntries) {
       const time = new Date(entry.timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
       
+      const content=this.displayText(entry);
       switch (entry.type) {
         case 'user':
-          console.log(`${chalk.green(`[${time}]`)} ${chalk.bold.green('You')}: ${entry.content.slice(0, 80)}`);
+          console.log(`${chalk.green(`[${time}]`)} ${chalk.bold.green('You')}: ${content.slice(0, 80)}`);
           break;
         case 'assistant':
-          console.log(`${chalk.blue(`[${time}]`)} ${chalk.bold.blue('AI')}: ${entry.content.slice(0, 80)}`);
+          console.log(`${chalk.blue(`[${time}]`)} ${chalk.bold.blue('AI')}: ${content.slice(0, 80)}`);
           break;
         case 'command':
-          console.log(`${chalk.yellow(`[${time}]`)} ${chalk.dim(entry.content)}`);
+          console.log(`${chalk.yellow(`[${time}]`)} ${chalk.dim(content)}`);
           break;
       }
     }
@@ -514,7 +630,7 @@ ${chalk.bold('Main environment variables:')}
     for (const entry of this.transcript.slice(start, end)) {
       // Redact complete stored text before limiting preview work, including secrets
       // learned after admission. Each entry occupies at most one bounded cell row.
-      const preview = this.safeText(entry.content).slice(0, 4096).replace(/\s+/gu, ' ');
+      const preview = this.safeText(this.displayText(entry)).slice(0, 4096).replace(/\s+/gu, ' ');
       console.log(clipTerminalText(`${labels[entry.type]}: ${preview}`, width));
     }
   }
@@ -759,6 +875,15 @@ ${chalk.bold('Main environment variables:')}
   // ===================================================================
 
   /** Render common Markdown constructs to ANSI-styled terminal text. */
+  protected presentLinks(text: string): string {
+    if (!this.terminalLinks?.()) return text;
+    return text.replace(/(\[[^\]\r\n]{1,256}\]\()([^()\s]{1,2048})(\))/gu,
+      (match, open: string, url: string, close: string) => {
+        const clickable = terminalLink(url, url);
+        return clickable ? `${open}${clickable}${close}` : match;
+      });
+  }
+
   renderMarkdown(text: string): string {
     if (!text) return '';
 
@@ -768,8 +893,9 @@ ${chalk.bold('Main environment variables:')}
       return `\u0001P${index}\u0002`;
     };
 
+    const indent = this.codeIndent();
     let result = this.safeText(text).replace(/```(?:([\w+#-]+))?\s*\n?([\s\S]*?)```/g, (_, lang: string | undefined, code: string) => {
-      const body = chalk.hex(this.theme.colors.mdCodeBlock)(code.replace(/\n$/, ''));
+      const body = chalk.hex(this.theme.colors.mdCodeBlock)(code.replace(/\n$/, '').split('\n').map(line => indent + line).join('\n'));
       const label = chalk.bgHex(this.theme.colors.customMessageBg)
         .hex(this.theme.colors.customMessageLabel)(` ${lang ?? 'code'} `);
       return protect(`${label}\n${body}`);
@@ -779,7 +905,8 @@ ${chalk.bold('Main environment variables:')}
       protect(chalk.bgHex(this.theme.colors.selectedBg).hex(this.theme.colors.mdCode)(code)),
     );
     result = result.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label: string, url: string) =>
-      protect(`${chalk.underline.hex(this.theme.colors.mdLink)(label)} (${chalk.hex(this.theme.colors.mdLinkUrl)(url)})`),
+      protect(`${(this.terminalLinks?.() && terminalLink(chalk.underline.hex(this.theme.colors.mdLink)(label), url))
+        || chalk.underline.hex(this.theme.colors.mdLink)(label)} (${chalk.hex(this.theme.colors.mdLinkUrl)(url)})`),
     );
 
     result = result.replace(/^#{1,6}\s+(.+)$/gm, (_, heading: string) =>

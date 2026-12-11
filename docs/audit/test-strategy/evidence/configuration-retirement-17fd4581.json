@@ -1,0 +1,100 @@
+{
+  "scope": "Controlled configuration-defaults timeout/fetch-spy recursion and owner-finally retirement. This establishes a mechanism consistent with the historical stack, not original latency or ENOTEMPTY causation.",
+  "declaration": {
+    "baselineImageDigest": "c5c8afaaaebb23ae2e5691f6d0a7e860e0948e2fe9c0ed63f264a756bc6e295d",
+    "planSha256": "b0214c7605d3c54536e69d3c226722430edfd74dcbe22c0a00651b047a890a49",
+    "beforeOverlaySha256": "753e88ff4283774ef65664567f2ddb1c58b1d172b8bbf95d6717c9226895bace",
+    "afterOverlaySha256": "4f5871ad9a2ad91e9a3edb2b3e3a76514be5519f2d70688e41f20c4f8c795a17",
+    "probeDriverSha256": "4ec644d123d25626ccfbe1ffe631c27573f4fca27acd3402309988770c4fee4d",
+    "sampleDriverSha256": "77a93b8da452413c197d8e0a85cf563f183a6b0e4b63cb9941b17b081ea194c2",
+    "rawReceiptDirectory": "/tmp/aih-close-fix/configuration-lifetime/",
+    "selection": "Same existing two sonnet rows;9 other cases explicitly unselected. Diagnostic overlay uses documented it.for solely to obtain TestContext.signal; permanent table stays it.each.",
+    "fault": "First selected row's genuine loopback agent-run POST returns202 and its actual admitted run is awaited to completed. Hold that real response before caller delivery. On the real5000ms test-signal abort, reject the gate250ms later in both versions. This safely retires first body through its existing finally without continuing subsequent provider calls. No fake production response, vendor service or real account.",
+    "observers": "Monotonic performance.now/sequence, value-free delegateIsMock and delegate===transport identity, cleanup/restore and teardown boundaries. Second-case diagnostic afterEach joins first cleanup before teardown only; it cannot prevent second-case self-capture. Therefore ENOTEMPTY is not reproduced by this deliberately safe diagnostic.",
+    "runs": "Exactly one before/one after fault invocation; both keep first timeout as failure. Three predeclared11-case ordinary candidate slots; one worker/zero retries, fresh containers, fixed digest/order. Preserve all outcomes, not retry-until-green.",
+    "resources": { "cpuQuota": 2, "memoryBytes": 8589934592, "memoryAndSwapBytes": 8589934592, "sharedMemoryBytes": 1073741824, "network": "none", "diagnosticSafetySeconds": 120, "sampleSafetySeconds": 180 },
+    "hostLoad": "Quota-bounded containers and host-before/resource receipts are retained; host load is observed, not eliminated."
+  },
+  "before": {
+    "exitCode": 1,
+    "passed": 0,
+    "failed": 2,
+    "unselected": 9,
+    "first": { "status": "failed", "durationMs": 5004, "failure": "Test timed out in5000ms" },
+    "second": { "status": "failed", "durationMs": 282, "failure": "RangeError: Maximum call stack size exceeded in actualFetch; report duration includes diagnostic first-cleanup join" },
+    "keyPhaseOrder": [
+      { "event": "first-spy-installed", "delegateIsMock": false, "selfCapture": false },
+      { "event": "real-response-held", "status": 202, "runPhase": "completed" },
+      { "event": "first-test-aborted" },
+      { "event": "first-framework-afterEach", "firstRestored": false, "firstCleaned": false },
+      { "event": "second-case-entered", "delegateIsMock": true, "firstRestored": false, "firstCleaned": false },
+      { "event": "second-spy-installed", "delegateIsMock": true, "selfCapture": true },
+      { "event": "second-cleanup-ended" },
+      { "event": "hold-retired" },
+      { "event": "first-cleanup-entered" },
+      { "event": "first-spy-restored", "currentIsMock": false },
+      { "event": "first-cleanup-ended" },
+      { "event": "diagnostic-first-cleanup-joined" },
+      { "event": "teardown-finished" }
+    ],
+    "interpretation": "The next row binds the still-active spy as actualFetch; vi.spyOn reuses that identical spy and installs an implementation delegating back to itself. First finally starts only after second finally has already ended.",
+    "logSha256": "bf00d4276e093761ecbdef21e959472a145d4c56338cb5eb7a155bb661e7286d",
+    "reportSha256": "933811c7d51c2a6472687ea931ad0020847668d716a2c529614328d661c20497",
+    "phaseSha256": "df84ead2304881d7ea0f73fd1765b8a1443e40a84da6a6e85adab65fb9bbb0f1",
+    "telemetrySha256": "c7b372b929f7fdc2f668f93a41800c0493d2ffacbd2a44089ccb00dd9012d8c2"
+  },
+  "correction": {
+    "file": "packages/server/src/api/configuration-defaults.test.ts",
+    "inputSha256": "9c60e423436760e971762e54cba5dbed8eaacb76b7d295d6384ad077fd0b46de",
+    "imageDigest": "17fd4581f979e8466e91a670d4f510a35ddd25260444371df0c8b0fd6b1fe010",
+    "mechanism": "Register an onTestFinished promise before the existing numeric-row asynchronous body. Resolve it only in an outer finally after the original transport/trust/files/config cleanup has exited. This joins actual body/finally retirement before another row or suite teardown starts, even after timeout; original cleanup errors still propagate.",
+    "whyNotOnlyCaptureFetchOnce": "An immutable delegate alone could avoid recursion while leaving the old mock restoration, trust changes and file/config cleanup racing the next case. Join ownership instead of just hiding that symptom.",
+    "unchanged": "Application source; test.each rows/names/count; all15 wire policy assertions per model, trust/refusal/precedence/cache/unknown-fields oracles; detached-run cancellation semantics; actualFetch capture location; all test/hook deadlines, profiles, screenshots and tolerances.",
+    "byteIdenticalBeforeAfterEmittedEntries": {
+      "packages/cli/dist/index.js": "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd",
+      "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+      "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb",
+      "packages/web/dist/index.html": "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c"
+    }
+  },
+  "after": {
+    "exitCode": 1,
+    "passed": 1,
+    "failed": 1,
+    "unselected": 9,
+    "first": { "status": "failed", "durationMs": 5300, "failure": "Test timed out in5000ms; framework duration includes awaited cleanup, not a raised deadline" },
+    "second": { "status": "passed", "durationMs": 4498 },
+    "keyPhaseOrder": [
+      { "event": "real-response-held", "status": 202, "runPhase": "completed" },
+      { "event": "first-test-aborted" },
+      { "event": "first-framework-afterEach", "firstRestored": false, "firstCleaned": false },
+      { "event": "hold-retired" },
+      { "event": "first-spy-restored", "currentIsMock": false },
+      { "event": "first-cleanup-ended" },
+      { "event": "second-case-entered", "delegateIsMock": false, "firstRestored": true, "firstCleaned": true },
+      { "event": "second-spy-installed", "delegateIsMock": false, "selfCapture": false },
+      { "event": "second-cleanup-ended" },
+      { "event": "second-framework-afterEach", "state": "pass" },
+      { "event": "teardown-finished" }
+    ],
+    "interpretation": "First parent timeout remains failed. Actual first finally and mock restoration precede next entry; second case captures native non-spy fetch and passes all original15 outgoing projections. No deadline or status waiver, reordering or retry.",
+    "logSha256": "3371271ae23ce20c96ab0c34497349ffa114cb5c5d63d0460e84c2be29cda77a",
+    "reportSha256": "9a32c8125e005e35a29b55d5bac0873a316c7274e3ffb6dfa66ff0d82d80fa64",
+    "phaseSha256": "7d4f6aa44d9ec278a3de8eb78e7c2d5155ca65c456e5adcbcaae5f3aa89bb02c",
+    "telemetrySha256": "fe3c4ad9a6f7ee54de89d978c77e66a6658aba5558d66c04c7d414a883497ef5"
+  },
+  "qualification": {
+    "owningAndConfigurationStore": { "passed": 24, "failed": 0, "durationSeconds": 31.35, "logSha256": "626f2ef06fd2abecbe31c486d2c6568a084fada59912d7a87c5479f182bf7d85" },
+    "workspaceParityTypecheck": { "exitCode": 0, "logSha256": "05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec" },
+    "strictModifiedRoot": { "exitCode": 0, "output": "empty", "lib": "ES2024,DOM,DOM.Iterable,DOM.AsyncIterable", "target": "ES2022", "strictNoUnused": true },
+    "samples": [
+      { "slot": 1, "exitCode": 0, "passed": 11, "failed": 0, "unselected": 0, "oomKilled": false, "watchdogTriggered": false, "logSha256": "3e07953a931e07c50bdb586314bec9a210e6fa62f325e7b4a0afa3d470cacf46", "reportSha256": "dde2a687104dfbf6bef541fcd445177a4223485ac62130898741cb1259499411", "telemetrySha256": "83a1d35e97328992a2c37c35497e49050786b0a5191c3e5214b9b8dee6d3c94c" },
+      { "slot": 2, "exitCode": 0, "passed": 11, "failed": 0, "unselected": 0, "oomKilled": false, "watchdogTriggered": false, "logSha256": "7028002825a4130e4b0c86549372c053544539a8ef69cd1435a949b2998b9941", "reportSha256": "9c271ad99b67224736a3e61955ec27790b2ca1e3d436bbe84803ab4129d341b5", "telemetrySha256": "e68d4c3283d35de6b830c10fee38681ed1663258f619cf27c9d9ec7c92fba304" },
+      { "slot": 3, "exitCode": 0, "passed": 11, "failed": 0, "unselected": 0, "oomKilled": false, "watchdogTriggered": false, "logSha256": "666a24faf0093789e97276542db931359a0c36a70bdbb53eadb054aab461c5ce", "reportSha256": "b51d9771658836631eb31963fa51610ee2909e2fadabd0d34a80050f5f5f3d03", "telemetrySha256": "7c8c49dca8b82adc5ac6317bff22af32e4f98205d561cb56005da2f195a056b6" }
+    ],
+    "sampleTotals": { "passed": 33, "failed": 0, "unreported": 0 },
+    "numericCaseFrameworkDurationRangeMs": [4457, 4546],
+    "marginCaveat": "The six numeric rows retain narrow margins under5000ms; normal passing repetitions do not diagnose or cure the historical initial timeout."
+  },
+  "boundary": "Owner cleanup isolation only. Controlled before/after teardown deliberately joins late work, so neither reproduces or causally closes historical ENOTEMPTY. Initial CI latency, other HTTP/browser/native incidents, canonical reporting, full-root qualification and all20 FIX criteria remain open. No push or workflow rerun."
+}

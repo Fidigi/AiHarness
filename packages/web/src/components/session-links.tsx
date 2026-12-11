@@ -1,8 +1,11 @@
 import type { MouseEvent } from 'react';
 import { Link, type LinkProps } from 'react-router-dom';
 
-export function sessionLinkTo(sessionId: string, cwd?: string, messageId?: string): string {
-  return `/chat/${encodeURIComponent(sessionId)}${cwd ? `?cwd=${encodeURIComponent(cwd)}` : ''}${messageId ? `#${encodeURIComponent(messageId)}` : ''}`;
+export function sessionLinkTo(sessionId: string, cwd?: string, messageId?: string, sideChatId?: string): string {
+  const query = cwd ? `?cwd=${encodeURIComponent(cwd)}` : '';
+  const anchor = messageId ? encodeURIComponent(messageId) : '';
+  const side = sideChatId ? `${query ? '&' : '?'}side=${encodeURIComponent(sideChatId)}${anchor ? `&sideMessage=${anchor}` : ''}` : '';
+  return `/chat/${encodeURIComponent(sessionId)}${query}${side}${anchor && !sideChatId ? `#${anchor}` : ''}`;
 }
 
 export function projectLinkTo(cwd: string): string {
@@ -33,13 +36,14 @@ interface SessionLinkProps extends Omit<LinkProps, 'to' | 'onContextMenu'> {
   sessionId: string;
   cwd?: string;
   messageId?: string;
+  sideChatId?: string;
   onSessionContextMenu?: SessionContextMenuHook;
 }
 
 /** Native modified/new-tab activation stays with the browser. A host callback
  * can replace a context menu, but this presentation hook sends no API command. */
-export function SessionLink({ sessionId, cwd, messageId, onSessionContextMenu, ...props }: SessionLinkProps) {
-  return <Link {...props} to={sessionLinkTo(sessionId, cwd, messageId)} onContextMenu={event => {
+export function SessionLink({ sessionId, cwd, messageId, sideChatId, onSessionContextMenu, ...props }: SessionLinkProps) {
+  return <Link {...props} to={sessionLinkTo(sessionId, cwd, messageId, sideChatId)} onContextMenu={event => {
     onSessionContextMenu?.(event, { sessionId, cwd, href: event.currentTarget.getAttribute('href') ?? '' });
   }} />;
 }
