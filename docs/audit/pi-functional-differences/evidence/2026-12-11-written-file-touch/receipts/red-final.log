@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/files.spec.ts:291:3 › written file controls fr 320 › opens the exact listed source without dispatching (540ms)
+  ✘  2 [chromium] › e2e/files.spec.ts:291:3 › written file controls en 390 › opens the exact listed source without dispatching (541ms)
+  ✓  3 [chromium] › e2e/files.spec.ts:291:3 › written file controls en 1440 › opens the exact listed source without dispatching (550ms)
+  ✓  4 [chromium] › e2e/files.spec.ts:291:3 › written file controls fr 1440 › opens the exact listed source without dispatching (473ms)
+
+
+  1) [chromium] › e2e/files.spec.ts:291:3 › written file controls fr 320 › opens the exact listed source without dispatching 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    25
+
+      322 |         const target = (await action.boundingBox())!;
+      323 |         expect(target.width).toBeGreaterThanOrEqual(44);
+    > 324 |         expect(target.height).toBeGreaterThanOrEqual(44);
+          |                               ^
+      325 |         await expect(action).toBeInViewport({ ratio: 1 });
+      326 |       }
+      327 |       expect(await file.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+        at /app/e2e/files.spec.ts:324:31
+
+    Error Context: test-results/files-written-file-control-02210--source-without-dispatching-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-written-file-control-02210--source-without-dispatching-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-written-file-control-02210--source-without-dispatching-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/files.spec.ts:291:3 › written file controls en 390 › opens the exact listed source without dispatching 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    25
+
+      322 |         const target = (await action.boundingBox())!;
+      323 |         expect(target.width).toBeGreaterThanOrEqual(44);
+    > 324 |         expect(target.height).toBeGreaterThanOrEqual(44);
+          |                               ^
+      325 |         await expect(action).toBeInViewport({ ratio: 1 });
+      326 |       }
+      327 |       expect(await file.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+        at /app/e2e/files.spec.ts:324:31
+
+    Error Context: test-results/files-written-file-control-1050d--source-without-dispatching-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-written-file-control-1050d--source-without-dispatching-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-written-file-control-1050d--source-without-dispatching-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/files.spec.ts:291:3 › written file controls fr 320 › opens the exact listed source without dispatching 
+    [chromium] › e2e/files.spec.ts:291:3 › written file controls en 390 › opens the exact listed source without dispatching 
+  2 passed (4.9s)
