@@ -154,8 +154,11 @@ for (const [locale, width, theme] of [
   test('keeps the loaded child history above the offline notice', async ({ context, page }, testInfo) => {
     const fr = locale === 'fr', text = fr ? 'Réponse de l’agent enfant.' : 'Saved child reply.';
     const parent = mockSession('notice-family', 'Checkout review');
-    const child = { ...mockSession('notice-child', 'Independent review', [{ role: 'assistant', content: text }]),
-      parentId: parent.id, metadata: { subagent: true } };
+    const child = { ...mockSession('notice-child', 'Independent review', [
+      ...Array.from({ length: 10 }, (_, index) => ({ role: 'assistant' as const,
+        content: `${fr ? 'Note de vérification' : 'Review note'} ${index + 1}` })),
+      { role: 'assistant', content: text },
+    ]), parentId: parent.id, metadata: { subagent: true } };
     const api = await installMockApi(page, { sessions: [parent, child] });
     let reads = 0;
     await page.route('**/api/sessions/notice-child/messages?*', route => {
@@ -174,19 +177,23 @@ for (const [locale, width, theme] of [
     await page.getByRole('button', { name: child.title, exact: true }).click();
     const panel = page.getByRole('complementary', { name: fr ? 'Historique de l’agent enfant' : 'Child agent history', exact: true });
     const close = panel.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
-    const reply = panel.getByRole('log').getByText(text, { exact: true });
-    await expect(reply).toBeInViewport({ ratio: 1 });
+    const log = panel.getByRole('log');
+    const reply = log.getByText(text, { exact: true });
+    const copy = log.getByRole('button', { name: fr ? 'Copier le message' : 'Copy message', exact: true }).last();
+    await expect(reply).toBeAttached();
     await expect(close).toBeFocused();
     await context.setOffline(true);
     const notice = page.locator('.pwa-status');
     try {
       await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+      await log.evaluate(element => { element.scrollTop = element.scrollHeight; });
       await page.screenshot({ path: testInfo.outputPath('child-offline.png'), animations: 'disabled', caret: 'hide' });
       const box = (await panel.boundingBox())!;
       expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
       await expect(reply).toBeInViewport({ ratio: 1 });
+      await expect(copy).toBeInViewport({ ratio: 1 });
+      await copy.click({ trial: true });
       await expect(close).toBeFocused();
-      await close.click({ trial: true });
     } finally { await context.setOffline(false); }
     await expect(notice).toHaveCount(0);
     await expect(close).toBeFocused();
