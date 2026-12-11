@@ -156,7 +156,7 @@
 .input-container .scroll-bottom { align-self: flex-end; min-height: 40px; padding: .45rem .7rem; border: 1px solid var(--border-control); border-radius: 999px; color: var(--text-primary); background: var(--surface-raised); box-shadow: 0 5px 18px #0007; cursor: pointer; }
 .history-page-control, .history-gap { display: flex; align-items: center; justify-content: center; gap: .6rem; margin: 0 auto 1.25rem; color: var(--text-secondary); font-size: .75rem; }
 :where(.history-page-control, .history-gap) button { min-height: 36px; padding: .35rem .7rem; border: 1px solid var(--border-control); border-radius: 999px; color: var(--text-primary); background: var(--surface-panel); cursor: pointer; }
-.history-page-control button:disabled, .history-gap button:disabled { opacity: .55; cursor: wait; }
+:is(.history-page-control, .history-gap) button:disabled { opacity: .55; cursor: wait; }
 .history-gap { margin-block: .75rem 1.5rem; }
 .history-gap::before, .history-gap::after { height: 1px; flex: 1; max-width: 160px; content: ''; background: var(--border-subtle); }
 .messages-region { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; }
