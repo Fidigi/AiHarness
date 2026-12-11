@@ -515,6 +515,18 @@ for (const [locale, width, height, theme] of [
     await expect(explorer.getByRole('button', { name: 'notes.txt', exact: true })).toHaveCount(0);
     await expect(search).toHaveValue('other');
     await expect(search).toBeFocused();
+    const clear = explorer.getByRole('button', { name: fr ? 'Effacer la recherche' : 'Clear search', exact: true });
+    await page.keyboard.press('Tab');
+    await expect(clear).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(search).toHaveValue('');
+    await expect(clear).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('explorer-search-cleared.png'), animations: 'disabled', caret: 'hide' });
+    await expect(search).toBeFocused();
+    await page.keyboard.type('notes');
+    await expect(search).toHaveValue('notes');
+    await expect(explorer.getByRole('button', { name: 'notes.txt', exact: true })).toHaveAttribute('aria-current', 'true');
+    await expect(result).toHaveCount(0);
     await expect(tab).toBeVisible();
     await expect(reader.locator('.viewer-content')).toContainText('Keep this file open.');
     expect(api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/content')).toHaveLength(1);

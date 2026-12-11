@@ -152,6 +152,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
   const panelRef = useRef<HTMLDivElement>(null);
   const fileTabList = useRef<HTMLDivElement>(null);
   const explorerRef = useRef<HTMLElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
   const focusAfterExpand = useRef(false);
   const readerSurface = useRef<HTMLDivElement>(null);
@@ -583,9 +584,10 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
       {!workspaceOperationTrusted ? <p className="panel-empty">{t('files.trustRequired')}</p> : (
         <>
           <div className="file-toolbar">
-            <input type="search" value={query} onChange={event => setQuery(event.target.value)}
+            <input ref={searchInput} type="search" value={query} onChange={event => setQuery(event.target.value)}
               placeholder={t('files.search')} aria-label={t('files.search')} />
-            {query && <button onClick={() => setQuery('')} aria-label={t('files.clearSearch')}><Icon name="close" /></button>}
+            {query && <button onClick={() => { setQuery(''); searchInput.current?.focus({ preventScroll: true }); }}
+              aria-label={t('files.clearSearch')}><Icon name="close" /></button>}
           </div>
             {uploadProgress && <div className="upload-progress" role="status" aria-live="polite">
               <progress max={Math.max(1, uploadProgress.totalBytes)} value={uploadProgress.loadedBytes}
