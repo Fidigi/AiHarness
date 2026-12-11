@@ -85,6 +85,7 @@
 .document-structure img { display: block; max-width: 100%; height: auto; }
 .pdf-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .7rem; }
 .pdf-controls button { min-height: 36px; padding: .4rem; border: 1px solid var(--border-control); border-radius: 4px; color: inherit; background: transparent; }
+.pdf-controls button[aria-disabled="true"] { color: var(--text-secondary); cursor: not-allowed; }
 .pdf-preview canvas { display: block; max-width: 100%; height: auto; margin: auto; background: white; }
 .pdf-preview canvas[hidden] { display: none; }
 .pdf-preview details { margin-top: .7rem; }

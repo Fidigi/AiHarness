@@ -65,11 +65,13 @@ export default function PdfPreview({ bytes }: { bytes: Uint8Array }) {
     return () => { current = false; window.clearTimeout(timer); render?.cancel(); };
   }, [pdf, page]);
   if (failed) return <p className="panel-error" role="alert">{copy.failed}</p>;
+  const cannotGoBack = busy || page <= 1;
+  const cannotGoForward = busy || !pdf || page >= pdf.numPages;
   return <section className="pdf-preview" aria-label="PDF">
     <div className="pdf-controls">
-      <button onClick={() => setPage(value => value - 1)} disabled={busy || page <= 1}>{copy.previous}</button>
+      <button aria-disabled={cannotGoBack || undefined} onClick={() => { if (!cannotGoBack) setPage(page - 1); }}>{copy.previous}</button>
       <span>{copy.page} {page} / {pdf?.numPages ?? '—'}</span>
-      <button onClick={() => setPage(value => value + 1)} disabled={busy || !pdf || page >= pdf.numPages}>{copy.next}</button>
+      <button aria-disabled={cannotGoForward || undefined} onClick={() => { if (!cannotGoForward) setPage(page + 1); }}>{copy.next}</button>
     </div>
     {busy && <p role="status">{copy.previewLoading}</p>}
     <canvas ref={canvas} role="img" aria-label={`${copy.page} ${page}`} hidden={busy} />

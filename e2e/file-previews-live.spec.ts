@@ -122,8 +122,22 @@ for (const scenario of [
       await touch?.send('Emulation.setTouchEmulationEnabled', { enabled: false });
       await touch?.detach();
     }
-    await panel.getByRole('button', { name: copy.next, exact: true }).click();
+    const nextPage = panel.getByRole('button', { name: copy.next, exact: true });
+    const previousPage = panel.getByRole('button', { name: locale === 'fr' ? 'Page précédente' : 'Previous page', exact: true });
+    await nextPage.press('Enter');
     await expect(panel.locator('.pdf-preview pre')).toContainText('Read-only PDF page 2');
+    await page.mouse.move(0, 0);
+    await page.screenshot({ path: testInfo.outputPath('pdf-page-navigation.png'), animations: 'disabled', caret: 'hide' });
+    await expect(nextPage).toBeFocused();
+    await expect(nextPage).toBeDisabled();
+    await page.keyboard.press('Enter');
+    await expect(panel.locator('.pdf-preview canvas')).toHaveAccessibleName('Page 2');
+    await previousPage.press('Enter');
+    await expect(panel.locator('.pdf-preview pre')).toContainText('Read-only PDF page 1');
+    await expect(previousPage).toBeFocused();
+    await expect(previousPage).toBeDisabled();
+    await page.keyboard.press('Enter');
+    await expect(panel.locator('.pdf-preview canvas')).toHaveAccessibleName('Page 1');
     expect(await page.evaluate(() => 'web04Executed' in globalThis)).toBe(false); expect(external).toEqual([]);
     await open('bad.docx'); await expect(panel.getByRole('alert')).toContainText(copy.failed);
     await expect(panel.getByRole('tab', { name: 'bad.docx', selected: true, exact: true })).toBeInViewport({ ratio: 1 });
