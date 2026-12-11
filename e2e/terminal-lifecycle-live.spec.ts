@@ -8,7 +8,7 @@ import { expect, test, reserveReadBudget } from './fixtures/test-budget';
 for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }] as const) {
   test.describe(`native PTY lifetime ${scene.locale}/${scene.width}`, () => {
     test.use({ viewport: { width: scene.width, height: 900 }, hasTouch: scene.width === 390, isMobile: scene.width === 390 });
-    test('owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration', async ({ page, context }) => {
+    test('owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration', async ({ page, context }, testInfo) => {
       test.setTimeout(60_000);
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-web05-browser-'));
       const cwd = path.join(root, 'first'), other = path.join(root, 'second');
@@ -35,8 +35,12 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme: 'dark', filesOpen: false, sound: false }));
         }, scene.locale);
         const cursors: number[] = [], inputs: string[] = [], created: string[] = [];
+        const dispatches: string[] = [];
+        let reviewReads = 0;
         page.on('request', request => {
           const url = new URL(request.url());
+          if (request.method() === 'GET' && url.pathname === '/api/files/content' && url.searchParams.get('path') === 'review.txt') reviewReads++;
+          if (request.method() === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(url.pathname)) dispatches.push(url.pathname);
           if (/\/api\/terminals\/[^/]+\/events$/.test(url.pathname)) cursors.push(Number(url.searchParams.get('after')));
           if (/\/api\/terminals\/[^/]+\/input$/.test(url.pathname)) inputs.push((request.postDataJSON() as { data: string }).data);
         });
@@ -44,8 +48,15 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           if (new URL(response.url()).pathname === '/api/terminals' && response.request().method() === 'POST' && response.status() === 201)
             created.push((await response.json() as { id: string }).id);
         });
-        await page.goto(`${base}/?cwd=${encodeURIComponent(cwd)}`);
+        const session = await page.request.post(`${base}/api/sessions`, { data: { cwd, title: 'Terminal and file review' } });
+        expect(session.status()).toBe(201);
+        const { id: sessionId } = await session.json() as { id: string };
+        await page.goto(`${base}/chat/${encodeURIComponent(sessionId)}?cwd=${encodeURIComponent(cwd)}`);
         await expect(page.locator('.workspace-button small')).toContainText(cwd);
+        const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+        const unsent = fr ? 'Brouillon — garder le terminal actif' : 'Draft — keep the terminal running';
+        await draft.fill(unsent);
+        const address = page.url();
         const openName = fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal';
         await page.getByRole('button', { name: openName, exact: true }).click();
         const panel = page.getByRole('region', { name: 'Terminal', exact: true });
@@ -54,7 +65,7 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         const resultFile = path.join(cwd, 'paste.json');
         const text = 'é😀漢字'.repeat(3_000);
         const framed = Buffer.from('\x1b[200~' + text + '\x1b[201~');
-        const code = `const fs=require("node:fs"),c=require("node:crypto");process.stdin.setRawMode(true);process.stdin.resume();process.stdout.write("\\x1b[?2004hPTY_"+"READY\\r\\n");let all=Buffer.alloc(0);process.stdin.on("data",b=>{if(b.length===1&&b[0]===4)process.exit(7);if(b.toString()==="t"){process.stdout.write("\\r\\nTAIL_"+"OFFLINE\\r\\n");return}all=Buffer.concat([all,b]);if(all.length>=${framed.length}){fs.writeFileSync(${JSON.stringify(resultFile)},JSON.stringify({bytes:all.length,sha:c.createHash("sha256").update(all).digest("hex")}));process.stdout.write("\\r\\nPASTE_"+"OK_é😀漢字\\r\\n")}})`;
+        const code = `const fs=require("node:fs"),c=require("node:crypto");process.stdin.setRawMode(true);process.stdin.resume();process.stdout.write("\\x1b[?2004hPTY_"+"READY\\r\\n");let all=Buffer.alloc(0);process.stdin.on("data",b=>{if(b.length===1&&b[0]===4)process.exit(7);if(b.toString()==="t"){process.stdout.write("\\r\\nTAIL_"+"OFFLINE\\r\\n");return}if(b.toString()==="m"){process.stdout.write("\\r\\nREADER_"+"MAXIMIZED\\r\\n");return}all=Buffer.concat([all,b]);if(all.length>=${framed.length}){fs.writeFileSync(${JSON.stringify(resultFile)},JSON.stringify({bytes:all.length,sha:c.createHash("sha256").update(all).digest("hex")}));process.stdout.write("\\r\\nPASTE_"+"OK_é😀漢字\\r\\n")}})`;
         expect((await page.request.post(`${base}/api/terminals/${id}/input`, { data: { data: `exec node -e '${code}'\r` } })).status()).toBe(200);
         await expect(panel.locator('.xterm-rows')).toContainText('PTY_READY');
         await page.evaluate(value => navigator.clipboard.writeText(value), text);
@@ -101,6 +112,27 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           await expect(panel.locator('.xterm[data-resize-witness="same-terminal"]')).toHaveCount(1);
           await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
           await page.setViewportSize({ width: 390, height: 900 });
+          expect(reviewReads).toBe(1);
+          const maximize = files.getByRole('button', { name: 'Agrandir le viewer', exact: true });
+          await maximize.press('Enter');
+          await expect(files).toHaveClass(/viewer-expanded/);
+          const restore = files.getByRole('button', { name: 'Restaurer le viewer', exact: true });
+          await expect(restore).toBeFocused();
+          await expect(files.getByRole('tab', { name: 'review.txt', selected: true })).toBeVisible();
+          await expect(files.getByText('Keep this line visible', { exact: true })).toBeInViewport({ ratio: 1 });
+          await page.screenshot({ path: testInfo.outputPath('files-maximized.png'), animations: 'disabled', caret: 'hide' });
+          expect((await page.request.post(`${base}/api/terminals/${id}/input`, { data: { data: 'm' } })).status()).toBe(200);
+          await restore.press('Escape');
+          await expect(files).not.toHaveClass(/viewer-expanded/);
+          await expect(maximize).toBeFocused();
+          await expect(files.getByRole('tab', { name: 'review.txt', selected: true })).toBeVisible();
+          await expect(panel.locator('.xterm[data-resize-witness="same-terminal"]')).toHaveCount(1);
+          await expect(panel.locator('.xterm-rows')).toContainText('READER_MAXIMIZED');
+          expect(created).toEqual([id]);
+          expect(reviewReads).toBe(1);
+          await expect(draft).toHaveValue(unsent);
+          await expect(page).toHaveURL(address);
+          await page.screenshot({ path: testInfo.outputPath('files-restored.png'), animations: 'disabled', caret: 'hide' });
           await files.getByRole('button', { name: /Fermer.*review\.txt/ }).click();
           await expect.poll(async () => (await panel.boundingBox())!.height).toBe(dockHeight);
           await expect(panel.locator('.xterm[data-resize-witness="same-terminal"]')).toHaveCount(1);
@@ -111,13 +143,19 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           await expect(files).toBeVisible();
           await explorer.press('Enter');
           await expect(files).toHaveCount(0);
-        } else await hide.press('Enter');
+        } else {
+          await page.screenshot({ path: testInfo.outputPath('desktop-draft-dock.png'), animations: 'disabled', caret: 'hide' });
+          await hide.press('Enter');
+        }
         const launcher = page.locator('main').getByRole('button', { name: openName, exact: true });
         if (!fr) await expect(launcher).toBeFocused();
         await launcher.click({ trial: true });
         const hidden = await page.request.get(`${base}/api/terminals/${id}`);
         expect(hidden.status()).toBe(200);
         expect(await hidden.json()).toMatchObject({ id, cwd, status: 'running' });
+        await expect(draft).toHaveValue(unsent);
+        await expect(page).toHaveURL(address);
+        expect(dispatches).toEqual([]);
         await launcher.press('Enter');
         await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
         expect(created).toEqual([id]);
