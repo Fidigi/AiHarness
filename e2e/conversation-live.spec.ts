@@ -1768,6 +1768,81 @@ for (const [locale, theme, width, height] of [
   });
 });
 
+for (const [locale, theme, width, height] of [
+  ['fr', 'light', 667, 320], ['en', 'dark', 844, 390],
+] as const) test.describe(`native side Stop in short landscape ${locale}/${width}`, () => {
+  const fr = locale === 'fr';
+  test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, colorScheme: theme });
+  test('keeps reading and stops only the side run without losing either draft', async ({ page }, testInfo) => {
+    const { id, key } = await begin(page, 'sideparent');
+    const sideKey = `landscape-side-${key}`;
+    try {
+      if (fr) {
+        await page.locator('.mobile-menu').tap();
+        await page.locator('.language-selector select').selectOption(locale);
+        await page.locator('.mobile-menu').tap();
+      }
+      await expect(page.locator('.chat-view').getByRole('log')).toContainText('Live reading prefix.');
+      const address = page.url();
+      const parentRun = (await state(page, id)).run;
+      expect(parentRun.phase).toBe('streaming');
+      const parent = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+      await parent.fill('Parent draft — été');
+      const saved = await page.request.post(`${base}/api/sessions/${id}/side-chats`, { data: {} });
+      expect(saved.status()).toBe(201);
+      const { id: sideId } = await saved.json();
+      const sideName = fr ? 'Chats latéraux' : 'Side chats';
+      const action = page.getByRole('button', { name: sideName, exact: true });
+      const more = page.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions', exact: true });
+      if (!(await action.isVisible())) await more.tap();
+      await action.tap();
+      const pane = page.getByRole('complementary', { name: sideName, exact: true });
+      const draft = pane.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message', exact: true });
+      const log = pane.getByRole('log');
+      const stops: string[] = [];
+      page.on('request', request => {
+        const path = new URL(request.url()).pathname;
+        if (request.method() === 'POST' && /^\/api\/agent\/runs\/[^/]+\/stop$/.test(path)) stops.push(path);
+      });
+      await draft.fill(`side:${sideKey}`);
+      await pane.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).tap();
+      await expect(log).toContainText('Live side prefix.');
+      const sideRun = (await state(page, sideId)).run;
+      expect(sideRun.phase).toBe('streaming');
+      expect(sideRun.id).not.toBe(parentRun.id);
+      await draft.fill('Side draft — à relire');
+      const stopSide = pane.getByRole('button', { name: fr ? 'Arrêter le chat latéral' : 'Stop side chat', exact: true });
+      await page.screenshot({ path: testInfo.outputPath('side-landscape-running.png'), animations: 'disabled', caret: 'hide' });
+      expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+      for (const control of [draft, stopSide]) {
+        await expect(control).toBeInViewport({ ratio: 1 });
+        const box = (await control.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        expect(await control.evaluate(node => {
+          const box = node.getBoundingClientRect();
+          return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        })).toBe(true);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await stopSide.tap();
+      await expect(stopSide).toHaveCount(0);
+      expect((await state(page, sideId)).run).toMatchObject({ id: sideRun.id, phase: 'stopped' });
+      await expect(draft).toHaveValue('Side draft — à relire');
+      await page.screenshot({ path: testInfo.outputPath('side-landscape-stopped.png'), animations: 'disabled', caret: 'hide' });
+      await draft.focus();
+      await page.keyboard.press('Escape');
+      await expect(pane).toHaveCount(0);
+      await expect(parent).toBeFocused();
+      await expect(parent).toHaveValue('Parent draft — été');
+      await expect(page).toHaveURL(address);
+      expect((await state(page, id)).run).toMatchObject({ id: parentRun.id, phase: 'streaming' });
+      expect(stops).toEqual([`/api/agent/runs/${sideRun.id}/stop`]);
+      expect(calls.get(key)).toBe(1);
+      expect(calls.get(sideKey)).toBe(1);
+    } finally { await Promise.all([gate(`${key}-finish`), gate(`${sideKey}-finish`)]); }
+  });
+});
+
 test('family opens the empty native side pane without creating a conversation or stopping the parent', async ({ page }) => {
   const { id, key } = await begin(page, 'sideparent');
   try {
