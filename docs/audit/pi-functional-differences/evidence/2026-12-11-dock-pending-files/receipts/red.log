@@ -1,0 +1,36 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime en/1280 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (2.1s)
+
+
+  1) [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime en/1280 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 522
+    Received:    812.828125
+
+      170 |           for (const control of [draft, page.getByRole('button', { name: 'Send', exact: true }), workspaceFiles.getByRole('button', { name: 'Cancel', exact: true })]) {
+      171 |             const box = (await control.boundingBox())!;
+    > 172 |             expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
+          |                                        ^
+      173 |             await control.click({ trial: true });
+      174 |           }
+      175 |           expect(reviewReads).toBe(0);
+        at /app/e2e/terminal-lifecycle-live.spec.ts:172:40
+
+    Error Context: test-results/terminal-lifecycle-live-na-1f8e7-ndent-workspace-restoration-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-lifecycle-live-na-1f8e7-ndent-workspace-restoration-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-lifecycle-live-na-1f8e7-ndent-workspace-restoration-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime en/1280 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
