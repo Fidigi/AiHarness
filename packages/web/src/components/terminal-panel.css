@@ -133,29 +133,30 @@
   .terminal-panel > header small { display: none; }
 }
 
-@media (max-width: 640px) and (min-height: 550px) and (orientation: portrait) {
-  @media (min-height: 640px) {
-    .app:has(> .terminal-panel):not(:has(.workspace-panel, .workspace-panel-loading, .pwa-status, .side-chat-panel, [data-mobile-keyboard='true'])) {
-      > main:has(.chat-view) { margin-bottom: var(--terminal-dock-height); }
-      @media (max-width: 360px) {
-        & .scroll-bottom { display: none; }
-        & .scroll-bottom-inline { display: inline-grid; }
-        &:has(.queue-mode) { --terminal-dock-height: clamp(220px, 34dvh, 440px); }
-        &:has(.agent-queues) .messages-container {
-          padding-bottom: 0;
-          > .message.assistant:nth-last-child(2) {
-            margin-bottom: 0;
-            .message-copy-status { flex: initial; }
-          }
+@media (max-width: 640px) and (min-height: 640px) {
+  .app:has(> .terminal-panel):not(:has(.workspace-panel, .workspace-panel-loading, .pwa-status, .side-chat-panel, [data-mobile-keyboard='true'])) {
+    > main:has(.chat-view) { margin-bottom: var(--terminal-dock-height); }
+    @media (max-width: 360px) {
+      & .scroll-bottom { display: none; }
+      & .scroll-bottom-inline { display: inline-grid; }
+      &:has(.queue-mode) { --terminal-dock-height: clamp(220px, 34dvh, 440px); }
+      &:has(.agent-queues) .messages-container {
+        padding-bottom: 0;
+        > .message.assistant:nth-last-child(2) {
+          margin-bottom: 0;
+          .message-copy-status { flex: initial; }
         }
-        & .agent-queues {
-          padding-block: 0;
-          row-gap: 0;
-          & section + section { grid-column: 1; gap: 0; }
-        }
+      }
+      & .agent-queues {
+        padding-block: 0;
+        row-gap: 0;
+        & section + section { grid-column: 1; gap: 0; }
       }
     }
   }
+}
+
+@media (max-width: 640px) and (min-height: 550px) and (orientation: portrait) {
   .app:has(> .workspace-panel.panel-open.viewer-open:not(.viewer-expanded, .collapsed)) {
     --terminal-dock-height: clamp(220px, 34dvh, 440px);
   }
