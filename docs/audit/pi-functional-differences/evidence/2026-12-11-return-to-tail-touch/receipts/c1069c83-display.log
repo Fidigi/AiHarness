@@ -1,0 +1,10 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target fr 320 › loads one earlier window without disturbing the draft (1.1s)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target en 390 › loads one earlier window without disturbing the draft (908ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target en 1440 › loads one earlier window without disturbing the draft (968ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target fr 1440 › loads one earlier window without disturbing the draft (885ms)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:549:3 › Short landscape workspace › keeps Stop, reading and the attached multiline draft usable in a short landscape run (750ms)
+
+  5 passed (6.6s)
