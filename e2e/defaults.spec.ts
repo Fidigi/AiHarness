@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './fixtures/test-budget';
 import { installMockApi, mockSession } from './fixtures/mock-api';
 import { closeSettings } from './fixtures/settings-navigation';
+import { installViewportSignals, signals } from './fixtures/viewport-signals';
 
 for (const viewport of [{ name: 'desktop', width: 1280, height: 800 }, { name: 'mobile', width: 390, height: 844 }]) {
   for (const theme of ['light', 'dark'] as const) {
@@ -94,6 +95,90 @@ for (const viewport of [{ name: 'desktop', width: 1280, height: 800 }, { name: '
     });
   }
 }
+
+for (const [locale, theme, width, height] of [
+  ['fr', 'light', 320, 640], ['en', 'dark', 390, 844],
+  ['en', 'light', 1440, 900], ['fr', 'dark', 1440, 900],
+] as const) test.describe(`composer capability and scope ${locale}/${width}`, () => {
+  const phone = width < 960, fr = locale === 'fr';
+  test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone });
+  test('inspects effective and unavailable settings without writing or hiding the draft', async ({ page }, testInfo) => {
+    const id = 'composer-scope', modelId = 'synthetic-no-tools';
+    const session = { ...mockSession(id, 'Composer scope', [{ role: 'assistant', content: '[Read notes](file:notes.md)' }]),
+      model: undefined, thinking: undefined, toolPreset: undefined };
+    const api = await installMockApi(page, { sessions: [session], workspaceFiles: [{ path: 'notes.md', content: 'Keep source ownership.' }],
+      effectiveConfiguration: { values: { model: modelId, thinking: 'low', toolPreset: 'read-only' }, provenance: {
+        model: { value: modelId, scope: 'global', source: 'synthetic global defaults' },
+        thinking: { value: 'low', scope: 'environment', source: 'synthetic environment' },
+        toolPreset: { value: 'read-only', scope: 'project', source: 'synthetic workspace defaults' },
+      } },
+      modelCatalog: { updatedAt: '2025-01-01T12:00:00Z', enabledScope: 'default', enabledSource: 'built-in', providers: [
+        { provider: 'mock', configured: true, models: [{ key: `mock:${modelId}`, provider: 'mock', id: modelId,
+          name: 'Synthetic no-tools model', source: 'published', available: true, enabled: true,
+          capabilities: { toolCalls: false, imageInput: false, reasoning: false } }] },
+      ] },
+    });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    if (phone) await installViewportSignals(page);
+    await page.goto(`/chat/${id}?cwd=%2Fworkspace`);
+    const address = page.url();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    const draftText = 'Unsent composer draft — été';
+    await draft.fill(draftText);
+    const model = page.getByRole('combobox', { name: fr ? 'Sélectionner le modèle' : 'Select the model', exact: true });
+    await expect(model).toBeEnabled();
+    await expect(model).toHaveAttribute('placeholder', `Auto · ${modelId}`);
+    await model.focus();
+    if (!phone) {
+      await page.getByRole('link', { name: 'Read notes', exact: true }).click();
+      await expect(page.getByRole('tab', { name: 'notes.md', selected: true })).toBeVisible();
+    }
+    const more = page.getByRole('button', { name: fr ? 'Plus de réglages' : 'More controls', exact: true });
+    if (await more.isVisible()) await more.click();
+    const options = page.locator('.composer-options-panel');
+    const thinking = options.getByRole('combobox', { name: fr ? 'Niveau de réflexion' : 'Thinking level', exact: true });
+    const tools = options.getByRole('combobox', { name: fr ? 'Préréglage des outils' : 'Tool preset', exact: true });
+    await expect(thinking).toBeDisabled();
+    await expect(thinking).toHaveValue('auto');
+    await expect(thinking.locator('option:checked')).toHaveText('Auto · low');
+    await expect(tools).toBeDisabled();
+    await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
+    await options.getByText(fr ? 'Sources et valeurs par défaut' : 'Sources and defaults', { exact: true }).press('Enter');
+    const sources = options.locator('.composer-setting-sources');
+    await expect(sources).toContainText(fr ? 'environnement serveur (verrouillé)' : 'server environment (locked)');
+    await expect(sources).toContainText('workspace');
+    await page.screenshot({ path: testInfo.outputPath('composer-scope.png'), animations: 'disabled', caret: 'hide' });
+    const explanation = sources.getByText(fr ? /^Outils: workspace — Le modèle sélectionné ne prend pas en charge les appels d’outils\.$/
+      : /^Tools: workspace — The selected model does not support tool calls\.$/);
+    await expect(explanation).toBeVisible();
+    const reasoningDefaults = sources.getByLabel(fr ? 'Raisonnement par défaut des nouvelles sessions' : 'New-session reasoning defaults');
+    await reasoningDefaults.press('Enter');
+    await expect(sources.getByRole('button', { name: fr ? 'Enregistrer ce raisonnement comme valeur globale'
+      : 'Save current reasoning as global default', exact: true })).toBeDisabled();
+    if (phone) {
+      await page.keyboard.press('Escape');
+      await expect(more).toBeFocused();
+      await draft.focus();
+      await signals(page, { height: fr ? 370 : 505, offsetTop: 16 });
+      await expect(page.locator('.chat-view')).toHaveAttribute('data-mobile-keyboard', 'true');
+    }
+    const send = page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true });
+    for (const control of [draft, send]) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      expect(await control.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      })).toBe(true);
+    }
+    await expect(draft).toHaveValue(draftText);
+    await expect(page).toHaveURL(address);
+    expect(api.requests.some(request => request.method !== 'GET'
+      && /^\/api\/(configuration|sessions\/[^/]+$|agent\/(runs|commands))/.test(request.path))).toBe(false);
+  });
+});
 
 test('blocks unreadable defaults and gives a new draft fresh inherited values without mutating its history', async ({ page }) => {
   const api = await installMockApi(page, { configurationScopes: { global: { provider: 'mock', model: 'inherited-model', thinking: 'minimal' }, project: {} } });
