@@ -926,7 +926,10 @@ for (const [locale, theme, width, height, reduced] of [['fr', 'light', 320, 640,
         }
         const reply = log.getByText('Live reading prefix.', { exact: true });
         if (fr) {
-          const initialScroll = await log.evaluate(element => element.scrollTop);
+          const initialScroll = await log.evaluate(element => {
+            element.addEventListener('scrollend', () => element.setAttribute('data-swipe-ended', ''), { once: true });
+            return element.scrollTop;
+          });
           const dockY = (await dock.boundingBox())!.y;
           const touch = await page.context().newCDPSession(page);
           const x = Math.round(transcript.x + transcript.width / 2);
@@ -938,6 +941,8 @@ for (const [locale, theme, width, height, reduced] of [['fr', 'light', 320, 640,
             await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
           } finally { await touch.detach(); }
           await expect.poll(() => log.evaluate(element => element.scrollTop)).toBeGreaterThan(initialScroll);
+          // Activate the separate Return control after the native gesture, not during its fling.
+          await expect(log).toHaveAttribute('data-swipe-ended', '');
           expect((await dock.boundingBox())!.y).toBe(dockY);
           expect(writes).toEqual([`POST /api/agent/runs/${run.id}/queue`]);
           const back = page.getByRole('button', { name: 'Revenir en bas', exact: true });
