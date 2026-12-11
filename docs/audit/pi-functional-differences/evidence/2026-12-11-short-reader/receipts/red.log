@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/files.spec.ts:401:3 › short landscape reader fr 844 › keeps source readable with its explorer and preserves the exact file and draft (611ms)
+  ✘  2 [chromium] › e2e/files.spec.ts:401:3 › short landscape reader en 896 › keeps source readable with its explorer and preserves the exact file and draft (623ms)
+  ✓  3 [chromium] › e2e/files.spec.ts:401:3 › short landscape reader en 1440 › keeps source readable with its explorer and preserves the exact file and draft (574ms)
+  ✓  4 [chromium] › e2e/files.spec.ts:401:3 › short landscape reader fr 1440 › keeps source readable with its explorer and preserves the exact file and draft (481ms)
+
+
+  1) [chromium] › e2e/files.spec.ts:401:3 › short landscape reader fr 844 › keeps source readable with its explorer and preserves the exact file and draft 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 4
+    Received:    1
+
+      428 |     await page.mouse.move(0, height - 1);
+      429 |     await page.screenshot({ path: testInfo.outputPath('short-reader.png'), animations: 'disabled', caret: 'hide' });
+    > 430 |     expect(await visibleLines()).toBeGreaterThanOrEqual(touch ? 4 : 18);
+          |                                  ^
+      431 |     const reads = () => api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/content');
+      432 |     expect(reads()).toHaveLength(1);
+      433 |     if (touch) {
+        at /app/e2e/files.spec.ts:430:34
+
+    Error Context: test-results/files-short-landscape-read-1a9b7-es-the-exact-file-and-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-short-landscape-read-1a9b7-es-the-exact-file-and-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-short-landscape-read-1a9b7-es-the-exact-file-and-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/files.spec.ts:401:3 › short landscape reader en 896 › keeps source readable with its explorer and preserves the exact file and draft 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 4
+    Received:    0
+
+      428 |     await page.mouse.move(0, height - 1);
+      429 |     await page.screenshot({ path: testInfo.outputPath('short-reader.png'), animations: 'disabled', caret: 'hide' });
+    > 430 |     expect(await visibleLines()).toBeGreaterThanOrEqual(touch ? 4 : 18);
+          |                                  ^
+      431 |     const reads = () => api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/content');
+      432 |     expect(reads()).toHaveLength(1);
+      433 |     if (touch) {
+        at /app/e2e/files.spec.ts:430:34
+
+    Error Context: test-results/files-short-landscape-read-eeaee-es-the-exact-file-and-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-short-landscape-read-eeaee-es-the-exact-file-and-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-short-landscape-read-eeaee-es-the-exact-file-and-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/files.spec.ts:401:3 › short landscape reader fr 844 › keeps source readable with its explorer and preserves the exact file and draft 
+    [chromium] › e2e/files.spec.ts:401:3 › short landscape reader en 896 › keeps source readable with its explorer and preserves the exact file and draft 
+  2 passed (5.2s)

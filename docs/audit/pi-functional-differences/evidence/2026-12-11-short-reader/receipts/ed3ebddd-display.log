@@ -1,0 +1,42 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target fr 320 › opens the current Markdown metadata without rereading the file (978ms)
+  ✓  2 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target en 390 › opens the current Markdown metadata without rereading the file (794ms)
+  ✓  3 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target en 1440 › opens the current Markdown metadata without rereading the file (692ms)
+  ✓  4 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target fr 1440 › opens the current Markdown metadata without rereading the file (824ms)
+  ✓  5 [chromium] › e2e/files.spec.ts:401:3 › short landscape reader fr 844 › keeps source readable with its explorer and preserves the exact file and draft (684ms)
+  ✘  6 [chromium] › e2e/files.spec.ts:401:3 › short landscape reader en 896 › keeps source readable with its explorer and preserves the exact file and draft (793ms)
+  ✓  7 [chromium] › e2e/files.spec.ts:401:3 › short landscape reader en 1440 › keeps source readable with its explorer and preserves the exact file and draft (705ms)
+  ✓  8 [chromium] › e2e/files.spec.ts:401:3 › short landscape reader fr 1440 › keeps source readable with its explorer and preserves the exact file and draft (589ms)
+
+
+  1) [chromium] › e2e/files.spec.ts:401:3 › short landscape reader en 896 › keeps source readable with its explorer and preserves the exact file and draft 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 4
+    Received:    3
+
+      428 |     await page.mouse.move(0, height - 1);
+      429 |     await page.screenshot({ path: testInfo.outputPath('short-reader.png'), animations: 'disabled', caret: 'hide' });
+    > 430 |     expect(await visibleLines()).toBeGreaterThanOrEqual(touch ? 4 : 18);
+          |                                  ^
+      431 |     const reads = () => api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/content');
+      432 |     expect(reads()).toHaveLength(1);
+      433 |     if (touch) {
+        at /app/e2e/files.spec.ts:430:34
+
+    Error Context: test-results/files-short-landscape-read-eeaee-es-the-exact-file-and-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-short-landscape-read-eeaee-es-the-exact-file-and-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-short-landscape-read-eeaee-es-the-exact-file-and-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/files.spec.ts:401:3 › short landscape reader en 896 › keeps source readable with its explorer and preserves the exact file and draft 
+  7 passed (8.7s)
