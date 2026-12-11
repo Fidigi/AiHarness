@@ -135,7 +135,7 @@
 
 @media (max-width: 640px) and (min-height: 550px) and (orientation: portrait) {
   @media (min-height: 640px) {
-    .app:has(> .terminal-panel):not(:has(.workspace-panel, .workspace-panel-loading, .pwa-status, .child-history-panel, [data-mobile-keyboard='true'])) {
+    .app:has(> .terminal-panel):not(:has(.workspace-panel, .workspace-panel-loading, .pwa-status, .side-chat-panel, [data-mobile-keyboard='true'])) {
       > main:has(.chat-view) { margin-bottom: var(--terminal-dock-height); }
       @media (max-width: 360px) {
         &:has(.chat-view .queue-mode) {
