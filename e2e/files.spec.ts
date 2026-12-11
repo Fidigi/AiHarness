@@ -433,6 +433,12 @@ for (const [locale, width, height, theme] of [
     if (touch) {
       const explorer = page.getByRole('region', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
       await expect(explorer.locator('.file-name[aria-current="true"]')).toBeInViewport({ ratio: 1 });
+      const treeBox = (await explorer.boundingBox())!, readerBox = (await reader.boundingBox())!;
+      expect(treeBox.x + treeBox.width).toBeLessThanOrEqual(readerBox.x);
+      for (const action of await reader.locator('footer').getByRole('button').all()) {
+        expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(action).toBeInViewport({ ratio: 1 });
+      }
       const last = reader.locator('#source-line-18');
       await last.scrollIntoViewIfNeeded();
       await expect(last).toBeInViewport({ ratio: 1 });
