@@ -1,0 +1,62 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/mobile-keyboard.spec.ts:433:3 › dock keyboard fr › keeps the editor above the terminal when the visual viewport shrinks (1.9s)
+  ✘  2 [chromium] › e2e/mobile-keyboard.spec.ts:433:3 › dock keyboard en › keeps the editor above the terminal when the visual viewport shrinks (2.0s)
+
+
+  1) [chromium] › e2e/mobile-keyboard.spec.ts:433:3 › dock keyboard fr › keeps the editor above the terminal when the visual viewport shrinks 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      463 |       return box.top >= viewport.offsetTop && box.bottom <= viewport.offsetTop + viewport.height
+      464 |         && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    > 465 |     })).toBe(true);
+          |         ^
+      466 |     await expect(draft).toBeFocused();
+      467 |     await expect(draft).toHaveValue(value);
+      468 |     await signals(page, { height, offsetTop: 0 });
+        at /app/e2e/mobile-keyboard.spec.ts:465:9
+
+    Error Context: test-results/mobile-keyboard-dock-keybo-7d498-the-visual-viewport-shrinks-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-keyboard-dock-keybo-7d498-the-visual-viewport-shrinks-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-keyboard-dock-keybo-7d498-the-visual-viewport-shrinks-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/mobile-keyboard.spec.ts:433:3 › dock keyboard en › keeps the editor above the terminal when the visual viewport shrinks 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      463 |       return box.top >= viewport.offsetTop && box.bottom <= viewport.offsetTop + viewport.height
+      464 |         && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    > 465 |     })).toBe(true);
+          |         ^
+      466 |     await expect(draft).toBeFocused();
+      467 |     await expect(draft).toHaveValue(value);
+      468 |     await signals(page, { height, offsetTop: 0 });
+        at /app/e2e/mobile-keyboard.spec.ts:465:9
+
+    Error Context: test-results/mobile-keyboard-dock-keybo-d1fda-the-visual-viewport-shrinks-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-keyboard-dock-keybo-d1fda-the-visual-viewport-shrinks-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-keyboard-dock-keybo-d1fda-the-visual-viewport-shrinks-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/mobile-keyboard.spec.ts:433:3 › dock keyboard fr › keeps the editor above the terminal when the visual viewport shrinks 
+    [chromium] › e2e/mobile-keyboard.spec.ts:433:3 › dock keyboard en › keeps the editor above the terminal when the visual viewport shrinks 
