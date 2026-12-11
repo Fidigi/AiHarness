@@ -1,0 +1,62 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/mobile-keyboard.spec.ts:374:3 › retry keyboard fr › keeps the transcript, draft and targeted Stop inside the reduced viewport during retry (876ms)
+  ✘  2 [chromium] › e2e/mobile-keyboard.spec.ts:374:3 › retry keyboard en › keeps the transcript, draft and targeted Stop inside the reduced viewport during retry (758ms)
+
+
+  1) [chromium] › e2e/mobile-keyboard.spec.ts:374:3 › retry keyboard fr › keeps the transcript, draft and targeted Stop inside the reduced viewport during retry 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 64
+    Received:    52.84375
+
+      403 |     await page.screenshot({ path: testInfo.outputPath('retry-keyboard.png'), animations: 'disabled', caret: 'hide' });
+      404 |     const log = page.getByRole('log');
+    > 405 |     expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+          |                                               ^
+      406 |     for (const control of [draft, stop]) expect(await control.evaluate(element => {
+      407 |       const box = element.getBoundingClientRect(), viewport = visualViewport!;
+      408 |       return box.top >= viewport.offsetTop && box.bottom <= viewport.offsetTop + viewport.height
+        at /app/e2e/mobile-keyboard.spec.ts:405:47
+
+    Error Context: test-results/mobile-keyboard-retry-keyb-1cf44-duced-viewport-during-retry-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-keyboard-retry-keyb-1cf44-duced-viewport-during-retry-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-keyboard-retry-keyb-1cf44-duced-viewport-during-retry-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/mobile-keyboard.spec.ts:374:3 › retry keyboard en › keeps the transcript, draft and targeted Stop inside the reduced viewport during retry 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 64
+    Received:    52.84375
+
+      403 |     await page.screenshot({ path: testInfo.outputPath('retry-keyboard.png'), animations: 'disabled', caret: 'hide' });
+      404 |     const log = page.getByRole('log');
+    > 405 |     expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+          |                                               ^
+      406 |     for (const control of [draft, stop]) expect(await control.evaluate(element => {
+      407 |       const box = element.getBoundingClientRect(), viewport = visualViewport!;
+      408 |       return box.top >= viewport.offsetTop && box.bottom <= viewport.offsetTop + viewport.height
+        at /app/e2e/mobile-keyboard.spec.ts:405:47
+
+    Error Context: test-results/mobile-keyboard-retry-keyb-f5f94-duced-viewport-during-retry-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-keyboard-retry-keyb-f5f94-duced-viewport-during-retry-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-keyboard-retry-keyb-f5f94-duced-viewport-during-retry-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/mobile-keyboard.spec.ts:374:3 › retry keyboard fr › keeps the transcript, draft and targeted Stop inside the reduced viewport during retry 
+    [chromium] › e2e/mobile-keyboard.spec.ts:374:3 › retry keyboard en › keeps the transcript, draft and targeted Stop inside the reduced viewport during retry 
