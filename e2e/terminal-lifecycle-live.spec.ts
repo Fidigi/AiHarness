@@ -22,7 +22,7 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
       const fr = scene.locale === 'fr';
       try {
         for (const folder of [cwd, other]) await writeFile(path.join(folder, 'AGENTS.md'), 'Explicit fixture trust.');
-        if (fr) await writeFile(path.join(cwd, 'review.txt'), 'Review note\n\nCheck the source\nKeep this line visible\n');
+        await writeFile(path.join(cwd, 'review.txt'), 'Review note\n\nCheck the source\nKeep this line visible\n');
         const server = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, 'data'), defaultCwd: cwd,
           allowedRoots: [root], webRoot: path.resolve('packages/web/dist'), enableMockProvider: true });
         const base = `http://127.0.0.1:${server.port}`;
@@ -158,10 +158,32 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           await expect(draft).toHaveValue(`${unsent}!`);
           await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
           expect(created).toEqual([id]);
+          await panel.locator('.xterm').evaluate(node => node.setAttribute('data-resize-witness', 'same-terminal'));
+          await page.evaluate(() => window.dispatchEvent(new Event('aih-show-files')));
+          const workspaceFiles = page.getByRole('region', { name: 'Workspace explorer', exact: true });
+          await workspaceFiles.getByRole('button', { name: 'review.txt', exact: true }).click();
+          const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
+          await expect(reader.getByRole('tab', { name: 'review.txt', selected: true })).toBeVisible();
+          await expect(reader.getByText('Keep this line visible', { exact: true })).toBeVisible();
+          await page.screenshot({ path: testInfo.outputPath('desktop-files-dock.png'), animations: 'disabled', caret: 'hide' });
+          for (const control of [draft, page.getByRole('button', { name: 'Send', exact: true }), reader.getByRole('link', { name: 'Download', exact: true })]) {
+            const box = (await control.boundingBox())!;
+            expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
+            await control.click({ trial: true });
+          }
+          await expect(draft).toHaveValue(`${unsent}!`);
+          await expect(panel.locator('.xterm[data-resize-witness="same-terminal"] .xterm-rows')).toContainText('TAIL_OFFLINE');
+          expect(reviewReads).toBe(1);
+          expect(created).toEqual([id]);
           await hide.press('Enter');
+          await expect(reader.getByRole('tab', { name: 'review.txt', selected: true })).toBeVisible();
+          expect(reviewReads).toBe(1);
+          await expect(page.locator('main').getByRole('button', { name: openName, exact: true })).toBeFocused();
+          await reader.getByRole('button', { name: 'Close file review.txt', exact: true }).click();
+          await page.keyboard.press('Control+Shift+F');
+          await expect(workspaceFiles).toHaveCount(0);
         }
         const launcher = page.locator('main').getByRole('button', { name: openName, exact: true });
-        if (!fr) await expect(launcher).toBeFocused();
         await launcher.click({ trial: true });
         const hidden = await page.request.get(`${base}/api/terminals/${id}`);
         expect(hidden.status()).toBe(200);
