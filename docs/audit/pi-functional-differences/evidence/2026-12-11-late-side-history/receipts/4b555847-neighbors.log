@@ -1,0 +1,11 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1798:1 › a side pane reads inherited tool output and images without dispatching tools or changing the parent (3.9s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1981:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (5.5s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:2817:43 › native late before page is retired across an A/B/A view replacement (4.6s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:2817:43 › native late around page is retired across an A/B/A view replacement (3.1s)
+
+  4 passed (1.4m)
