@@ -1890,6 +1890,94 @@ test('a side pane reads inherited tool output and images without dispatching too
   expect(calls.get(id)).toBe(count); expect(sideState.run).toBeFalsy();
 });
 
+for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 'dark', 1440, 900]] as const) {
+  test.describe(`native late side history ${locale}/${width}`, () => {
+    const phone = width === 320, fr = locale === 'fr';
+    test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone, colorScheme: theme });
+    test('retires the held anchor on side tab A/B/A without replacing either draft', async ({ page }, testInfo) => {
+      const parent = await create(page, 'Side history ownership');
+      const manager = await getSessionManager();
+      await manager.addMessage(parent.id, { role: 'user', content: 'Shared parent note.' });
+      const createSide = async (title: string) => {
+        const response = await page.request.post(`${base}/api/sessions/${parent.id}/side-chats`, { data: {} });
+        expect(response.status()).toBe(201);
+        const { id } = await response.json();
+        await manager.update(id, { title });
+        return id as string;
+      };
+      const a = await createSide('Review A'), b = await createSide('Review B');
+      const marker = 'Retired anchor — été';
+      const old = await manager.addMessageWithId(a, { role: 'assistant', content: marker });
+      expect(old).toBeTruthy();
+      for (let i = 0; i < 80; i++) await manager.addMessage(a, { role: 'assistant', content: `History A ${i}` });
+      await manager.addMessage(b, { role: 'assistant', content: 'Only in B — été' });
+      const address = `${base}/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}`;
+      const sideAddress = (id: string) => `${address}&side=${encodeURIComponent(id)}`;
+      const held = Promise.withResolvers<void>();
+      const reads: Record<string, string>[] = [], mutations: string[] = [];
+      let received = false, delivered = false;
+      page.on('request', request => {
+        const path = new URL(request.url()).pathname;
+        if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method()) && /^\/api\/(agent\/(runs|commands)|sessions)(\/|$)/.test(path)
+          && path !== '/api/sessions/ui-state/read') mutations.push(`${request.method()} ${path}`);
+      });
+      await page.route(`**/api/sessions/${a}/messages?*`, async route => {
+        const query = new URL(route.request().url()).searchParams;
+        if (!query.has('around')) { await route.continue(); return; }
+        reads.push(Object.fromEntries(query));
+        const response = await route.fetch();
+        expect(response.status()).toBe(200);
+        expect((await response.json()).messages).toContainEqual(expect.objectContaining({ id: old, content: marker }));
+        received = true;
+        await held.promise;
+        try { await route.fulfill({ response }); } catch { /* The retired fetch may have been aborted. */ }
+        delivered = true;
+      });
+      try {
+        await page.goto(`${sideAddress(a)}&sideMessage=${encodeURIComponent(old!)}`);
+        if (fr) {
+          await page.locator('.mobile-menu').tap();
+          await page.locator('.language-selector select').selectOption(locale);
+          await page.locator('.mobile-menu').tap();
+        }
+        const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+        const log = pane.getByRole('log');
+        const editor = pane.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message', exact: true });
+        const tab = (name: string) => pane.getByRole('group').getByRole('button', { name, exact: true });
+        const select = async (name: string) => { if (phone) await tab(name).tap(); else await tab(name).press('Enter'); };
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect.poll(() => received).toBe(true);
+        await editor.fill('Parked A — été');
+        await expect(log).not.toContainText(marker);
+        await select('Review B');
+        await expect(page).toHaveURL(sideAddress(b));
+        await expect(log).toContainText('Only in B — été');
+        await expect(editor).toHaveValue('');
+        await editor.fill('Parked B — été');
+        await select('Review A');
+        await expect(page).toHaveURL(sideAddress(a));
+        await expect(log).toContainText('History A 79');
+        await expect(editor).toHaveValue('Parked A — été');
+        await editor.focus();
+        held.resolve();
+        await expect.poll(() => delivered).toBe(true);
+        await expect(log).not.toContainText(marker);
+        await expect(log).not.toContainText('Only in B');
+        await expect(editor).toHaveValue('Parked A — été');
+        await expect(editor).toBeFocused();
+        await page.screenshot({ path: testInfo.outputPath('side-a-returned.png'), animations: 'disabled', caret: 'hide' });
+        await select('Review B');
+        await expect(page).toHaveURL(sideAddress(b));
+        await expect(editor).toHaveValue('Parked B — été');
+        await expect(log).toContainText('Only in B — été');
+        expect(reads).toEqual([{ limit: '80', around: old, expectedCwd: cwd, expectedSideParentId: parent.id }]);
+        expect(mutations).toEqual([]);
+        await page.screenshot({ path: testInfo.outputPath('side-b-returned.png'), animations: 'disabled', caret: 'hide' });
+      } finally { held.resolve(); await page.unrouteAll({ behavior: 'wait' }); }
+    });
+  });
+}
+
 test('native /side stays beside a live parent, resumes after reconnect and opens a side search hit', async ({ page }) => {
   const { id, key } = await begin(page, 'sideparent');
   const parent = page.locator('.chat-view'), composer = parent.getByRole('textbox', { name: 'Message composer', exact: true });
