@@ -41,12 +41,11 @@ export default function SelectionActions({ capture, view, setCapture, onQuote }:
       const bar = toolbar.current;
       if (!bar) return;
       const { width, height } = bar.getBoundingClientRect();
-      const half = width / 2;
       const column = root.getBoundingClientRect();
       const left = Math.max(4, column.left), right = Math.min(window.innerWidth - 4, column.right);
       // A split pane can leave less room than the two actions need.
-      const [min, max] = right - left >= 2 * half ? [left, right] : [4, window.innerWidth - 4];
-      const x = Math.max(min + half, Math.min(max - half, rect.left + rect.width / 2));
+      const [min, max] = right - left >= width ? [left, right] : [4, window.innerWidth - 4];
+      const x = Math.max(min, Math.min(max - width, rect.left + (rect.width - width) / 2));
       const gap = 8;
       const above = rect.top - height - gap, below = rect.bottom + gap;
       const top = Math.max(0, column.top), bottom = Math.min(window.innerHeight, column.bottom);
