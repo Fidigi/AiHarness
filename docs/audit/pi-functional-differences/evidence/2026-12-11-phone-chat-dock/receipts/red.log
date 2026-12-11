@@ -1,0 +1,36 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (1.8s)
+
+
+  1) [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 468
+    Received:    840
+
+      93 |           for (const control of [draft, page.getByRole('button', { name: 'Envoyer', exact: true })]) {
+      94 |             const box = (await control.boundingBox())!;
+    > 95 |             expect(box.y + box.height).toBeLessThanOrEqual((await panel.boundingBox())!.y);
+         |                                        ^
+      96 |             await control.click({ trial: true });
+      97 |           }
+      98 |           await expect(draft).toHaveValue(unsent);
+        at /app/e2e/terminal-lifecycle-live.spec.ts:95:40
+
+    Error Context: test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
