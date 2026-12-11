@@ -1,0 +1,21 @@
+# Keep New terminal visible beside the scrolling strip — 2026-12-11
+
+**Frozen candidate:** `e1bbf539433deac4e35562a017969f40372cb347`; repository test image `sha256:76908318ff50f3bb5bbba7cc92155942398f37cfa1aeefda4e76cd7ce40d63d9`. VIS-05, VIS-09, VIS-10 and QA-01 remain PARTIAL. The native New terminal button sits just outside the scrollable strip, in the same header row. The terminal list alone scrolls. Accessible names, the existing last-Close focus destination, creation/confirmation behavior, checkout scope and trust are unchanged.
+
+## Verification
+
+- Four terminals are created explicitly at a wide viewport in the reused intercepted browser scenario. The two coarse [baseline `e366e127` profiles](./receipts/red.exit) reveal the current terminal and its Close, but only about 2.1% of New intersects the viewport. The two fine-pointer desktop controls pass. In the [candidate](./receipts/e1bbf539-controls.exit), the current terminal, Close and New are all fully in view, and New passes a trial click without activation. The same xterm input keeps focus, the document does not scroll horizontally, and there is no fifth creation, DELETE or input POST. All 13 selected controls pass, including the existing single-terminal snapshots and focus checks.
+- Frozen [build](./receipts/e1bbf539-build.exit), [typecheck](./receipts/e1bbf539-typecheck.exit), [18 source/HTTP/runtime cases](./receipts/e1bbf539-owners.exit), [eight no-update agent-control visuals](./receipts/e1bbf539-visual.exit) and [six intercepted Files/dock composition neighbors](./receipts/e1bbf539-dock.exit) pass. Both [native PTY lifetime cases](./receipts/e1bbf539-native.exit) use the emitted Server and disposable workspaces, including genuine explicit creation and close. They do not measure four-terminal overflow. No golden or budget changed. An [early receipt lookup](./receipts/host-receipt.log) preceded typecheck completion and is separate from the result.
+
+## Visual review
+
+| Profile | Before → after | Composition |
+| --- | --- | --- |
+| FR/light 320 × 844 | [before](./before/fr-320-light.png) → [after](./after/fr-320-light.png) | New takes the space previously occupied by a clipped preceding tab. The selected name and Close, New, theme and Hide fit on one row. |
+| EN/dark 390 × 844 | [before](./before/en-390-dark.png) → [after](./after/en-390-dark.png) | The preceding tab is partly clipped; the selected tab and New are visible beside the separate theme and Hide. The terminal surface and keypad do not move. |
+| EN/light 1440 × 900 | [before](./before/en-1440-light.png) → [after](./after/en-1440-light.png) | New remains directly after the fourth tab; there is no extra gap or row. |
+| FR/dark 1440 × 900 | [before](./before/fr-1440-dark.png) → [after](./after/fr-1440-dark.png) | The wide layout and independent terminal theme are unchanged. |
+
+The [decoded comparison](./receipts/decoded-comparison.txt) bounds both phone changes to the left header group and finds both desktop pairs identical. Pinned Pi Web `0.21.0` [dark desktop Files](../2026-12-06/pi-web/captures/desktop-dark-files.png) places its terminal launcher in a compact Files strip; [light phone Files](../2026-12-06/pi-web/captures/mobile-light-files.png) devotes the surface to the reader. These are not matched terminal-overflow captures. AiHarness retains an independent lower dock and trades visibility of inactive tabs for a stable New control, without adding vertical chrome. Overlong terminal names, physical gestures, screen-reader speech and whole-product qualification are outside this evidence.
+
+Replay the exact archive with pinned offline PlantUML, `make build-test IMAGE_TEST=ai-harness:v013-e1bbf539 PLANTUML_OFFLINE=1` and `make typecheck`. See [commands](./run.sh), [terminal config](./terminal-dock.config.ts), [visual config](./written-files.config.ts) and [checksums](./SHA256SUMS). To reproduce the red, copy the candidate `e2e/terminal-controls.spec.ts` into disposable `e366e127` and select `current terminal strip` with the same config, one worker and zero retries. To replay [dock checks](./dock.sh), copy the pinned [config](../2026-12-11-dock-search/landscape-dock.config.ts) and [spec](../2026-12-11-dock-search/landscape-dock.spec.ts) next to the script and run `bash dock.sh e1bbf539 dock`.
