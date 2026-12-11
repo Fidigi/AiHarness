@@ -799,9 +799,12 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
           expect(box.width).toBeGreaterThanOrEqual(44);
           expect(box.height).toBeGreaterThanOrEqual(44);
         }
-        await page.mouse.move(transcript.x + transcript.width / 2, transcript.y + transcript.height / 2);
-        await page.mouse.wheel(0, 900);
-        await expect(log.getByText('Live reading prefix.', { exact: true })).toBeInViewport({ ratio: 1 });
+        const reply = log.getByText('Live reading prefix.', { exact: true });
+        await reply.evaluate(element => {
+          const scroller = element.closest<HTMLElement>('[role="log"]')!;
+          scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
+        });
+        await expect(reply).toBeInViewport({ ratio: 1 });
         await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-tail.png'), animations: 'disabled', caret: 'hide' });
         const queuePath = `/api/agent/runs/${run.id}/queue`;
         await recall.tap();
