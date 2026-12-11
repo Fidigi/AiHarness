@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/320 › inspects effective and unavailable settings without writing or hiding the draft (1.3s)
+  ✓  2 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/390 › inspects effective and unavailable settings without writing or hiding the draft (915ms)
+  ✓  3 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/1440 › inspects effective and unavailable settings without writing or hiding the draft (946ms)
+  ✓  4 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/1440 › inspects effective and unavailable settings without writing or hiding the draft (874ms)
+  ✓  5 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/320 locked model › inspects effective and unavailable settings without writing or hiding the draft (935ms)
+  ✓  6 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/390 locked model › inspects effective and unavailable settings without writing or hiding the draft (800ms)
+  ✓  7 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/1440 locked model › inspects effective and unavailable settings without writing or hiding the draft (933ms)
+  ✓  8 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/1440 locked model › inspects effective and unavailable settings without writing or hiding the draft (799ms)
+
+  8 passed (9.8s)

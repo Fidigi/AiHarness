@@ -1,0 +1,154 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/320 locked model › inspects effective and unavailable settings without writing or hiding the draft (5.6s)
+  ✘  2 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/390 locked model › inspects effective and unavailable settings without writing or hiding the draft (5.6s)
+  ✘  3 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/1440 locked model › inspects effective and unavailable settings without writing or hiding the draft (5.7s)
+  ✘  4 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/1440 locked model › inspects effective and unavailable settings without writing or hiding the draft (5.7s)
+
+
+  1) [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/320 locked model › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toBeDisabled() failed
+
+    Locator:  locator('.composer-options-panel').getByRole('combobox', { name: 'Préréglage des outils', exact: true })
+    Expected: disabled
+    Received: enabled
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeDisabled" locator('.composer-options-panel').getByRole('combobox', { name: 'Préréglage des outils', exact: true }) with timeout 5000ms
+      - waiting for locator('.composer-options-panel').getByRole('combobox', { name: 'Préréglage des outils', exact: true })
+        14 × locator resolved to <select class="composer-setting" aria-label="Préréglage des outils" title="Portée effective : workspace">…</select>
+           - unexpected value "enabled"
+
+
+      159 |     await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
+      160 |     await options.getByText(fr ? 'Sources et valeurs par défaut' : 'Sources and defaults', { exact: true }).press('Enter');
+    > 161 |     await expect(tools).toBeDisabled();
+          |                         ^
+      162 |     const sources = options.locator('.composer-setting-sources');
+      163 |     const modelDefaults = sources.getByLabel(fr ? 'Modèle par défaut des nouvelles sessions' : 'New-session model defaults');
+      164 |     if (modelLocked) await expect(modelDefaults).toHaveText(fr ? 'Modèle: environnement serveur (verrouillé)' : 'Model: server environment (locked)');
+        at /app/e2e/defaults.spec.ts:161:25
+
+    Error Context: test-results/defaults-composer-capabili-59c7a-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-59c7a-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-59c7a-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/390 locked model › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toBeDisabled() failed
+
+    Locator:  locator('.composer-options-panel').getByRole('combobox', { name: 'Tool preset', exact: true })
+    Expected: disabled
+    Received: enabled
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeDisabled" locator('.composer-options-panel').getByRole('combobox', { name: 'Tool preset', exact: true }) with timeout 5000ms
+      - waiting for locator('.composer-options-panel').getByRole('combobox', { name: 'Tool preset', exact: true })
+        14 × locator resolved to <select class="composer-setting" aria-label="Tool preset" title="Effective scope: workspace">…</select>
+           - unexpected value "enabled"
+
+
+      159 |     await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
+      160 |     await options.getByText(fr ? 'Sources et valeurs par défaut' : 'Sources and defaults', { exact: true }).press('Enter');
+    > 161 |     await expect(tools).toBeDisabled();
+          |                         ^
+      162 |     const sources = options.locator('.composer-setting-sources');
+      163 |     const modelDefaults = sources.getByLabel(fr ? 'Modèle par défaut des nouvelles sessions' : 'New-session model defaults');
+      164 |     if (modelLocked) await expect(modelDefaults).toHaveText(fr ? 'Modèle: environnement serveur (verrouillé)' : 'Model: server environment (locked)');
+        at /app/e2e/defaults.spec.ts:161:25
+
+    Error Context: test-results/defaults-composer-capabili-811d9-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-811d9-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-811d9-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/1440 locked model › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toBeDisabled() failed
+
+    Locator:  locator('.composer-options-panel').getByRole('combobox', { name: 'Tool preset', exact: true })
+    Expected: disabled
+    Received: enabled
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeDisabled" locator('.composer-options-panel').getByRole('combobox', { name: 'Tool preset', exact: true }) with timeout 5000ms
+      - waiting for locator('.composer-options-panel').getByRole('combobox', { name: 'Tool preset', exact: true })
+        14 × locator resolved to <select class="composer-setting" aria-label="Tool preset" title="Effective scope: workspace">…</select>
+           - unexpected value "enabled"
+
+
+      159 |     await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
+      160 |     await options.getByText(fr ? 'Sources et valeurs par défaut' : 'Sources and defaults', { exact: true }).press('Enter');
+    > 161 |     await expect(tools).toBeDisabled();
+          |                         ^
+      162 |     const sources = options.locator('.composer-setting-sources');
+      163 |     const modelDefaults = sources.getByLabel(fr ? 'Modèle par défaut des nouvelles sessions' : 'New-session model defaults');
+      164 |     if (modelLocked) await expect(modelDefaults).toHaveText(fr ? 'Modèle: environnement serveur (verrouillé)' : 'Model: server environment (locked)');
+        at /app/e2e/defaults.spec.ts:161:25
+
+    Error Context: test-results/defaults-composer-capabili-8d7a6-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-8d7a6-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-8d7a6-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/1440 locked model › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toBeDisabled() failed
+
+    Locator:  locator('.composer-options-panel').getByRole('combobox', { name: 'Préréglage des outils', exact: true })
+    Expected: disabled
+    Received: enabled
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeDisabled" locator('.composer-options-panel').getByRole('combobox', { name: 'Préréglage des outils', exact: true }) with timeout 5000ms
+      - waiting for locator('.composer-options-panel').getByRole('combobox', { name: 'Préréglage des outils', exact: true })
+        14 × locator resolved to <select class="composer-setting" aria-label="Préréglage des outils" title="Portée effective : workspace">…</select>
+           - unexpected value "enabled"
+
+
+      159 |     await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
+      160 |     await options.getByText(fr ? 'Sources et valeurs par défaut' : 'Sources and defaults', { exact: true }).press('Enter');
+    > 161 |     await expect(tools).toBeDisabled();
+          |                         ^
+      162 |     const sources = options.locator('.composer-setting-sources');
+      163 |     const modelDefaults = sources.getByLabel(fr ? 'Modèle par défaut des nouvelles sessions' : 'New-session model defaults');
+      164 |     if (modelLocked) await expect(modelDefaults).toHaveText(fr ? 'Modèle: environnement serveur (verrouillé)' : 'Model: server environment (locked)');
+        at /app/e2e/defaults.spec.ts:161:25
+
+    Error Context: test-results/defaults-composer-capabili-4d398-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-4d398-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-4d398-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/320 locked model › inspects effective and unavailable settings without writing or hiding the draft 
+    [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/390 locked model › inspects effective and unavailable settings without writing or hiding the draft 
+    [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/1440 locked model › inspects effective and unavailable settings without writing or hiding the draft 
+    [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/1440 locked model › inspects effective and unavailable settings without writing or hiding the draft 
