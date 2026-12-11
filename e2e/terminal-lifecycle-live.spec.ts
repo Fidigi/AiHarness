@@ -221,11 +221,35 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
             await control.click({ trial: true });
           }
           expect(reviewReads).toBe(0);
+          await draft.focus();
+          await page.keyboard.press('Control+Shift+S');
+          const pending = page.locator('.app.sidebar-hidden > .workspace-panel-loading');
+          await expect(pending.getByRole('status')).toHaveText('Loading the file pane…');
+          await expect(draft).toBeFocused();
+          await expect(draft).toHaveValue(`${unsent}!`);
+          for (const control of [draft, page.getByRole('button', { name: 'Send', exact: true }), pending.getByRole('button', { name: 'Cancel', exact: true })]) {
+            expect(await control.evaluate(element => {
+              const box = element.getBoundingClientRect();
+              const dock = document.querySelector('.terminal-panel')!.getBoundingClientRect();
+              return box.bottom <= dock.top && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+            })).toBe(true);
+          }
+          await expect(panel.locator('.xterm[data-resize-witness="same-terminal"] .xterm-rows')).toContainText('TAIL_OFFLINE');
+          expect(reviewReads).toBe(0);
+          await page.screenshot({ path: testInfo.outputPath('desktop-pending-files-sidebar-hidden.png'), animations: 'disabled', caret: 'hide' });
           await heldPanel!.continue();
           await workspaceFiles.getByRole('button', { name: 'review.txt', exact: true }).click();
           const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
-          await expect(reader.getByRole('tab', { name: 'review.txt', selected: true })).toBeVisible();
+          const reviewTab = reader.getByRole('tab', { name: 'review.txt', selected: true, exact: true });
+          await expect(reviewTab).toBeVisible();
           await expect(reader.getByText('Keep this line visible', { exact: true })).toBeVisible();
+          await page.screenshot({ path: testInfo.outputPath('desktop-loaded-files-sidebar-hidden.png'), animations: 'disabled', caret: 'hide' });
+          await reviewTab.focus();
+          await page.keyboard.press('Control+Shift+S');
+          await expect(page.locator('.app')).not.toHaveClass(/sidebar-hidden/);
+          await expect(reviewTab).toBeFocused();
+          await expect(reader.getByText('Keep this line visible', { exact: true })).toBeVisible();
+          expect(reviewReads).toBe(1);
           await page.screenshot({ path: testInfo.outputPath('desktop-files-dock.png'), animations: 'disabled', caret: 'hide' });
           for (const control of [draft, page.getByRole('button', { name: 'Send', exact: true }), reader.getByRole('link', { name: 'Download', exact: true })]) {
             const box = (await control.boundingBox())!;
