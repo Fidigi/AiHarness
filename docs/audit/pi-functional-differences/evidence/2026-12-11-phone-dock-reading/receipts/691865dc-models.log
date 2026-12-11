@@ -1,0 +1,49 @@
+
+Running 5 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:708:1 › native phone pending queue recall and clear leave the held model running (774ms)
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY (1.8s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock en/390 › keeps follow-up, Recall and targeted Stop above the active PTY (2.1s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:837:3 › native model Stop with Files and live dock fr/1060 (2.7s)
+  ✓  5 [chromium] › e2e/conversation-live.spec.ts:837:3 › native model Stop with Files and live dock en/1440 (1.9s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 64
+    Received:    50.015625
+
+      794 |         const log = page.getByRole('log');
+      795 |         const transcript = (await log.boundingBox())!;
+    > 796 |         expect(transcript.height).toBeGreaterThanOrEqual(64);
+          |                                   ^
+      797 |         for (const control of [recall, clear]) {
+      798 |           const box = (await control.boundingBox())!;
+      799 |           expect(box.width).toBeGreaterThanOrEqual(44);
+        at /app/e2e/conversation-live.spec.ts:796:35
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/attachments/canonical-failure-state-a74611062a65759420430687c749f786f2c75af3.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY 
+  4 passed (25.8s)

@@ -1,0 +1,1 @@
+Separate FR/light 390 × 900 restored Files PTY control is byte-identical on cc63757a and 24dd376a.
