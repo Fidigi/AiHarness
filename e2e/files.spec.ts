@@ -282,6 +282,59 @@ for (const locale of ['en', 'fr']) test(`file search feedback and stale-result r
   await expect(panel.getByRole('alert')).toHaveCount(0);
 });
 
+for (const [locale, width, height, theme] of [
+  ['fr', 320, 844, 'light'], ['en', 390, 844, 'dark'],
+  ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
+] as const) test.describe(`written file controls ${locale} ${width}`, () => {
+  const touch = width <= 390;
+  test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+  test('opens the exact listed source without dispatching', async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    const path = `src/${'generated-module-'.repeat(4)}summary.ts`;
+    const reply = fr ? 'Le module est prêt.' : 'The module is ready.';
+    const session = mockSession('files-written-touch', fr ? 'Fichiers du projet' : 'Project files', [{ role: 'assistant', content: reply }]);
+    session.messages[0]!.blocks = [
+      { type: 'text', text: reply },
+      { type: 'tool_call', id: 'write-index', name: 'write', input: { path: 'index.ts' } },
+      { type: 'tool_call', id: 'write-path', name: 'write', input: { path } },
+    ];
+    const api = await installMockApi(page, { sessions: [session], workspaceFiles: [
+      { path, language: 'typescript', content: 'export const summary = "exact source";' },
+    ] });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    await page.goto('/chat/files-written-touch?cwd=%2Fworkspace');
+    const address = page.url();
+    const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await composer.fill('Draft — à conserver');
+    const written = page.locator('.files-written');
+    const file = written.getByRole('button', { name: path, exact: true });
+    const index = written.getByRole('button', { name: 'index.ts', exact: true });
+    await expect(file).toBeVisible();
+    await expect(index).toBeVisible();
+    await page.mouse.move(0, height - 1);
+    await page.screenshot({ path: testInfo.outputPath('written-file.png'), animations: 'disabled', caret: 'hide' });
+    const box = (await file.boundingBox())!;
+    if (touch) {
+      for (const action of [index, file]) {
+        const target = (await action.boundingBox())!;
+        expect(target.width).toBeGreaterThanOrEqual(44);
+        expect(target.height).toBeGreaterThanOrEqual(44);
+        await expect(action).toBeInViewport({ ratio: 1 });
+      }
+      expect(await file.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      await page.touchscreen.tap(box.x + 2, box.y + box.height / 2);
+    } else await file.press('Enter');
+    const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
+    await expect(reader.locator('.viewer-content')).toContainText('export const summary = "exact source";');
+    await expect(page).toHaveURL(address);
+    await expect(composer).toHaveValue('Draft — à conserver');
+    expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
+  });
+});
+
 test.describe('touch file controls', () => {
   test.use({ viewport: { width: 390, height: 600 }, hasTouch: true });
   for (const theme of ['light', 'dark']) {
