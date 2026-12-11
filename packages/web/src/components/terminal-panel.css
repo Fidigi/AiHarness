@@ -36,7 +36,8 @@
 .terminal-panel > header nav > div {
   display: flex;
   flex: 0 0 auto;
-  max-width: 100%;
+  /* Give the strip room to reveal both edges at fractional scroll positions. */
+  max-width: calc(100% - 2px);
   align-items: center;
   border-right: 1px solid var(--border-subtle);
 }
