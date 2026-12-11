@@ -184,10 +184,26 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
             expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
             await control.click({ trial: true });
           }
+          const maximize = reader.getByRole('button', { name: 'Maximize file viewer', exact: true });
+          await maximize.press('Enter');
+          const dialog = reader.getByRole('dialog', { name: 'File reader', exact: true });
+          await expect(dialog.getByRole('button', { name: 'Restore file viewer', exact: true })).toBeFocused();
+          await expect(dialog.getByText('Keep this line visible', { exact: true })).toBeInViewport({ ratio: 1 });
+          await page.screenshot({ path: testInfo.outputPath('desktop-files-maximized.png'), animations: 'disabled', caret: 'hide' });
+          expect((await page.request.post(`${base}/api/terminals/${id}/input`, { data: { data: 'm' } })).status()).toBe(200);
+          const originalRows = panel.locator('.xterm[data-resize-witness="same-terminal"] .xterm-rows');
+          await expect(originalRows).toContainText('READER_MAXIMIZED');
+          await page.keyboard.press('Escape');
+          await expect(dialog).toHaveCount(0);
+          await expect(maximize).toBeFocused();
+          await expect(reader.getByRole('tab', { name: 'review.txt', selected: true })).toBeVisible();
+          await expect(originalRows).toContainText('READER_MAXIMIZED');
           await expect(draft).toHaveValue(`${unsent}!`);
-          await expect(panel.locator('.xterm[data-resize-witness="same-terminal"] .xterm-rows')).toContainText('TAIL_OFFLINE');
+          await expect(page).toHaveURL(address);
+          await draft.click({ trial: true });
           expect(reviewReads).toBe(1);
           expect(created).toEqual([id]);
+          await page.screenshot({ path: testInfo.outputPath('desktop-files-restored.png'), animations: 'disabled', caret: 'hide' });
           await hide.press('Enter');
           await expect(reader.getByRole('tab', { name: 'review.txt', selected: true })).toBeVisible();
           expect(reviewReads).toBe(1);
