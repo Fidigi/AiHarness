@@ -471,6 +471,57 @@ for (const [locale, width, height, theme] of [
   });
 });
 
+for (const [locale, width, height, theme] of [
+  ['fr', 844, 390, 'light'], ['en', 390, 844, 'dark'],
+  ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
+] as const) test.describe(`explorer search target ${locale} ${width}`, () => {
+  const touch = width < 960;
+  test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+  test('focuses and searches without replacing the open file or draft', async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    const api = await installMockApi(page, { sessions: [mockSession('explorer-search-target', 'Search project', [
+      { role: 'assistant', content: '[Read notes](notes.txt)' },
+    ])], workspaceFiles: [
+      { path: 'notes.txt', language: 'text', content: 'Keep this file open.' },
+      { path: 'other.txt', language: 'text', content: 'Do not open this file.' },
+    ] });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    await page.goto('/chat/explorer-search-target?cwd=%2Fworkspace');
+    const address = page.url();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await draft.fill('Draft — à conserver');
+    await page.getByRole('link', { name: 'Read notes', exact: true }).click();
+    const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
+    const tab = reader.getByRole('tab', { name: 'notes.txt', exact: true, selected: true });
+    await expect(tab).toBeVisible();
+    const explorer = page.getByRole('region', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+    const search = explorer.getByRole('searchbox', { name: fr ? 'Rechercher des fichiers' : 'Search files', exact: true });
+    await expect(search).toBeInViewport({ ratio: 1 });
+    await page.mouse.move(0, height - 1);
+    await page.screenshot({ path: testInfo.outputPath('explorer-search.png'), animations: 'disabled', caret: 'hide' });
+    if (touch) {
+      const box = (await search.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await page.touchscreen.tap(box.x + 8, box.y + box.height - 2);
+    } else await search.focus();
+    await expect(search).toBeFocused();
+    await search.pressSequentially('other');
+    const result = explorer.getByRole('button', { name: 'other.txt', exact: true });
+    await expect(result).toBeInViewport({ ratio: 1 });
+    await expect(search).toBeFocused();
+    await expect(tab).toBeVisible();
+    await expect(reader.locator('.viewer-content')).toContainText('Keep this file open.');
+    expect(api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/content')).toHaveLength(1);
+    await expect(page).toHaveURL(address);
+    await expect(draft).toHaveValue('Draft — à conserver');
+    expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
+  });
+});
+
 test.describe('touch file controls', () => {
   test.use({ viewport: { width: 390, height: 600 }, hasTouch: true });
   for (const theme of ['light', 'dark']) {
