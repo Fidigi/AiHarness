@@ -825,13 +825,14 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
           expect(box.y + box.height).toBeLessThanOrEqual(dockY);
           await back.tap();
           await expect(back).toHaveCount(0);
+          await expect.poll(() => log.evaluate(element => element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThanOrEqual(1);
           expect(writes).toEqual([`POST /api/agent/runs/${run.id}/queue`]);
-        } else {
-          await reply.evaluate(element => {
-            const scroller = element.closest<HTMLElement>('[role="log"]')!;
-            scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
-          });
+          await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-return.png'), animations: 'disabled', caret: 'hide' });
         }
+        await reply.evaluate(element => {
+          const scroller = element.closest<HTMLElement>('[role="log"]')!;
+          scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
+        });
         await expect(reply).toBeInViewport({ ratio: 1 });
         await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-tail.png'), animations: 'disabled', caret: 'hide' });
         const queuePath = `/api/agent/runs/${run.id}/queue`;
