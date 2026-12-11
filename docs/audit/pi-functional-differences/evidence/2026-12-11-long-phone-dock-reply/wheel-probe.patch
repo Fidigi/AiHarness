@@ -1,0 +1,121 @@
+diff --git a/e2e/conversation-live.spec.ts b/e2e/conversation-live.spec.ts
+index f4f9f5dd..0eec3579 100644
+--- a/e2e/conversation-live.spec.ts
++++ b/e2e/conversation-live.spec.ts
+@@ -33,6 +33,11 @@ const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCA
+ const savedReasoning = 'Recorded reasoning notes.md:14';
+ const longToolResult = `Native structured result\n\u001b[36m${'sample '.repeat(7_500)}\u001b[0m\nComplete marker notes.md:14`;
+ const longPostHookInstruction = `${'retainedInstruction'.repeat(10)}finHistoriqueÉté`;
++const longDockReply = [
++  'First paragraph — début.',
++  ...Array.from({ length: 14 }, (_, index) => `Paragraph ${index + 2}: read the complete synthetic handoff before closing the terminal.`),
++  'Last paragraph — finÉté.',
++].join('\n\n');
+ const rich = '## Durable answer\n\nOwned selection survives live updates.\n\n| Item | Result |\n| --- | --- |\n| Native | **Ready** |\n\n```json\n{"verified": true}\n```\n\n<img src=x onerror="window.__executed=1">';
+ const gate = (key: string) => writeFile(path.join(cwd, key), 'go');
+ async function wait(key: string, response: ServerResponse) {
+@@ -134,7 +139,8 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
+     if (mode === 'error') { response.end('data: INVALID_PROVIDER_JSON\n\n'); return; }
+     if (mode === 'large') for (let index = 0; index < 2_000; index++) delta(response, `Stream ${index}: ` + 'bounded '.repeat(20) + '\n');
+     if (mode === 'richside') response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { reasoning_content: savedReasoning }, finish_reason: null }] })}\n\n`);
+-    delta(response, mode === 'rich' || mode === 'richside' ? '\n\n' + rich : mode === 'side' ? 'Canonical side reply.' : 'Canonical reading complete.', mode === 'lengthside' ? 'length' : 'stop');
++    delta(response, mode === 'rich' || mode === 'richside' ? '\n\n' + rich : mode === 'longdock' ? '\n\n' + longDockReply
++      : mode === 'side' ? 'Canonical side reply.' : 'Canonical reading complete.', mode === 'lengthside' ? 'length' : 'stop');
+     if (mode === 'retrydefault' || mode === 'history') response.write(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 } })}\n\n`);
+     response.end('data: [DONE]\n\n');
+   });
+@@ -830,6 +836,94 @@ for (const [locale, theme, width, height] of [['fr', 'light', 390, 844], ['en',
+   });
+ }
+ 
++for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 'dark', 390, 844]] as const) {
++  test.describe(`native long reply above dock ${locale}/${width}`, () => {
++    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
++    test('reads both ends of a saved reply and copies it exactly without terminal input', async ({ page }, testInfo) => {
++      const { id, key } = await begin(page, 'longdock');
++      let terminalId: string | undefined;
++      try {
++        const fr = locale === 'fr';
++        if (fr) {
++          await page.locator('.mobile-menu').tap();
++          await page.locator('.language-selector select').selectOption(locale);
++          await page.locator('.mobile-menu').tap();
++        }
++        await page.emulateMedia({ colorScheme: theme });
++        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
++        const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
++        const draftText = 'Unsent — brouillon été';
++        const address = page.url();
++        await draft.fill(draftText);
++        const created = page.waitForResponse(response => new URL(response.url()).pathname === '/api/terminals' && response.request().method() === 'POST');
++        await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).tap();
++        const response = await created;
++        expect(response.status()).toBe(201);
++        terminalId = (await response.json() as { id: string }).id;
++        const dock = page.getByRole('region', { name: 'Terminal', exact: true });
++        await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
++        const xterm = await dock.locator('.xterm').elementHandle();
++        const writes: string[] = [];
++        page.on('request', request => {
++          const pathname = new URL(request.url()).pathname;
++          if (/^\/api\/(agent\/(runs|commands)|terminals)(\/|$)/.test(pathname) && request.method() !== 'GET') writes.push(`${request.method()} ${pathname}`);
++        });
++        const original = (await state(page, id)).run;
++        expect(original.phase).toBe('streaming');
++        await gate(key + '-finish');
++        await expect.poll(async () => (await state(page, id)).run.phase).toBe('completed');
++        const log = page.getByRole('log');
++        const reply = log.locator('.message.assistant');
++        const copy = reply.getByRole('button', { name: fr ? 'Copier' : 'Copy', exact: true });
++        const first = reply.getByText('First paragraph — début.', { exact: true });
++        const last = reply.getByText('Last paragraph — finÉté.', { exact: true });
++        const frame = (await log.boundingBox())!;
++        expect(frame.y + frame.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
++        const read = async (target: typeof first, delta: number) => {
++          await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
++          for (let i = 0; i < 16; i++) {
++            if (await target.evaluate(element => {
++              const rect = element.getBoundingClientRect();
++              const bounds = element.closest('[role="log"]')!.getBoundingClientRect();
++              return rect.top >= bounds.top && rect.bottom <= bounds.bottom;
++            })) break;
++            const before = await log.evaluate(element => element.scrollTop);
++            await page.mouse.wheel(0, delta);
++            await expect.poll(() => log.evaluate(element => element.scrollTop), {
++              message: `Transcript wheel must move ${delta > 0 ? 'toward the end' : 'toward the beginning'} from ${before}`,
++            }).not.toBe(before);
++          }
++          await expect(target).toBeInViewport({ ratio: 1 });
++        };
++        await read(first, -96);
++        await expect(last).not.toBeInViewport();
++        await page.screenshot({ path: testInfo.outputPath('long-dock-start.png'), animations: 'disabled', caret: 'hide' });
++        await read(last, 96);
++        await expect(first).not.toBeInViewport();
++        await read(copy, 96);
++        const copyBox = (await copy.boundingBox())!;
++        expect(copyBox.width).toBeGreaterThanOrEqual(44);
++        expect(copyBox.height).toBeGreaterThanOrEqual(44);
++        await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
++        await copy.tap();
++        await expect(copy).toBeFocused();
++        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`Live reading prefix. \n\n${longDockReply}`);
++        await expect(reply.getByRole('status')).toHaveText(fr ? 'Message copié.' : 'Message copied.');
++        await page.screenshot({ path: testInfo.outputPath('long-dock-copy.png'), animations: 'disabled', caret: 'hide' });
++        expect((await state(page, id)).run).toMatchObject({ id: original.id, phase: 'completed' });
++        expect(calls.get(key)).toBe(1);
++        expect(writes).toEqual([]);
++        expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
++        await expect(draft).toHaveValue(draftText);
++        await expect(page).toHaveURL(address);
++      } finally {
++        await gate(key + '-finish');
++        if (terminalId) await page.request.delete(`${base}/api/terminals/${terminalId}`);
++      }
++    });
++  });
++}
++
+ for (const [locale, theme, width, height, reduced] of [['fr', 'light', 320, 640, 400], ['en', 'dark', 390, 844, 505]] as const) {
+   test.describe(`native phone model and dock ${locale}/${width}`, () => {
+     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });

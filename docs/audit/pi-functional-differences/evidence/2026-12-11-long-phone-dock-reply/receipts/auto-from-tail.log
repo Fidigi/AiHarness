@@ -1,0 +1,88 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+Long dock before completion {"distance":0,"logHeight":169}
+Long dock after completion {"distance":862,"logHeight":67}
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input (6.6s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+Long dock before completion {"distance":0,"logHeight":220}
+Long dock after completion {"distance":497,"logHeight":168}
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock en/390 › reads both ends of a saved reply and copies it exactly without terminal input (6.4s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 1
+    Received:    102
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      891 |         const after = await log.evaluate(element => ({ distance: element.scrollHeight - element.clientHeight - element.scrollTop, logHeight: element.clientHeight }));
+      892 |         console.log('Long dock after completion', JSON.stringify(after));
+    > 893 |         await expect.poll(() => log.evaluate(element => element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThanOrEqual(1);
+          |                                                                                                                           ^
+      894 |         await expect(first).not.toBeInViewport();
+      895 |         const frame = (await log.boundingBox())!;
+      896 |         expect(frame.y + frame.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+        at /app/e2e/conversation-live.spec.ts:893:123
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/attachments/canonical-failure-state-4691ffc316fc7e2c1443d463a7f3cb2757925168.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock en/390 › reads both ends of a saved reply and copies it exactly without terminal input 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 1
+    Received:    223
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      891 |         const after = await log.evaluate(element => ({ distance: element.scrollHeight - element.clientHeight - element.scrollTop, logHeight: element.clientHeight }));
+      892 |         console.log('Long dock after completion', JSON.stringify(after));
+    > 893 |         await expect.poll(() => log.evaluate(element => element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThanOrEqual(1);
+          |                                                                                                                           ^
+      894 |         await expect(first).not.toBeInViewport();
+      895 |         const frame = (await log.boundingBox())!;
+      896 |         expect(frame.y + frame.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+        at /app/e2e/conversation-live.spec.ts:893:123
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-l-9b030-ctly-without-terminal-input-chromium/attachments/canonical-failure-state-f304c0df7aef6b1fc98a691a46a11667be92f9c8.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-l-9b030-ctly-without-terminal-input-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-l-9b030-ctly-without-terminal-input-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-l-9b030-ctly-without-terminal-input-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-l-9b030-ctly-without-terminal-input-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input 
+    [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock en/390 › reads both ends of a saved reply and copies it exactly without terminal input 
