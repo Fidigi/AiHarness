@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './fixtures/test-budget';
 import { installTerminalControls } from './fixtures/terminal-controls';
+import { installMockApi } from './fixtures/mock-api';
 
 async function open(page: Page, locale = 'en') {
   await page.goto('/');
@@ -180,6 +181,46 @@ test('aligns the open terminal with chat on both sides of the sidebar breakpoint
     const chat = page.locator('.main-content');
     await expect.poll(async () => (await panel.boundingBox())!.x - (await chat.boundingBox())!.x).toBe(0);
   }
+});
+
+for (const [locale, theme, width, height] of [
+  ['fr', 'light', 320, 844], ['en', 'dark', 390, 844],
+  ['en', 'light', 1440, 900], ['fr', 'dark', 1440, 900],
+] as const) test.describe(`current terminal strip ${locale} ${width}`, () => {
+  const touch = width < 960;
+  test.use({ viewport: { width: 1440, height }, hasTouch: touch, isMobile: touch });
+  test('reveals only the current terminal strip after narrowing', async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    const api = await installMockApi(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    const panel = await open(page, locale);
+    const add = panel.locator('.terminal-add');
+    const strip = panel.locator('header nav');
+    for (let index = 2; index <= 4; index++) {
+      await add.press('Enter');
+      await expect(strip.getByRole('button', { name: `Terminal ${index}`, exact: true })).toHaveAttribute('aria-current', 'true');
+    }
+    const current = strip.getByRole('button', { name: 'Terminal 4', exact: true });
+    const close = strip.getByRole('button', { name: fr ? 'Fermer Terminal 4' : 'Close Terminal 4', exact: true });
+    const input = panel.locator('.xterm-helper-textarea');
+    await expect(input).toBeFocused();
+    await panel.locator('.xterm').evaluate(element => element.setAttribute('data-resize-witness', 'current-terminal'));
+    await page.setViewportSize({ width, height });
+    await page.screenshot({ path: testInfo.outputPath('current-terminal-strip.png'), animations: 'disabled', caret: 'hide' });
+    await expect(current).toBeInViewport({ ratio: 1 });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    if (touch) expect(await strip.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+    await expect(input).toBeFocused();
+    await expect(panel.locator('.xterm[data-resize-witness="current-terminal"]')).toHaveCount(1);
+    expect(await page.evaluate(() => window.scrollX)).toBe(0);
+    const requests = api.requests.filter(request => request.path.startsWith('/api/terminals'));
+    expect(requests.filter(request => request.path === '/api/terminals' && request.method === 'POST')).toHaveLength(4);
+    expect(requests.some(request => request.method === 'DELETE' || request.path.endsWith('/input'))).toBe(false);
+  });
 });
 
 for (const scene of [

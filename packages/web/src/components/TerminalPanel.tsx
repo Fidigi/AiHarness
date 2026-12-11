@@ -311,6 +311,7 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
   const launcher = useRef<HTMLButtonElement>(null);
   const returnToLauncher = useRef(false);
   const addButton = useRef<HTMLButtonElement>(null);
+  const tabStrip = useRef<HTMLElement>(null);
   const returnToAdd = useRef<AbortController | undefined>(undefined);
   const active = terminals.find(terminal => terminal.id === activeId) ?? terminals[0];
 
@@ -325,6 +326,21 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
     if (controller && controller === scope.current && !controller.signal.aborted && open && !terminals.length
       && document.activeElement === document.body) addButton.current?.focus();
   }, [open, terminals]);
+  useLayoutEffect(() => {
+    const strip = tabStrip.current;
+    const row = strip?.querySelector('.active');
+    if (!strip || !row) return;
+    const reveal = () => {
+      const viewport = strip.getBoundingClientRect(), selected = row.getBoundingClientRect();
+      const delta = selected.left < viewport.left ? Math.floor(selected.left - viewport.left)
+        : Math.max(0, Math.ceil(selected.right - viewport.right));
+      if (delta) strip.scrollBy({ left: delta, behavior: 'instant' });
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, [open, active?.id, workspaceOperationTrusted]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -432,7 +448,7 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
   return (
     <section className="terminal-panel" aria-label={t('terminal.title')}>
       <header>
-        <nav aria-label={t('terminal.tabs')}>
+        <nav ref={tabStrip} aria-label={t('terminal.tabs')}>
           {terminals.map(terminal => (
             <div className={terminal.id === active?.id ? 'active' : ''} key={terminal.id}>
               <button aria-current={terminal.id === active?.id || undefined} aria-description={lifecycleMessages.status[terminal.status]}
