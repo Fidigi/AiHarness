@@ -1,7 +1,22 @@
 import type { SessionInfo } from '../services/api';
 import type { TranslationFunction } from '../i18n/types';
+import { registerFeatureLocaleMessages } from '../i18n/registry';
+import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
 import { Icon } from './Icon';
 import './session-info-panel.css';
+
+registerFeatureLocaleMessages({
+  en: { 'session.copyField': 'Copy: {field}', 'session.fieldCopied': 'Copied.', 'session.fieldCopyFailed': 'Could not copy.' },
+  fr: { 'session.copyField': 'Copier : {field}', 'session.fieldCopied': 'Copié.', 'session.fieldCopyFailed': 'Copie impossible.' },
+});
+
+function CopyField({ field, value, t }: { field: string; value: string; t: TranslationFunction }) {
+  const { copy, copyStatus } = useTranscriptCopy();
+  return <>
+    <button type="button" aria-label={t('session.copyField', { field })} onClick={() => void copy(value)}>{t('chat.copy')}</button>
+    <small role="status" className="info-copy-status">{copyStatus && t(copyStatus === 'copied' ? 'session.fieldCopied' : 'session.fieldCopyFailed')}</small>
+  </>;
+}
 
 function formatDuration(durationMs: number): string {
   const seconds = Math.max(0, Math.round(durationMs / 1_000));
@@ -16,9 +31,9 @@ export default function SessionInfoPanel({ info, branch, close, t }: {
   return <aside className="session-info" aria-label={t('session.info')}>
     <button className="info-close" onClick={close} aria-label={t('common.close')}><Icon name="close" /></button>
     <dl>
-      <dt>ID</dt><dd>{info.id} <button onClick={() => void navigator.clipboard?.writeText(info.id)}>{t('chat.copy')}</button></dd>
-      <dt>{t('session.file')}</dt><dd>{info.file} <button onClick={() => void navigator.clipboard?.writeText(info.file)}>{t('chat.copy')}</button></dd>
-      <dt>{t('workspace.label')}</dt><dd>{info.cwd || '—'} {info.cwd && <button onClick={() => void navigator.clipboard?.writeText(info.cwd!)}>{t('chat.copy')}</button>}</dd>
+      <dt>ID</dt><dd>{info.id} <CopyField field="ID" value={info.id} t={t} /></dd>
+      <dt>{t('session.file')}</dt><dd>{info.file} <CopyField field={t('session.file')} value={info.file} t={t} /></dd>
+      <dt>{t('workspace.label')}</dt><dd>{info.cwd || '—'} {info.cwd && <CopyField field={t('workspace.label')} value={info.cwd} t={t} />}</dd>
       <dt>{t('session.gitBranch')}</dt><dd>{info.gitBranch || branch || '—'}</dd>
       <dt>{t('session.model')}</dt><dd>{[info.provider, info.model].filter(Boolean).join(' / ') || '—'}</dd>
       <dt>{t('session.duration')}</dt><dd>{formatDuration(info.durationMs)}</dd>

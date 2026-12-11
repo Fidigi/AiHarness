@@ -145,6 +145,18 @@ for (const [locale, theme, width, height] of [
   test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
   test('closes the named session panel without disturbing the conversation', async ({ page }, testInfo) => {
     const fr = locale === 'fr';
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => {
+      let text = '', refused = true;
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        readText: async () => text,
+        writeText: async (value: string) => {
+          if (refused) { refused = false; throw new DOMException('Denied', 'NotAllowedError'); }
+          text = value;
+        },
+      } });
+    });
     const api = await installMockApi(page, { sessions: [mockSession('info-close', 'Review', [
       { role: 'assistant', content: 'Review note' },
     ])] });
@@ -189,6 +201,29 @@ for (const [locale, theme, width, height] of [
     await expect(page).toHaveURL(address);
     await expect(draft).toHaveValue('Draft — à conserver');
     expect(api.requests.filter(request => request.method === 'GET' && request.path === '/api/sessions/info-close/info')).toHaveLength(1);
+
+    if (touch) { await more.tap(); await action.tap(); }
+    else await action.press('Enter');
+    const copyId = id.getByRole('button');
+    await copyId.press('Enter');
+    const status = id.getByRole('status');
+    await expect(status).toHaveText(fr ? 'Copie impossible.' : 'Could not copy.');
+    await expect(copyId).toBeFocused();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('');
+    await page.screenshot({ path: testInfo.outputPath('information-copy-refused.png'), animations: 'disabled', caret: 'hide' });
+    const fields = fr ? ['ID', 'Fichier de session', 'Espace de travail'] : ['ID', 'Session file', 'Workspace'];
+    const values = ['info-close', 'info-close.jsonl', '/workspace'];
+    for (const [index, field] of fields.entries()) {
+      const button = info.getByRole('button', { name: `${fr ? 'Copier :' : 'Copy:'} ${field}`, exact: true });
+      await button.press('Enter');
+      await expect(button.locator('..').getByRole('status')).toHaveText(fr ? 'Copié.' : 'Copied.');
+      await expect(button).toBeFocused();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(values[index]);
+    }
+    await expect(info.getByRole('link')).toHaveAttribute('href', '/api/sessions/info-close/export?format=json');
+    await expect(page).toHaveURL(address);
+    await expect(draft).toHaveValue('Draft — à conserver');
+    expect(errors).toEqual([]);
     expect(api.requests.some(request => request.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(request.path))).toBe(false);
   });
 });

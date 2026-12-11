@@ -4,6 +4,7 @@
 .session-info dt { color: var(--text-secondary); }
 .session-info dd { min-width: 0; overflow-wrap: anywhere; }
 .session-info dd button { border: 0; color: var(--text-link); background: none; cursor: pointer; }
+.session-info .info-copy-status:not(:empty) { display: block; color: var(--text-secondary); font-size: .75rem; }
 .session-info a { color: var(--text-link); }
 @media (pointer: coarse) {
   .session-info .info-close { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
