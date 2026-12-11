@@ -1,0 +1,3 @@
+The first host shell invocation for the isolated 6774a6eb display replay ended the background command with '&;'.
+/bin/bash: -c: line 1: syntax error near unexpected token `;'
+Exit: 2; no Docker test ran in this invocation. The corrected '&' launch produced the separate same-image replay receipt.

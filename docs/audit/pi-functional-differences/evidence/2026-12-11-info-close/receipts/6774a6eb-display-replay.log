@@ -1,0 +1,47 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 320 › closes the named session panel without disturbing the conversation (5.7s)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target en 390 › closes the named session panel without disturbing the conversation (581ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target en 1440 › closes the named session panel without disturbing the conversation (496ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 1440 › closes the named session panel without disturbing the conversation (524ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 320 › closes the named session panel without disturbing the conversation 
+
+    Error: expect(locator).toBeHidden() failed
+
+    Locator:  getByRole('complementary', { name: 'Informations', exact: true })
+    Expected: hidden
+    Received: visible
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeHidden" getByRole('complementary', { name: 'Informations', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Informations', exact: true })
+        14 × locator resolved to <aside class="session-info" aria-label="Informations">…</aside>
+           - unexpected value "visible"
+
+
+      185 |       await page.touchscreen.tap(target.x + target.width - 2, target.y + target.height - 2);
+      186 |     } else await close.press('Enter');
+    > 187 |     await expect(info).toBeHidden();
+          |                        ^
+      188 |     await expect(touch ? more : action).toBeFocused();
+      189 |     await expect(page).toHaveURL(address);
+      190 |     await expect(draft).toHaveValue('Draft — à conserver');
+        at /app/e2e/keyboard-responsive.spec.ts:187:24
+
+    Error Context: test-results/keyboard-responsive-inform-afba7-disturbing-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-inform-afba7-disturbing-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-inform-afba7-disturbing-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 320 › closes the named session panel without disturbing the conversation 
+  3 passed (9.8s)
