@@ -2355,11 +2355,12 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark']) test(
   await page.mouse.wheel(0, -10_000);
   await expect.poll(() => reading.evaluate(element => element.scrollTop)).toBe(0);
   await expect(reading.locator('.message.user .message-content').first()).toBeInViewport({ ratio: 1 });
-  await testInfo.attach('reader-start', { body: await reading.screenshot({ animations: 'disabled', caret: 'hide' }), contentType: 'image/png' });
+  await testInfo.attach('reader-start', { body: await reading.screenshot({ path: testInfo.outputPath('reader-start.png'), animations: 'disabled', caret: 'hide' }), contentType: 'image/png' });
   await page.mouse.wheel(0, 10_000);
   await expect.poll(() => reading.evaluate(element => Math.abs(element.scrollHeight - element.scrollTop - element.clientHeight))).toBeLessThan(1);
   await expect(reading).toHaveScreenshot(`reading-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { animations: 'disabled', caret: 'hide',
     mask: [page.locator('time'), page.locator('.process-summary')], maxDiffPixelRatio: 0.02 });
+  await reading.screenshot({ path: testInfo.outputPath('reader-tail.png'), animations: 'disabled', caret: 'hide' });
   expect((await new AxeBuilder({ page }).include('.messages-container').withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(mobile ? 390 : 1280);
   const paragraph = page.locator('.message.assistant p').filter({ hasText: 'Owned selection survives' });
@@ -2380,7 +2381,7 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark']) test(
   expect((await state(page, id)).session.messages.some(message => message.blocks?.some(block => block.type === 'image'))).toBe(true);
 });
 
-test('native partial provider error remains durable after reconnect and reload', async ({ page }) => {
+test('native partial provider error remains durable after reconnect and reload', async ({ page }, testInfo) => {
   const { id, key } = await begin(page, 'error'); await expect(page.getByRole('log')).toContainText('Durable partial answer.');
   await page.context().setOffline(true); await gate(key + '-finish');
   try { await expect.poll(async () => (await state(page, id)).run.phase).toBe('failed'); }
@@ -2388,11 +2389,13 @@ test('native partial provider error remains durable after reconnect and reload',
   await expect(page.locator('.reply-evidence.error')).toBeVisible();
   await page.reload(); await expect(page.getByRole('log')).toContainText('Durable partial answer.'); await expect(page.locator('.reply-evidence.error')).toBeVisible();
   expect((await state(page, id)).session.messages.filter(message => message.metadata?.outputError)).toHaveLength(1);
+  await page.screenshot({ path: testInfo.outputPath('reader-saved-error.png'), animations: 'disabled', caret: 'hide' });
 });
 
 test('native large stream stays responsive and converges without duplicate output', async ({ page }, testInfo) => {
   const { id, key } = await begin(page, 'large');
   await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+  await page.screenshot({ path: testInfo.outputPath('reader-streaming.png'), animations: 'disabled', caret: 'hide' });
   await page.evaluate(() => {
     Reflect.set(window, '__longTasks', []); Reflect.set(window, '__readingCommits', 0);
     new MutationObserver(() => Reflect.set(window, '__readingCommits', Reflect.get(window, '__readingCommits') + 1))
@@ -2424,7 +2427,7 @@ async function seedHistory() {
   return { source, target, file, original: await readFile(file, 'utf8') };
 }
 
-test('native history search, branch and cold anchor restoration preserve the source journal', async ({ page }) => {
+test('native history search, branch and cold anchor restoration preserve the source journal', async ({ page }, testInfo) => {
   const { source, target, file, original } = await seedHistory();
   await page.goto(`${base}/chat/${source.id}?cwd=${encodeURIComponent(cwd)}`);
   await openNavigation(page);
@@ -2432,7 +2435,14 @@ test('native history search, branch and cold anchor restoration preserve the sou
   await page.locator('.search-results .session-search-link').click();
   const row = page.locator(`[id="${target.id}"]`); await expect(row).toBeVisible();
   expect(new URL(page.url()).hash).toBe('#' + encodeURIComponent(target.id));
+  const address = page.url();
   await page.reload(); await expect(row).toBeVisible();
+  const writes: string[] = [];
+  page.on('request', request => {
+    const pathname = new URL(request.url()).pathname;
+    if (request.method() === 'POST' && (/^\/api\/agent\/runs(?:\/|$)/.test(pathname) || pathname.startsWith(`/api/sessions/${source.id}/`))) writes.push(pathname);
+  });
+  let independentId: string;
   // Staging is passive; explicit Fork is still a separate related session.
   const viewport = page.viewportSize()!;
   const touch = await page.context().newCDPSession(page);
@@ -2454,16 +2464,47 @@ test('native history search, branch and cold anchor restoration preserve the sou
     await expect(row.locator('.message-meta').getByRole('status')).toHaveText('Message copied.');
     await expect(copy).toBeFocused();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(target.content);
-    await edit.click();
     const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    const parked = 'Do not replace this draft — été';
+    await composer.fill(parked);
+    await edit.click();
     await expect(composer).toHaveValue(target.content);
+    await expect(page).toHaveURL(address);
+    expect(await readFile(file, 'utf8')).toBe(original);
+    expect(writes).toEqual([]);
+    await page.screenshot({ path: testInfo.outputPath('reader-staged-edit.png'), animations: 'disabled', caret: 'hide' });
     await page.getByRole('button', { name: 'Cancel history edit', exact: true }).click();
+    await expect(composer).toHaveValue(parked);
+
+    const clone = row.getByRole('button', { name: 'New chat from here', exact: true });
+    const cloned = page.waitForResponse(response => new URL(response.url()).pathname === `/api/sessions/${source.id}/clone`
+      && response.request().method() === 'POST');
+    await clone.click();
+    const created = await cloned;
+    expect(created.status(), await created.text()).toBe(201);
+    expect(created.request().postDataJSON()).toMatchObject({ messageId: target.id });
+    const independent = await created.json();
+    independentId = independent.id;
+    expect(independentId).not.toBe(source.id);
+    expect(independent.parentId).toBeUndefined();
+    await expect(page).toHaveURL(`${base}/chat/${independentId}?cwd=${encodeURIComponent(cwd)}`);
+    const log = page.getByRole('log');
+    await expect(log).toContainText(target.content);
+    await expect(log).not.toContainText('History row 13 native bounded history');
+    await expect(composer).toHaveValue('');
+    await page.screenshot({ path: testInfo.outputPath('reader-independent-copy.png'), animations: 'disabled', caret: 'hide' });
+    await page.goBack();
+    await expect(page).toHaveURL(address);
+    await expect(composer).toHaveValue(parked);
+    expect(writes).toEqual([`/api/sessions/${source.id}/clone`]);
   } finally {
     await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false }); await touch.detach();
     await page.setViewportSize(viewport);
   }
   const fork = await page.request.post(`${base}/api/sessions/${source.id}/fork`, { data: { messageId: target.id, title: 'Reading branch' } });
-  expect(fork.status(), await fork.text()).toBe(201); const branch = await fork.json() as { id: string };
+  expect(fork.status(), await fork.text()).toBe(201); const branch = await fork.json() as { id: string; parentId?: string };
+  expect(branch.id).not.toBe(independentId);
+  expect(branch.parentId).toBe(source.id);
   await page.goto(`${base}/chat/${branch.id}?cwd=${encodeURIComponent(cwd)}`); await expect(page.getByRole('log')).toContainText('UNIQUE_READING_TARGET');
   await page.reload(); await expect(page.getByRole('log')).toContainText('UNIQUE_READING_TARGET');
   expect(await readFile(file, 'utf8')).toBe(original);
