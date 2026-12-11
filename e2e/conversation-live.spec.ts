@@ -697,6 +697,33 @@ async function begin(page: Page, mode: string) {
   return { id: session.id, key, connections };
 }
 
+test('native phone command Stop cancels only the explicit shell command', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const { id, key } = await begin(page, 'plain');
+  const modelStop = page.getByRole('button', { name: 'Stop model', exact: true });
+  await expect(modelStop).toBeVisible();
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await composer.fill('!!sleep 30');
+  const admitted = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/agent/commands');
+  await page.getByRole('button', { name: 'Queue', exact: true }).click();
+  const response = await admitted;
+  expect(response.status()).toBe(202);
+  const command = await response.json();
+  expect(command).toMatchObject({ command: 'sleep 30', sessionId: id, cwd, excludedFromContext: true });
+  const card = page.locator('.command-run');
+  await expect(card).toContainText('$ sleep 30');
+  const stop = card.getByRole('button', { name: 'Stop command', exact: true });
+  const cancelled = page.waitForResponse(r => r.request().method() === 'DELETE' && new URL(r.url()).pathname === `/api/agent/commands/${command.id}`);
+  await stop.click();
+  expect((await cancelled).ok()).toBe(true);
+  await expect(card).toContainText('cancelled');
+  await expect(modelStop).toBeVisible();
+  expect((await state(page, id)).run.phase).toBe('streaming');
+  await gate(key + '-finish');
+  await expect(page.getByText('Canonical reading complete.', { exact: false })).toBeVisible();
+  expect(calls.get(key)).toBe(1);
+});
+
 test('family opens the empty native side pane without creating a conversation or stopping the parent', async ({ page }) => {
   const { id, key } = await begin(page, 'sideparent');
   try {
