@@ -290,7 +290,7 @@ for (const [locale, width, height, theme] of [
   test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
   test('opens the exact listed source without dispatching', async ({ page }, testInfo) => {
     const fr = locale === 'fr';
-    const path = `src/${'generated-module-'.repeat(4)}summary.ts`;
+    const path = `src/${'generatedModule'.repeat(5)}Summary.ts`;
     const reply = fr ? 'Le module est prêt.' : 'The module is ready.';
     const session = mockSession('files-written-touch', fr ? 'Fichiers du projet' : 'Project files', [{ role: 'assistant', content: reply }]);
     session.messages[0]!.blocks = [
@@ -325,6 +325,9 @@ for (const [locale, width, height, theme] of [
         await expect(action).toBeInViewport({ ratio: 1 });
       }
       expect(await file.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      const row = (await written.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(row.x + row.width);
       await page.touchscreen.tap(box.x + 2, box.y + box.height / 2);
     } else await file.press('Enter');
     const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
