@@ -5,5 +5,5 @@
   .capabilities-panel summary { min-height: 44px; align-content: center; }
 }
 .capabilities-panel pre, .capabilities-panel p { overflow: auto; padding: .55rem; border-top: 1px solid var(--border-subtle); white-space: pre-wrap; }
-.capabilities-panel .tool-definition pre { overflow-wrap: anywhere; }
 .tool-definition { margin: .35rem; background: var(--surface-raised); }
+.tool-definition pre { overflow-wrap: anywhere; }
