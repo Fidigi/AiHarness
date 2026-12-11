@@ -720,6 +720,75 @@ async function begin(page: Page, mode: string) {
   return { id: session.id, key, connections };
 }
 
+for (const [locale, theme, width, height] of [
+  ['fr', 'light', 320, 640], ['en', 'dark', 390, 844],
+  ['en', 'light', 1440, 900], ['fr', 'dark', 1440, 900],
+] as const) test.describe(`native Information download ${locale}/${width}`, () => {
+  const phone = width < 960;
+  test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone });
+  test('tabs to the owned history download without sending the draft', async ({ page }, testInfo) => {
+    const { id, key } = await begin(page, 'plain');
+    const fr = locale === 'fr';
+    if (fr) {
+      if (phone) await page.locator('.mobile-menu').tap();
+      else await openNavigation(page);
+      await page.locator('.language-selector select').selectOption(locale);
+      if (phone) await page.locator('.mobile-menu').tap();
+    }
+    await page.emulateMedia({ colorScheme: theme });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await gate(key + '-finish');
+    await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
+    await expect.poll(async () => (await state(page, id)).run.phase).toBe('completed');
+    const address = page.url();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await draft.fill('Unsent export draft — été');
+    const writes: string[] = [], downloads: string[] = [];
+    page.on('download', download => downloads.push(download.url()));
+    page.on('request', request => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith('/api/') && !['GET', 'HEAD'].includes(request.method())) writes.push(`${request.method()} ${pathname}`);
+    });
+    const name = fr ? 'Informations' : 'Information';
+    const toolbar = page.locator('.chat-toolbar');
+    const more = toolbar.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions', exact: true });
+    const open = toolbar.getByRole('button', { name, exact: true });
+    if (phone) await more.press('Enter');
+    await open.press('Enter');
+    const info = page.getByRole('complementary', { name, exact: true });
+    const link = info.getByRole('link', { name: fr ? 'Télécharger l’historique complet' : 'Download full history', exact: true });
+    const href = `/api/sessions/${id}/export?format=json`;
+    await expect(link).toHaveAttribute('href', href);
+    const close = info.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
+    await close.focus();
+    const previousTop = await info.evaluate(element => element.scrollTop);
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport({ ratio: 1 });
+    if (phone && fr) expect(await info.evaluate(element => element.scrollTop)).toBeGreaterThan(previousTop);
+    await page.screenshot({ path: testInfo.outputPath('information-download.png'), animations: 'disabled', caret: 'hide' });
+    const downloading = page.waitForEvent('download');
+    await page.keyboard.press('Enter');
+    const download = await downloading;
+    expect(download.url()).toBe(`${base}${href}`);
+    expect(download.suggestedFilename()).toBe('Native-conversation.json');
+    const downloaded = JSON.parse(await readFile(await download.path(), 'utf8'));
+    expect(downloaded).toMatchObject({ id, cwd });
+    expect(downloaded.messages.map(({ role, content }: { role: string; content: string }) => [role, content])).toEqual([
+      ['user', `plain:${id}`], ['assistant', 'Live reading prefix. Canonical reading complete.'],
+    ]);
+    await expect(link).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(info).toHaveCount(0);
+    await expect(phone ? more : open).toBeFocused();
+    await expect(draft).toHaveValue('Unsent export draft — été');
+    await expect(page).toHaveURL(address);
+    expect(downloads).toEqual([`${base}${href}`]);
+    expect(writes).toEqual([]);
+    expect(calls.get(key)).toBe(1);
+  });
+});
+
 test('native phone pending queue recall and clear leave the held model running', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const { id, key } = await begin(page, 'plain');
