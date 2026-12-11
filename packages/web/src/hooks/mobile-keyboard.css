@@ -15,6 +15,11 @@
     z-index: 26;
     background: inherit;
   }
+  @media (max-width: 640px) {
+    .app:has(> .terminal-panel) [data-mobile-keyboard="true"] .agent-queues > section + section:has(button + button) {
+      grid-column: 1;
+    }
+  }
   .chat-view[data-mobile-keyboard="true"] .conversation-actions:not(:focus-within),
   .chat-view[data-mobile-keyboard="true"] .composer-setting-scopes:not(:focus-within),
   .chat-view[data-mobile-keyboard="true"] .composer-controls > label:not(:focus-within),

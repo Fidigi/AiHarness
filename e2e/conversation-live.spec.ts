@@ -897,20 +897,23 @@ for (const [locale, theme, width, height, reduced] of [['fr', 'light', 320, 640,
         const chat = page.locator('.chat-view');
         await expect(chat).toHaveAttribute('data-mobile-keyboard', 'true');
         await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-keyboard.png'), animations: 'disabled', caret: 'hide' });
-        for (const control of [draft, stopModel, recall, recallSecond]) {
+        for (const control of [draft, stopModel, recall, recallSecond, clear]) {
           expect(await control.evaluate(element => {
             const box = element.getBoundingClientRect(), viewport = visualViewport!;
             return box.top >= viewport.offsetTop && box.bottom <= viewport.offsetTop + viewport.height
               && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
           })).toBe(true);
         }
+        for (const control of [recall, recallSecond, clear]) {
+          await expect(control).toBeInViewport({ ratio: 1 });
+          const box = (await control.boundingBox())!;
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          expect(await control.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+        }
         await expect(draft).toBeFocused();
         await expect(draft).toHaveValue(text);
-        // Focusing Clear can reveal it within the bounded pending list.
-        await clear.focus();
-        await expect(clear).toBeFocused();
-        await expect(clear).toBeInViewport({ ratio: 1 });
-        await clear.press('Enter');
+        await clear.tap();
         await expect(pane).toHaveCount(0);
         expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'streaming', steerQueue: [], followUpQueue: [] });
         expect(writes).toEqual([`POST ${queuePath}`, `POST ${queuePath}`, `DELETE ${queuePath}`]);
