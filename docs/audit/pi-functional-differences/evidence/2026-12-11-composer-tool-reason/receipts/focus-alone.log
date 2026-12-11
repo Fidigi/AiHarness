@@ -1,0 +1,146 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/320 › inspects effective and unavailable settings without writing or hiding the draft (5.6s)
+  ✘  2 [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/390 › inspects effective and unavailable settings without writing or hiding the draft (5.6s)
+  ✘  3 [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/1440 › inspects effective and unavailable settings without writing or hiding the draft (5.7s)
+  ✘  4 [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/1440 › inspects effective and unavailable settings without writing or hiding the draft (5.7s)
+
+
+  1) [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/320 › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.composer-options-panel').locator('.composer-setting-sources').getByText('Le modèle sélectionné ne prend pas en charge les appels d’outils.', { exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.composer-options-panel').locator('.composer-setting-sources').getByText('Le modèle sélectionné ne prend pas en charge les appels d’outils.', { exact: true }) with timeout 5000ms
+      - waiting for locator('.composer-options-panel').locator('.composer-setting-sources').getByText('Le modèle sélectionné ne prend pas en charge les appels d’outils.', { exact: true })
+
+
+      154 |     const explanation = sources.getByText(fr ? 'Le modèle sélectionné ne prend pas en charge les appels d’outils.'
+      155 |       : 'The selected model does not support tool calls.', { exact: true });
+    > 156 |     await expect(explanation).toBeVisible();
+          |                               ^
+      157 |     const reasoningDefaults = sources.getByLabel(fr ? 'Raisonnement par défaut des nouvelles sessions' : 'New-session reasoning defaults');
+      158 |     await reasoningDefaults.press('Enter');
+      159 |     await expect(sources.getByRole('button', { name: fr ? 'Enregistrer ce raisonnement comme valeur globale'
+        at /app/e2e/defaults.spec.ts:156:31
+
+    Error Context: test-results/defaults-composer-capabili-db5e5-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-db5e5-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-db5e5-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/390 › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.composer-options-panel').locator('.composer-setting-sources').getByText('The selected model does not support tool calls.', { exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.composer-options-panel').locator('.composer-setting-sources').getByText('The selected model does not support tool calls.', { exact: true }) with timeout 5000ms
+      - waiting for locator('.composer-options-panel').locator('.composer-setting-sources').getByText('The selected model does not support tool calls.', { exact: true })
+
+
+      154 |     const explanation = sources.getByText(fr ? 'Le modèle sélectionné ne prend pas en charge les appels d’outils.'
+      155 |       : 'The selected model does not support tool calls.', { exact: true });
+    > 156 |     await expect(explanation).toBeVisible();
+          |                               ^
+      157 |     const reasoningDefaults = sources.getByLabel(fr ? 'Raisonnement par défaut des nouvelles sessions' : 'New-session reasoning defaults');
+      158 |     await reasoningDefaults.press('Enter');
+      159 |     await expect(sources.getByRole('button', { name: fr ? 'Enregistrer ce raisonnement comme valeur globale'
+        at /app/e2e/defaults.spec.ts:156:31
+
+    Error Context: test-results/defaults-composer-capabili-bbd5a-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-bbd5a-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-bbd5a-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/1440 › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.composer-options-panel').locator('.composer-setting-sources').getByText('The selected model does not support tool calls.', { exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.composer-options-panel').locator('.composer-setting-sources').getByText('The selected model does not support tool calls.', { exact: true }) with timeout 5000ms
+      - waiting for locator('.composer-options-panel').locator('.composer-setting-sources').getByText('The selected model does not support tool calls.', { exact: true })
+
+
+      154 |     const explanation = sources.getByText(fr ? 'Le modèle sélectionné ne prend pas en charge les appels d’outils.'
+      155 |       : 'The selected model does not support tool calls.', { exact: true });
+    > 156 |     await expect(explanation).toBeVisible();
+          |                               ^
+      157 |     const reasoningDefaults = sources.getByLabel(fr ? 'Raisonnement par défaut des nouvelles sessions' : 'New-session reasoning defaults');
+      158 |     await reasoningDefaults.press('Enter');
+      159 |     await expect(sources.getByRole('button', { name: fr ? 'Enregistrer ce raisonnement comme valeur globale'
+        at /app/e2e/defaults.spec.ts:156:31
+
+    Error Context: test-results/defaults-composer-capabili-9158c-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-9158c-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-9158c-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/1440 › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.composer-options-panel').locator('.composer-setting-sources').getByText('Le modèle sélectionné ne prend pas en charge les appels d’outils.', { exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.composer-options-panel').locator('.composer-setting-sources').getByText('Le modèle sélectionné ne prend pas en charge les appels d’outils.', { exact: true }) with timeout 5000ms
+      - waiting for locator('.composer-options-panel').locator('.composer-setting-sources').getByText('Le modèle sélectionné ne prend pas en charge les appels d’outils.', { exact: true })
+
+
+      154 |     const explanation = sources.getByText(fr ? 'Le modèle sélectionné ne prend pas en charge les appels d’outils.'
+      155 |       : 'The selected model does not support tool calls.', { exact: true });
+    > 156 |     await expect(explanation).toBeVisible();
+          |                               ^
+      157 |     const reasoningDefaults = sources.getByLabel(fr ? 'Raisonnement par défaut des nouvelles sessions' : 'New-session reasoning defaults');
+      158 |     await reasoningDefaults.press('Enter');
+      159 |     await expect(sources.getByRole('button', { name: fr ? 'Enregistrer ce raisonnement comme valeur globale'
+        at /app/e2e/defaults.spec.ts:156:31
+
+    Error Context: test-results/defaults-composer-capabili-5704e-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-5704e-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-5704e-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/320 › inspects effective and unavailable settings without writing or hiding the draft 
+    [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/390 › inspects effective and unavailable settings without writing or hiding the draft 
+    [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/1440 › inspects effective and unavailable settings without writing or hiding the draft 
+    [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/1440 › inspects effective and unavailable settings without writing or hiding the draft 

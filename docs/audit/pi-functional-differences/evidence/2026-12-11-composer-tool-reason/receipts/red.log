@@ -1,0 +1,150 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/320 › inspects effective and unavailable settings without writing or hiding the draft (5.6s)
+  ✘  2 [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/390 › inspects effective and unavailable settings without writing or hiding the draft (5.5s)
+  ✘  3 [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/1440 › inspects effective and unavailable settings without writing or hiding the draft (5.6s)
+  ✘  4 [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/1440 › inspects effective and unavailable settings without writing or hiding the draft (5.5s)
+
+
+  1) [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/320 › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toBeDisabled() failed
+
+    Locator:  locator('.composer-options-panel').getByRole('combobox', { name: 'Préréglage des outils', exact: true })
+    Expected: disabled
+    Received: enabled
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeDisabled" locator('.composer-options-panel').getByRole('combobox', { name: 'Préréglage des outils', exact: true }) with timeout 5000ms
+      - waiting for locator('.composer-options-panel').getByRole('combobox', { name: 'Préréglage des outils', exact: true })
+        14 × locator resolved to <select class="composer-setting" aria-label="Préréglage des outils" title="Portée effective : workspace">…</select>
+           - unexpected value "enabled"
+
+
+      143 |     await expect(thinking).toHaveValue('auto');
+      144 |     await expect(thinking.locator('option:checked')).toHaveText('Auto · low');
+    > 145 |     await expect(tools).toBeDisabled();
+          |                         ^
+      146 |     await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
+      147 |     await options.getByText(fr ? 'Sources et valeurs par défaut' : 'Sources and defaults', { exact: true }).press('Enter');
+      148 |     const sources = options.locator('.composer-setting-sources');
+        at /app/e2e/defaults.spec.ts:145:25
+
+    Error Context: test-results/defaults-composer-capabili-db5e5-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-db5e5-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-db5e5-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/390 › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toBeDisabled() failed
+
+    Locator:  locator('.composer-options-panel').getByRole('combobox', { name: 'Tool preset', exact: true })
+    Expected: disabled
+    Received: enabled
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeDisabled" locator('.composer-options-panel').getByRole('combobox', { name: 'Tool preset', exact: true }) with timeout 5000ms
+      - waiting for locator('.composer-options-panel').getByRole('combobox', { name: 'Tool preset', exact: true })
+        14 × locator resolved to <select class="composer-setting" aria-label="Tool preset" title="Effective scope: workspace">…</select>
+           - unexpected value "enabled"
+
+
+      143 |     await expect(thinking).toHaveValue('auto');
+      144 |     await expect(thinking.locator('option:checked')).toHaveText('Auto · low');
+    > 145 |     await expect(tools).toBeDisabled();
+          |                         ^
+      146 |     await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
+      147 |     await options.getByText(fr ? 'Sources et valeurs par défaut' : 'Sources and defaults', { exact: true }).press('Enter');
+      148 |     const sources = options.locator('.composer-setting-sources');
+        at /app/e2e/defaults.spec.ts:145:25
+
+    Error Context: test-results/defaults-composer-capabili-bbd5a-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-bbd5a-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-bbd5a-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/1440 › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator: locator('.composer-options-panel').getByRole('combobox', { name: 'Thinking level', exact: true })
+    Expected: "auto"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveValue" locator('.composer-options-panel').getByRole('combobox', { name: 'Thinking level', exact: true }) with timeout 5000ms
+      - waiting for locator('.composer-options-panel').getByRole('combobox', { name: 'Thinking level', exact: true })
+
+
+      141 |     const thinking = options.getByRole('combobox', { name: fr ? 'Niveau de réflexion' : 'Thinking level', exact: true });
+      142 |     const tools = options.getByRole('combobox', { name: fr ? 'Préréglage des outils' : 'Tool preset', exact: true });
+    > 143 |     await expect(thinking).toHaveValue('auto');
+          |                            ^
+      144 |     await expect(thinking.locator('option:checked')).toHaveText('Auto · low');
+      145 |     await expect(tools).toBeDisabled();
+      146 |     await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
+        at /app/e2e/defaults.spec.ts:143:28
+
+    Error Context: test-results/defaults-composer-capabili-9158c-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-9158c-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-9158c-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/1440 › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator: locator('.composer-options-panel').getByRole('combobox', { name: 'Niveau de réflexion', exact: true })
+    Expected: "auto"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveValue" locator('.composer-options-panel').getByRole('combobox', { name: 'Niveau de réflexion', exact: true }) with timeout 5000ms
+      - waiting for locator('.composer-options-panel').getByRole('combobox', { name: 'Niveau de réflexion', exact: true })
+
+
+      141 |     const thinking = options.getByRole('combobox', { name: fr ? 'Niveau de réflexion' : 'Thinking level', exact: true });
+      142 |     const tools = options.getByRole('combobox', { name: fr ? 'Préréglage des outils' : 'Tool preset', exact: true });
+    > 143 |     await expect(thinking).toHaveValue('auto');
+          |                            ^
+      144 |     await expect(thinking.locator('option:checked')).toHaveText('Auto · low');
+      145 |     await expect(tools).toBeDisabled();
+      146 |     await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
+        at /app/e2e/defaults.spec.ts:143:28
+
+    Error Context: test-results/defaults-composer-capabili-5704e-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-5704e-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-5704e-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/320 › inspects effective and unavailable settings without writing or hiding the draft 
+    [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/390 › inspects effective and unavailable settings without writing or hiding the draft 
+    [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/1440 › inspects effective and unavailable settings without writing or hiding the draft 
+    [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/1440 › inspects effective and unavailable settings without writing or hiding the draft 
