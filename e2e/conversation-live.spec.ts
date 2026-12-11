@@ -802,6 +802,14 @@ for (const [locale, theme, width] of [['fr', 'light', 1060], ['en', 'dark', 1440
           recallFits: button.scrollWidth <= button.clientWidth,
         };
       })).toEqual({ headingsFit: true, headingsSeparate: true, recallFits: true });
+      const log = page.getByRole('log');
+      const transcript = (await log.boundingBox())!;
+      expect(transcript.height).toBeGreaterThanOrEqual(100);
+      await page.mouse.move(transcript.x + transcript.width / 2, transcript.y + transcript.height / 2);
+      await page.mouse.wheel(0, 900);
+      await expect(log.getByText('Live reading prefix.', { exact: true })).toBeInViewport({ ratio: 1 });
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: testInfo.outputPath('pending-files-dock-tail.png'), animations: 'disabled', caret: 'hide' });
       for (const control of [recall, clear]) {
         const box = (await control.boundingBox())!;
         expect(box.y + box.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
