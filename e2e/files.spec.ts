@@ -512,6 +512,8 @@ for (const [locale, width, height, theme] of [
     await search.pressSequentially('other');
     const result = explorer.getByRole('button', { name: 'other.txt', exact: true });
     await expect(result).toBeInViewport({ ratio: 1 });
+    await expect(explorer.getByRole('button', { name: 'notes.txt', exact: true })).toHaveCount(0);
+    await expect(search).toHaveValue('other');
     await expect(search).toBeFocused();
     await expect(tab).toBeVisible();
     await expect(reader.locator('.viewer-content')).toContainText('Keep this file open.');

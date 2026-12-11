@@ -95,7 +95,7 @@
   .workspace-explorer .panel-header-actions button, .file-tools-popup button, .file-tools-popup label, .panel-tabs button, .file-viewer nav button,
   .file-name, .file-mention, .file-tree > ul > li > button, .upload-options select, .upload-progress button,
   .workspace-panel .file-viewer footer button, .workspace-panel .file-viewer footer a { min-width: 44px; min-height: 44px; }
-  .file-toolbar input[type="search"] { min-height: 44px; }
+  .app:not(:has(> .terminal-panel)) .file-toolbar input[type="search"] { min-height: 44px; }
   .file-mention, .file-tree > ul > li > button:last-child { opacity: 1; }
 }
 .file-viewer > header { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; padding: .2rem .45rem; border-bottom: 1px solid var(--border-subtle); }
