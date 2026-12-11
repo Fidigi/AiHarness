@@ -11,6 +11,10 @@
     padding-left: env(safe-area-inset-left, 0px);
     padding-right: env(safe-area-inset-right, 0px);
   }
+  .app:has(> .terminal-panel) .chat-view[data-mobile-keyboard="true"] {
+    z-index: 26;
+    background: var(--surface-panel);
+  }
   .chat-view[data-mobile-keyboard="true"] .conversation-actions:not(:focus-within),
   .chat-view[data-mobile-keyboard="true"] .composer-setting-scopes:not(:focus-within),
   .chat-view[data-mobile-keyboard="true"] .composer-controls > label:not(:focus-within),

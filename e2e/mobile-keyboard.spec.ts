@@ -3,6 +3,7 @@ import { expect, test, type Page, type Request } from './fixtures/test-budget';
 import { installMockApi, mockSession } from './fixtures/mock-api';
 import { mcpStateInventory } from './fixtures/mcp';
 import { expectContrast } from './fixtures/contrast';
+import { installTerminalControls } from './fixtures/terminal-controls';
 
 // Match both Vite's dev filename and its exact fingerprinted production asset.
 // Keep JS URL-module requests separate by resource type at each interception.
@@ -422,6 +423,64 @@ for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]]
     await expect(draft).toHaveValue(value);
     expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
     expect(api.requests.some(request => request.method === 'POST' && request.path.endsWith('/stop'))).toBe(false);
+  });
+});
+
+for (const [locale, theme, width, height, reduced] of [
+  ['fr', 'light', 320, 640, 400], ['en', 'dark', 390, 844, 505],
+] as const) test.describe(`dock keyboard ${locale}`, () => {
+  test.use({ viewport: { width, height }, isMobile: true, hasTouch: true });
+  test('keeps the editor above the terminal when the visual viewport shrinks', async ({ page }, testInfo) => {
+    await installViewportSignals(page);
+    const terminal = await installTerminalControls(page);
+    const executions: string[] = [];
+    page.on('request', request => {
+      const pathname = new URL(request.url()).pathname;
+      if (request.method() === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(pathname)) executions.push(pathname);
+    });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    const fr = locale === 'fr';
+    await page.goto('/');
+    await page.locator('.mobile-menu').tap();
+    await page.getByRole('button', { name: fr ? 'Nouvelle conversation' : 'New chat', exact: true }).tap();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    const send = page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true });
+    const value = fr ? 'Brouillon — été' : 'Unsent draft — summer';
+    await draft.fill(value);
+    const address = page.url();
+    await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).tap();
+    const dock = page.getByRole('region', { name: 'Terminal', exact: true });
+    await expect(dock.locator('.xterm-rows')).toContainText('TERMINAL_CONTROLS_READY');
+    const xterm = await dock.locator('.xterm').elementHandle();
+    const dockTop = (await dock.boundingBox())!.y;
+    await draft.tap();
+    await signals(page, { height: reduced, offsetTop: 16 });
+    const chat = page.locator('.chat-view');
+    await expect(chat).toHaveAttribute('data-mobile-keyboard', 'true');
+    await expect(chat).toHaveCSS('height', `${reduced}px`);
+    await page.screenshot({ path: testInfo.outputPath('dock-keyboard.png'), animations: 'disabled', caret: 'hide' });
+    const attach = page.locator('.attach-button');
+    for (const control of [draft, send, attach]) expect(await control.evaluate(element => {
+      const box = element.getBoundingClientRect(), viewport = visualViewport!;
+      return box.top >= viewport.offsetTop && box.bottom <= viewport.offsetTop + viewport.height
+        && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    })).toBe(true);
+    await expect(draft).toBeFocused();
+    await expect(draft).toHaveValue(value);
+    await signals(page, { height, offsetTop: 0 });
+    await expect(chat).toHaveAttribute('data-mobile-keyboard', 'false');
+    expect((await dock.boundingBox())!.y).toBe(dockTop);
+    expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+    await expect(dock.locator('.xterm-rows')).toContainText('TERMINAL_CONTROLS_READY');
+    await expect(draft).toHaveValue(value);
+    await expect(page).toHaveURL(address);
+    expect(terminal.counts()).toMatchObject({ created: 1, deleted: 0 });
+    expect(terminal.input).toEqual([]);
+    expect(executions).toEqual([]);
+    await page.screenshot({ path: testInfo.outputPath('dock-keyboard-restored.png'), animations: 'disabled', caret: 'hide' });
   });
 });
 
