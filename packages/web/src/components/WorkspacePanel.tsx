@@ -682,7 +682,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
             </nav>
           </header>
           <div className="viewer-content">
-            {viewerTab === 'diff' ? diffBinary ? <p className="panel-empty">{t('files.binaryDiff')}</p> : <DiffView diff={diff} />
+            {viewerTab === 'diff' ? diffBinary ? <p className="panel-empty">{t('files.binaryDiff')}</p> : <DiffView diff={diff} emptyLabel={copy.unchanged} />
               : selected.tooLarge ? viewerTab === 'source' && selected.sourcePageable !== false ? <Suspense fallback={<p role="status">{copy.loading}</p>}>
                 <PagedSource key={JSON.stringify([workspace.cwd, selected.path, selected.modifiedAt, selected.size])}
                   cwd={workspace.cwd} path={selected.path} size={selected.size} modifiedAt={selected.modifiedAt}
@@ -756,8 +756,8 @@ function SourceView({ path, content, language, targetLine }: { path: string; con
   })}</pre>;
 }
 
-function DiffView({ diff }: { diff: string }) {
-  if (!diff) return <p className="panel-empty">No changes</p>;
+function DiffView({ diff, emptyLabel }: { diff: string; emptyLabel: string }) {
+  if (!diff) return <p className="panel-empty">{emptyLabel}</p>;
   return <pre className="diff-view">{diff.split('\n').map((line, index) => (
     <span className={line.startsWith('+') && !line.startsWith('+++') ? 'added'
       : line.startsWith('-') && !line.startsWith('---') ? 'removed'

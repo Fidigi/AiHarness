@@ -524,6 +524,48 @@ for (const [locale, width, height, theme] of [
   });
 });
 
+for (const [locale, width, height, theme] of [
+  ['fr', 320, 844, 'light'], ['en', 390, 844, 'dark'],
+  ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
+] as const) test.describe(`unchanged file diff ${locale} ${width}`, () => {
+  const touch = width < 960;
+  test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+  test('names an empty diff without losing the source or draft', async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    const api = await installMockApi(page, { sessions: [mockSession('unchanged-diff', 'Review', [
+      { role: 'assistant', content: '[Read notes](notes.txt)' },
+    ])], workspaceFiles: [{ path: 'notes.txt', language: 'text', content: 'Exact source.' }] });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    await page.goto('/chat/unchanged-diff?cwd=%2Fworkspace');
+    const address = page.url();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await draft.fill('Draft — à conserver');
+    await page.getByRole('link', { name: 'Read notes', exact: true }).click();
+    const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
+    const source = reader.getByRole('button', { name: 'Source', exact: true });
+    await expect(reader.locator('.viewer-content')).toContainText('Exact source.');
+    const diff = page.waitForRequest(request => new URL(request.url()).pathname === '/api/files/git/diff');
+    await reader.getByRole('button', { name: 'Diff', exact: true }).click();
+    expect(new URL((await diff).url()).searchParams.get('path')).toBe('notes.txt');
+    const note = reader.locator('.viewer-content .panel-empty');
+    await expect(note).toBeVisible();
+    await page.mouse.move(0, height - 1);
+    await page.screenshot({ path: testInfo.outputPath('empty-diff.png'), animations: 'disabled', caret: 'hide' });
+    await expect(note).toHaveText(fr ? 'Aucune modification.' : 'No changes');
+    await expect(reader.getByRole('tab', { name: 'notes.txt', selected: true, exact: true })).toBeVisible();
+    await source.press('Enter');
+    await expect(reader.locator('.viewer-content')).toContainText('Exact source.');
+    expect(api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/git/diff')).toHaveLength(1);
+    await expect(page).toHaveURL(address);
+    await expect(draft).toHaveValue('Draft — à conserver');
+    expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
+  });
+});
+
 test.describe('touch file controls', () => {
   test.use({ viewport: { width: 390, height: 600 }, hasTouch: true });
   for (const theme of ['light', 'dark']) {
