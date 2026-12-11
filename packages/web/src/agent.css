@@ -61,11 +61,11 @@
 .reply-evidence button { min-height: 44px; margin-top: .3rem; padding: .4rem .6rem; border: 1px solid currentColor; border-radius: 4px; color: inherit; }
 .message .reply-evidence.error { color: var(--status-danger); border-color: var(--status-danger); background: var(--surface-danger); }
 .status-center { position: fixed; z-index: 85; top: 6rem; right: 1rem; width: min(420px, calc(100vw - 2rem)); display: grid; gap: .55rem; pointer-events: none; }
-.status-notice { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; overflow: hidden; padding: .7rem .75rem; border: 1px solid var(--border-control); border-radius: 7px; color: var(--text-primary); background: var(--surface-raised); box-shadow: 0 10px 28px #0008; pointer-events: auto; }
+.status-notice { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; overflow: hidden; padding: .7rem .75rem; border: 1px solid var(--border-control); border-radius: 7px; color: var(--text-primary); background: var(--surface-raised); box-shadow: 0 10px 28px #0008; pointer-events: auto; }
 .status-notice.success { color: var(--status-success); border-color: var(--status-success); background: var(--surface-success); }
 .status-notice.warning { color: var(--status-warning); border-color: var(--status-warning); background: var(--surface-warning); }
 .status-notice.error { color: var(--status-danger); border-color: var(--status-danger); background: var(--surface-danger); }
-.status-notice span { min-width: 0; overflow-wrap: anywhere; }
+.status-notice span { overflow-wrap: anywhere; }
 .status-notice button { align-self: start; min-width: 28px; min-height: 28px; border: 0; color: inherit; background: transparent; cursor: pointer; }
 .status-notice progress { grid-column: 1 / -1; width: 100%; height: 4px; accent-color: var(--text-link); }
 .message-role { margin: 0 .3rem .35rem; color: var(--text-secondary); font-size: .75rem; }
