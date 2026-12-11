@@ -1,0 +1,22 @@
+# Current terminal and process status — 2026-12-11
+
+**Frozen candidate:** `c85d164db3435399713551685202256dd45df872`; repository test image `sha256:2bddb464f523ace2ecfa130c68baa9708742cd06009a3fa2215a27a1b3097640`. VIS-05, VIS-10 and QA-01 remain PARTIAL. The terminal selector exposes the displayed terminal as current and describes the existing process status in EN/FR without changing the button name. Normal exit changes the solid marker to an outline; it does not change the selected terminal. There is no new event, live announcement, process action, input admission, or reconnect policy.
+
+## Verification
+
+- Four [baseline `e135168f` cases](./receipts/red.exit) lack the current marker. A [baseline capture run](./receipts/red-capture.exit) collects both undisclosed descriptions and the exited-state screenshots without changing product code. Four [final terminal presentation cases](./receipts/c85d164d-controls.exit) verify exact localized running/exited descriptions, stable current identity, retained output, no additional creation, delete or input, the existing scoped axe check, and a solid border with a transparent fill in Chromium forced colors. These are intercepted-terminal geometry and accessibility-tree oracles. The same invocation passes five neighboring terminal controls and the four existing running-state snapshots without updates.
+- Both [native PTY lifetime cases](./receipts/c85d164d-native.exit) use the emitted Server and disposable workspaces. A genuine exit 7 is described as failed while the same terminal remains current; choosing the independent terminal makes only that terminal current and running, while the first retains its failure description. The existing reconnect, cleanup and exact checkout assertions remain intact.
+- Frozen [build](./receipts/c85d164d-build.exit), [typecheck](./receipts/c85d164d-typecheck.exit), [18 source/HTTP/runtime cases](./receipts/c85d164d-owners.exit) and [eight neighboring no-update visuals](./receipts/c85d164d-visual.exit) passed. The [first candidate control invocation](./receipts/702653bf-controls.exit) expected transparent black in forced colors, but Chromium returned transparent white. The final assertion checks alpha zero independent of RGB, retaining the solid-border requirement. No golden, visual tolerance or deadline changed.
+
+## Visual review
+
+| Profile | Before → after normal exit | Composition |
+| --- | --- | --- |
+| EN/light at 390 px, dark terminal | [before](./before/en-390-light.png) → [after](./after/en-390-light.png) | The hollow dot sits next to the unchanged name. Disabled extra keys and retained output remain separate from the header. |
+| FR/dark at 390 px, light terminal | [before](./before/fr-390-dark.png) → [after](./after/fr-390-dark.png) | The hollow dot stays legible against the selected tab, separate from Close and the theme selector. |
+| EN/dark at 1440 px, light terminal | [before](./before/en-1440-dark.png) → [after](./after/en-1440-dark.png) | No width is added to the selector and the dock stays aligned with chat rather than sidebar. |
+| FR/light at 1440 px, dark terminal | [before](./before/fr-1440-light.png) → [after](./after/fr-1440-light.png) | The ring changes shape only; the focused theme selector and terminal surface retain their positions. |
+
+The [decoded comparison](./receipts/decoded-comparison.txt) bounds all changes in each pair to the 7 × 7 px marker (47–49 pixels). The pinned Pi Web `0.21.0` [dark desktop Files capture](../2026-12-06/pi-web/captures/desktop-dark-files.png) shows a compact terminal launcher within the file strip and a shared right-hand reader. Its [light phone Files capture](../2026-12-06/pi-web/captures/mobile-light-files.png) gives the pane to the document. Neither shows a comparable exited terminal. AiHarness retains the independent lower dock, distinguishing selection from completion without making its header larger. This is not a matched terminal parity, physical touch, screen-reader speech or whole-product qualification.
+
+Freeze the exact archive with pinned offline PlantUML, `make build-test IMAGE_TEST=ai-harness:v013-c85d164d PLANTUML_OFFLINE=1` and `make typecheck`. See [commands](./run.sh), [terminal config](./terminal-dock.config.ts), [visual config](./written-files.config.ts) and [checksums](./SHA256SUMS). To reproduce the baseline captures, copy `702653bf:e2e/terminal-controls.spec.ts` into disposable `e135168f`, use the terminal config, and select `independent native terminal presentation` with one worker and zero retries.

@@ -1,0 +1,154 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/terminal-controls.spec.ts:193:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus (7.2s)
+  ✘  2 [chromium] › e2e/terminal-controls.spec.ts:193:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus (7.7s)
+  ✘  3 [chromium] › e2e/terminal-controls.spec.ts:193:5 › en terminal light 1440 › independent native terminal presentation, persistence, contrast and focus (7.0s)
+  ✘  4 [chromium] › e2e/terminal-controls.spec.ts:193:5 › fr terminal dark 1440 › independent native terminal presentation, persistence, contrast and focus (7.1s)
+
+
+  1) [chromium] › e2e/terminal-controls.spec.ts:193:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "true"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value "null"
+
+
+      231 |       const marker = selector.locator('.terminal-status');
+      232 |       await expect(marker).toHaveClass('terminal-status running');
+    > 233 |       await expect(selector).toHaveAttribute('aria-current', 'true');
+          |                              ^
+      234 |       await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'En cours' : 'Running');
+      235 |       f.exit();
+      236 |       await expect(marker).toHaveClass('terminal-status exited');
+        at /app/e2e/terminal-controls.spec.ts:233:30
+
+    Error Context: test-results/terminal-controls-en-termi-2f1f0-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-en-termi-2f1f0-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-en-termi-2f1f0-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/terminal-controls.spec.ts:193:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "true"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value "null"
+
+
+      231 |       const marker = selector.locator('.terminal-status');
+      232 |       await expect(marker).toHaveClass('terminal-status running');
+    > 233 |       await expect(selector).toHaveAttribute('aria-current', 'true');
+          |                              ^
+      234 |       await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'En cours' : 'Running');
+      235 |       f.exit();
+      236 |       await expect(marker).toHaveClass('terminal-status exited');
+        at /app/e2e/terminal-controls.spec.ts:233:30
+
+    Error Context: test-results/terminal-controls-fr-termi-13226-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-fr-termi-13226-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-fr-termi-13226-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/terminal-controls.spec.ts:193:5 › en terminal light 1440 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "true"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value "null"
+
+
+      231 |       const marker = selector.locator('.terminal-status');
+      232 |       await expect(marker).toHaveClass('terminal-status running');
+    > 233 |       await expect(selector).toHaveAttribute('aria-current', 'true');
+          |                              ^
+      234 |       await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'En cours' : 'Running');
+      235 |       f.exit();
+      236 |       await expect(marker).toHaveClass('terminal-status exited');
+        at /app/e2e/terminal-controls.spec.ts:233:30
+
+    Error Context: test-results/terminal-controls-en-termi-f5a81-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-en-termi-f5a81-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-en-termi-f5a81-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/terminal-controls.spec.ts:193:5 › fr terminal dark 1440 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "true"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value "null"
+
+
+      231 |       const marker = selector.locator('.terminal-status');
+      232 |       await expect(marker).toHaveClass('terminal-status running');
+    > 233 |       await expect(selector).toHaveAttribute('aria-current', 'true');
+          |                              ^
+      234 |       await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'En cours' : 'Running');
+      235 |       f.exit();
+      236 |       await expect(marker).toHaveClass('terminal-status exited');
+        at /app/e2e/terminal-controls.spec.ts:233:30
+
+    Error Context: test-results/terminal-controls-fr-termi-3c923-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-fr-termi-3c923-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-fr-termi-3c923-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/terminal-controls.spec.ts:193:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus 
+    [chromium] › e2e/terminal-controls.spec.ts:193:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus 
+    [chromium] › e2e/terminal-controls.spec.ts:193:5 › en terminal light 1440 › independent native terminal presentation, persistence, contrast and focus 
+    [chromium] › e2e/terminal-controls.spec.ts:193:5 › fr terminal dark 1440 › independent native terminal presentation, persistence, contrast and focus 
