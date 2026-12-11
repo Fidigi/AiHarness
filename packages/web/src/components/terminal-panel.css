@@ -77,13 +77,16 @@
   .terminal-panel > header :is(button, .terminal-theme) { min-width: 44px; min-height: 44px; }
 }
 
-@media (min-width: 960px) and (min-height: 640px) {
+@media (min-width: 960px) and (min-height: 600px) {
   .app:has(> .terminal-panel):has(.chat-view):not(:has(.viewer-expanded, .pwa-status, .side-chat-panel)) {
     > :is(main, .workspace-panel) { margin-bottom: var(--terminal-dock-height); }
     @media (max-width: 1199px) and (min-height: 800px) {
       &:has(> .workspace-panel.viewer-open) { --terminal-dock-height: clamp(220px, 34dvh, 440px); }
     }
   }
+}
+
+@media (min-width: 960px) and (min-height: 640px) {
   .app:has(> .terminal-panel) .chat-view:has(.agent-queues) { container: dock-chat / inline-size; }
   @container dock-chat (max-width: 360px) {
     .agent-queues {

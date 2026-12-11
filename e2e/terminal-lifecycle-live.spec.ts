@@ -204,6 +204,20 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           expect(reviewReads).toBe(1);
           expect(created).toEqual([id]);
           await page.screenshot({ path: testInfo.outputPath('desktop-files-restored.png'), animations: 'disabled', caret: 'hide' });
+          await page.setViewportSize({ width: scene.width, height: 600 });
+          await page.mouse.move(0, 0);
+          await page.screenshot({ path: testInfo.outputPath('desktop-files-short.png'), animations: 'disabled', caret: 'hide' });
+          for (const control of [draft, page.getByRole('button', { name: 'Send', exact: true }), reader.getByRole('link', { name: 'Download', exact: true })]) {
+            const box = (await control.boundingBox())!;
+            expect(box.y + box.height).toBeLessThanOrEqual((await panel.boundingBox())!.y);
+            await control.click({ trial: true });
+          }
+          await expect(reader.getByText('Keep this line visible', { exact: true })).toBeInViewport({ ratio: 1 });
+          await expect(originalRows).toContainText('READER_MAXIMIZED');
+          await expect(draft).toHaveValue(`${unsent}!`);
+          await expect(page).toHaveURL(address);
+          expect(reviewReads).toBe(1);
+          await page.setViewportSize({ width: scene.width, height: 900 });
           await hide.press('Enter');
           await expect(reader.getByRole('tab', { name: 'review.txt', selected: true })).toBeVisible();
           expect(reviewReads).toBe(1);
