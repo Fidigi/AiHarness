@@ -41,6 +41,11 @@ async function wait(key: string, response: ServerResponse) {
     await new Promise(resolve => setTimeout(resolve, 15));
   }
 }
+function userTexts(messages: Array<{ role: string; content: unknown }>) {
+  return messages.filter(message => message.role === 'user').flatMap(message =>
+    typeof message.content === 'string' ? [message.content] : Array.isArray(message.content)
+      ? message.content.filter(block => block.type === 'text').map(block => String(block.text)) : []);
+}
 function delta(response: ServerResponse, content: string, finish: string | null = null) {
   response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: finish }] })}\n\n`);
 }
@@ -87,10 +92,7 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
     if (request.method !== 'POST' || !request.url?.endsWith('/chat/completions')) { response.writeHead(404).end(); return; }
     const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk));
     const body = JSON.parse(Buffer.concat(chunks).toString()) as { messages: Array<{ role: string; content: unknown }> };
-    const prompt = body.messages.filter(message => message.role === 'user').flatMap(message =>
-      typeof message.content === 'string' ? [message.content] : Array.isArray(message.content)
-        ? message.content.filter(block => block.type === 'text').map(block => String(block.text)) : [])
-      .filter(text => /^\w+:[\w-]+$/.test(text)).at(-1)!;
+    const prompt = userTexts(body.messages).filter(text => /^\w+:[\w-]+$/.test(text)).at(-1)!;
     const [mode, key] = prompt.split(':'); promptBodies.set(key, JSON.stringify(body)); const attempt = (calls.get(key) ?? 0) + 1; calls.set(key, attempt);
     if ((['retry', 'retryside'].includes(mode) && attempt === 1) || (mode === 'retrydefault' && attempt <= 3)) {
       if (mode !== 'retrydefault') await wait(key + '-fail', response);
@@ -120,6 +122,12 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
       await wait(key + '-advance', response);
       if (response.destroyed) return;
       reasoning(' Side reasoning second.');
+    }
+    if (mode === 'queued') {
+      await wait(`${key}-finish-${attempt}`, response);
+      if (response.destroyed) return;
+      delta(response, `Completed turn ${attempt}.`, 'stop');
+      response.end('data: [DONE]\n\n'); return;
     }
     await wait(key + '-finish', response);
     if (response.destroyed) return;
@@ -730,6 +738,97 @@ test('native phone pending queue recall and clear leave the held model running',
   await expect(page.getByText('Canonical reading complete.', { exact: false })).toBeVisible();
   expect(calls.get(key)).toBe(1);
 });
+
+for (const [locale, theme, width, height] of [['fr', 'light', 390, 844], ['en', 'dark', 1280, 900]] as const) {
+  test.describe(`native dock queue delivery ${locale}/${width}`, () => {
+    const fr = locale === 'fr';
+    test.use({ viewport: { width, height }, hasTouch: fr, isMobile: fr });
+    test('delivers two follow-ups in order on normal completion without sending the draft', async ({ page }, testInfo) => {
+      const { id, key } = await begin(page, 'queued');
+      let terminalId: string | undefined;
+      try {
+        if (fr) {
+          await page.locator('.mobile-menu').tap();
+          await page.locator('.language-selector select').selectOption(locale);
+          await page.locator('.mobile-menu').tap();
+        }
+        await page.emulateMedia({ colorScheme: theme });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        const log = page.getByRole('log');
+        await expect(log).toContainText('Live reading prefix.');
+        const address = page.url();
+        const run = (await state(page, id)).run;
+        const writes: string[] = [];
+        page.on('request', request => {
+          const pathname = new URL(request.url()).pathname;
+          if (/^\/api\/agent\/(runs|commands)(\/|$)/.test(pathname) && request.method() !== 'GET') writes.push(`${request.method()} ${pathname}`);
+        });
+        const terminal = page.waitForResponse(response => new URL(response.url()).pathname === '/api/terminals' && response.request().method() === 'POST');
+        await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).click();
+        const response = await terminal;
+        expect(response.status()).toBe(201);
+        terminalId = (await response.json() as { id: string }).id;
+        const dock = page.getByRole('region', { name: 'Terminal', exact: true });
+        await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
+        const xterm = await dock.locator('.xterm').elementHandle();
+        const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+        const queue = page.getByRole('button', { name: fr ? 'Ajouter' : 'Queue', exact: true });
+        const pane = page.getByRole('region', { name: fr ? 'Messages en attente' : 'Pending agent messages', exact: true });
+        const followUps = fr ? ['Premier suivi — été', 'Deuxième suivi — déjà prêt'] : ['First follow-up — summer', 'Second follow-up — ready'];
+        const unsent = fr ? 'Mon brouillon reste ici — à relire' : 'My unsent draft stays here';
+        await page.locator('.queue-mode').selectOption('follow-up');
+        for (const text of followUps) {
+          await draft.fill(text);
+          if (fr) await queue.tap(); else await queue.click();
+          await expect(pane.getByRole('button', { name: text, exact: true })).toBeVisible();
+        }
+        await draft.fill(unsent);
+        const capture = (name: string) => page.screenshot({ path: testInfo.outputPath(`${name}.png`), animations: 'disabled', caret: 'hide' });
+        const wireUsers = () => userTexts(JSON.parse(promptBodies.get(key)!).messages);
+        const initial = `queued:${key}`;
+        expect(wireUsers()).toEqual([initial]);
+        await capture('two-pending');
+        for (const [index, content] of followUps.entries()) {
+          await gate(`${key}-finish-${index + 1}`);
+          await expect.poll(() => calls.get(key)).toBe(index + 2);
+          expect(wireUsers()).toEqual([initial, ...followUps.slice(0, index + 1)]);
+          const boundary = await state(page, id);
+          expect(boundary.run).toMatchObject({ id: run.id, phase: 'streaming' });
+          expect(boundary.run.followUpQueue.map(message => message.content)).toEqual(followUps.slice(index + 1));
+          expect(boundary.session.messages.filter(message => message.role === 'user').map(message => message.content)).toEqual(wireUsers());
+          await expect(pane.getByRole('button', { name: content, exact: true })).toHaveCount(0);
+          await expect(draft).toHaveValue(unsent);
+          await expect(draft).toBeFocused();
+          if (index === 0) {
+            await expect(pane.getByRole('button', { name: followUps[1], exact: true })).toBeVisible();
+            await capture('one-pending');
+          }
+        }
+        await expect(pane).toHaveCount(0);
+        await gate(`${key}-finish-3`);
+        await expect.poll(async () => (await state(page, id)).run).toMatchObject({ id: run.id, phase: 'completed', steerQueue: [], followUpQueue: [] });
+        await expect(log.locator('.message.user')).toHaveText([initial, ...followUps].map(text => new RegExp(text)));
+        await expect(log.locator('.message.assistant')).toHaveText([1, 2, 3].map(attempt => new RegExp(`Completed turn ${attempt}\\.`)));
+        await expect(page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true })).toBeVisible();
+        await expect(draft).toHaveValue(unsent);
+        await expect(draft).toBeFocused();
+        await expect(page).toHaveURL(address);
+        expect((await state(page, id)).session.messages.map(({ role, content }) => [role, content])).toEqual(
+          [initial, ...followUps].flatMap((text, index) => [['user', text], ['assistant', `Live reading prefix. Completed turn ${index + 1}.`]]));
+        const terminals = await page.request.get(`${base}/api/terminals?cwd=${encodeURIComponent(cwd)}`);
+        expect(await terminals.json()).toEqual([expect.objectContaining({ id: terminalId, cwd, status: 'running' })]);
+        expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+        expect(calls.get(key)).toBe(3);
+        const queueWrite = `POST /api/agent/runs/${run.id}/queue`;
+        expect(writes).toEqual([queueWrite, queueWrite]);
+        await capture('completed');
+      } finally {
+        await Promise.all([1, 2, 3].map(attempt => gate(`${key}-finish-${attempt}`)));
+        if (terminalId) await page.request.delete(`${base}/api/terminals/${terminalId}`);
+      }
+    });
+  });
+}
 
 for (const [locale, theme, width, height, reduced] of [['fr', 'light', 320, 640, 400], ['en', 'dark', 390, 844, 505]] as const) {
   test.describe(`native phone model and dock ${locale}/${width}`, () => {
