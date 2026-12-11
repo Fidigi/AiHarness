@@ -772,15 +772,43 @@ for (const [locale, theme, width] of [['fr', 'light', 1060], ['en', 'dark', 1440
       await expect(source).toBeInViewport({ ratio: 1 });
       await page.mouse.move(0, 0);
       await page.screenshot({ path: testInfo.outputPath('model-files-dock.png'), animations: 'disabled', caret: 'hide' });
-      for (const control of [draft, stop, page.getByRole('button', { name: fr ? 'Ajouter' : 'Queue', exact: true })]) {
+      const queue = page.getByRole('button', { name: fr ? 'Ajouter' : 'Queue', exact: true });
+      for (const control of [draft, stop, queue]) {
         const box = (await control.boundingBox())!;
         expect(box.y + box.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
         await control.click({ trial: true });
       }
       expect(writes).toEqual([]);
+      const queuePath = `/api/agent/runs/${run.id}/queue`;
+      await page.locator('.queue-mode').selectOption('follow-up');
+      await queue.click();
+      const pending = page.getByRole('region', { name: fr ? 'Messages en attente' : 'Pending agent messages', exact: true });
+      const recall = pending.getByRole('button', { name: text, exact: true });
+      const clear = pending.getByRole('button', { name: fr ? 'Vider les files' : 'Clear queues', exact: true });
+      await expect(recall).toBeVisible();
+      await expect(draft).toHaveValue('');
+      const queued = (await state(page, id)).run;
+      expect(queued).toMatchObject({ id: run.id, phase: 'streaming', steerQueue: [],
+        followUpQueue: [{ kind: 'follow-up', content: text, blocks: [{ type: 'text', text }] }] });
+      expect(writes).toEqual([`POST ${queuePath}`]);
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: testInfo.outputPath('pending-files-dock.png'), animations: 'disabled', caret: 'hide' });
+      for (const control of [recall, clear]) {
+        const box = (await control.boundingBox())!;
+        expect(box.y + box.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+        await control.click({ trial: true });
+      }
+      await recall.press('Enter');
+      await expect(draft).toHaveValue(text);
+      await expect(draft).toBeFocused();
+      expect((await state(page, id)).run.followUpQueue).toEqual(queued.followUpQueue);
+      expect(writes).toEqual([`POST ${queuePath}`]);
+      await clear.press('Enter');
+      await expect(pending).toHaveCount(0);
+      expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'streaming', steerQueue: [], followUpQueue: [] });
       await stop.click();
       await expect.poll(async () => (await state(page, id)).run).toMatchObject({ id: run.id, phase: 'stopped' });
-      expect(writes).toEqual([`POST /api/agent/runs/${run.id}/stop`]);
+      expect(writes).toEqual([`POST ${queuePath}`, `DELETE ${queuePath}`, `POST /api/agent/runs/${run.id}/stop`]);
       await expect(draft).toHaveValue(text);
       await expect(page).toHaveURL(address);
       await expect(source).toBeInViewport({ ratio: 1 });
