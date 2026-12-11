@@ -1,0 +1,131 @@
+bash .docker/prepare-plantuml.sh
+plantuml.jar: OK
+[0;32m[TYPECHECK] Build de l'image + vérification TypeScript...[0m 
+docker build -f .docker/Dockerfile.test \
+	--target test-runner \
+	-t ai-harness:v013-f5612250-typecheck-1796969905926269457 \
+	.
+#1 [internal] load build definition from Dockerfile.test
+#1 sha256:87acc987830bb6572ab9426459061bcae627f2132d5760cd416563386f170567
+#1 transferring dockerfile: 3.37kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.15.0-bookworm-slim
+#2 sha256:474e51bc321101a059fc1d1d1b7416f0256fa6ceaf2fc5ea158c8d4309f5ab95
+#2 DONE -1.6s
+
+#3 [internal] load .dockerignore
+#3 sha256:fa072d0fa06c183bd160b3c3ce2582e29e99d556871bdba9b962f95b33ac4777
+#3 transferring context: 2.48kB done
+#3 DONE 0.0s
+
+#6 [internal] load build context
+#6 sha256:274831ce096c8924bac99569b52326ef212cf440d5c9579cc92f40a8b99c980e
+#6 DONE 0.0s
+
+#5 [base  1/19] FROM docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#5 sha256:d7dc2c1a700a6b001b77996e757322ee31ca4909e052bc2c66d1d0f71b81bed4
+#5 resolve docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d 0.1s done
+#5 DONE 0.1s
+
+#6 [internal] load build context
+#6 sha256:274831ce096c8924bac99569b52326ef212cf440d5c9579cc92f40a8b99c980e
+#6 transferring context: 157.54kB 0.1s done
+#6 DONE 0.1s
+
+#18 [base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256
+#18 sha256:c928131cd4fb4aabe9260952203cfb8998cc8f26be15a00d14cf00782d5cf675
+#18 CACHED
+
+#4 [base  6/19] COPY .docker/install-plantuml.mjs .docker/plantuml.sha256 .docker/plantuml-sandbox.c /tmp/
+#4 sha256:e59e7a8aedb1c9f8e1f4f3cc7220e8e71d60ca984488a6feb60e4ddf03347564
+#4 CACHED
+
+#8 [base 12/19] COPY packages/cli/package.json packages/cli/
+#8 sha256:57be0022502f5f7d6d8fdc9282aa2be7dfd822f6fc4a4e46a5e19ce2e138db93
+#8 CACHED
+
+#16 [base  5/19] COPY .docker/test-fonts.conf /etc/fonts/local.conf
+#16 sha256:78d6f3c78fa1773331ee3e86eefd892a9ad3606df4dc5af550b53640c675ab17
+#16 CACHED
+
+#7 [base 16/19] COPY . .
+#7 sha256:aa42e5f47711fd260b826b11a2b1e8f99d61096ac07c89a0147e52916db14805
+#7 CACHED
+
+#11 [base  2/19] RUN npm install --global npm@12.1.0
+#11 sha256:a072c845a7e874e563d9d994d8a539c30590639196a9e0791aec2dc885476c22
+#11 CACHED
+
+#13 [base 15/19] RUN npm ci
+#13 sha256:8774b6ba9bc8828e3238726c553ef72485da95b335995c0795b2ed36347773bf
+#13 CACHED
+
+#17 [base 13/19] COPY packages/web/package.json packages/web/
+#17 sha256:d88e0bf512b222f235a2f8f74331c51ec28a58d3d2ca80f762be7f2f0d3d97a0
+#17 CACHED
+
+#21 [base 11/19] COPY packages/core/package.json packages/core/
+#21 sha256:8ab5f489750d0caf0eb10f55452d91622e9c773393e8afb596ef4bf75739a173
+#21 CACHED
+
+#12 [base  9/19] WORKDIR /app
+#12 sha256:9f06043a2a1b7bba70eb2213dd99673345a825e11ecdf6d74a015f84a582f35f
+#12 CACHED
+
+#19 [base 18/19] RUN node --test .docker/test-build.test.mjs
+#19 sha256:0b6e0f649683b671889b16d5955bf5a274c041cf6a6809d0571ceb5603903035
+#19 CACHED
+
+#23 [base 10/19] COPY package.json package-lock.json .npmrc ./
+#23 sha256:67a48f809833e1ba116ee169e2ae307a464e1277e4736d103c68fdb114c623e0
+#23 CACHED
+
+#15 [base  7/19] COPY build-inputs/plantuml.jar /tmp/plantuml.jar
+#15 sha256:11d5890aaae2a6981cd34707093ff4ef24816b0518752d76215ce19209e5a5d2
+#15 CACHED
+
+#20 [base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun
+#20 sha256:bc3a49734971d9ee11d94c6b1a5b917b63b4ffb29d145db4812d665929b8c437
+#20 CACHED
+
+#14 [base 14/19] COPY packages/server/package.json packages/server/
+#14 sha256:e689e1b23a08b1ab201c0b860156c9882795f4feb0ff97704cd303625da77c56
+#14 CACHED
+
+#9 [base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*
+#9 sha256:5dc98fb4e3fcc65730fb1e8fb850295c6599d13f9f1739abdc49fe2ecec9071b
+#9 CACHED
+
+#10 [base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web
+#10 sha256:a0c4af30010e6c472ecf91298bd728ea5eec7c58135ca2327fda68bf8d277f0a
+#10 CACHED
+
+#22 [base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/timing-comparison.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs
+#22 sha256:15b486d64f192ae834127e97c1d572e606dcf79dbdc553a164d4bd0e7f4bc606
+#22 CACHED
+
+#24 exporting to image
+#24 sha256:4db4d5761c2142ecc1fc4343b5927ab0133b816a98a210b3ede02230e48624ba
+#24 exporting layers done
+#24 exporting manifest sha256:b5d702c63882a7ea898919e99af696d787c5df9bb9eaeb2753c772953c67dbb3 done
+#24 exporting config sha256:d66e1c2089866f082bb4da1d5e6b6ca5503d8bf0333f7caab329004ced9e33f3 done
+#24 naming to docker.io/library/ai-harness:v013-f5612250-typecheck-1796969905926269457 done
+#24 unpacking to docker.io/library/ai-harness:v013-f5612250-typecheck-1796969905926269457 0.0s done
+#24 DONE 0.1s
+docker run --rm \
+	--name aih-terminal-name-f5612250-typecheck-1796969905926269457 \
+	-e CI=true \
+	ai-harness:v013-f5612250-typecheck-1796969905926269457 \
+	npm run typecheck
+npm notice run ai-harness@0.1.0 typecheck
+npm notice run npm run build --workspace @ai-harness/core && npm run typecheck --workspaces --if-present && npm run typecheck:parity
+npm notice run @ai-harness/core@0.1.0 build
+npm notice run node ../../scripts/run-typescript.mjs
+npm notice run @ai-harness/cli@0.1.0 typecheck
+npm notice run node ../../scripts/run-typescript.mjs --noEmit
+npm notice run @ai-harness/core@0.1.0 typecheck
+npm notice run @ai-harness/server@0.1.0 typecheck
+npm notice run @ai-harness/web@0.1.0 typecheck
+npm notice run ai-harness@0.1.0 typecheck:parity
+npm notice run node scripts/run-typescript.mjs --noEmit -p tests/functional-parity/tsconfig.json
