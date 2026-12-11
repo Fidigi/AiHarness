@@ -91,7 +91,7 @@
 .delimited-preview table { border-collapse: collapse; font-size: .8rem; }
 .delimited-preview th, .delimited-preview td { max-width: 40rem; padding: .45rem; border: 1px solid var(--border-subtle); white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (pointer: coarse) {
-  .open-file-tabs button, .pdf-controls button, .file-toolbar button, .frontmatter-card summary,
+  .open-file-tabs button, .pdf-controls button, .pdf-preview summary, .file-toolbar button, .frontmatter-card summary,
   .workspace-explorer .panel-header-actions button, .file-tools-popup button, .file-tools-popup label, .panel-tabs button, .file-viewer nav button,
   .file-name, .file-mention, .file-tree > ul > li > button, .upload-options select, .upload-progress button,
   .workspace-panel .file-viewer footer button, .workspace-panel .file-viewer footer a { min-width: 44px; min-height: 44px; }

@@ -12,7 +12,7 @@ const exec = promisify(execFile);
 for (const scenario of [
   { locale: 'en', theme: 'light', width: 1280 }, { locale: 'en', theme: 'dark', width: 390 },
   { locale: 'fr', theme: 'light', width: 390 }, { locale: 'fr', theme: 'dark', width: 1280 },
-] as const) test(`native file previews ${scenario.locale}/${scenario.theme}/${scenario.width}`, async ({ page }) => {
+] as const) test(`native file previews ${scenario.locale}/${scenario.theme}/${scenario.width}`, async ({ page }, testInfo) => {
   test.setTimeout(60_000);
   const { locale, theme, width } = scenario;
   const copy = locale === 'fr' ? { explorer: 'Explorateur du workspace', preview: 'Aperçu', download: 'Télécharger', next: 'Page suivante', pageText: 'Texte de la page', failed: 'Aperçu indisponible', changes: 'Modifications' }
@@ -102,8 +102,27 @@ for (const scenario of [
     await expect(panel.locator('.docx-preview script, .docx-preview a, .docx-preview iframe')).toHaveCount(0);
     await open('report.pdf');
     await expect(panel.locator('.pdf-preview canvas')).toBeVisible();
-    await panel.getByText(copy.pageText, { exact: true }).click();
-    await expect(panel.locator('.pdf-preview pre')).toContainText('Read-only PDF page 1');
+    const pageText = panel.locator('.pdf-preview summary').filter({ hasText: copy.pageText });
+    const touch = width === 390 ? await page.context().newCDPSession(page) : undefined;
+    await touch?.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    try {
+      await pageText.scrollIntoViewIfNeeded();
+      await expect(pageText).toBeInViewport({ ratio: 1 });
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: testInfo.outputPath('pdf-page-text.png'), animations: 'disabled', caret: 'hide' });
+      if (touch) {
+        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+        const box = (await pageText.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        await pageText.click({ trial: true, position: { x: 8, y: box.height - 2 } });
+      }
+      await pageText.press('Enter');
+      await expect(pageText).toBeFocused();
+      await expect(panel.locator('.pdf-preview pre')).toContainText('Read-only PDF page 1');
+    } finally {
+      await touch?.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+      await touch?.detach();
+    }
     await panel.getByRole('button', { name: copy.next, exact: true }).click();
     await expect(panel.locator('.pdf-preview pre')).toContainText('Read-only PDF page 2');
     expect(await page.evaluate(() => 'web04Executed' in globalThis)).toBe(false); expect(external).toEqual([]);
