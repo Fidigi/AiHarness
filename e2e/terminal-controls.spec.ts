@@ -191,7 +191,13 @@ for (const [locale, theme, width, height] of [
   test.use({ viewport: { width: 1440, height }, hasTouch: touch, isMobile: touch });
   test('reveals only the current terminal strip after narrowing', async ({ page }, testInfo) => {
     const fr = locale === 'fr';
+    const name = `${fr ? 'Vérification' : 'Review'} — ${'Module'.repeat(12)}`.slice(0, 80);
     const api = await installMockApi(page);
+    await page.route('**/api/terminals', route => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const body = route.request().postDataJSON();
+      return route.fallback(body.name === 'Terminal 4' ? { postData: { ...body, name } } : {});
+    });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript(({ locale, theme }) => {
       localStorage.setItem('ai-harness-locale', locale);
@@ -202,10 +208,10 @@ for (const [locale, theme, width, height] of [
     const strip = panel.locator('header nav');
     for (let index = 2; index <= 4; index++) {
       await add.press('Enter');
-      await expect(strip.getByRole('button', { name: `Terminal ${index}`, exact: true })).toHaveAttribute('aria-current', 'true');
+      await expect(strip.getByRole('button', { name: index === 4 ? name : `Terminal ${index}`, exact: true })).toHaveAttribute('aria-current', 'true');
     }
-    const current = strip.getByRole('button', { name: 'Terminal 4', exact: true });
-    const close = strip.getByRole('button', { name: fr ? 'Fermer Terminal 4' : 'Close Terminal 4', exact: true });
+    const current = strip.getByRole('button', { name, exact: true });
+    const close = strip.getByRole('button', { name: `${fr ? 'Fermer' : 'Close'} ${name}`, exact: true });
     const input = panel.locator('.xterm-helper-textarea');
     await expect(input).toBeFocused();
     await panel.locator('.xterm').evaluate(element => element.setAttribute('data-resize-witness', 'current-terminal'));
@@ -215,7 +221,13 @@ for (const [locale, theme, width, height] of [
     await expect(close).toBeInViewport({ ratio: 1 });
     await expect(add).toBeInViewport({ ratio: 1 });
     await add.click({ trial: true });
-    if (touch) expect(await strip.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+    if (touch) {
+      expect(await strip.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+      for (const action of [current, close, add]) {
+        const box = (await action.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      }
+    }
     await expect(input).toBeFocused();
     await expect(panel.locator('.xterm[data-resize-witness="current-terminal"]')).toHaveCount(1);
     expect(await page.evaluate(() => window.scrollX)).toBe(0);

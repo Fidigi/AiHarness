@@ -455,7 +455,7 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
                 <button aria-current={terminal.id === active?.id || undefined} aria-description={lifecycleMessages.status[terminal.status]}
                   onClick={() => setActiveId(terminal.id)}>
                   <span className={`terminal-status ${terminal.status}`} aria-hidden="true" />
-                  {terminal.name}
+                  <span className="terminal-name">{terminal.name}</span>
                 </button>
                 <button onClick={event => void close(terminal, event.currentTarget)} aria-label={t('terminal.close', { name: terminal.name })}><Icon name="close" /></button>
               </div>
