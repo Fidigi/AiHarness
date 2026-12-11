@@ -526,6 +526,51 @@ for (const [locale, width, height, theme] of [
   expect(api.requests.some(r => r.method === 'POST' && r.path.endsWith('/stop'))).toBe(false);
 });
 
+for (const [locale, width, height, theme] of [
+  ['fr', 320, 844, 'light'], ['en', 390, 844, 'dark'],
+  ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
+] as const) test(`saved diagnostic stays readable and bounded ${locale} ${width}`, async ({ page }, testInfo) => {
+  const fr = locale === 'fr';
+  await page.setViewportSize({ width, height });
+  await page.addInitScript(({ locale, theme }) => {
+    localStorage.setItem('ai-harness-locale', locale);
+    localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+  }, { locale, theme });
+  const reply = fr ? 'Voici la réponse partielle.' : 'This is the partial reply.';
+  const marker = fr ? 'Fin du diagnostic — échec.' : 'End of the diagnostic — failed.';
+  const diagnostic = `${fr ? 'Réponse interrompue.' : 'Reply interrupted.'} ${'provider-read-failure '.repeat(130)}${marker}`;
+  const session = mockSession('saved-error', fr ? 'Revue' : 'Review', [{ role: 'assistant', content: reply }]);
+  session.messages[0]!.metadata = { outputError: diagnostic };
+  const api = await installMockApi(page, { sessions: [session] });
+  await page.goto('/chat/saved-error?cwd=%2Fworkspace');
+  const address = page.url();
+  const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+  await draft.fill('Draft — à conserver');
+  const log = page.getByRole('log');
+  const detail = log.getByRole('note');
+  await expect(detail).toHaveText(diagnostic);
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: testInfo.outputPath('saved-diagnostic.png'), animations: 'disabled', caret: 'hide' });
+  expect((await detail.boundingBox())!.height).toBeLessThan(160);
+  await expect(log.getByText(reply, { exact: true })).toBeInViewport({ ratio: 1 });
+  await detail.focus();
+  await expect(detail).toBeFocused();
+  await page.keyboard.press('End');
+  await expect.poll(() => detail.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(1);
+  expect(await detail.evaluate((element, length) => {
+    const text = element.firstChild!;
+    const range = document.createRange();
+    range.setStart(text, text.textContent!.length - length);
+    range.setEndAfter(text);
+    const box = element.getBoundingClientRect();
+    return element.scrollTop > 0 && [...range.getClientRects()].every(rect => rect.top >= box.top && rect.bottom <= box.bottom);
+  }, marker.length)).toBe(true);
+  await expect(draft).toHaveValue('Draft — à conserver');
+  await expect(draft).toBeInViewport({ ratio: 1 });
+  await expect(page).toHaveURL(address);
+  expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
+});
+
 test('keeps the complete Stop target clear of the explorer at 320px in French', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));

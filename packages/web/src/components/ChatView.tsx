@@ -2085,7 +2085,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       {message.id === lastMessageId && <button type="button" disabled={active || busyCompacting || !workspaceOperationTrusted}
         onClick={() => void executeSlashCommand('/compact')}>{replyMessages(locale).compact}</button>}
     </aside>}
-    {message.role === 'assistant' && typeof message.metadata?.outputError === 'string' && <p className="notice error reply-evidence" role="note">{message.metadata.outputError}</p>}
+    {message.role === 'assistant' && typeof message.metadata?.outputError === 'string' && <p className="notice error reply-evidence" role="note" tabIndex={0}>{message.metadata.outputError}</p>}
     <footer className="message-meta">
       <Suspense fallback={null}><MessageUsage message={message} /></Suspense>
       <MessageCopy key={`${interactionView}:${message.id}`} text={message.content} label={t('chat.copy')} />

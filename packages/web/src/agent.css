@@ -60,7 +60,7 @@
 .message .reply-evidence { display: block; margin: .5rem 0; color: var(--status-warning); background: var(--surface-warning); text-align: left; overflow-wrap: anywhere; }
 .reply-evidence > span { display: block; }
 .reply-evidence button { min-height: 44px; margin-top: .3rem; padding: .4rem .6rem; border: 1px solid currentColor; border-radius: 4px; color: inherit; }
-.message .reply-evidence.error { color: var(--status-danger); border-color: var(--status-danger); background: var(--surface-danger); }
+.message .reply-evidence.error { max-height: 9rem; overflow: auto; color: var(--status-danger); border-color: var(--status-danger); background: var(--surface-danger); }
 .status-center { position: fixed; z-index: 85; top: 6rem; right: 1rem; width: min(420px, calc(100vw - 2rem)); display: grid; gap: .55rem; pointer-events: none; }
 .status-notice { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; overflow: hidden; padding: .7rem .75rem; border: 1px solid var(--border-control); border-radius: 7px; color: var(--text-primary); background: var(--surface-raised); box-shadow: 0 10px 28px #0008; pointer-events: auto; }
 .status-notice.success { color: var(--status-success); border-color: var(--status-success); background: var(--surface-success); }
