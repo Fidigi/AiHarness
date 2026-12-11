@@ -145,6 +145,19 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           await expect(files).toHaveCount(0);
         } else {
           await page.screenshot({ path: testInfo.outputPath('desktop-draft-dock.png'), animations: 'disabled', caret: 'hide' });
+          const dockTop = (await panel.boundingBox())!.y;
+          for (const control of [draft, page.getByRole('button', { name: 'Send', exact: true })]) {
+            const box = (await control.boundingBox())!;
+            expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
+            expect(await control.evaluate(element => {
+              const box = element.getBoundingClientRect();
+              return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+            })).toBe(true);
+          }
+          await draft.click(); await draft.press('End'); await draft.pressSequentially('!');
+          await expect(draft).toHaveValue(`${unsent}!`);
+          await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
+          expect(created).toEqual([id]);
           await hide.press('Enter');
         }
         const launcher = page.locator('main').getByRole('button', { name: openName, exact: true });
@@ -153,7 +166,7 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         const hidden = await page.request.get(`${base}/api/terminals/${id}`);
         expect(hidden.status()).toBe(200);
         expect(await hidden.json()).toMatchObject({ id, cwd, status: 'running' });
-        await expect(draft).toHaveValue(unsent);
+        await expect(draft).toHaveValue(fr ? unsent : `${unsent}!`);
         await expect(page).toHaveURL(address);
         expect(dispatches).toEqual([]);
         await launcher.press('Enter');
