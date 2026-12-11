@@ -754,6 +754,23 @@ for (const [locale, width, height, theme] of [
     expect(bar!.x + bar!.width).toBeLessThanOrEqual(column!.x + column!.width);
     await expect(actions).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => getSelection()?.toString())).toBe(word);
+    await log.evaluate(element => {
+      const top = getSelection()!.getRangeAt(0).getBoundingClientRect().top;
+      element.scrollTop += top - element.getBoundingClientRect().top + 4;
+    });
+    await expect.poll(() => log.evaluate(element => {
+      const selection = getSelection()!.getRangeAt(0).getBoundingClientRect();
+      const top = element.getBoundingClientRect().top;
+      return selection.top < top && selection.bottom > top;
+    })).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('selection-partial-top.png'), animations: 'disabled', caret: 'hide' });
+    await expect.poll(async () => (await geometry()).below).toBeCloseTo(8);
+    expect((await geometry()).headerGap).toBeGreaterThanOrEqual(0);
+    await expect(ask).toBeFocused();
+    expect(await ask.evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    })).toBe(true);
     await page.keyboard.press('Escape');
     await expect(actions).toHaveCount(0);
     await expect(page.getByRole('main')).toBeFocused();

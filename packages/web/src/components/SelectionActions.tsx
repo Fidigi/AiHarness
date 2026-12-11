@@ -50,7 +50,7 @@ export default function SelectionActions({ capture, view, setCapture, onQuote }:
       const gap = 8;
       const above = rect.top - height - gap, below = rect.bottom + gap;
       const top = Math.max(0, column.top), bottom = Math.min(window.innerHeight, column.bottom);
-      const y = above < top && rect.top >= top && below + height <= bottom ? below : above;
+      const y = above < top && rect.bottom > top && below + height <= bottom ? below : above;
       setPosition(previous => previous?.x === x && previous.y === y ? previous : { x, y });
     };
     const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(() => { frame = 0; update(); }); };
