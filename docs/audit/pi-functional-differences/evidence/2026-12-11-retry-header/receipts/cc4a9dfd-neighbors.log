@@ -1,0 +1,7 @@
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:320:3 › Conversation detached agent › affiche retry et outil actifs puis adapte le bouton d’arrêt à la phase (806ms)
+  ✓  2 [chromium] › e2e/chat.spec.ts:768:3 › Conversation detached agent › préserve le scroll de lecture et permet de revenir en bas (909ms)
+
+  2 passed (3.9s)
