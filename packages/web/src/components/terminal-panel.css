@@ -139,7 +139,11 @@
       > main:has(.chat-view) { margin-bottom: var(--terminal-dock-height); }
       @media (max-width: 360px) {
         &:has(.chat-view .queue-mode) { --terminal-dock-height: clamp(220px, 34dvh, 440px); }
-        & .agent-queues > section:nth-child(2) { grid-column: 1; }
+        & .agent-queues {
+          padding-block: .25rem;
+          row-gap: .2rem;
+          & > section:nth-child(2) { grid-column: 1; }
+        }
       }
     }
   }
