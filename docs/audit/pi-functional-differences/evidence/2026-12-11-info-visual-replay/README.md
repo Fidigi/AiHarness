@@ -1,0 +1,25 @@
+# Session Information visual reference requalification — 2026-12-11
+
+**Frozen adoption:** `c77acfa81b90d178f2a22997f00615970871d2d4`; test image `sha256:ed0a12100257ebeeecfb1a2079a5b47a01ebca1291f7c246df6493043ee401e0`. QA-01 remains PARTIAL. The adoption changes only six Docker-generated Information references. Application code, browser fixture, comparison tolerance, masks and budgets are unchanged. The [emitted-path and SHA-256 comparison](./receipts/web-comparison.exit) confirms all 140 Web files are identical to the already frozen application `accf1f68` ([base](./receipts/accf1f68-web-assets.txt), [adoption](./receipts/c77acfa8-web-assets.txt)).
+
+## Review
+
+| Profile | Historical reference and proposal | Composition |
+| --- | --- | --- |
+| EN/light desktop | [pair](./pairs/pair-desktop-light.png) | The diagnostics card retains its metrics and export. The current conversation uses an icon-led toolbar, plain reply, and narrower standalone composer rather than the older boxed surfaces. |
+| EN/dark desktop | [pair](./pairs/pair-desktop-dark.png) | The open action is visibly selected and the card retains its own border, separate from the folded process. It covers some transcript content while open. |
+| EN/light tablet | [pair](./pairs/pair-tablet-light.png) | The old text action row is absent; the card starts beneath the compact toolbar and the composer stays clear at the bottom. |
+| EN/dark tablet | [pair](./pairs/pair-tablet-dark.png) | Active-panel marker, title and card are distinct; the card still covers part of the full-width process block. |
+| EN/light phone | [pair](./pairs/pair-mobile-light.png) | The card moves up with the current compact toolbar, leaving the composer visible. The top of the card still covers part of the session title. |
+| EN/dark phone | [pair](./pairs/pair-mobile-dark.png) | The compact More marker and explicit Close are visible. The same context, cache and cost rows and history export remain readable. |
+
+The full historical PNGs are preserved in [`before/`](./before/session-info-mobile-light-chromium-linux.png); the pairs are for inspection, not snapshot inputs. Fresh [FR/light coarse phone](./information-close/fr-320-light.png), [EN/dark coarse phone](./information-close/en-390-dark.png), [EN/light desktop](./information-close/en-1440-light.png) and [FR/dark desktop](./information-close/fr-1440-dark.png) captures match the preceding touch/keyboard evidence byte for byte. They confirm a readable FR ID and the remaining need to scroll to the lower rows at 320 px without treating the existing fine-pointer visuals as touch captures.
+
+Pinned Pi Web `0.21.0` [light desktop](../2026-12-06/pi-web/captures/desktop-light-history.png) and [light phone](../2026-12-06/pi-web/captures/mobile-light-history.png) keep context/usage information in a shallow top strip and leave the transcript unobscured in those captures. AiHarness retains an explicit card for exact session/checkout details, metrics and export while keeping the editor below it on the tested 390 px profile. No matched Pi diagnostics card, physical touch, mobile AT or complete matrix is claimed. The prior [mixed-input hint limitation](../2026-12-11-info-close/README.md#retained-limits-and-failures) remains open.
+
+## Verification
+
+- The two old-reference invocations remain failed: [baseline](../2026-12-11-info-close/receipts/baseline-visual.exit) and [pre-adoption](../2026-12-11-info-close/receipts/accf1f68-visual.exit). The six actual images agreed across those runs. Docker regenerated only the six named references in a [disposable proposal run](./receipts/proposals.exit); the review found all six proposals byte-identical to the previously captured actual images. The [frozen no-update replay](./receipts/c77acfa8-visual.exit) passes the six Information and eight agent-control cases with the unchanged comparator. A local [evidence-helper probe](./receipts/host-helper.log) is separate from tests.
+- Frozen [build](./receipts/c77acfa8-build.exit) and [typecheck](./receipts/c77acfa8-typecheck.exit), [27 source tests](./receipts/c77acfa8-owners.exit), [four dismissal profiles](./receipts/c77acfa8-display.exit), [nine responsive neighbors](./receipts/c77acfa8-neighbors.exit), [diagnostics/export browser case](./receipts/c77acfa8-details.exit) and [two emitted-Server neighbors](./receipts/c77acfa8-native.exit) (Prompt Inspection and Family/empty side) pass. Diagnostics/export is intercepted browser evidence, not native export or a new trust check. The native neighbors use disposable data and loopback transport.
+
+Freeze the exact archive with pinned offline PlantUML, `make build-test IMAGE_TEST=ai-harness:v013-c77acfa8 PLANTUML_OFFLINE=1` and `make typecheck`. See [commands](./run.sh), [asset comparison](./web-assets.sh), and [checksums](./SHA256SUMS). To recreate proposals in the preceding image, use the same [visual config](./written-files.config.ts) and select `visual.spec.ts -g 'affiche les métriques sans débordement'` with `--update-snapshots=changed` only in the disposable container. The adoption replay uses no update flag.
