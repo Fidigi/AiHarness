@@ -1,0 +1,8 @@
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:502:3 › Conversation detached agent › joint une image, l’aperçoit, puis l’envoie comme bloc multimodal (727ms)
+  ✓  2 [chromium] › e2e/chat.spec.ts:526:3 › Conversation detached agent › accepte collage et glisser-déposer d’images, permet leur retrait et borne leur nombre (502ms)
+  ✓  3 [chromium] › e2e/chat.spec.ts:807:3 › Conversation detached agent › suit les agents enfants, signale leur attention et navigue parent/enfant (1.5s)
+
+  3 passed (4.8s)

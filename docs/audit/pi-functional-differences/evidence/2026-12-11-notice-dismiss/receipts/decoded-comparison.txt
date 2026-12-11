@@ -1,0 +1,4 @@
+fr-320-light { changed: 109, bounds: [ 263, 164, 282, 183 ] }
+en-390-dark { changed: 19231, bounds: [ 0, 164, 389, 254 ] }
+en-1440-light { changed: 0, bounds: null }
+fr-1440-dark { changed: 6, bounds: [ 1152, 36, 1154, 37 ] }
