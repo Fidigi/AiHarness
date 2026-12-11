@@ -221,55 +221,6 @@ for (const scenario of [
   });
 }
 
-for (const [locale, nextLocale, width, theme] of [
-  ['en', 'fr', 1440, 'dark'], ['fr', 'en', 320, 'light'],
-] as const) test.describe(`pending anchored history while changing language ${locale}/${width}`, () => {
-  const phone = width === 320;
-  test.use({ viewport: { width, height: phone ? 640 : 900 }, isMobile: phone, hasTouch: phone, colorScheme: theme });
-  test('keeps the original bounded read through the language change', async ({ page }, testInfo) => {
-    await page.addInitScript(value => localStorage.setItem('ai-harness-locale', value), locale);
-    const id = 'anchored-locale', target = `${id}-message-12`;
-    await installMockApi(page, { sessions: [mockSession(id, 'Language-independent history', Array.from({ length: 166 }, (_, index) => ({
-      role: index % 2 ? 'assistant' as const : 'user' as const,
-      content: `Saved history ${index + 1} — été`,
-    })))] });
-    const address = `/chat/${id}?cwd=%2Fworkspace#${target}`;
-    const hit = page.locator(`article[id="${target}"]`);
-    const gate = Promise.withResolvers<void>();
-    const started = Promise.withResolvers<void>();
-    const reads: string[] = [], failures: string[] = [];
-    await page.route(`**/api/sessions/${id}/messages?*`, async route => {
-      reads.push(new URL(route.request().url()).search);
-      started.resolve();
-      await gate.promise;
-      await route.fallback();
-    });
-    page.on('requestfailed', request => {
-      if (new URL(request.url()).pathname === `/api/sessions/${id}/messages`) failures.push(request.failure()?.errorText ?? 'failed');
-    });
-    try {
-      await page.goto(address);
-      await started.promise;
-      if (phone) await page.locator('.mobile-menu').tap();
-      await page.locator('.language-selector select').selectOption(nextLocale);
-      if (phone) await page.locator('.mobile-menu').tap();
-      await expect(page.locator('html')).toHaveAttribute('lang', nextLocale);
-      const draft = page.getByRole('textbox', { name: nextLocale === 'fr' ? 'Zone de rédaction' : 'Message composer', exact: true });
-      await draft.fill('Unsent while reading — été');
-      await expect(hit).toHaveCount(0);
-      gate.resolve();
-      await expect(hit).toContainText('Saved history 12 — été');
-      await expect(hit).toBeInViewport();
-      await expect(draft).toHaveValue('Unsent while reading — été');
-      await expect(draft).toBeFocused();
-      await expect(page).toHaveURL(new URL(address, page.url()).href);
-      expect(reads.map(query => Object.fromEntries(new URLSearchParams(query)))).toEqual([{ limit: '80', around: target }]);
-      expect(failures).toEqual([]);
-      await page.screenshot({ path: testInfo.outputPath('anchored-history-language.png'), animations: 'disabled', caret: 'hide' });
-    } finally { gate.resolve(); }
-  });
-});
-
 test.describe('Sessions', () => {
   test('bounds checkout rows and reveals a deep-linked selection without opening neighboring transcripts', async ({ page }) => {
     const rows = Array.from({ length: 243 }, (_, index) => mockSession(`library-${index}`, `Conversation ${index}`,

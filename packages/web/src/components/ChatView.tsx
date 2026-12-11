@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import type { CSSProperties, FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { parseShellCommandInput } from '@ai-harness/core/shell-input';
@@ -796,7 +796,6 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     }
   }, [currentSession?.messages, interactionView, messageVirtualizer, nearBottom, targetMessageId, targetMessageLoaded, virtualized]);
 
-  const reportHistoryTargetFailure = useEffectEvent((error?: string) => setNotice(error || t('chat.historyLoadFailed')));
   useEffect(() => {
     if (!id || id.startsWith('draft:') || !currentSession || !targetMessageId || targetMessageLoaded) return;
     const requestKey = `${interactionView}:${targetMessageId}`;
@@ -809,12 +808,12 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       if (result.success && result.data) mergeMessagePage(id, result.data);
       else {
         requestedHistoryTarget.current = undefined;
-        reportHistoryTargetFailure(result.error);
+        setNotice(result.error || t('chat.historyLoadFailed'));
       }
       setLoadingHistory(false);
     });
     return () => controller.abort();
-  }, [currentSession?.id, id, interactionView, mergeMessagePage, targetMessageId, targetMessageLoaded]);
+  }, [currentSession?.id, id, interactionView, mergeMessagePage, t, targetMessageId, targetMessageLoaded]);
 
   useEffect(() => {
     const saved = pendingSessionScroll.current;
