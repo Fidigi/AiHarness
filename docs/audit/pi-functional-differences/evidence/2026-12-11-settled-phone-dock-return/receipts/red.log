@@ -1,0 +1,48 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input (1.8s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock en/390 › reads both ends of a saved reply and copies it exactly without terminal input (1.7s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input 
+
+    Error: Reading height with Return visible
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 118
+    Received:    67
+
+      912 |         if (fr) {
+      913 |           await expect(back).toBeVisible();
+    > 914 |           expect(await log.evaluate(element => element.clientHeight), 'Reading height with Return visible').toBeGreaterThanOrEqual(Math.floor(frame.height));
+          |                                                                                                             ^
+      915 |           const box = (await back.boundingBox())!;
+      916 |           expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      917 |           expect(box.y + box.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+        at /app/e2e/conversation-live.spec.ts:914:109
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/attachments/canonical-failure-state-4691ffc316fc7e2c1443d463a7f3cb2757925168.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input 
+  1 passed (17.2s)
