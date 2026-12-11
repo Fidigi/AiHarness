@@ -338,6 +338,58 @@ for (const [locale, width, height, theme] of [
   });
 });
 
+for (const [locale, width, height, theme] of [
+  ['fr', 320, 844, 'light'], ['en', 390, 844, 'dark'],
+  ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
+] as const) test.describe(`reader frontmatter target ${locale} ${width}`, () => {
+  const touch = width <= 390;
+  test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+  test('opens the current Markdown metadata without rereading the file', async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    const yaml = 'title: "Été"\nsection: notes';
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    const api = await installMockApi(page, { sessions: [mockSession('frontmatter-target', 'Markdown notes', [
+      { role: 'assistant', content: '[Read notes](README.md)' },
+    ])], workspaceFiles: [
+      { path: 'README.md', language: 'markdown', content: `---\n${yaml}\n---\n# Notes\n\nRead only.` },
+    ] });
+    await page.goto('/chat/frontmatter-target?cwd=%2Fworkspace');
+    const address = page.url();
+    const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await composer.fill('Draft — à conserver');
+    await page.getByRole('link', { name: 'Read notes', exact: true }).click();
+    const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
+    await reader.getByRole('button', { name: fr ? 'Aperçu' : 'Preview', exact: true }).click();
+    const card = reader.locator('.frontmatter-card');
+    const summary = card.locator('summary');
+    await expect(reader.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible();
+    await expect(card).not.toHaveAttribute('open');
+    await expect(summary).toBeInViewport({ ratio: 1 });
+    await page.mouse.move(0, height - 1);
+    await page.screenshot({ path: testInfo.outputPath('frontmatter.png'), animations: 'disabled', caret: 'hide' });
+    const reads = () => api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/content');
+    const loaded = reads().length;
+    expect(loaded).toBeGreaterThan(0);
+    if (touch) {
+      const box = (await summary.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await page.touchscreen.tap(box.x + 3, box.y + box.height - 2);
+    } else await summary.press('Enter');
+    await expect(card).toHaveAttribute('open', '');
+    await expect(card.locator('pre')).toBeVisible();
+    expect(await card.locator('pre').textContent()).toBe(yaml);
+    await expect(page).toHaveURL(address);
+    await expect(composer).toHaveValue('Draft — à conserver');
+    expect(reads()).toHaveLength(loaded);
+    expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
+  });
+});
+
 test.describe('touch file controls', () => {
   test.use({ viewport: { width: 390, height: 600 }, hasTouch: true });
   for (const theme of ['light', 'dark']) {
