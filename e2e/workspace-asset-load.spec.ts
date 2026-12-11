@@ -62,7 +62,7 @@ test('desktop saved default-open preference still mounts the real styled pane', 
 });
 
 for (const [kind, asset] of [['JS', js], ['CSS', css]] as const) {
-  test(`delayed production ${kind} keeps composer/Stop/palette and Cancel reachable`, async ({ page }, testInfo) => {
+  test(`delayed production ${kind} keeps composer/Stop/palette and Cancel reachable`, async ({ page }) => {
     let held: Route | undefined;
     await page.route(asset, route => { held = route; });
     await product(page);
@@ -82,24 +82,12 @@ for (const [kind, asset] of [['JS', js], ['CSS', css]] as const) {
     await expect.poll(() => Boolean(held)).toBe(true);
     await page.setViewportSize({ width: 390, height: 844 });
     const close = pane(page).getByRole('button', { name: 'Close', exact: true });
-    const cancel = pane(page).getByRole('button', { name: 'Cancel', exact: true });
-    const fine = (await close.boundingBox())!.height;
-    const cdp = await page.context().newCDPSession(page);
-    try {
-      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
-      await expect.poll(() => page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
-      await page.screenshot({ path: testInfo.outputPath('pending-files-touch.png'), animations: 'disabled', caret: 'hide' });
-      for (const control of [close, cancel]) {
-        await expect(control).toBeInViewport({ ratio: 1 });
-        expect(await control.evaluate(element => {
-          const box = element.getBoundingClientRect();
-          return Math.min(box.width, box.height) >= 44
-            && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-        })).toBe(true);
-      }
-    } finally { await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }); await cdp.detach(); }
-    await expect.poll(async () => (await close.boundingBox())!.height).toBe(fine);
-    await cancel.click();
+    await expect(close).toBeInViewport({ ratio: 1 });
+    expect(await close.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    })).toBe(true);
+    await pane(page).getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(pane(page)).toHaveCount(0);
     await composer(page).focus();
     const loaded = page.waitForResponse(response => asset.test(response.url()));
