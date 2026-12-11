@@ -25,7 +25,7 @@ Main-composer thumbnails keep individual named removal buttons inside their hori
 ## History and Scroll
 
 - Start with the latest bounded window and fetch older pages with `before`.
-- Use `around` to materialize a search/deep-link target not currently loaded.
+- Use `around` to materialize a search/deep-link target not currently loaded. For an explicit target, a locale change does not restart or cancel the pending read. The refusal fallback uses the current locale; a supplied server diagnostic stays literal.
 - Above the threshold, virtualize rows while preserving stable message anchors.
 - Capture scroll state when scrolling, not from reused DOM during route cleanup. Explicit “Back to bottom” jumps reach the current tail synchronously, so a response arriving during a stale smooth target cannot leave the reader stranded above the tail; ordinary follow-tail behavior is unchanged.
 - Debounce storage and correct measured offset after rematerializing an anchor.

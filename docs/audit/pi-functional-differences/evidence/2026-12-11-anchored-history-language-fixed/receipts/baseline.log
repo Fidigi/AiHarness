@@ -1,0 +1,146 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/sessions.spec.ts:230:3 › pending anchored history while changing language en/1440 › settles the original bounded read through the language change (5.7s)
+  ✘  2 [chromium] › e2e/sessions.spec.ts:230:3 › pending anchored history while changing language fr/320 › settles the original bounded read through the language change (5.8s)
+  ✘  3 [chromium] › e2e/sessions.spec.ts:230:3 › pending anchored history while changing language fr/1440 › settles the original bounded read through the language change (5.7s)
+  ✘  4 [chromium] › e2e/sessions.spec.ts:230:3 › pending anchored history while changing language en/390 › settles the original bounded read through the language change (5.8s)
+
+
+  1) [chromium] › e2e/sessions.spec.ts:230:3 › pending anchored history while changing language en/1440 › settles the original bounded read through the language change 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('article[id="anchored-locale-message-12"]')
+    Expected substring: "Saved history 12 — été"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" locator('article[id="anchored-locale-message-12"]') with timeout 5000ms
+      - waiting for locator('article[id="anchored-locale-message-12"]')
+
+
+      265 |         await expect(hit).toHaveCount(0);
+      266 |       } else {
+    > 267 |         await expect(hit).toContainText('Saved history 12 — été');
+          |                           ^
+      268 |         await expect(hit).toBeInViewport();
+      269 |       }
+      270 |       await expect(draft).toHaveValue('Unsent while reading — été');
+        at /app/e2e/sessions.spec.ts:267:27
+
+    Error Context: test-results/sessions-pending-anchored--9a5b3-through-the-language-change-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-pending-anchored--9a5b3-through-the-language-change-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-pending-anchored--9a5b3-through-the-language-change-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/sessions.spec.ts:230:3 › pending anchored history while changing language fr/320 › settles the original bounded read through the language change 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('article[id="anchored-locale-message-12"]')
+    Expected substring: "Saved history 12 — été"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" locator('article[id="anchored-locale-message-12"]') with timeout 5000ms
+      - waiting for locator('article[id="anchored-locale-message-12"]')
+
+
+      265 |         await expect(hit).toHaveCount(0);
+      266 |       } else {
+    > 267 |         await expect(hit).toContainText('Saved history 12 — été');
+          |                           ^
+      268 |         await expect(hit).toBeInViewport();
+      269 |       }
+      270 |       await expect(draft).toHaveValue('Unsent while reading — été');
+        at /app/e2e/sessions.spec.ts:267:27
+
+    Error Context: test-results/sessions-pending-anchored--4cf75-through-the-language-change-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-pending-anchored--4cf75-through-the-language-change-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-pending-anchored--4cf75-through-the-language-change-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/sessions.spec.ts:230:3 › pending anchored history while changing language fr/1440 › settles the original bounded read through the language change 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('History refused — été', { exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('History refused — été', { exact: true }) with timeout 5000ms
+      - waiting for getByText('History refused — été', { exact: true })
+
+
+      262 |       gate.resolve();
+      263 |       if (refused) {
+    > 264 |         await expect(page.getByText('History refused — été', { exact: true })).toBeVisible();
+          |                                                                                ^
+      265 |         await expect(hit).toHaveCount(0);
+      266 |       } else {
+      267 |         await expect(hit).toContainText('Saved history 12 — été');
+        at /app/e2e/sessions.spec.ts:264:80
+
+    Error Context: test-results/sessions-pending-anchored--a033b-through-the-language-change-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-pending-anchored--a033b-through-the-language-change-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-pending-anchored--a033b-through-the-language-change-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/sessions.spec.ts:230:3 › pending anchored history while changing language en/390 › settles the original bounded read through the language change 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('History refused — été', { exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('History refused — été', { exact: true }) with timeout 5000ms
+      - waiting for getByText('History refused — été', { exact: true })
+
+
+      262 |       gate.resolve();
+      263 |       if (refused) {
+    > 264 |         await expect(page.getByText('History refused — été', { exact: true })).toBeVisible();
+          |                                                                                ^
+      265 |         await expect(hit).toHaveCount(0);
+      266 |       } else {
+      267 |         await expect(hit).toContainText('Saved history 12 — été');
+        at /app/e2e/sessions.spec.ts:264:80
+
+    Error Context: test-results/sessions-pending-anchored--9ca59-through-the-language-change-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-pending-anchored--9ca59-through-the-language-change-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-pending-anchored--9ca59-through-the-language-change-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/sessions.spec.ts:230:3 › pending anchored history while changing language en/1440 › settles the original bounded read through the language change 
+    [chromium] › e2e/sessions.spec.ts:230:3 › pending anchored history while changing language fr/320 › settles the original bounded read through the language change 
+    [chromium] › e2e/sessions.spec.ts:230:3 › pending anchored history while changing language fr/1440 › settles the original bounded read through the language change 
+    [chromium] › e2e/sessions.spec.ts:230:3 › pending anchored history while changing language en/390 › settles the original bounded read through the language change 
