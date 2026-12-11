@@ -120,6 +120,65 @@ for (const [locale, width, theme] of [
   });
 });
 
+for (const [locale, width, theme] of [
+  ['fr', 320, 'light'], ['en', 390, 'dark'], ['en', 1440, 'light'], ['fr', 1440, 'dark'],
+] as const) test.describe(`omitted history target ${locale} ${width}`, () => {
+  const touch = width <= 390, fr = locale === 'fr';
+  test.use({ viewport: { width, height: touch ? 844 : 900 }, isMobile: touch, hasTouch: touch });
+  test('fills one gap from its exact anchor without sending the draft', async ({ page }, testInfo) => {
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    const title = fr ? 'Historique du projet' : 'Project history';
+    const prefix = fr ? 'Entrée du journal' : 'Journal entry';
+    const session = mockSession('gap-touch', title, Array.from({ length: 400 }, (_, index) => ({
+      role: index % 2 ? 'assistant' as const : 'user' as const, content: `${prefix} ${index + 1}`,
+    })));
+    const api = await installMockApi(page, { sessions: [session] });
+    const reads: string[] = [];
+    await page.route('**/api/sessions/gap-touch/messages?*', route => {
+      const before = new URL(route.request().url()).searchParams.get('before');
+      if (before) reads.push(before);
+      return route.fallback();
+    });
+    await page.goto('/chat/gap-touch?cwd=%2Fworkspace#gap-touch-message-21');
+    await expect(page.locator('#gap-touch-message-21')).toContainText(`${prefix} 21`);
+    if (touch) await page.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions' }).tap();
+    const mapName = fr ? 'Carte de la conversation' : 'Conversation map';
+    await page.getByRole('button', { name: mapName, exact: true }).click();
+    const map = page.getByRole('complementary', { name: mapName, exact: true });
+    await map.locator('.minimap-entry').filter({ hasText: `${prefix} 321` }).click();
+    await expect(page).toHaveURL(/#gap-touch-message-321$/);
+    await map.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true }).click();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await draft.fill('Draft — à conserver');
+    const anchor = page.locator('#gap-touch-message-321');
+    const gap = page.locator('.history-gap');
+    const action = gap.getByRole('button', { name: fr ? 'Charger les messages omis' : 'Load omitted messages', exact: true });
+    await action.scrollIntoViewIfNeeded();
+    await expect(action).toBeInViewport({ ratio: 1 });
+    await page.mouse.move(0, 0);
+    await page.screenshot({ path: testInfo.outputPath('omitted-history.png'), animations: 'disabled', caret: 'hide' });
+    const target = (await action.boundingBox())!;
+    if (touch) expect(target.height).toBeGreaterThanOrEqual(44);
+    else expect(target.height).toBe(36);
+    expect(await gap.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    const position = () => anchor.evaluate(element => element.getBoundingClientRect().top);
+    const before = await position();
+    if (touch) {
+      expect(target.width).toBeGreaterThanOrEqual(44);
+      await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height - 2);
+    } else await action.press('Enter');
+    await expect(page.locator('#gap-touch-message-320')).toContainText(`${prefix} 320`);
+    expect(reads).toEqual(['gap-touch-message-321']);
+    await expect.poll(async () => Math.abs(await position() - before)).toBeLessThan(3);
+    await expect(page).toHaveURL(/#gap-touch-message-321$/);
+    await expect(draft).toHaveValue('Draft — à conserver');
+    expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
+  });
+});
+
 for (const scenario of [
   { name: 'desktop-dark', width: 1440, theme: 'dark' },
   { name: 'desktop-light', width: 1440, theme: 'light' },
