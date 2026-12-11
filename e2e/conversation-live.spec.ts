@@ -982,6 +982,98 @@ for (const [locale, theme, width, height, condition] of [
 }
 
 for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 'dark', 390, 844]] as const) {
+  test.describe(`native virtual history above dock ${locale}/${width}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    test('copies the exact older hit from a bounded virtual history window', async ({ page }, testInfo) => {
+      const manager = await getSessionManager();
+      const session = await create(page, 'Virtual history and terminal');
+      const replyText = 'Saved answer — début.\n\nExact final line — finÉté.';
+      let terminalId: string | undefined;
+      try {
+        let target: string | undefined;
+        for (let index = 0; index < 166; index++) {
+          const entry = await manager.addMessageWithId(session.id, {
+            role: index % 2 ? 'assistant' : 'user',
+            content: index === 41 ? replyText : `Historical entry ${index}`,
+          });
+          if (index === 41) target = entry;
+        }
+        expect(target).toBeTruthy();
+        const address = `${base}/chat/${session.id}?cwd=${encodeURIComponent(cwd)}#${target}`;
+        const reads: string[] = [];
+        page.on('request', request => {
+          const url = new URL(request.url());
+          if (url.pathname === `/api/sessions/${session.id}/messages`) reads.push(url.search);
+        });
+        await page.addInitScript(value => localStorage.setItem('ai-harness-locale', value), locale);
+        await page.goto(address);
+        const fr = locale === 'fr';
+        await page.emulateMedia({ colorScheme: theme });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        const log = page.getByRole('log');
+        await expect(log).toHaveAttribute('data-virtualized', 'true');
+        const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+        await draft.fill('Unsent virtual history draft — été');
+        const launch = page.waitForResponse(response => new URL(response.url()).pathname === '/api/terminals' && response.request().method() === 'POST');
+        await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).tap();
+        const created = await launch;
+        expect(created.status()).toBe(201);
+        terminalId = (await created.json() as { id: string }).id;
+        const dock = page.getByRole('region', { name: 'Terminal', exact: true });
+        await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
+        const xterm = await dock.locator('.xterm').elementHandle();
+        const writes: string[] = [];
+        page.on('request', request => {
+          const { pathname } = new URL(request.url());
+          if (pathname.startsWith('/api/') && !['GET', 'HEAD'].includes(request.method())
+            && pathname !== `/api/terminals/${terminalId}/resize`) writes.push(`${request.method()} ${pathname}`);
+        });
+        const reply = log.locator(`article[id="${target}"]`);
+        const copy = reply.getByRole('button', { name: fr ? 'Copier' : 'Copy', exact: true });
+        const frame = (await log.boundingBox())!;
+        expect(frame.y + frame.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+        expect(await log.locator('.virtual-message-row').count()).toBeLessThan(45);
+        const read = async (target: typeof copy) => {
+          const offset = await target.evaluate(element => {
+            const rect = element.getBoundingClientRect();
+            const bounds = element.closest('[role="log"]')!.getBoundingClientRect();
+            return Math.round(rect.top + rect.height / 2 - bounds.top - bounds.height / 2);
+          });
+          await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
+          await page.mouse.wheel(0, offset);
+          await expect(target).toBeInViewport({ ratio: 1 });
+        };
+        await read(reply.getByText('Exact final line — finÉté.'));
+        await read(copy);
+        const box = (await copy.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        expect(await copy.evaluate(element => {
+          const rect = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+        })).toBe(true);
+        await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+        await copy.tap();
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(replyText);
+        await expect(copy).toBeFocused();
+        await expect(reply.getByRole('status')).toHaveText(fr ? 'Message copié.' : 'Message copied.');
+        await page.screenshot({ path: testInfo.outputPath('virtual-history-copy.png'), animations: 'disabled', caret: 'hide' });
+        expect(reads.map(query => Object.fromEntries(new URLSearchParams(query)))).toEqual([{ limit: '80', around: target }]);
+        expect(writes).toEqual([]);
+        await expect(draft).toHaveValue('Unsent virtual history draft — été');
+        await expect(page).toHaveURL(address);
+        expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+        const terminals = await page.request.get(`${base}/api/terminals?cwd=${encodeURIComponent(cwd)}`);
+        expect(await terminals.json()).toEqual([expect.objectContaining({ id: terminalId, cwd, status: 'running' })]);
+      } finally {
+        if (terminalId) await page.request.delete(`${base}/api/terminals/${terminalId}`);
+        await page.goto('about:blank');
+        await manager.delete(session.id);
+      }
+    });
+  });
+}
+
+for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 'dark', 390, 844]] as const) {
   test.describe(`native long reply above dock ${locale}/${width}`, () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
     test('reads both ends of a saved reply and copies it exactly without terminal input', async ({ page }, testInfo) => {
