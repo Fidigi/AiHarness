@@ -32,7 +32,7 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
         await page.addInitScript(locale => {
           localStorage.setItem('ai-harness-locale', locale);
-          localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme: 'dark', filesOpen: false, sound: false }));
+          localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme: locale === 'fr' ? 'light' : 'dark', filesOpen: false, sound: false }));
         }, scene.locale);
         const cursors: number[] = [], inputs: string[] = [], created: string[] = [];
         const dispatches: string[] = [];
@@ -113,16 +113,16 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
           await page.setViewportSize({ width: 390, height: 900 });
           expect(reviewReads).toBe(1);
+          await expect(files.getByText('Keep this line visible', { exact: true })).toBeInViewport({ ratio: 1 });
+          await page.screenshot({ path: testInfo.outputPath('files-and-dock.png'), animations: 'disabled', caret: 'hide' });
           const maximize = files.getByRole('button', { name: 'Agrandir le viewer', exact: true });
           await maximize.press('Enter');
-          await expect(files).toHaveClass(/viewer-expanded/);
-          const restore = files.getByRole('button', { name: 'Restaurer le viewer', exact: true });
-          await expect(restore).toBeFocused();
+          await expect(files.getByRole('dialog', { name: 'Lecteur de fichiers', exact: true })).toBeFocused();
           await expect(files.getByRole('tab', { name: 'review.txt', selected: true })).toBeVisible();
           await expect(files.getByText('Keep this line visible', { exact: true })).toBeInViewport({ ratio: 1 });
           await page.screenshot({ path: testInfo.outputPath('files-maximized.png'), animations: 'disabled', caret: 'hide' });
           expect((await page.request.post(`${base}/api/terminals/${id}/input`, { data: { data: 'm' } })).status()).toBe(200);
-          await restore.press('Escape');
+          await page.keyboard.press('Escape');
           await expect(files).not.toHaveClass(/viewer-expanded/);
           await expect(maximize).toBeFocused();
           await expect(files.getByRole('tab', { name: 'review.txt', selected: true })).toBeVisible();
