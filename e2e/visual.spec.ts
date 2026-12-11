@@ -948,6 +948,8 @@ test.describe('Régression visuelle des métadonnées de message', () => {
       const imageWarning = page.getByRole('alert').filter({ hasText: fr ? 'peut ne pas accepter les images' : 'may not support images' });
       await imageWarning.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true }).click();
       await expect(imageWarning).toBeHidden();
+      // Do not leave the pointer on a transcript control exposed by dismissal.
+      await page.mouse.move(0, scenario.height - 1);
       const attachment = page.getByRole('img', { name: 'visual-attachment.svg' });
       await expect(attachment).toBeVisible();
       await attachment.evaluate(element => (element as HTMLImageElement).decode());
