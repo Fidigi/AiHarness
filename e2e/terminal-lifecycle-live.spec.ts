@@ -38,9 +38,14 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         const cursors: number[] = [], inputs: string[] = [], created: string[] = [];
         const dispatches: string[] = [];
         let reviewReads = 0;
+        const contentReads: string[] = [];
         page.on('request', request => {
           const url = new URL(request.url());
-          if (request.method() === 'GET' && url.pathname === '/api/files/content' && url.searchParams.get('path') === 'review.txt') reviewReads++;
+          if (request.method() === 'GET' && url.pathname === '/api/files/content') {
+            const file = url.searchParams.get('path') ?? '';
+            contentReads.push(file);
+            if (file === 'review.txt') reviewReads++;
+          }
           if (request.method() === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(url.pathname)) dispatches.push(url.pathname);
           if (/\/api\/terminals\/[^/]+\/events$/.test(url.pathname)) cursors.push(Number(url.searchParams.get('after')));
           if (/\/api\/terminals\/[^/]+\/input$/.test(url.pathname)) inputs.push((request.postDataJSON() as { data: string }).data);
@@ -52,13 +57,12 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         const session = await page.request.post(`${base}/api/sessions`, { data: { cwd, title: 'Terminal and file review' } });
         expect(session.status()).toBe(201);
         const { id: sessionId } = await session.json() as { id: string };
-        if (fr) {
-          const message = await page.request.post(`${base}/api/sessions/${sessionId}/messages`, {
-            data: { role: 'assistant', content: '[Ouvrir la ligne de revue](file:review.txt#L4)' },
-          });
-          expect(message.status()).toBe(201);
-          await installViewportSignals(page);
-        }
+        const message = await page.request.post(`${base}/api/sessions/${sessionId}/messages`, {
+          data: { role: 'assistant', content: fr ? '[Ouvrir la ligne de revue](file:review.txt#L4)'
+            : '[Open fixture instructions](file:AGENTS.md#L1) · [Open review line](file:review.txt#L4)' },
+        });
+        expect(message.status()).toBe(201);
+        if (fr) await installViewportSignals(page);
         await page.goto(`${base}/chat/${encodeURIComponent(sessionId)}?cwd=${encodeURIComponent(cwd)}`);
         await expect(page.locator('.workspace-button small')).toContainText(cwd);
         const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
@@ -266,11 +270,18 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           expect(created).toEqual([id]);
           await panel.locator('.xterm').evaluate(node => node.setAttribute('data-resize-witness', 'same-terminal'));
           let heldPanel: Route | undefined;
-          await page.route(/\/assets\/WorkspacePanel-[^/]+\.js$/, route => { heldPanel = route; });
-          await page.evaluate(() => window.dispatchEvent(new Event('aih-show-files')));
+          await page.route(/\/assets\/WorkspacePanel-[^/]+\.js$/, route => { heldPanel = route; }, { times: 1 });
+          const observed = page.locator('html');
+          await page.evaluate(() => window.addEventListener('aih-open-file', event => {
+            document.documentElement.dataset.pendingFileIntent = (event as CustomEvent<string>).detail;
+          }));
+          await page.getByRole('link', { name: 'Open fixture instructions', exact: true }).click();
           const workspaceFiles = page.getByRole('region', { name: 'Workspace explorer', exact: true });
           await expect(workspaceFiles.getByRole('status')).toHaveText('Loading the file pane…');
           await expect.poll(() => Boolean(heldPanel)).toBe(true);
+          await expect(observed).toHaveAttribute('data-pending-file-intent', 'AGENTS.md#L1');
+          await page.getByRole('link', { name: 'Open review line', exact: true }).click();
+          await expect(observed).toHaveAttribute('data-pending-file-intent', 'review.txt#L4');
           await page.mouse.move(0, 0);
           await page.screenshot({ path: testInfo.outputPath('desktop-pending-files-dock.png'), animations: 'disabled', caret: 'hide' });
           for (const control of [draft, page.getByRole('button', { name: 'Send', exact: true }), workspaceFiles.getByRole('button', { name: 'Cancel', exact: true })]) {
@@ -293,21 +304,24 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
             })).toBe(true);
           }
           await expect(panel.locator('.xterm[data-resize-witness="same-terminal"] .xterm-rows')).toContainText('TAIL_OFFLINE');
-          expect(reviewReads).toBe(0);
+          expect(contentReads).toEqual([]);
           await page.screenshot({ path: testInfo.outputPath('desktop-pending-files-sidebar-hidden.png'), animations: 'disabled', caret: 'hide' });
           await heldPanel!.continue();
-          await workspaceFiles.getByRole('button', { name: 'review.txt', exact: true }).click();
           const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
           const reviewTab = reader.getByRole('tab', { name: 'review.txt', selected: true, exact: true });
           await expect(reviewTab).toBeVisible();
+          await expect(reader.getByRole('tab', { name: 'AGENTS.md', exact: true })).toHaveCount(0);
+          await expect(reader.locator('#source-line-4')).toHaveClass(/target-line/);
           await expect(reader.getByText('Keep this line visible', { exact: true })).toBeVisible();
+          expect(contentReads).toEqual(['review.txt']);
           await page.screenshot({ path: testInfo.outputPath('desktop-loaded-files-sidebar-hidden.png'), animations: 'disabled', caret: 'hide' });
           await reviewTab.focus();
           await page.keyboard.press('Control+Shift+S');
           await expect(page.locator('.app')).not.toHaveClass(/sidebar-hidden/);
           await expect(reviewTab).toBeFocused();
+          await expect(reader.locator('#source-line-4')).toHaveClass(/target-line/);
           await expect(reader.getByText('Keep this line visible', { exact: true })).toBeVisible();
-          expect(reviewReads).toBe(1);
+          expect(contentReads).toEqual(['review.txt']);
           await page.screenshot({ path: testInfo.outputPath('desktop-files-dock.png'), animations: 'disabled', caret: 'hide' });
           for (const control of [draft, page.getByRole('button', { name: 'Send', exact: true }), reader.getByRole('link', { name: 'Download', exact: true })]) {
             const box = (await control.boundingBox())!;
