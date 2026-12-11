@@ -150,10 +150,16 @@ for (const [locale, theme, width, height] of [
     const sources = options.locator('.composer-setting-sources');
     await expect(sources).toContainText(fr ? 'environnement serveur (verrouillé)' : 'server environment (locked)');
     await expect(sources).toContainText('workspace');
-    await page.screenshot({ path: testInfo.outputPath('composer-scope.png'), animations: 'disabled', caret: 'hide' });
     const explanation = sources.getByText(fr ? /^Outils: workspace — Le modèle sélectionné ne prend pas en charge les appels d’outils\.$/
       : /^Tools: workspace — The selected model does not support tool calls\.$/);
     await expect(explanation).toBeVisible();
+    // The narrowest Sources panel is scrollable; DOM visibility does not prove the full reason is readable.
+    if (width === 320) {
+      await options.hover();
+      await page.mouse.wheel(0, 170);
+    }
+    await expect(explanation).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: testInfo.outputPath('composer-scope.png'), animations: 'disabled', caret: 'hide' });
     const reasoningDefaults = sources.getByLabel(fr ? 'Raisonnement par défaut des nouvelles sessions' : 'New-session reasoning defaults');
     await reasoningDefaults.press('Enter');
     await expect(sources.getByRole('button', { name: fr ? 'Enregistrer ce raisonnement comme valeur globale'
@@ -174,6 +180,10 @@ for (const [locale, theme, width, height] of [
       })).toBe(true);
     }
     await expect(draft).toHaveValue(draftText);
+    if (phone) {
+      await expect(draft).toBeFocused();
+      await page.screenshot({ path: testInfo.outputPath('composer-reduced.png'), animations: 'disabled', caret: 'hide' });
+    }
     await expect(page).toHaveURL(address);
     expect(api.requests.some(request => request.method !== 'GET'
       && /^\/api\/(configuration|sessions\/[^/]+$|agent\/(runs|commands))/.test(request.path))).toBe(false);
