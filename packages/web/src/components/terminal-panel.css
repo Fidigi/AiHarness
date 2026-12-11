@@ -86,6 +86,9 @@
   }
   .app:has(> .terminal-panel) .chat-view:has(.agent-queues) { container: dock-chat / inline-size; }
   @container dock-chat (max-width: 360px) {
+    @media (height < 640px) {
+      .composer-layout textarea:placeholder-shown { max-height: 44px; }
+    }
     .agent-queues {
       grid-template-columns: minmax(0, 1fr) auto;
       padding-inline: .75rem;
