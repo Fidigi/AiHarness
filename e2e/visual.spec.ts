@@ -1178,8 +1178,11 @@ test.describe('Régression visuelle de la palette globale', () => {
 });
 
 test.describe('Régression visuelle du pilotage et des commandes', () => {
-  for (const scenario of scenarios) {
-    test(`${scenario.name} garde les files et la commande lisibles`, async ({ page }) => {
+  for (const scenario of [...scenarios.map(profile => ({ ...profile, locale: 'en' })),
+    { name: 'fr-desktop-dark', width: 1440, height: 900, theme: 'dark', locale: 'fr' },
+    { name: 'fr-mobile-light', width: 320, height: 844, theme: 'light', locale: 'fr' },
+  ] as const) {
+    test(`${scenario.name} garde les files et la commande lisibles`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width: scenario.width, height: scenario.height });
       await page.addInitScript(({ theme }) => {
         localStorage.setItem('ai-harness-preferences-v1', JSON.stringify({
@@ -1187,7 +1190,9 @@ test.describe('Régression visuelle du pilotage et des commandes', () => {
           reasoningOpen: false, sound: false, notifications: false, selectionActions: true,
         }));
       }, { theme: scenario.theme });
-      const controlsSession = mockSession('visual-controls', 'Agent controls');
+      const fr = scenario.locale === 'fr';
+      await page.addInitScript(locale => localStorage.setItem('ai-harness-locale', locale), scenario.locale);
+      const controlsSession = mockSession('visual-controls', fr ? 'Pilotage de l’agent' : 'Agent controls');
       delete controlsSession.model;
       delete controlsSession.thinking;
       delete controlsSession.toolPreset;
@@ -1208,16 +1213,31 @@ test.describe('Régression visuelle du pilotage et des commandes', () => {
       });
 
       await page.goto('/chat/visual-controls');
-      const input = page.getByPlaceholder(/Type your message/);
-      await input.fill('Start the background task');
-      await page.getByRole('button', { name: 'Send', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Queue', exact: true })).toBeVisible();
-      await input.fill('Keep the response concise');
-      await page.getByRole('button', { name: 'Queue', exact: true }).click();
-      await expect(page.getByRole('region', { name: 'Pending agent messages' })).toBeVisible();
+      const input = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+      const prompt = fr ? 'Lancer la tâche en arrière-plan' : 'Start the background task';
+      const steer = fr ? 'Garder la réponse concise' : 'Keep the response concise';
+      await input.fill(prompt);
+      await page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click();
+      const queue = page.getByRole('button', { name: fr ? 'Ajouter' : 'Queue', exact: true });
+      await expect(queue).toBeVisible();
+      await input.fill(steer);
+      await queue.click();
+      const pending = page.getByRole('region', { name: fr ? 'Messages en attente' : 'Pending agent messages' });
+      await expect(pending.getByRole('button', { name: steer, exact: true })).toBeVisible();
       await input.fill('!!printf visual-command');
-      await page.getByRole('button', { name: 'Queue', exact: true }).click();
-      await expect(page.locator('.command-run')).toContainText('visual-command');
+      await queue.click();
+      const command = page.locator('.command-run');
+      await expect(command).toContainText('visual-command');
+      const posts = api.requests.filter(request => request.method === 'POST');
+      expect(posts.filter(r => r.path === '/api/agent/runs').map(r => r.body)).toEqual([
+        expect.objectContaining({ sessionId: controlsSession.id, input: prompt }),
+      ]);
+      expect(posts.filter(r => r.path.endsWith('/queue')).map(r => r.body)).toEqual([
+        expect.objectContaining({ kind: 'steer', content: steer }),
+      ]);
+      expect(posts.filter(r => r.path === '/api/agent/commands').map(r => r.body)).toEqual([
+        expect.objectContaining({ sessionId: controlsSession.id, command: 'printf visual-command', excludedFromContext: true }),
+      ]);
       api.setRunPhase('visual-controls', 'streaming', {
         retry: {
           attempt: 2, max: 3, delayMs: 1_000, message: 'Temporary provider overload',
@@ -1229,13 +1249,29 @@ test.describe('Régression visuelle du pilotage et des commandes', () => {
         name: 'warning.svg', mimeType: 'image/svg+xml',
         buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"/>'),
       });
-      await expect(page.getByRole('alert').filter({ hasText: 'may not support images' })).toBeVisible();
+      await expect(page.getByRole('alert').filter({ hasText: fr ? 'peut ne pas accepter les images' : 'may not support images' })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
+      await expect(page.locator('.stop-button')).toBeVisible();
+      const commandStop = command.getByRole('button', { name: fr ? 'Arrêter la commande' : 'Stop command', exact: true });
+      await expect(commandStop).toBeVisible();
+      if (scenario.width <= 390) {
+        expect(await command.locator('header code').evaluate(code => code.scrollWidth <= code.clientWidth)).toBe(true);
+        const box = (await commandStop.boundingBox())!;
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      }
       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
       await page.evaluate(() => document.fonts.ready);
-      await expect(page).toHaveScreenshot(`agent-controls-${scenario.name}.png`, {
+      if (fr) await page.screenshot({ path: testInfo.outputPath(`${scenario.name}.png`), animations: 'disabled', caret: 'hide' });
+      else await expect(page).toHaveScreenshot(`agent-controls-${scenario.name}.png`, {
         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
       });
+      await commandStop.click();
+      await expect(command).toContainText('cancelled');
+      await expect(page.locator('.stop-button')).toBeVisible();
+      await expect(pending.getByRole('button', { name: steer, exact: true })).toBeVisible();
+      expect(api.requests.filter(r => r.method === 'DELETE').map(r => r.path)).toEqual(['/api/agent/commands/e2e-command-1']);
+      expect(api.requests.some(r => r.method === 'POST' && r.path.endsWith('/stop'))).toBe(false);
     });
   }
 });
