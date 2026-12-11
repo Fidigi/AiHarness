@@ -1,0 +1,22 @@
+# Keep file explorer search reachable on touch without a terminal dock — 2026-12-11
+
+**Frozen candidate:** `38900f184d5f0afc4aeabc55f8f8aea021130552`, repository test image `sha256:2392e6c93c003d2d8a38c9b47d81cd5f91accfac04cf85895ef3935cc83b5774`. VIS-05, VIS-09, VIS-10 and QA-01 remain PARTIAL. The lazy WorkspacePanel stylesheet gives the existing search field a 44 CSS px minimum on coarse pointers only when the dock is absent. Search, the selected file, its draft and the terminal retain their existing owners.
+
+## Verification
+
+- With the new oracle on [baseline `d0c752a4`](./receipts/red-final.exit), the FR short-landscape and EN portrait fields measure 29.78125 px, below 44 px. Both fine-pointer cases pass. The [candidate](./receipts/38900f18-display.exit) allows an emulated tap two pixels inside the lower edge to focus the field. Typing `other` produces the visible `other.txt` result and filters out `notes.txt` from the tree; the existing `notes.txt` tab and text remain in the reader with exactly the original file-content GET. Focus, URL and draft stay intact, with no model or command POST. Four short-landscape reading/rotation cases also pass in the same lane.
+- The intermediate `1776d8bc` used the larger field in the dock layout too. [Two of six dock cases failed](./receipts/1776d8bc-dock.exit): the selected file row had a viewport ratio of about 0.73 in the short landscape stack. The final selector excludes the existing dock, and all [six dock neighbors](./receipts/38900f18-dock.exit) pass without changing their assertions. The dock search field is not qualified at 44 px by this lot.
+- Frozen [build](./receipts/38900f18-build.exit), [typecheck](./receipts/38900f18-typecheck.exit), [15 focused source/HTTP cases](./receipts/38900f18-owners.exit), [12 reader neighbors](./receipts/38900f18-neighbors.exit) and [16 no-update controls](./receipts/38900f18-visual.exit) are separate lanes. The [four emitted-Server preview cases](./receipts/38900f18-native.exit) exercise adjacent read/preview paths with disposable files. The search target and dock tests use intercepted data and Chromium, not physical touch, a software keyboard opening, or native AT. No golden was updated.
+
+## Visual review
+
+| Profile | Before → after | Composition |
+| --- | --- | --- |
+| FR/light 844 × 390 | [before](./before/fr-844-light.png) → [after](./after/fr-844-light.png) | The taller field shifts the tree rows down by about 14 px in the existing left column, without taking space from the parallel source. The placeholder still clips horizontally; the accessible name is unchanged. |
+| EN/dark 390 × 844 | [before](./before/en-390-dark.png) → [after](./after/en-390-dark.png) | The search field is easier to distinguish and has the same height as the coarse file rows. Both rows remain visible above the unchanged reader. |
+| EN/light 1440 × 900 | [before](./before/en-1440-light.png) → [after](./after/en-1440-light.png) | The compact search stays within the navigation column and the reader and draft remain separate. |
+| FR/dark 1440 × 900 | [before](./before/fr-1440-dark.png) → [after](./after/fr-1440-dark.png) | No added vertical space in the sidebar and no change to the selected source. |
+
+The [decoded comparison](./receipts/decoded-comparison.txt) bounds both coarse-pointer changes to the explorer and finds both desktop pairs pixel-identical. Pinned Pi Web `0.21.0` [desktop Files](../2026-12-06/pi-web/captures/desktop-light-files.png) uses a quiet search icon on the Files header rather than a persistent full-width field. Its [phone Files](../2026-12-06/pi-web/captures/mobile-light-files.png) shows a dedicated reader without an explorer above it. AiHarness retains explicit search above the tree and its separate read-only reader; the extra height is spent only inside the explorer on the tested coarse profiles. These Pi views are unmatched reading examples, not evidence for a new search interaction or parity.
+
+Replay the exact archive with pinned offline PlantUML, `make build-test IMAGE_TEST=ai-harness:v013-38900f18 PLANTUML_OFFLINE=1` and `make typecheck`. See [commands](./run.sh), [display config](./written-files.config.ts), [native config](./reader-controls.config.ts) and [checksums](./SHA256SUMS). For dock neighbors copy the preserved [config](../2026-12-10-dock-landscape/landscape-dock.config.ts) and [spec](../2026-12-10-dock-landscape/landscape-dock.spec.ts) into `e2e/` inside a disposable container and run the complete spec with one worker and zero retries.

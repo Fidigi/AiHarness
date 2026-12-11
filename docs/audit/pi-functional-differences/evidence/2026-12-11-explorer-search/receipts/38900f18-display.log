@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/files.spec.ts:413:3 › short landscape reader fr 844 › keeps source readable with its explorer and preserves the exact file and draft (1.0s)
+  ✓  2 [chromium] › e2e/files.spec.ts:413:3 › short landscape reader en 896 › keeps source readable with its explorer and preserves the exact file and draft (843ms)
+  ✓  3 [chromium] › e2e/files.spec.ts:413:3 › short landscape reader en 1440 › keeps source readable with its explorer and preserves the exact file and draft (739ms)
+  ✓  4 [chromium] › e2e/files.spec.ts:413:3 › short landscape reader fr 1440 › keeps source readable with its explorer and preserves the exact file and draft (652ms)
+  ✓  5 [chromium] › e2e/files.spec.ts:480:3 › explorer search target fr 844 › focuses and searches without replacing the open file or draft (812ms)
+  ✓  6 [chromium] › e2e/files.spec.ts:480:3 › explorer search target en 390 › focuses and searches without replacing the open file or draft (920ms)
+  ✓  7 [chromium] › e2e/files.spec.ts:480:3 › explorer search target en 1440 › focuses and searches without replacing the open file or draft (906ms)
+  ✓  8 [chromium] › e2e/files.spec.ts:480:3 › explorer search target fr 1440 › focuses and searches without replacing the open file or draft (929ms)
+
+  8 passed (9.0s)
