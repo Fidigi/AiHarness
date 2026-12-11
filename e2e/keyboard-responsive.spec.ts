@@ -234,7 +234,7 @@ for (const [locale, theme, width, height] of [
 ] as const) test.describe(`context disclosure target ${locale} ${width}`, () => {
   const touch = width < 960;
   test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
-  test('inspects the existing tool definition without a new request', async ({ page }, testInfo) => {
+  test('reads tool details without refetching and recovers after explicit reopen', async ({ page }, testInfo) => {
     const fr = locale === 'fr';
     const promptTail = 'finPromptÉté';
     const prompt = `Keep the synthetic review read-only.\n${'projectInstruction'.repeat(10)}${promptTail}`;
@@ -262,9 +262,12 @@ for (const [locale, theme, width, height] of [
     const toolbar = page.locator('.chat-toolbar');
     const more = toolbar.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions', exact: true });
     const context = toolbar.getByRole('button', { name: fr ? 'Contexte' : 'Context', exact: true });
+    const openContext = async () => {
+      if (touch) { await more.tap(); await context.tap(); }
+      else await context.press('Enter');
+    };
     const read = page.waitForRequest(capabilitiesUrl);
-    if (touch) { await more.tap(); await context.tap(); }
-    else await context.press('Enter');
+    await openContext();
     await read;
     const loading = page.getByRole('status').filter({ hasText: fr ? /^Chargement…$/ : /^Loading…$/ });
     try {
@@ -332,6 +335,40 @@ for (const [locale, theme, width, height] of [
     await expect(page).toHaveURL(address);
     await expect(draft).toHaveValue('Draft — à conserver');
     expect(api.requests.filter(request => request.method === 'GET' && request.path === '/api/agent/sessions/context-target/capabilities')).toHaveLength(1);
+    const refusal = fr ? 'Contexte temporairement indisponible.' : 'Context temporarily unavailable.';
+    let releaseRefusal!: () => void;
+    const refusedRead = new Promise<void>(resolve => { releaseRefusal = resolve; });
+    const attempts: string[] = [];
+    await page.route(capabilitiesUrl, async route => {
+      attempts.push(route.request().method());
+      if (attempts.length === 1) {
+        await refusedRead;
+        await route.fulfill({ status: 503, json: { error: refusal } });
+      } else {
+        await route.fulfill({ json: { systemPrompt: 'Fresh context after explicit reopen.', tools: [] } });
+      }
+    });
+    try {
+      await openContext();
+      await expect(loading).toBeVisible();
+      await expect(promptText).toHaveCount(0);
+      await draft.focus();
+      await expect(draft).toBeFocused();
+    } finally { releaseRefusal(); }
+    const notice = page.getByRole('alert').filter({ hasText: refusal });
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    await expect(panel).toHaveCount(0);
+    await expect(draft).toBeFocused();
+    await expect(draft).toHaveValue('Draft — à conserver');
+    expect(attempts).toEqual(['GET']);
+    await page.screenshot({ path: testInfo.outputPath('context-refused.png'), animations: 'disabled', caret: 'hide' });
+    await openContext();
+    await expect(promptText).toHaveText('Fresh context after explicit reopen.');
+    await expect(definition).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('context-reopened.png'), animations: 'disabled', caret: 'hide' });
+    expect(attempts).toEqual(['GET', 'GET']);
+    await expect(page).toHaveURL(address);
+    await expect(draft).toHaveValue('Draft — à conserver');
     expect(api.requests.some(request => request.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(request.path))).toBe(false);
   });
 });
