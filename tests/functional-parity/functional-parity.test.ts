@@ -49,19 +49,36 @@ describe('functional parity harness contract', () => {
 
 describe.each(manifest.processScenarios)('$id', scenario => {
   it(scenario.description, async ({ signal, task }) => {
-    const result = await runProcessScenario(scenario, signal, performance.now() + task.timeout - 1_000);
+    const entered = performance.now();
+    const start = process.env.PERF_TIMING === '1' ? entered : undefined;
+    let verificationStart: number | undefined, cleanupStart: number | undefined;
     try {
-      const fixtures = await assertProcessScenario(scenario, result);
-      expect(result.code, `${scenario.id}: stderr=${result.stderr.slice(-4_000)}`).toBe(scenario.expected.exitCode);
-      expect(fixtures.actual).toEqual(fixtures.expected);
-      if (scenario.expected.stdout.endsWith('.jsonl')) {
-        expect(result.stdout.endsWith('\n')).toBe(result.stdout.length > 0);
-        for (const line of result.stdout.trimEnd().split('\n').filter(Boolean)) {
-          expect(() => JSON.parse(line)).not.toThrow();
+      const result = await runProcessScenario(scenario, signal, entered + task.timeout - 1_000);
+      if (start !== undefined) verificationStart = performance.now();
+      try {
+        const fixtures = await assertProcessScenario(scenario, result);
+        expect(result.code, `${scenario.id}: stderr=${result.stderr.slice(-4_000)}`).toBe(scenario.expected.exitCode);
+        expect(fixtures.actual).toEqual(fixtures.expected);
+        if (scenario.expected.stdout.endsWith('.jsonl')) {
+          expect(result.stdout.endsWith('\n')).toBe(result.stdout.length > 0);
+          for (const line of result.stdout.trimEnd().split('\n').filter(Boolean)) {
+            expect(() => JSON.parse(line)).not.toThrow();
+          }
         }
+      } finally {
+        if (start !== undefined) cleanupStart = performance.now();
+        await result.cleanup();
       }
     } finally {
-      await result.cleanup();
+      if (start !== undefined) {
+        const end = performance.now();
+        console.info('[parity-callback-phase]', JSON.stringify({
+          testId: task.id, scenarioId: scenario.id,
+          processScenarioMs: (verificationStart ?? end) - start,
+          verificationMs: verificationStart !== undefined && cleanupStart !== undefined ? cleanupStart - verificationStart : null,
+          cleanupMs: cleanupStart === undefined ? null : end - cleanupStart,
+        }));
+      }
     }
   }, 30_000);
 });

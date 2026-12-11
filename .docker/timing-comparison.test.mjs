@@ -186,4 +186,8 @@ test('workflow is default-off,exclusive,one existing partition after baseline an
   assert.match(block, /else\n            make test TEST_ARGS="\$args"/);
   assert.match(block, /unit-test-results\/timing-comparison/); assert.match(block, /^\s*retention-days: [1-3]$/m);
   assert.match(workflow, /permissions:\n  contents: read/);
+  const makefile = await readFile('Makefile', 'utf8');
+  const e2e = makefile.split('\ntest-e2e:')[1].split('\n.PHONY: shell')[0];
+  assert.match(e2e, /if \[ "\$\$\{PERF_TIMING:-\}" = 1 \]; then timing_env="-e PERF_TIMING=1"; fi/);
+  assert.match(e2e, /-e "COVERAGE_CONTEXT=\$\$\{COVERAGE_CONTEXT:-\}" \$\$timing_env/);
 });

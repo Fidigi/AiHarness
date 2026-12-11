@@ -230,10 +230,24 @@ async function subpathServer(): Promise<{ prefix: string; stop(): Promise<void> 
   } catch (error) { console.error('[native-link-fixture] Readiness failure; bounded child output.', output); await stop(); throw error; }
 }
 const prefixTest = test.extend<{ nativeRelay: NativeFrontendRelay }>({
-  nativeRelay: async ({ baseURL }, use) => {
+  nativeRelay: async ({ baseURL }, use, testInfo) => {
     const child = await subpathServer(); let relay: NativeFrontendRelay | undefined;
     try { relay = await nativeFrontendRelay(baseURL!, child.prefix); await use(relay); }
-    finally { try { await relay?.close(); } finally { await child.stop(); } }
+    finally {
+      const start = process.env.PERF_TIMING === '1' ? performance.now() : undefined;
+      try { await relay?.close(); } finally {
+        const childStart = start === undefined ? undefined : performance.now();
+        try { await child.stop(); } finally {
+          if (start !== undefined && childStart !== undefined) {
+            console.info('[native-prefix-cleanup-phase]', JSON.stringify({
+              testId: testInfo.testId, retry: testInfo.retry,
+              relayCloseMs: relay ? childStart - start : null,
+              directChildStopAndCacheMs: performance.now() - childStart,
+            }));
+          }
+        }
+      }
+    }
   },
   // New fixture transport only. Real browser origin stays localhost:3080; no
   // API/CSRF/Origin rewrite or page-route fulfilment. Native first documents go

@@ -250,9 +250,11 @@ test-e2e: ## Lancer les tests e2e Playwright dans Docker (rebuild inclus)
 			--target test-runner \
 			-t "$$image" \
 			.; \
+		timing_env=""; \
+		if [ "$${PERF_TIMING:-}" = 1 ]; then timing_env="-e PERF_TIMING=1"; fi; \
 		docker create \
 			--name "$$container" \
-			-e CI=true -e "COVERAGE_CONTEXT=$${COVERAGE_CONTEXT:-}" \
+			-e CI=true -e "COVERAGE_CONTEXT=$${COVERAGE_CONTEXT:-}" $$timing_env \
 			$(E2E_DOCKER_ARGS) \
 			"$$image" \
 			node .docker/run-e2e.mjs $(E2E_ARGS) >/dev/null; \

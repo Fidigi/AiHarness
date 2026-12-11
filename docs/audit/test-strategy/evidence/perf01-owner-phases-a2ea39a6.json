@@ -1,0 +1,627 @@
+{
+  "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+  "physicalInputs": [
+    "1706b520dbed0d6dc4024949da865aa5bd8f7665830f3cfd564fbc7ee1ad1c15  Makefile",
+    "c982a3faa342a557b3c5e17bb1f696d98bdb73867d593224cb0196bc40c4ff7b  .docker/timing-comparison.test.mjs",
+    "1551b2e45296e663e85d9cf319e5e4c50175f62019bc222692c7de8f84131a33  tests/functional-parity/functional-parity.test.ts",
+    "07d55c53f4c437eeeaa6cd84fb81388bb92b85dd16a2761fcd05fd25709375c9  e2e/native-session-links-live.spec.ts"
+  ],
+  "driverSha256": "4907bb583102ce183069f72e37072cbc96e9fdf98e4ecfbed0c9a2411647baf5",
+  "readerSha256": "01e2811751a2e8d355f8109393fd9ac6c67023fa9fb8c652359f45d200d9ed92",
+  "declarationSHA256": "41e3d6cf5b7adbc1a646301b1f84eab4c0e113f8488803df2a22706825785d44",
+  "freshBuild": {
+    "exit": 0,
+    "logSHA256": "cf553096c0ddf811ac68a810509bd202d771fd161fbd9a5038dae2f870280580",
+    "nodeControls": 124,
+    "packagingControls": 10
+  },
+  "slots": [
+    {
+      "slot": "preflight",
+      "container": {
+        "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+        "state": {
+          "Dead": false,
+          "Error": "",
+          "ExitCode": 0,
+          "FinishedAt": "2026-12-11T11:55:38.353039179Z",
+          "OOMKilled": false,
+          "Paused": false,
+          "Pid": 0,
+          "Restarting": false,
+          "Running": false,
+          "StartedAt": "2026-12-11T11:55:35.543440865Z",
+          "Status": "exited"
+        },
+        "cpus": 2000000000,
+        "memory": 8589934592,
+        "swap": 8589934592,
+        "network": "none",
+        "shm": 1073741824
+      },
+      "rawSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "console.log": "a591d0e22f79361eded412e43e69f5966386b5bca324dbb9d4dfb1b6d6bcda85",
+        "container.id": "b1853ad566d60e46b9262ca74e90df2fbb45fa8b67821346048a622000a61461",
+        "container.json": "242d7e7bd77fbc56c11a3783106892d4fd926f9eec97c34383542848fc16bdb8",
+        "removal.log": "9d8b6ace18097babdd42e33bea2c26d11148db1592cb1381d40cfcaf004bc853"
+      }
+    },
+    {
+      "slot": "unit-off",
+      "container": {
+        "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+        "state": {
+          "Dead": false,
+          "Error": "",
+          "ExitCode": 0,
+          "FinishedAt": "2026-12-11T11:55:52.25910104Z",
+          "OOMKilled": false,
+          "Paused": false,
+          "Pid": 0,
+          "Restarting": false,
+          "Running": false,
+          "StartedAt": "2026-12-11T11:55:38.598893687Z",
+          "Status": "exited"
+        },
+        "cpus": 2000000000,
+        "memory": 8589934592,
+        "swap": 8589934592,
+        "network": "none",
+        "shm": 1073741824
+      },
+      "rawSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "console.log": "0737806d317379eb5c424883f20d76849179b700996a2502505a19b3b6732215",
+        "container.id": "f6b00ee2a3fa31203216d289a15bd0cf274399b32f63f4ec8179642d508e0885",
+        "container.json": "8c8bd035f6a5a48f61defc761e2fc66d756330e5484371dafa976e6bb3ddc4e9",
+        "copy.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "outcomes.json": "6f1edd474c0b593e86ee4ad245b64cb147dfd03bf17afd7b94fc8bba2b2d5c76",
+        "progress.jsonl": "5ef1b691c8648f2f0ea4140061d4fc873f3ac429a90718574459d5ca743f9946",
+        "removal.log": "c153c8c10355615b4726bfe7171fb1a1304c0836c276ec4a9617c867d12ab0a2",
+        "vitest.json": "20a14cfd3ee8d28291e8b6780dd1414dbe1fbc4712482e84f39e2a553be497bc"
+      }
+    },
+    {
+      "slot": "unit-on",
+      "container": {
+        "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+        "state": {
+          "Dead": false,
+          "Error": "",
+          "ExitCode": 0,
+          "FinishedAt": "2026-12-11T11:56:07.945378546Z",
+          "OOMKilled": false,
+          "Paused": false,
+          "Pid": 0,
+          "Restarting": false,
+          "Running": false,
+          "StartedAt": "2026-12-11T11:55:52.537928032Z",
+          "Status": "exited"
+        },
+        "cpus": 2000000000,
+        "memory": 8589934592,
+        "swap": 8589934592,
+        "network": "none",
+        "shm": 1073741824
+      },
+      "rawSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "console.log": "c67570f57580ee087c25c92baa1228cc110e079b10392fc23c98b40a058e6972",
+        "container.id": "aaa020da4d2c9acceea60f87d5f50a1d4abfb6ef2c2a5c044bc2e48b510b861f",
+        "container.json": "67397ad7743122db2afcc851bf1e1ce69f1d9c5abe8de7eda523aecb73050dea",
+        "copy.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "outcomes.json": "1e5d0644af6f425125fa565bf28a66cb10146b03978f25f1da3448967301ad1e",
+        "progress.jsonl": "9aa7dac0e1c20e83eebb58be4b330b0ef4251fb63eca76b2831ab59dbbf3d9c0",
+        "removal.log": "dd923186a978b35b0953a0903f76919406f18997910b345752fba741563bb66e",
+        "vitest.json": "d1e2ad4a272a11d33642e699f06802db5f558ba9207775df183e48f2b52a0005"
+      }
+    },
+    {
+      "slot": "browser-off",
+      "container": {
+        "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+        "state": {
+          "Dead": false,
+          "Error": "",
+          "ExitCode": 0,
+          "FinishedAt": "2026-12-11T11:56:18.464344591Z",
+          "OOMKilled": false,
+          "Paused": false,
+          "Pid": 0,
+          "Restarting": false,
+          "Running": false,
+          "StartedAt": "2026-12-11T11:56:08.224538263Z",
+          "Status": "exited"
+        },
+        "cpus": 2000000000,
+        "memory": 8589934592,
+        "swap": 8589934592,
+        "network": "bridge",
+        "shm": 1073741824
+      },
+      "rawSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "console.log": "9d11ab3670e72944444b3b393ee9d9bbadfbf858bf5eab6bad0abafc7443c7ba",
+        "container.id": "35d6aac41932931186279775d6a379409c8bcd0660dfaf4bc10192bd65e90574",
+        "container.json": "a24e6ff202b6675de59680177cc00879236b617bd7b2e432605b0633e8825616",
+        "copy.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "prefix.json": "9cc11bea8945cb50f757d0c3401a2d854143cd0f73259d53fbf4d3774d1170a4",
+        "removal.log": "06a097bc1fd842935e45f58d5268d739df73a46fd8829f4d6d239da00ed0ea7d"
+      }
+    },
+    {
+      "slot": "browser-on",
+      "container": {
+        "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+        "state": {
+          "Dead": false,
+          "Error": "",
+          "ExitCode": 0,
+          "FinishedAt": "2026-12-11T11:56:31.30535236Z",
+          "OOMKilled": false,
+          "Paused": false,
+          "Pid": 0,
+          "Restarting": false,
+          "Running": false,
+          "StartedAt": "2026-12-11T11:56:18.891206941Z",
+          "Status": "exited"
+        },
+        "cpus": 2000000000,
+        "memory": 8589934592,
+        "swap": 8589934592,
+        "network": "bridge",
+        "shm": 1073741824
+      },
+      "rawSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "console.log": "e9b9915c58ecf9571fd88240cb2d23bc716ae7f19d31e277d148558ecf59c024",
+        "container.id": "6b1d417f54544b4b17d37a8cb0e909376d0e2ed59eea4ad6ba48bd9406e3bf53",
+        "container.json": "15826b74a85593b9bb295a5c4f56bd7190f04164425c3a89b28602069690a2bc",
+        "copy.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "prefix.json": "d960edbb0a6e8e9400e6142a93b72c5d47ca3aaaad63168dcff9d90362f9c4ac",
+        "removal.log": "aca18d55b1660840ab8fe6c3debd80410d8a1f17d923d28bec97b0e993639d6b"
+      }
+    }
+  ],
+  "units": [
+    {
+      "slot": "unit-off",
+      "invocation": "78987618-1e1c-4860-bf52-bea2fd0903c1",
+      "passed": [
+        {
+          "id": "137935074_0_0",
+          "name": "functional parity harness contract > maps every requested audit criterion to at least one executable scenario"
+        },
+        {
+          "id": "137935074_0_1",
+          "name": "functional parity harness contract > keeps public probes independent from non-AiHarness package interfaces"
+        },
+        {
+          "id": "137935074_1_0",
+          "name": "cli-version > locks the metadata-only executable version response"
+        },
+        {
+          "id": "137935074_2_0",
+          "name": "cli-invalid-option > rejects an unknown startup option without contaminating stdout"
+        },
+        {
+          "id": "137935074_3_0",
+          "name": "cli-invalid-tui-mode > rejects an unsupported terminal mode before runtime startup"
+        },
+        {
+          "id": "137935074_4_0",
+          "name": "cli-print-input > combines piped, file, and option-terminated input while keeping print stdout final-text-only"
+        },
+        {
+          "id": "137935074_5_0",
+          "name": "cli-persisted-session > creates a named exact-ID session through the executable contract"
+        },
+        {
+          "id": "137935074_6_0",
+          "name": "cli-package-help > keeps top-level package administration discoverable before agent startup"
+        },
+        {
+          "id": "137935074_7_0",
+          "name": "json-lifecycle-purity > emits a versioned JSON lifecycle and redirects extension stdout noise to stderr"
+        },
+        {
+          "id": "137935074_8_0",
+          "name": "json-missing-prompt > fails a one-shot JSON invocation with no prompt and preserves empty stdout"
+        },
+        {
+          "id": "137935074_9_0",
+          "name": "rpc-state-purity > returns a canonical correlated state response while redirecting extension noise"
+        },
+        {
+          "id": "137935074_10_0",
+          "name": "rpc-invalid-startup-file > rejects RPC startup files before extensions, file reads, or session admission"
+        },
+        {
+          "id": "137935074_11_0",
+          "name": "rpc-invalid-envelope > returns a fixed protocol error for a request without type"
+        },
+        {
+          "id": "137935074_12_0",
+          "name": "rpc-legacy-chat-rejection > rejects retired method/params input without chat execution"
+        },
+        {
+          "id": "137935074_13_0",
+          "name": "rpc-bash > streams and completes a trusted bounded shell command over RPC"
+        },
+        {
+          "id": "137935074_14_0",
+          "name": "rpc-session-stats > projects deterministic empty-session statistics through the public RPC command"
+        },
+        {
+          "id": "137935074_15_0",
+          "name": "rpc-command-catalogue > discovers extension commands through an AiHarness-owned command catalogue"
+        },
+        {
+          "id": "137935074_16_0",
+          "name": "rpc-extension-command > loads and invokes a versioned native extension command without starting an agent turn"
+        },
+        {
+          "id": "137935074_17_0",
+          "name": "rpc-extension-ui > round-trips a correlated declarative extension confirmation over RPC"
+        },
+        {
+          "id": "137935074_18_0",
+          "name": "rpc-invalid-extension > reports an invalid extension on stderr and keeps the RPC channel usable"
+        },
+        {
+          "id": "137935074_19_0",
+          "name": "parity subprocess ownership > removes its workspace after preparation fails without removing caller-owned siblings"
+        },
+        {
+          "id": "137935074_19_1",
+          "name": "parity subprocess ownership > joins caller withdrawal before deleting the process-scenario workspace"
+        },
+        {
+          "id": "137935074_19_2",
+          "name": "parity subprocess ownership > keeps runtime JSON/channels exact while reaping an inherited-pipe detached descendant"
+        },
+        {
+          "id": "137935074_20_0",
+          "name": "session-v2-tree > loads the current parent-linked entry tree and excludes its abandoned branch from active state"
+        },
+        {
+          "id": "137935074_21_0",
+          "name": "session-legacy-migration > reads legacy unversioned entries and rewrites them as the current AiHarness schema"
+        },
+        {
+          "id": "137935074_22_0",
+          "name": "session-invalid-lines > skips malformed, future-version, unknown, and structurally invalid entries"
+        },
+        {
+          "id": "137935074_23_0",
+          "name": "sdk-specialized-models > executes typed classifier/image bridges and credential/kind negatives through the public Core entry"
+        },
+        {
+          "id": "137935074_24_0",
+          "name": "sdk-runtime > executes the built Core entry point with session and extension primitives"
+        },
+        {
+          "id": "137935074_25_0",
+          "name": "sdk-types-positive > compiles a consumer against the supported Core and extension declarations"
+        },
+        {
+          "id": "137935074_26_0",
+          "name": "sdk-types-negative > rejects an undeclared compatibility alias at the public package boundary"
+        }
+      ],
+      "phases": []
+    },
+    {
+      "slot": "unit-on",
+      "invocation": "63d849f8-429d-4205-aa68-5a49ce2bdd9b",
+      "passed": [
+        {
+          "id": "137935074_0_0",
+          "name": "functional parity harness contract > maps every requested audit criterion to at least one executable scenario"
+        },
+        {
+          "id": "137935074_0_1",
+          "name": "functional parity harness contract > keeps public probes independent from non-AiHarness package interfaces"
+        },
+        {
+          "id": "137935074_1_0",
+          "name": "cli-version > locks the metadata-only executable version response"
+        },
+        {
+          "id": "137935074_2_0",
+          "name": "cli-invalid-option > rejects an unknown startup option without contaminating stdout"
+        },
+        {
+          "id": "137935074_3_0",
+          "name": "cli-invalid-tui-mode > rejects an unsupported terminal mode before runtime startup"
+        },
+        {
+          "id": "137935074_4_0",
+          "name": "cli-print-input > combines piped, file, and option-terminated input while keeping print stdout final-text-only"
+        },
+        {
+          "id": "137935074_5_0",
+          "name": "cli-persisted-session > creates a named exact-ID session through the executable contract"
+        },
+        {
+          "id": "137935074_6_0",
+          "name": "cli-package-help > keeps top-level package administration discoverable before agent startup"
+        },
+        {
+          "id": "137935074_7_0",
+          "name": "json-lifecycle-purity > emits a versioned JSON lifecycle and redirects extension stdout noise to stderr"
+        },
+        {
+          "id": "137935074_8_0",
+          "name": "json-missing-prompt > fails a one-shot JSON invocation with no prompt and preserves empty stdout"
+        },
+        {
+          "id": "137935074_9_0",
+          "name": "rpc-state-purity > returns a canonical correlated state response while redirecting extension noise"
+        },
+        {
+          "id": "137935074_10_0",
+          "name": "rpc-invalid-startup-file > rejects RPC startup files before extensions, file reads, or session admission"
+        },
+        {
+          "id": "137935074_11_0",
+          "name": "rpc-invalid-envelope > returns a fixed protocol error for a request without type"
+        },
+        {
+          "id": "137935074_12_0",
+          "name": "rpc-legacy-chat-rejection > rejects retired method/params input without chat execution"
+        },
+        {
+          "id": "137935074_13_0",
+          "name": "rpc-bash > streams and completes a trusted bounded shell command over RPC"
+        },
+        {
+          "id": "137935074_14_0",
+          "name": "rpc-session-stats > projects deterministic empty-session statistics through the public RPC command"
+        },
+        {
+          "id": "137935074_15_0",
+          "name": "rpc-command-catalogue > discovers extension commands through an AiHarness-owned command catalogue"
+        },
+        {
+          "id": "137935074_16_0",
+          "name": "rpc-extension-command > loads and invokes a versioned native extension command without starting an agent turn"
+        },
+        {
+          "id": "137935074_17_0",
+          "name": "rpc-extension-ui > round-trips a correlated declarative extension confirmation over RPC"
+        },
+        {
+          "id": "137935074_18_0",
+          "name": "rpc-invalid-extension > reports an invalid extension on stderr and keeps the RPC channel usable"
+        },
+        {
+          "id": "137935074_19_0",
+          "name": "parity subprocess ownership > removes its workspace after preparation fails without removing caller-owned siblings"
+        },
+        {
+          "id": "137935074_19_1",
+          "name": "parity subprocess ownership > joins caller withdrawal before deleting the process-scenario workspace"
+        },
+        {
+          "id": "137935074_19_2",
+          "name": "parity subprocess ownership > keeps runtime JSON/channels exact while reaping an inherited-pipe detached descendant"
+        },
+        {
+          "id": "137935074_20_0",
+          "name": "session-v2-tree > loads the current parent-linked entry tree and excludes its abandoned branch from active state"
+        },
+        {
+          "id": "137935074_21_0",
+          "name": "session-legacy-migration > reads legacy unversioned entries and rewrites them as the current AiHarness schema"
+        },
+        {
+          "id": "137935074_22_0",
+          "name": "session-invalid-lines > skips malformed, future-version, unknown, and structurally invalid entries"
+        },
+        {
+          "id": "137935074_23_0",
+          "name": "sdk-specialized-models > executes typed classifier/image bridges and credential/kind negatives through the public Core entry"
+        },
+        {
+          "id": "137935074_24_0",
+          "name": "sdk-runtime > executes the built Core entry point with session and extension primitives"
+        },
+        {
+          "id": "137935074_25_0",
+          "name": "sdk-types-positive > compiles a consumer against the supported Core and extension declarations"
+        },
+        {
+          "id": "137935074_26_0",
+          "name": "sdk-types-negative > rejects an undeclared compatibility alias at the public package boundary"
+        }
+      ],
+      "phases": [
+        {
+          "testId": "137935074_1_0",
+          "scenarioId": "cli-version",
+          "processScenarioMs": 822.6026849999998,
+          "verificationMs": 0.9205249999999978,
+          "cleanupMs": 0.6710590000002412
+        },
+        {
+          "testId": "137935074_2_0",
+          "scenarioId": "cli-invalid-option",
+          "processScenarioMs": 570.797247,
+          "verificationMs": 0.7368820000001506,
+          "cleanupMs": 0.42383099999960905
+        },
+        {
+          "testId": "137935074_3_0",
+          "scenarioId": "cli-invalid-tui-mode",
+          "processScenarioMs": 534.006578,
+          "verificationMs": 0.7660989999999401,
+          "cleanupMs": 0.26884900000004563
+        },
+        {
+          "testId": "137935074_4_0",
+          "scenarioId": "cli-print-input",
+          "processScenarioMs": 868.222542,
+          "verificationMs": 5.9210400000001755,
+          "cleanupMs": 1.3964289999994435
+        },
+        {
+          "testId": "137935074_5_0",
+          "scenarioId": "cli-persisted-session",
+          "processScenarioMs": 900.8474610000003,
+          "verificationMs": 2.2390510000004724,
+          "cleanupMs": 1.014857999999549
+        },
+        {
+          "testId": "137935074_6_0",
+          "scenarioId": "cli-package-help",
+          "processScenarioMs": 524.0136039999998,
+          "verificationMs": 0.6883290000005218,
+          "cleanupMs": 0.25910899999962567
+        },
+        {
+          "testId": "137935074_7_0",
+          "scenarioId": "json-lifecycle-purity",
+          "processScenarioMs": 809.5766879999992,
+          "verificationMs": 6.237507000000733,
+          "cleanupMs": 0.3510360000000219
+        },
+        {
+          "testId": "137935074_8_0",
+          "scenarioId": "json-missing-prompt",
+          "processScenarioMs": 552.4839769999999,
+          "verificationMs": 0.7035010000008697,
+          "cleanupMs": 0.3072839999995267
+        },
+        {
+          "testId": "137935074_9_0",
+          "scenarioId": "rpc-state-purity",
+          "processScenarioMs": 565.969247,
+          "verificationMs": 1.176064999999653,
+          "cleanupMs": 0.31147299999975075
+        },
+        {
+          "testId": "137935074_10_0",
+          "scenarioId": "rpc-invalid-startup-file",
+          "processScenarioMs": 523.9679250000008,
+          "verificationMs": 0.7336510000004637,
+          "cleanupMs": 0.26535100000000966
+        },
+        {
+          "testId": "137935074_11_0",
+          "scenarioId": "rpc-invalid-envelope",
+          "processScenarioMs": 563.5498489999991,
+          "verificationMs": 0.9140710000010586,
+          "cleanupMs": 0.27858000000014727
+        },
+        {
+          "testId": "137935074_12_0",
+          "scenarioId": "rpc-legacy-chat-rejection",
+          "processScenarioMs": 559.8696140000011,
+          "verificationMs": 0.6817119999996066,
+          "cleanupMs": 0.25565499999902386
+        },
+        {
+          "testId": "137935074_13_0",
+          "scenarioId": "rpc-bash",
+          "processScenarioMs": 623.6714309999988,
+          "verificationMs": 0.8895990000000893,
+          "cleanupMs": 0.37810800000079325
+        },
+        {
+          "testId": "137935074_14_0",
+          "scenarioId": "rpc-session-stats",
+          "processScenarioMs": 566.3070929999994,
+          "verificationMs": 0.8347780000003695,
+          "cleanupMs": 0.3400419999998121
+        },
+        {
+          "testId": "137935074_15_0",
+          "scenarioId": "rpc-command-catalogue",
+          "processScenarioMs": 584.5429590000003,
+          "verificationMs": 0.7366700000002311,
+          "cleanupMs": 0.23532699999850593
+        },
+        {
+          "testId": "137935074_16_0",
+          "scenarioId": "rpc-extension-command",
+          "processScenarioMs": 566.9524270000002,
+          "verificationMs": 1.2395670000005339,
+          "cleanupMs": 0.5877430000000459
+        },
+        {
+          "testId": "137935074_17_0",
+          "scenarioId": "rpc-extension-ui",
+          "processScenarioMs": 586.3336650000001,
+          "verificationMs": 1.1404920000004495,
+          "cleanupMs": 0.5820519999997487
+        },
+        {
+          "testId": "137935074_18_0",
+          "scenarioId": "rpc-invalid-extension",
+          "processScenarioMs": 568.863539,
+          "verificationMs": 0.7524350000003324,
+          "cleanupMs": 0.24940200000128243
+        }
+      ]
+    }
+  ],
+  "browsers": [
+    {
+      "slot": "browser-off",
+      "title": "real Vite /navigation/ base: modified keeps exact native destination",
+      "id": "0dfdb24c0be9005111b9-6cb9948ca46e5fec1332",
+      "attempts": 1,
+      "phases": [],
+      "chargedMs": 3826
+    },
+    {
+      "slot": "browser-on",
+      "title": "real Vite /navigation/ base: modified keeps exact native destination",
+      "id": "0dfdb24c0be9005111b9-6cb9948ca46e5fec1332",
+      "attempts": 1,
+      "phases": [
+        {
+          "testId": "0dfdb24c0be9005111b9-6cb9948ca46e5fec1332",
+          "retry": 0,
+          "relayCloseMs": 0.8729629999997996,
+          "directChildStopAndCacheMs": 15.49670900000001
+        }
+      ],
+      "chargedMs": 4048
+    }
+  ],
+  "totals": {
+    "ordinaryUnit": 60,
+    "browser": 2,
+    "optionalUnitPhaseReceipts": 18,
+    "optionalBrowserPhaseReceipts": 1
+  },
+  "limits": [
+    "Not the full workflow or an A/B cost comparison.",
+    "Process-scenario wait nests its existing setup/child/retirement clocks. Assertion verification window is separate; total callback is not pure CPU.",
+    "The browser measurement owns relay close and direct Vite child stop/cache removal only; not all browser/worker or shared server retirement."
+  ],
+  "pushBoundary": "Manual performance route must exist on the remote branch for hosted opt-in phase publication. Ordinary push validates default-off integration only; no new run is dispatched by this review.",
+  "source": {
+    "reviewHead": "a2ea39a626ed37792775550a69983156fce44c8a",
+    "frozenContext": "git archive of reviewHead plus four exact files in physicalInputs and digest-pinned PlantUML; unrelated navigation/AUDIT-2 never copied",
+    "frozenPlan": "2026-12-11T11:54:12.235Z\nOne fresh freeze: a2ea39a6 plus four exact audit-owned source changes; one Make test-image build with existing PlantUML, 900s outer cap. Before any product cases verify physical checked-out bytes. Then exactly two serial unit invocations of functional-parity.test.ts and two serial browser invocations of one existing real Vite /navigation/ prefix case (timing off then on), 2 CPU / 8 GiB / no additional swap / one worker / zero retries; unit network none, browser bridge for ordinary browser semantics, synthetic/loopback application. Runtime 180s per invocation, no build retry, no replacement of case/setup failure, no full suite or hosted launch. Focused native runs qualify owners only; Make forwarding route separately controlled.",
+    "plantumlSHA256": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e"
+  },
+  "localQualification": {
+    "preflightExit": 0,
+    "parityTypecheckExit": 0,
+    "dockerReviewExit": 0,
+    "oomKilled": false,
+    "controlsEmbeddedInFreshBuild": true,
+    "forwardingAuthority": "Makefile rule verified by existing workflow/launcher control. Product cases used selected direct Docker invocations, not full make test-e2e partition."
+  },
+  "status": {
+    "criterion": "PERF-01",
+    "state": "PARTIAL",
+    "done": 32,
+    "total": 35
+  }
+}
