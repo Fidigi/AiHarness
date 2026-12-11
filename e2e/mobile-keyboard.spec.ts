@@ -369,6 +369,62 @@ for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]]
   });
 });
 
+for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]] as const) test.describe(`retry keyboard ${locale}`, () => {
+  test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
+  test('keeps the transcript, draft and targeted Stop inside the reduced viewport during retry', async ({ page }, testInfo) => {
+    await installViewportSignals(page);
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
+    }, { locale, theme });
+    const fr = locale === 'fr';
+    const session = mockSession('keyboard-retry', fr ? 'Revue' : 'Review');
+    const api = await installMockApi(page, { sessions: [session], holdAgentRun: true });
+    await page.goto('/chat/keyboard-retry?cwd=%2Fworkspace');
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    const stop = page.getByRole('button', { name: fr ? 'Arrêter le modèle' : 'Stop model', exact: true });
+    await draft.fill(fr ? 'Vérifier le projet' : 'Review the project');
+    await page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).tap();
+    await expect(stop).toBeVisible();
+    const value = (fr ? 'Brouillon non envoyé.\n' : 'Unsent draft.\n').repeat(8);
+    await draft.fill(value);
+    const marker = fr ? 'Fin du diagnostic.' : 'End of diagnostic.';
+    const diagnostic = `${'temporary-provider-overload '.repeat(60)}${marker}`;
+    api.setRunPhase(session.id, 'streaming', { retry: { attempt: 2, max: 3, delayMs: 1_000,
+      message: diagnostic, scheduledAt: '2026-10-01T12:00:00.000Z' } });
+    const detail = page.locator('.retry-status span');
+    await expect(detail).toHaveText(diagnostic);
+    const expanded = (await detail.boundingBox())!.height;
+    await signals(page, { height: 370, offsetTop: 16 });
+    const chat = page.locator('.chat-view');
+    await expect(chat).toHaveAttribute('data-mobile-keyboard', 'true');
+    await expect(chat).toHaveCSS('height', '370px');
+    await page.screenshot({ path: testInfo.outputPath('retry-keyboard.png'), animations: 'disabled', caret: 'hide' });
+    const log = page.getByRole('log');
+    expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+    for (const control of [draft, stop]) expect(await control.evaluate(element => {
+      const box = element.getBoundingClientRect(), viewport = visualViewport!;
+      return box.top >= viewport.offsetTop && box.bottom <= viewport.offsetTop + viewport.height
+        && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    })).toBe(true);
+    await expect(draft).toBeFocused();
+    await expect(draft).toHaveValue(value);
+    await signals(page, { height: 844, offsetTop: 0 });
+    await expect(chat).toHaveAttribute('data-mobile-keyboard', 'false');
+    expect((await detail.boundingBox())!.height).toBe(expanded);
+    await stop.focus();
+    await page.keyboard.press('Tab');
+    await expect(detail).toBeFocused();
+    await page.keyboard.press('End');
+    await expect.poll(() => detail.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(1);
+    await expect(detail).toHaveText(diagnostic);
+    await expect(draft).toHaveValue(value);
+    expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
+    expect(api.requests.some(request => request.method === 'POST' && request.path.endsWith('/stop'))).toBe(false);
+  });
+});
+
 test.describe('real product and disposable server', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   test('rotation, focus and closing signals use an orientation-specific baseline', async ({ page }) => {

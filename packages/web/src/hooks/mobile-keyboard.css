@@ -17,6 +17,9 @@
   .chat-view[data-mobile-keyboard="true"] .composer-options:not(:focus-within) {
     display: none;
   }
+  .chat-view[data-mobile-keyboard="true"] .retry-status span {
+    max-height: 3lh;
+  }
   .chat-view[data-mobile-keyboard="true"] .input-container {
     flex-shrink: 0;
     padding: .5rem .75rem max(.75rem, env(safe-area-inset-bottom, 0px));
