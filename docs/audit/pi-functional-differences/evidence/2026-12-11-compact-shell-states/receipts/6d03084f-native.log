@@ -1,0 +1,22 @@
+
+Running 9 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/sidebar-organisation-live.spec.ts:10:3 › durable sidebar families and projects, desktop light (3.5s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  2 [chromium] › e2e/sidebar-organisation-live.spec.ts:10:3 › durable sidebar families and projects, desktop dark (7.7s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  3 [chromium] › e2e/sidebar-organisation-live.spec.ts:10:3 › durable sidebar families and projects, mobile light (3.7s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  4 [chromium] › e2e/sidebar-organisation-live.spec.ts:10:3 › durable sidebar families and projects, mobile dark (2.9s)
+  ✓  5 [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row en 1440 light › keeps selection separate from opening the create form (472ms)
+  ✓  6 [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row fr 1440 dark › keeps selection separate from opening the create form (413ms)
+  ✓  7 [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row fr 320 light › keeps selection separate from opening the create form (391ms)
+  ✓  8 [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row en 390 dark › keeps selection separate from opening the create form (427ms)
+  ✓  9 [chromium] › e2e/workspaces.spec.ts:48:3 › Workspaces et worktrees › parcourt, annule et restaure un workspace partageable sans créer de session (1.0s)
+
+  9 passed (32.9s)

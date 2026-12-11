@@ -1,0 +1,14 @@
+
+Running 9 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:191:3 › complete conversation toolbar fr/320 › traverses named commands and replaces the owned top panel without dispatch (3.0s)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:191:3 › complete conversation toolbar en/390 › traverses named commands and replaces the owned top panel without dispatch (2.6s)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:191:3 › complete conversation toolbar en/1440 › traverses named commands and replaces the owned top panel without dispatch (1.7s)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:191:3 › complete conversation toolbar fr/1440 › traverses named commands and replaces the owned top panel without dispatch (1.5s)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:304:3 › wide conversation toolbar fr 1024 › keeps direct actions reachable without a second header row (586ms)
+  ✓  6 [chromium] › e2e/keyboard-responsive.spec.ts:304:3 › wide conversation toolbar en 1180 › keeps direct actions reachable without a second header row (668ms)
+  ✓  7 [chromium] › e2e/keyboard-responsive.spec.ts:304:3 › wide conversation toolbar en 1440 › keeps direct actions reachable without a second header row (786ms)
+  ✓  8 [chromium] › e2e/keyboard-responsive.spec.ts:304:3 › wide conversation toolbar fr 1440 › keeps direct actions reachable without a second header row (696ms)
+  ✓  9 [chromium] › e2e/keyboard-responsive.spec.ts:1268:3 › Short landscape workspace › keeps Stop, reading and the attached multiline draft usable in a short landscape run (667ms)
+
+  9 passed (14.5s)

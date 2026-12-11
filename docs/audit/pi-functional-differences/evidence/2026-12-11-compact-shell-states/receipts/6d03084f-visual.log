@@ -1,0 +1,17 @@
+
+Running 12 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/visual.spec.ts:147:5 › Régression visuelle du sélecteur de workspace › desktop-dark garde la création bornée et le gestionnaire hôte lisibles (1.5s)
+  ✓   2 [chromium] › e2e/visual.spec.ts:147:5 › Régression visuelle du sélecteur de workspace › desktop-light garde la création bornée et le gestionnaire hôte lisibles (1.4s)
+  ✓   3 [chromium] › e2e/visual.spec.ts:147:5 › Régression visuelle du sélecteur de workspace › mobile-dark garde la création bornée et le gestionnaire hôte lisibles (1.1s)
+  ✓   4 [chromium] › e2e/visual.spec.ts:147:5 › Régression visuelle du sélecteur de workspace › mobile-light garde la création bornée et le gestionnaire hôte lisibles (1.0s)
+  ✓   5 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › desktop-dark garde les files et la commande lisibles (1.6s)
+  ✓   6 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › desktop-light garde les files et la commande lisibles (1.6s)
+  ✓   7 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › tablet-dark garde les files et la commande lisibles (1.4s)
+  ✓   8 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › tablet-light garde les files et la commande lisibles (1.3s)
+  ✓   9 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › mobile-dark garde les files et la commande lisibles (1.1s)
+  ✓  10 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › mobile-light garde les files et la commande lisibles (984ms)
+  ✓  11 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › fr-desktop-dark garde les files et la commande lisibles (842ms)
+  ✓  12 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › fr-mobile-light garde les files et la commande lisibles (844ms)
+
+  12 passed (16.9s)
