@@ -87,6 +87,10 @@
     width: 60vw !important;
     &.viewer-open > .workspace-explorer { flex-basis: 154px; }
     & .file-viewer > footer { padding-block: .35rem; }
+    @media (pointer: coarse) {
+      &.viewer-open > .workspace-explorer > header, &.viewer-open .file-toolbar { padding-block: .2rem; }
+      &.viewer-open .file-toolbar input[type="search"] { min-height: 44px; }
+    }
   }
   .app:has(> .workspace-panel.panel-open:not(.viewer-expanded, .collapsed)) > .terminal-panel {
     top: 56px;
