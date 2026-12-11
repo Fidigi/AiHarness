@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:577:3 › composer model target fr 320 › focuses the existing model field without editing the session or sending the draft (536ms)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:577:3 › composer model target en 390 › focuses the existing model field without editing the session or sending the draft (540ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:577:3 › composer model target en 1440 › focuses the existing model field without editing the session or sending the draft (488ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:577:3 › composer model target fr 1440 › focuses the existing model field without editing the session or sending the draft (394ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:577:3 › composer model target fr 320 › focuses the existing model field without editing the session or sending the draft 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    34.375
+
+      594 |     if (touch) {
+      595 |       const target = (await model.boundingBox())!;
+    > 596 |       expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+          |                                                     ^
+      597 |       await expect(model).toBeInViewport({ ratio: 1 });
+      598 |       await page.touchscreen.tap(target.x + 8, target.y + target.height - 2);
+      599 |     } else await model.focus();
+        at /app/e2e/keyboard-responsive.spec.ts:596:53
+
+    Error Context: test-results/keyboard-responsive-compos-3a962-ession-or-sending-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-compos-3a962-ession-or-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-compos-3a962-ession-or-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:577:3 › composer model target en 390 › focuses the existing model field without editing the session or sending the draft 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    34.375
+
+      594 |     if (touch) {
+      595 |       const target = (await model.boundingBox())!;
+    > 596 |       expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+          |                                                     ^
+      597 |       await expect(model).toBeInViewport({ ratio: 1 });
+      598 |       await page.touchscreen.tap(target.x + 8, target.y + target.height - 2);
+      599 |     } else await model.focus();
+        at /app/e2e/keyboard-responsive.spec.ts:596:53
+
+    Error Context: test-results/keyboard-responsive-compos-1e041-ession-or-sending-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-compos-1e041-ession-or-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-compos-1e041-ession-or-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:577:3 › composer model target fr 320 › focuses the existing model field without editing the session or sending the draft 
+    [chromium] › e2e/keyboard-responsive.spec.ts:577:3 › composer model target en 390 › focuses the existing model field without editing the session or sending the draft 
+  2 passed (5.0s)

@@ -1,0 +1,10 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:351:1 › draft checkout transfer keeps model, thinking, attachment and the pre-existing destination draft (2.6s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:708:1 › native phone pending queue recall and clear leave the held model running (664ms)
+
+  2 passed (17.2s)
