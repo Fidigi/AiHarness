@@ -1,0 +1,48 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY (2.1s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "fits": true,
+    +   "fits": false,
+        "text": "Message copié.",
+      }
+
+      848 |             const log = element.closest('[role="log"]')!.getBoundingClientRect();
+      849 |             return { text: element.textContent, fits: text.height > 0 && text.top >= log.top && text.bottom <= log.bottom };
+    > 850 |           })).toEqual({ text: 'Message copié.', fits: true });
+          |               ^
+      851 |           await expect(reply).toBeInViewport({ ratio: 1 });
+      852 |           await expect(copy).toBeInViewport({ ratio: 1 });
+      853 |           await expect(status).toBeEmpty();
+        at /app/e2e/conversation-live.spec.ts:850:15
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/attachments/canonical-failure-state-a74611062a65759420430687c749f786f2c75af3.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY 
