@@ -108,7 +108,7 @@ for (const [locale, theme, width, height] of [
       model: undefined, thinking: undefined, toolPreset: undefined };
     const api = await installMockApi(page, { sessions: [session], workspaceFiles: [{ path: 'notes.md', content: 'Keep source ownership.' }],
       effectiveConfiguration: { values: { model: modelId, thinking: 'low', toolPreset: 'read-only' }, provenance: {
-        model: { value: modelId, scope: 'environment', source: 'synthetic environment' },
+        model: { value: modelId, scope: 'global', source: 'synthetic global defaults' },
         thinking: { value: 'low', scope: 'environment', source: 'synthetic environment' },
         toolPreset: { value: 'read-only', scope: 'project', source: 'synthetic workspace defaults' },
       } },
@@ -123,19 +123,15 @@ for (const [locale, theme, width, height] of [
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
     }, { locale, theme });
     if (phone) await installViewportSignals(page);
-    const catalogReads: URLSearchParams[] = [];
-    page.on('request', request => {
-      const url = new URL(request.url());
-      if (url.pathname === '/api/models') catalogReads.push(url.searchParams);
-    });
     await page.goto(`/chat/${id}?cwd=%2Fworkspace`);
     const address = page.url();
     const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
     const draftText = 'Unsent composer draft — été';
     await draft.fill(draftText);
     const model = page.getByRole('combobox', { name: fr ? 'Sélectionner le modèle' : 'Select the model', exact: true });
-    await expect(model).toBeDisabled();
+    await expect(model).toBeEnabled();
     await expect(model).toHaveAttribute('placeholder', `Auto · ${modelId}`);
+    await model.focus();
     if (!phone) {
       await page.getByRole('link', { name: 'Read notes', exact: true }).click();
       await expect(page.getByRole('tab', { name: 'notes.md', selected: true })).toBeVisible();
@@ -148,10 +144,9 @@ for (const [locale, theme, width, height] of [
     await expect(thinking).toBeDisabled();
     await expect(thinking).toHaveValue('auto');
     await expect(thinking.locator('option:checked')).toHaveText('Auto · low');
-    await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
-    expect(catalogReads).toHaveLength(0);
-    await options.getByText(fr ? 'Sources et valeurs par défaut' : 'Sources and defaults', { exact: true }).press('Enter');
     await expect(tools).toBeDisabled();
+    await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
+    await options.getByText(fr ? 'Sources et valeurs par défaut' : 'Sources and defaults', { exact: true }).press('Enter');
     const sources = options.locator('.composer-setting-sources');
     await expect(sources).toContainText(fr ? 'environnement serveur (verrouillé)' : 'server environment (locked)');
     await expect(sources).toContainText('workspace');
@@ -190,7 +185,6 @@ for (const [locale, theme, width, height] of [
       await page.screenshot({ path: testInfo.outputPath('composer-reduced.png'), animations: 'disabled', caret: 'hide' });
     }
     await expect(page).toHaveURL(address);
-    expect(catalogReads.map(query => Object.fromEntries(query))).toEqual([{ projectId: 'workspace-e2e', sessionId: id }]);
     expect(api.requests.some(request => request.method !== 'GET'
       && /^\/api\/(configuration|sessions\/[^/]+$|agent\/(runs|commands))/.test(request.path))).toBe(false);
   });

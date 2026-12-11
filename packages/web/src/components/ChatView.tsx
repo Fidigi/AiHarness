@@ -369,12 +369,6 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
   const palette=paletteFrame?.view===interactionView?paletteFrame.items:[];
   const paletteSession=currentSession?.draft?undefined:currentSession?.id;
   const modelCatalog=modelFrame?.view===interactionView?modelFrame.data:paletteSession?undefined:sharedModelCatalog;
-  const loadModelCatalog=async()=>{
-    const ticket=++modelRequest.current;
-    const {data}=await getModelCatalog(workspace?.id,false,paletteSession);
-    if(ticket===modelRequest.current && interactionMount.current && interactionAddressRef.current===interactionView)
-      setModelFrame({view:interactionView,data});
-  };
   const interactionAddressRef = useRef(interactionView);
   interactionAddressRef.current = interactionView;
   const interactionEpochRef = useRef(interactionEpoch);
@@ -2445,7 +2439,12 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
               placeholder={`${t('chat.setting.auto')} · ${model}`}
               title={t('chat.settingScope', { scope: t(`chat.scope.${modelScope}`) })}
               aria-label={t('settings.selectModel')}
-              onFocus={loadModelCatalog}
+              onFocus={async()=>{
+                const ticket=++modelRequest.current;
+                const {data}=await getModelCatalog(workspace?.id,false,paletteSession);
+                if(ticket===modelRequest.current && interactionMount.current && interactionAddressRef.current===interactionView)
+                  setModelFrame({view:interactionView,data});
+              }}
               disabled={modelLocked}
               onChange={event => void changeSetting('model', event.target.value || undefined)}
             />
@@ -2492,9 +2491,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
             <option value="false">{t('common.off')}</option>
           </select></label>
           <div className="composer-setting-scopes" aria-label={t('chat.settingScopes')}>
-            <details onToggle={event=>{
-              if(event.currentTarget.open && modelLocked && paletteSession && !modelCatalog) void loadModelCatalog();
-            }}>
+            <details>
               <summary>{locale.startsWith('fr') ? 'Sources et valeurs par défaut' : 'Sources and defaults'}</summary>
               <div className="composer-setting-sources">
                 <details>
