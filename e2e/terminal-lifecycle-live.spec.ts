@@ -52,7 +52,13 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         const session = await page.request.post(`${base}/api/sessions`, { data: { cwd, title: 'Terminal and file review' } });
         expect(session.status()).toBe(201);
         const { id: sessionId } = await session.json() as { id: string };
-        if (fr) await installViewportSignals(page);
+        if (fr) {
+          const message = await page.request.post(`${base}/api/sessions/${sessionId}/messages`, {
+            data: { role: 'assistant', content: '[Ouvrir la ligne de revue](file:review.txt#L4)' },
+          });
+          expect(message.status()).toBe(201);
+          await installViewportSignals(page);
+        }
         await page.goto(`${base}/chat/${encodeURIComponent(sessionId)}?cwd=${encodeURIComponent(cwd)}`);
         await expect(page.locator('.workspace-button small')).toContainText(cwd);
         const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
@@ -140,10 +146,14 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           let loadingModule: Route | undefined;
           const panelAsset = /\/assets\/WorkspacePanel-[^/]+\.js$/;
           await page.route(panelAsset, route => { loadingModule = route; });
-          await explorer.click();
+          await page.evaluate(() => window.addEventListener('aih-open-file', event => {
+            document.documentElement.dataset.pendingFileIntent = (event as CustomEvent<string>).detail;
+          }, { once: true }));
+          await page.getByRole('link', { name: 'Ouvrir la ligne de revue', exact: true }).tap();
           const waiting = page.locator('.workspace-panel-loading');
           await expect(waiting.getByRole('status')).toBeVisible();
           await expect.poll(() => Boolean(loadingModule)).toBe(true);
+          await expect(page.locator('html')).toHaveAttribute('data-pending-file-intent', 'review.txt#L4');
           const cancel = waiting.getByRole('button', { name: 'Annuler', exact: true });
           const inputCountBeforeCancel = inputs.length;
           const loaded = page.waitForResponse(response => panelAsset.test(response.url()));
@@ -184,7 +194,10 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           expect(dispatches).toEqual([]);
           await page.screenshot({ path: testInfo.outputPath('phone-pending-files-cancelled.png'), animations: 'disabled', caret: 'hide' });
           await explorer.tap();
-          await expect(files).toBeVisible();
+          await expect(files.getByRole('button', { name: 'review.txt', exact: true })).toBeVisible();
+          await expect(files.getByRole('tab', { name: 'review.txt', exact: true })).toHaveCount(0);
+          expect(reviewReads).toBe(0);
+          await page.screenshot({ path: testInfo.outputPath('phone-files-reopened-without-old-intent.png'), animations: 'disabled', caret: 'hide' });
           expect((await files.boundingBox())!.y + (await files.boundingBox())!.height).toBeLessThanOrEqual((await panel.boundingBox())!.y);
           const dockHeight = (await panel.boundingBox())!.height;
           await panel.locator('.xterm').evaluate(node => node.setAttribute('data-resize-witness', 'same-terminal'));
