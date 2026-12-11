@@ -1289,6 +1289,9 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
           ? t('chat.stop.model')
           : t('chat.stop');
 
+  const commandStatus = (status: string) => t(`chat.status.${status}`).toLowerCase();
+  const commandExit = (code: number) => t('chat.commandExit', { code });
+
   const attachImages = async (files: File[]) => {
     if (!currentSession || starting) return;
     const before = getSessionRecord(useSessionStore.getState().attachments, currentSession.id);
@@ -2274,11 +2277,11 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
           <article key={command.id} className="message command">
             <div className="message-role"><Icon name="terminal" /> {command.command}</div>
             <div className="message-content">
-              <pre>{command.output || `[${t(`chat.commandStatus.${command.status}`)}]`}</pre>
+              <pre>{command.output || `[${commandStatus(command.status)}]`}</pre>
             </div>
             <footer className="message-meta">
               <time dateTime={command.timestamp.toISOString()}>{command.timestamp.toLocaleTimeString()}</time>
-              <span>{command.exitCode === undefined ? t(`chat.commandStatus.${command.status}`) : t('chat.commandExit', { code: command.exitCode })}</span>
+              <span>{command.exitCode === undefined ? commandStatus(command.status) : commandExit(command.exitCode)}</span>
               <span>{command.excludedFromContext ? t('chat.commandExcluded') : t('chat.commandIncluded')}</span>
             </footer>
           </article>
@@ -2295,13 +2298,13 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
 
       {commandRun && (
         <section className="command-run" aria-live="polite">
-          <header><code>$ {commandRun.command}</code><span>{t(`chat.commandStatus.${commandRun.status}`)}</span>
+          <header><code>$ {commandRun.command}</code><span>{commandStatus(commandRun.status)}</span>
             {commandRun.status === 'running' && <button onClick={() => void cancelCommand(commandRun.id).then(result => {
               if (result.success && result.data) setCommandRun(result.data);
             })}>{t('chat.stop.command')}</button>}
           </header>
           <pre>{commandRun.output || t('chat.commandWaiting')}</pre>
-          <footer>{commandRun.exitCode === undefined ? '' : t('chat.commandExit', { code: commandRun.exitCode })}{commandRun.excludedFromContext ? ` · ${t('chat.commandExcluded')}` : ` · ${t('chat.commandIncluded')}`}</footer>
+          <footer>{commandRun.exitCode === undefined ? '' : commandExit(commandRun.exitCode)}{commandRun.excludedFromContext ? ` · ${t('chat.commandExcluded')}` : ` · ${t('chat.commandIncluded')}`}</footer>
         </section>
       )}
 

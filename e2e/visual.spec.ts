@@ -1229,7 +1229,7 @@ test.describe('Régression visuelle du pilotage et des commandes', () => {
       const command = page.locator('.command-run');
       await expect(command).toContainText('visual-command');
       await expect(command.locator('header')).toHaveCSS('position', 'sticky');
-      await expect(command.locator('header span')).toHaveText(fr ? 'En cours' : 'running');
+      await expect(command.locator('header span')).toHaveText(fr ? 'en cours' : 'running');
       const posts = api.requests.filter(request => request.method === 'POST');
       expect(posts.filter(r => r.path === '/api/agent/runs').map(r => r.body)).toEqual([
         expect.objectContaining({ sessionId: controlsSession.id, input: prompt }),
@@ -1269,7 +1269,7 @@ test.describe('Régression visuelle du pilotage et des commandes', () => {
         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
       });
       await commandStop.click();
-      await expect(command.locator('header span')).toHaveText(fr ? 'Annulée' : 'cancelled');
+      await expect(command.locator('header span')).toHaveText(fr ? 'annulé' : 'cancelled');
       await expect(page.locator('.stop-button')).toBeVisible();
       await expect(pending.getByRole('button', { name: steer, exact: true })).toBeVisible();
       expect(api.requests.filter(r => r.method === 'DELETE').map(r => r.path)).toEqual(['/api/agent/commands/e2e-command-1']);
