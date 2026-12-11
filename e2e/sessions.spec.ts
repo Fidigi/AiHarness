@@ -71,8 +71,14 @@ for (const [locale, width, theme] of [
       const log = page.getByRole('log', { name: fr ? 'Messages de la conversation' : 'Conversation messages', exact: true });
       const reading = (await log.boundingBox())!, panel = (await map.boundingBox())!;
       expect(panel.y + panel.height).toBeLessThanOrEqual(reading.y);
+      // Settle the initial tail reveal before testing independent map scrolling.
+      await latest.tap();
       const scrollTop = await log.evaluate(element => element.scrollTop);
-      await entry.scrollIntoViewIfNeeded();
+      await entry.evaluate(element => {
+        const list = element.closest('nav')!;
+        const item = element.getBoundingClientRect(), viewport = list.getBoundingClientRect();
+        list.scrollTop += item.top - viewport.top - (viewport.height - item.height) / 2;
+      });
       expect(await log.evaluate(element => element.scrollTop)).toBe(scrollTop);
     }
     for (const action of [close, latest, download, entry]) {
@@ -92,8 +98,18 @@ for (const [locale, width, theme] of [
       const box = element.getBoundingClientRect();
       return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
     })).toBe(true);
-    if (touch) await latest.tap(); else await latest.press('Enter');
+    if (touch) {
+      await page.screenshot({ path: testInfo.outputPath('map-anchor.png'), animations: 'disabled', caret: 'hide' });
+      await latest.tap();
+    } else await latest.press('Enter');
     await expect(page).toHaveURL(/\/chat\/map-targets\?cwd=%2Fworkspace$/);
+    if (touch) {
+      await close.focus();
+      await page.setViewportSize({ width, height: 640 });
+      await expect(map).toHaveCSS('position', 'absolute');
+      await expect(close).toBeFocused();
+      await expect(download).toBeInViewport({ ratio: 1 });
+    }
     await close.press('Enter');
     await expect(map).toHaveCount(0);
     expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
