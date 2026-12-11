@@ -16,6 +16,8 @@ Reasoning changes persist during streaming and apply at the next model request t
 
 Open the composer Model/Thinking scope disclosures to save the current model/provider or reasoning independently as a global new-session default. The save does not patch history, change a running request or enqueue a message. Project/environment overrides produce an explicit warning, including when a current session override hides them. Fresh drafts wait for their own effective configuration before sending and inherit its provider/model/thinking. Settings offers all seven reasoning levels plus inheritance, sends only dirty keys and disables saves when the settings read fails.
 
+The explicit shell-command card remains mounted by `ChatView`, which owns the command snapshot and its exact cancellation callback. Only `command-run-card.css` is loaded on demand; if that load fails, the bounded native card and Stop still work. At phone widths the styled card gives the command text its own row and keeps the separate Stop command button at least 44 CSS px high.
+
 ## History and Scroll
 
 - Start with the latest bounded window and fetch older pages with `before`.
