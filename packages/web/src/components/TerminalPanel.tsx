@@ -297,6 +297,8 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
   const terminalTheme = useTerminalTheme();
   const controlMessages = terminalControlMessages(locale);
   const lifecycleMessages = terminalLifecycleMessages(locale);
+  const exitDetail = (terminal: TerminalSnapshot) => terminal.exitCode === undefined
+    ? '' : ` · ${t('chat.commandExit', { code: terminal.exitCode })}`;
   const initial = useMemo(() => workspace ? readState(workspace.id) : { version: 1 as const, open: false, ids: [] }, [workspace?.id]);
   const initialOpenRef = useRef(initialOpen);
   const createOnMountRef = useRef(initialOpen && !initial.open);
@@ -452,7 +454,7 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
           <nav ref={tabStrip} aria-label={t('terminal.tabs')}>
             {terminals.map(terminal => (
               <div className={terminal.id === active?.id ? 'active' : ''} key={terminal.id}>
-                <button aria-current={terminal.id === active?.id || undefined} aria-description={lifecycleMessages.status[terminal.status]}
+                <button aria-current={terminal.id === active?.id || undefined} aria-description={lifecycleMessages.status[terminal.status] + exitDetail(terminal)}
                   onClick={() => setActiveId(terminal.id)}>
                   <span className={`terminal-status ${terminal.status}`} aria-hidden="true" />
                   <span className="terminal-name">{terminal.name}</span>
@@ -464,7 +466,7 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
           <button ref={addButton} className="terminal-add" disabled={loading || creating} onClick={() => void add()} aria-label={t('terminal.new')}><Icon name="plus" /></button>
         </div>
         <div>
-          {active && <small>{active.shell} · {active.cols}×{active.rows}{active.exitCode === undefined ? '' : ` · exit ${active.exitCode}`}</small>}
+          {active && <small>{active.shell} · {active.cols}×{active.rows}{exitDetail(active)}</small>}
           <select className="terminal-theme" aria-label={controlMessages.theme} value={terminalTheme}
             onChange={event => setTerminalTheme(event.target.value === 'light' ? 'light' : 'dark')}>
             <option value="dark">{controlMessages.dark}</option><option value="light">{controlMessages.light}</option>

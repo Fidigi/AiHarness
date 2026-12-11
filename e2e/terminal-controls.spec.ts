@@ -292,7 +292,13 @@ for (const scene of [
       await restored.getByLabel(label, { exact: true }).focus();
       await page.mouse.move(0, 0);
       await page.screenshot({ path: testInfo.outputPath('terminal-exited.png'), animations: 'disabled', caret: 'hide' });
-      await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'Terminé' : 'Exited');
+      await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'Terminé · Code de sortie : 0' : 'Exited · exit 0');
+      const metadata = restored.locator('header small');
+      if (scene.touch) await expect(metadata).toBeHidden();
+      else {
+        await expect(metadata).toBeVisible();
+        await expect(metadata).toContainText(scene.locale === 'fr' ? 'Code de sortie : 0' : 'exit 0');
+      }
       await expect(selector).toHaveAttribute('aria-current', 'true');
       await expect(restored.locator('.xterm-rows')).toContainText('TERMINAL_CONTROLS_READY');
       expect(f.input).toEqual([]);
