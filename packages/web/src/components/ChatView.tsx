@@ -2513,6 +2513,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
                     onClick={event => void saveDefault('thinking', event.currentTarget)}>{t('chat.defaults.saveThinking')}</button>
                 </details>
                 <span>{t('chat.tools')}: {t(`chat.scope.${toolPresetScope}`)}</span>
+                {!modelSupportsTools && <span>{t('chat.toolsUnsupported')}</span>}
                 <span>{t('chat.autoCompaction')}: {t(`chat.scope.${autoCompactionScope}`)}</span>
               </div>
             </details>
