@@ -1,0 +1,16 @@
+before/en-1440-light.png 1440 844
+before/en-390-dark.png 390 844
+before/en-820-dark.png 820 844
+before/fr-1440-dark.png 1440 844
+before/fr-320-light.png 320 844
+before/fr-820-light.png 820 844
+after/en-1440-light.png 1440 844
+after/en-390-dark.png 390 844
+after/en-820-dark.png 820 844
+after/fr-1440-dark.png 1440 844
+after/fr-320-light.png 320 844
+after/fr-820-light.png 820 844
+goldens-before/dark.png 820 1180
+goldens-before/light.png 820 1180
+goldens-after/dark.png 820 1180
+goldens-after/light.png 820 1180
