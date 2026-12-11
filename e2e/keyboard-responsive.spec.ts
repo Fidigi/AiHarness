@@ -278,6 +278,46 @@ for (const [locale, width, height, colorScheme] of [
   });
 });
 
+for (const [locale, width, height, colorScheme] of [
+  ['fr', 320, 844, 'light'], ['en', 390, 844, 'dark'],
+  ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
+] as const) test.describe(`attachment removal ${locale} ${width}`, () => {
+  const touch = width <= 390;
+  test.use({ viewport: { width, height }, isMobile: touch, hasTouch: touch, colorScheme });
+  test('removes only the selected attachment from the draft', async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    const api = await installMockApi(page, { sessions: [mockSession('attachment-touch', fr ? 'Revue du projet' : 'Project review')] });
+    await page.addInitScript(({ locale, colorScheme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme: colorScheme }));
+    }, { locale, colorScheme });
+    await page.goto('/chat/attachment-touch?cwd=%2Fworkspace');
+    const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await composer.fill('Draft — à conserver');
+    const names = ['chart.svg', 'plan.svg', 'map.svg', 'notes.svg', 'résumé.svg'];
+    await page.locator('input[type=file][accept="image/*"]').setInputFiles(names.map((name, i) => ({
+      name, mimeType: 'image/svg+xml',
+      buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="82" height="62"><rect width="82" height="62" fill="#dde7f5"/><circle cx="${20 + 10 * i}" cy="30" r="10" fill="#31568d"/></svg>`),
+    })));
+    const warning = page.getByRole('alert').filter({ hasText: fr ? 'peut ne pas accepter les images' : 'may not support images' });
+    await warning.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true }).click();
+    const previews = page.locator('.attachment-previews');
+    const remove = previews.getByRole('button', { name: fr ? 'Retirer résumé.svg' : 'Remove résumé.svg', exact: true });
+    await remove.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath('attachment-removal.png'), animations: 'disabled', caret: 'hide' });
+    const target = (await remove.boundingBox())!;
+    if (touch) {
+      expect(target.width).toBeGreaterThanOrEqual(44);
+      expect(target.height).toBeGreaterThanOrEqual(44);
+      await expect(remove).toBeInViewport({ ratio: 1 });
+      await page.touchscreen.tap(target.x + 2, target.y + target.height / 2);
+    } else await remove.press('Enter');
+    await expect(previews.locator('figcaption')).toHaveText(names.slice(0, -1));
+    await expect(composer).toHaveValue('Draft — à conserver');
+    expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
+  });
+});
+
 test('keeps the complete Stop target clear of the explorer at 320px in French', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));
