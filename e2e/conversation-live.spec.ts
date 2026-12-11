@@ -730,6 +730,74 @@ test('native phone pending queue recall and clear leave the held model running',
   expect(calls.get(key)).toBe(1);
 });
 
+for (const [locale, theme, width] of [['fr', 'light', 1060], ['en', 'dark', 1440]] as const) {
+  test(`native model Stop with Files and live dock ${locale}/${width}`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    const { id, key } = await begin(page, 'plain');
+    let terminalId: string | undefined;
+    try {
+      await openNavigation(page);
+      if (locale === 'fr') await page.locator('.language-selector select').selectOption(locale);
+      await page.emulateMedia({ colorScheme: theme });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      const fr = locale === 'fr';
+      const stop = page.getByRole('button', { name: fr ? 'Arrêter le modèle' : 'Stop model', exact: true });
+      const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+      const text = fr ? 'Garder ce brouillon — été' : 'Keep this draft — summer';
+      await expect(stop).toBeVisible();
+      await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+      await draft.fill(text);
+      const address = page.url();
+      const run = (await state(page, id)).run;
+      expect(run.phase).toBe('streaming');
+      const writes: string[] = [], reads: string[] = [];
+      page.on('request', request => {
+        const url = new URL(request.url());
+        if (/^\/api\/agent\/(runs|commands)(\/|$)/.test(url.pathname) && request.method() !== 'GET') writes.push(`${request.method()} ${url.pathname}`);
+        if (url.pathname === '/api/files/content' && request.method() === 'GET') reads.push(url.searchParams.get('path') ?? '');
+      });
+      const created = page.waitForResponse(response => new URL(response.url()).pathname === '/api/terminals' && response.request().method() === 'POST');
+      await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).click();
+      const response = await created;
+      expect(response.status()).toBe(201);
+      terminalId = (await response.json() as { id: string }).id;
+      const dock = page.getByRole('region', { name: 'Terminal', exact: true });
+      await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
+      const xterm = await dock.locator('.xterm').elementHandle();
+      await page.evaluate(() => window.dispatchEvent(new Event('aih-show-files')));
+      await page.getByRole('region', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true })
+        .getByRole('button', { name: 'side-read-fixture.txt', exact: true }).click();
+      const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
+      const source = reader.getByText('Disposable side read marker.', { exact: true });
+      await expect(source).toBeInViewport({ ratio: 1 });
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: testInfo.outputPath('model-files-dock.png'), animations: 'disabled', caret: 'hide' });
+      for (const control of [draft, stop, page.getByRole('button', { name: fr ? 'Ajouter' : 'Queue', exact: true })]) {
+        const box = (await control.boundingBox())!;
+        expect(box.y + box.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+        await control.click({ trial: true });
+      }
+      expect(writes).toEqual([]);
+      await stop.click();
+      await expect.poll(async () => (await state(page, id)).run).toMatchObject({ id: run.id, phase: 'stopped' });
+      expect(writes).toEqual([`POST /api/agent/runs/${run.id}/stop`]);
+      await expect(draft).toHaveValue(text);
+      await expect(page).toHaveURL(address);
+      await expect(source).toBeInViewport({ ratio: 1 });
+      expect(reads).toEqual(['side-read-fixture.txt']);
+      expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+      await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
+      const terminals = await page.request.get(`${base}/api/terminals?cwd=${encodeURIComponent(cwd)}`);
+      expect(terminals.ok()).toBe(true);
+      expect(await terminals.json()).toEqual([expect.objectContaining({ id: terminalId, cwd, status: 'running' })]);
+      expect(calls.get(key)).toBe(1);
+    } finally {
+      await gate(key + '-finish');
+      if (terminalId) await page.request.delete(`${base}/api/terminals/${terminalId}`);
+    }
+  });
+}
+
 test('native phone command Stop cancels only the explicit shell command even without its styles', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.route('**/assets/command-run-card-*.css', route => route.abort());
