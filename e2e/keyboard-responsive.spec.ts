@@ -488,11 +488,20 @@ for (const [locale, width, height, theme] of [
   const box = (await status.boundingBox())!;
   expect(box.height).toBeLessThan(96);
   expect(await detail.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
-  await detail.focus();
+  await stop.focus();
+  await page.keyboard.press('Tab');
   await expect(detail).toBeFocused();
   await page.keyboard.press('End');
   await expect.poll(() => detail.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(1);
   expect(await detail.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  expect(await detail.evaluate((element, length) => {
+    const text = element.firstChild!;
+    const range = document.createRange();
+    range.setStart(text, text.textContent!.length - length);
+    range.setEndAfter(text);
+    const box = element.getBoundingClientRect();
+    return [...range.getClientRects()].every(rect => rect.top >= box.top && rect.bottom <= box.bottom);
+  }, marker.length)).toBe(true);
   await expect(draft).toHaveValue('Draft — à conserver');
   await expect(draft).toBeInViewport({ ratio: 1 });
   await stop.click({ trial: true });
