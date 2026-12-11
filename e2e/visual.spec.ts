@@ -926,7 +926,7 @@ test.describe('Régression visuelle des métadonnées de message', () => {
       session.providerConfig = { type: 'mock', model: 'mock-model' };
       session.messages[1]!.model = 'mock-rich-model';
       session.messages[1]!.usage = {
-        inputTokens: 1_000, outputTokens: 250, cacheReadTokens: 500,
+        inputTokens: 1_000, outputTokens: 250, cacheReadTokens: 500, cacheWriteTokens: 0,
         totalTokens: 1_250, costUsd: 0.0123,
       };
       session.messages[1]!.blocks = [
@@ -955,7 +955,10 @@ test.describe('Régression visuelle des métadonnées de message', () => {
       await attachment.evaluate(element => (element as HTMLImageElement).decode());
       const metadata = page.locator('.message.assistant .message-meta');
       await expect(metadata).toContainText('mock-rich-model');
-      await expect(metadata).toContainText('$0.0123');
+      const usage = metadata.getByText(fr ? '1\u202f250 tokens · $0.0123' : '1,250 tokens · $0.0123', { exact: true });
+      await expect(usage).toHaveAttribute('title', fr
+        ? '1\u202f000 en entrée · 250 en sortie · 500 lus du cache · 0 écrits dans le cache'
+        : '1,000 input · 250 output · 500 cache read · 0 cache write');
       const writtenFile = page.locator('.files-written').getByRole('button', { name: 'src/generated.ts', exact: true });
       await expect(writtenFile).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
