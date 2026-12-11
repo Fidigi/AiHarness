@@ -1,0 +1,72 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime en/1280 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (6.8s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (6.7s)
+
+
+  1) [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime en/1280 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      73 |         await context.setOffline(false);
+      74 |         await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
+    > 75 |         await expect.poll(() => cursors.some(value => value > 0)).toBe(true);
+         |                                                                   ^
+      76 |         expect(await panel.locator('.xterm-rows').innerText().then(value => value.split('TAIL_OFFLINE').length - 1)).toBe(1);
+      77 |
+      78 |         const hide = panel.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true });
+        at /app/e2e/terminal-lifecycle-live.spec.ts:75:67
+
+    Error Context: test-results/terminal-lifecycle-live-na-1f8e7-ndent-workspace-restoration-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-lifecycle-live-na-1f8e7-ndent-workspace-restoration-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-lifecycle-live-na-1f8e7-ndent-workspace-restoration-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      73 |         await context.setOffline(false);
+      74 |         await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
+    > 75 |         await expect.poll(() => cursors.some(value => value > 0)).toBe(true);
+         |                                                                   ^
+      76 |         expect(await panel.locator('.xterm-rows').innerText().then(value => value.split('TAIL_OFFLINE').length - 1)).toBe(1);
+      77 |
+      78 |         const hide = panel.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true });
+        at /app/e2e/terminal-lifecycle-live.spec.ts:75:67
+
+    Error Context: test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime en/1280 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+    [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
