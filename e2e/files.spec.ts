@@ -530,7 +530,7 @@ for (const [locale, width, height, theme] of [
 ] as const) test.describe(`unchanged file diff ${locale} ${width}`, () => {
   const touch = width < 960;
   test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
-  test('names an empty diff without losing the source or draft', async ({ page }, testInfo) => {
+  for (const fails of [false, true]) test(fails ? 'reports and explicitly retries a failed diff' : 'names an empty diff without losing the source or draft', async ({ page }, testInfo) => {
     const fr = locale === 'fr';
     const api = await installMockApi(page, { sessions: [mockSession('unchanged-diff', 'Review', [
       { role: 'assistant', content: '[Read notes](notes.txt)' },
@@ -540,6 +540,9 @@ for (const [locale, width, height, theme] of [
       localStorage.setItem('ai-harness-locale', locale);
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
     }, { locale, theme });
+    if (fails) await page.route('**/api/files/git/diff?*', route => route.fulfill({
+      status: 503, json: { error: 'SYNTHETIC_DIFF_UNAVAILABLE' },
+    }), { times: 1 });
     await page.goto('/chat/unchanged-diff?cwd=%2Fworkspace');
     const address = page.url();
     const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
@@ -549,13 +552,27 @@ for (const [locale, width, height, theme] of [
     const source = reader.getByRole('button', { name: 'Source', exact: true });
     await expect(reader.locator('.viewer-content')).toContainText('Exact source.');
     const diff = page.waitForRequest(request => new URL(request.url()).pathname === '/api/files/git/diff');
-    await reader.getByRole('button', { name: 'Diff', exact: true }).click();
-    expect(new URL((await diff).url()).searchParams.get('path')).toBe('notes.txt');
-    const note = reader.locator('.viewer-content .panel-empty');
-    await expect(note).toBeVisible();
-    await page.mouse.move(0, height - 1);
-    await page.screenshot({ path: testInfo.outputPath('empty-diff.png'), animations: 'disabled', caret: 'hide' });
-    await expect(note).toHaveText(fr ? 'Aucune modification.' : 'No changes');
+    const diffButton = reader.getByRole('button', { name: 'Diff', exact: true });
+    await diffButton.click();
+    const params = new URL((await diff).url()).searchParams;
+    expect(params.get('path')).toBe('notes.txt');
+    expect(params.get('cwd')).toBe('/workspace');
+    const content = reader.locator('.viewer-content');
+    if (fails) {
+      await expect(content.locator('.panel-error, .diff-view')).toBeVisible();
+      await page.mouse.move(0, height - 1);
+      await page.screenshot({ path: testInfo.outputPath('failed-diff.png'), animations: 'disabled', caret: 'hide' });
+      await expect(content.getByRole('alert')).toHaveText(fr
+        ? 'Impossible de charger le diff. Sélectionnez à nouveau Diff pour réessayer.'
+        : 'Could not load the diff. Select Diff again to retry.');
+      await expect(content).not.toContainText('SYNTHETIC_DIFF_UNAVAILABLE');
+      await expect(content.locator('.diff-view, .panel-empty')).toHaveCount(0);
+      expect(api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/git/diff')).toHaveLength(0);
+      await source.press('Enter');
+      await expect(content).toContainText('Exact source.');
+      await diffButton.press('Enter');
+    }
+    await expect(content.locator('.panel-empty')).toHaveText(fr ? 'Aucune modification.' : 'No changes');
     await expect(reader.getByRole('tab', { name: 'notes.txt', selected: true, exact: true })).toBeVisible();
     await source.press('Enter');
     await expect(reader.locator('.viewer-content')).toContainText('Exact source.');

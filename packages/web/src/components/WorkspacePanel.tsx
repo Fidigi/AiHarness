@@ -167,6 +167,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
   const [viewerTab, setViewerTab] = useState<ViewerTab>('source');
   const [diff, setDiff] = useState('');
   const [diffBinary, setDiffBinary] = useState(false);
+  const [diffFailed, setDiffFailed] = useState(false);
   const [query, setQuery] = useState('');
   const [searchResult, setSearchResult] = useState<{ scope: string; query: string; files: string[]; failed: boolean }>();
   const [viewerWidth, setViewerWidth] = useState(520);
@@ -278,6 +279,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
     setGitSummary({ repository: false, additions: 0, deletions: 0 });
     setDiff('');
     setDiffBinary(false);
+    setDiffFailed(false);
     setSearchResult(undefined);
     setError('');
     void refresh();
@@ -344,7 +346,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
     // A delayed read must not undo a newer explicit disclosure action.
     const directoryGeneration = directoryIntent.current;
     revealRequest.current = undefined;
-    setActivePath(filePath); setSelected(undefined); setDiff(''); setDiffBinary(false); setReading(true);
+    setActivePath(filePath); setSelected(undefined); setDiff(''); setDiffBinary(false); setDiffFailed(false); setReading(true);
     openFileAbortRef.current?.abort();
     const controller = new AbortController();
     openFileAbortRef.current = controller;
@@ -358,7 +360,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
     openFileAbortRef.current = undefined;
     setReading(false);
     if (diffResult) {
-      setDiff(diffResult.success && diffResult.data ? diffResult.data.diff : diffResult.error || '');
+      setDiffFailed(!diffResult.success);
+      setDiff(diffResult.success ? diffResult.data?.diff ?? '' : '');
       setDiffBinary(Boolean(diffResult.success && diffResult.data?.binary));
     }
     if (content.data && (content.success || content.data.tooLarge)) {
@@ -450,6 +453,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
           if (nextDiff.success && nextDiff.data) {
             setDiff(nextDiff.data.diff);
             setDiffBinary(nextDiff.data.binary);
+            setDiffFailed(false);
           }
           await refresh();
         }
@@ -682,7 +686,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
             </nav>
           </header>
           <div className="viewer-content">
-            {viewerTab === 'diff' ? diffBinary ? <p className="panel-empty">{t('files.binaryDiff')}</p> : <DiffView diff={diff} emptyLabel={copy.unchanged} />
+            {viewerTab === 'diff' ? diffFailed ? <p className="panel-error" role="alert">{copy.diffFailed}</p>
+              : diffBinary ? <p className="panel-empty">{t('files.binaryDiff')}</p> : <DiffView diff={diff} emptyLabel={copy.unchanged} />
               : selected.tooLarge ? viewerTab === 'source' && selected.sourcePageable !== false ? <Suspense fallback={<p role="status">{copy.loading}</p>}>
                 <PagedSource key={JSON.stringify([workspace.cwd, selected.path, selected.modifiedAt, selected.size])}
                   cwd={workspace.cwd} path={selected.path} size={selected.size} modifiedAt={selected.modifiedAt}
