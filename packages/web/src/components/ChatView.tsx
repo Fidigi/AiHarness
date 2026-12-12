@@ -2494,7 +2494,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
               <summary>{locale.startsWith('fr') ? 'Sources et valeurs par défaut' : 'Sources and defaults'}</summary>
               <div className="composer-setting-sources">
                 <details>
-                  <summary aria-label={t('chat.defaults.modelActions')}>{`${t('settings.model')}: ${t(`chat.scope.${modelScope}`)}${modelLocked ? ` — ${model}` : ''}`}</summary>
+                  <summary aria-label={t('chat.defaults.modelActions')}>{`${t('settings.model')}: ${t(`chat.scope.${modelScope}`)}${modelLocked ? ` · ${model}` : ''}`}</summary>
                   <button type="button" disabled={savingDefault || !model || modelLocked}
                     onClick={event => void saveDefault('model', event.currentTarget)}>{t('chat.defaults.saveModel')}</button>
                 </details>
