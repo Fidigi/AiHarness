@@ -372,6 +372,47 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
       await expect(dialog).toHaveCount(0);
       await page.screenshot({path:testInfo.outputPath('package-peer-deleted.png'),animations:'disabled',caret:'hide'});
     }
+    if (packaged) {
+      const address = page.url(), draft = 'Keep draft through trust withdrawal — été';
+      await composer.fill(draft);
+      const commandPath = `/api/agent/sessions/${session.id}/commands/component-proof`;
+      const pending = page.request.post(commandPath, { data: {} });
+      await expect(keyboard).toBeFocused();
+      await keyboard.press('j');
+      await expect(dialog).toContainText('HEADLESS_COMPONENT 1');
+      const readState = () => page.request.get(`/api/agent/sessions/${session.id}/state`).then(response => response.json());
+      const { id, revision } = (await readState()).components[0];
+      const inputPath = `/api/agent/sessions/${session.id}/components/${id}/input`;
+      await page.screenshot({ path: testInfo.outputPath('component-before-trust-withdrawal.png'), animations: 'disabled', caret: 'hide' });
+      const trust = { data: { cwd: workspace.cwd, confirm: true } };
+      try {
+        const revoked = await page.request.delete('/api/workspaces/trust', trust);
+        expect(revoked.status(), await revoked.text()).toBe(200);
+        expect(await revoked.json()).toMatchObject({ operationTrusted: false });
+        const attempt = page.waitForResponse(response => new URL(response.url()).pathname === inputPath
+          && response.request().method() === 'POST');
+        await keyboard.press('j');
+        const refused = await attempt;
+        expect(refused.request().postDataJSON()).toMatchObject({ keys: ['j'] });
+        expect(refused.status(), await refused.text()).toBe(403);
+        expect(await refused.json()).toMatchObject({ code: 'PROJECT_TRUST_REQUIRED' });
+        expect(await (await pending).json()).toEqual({ output: 'NATIVE_COMPONENT_RESULT {"status":"cancelled"}' });
+        await expect(dialog).toHaveCount(0);
+        await expect(page).toHaveURL(address);
+        await expect(composer).toHaveValue(draft);
+        const late = await page.request.post(inputPath, { data: { revision, keys: ['j'] } });
+        expect(late.status()).toBe(404);
+        expect(await late.json()).toMatchObject({ code: 'TERMINAL_COMPONENT_NOT_FOUND' });
+        expect((await readState()).components).toEqual([]);
+        await page.screenshot({ path: testInfo.outputPath('component-after-trust-withdrawal.png'), animations: 'disabled', caret: 'hide' });
+      } finally {
+        const restored = await page.request.post('/api/workspaces/trust', trust);
+        expect(restored.status(), await restored.text()).toBe(200);
+        expect(await restored.json()).toMatchObject({ operationTrusted: true });
+      }
+      // Only the disposable fixture is re-approved for the existing package withdrawal control below.
+      expect((await page.request.post('/api/agent/reload', { data: { cwd: workspace.cwd, projectId: workspace.id } })).ok()).toBe(true);
+    }
     const removed=page.request.post(`/api/agent/sessions/${session.id}/commands/component-proof`,{data:{}});
     await expect(dialog).toBeVisible();
     const old=await page.request.get(`/api/agent/sessions/${session.id}/state`).then(response=>response.json());
@@ -386,7 +427,9 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
     expect(await page.evaluate(()=>(window as unknown as {componentExecuted?:boolean}).componentExecuted)).toBeUndefined();
     const state=await page.request.get(`/api/agent/sessions/${session.id}/state`).then(response=>response.json());
     expect(state.components).toEqual([]);expect(state.run).toBeUndefined();expect(state.session.messages).toEqual([]);expect(modelPosts).toEqual([]);
-    expect((await readFile(trace,'utf8')).split('\n').filter(line=>line==='DISPOSE')).toHaveLength(packaged ? 4 : 3);
+    const receipts = (await readFile(trace, 'utf8')).trim().split('\n');
+    expect(receipts.filter(line => line === 'DISPOSE')).toHaveLength(packaged ? 5 : 3);
+    expect(receipts.filter(line => line === '"j"')).toHaveLength(packaged ? 6 : 4);
     if (packaged) {
       const missing = await page.request.post(`/api/agent/sessions/${session.id}/commands/component-proof`, {data:{}});
       expect(missing.status()).toBe(404);
