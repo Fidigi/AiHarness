@@ -5,10 +5,10 @@
     margin-bottom: var(--terminal-dock-height);
   }
   @media (min-width: 1200px) {
-    .app:has(> .terminal-panel):has(> .workspace-panel.viewer-open):has(.child-history-panel):not(:has(.viewer-expanded, .pwa-status)) {
-      > :is(main, .workspace-panel) { margin-bottom: var(--terminal-dock-height); }
-      & .child-history-panel > header > button { align-self: flex-start; }
+    .app:has(> .terminal-panel):has(> .workspace-panel.viewer-open):has(.child-history-panel):not(:has(.viewer-expanded, .pwa-status)) > :is(main, .workspace-panel) {
+      margin-bottom: var(--terminal-dock-height);
     }
+    main:has(+ .workspace-panel.viewer-open) > .child-history-panel > header > button { align-self: start; }
   }
 }
 @media (width > 760px) and (min-height: 550px) {
