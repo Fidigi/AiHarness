@@ -108,12 +108,14 @@ test('saved child preview shares the side pane without navigating or dispatching
   } finally { await f.close(); }
 });
 
-for (const [locale, theme, width, files] of [
+for (const [locale, theme, width, files, height] of [
   ['fr', 'light', 1280, false], ['en', 'dark', 1440, false],
   ['fr', 'light', 1280, true], ['en', 'dark', 1440, true],
+  ['fr', 'light', 320, false, 780], ['en', 'dark', 390, false, 844],
 ] as const) {
-  test(`native child history above the desktop dock ${locale}/${width}${files ? ' with Files' : ''}`, async ({ page }, testInfo) => {
-    await page.setViewportSize({ width, height: 900 });
+  test(`native child history above the ${height ? 'phone' : 'desktop'} dock ${locale}/${width}${files ? ' with Files' : ''}`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: height ?? 900 });
+    if (height) await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true });
     await page.addInitScript(({ locale, theme }) => {
       localStorage.setItem('ai-harness-locale', locale);
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
@@ -178,12 +180,17 @@ for (const [locale, theme, width, files] of [
         .toHaveAttribute('href', `/chat/${child.childSessionId}?cwd=${encodeURIComponent(f.cwd)}`);
       await page.screenshot({ path: testInfo.outputPath('child-dock-open.png'), animations: 'disabled', caret: 'hide' });
       const dockTop = (await dock.boundingBox())!.y;
-      for (const control of [draft, pane.getByRole('log'), ...(files ? [reader] : [])]) {
+      const log = pane.getByRole('log');
+      for (const control of [draft, log, ...(files ? [reader] : [])]) {
         const box = (await control.boundingBox())!;
         expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
       }
+      if (height) {
+        expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+        expect(Math.min((await close.boundingBox())!.width, (await close.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+      }
       const send = page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true });
-      for (const control of [draft, send]) expect(await control.evaluate(node => {
+      for (const control of [draft, send, close]) expect(await control.evaluate(node => {
         const box = node.getBoundingClientRect();
         return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
       })).toBe(true);
