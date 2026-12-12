@@ -5,8 +5,9 @@
     margin-bottom: var(--terminal-dock-height);
   }
   @media (min-width: 1200px) {
-    .app:has(> .terminal-panel):has(> .workspace-panel.viewer-open):has(.child-history-panel):not(:has(.viewer-expanded, .pwa-status)) > :is(main, .workspace-panel) {
-      margin-bottom: var(--terminal-dock-height);
+    .app:has(> .terminal-panel):has(> .workspace-panel.viewer-open):has(.child-history-panel):not(:has(.viewer-expanded, .pwa-status)) {
+      > :is(main, .workspace-panel) { margin-bottom: var(--terminal-dock-height); }
+      & .child-history-panel > header > button { align-self: flex-start; }
     }
   }
 }

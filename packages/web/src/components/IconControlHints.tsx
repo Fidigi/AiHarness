@@ -81,13 +81,8 @@ export default function IconControlHints() {
       node.style.top = `${above >= below ? box.top - size.height : box.bottom}px`;
     };
     place();
-    const observer = new ResizeObserver(place);
-    if (target.parentElement) observer.observe(target.parentElement);
     document.addEventListener('scroll', place, true);
-    return () => {
-      observer.disconnect();
-      document.removeEventListener('scroll', place, true);
-    };
+    return () => document.removeEventListener('scroll', place, true);
   }, [target]);
 
   return target && createPortal(<div ref={hint} className="icon-control-hint" aria-hidden="true" tabIndex={-1} onMouseDown={event => event.preventDefault()}>
