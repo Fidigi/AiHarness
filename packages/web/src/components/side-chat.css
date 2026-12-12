@@ -114,16 +114,15 @@
   .main-content:has(> .side-chat-panel) { position: relative; }
   .side-chat-panel { position: absolute; inset: 0; z-index: 6; border: 0; }
   @media (width <= 640px) and (height >= 640px) and (orientation: portrait) {
-    .app:has(> .terminal-panel):not(:has(> :is(.workspace-panel, .workspace-panel-loading, .pwa-status))) {
+    .app:has(> .terminal-panel):not(:has(> :is(.workspace-panel, .workspace-panel-loading, .pwa-status)))
       > main > .side-chat-panel:not(.child-history-panel, [data-mobile-keyboard='true']) {
         bottom: var(--terminal-dock-height);
         & .side-chat-composer { padding-block: .35rem; }
       }
-      @media (height >= 780px) {
-        &:has(.child-history-panel):not(:has([data-mobile-keyboard='true'])) {
-          --terminal-dock-height: clamp(220px, 34dvh, 440px);
-          > main { margin-bottom: var(--terminal-dock-height); }
-        }
+    @media (height >= 780px) {
+      .app:has(> .terminal-panel):has(.child-history-panel):not(:has(.workspace-panel, .workspace-panel-loading, .pwa-status, [data-mobile-keyboard='true'])) {
+        --terminal-dock-height: clamp(220px, 34dvh, 440px);
+        > main { margin-bottom: var(--terminal-dock-height); }
       }
     }
   }
