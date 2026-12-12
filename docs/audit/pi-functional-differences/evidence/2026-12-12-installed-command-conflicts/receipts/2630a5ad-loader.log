@@ -1,0 +1,17 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.3 [39m[90m/app[39m
+
+ [32m✓[39m packages/core/src/extensions/module-entry-resolution.test.ts [2m([22m[2m51 tests[22m[2m)[22m[33m 5620[2mms[22m[39m
+   [32m✓[39m bounded literal module-entry resolution [2m(51)[22m
+     [33m[2m✓[22m[39m keeps provider construction and leases local to independently loaded generations[33m 1015[2mms[22m[39m
+     [33m[2m✓[22m[39m allows exactly 10,000 module candidate probes and refuses an incomplete next generation before import[33m 4212[2mms[22m[39m
+ [32m✓[39m packages/core/src/extensions/module-manifest.test.ts [2m([22m[2m33 tests[22m[2m)[22m[33m 1117[2mms[22m[39m
+   [32m✓[39m bounded directory extension manifests [2m(33)[22m
+     [33m[2m✓[22m[39m bounds aggregate manifests work and retains unrelated owners[33m 308[2mms[22m[39m
+     [33m[2m✓[22m[39m bounds aggregate entries work and retains unrelated owners[33m 402[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m84 passed[39m[22m[90m (84)[39m
+[2m   Start at [22m 19:48:30
+[2m   Duration [22m 9.39s[2m (tests 73%, transform 24%, import 4%)[22m
+

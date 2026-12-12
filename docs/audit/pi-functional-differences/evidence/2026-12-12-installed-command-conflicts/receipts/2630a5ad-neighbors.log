@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/interaction-live-boundary.spec.ts:5:1 › real extension runtime validates declarative responses and resumes or cancels through the lazy form (2.2s)
+  ✓  2 [chromium] › e2e/interaction-live-boundary.spec.ts:209:121 › real native headless component runs from an idle command, restores frames and withdraws on reload (2.2s)
+  ✓  3 [chromium] › e2e/interaction-live-boundary.spec.ts:209:121 › real native headless component package en runs from an idle command and withdraws on reload (2.4s)
+  ✓  4 [chromium] › e2e/interaction-live-boundary.spec.ts:209:121 › real native headless component package fr runs from an idle command and withdraws on reload (2.3s)
+
+  4 passed (2.1m)

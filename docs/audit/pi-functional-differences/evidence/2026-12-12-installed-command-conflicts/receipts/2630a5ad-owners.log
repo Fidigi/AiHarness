@@ -1,0 +1,28 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.3 [39m[90m/app[39m
+
+[90mstdout[2m | packages/server/src/api/extension-execution-http.test.ts
+[22m[39m[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+ [32m✓[39m packages/server/src/api/extension-execution-http.test.ts [2m([22m[2m36 tests[22m[2m)[22m[33m 8766[2mms[22m[39m
+   [33m[2m✓[22m[39m refuses overlapping workspace reloads without redirecting admitted extension discovery[33m 839[2mms[22m[39m
+   [33m[2m✓[22m[39m routes HTTP commands and input through the addressed session registry[33m 658[2mms[22m[39m
+   [33m[2m✓[22m[39m reloads only the addressed session from an owned command and retains the prior generation on failure[33m 852[2mms[22m[39m
+   [33m[2m✓[22m[39m never executes registered panels on passive HTTP reads, including before first admission and after withdrawal[33m 334[2mms[22m[39m
+   [33m[2m✓[22m[39m lists inert OAuth choices and enrolls only a confirmed current generic registration[33m 397[2mms[22m[39m
+   [33m[2m✓[22m[39m binds authenticated HTTP runs to actual assembled native headers and masks newly supplied authentication[33m 1392[2mms[22m[39m
+   [33m[2m✓[22m[39m owns idle command components independently of model runs with fresh trust, canonical frames and stale-input refusal[33m 438[2mms[22m[39m
+   [33m[2m✓[22m[39m admits real extension-originated idle/queued messages and current-run stop over authenticated commands[33m 467[2mms[22m[39m
+ [32m✓[39m packages/core/src/extensions/extension-registry.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 131[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m63 passed[39m[22m[90m (63)[39m
+[2m   Start at [22m 19:47:56
+[2m   Duration [22m 13.33s[2m (tests 67%, transform 29%, import 4%)[22m
+
+[2m  Transform [22m [33mtransforming modules took 3.78s[39m[2m · 29% of tracked time, re-done on every run[22m
+[2m            [22m [2mpersist transforms across runs with [22m[33mfsModuleCache: true[39m
+[2m            [22m [2mon CI this only helps when the cache directory is persisted between runs[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#caching-between-reruns[22m
+
