@@ -1,0 +1,47 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:436:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact (235ms)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:436:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact 
+
+    Error: expect(received).toMatchObject(expected)
+
+    - Expected  - 4
+    + Received  + 0
+
+      Object {
+        "cwd": "/tmp/aih-web02-MQkBeG/parallel-2pRgcG-feature-a",
+    -   "git": Object {
+    -     "branch": "feature/a",
+    -     "projectId": "cd961b09d4629a3dae4668d7",
+    -   },
+      }
+
+      451 |     const trusted = await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: dir, confirm: true } });
+      452 |     expect(trusted.status()).toBe(200);
+    > 453 |     expect(await trusted.json()).toMatchObject({ cwd: dir, git: { projectId, branch } });
+          |                                  ^
+      454 |   }
+      455 |   for (const [dir, text] of [[aCwd, 'Exact source A — été'], [linked, 'Exact source B — hiver']]) {
+      456 |     await writeFile(path.join(dir, 'checkout-probe.txt'), text);
+        at /app/e2e/conversation-live.spec.ts:453:34
+
+    Error Context: test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:436:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact 
