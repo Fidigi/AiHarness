@@ -332,15 +332,64 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
       await expect(page).toHaveURL(address);
       await expect(composer).toHaveValue(draft);
     }
+    const cancelDraft = 'Keep draft when cancelling — été', cancelAddress = page.url();
+    if (packaged) await composer.fill(cancelDraft);
     const cold=page.request.post(`/api/agent/sessions/${session.id}/commands/component-proof`,{data:{}});
     await expect(dialog).toBeVisible();await expect(dialog).toContainText('HEADLESS_COMPONENT 0');
     const before=await page.request.get(`/api/agent/sessions/${session.id}/state`).then(response=>response.json());
     expect(before.run).toBeUndefined();
     await page.reload();await expect(dialog).toBeVisible();await expect(dialog).toContainText('HEADLESS_COMPONENT 0');
     const frame=before.components[0];
-    expect((await page.request.post(`/api/agent/sessions/${session.id}/components/${frame.id}/input`,{data:{revision:frame.revision,columns:100,rows:30}})).ok()).toBe(true);
+    const cancelPath = `/api/agent/sessions/${session.id}/components/${frame.id}/input`;
+    const resized = await page.request.post(cancelPath, { data: { revision: frame.revision, columns: 100, rows: 30 } });
+    expect(resized.ok()).toBe(true);
+    const { revision: resizedRevision } = (await resized.json()).components[0];
     await expect(dialog).toContainText('WIDTH 100');
-    await dialog.getByRole('button',{name:fr ? 'Annuler' : 'Cancel',exact:true}).click();expect((await cold).ok()).toBe(true);await expect(dialog).toHaveCount(0);
+    const cancel = dialog.getByRole('button', { name: fr ? 'Annuler' : 'Cancel', exact: true });
+    if (packaged) {
+      const response = page.waitForResponse(reply => new URL(reply.url()).pathname === cancelPath && reply.request().method() === 'POST');
+      if (fr) {
+        const touch = await page.context().newCDPSession(page);
+        try {
+          await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+          expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+          await expect(cancel).toBeInViewport({ ratio: 1 });
+          const box = (await cancel.boundingBox())!;
+          expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+          const point = { x: box.x + box.width / 2, y: box.y + box.height - 2 };
+          expect(await cancel.evaluate((node, { x, y }) => node.contains(document.elementFromPoint(x, y)), point)).toBe(true);
+          await page.screenshot({ path: testInfo.outputPath('component-cancel-target.png'), animations: 'disabled', caret: 'hide' });
+          await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+          await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await expect(dialog).toHaveCount(0);
+          await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+          await expect(composer).not.toBeFocused();
+        } finally {
+          await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+          await touch.detach();
+        }
+      } else {
+        await cancel.focus();
+        await expect(cancel).toBeFocused();
+        await page.screenshot({ path: testInfo.outputPath('component-cancel-target.png'), animations: 'disabled', caret: 'hide' });
+        await page.keyboard.press('Enter');
+      }
+      const replied = await response;
+      expect(replied.status(), await replied.text()).toBe(200);
+      expect(replied.request().postDataJSON()).toEqual({ revision: resizedRevision, cancelled: true });
+    } else await cancel.click();
+    expect(await (await cold).json()).toEqual({ output: 'NATIVE_COMPONENT_RESULT {"status":"cancelled"}' });
+    await expect(dialog).toHaveCount(0);
+    if (packaged) {
+      await expect(page).toHaveURL(cancelAddress);
+      await expect(composer).toHaveValue(cancelDraft);
+      if (!fr) await expect(composer).toBeFocused();
+      await page.screenshot({ path: testInfo.outputPath('component-cancel-return.png'), animations: 'disabled', caret: 'hide' });
+      if (fr) {
+        await composer.click();
+        await expect(composer).toBeFocused();
+      }
+    }
     if (packaged) {
       const address = page.url();
       const draft = 'Keep this conversation draft — été';
