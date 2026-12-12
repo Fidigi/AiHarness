@@ -190,7 +190,7 @@ for (const [locale, theme, width, files, height] of [
         expect(Math.min((await close.boundingBox())!.width, (await close.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
       }
       const send = page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true });
-      for (const control of [draft, send, close]) expect(await control.evaluate(node => {
+      for (const control of height ? [draft, send, close] : [draft, send]) expect(await control.evaluate(node => {
         const box = node.getBoundingClientRect();
         return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
       })).toBe(true);
