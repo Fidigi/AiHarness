@@ -4,7 +4,7 @@
 .extension-interaction input:not([type="checkbox"]), .extension-interaction textarea, .extension-interaction select { width: 100%; }
 .extension-interaction footer { display: flex; justify-content: flex-end; gap: .5rem; }
 @media (pointer: coarse) {
-  .extension-interaction footer button { min-width: 44px; min-height: 44px; }
+  .extension-interaction footer button { min-inline-size: 44px; min-block-size: 44px; }
 }
 .extension-custom-panel { border: 1px solid var(--border-subtle); border-radius: 5px; padding: .45rem; }
 .extension-custom-panel summary { cursor: pointer; color: var(--text-secondary); }
