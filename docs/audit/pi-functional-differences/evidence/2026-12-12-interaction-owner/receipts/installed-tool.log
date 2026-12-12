@@ -1,0 +1,9 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1121:3 › native tool questionnaire fr/320 withdraw › retires the unanswered package request only on executable reload (1.4s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1121:3 › native tool questionnaire en/1440 withdraw › retires the unanswered package request only on executable reload (1.5s)
+
+  2 passed (12.9s)

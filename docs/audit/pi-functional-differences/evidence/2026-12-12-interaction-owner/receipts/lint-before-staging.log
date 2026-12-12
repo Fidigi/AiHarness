@@ -1,0 +1,13 @@
+Checked 411 Markdown files and 7811 local links (predictive mode).
+Found 8 documentation violation(s):
+- docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/README.md:11: './receipts/make-e2e.log' points to ignored content (docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/receipts/make-e2e.log)
+- docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/README.md:12: './receipts/proposal.log' points to ignored content (docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/receipts/proposal.log)
+- docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/README.md:12: './receipts/decoded-comparison.log' points to ignored content (docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/receipts/decoded-comparison.log)
+- docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/README.md:13: './receipts/f18b89a5-make-e2e.log' points to ignored content (docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/receipts/f18b89a5-make-e2e.log)
+- docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/README.md:14: './receipts/f18b89a5-typecheck.log' points to ignored content (docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/receipts/f18b89a5-typecheck.log)
+- docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/README.md:14: './receipts/budget.log' points to ignored content (docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/receipts/budget.log)
+- docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/README.md:15: './receipts/f18b89a5-installed-tool.log' points to ignored content (docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/receipts/f18b89a5-installed-tool.log)
+- docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/README.md:15: './receipts/installed-tool.log' points to ignored content (docs/audit/pi-functional-differences/evidence/2026-12-12-interaction-owner/receipts/installed-tool.log)
+
+Fix documentation violations before committing.
+make: *** [Makefile:318: lint-docs] Error 1
