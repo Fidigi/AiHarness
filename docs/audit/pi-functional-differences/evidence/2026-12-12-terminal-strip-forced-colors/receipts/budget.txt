@@ -1,0 +1,2 @@
+Exact eager: 184309 B / 184320 B
+Bundle budgets OK: entry 138 KiB gzip; eager 180 KiB gzip; 49 JS chunks.
