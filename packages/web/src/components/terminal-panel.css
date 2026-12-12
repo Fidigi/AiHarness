@@ -67,7 +67,7 @@
 .terminal-extra-keys button[aria-pressed="true"] { color: var(--text-primary); background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
 @media (forced-colors: active) {
   .terminal-switcher nav > .active { border-bottom: 2px solid ButtonText; }
-  .terminal-extra-keys [aria-pressed="true"] { border-bottom-width: 3px; }
+  .terminal-extra-keys > [aria-pressed="true"] { border-block-end-width: 3px; }
 }
 .terminal-extra-keys button:focus-visible, .terminal-theme:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .terminal-extra-keys button:disabled { opacity: .45; }
