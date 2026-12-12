@@ -1,0 +1,7 @@
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/interaction-live-boundary.spec.ts:96:121 › real native headless component package en runs from an idle command and withdraws on reload (2.3s)
+  ✓  2 [chromium] › e2e/interaction-live-boundary.spec.ts:96:121 › real native headless component package fr runs from an idle command and withdraws on reload (2.2s)
+
+  2 passed (5.5s)

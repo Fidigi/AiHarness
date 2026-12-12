@@ -1,0 +1,56 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/interaction-live-boundary.spec.ts:96:121 › real native headless component package en runs from an idle command and withdraws on reload (236ms)
+  ✘  2 [chromium] › e2e/interaction-live-boundary.spec.ts:96:121 › real native headless component package fr runs from an idle command and withdraws on reload (217ms)
+
+
+  1) [chromium] › e2e/interaction-live-boundary.spec.ts:96:121 › real native headless component package en runs from an idle command and withdraws on reload 
+
+    Error: ENOENT: no such file or directory, open '/tmp/aih-title-production-hIMzeN/workspace/.ai-harness/component-live-trace'
+
+      114 |     packageKey = undefined;
+      115 |   };
+    > 116 |   await writeFile(trace,'');
+          |   ^
+      117 |   await writeFile(extension,`import {appendFileSync} from 'node:fs';
+      118 |   export default api=>api.registerCommand('component-proof',{description:'Native idle component',handler:async(_args,ctx)=>{
+      119 |     let count=0,paste='';
+        at /app/e2e/interaction-live-boundary.spec.ts:116:3
+
+    Error Context: test-results/interaction-live-boundary--2a406-and-and-withdraws-on-reload-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/interaction-live-boundary--2a406-and-and-withdraws-on-reload-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/interaction-live-boundary--2a406-and-and-withdraws-on-reload-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/interaction-live-boundary.spec.ts:96:121 › real native headless component package fr runs from an idle command and withdraws on reload 
+
+    Error: ENOENT: no such file or directory, open '/tmp/aih-title-production-hIMzeN/workspace/.ai-harness/component-live-trace'
+
+      114 |     packageKey = undefined;
+      115 |   };
+    > 116 |   await writeFile(trace,'');
+          |   ^
+      117 |   await writeFile(extension,`import {appendFileSync} from 'node:fs';
+      118 |   export default api=>api.registerCommand('component-proof',{description:'Native idle component',handler:async(_args,ctx)=>{
+      119 |     let count=0,paste='';
+        at /app/e2e/interaction-live-boundary.spec.ts:116:3
+
+    Error Context: test-results/interaction-live-boundary--e62ad-and-and-withdraws-on-reload-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/interaction-live-boundary--e62ad-and-and-withdraws-on-reload-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/interaction-live-boundary--e62ad-and-and-withdraws-on-reload-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/interaction-live-boundary.spec.ts:96:121 › real native headless component package en runs from an idle command and withdraws on reload 
+    [chromium] › e2e/interaction-live-boundary.spec.ts:96:121 › real native headless component package fr runs from an idle command and withdraws on reload 
