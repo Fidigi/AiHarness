@@ -1,0 +1,72 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:2064:5 › native side background settlement fr/320 › settles A behind streaming B and preserves both drafts and Stop ownership (181ms)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:2064:5 › native side background settlement en/1440 › settles A behind streaming B and preserves both drafts and Stop ownership (174ms)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:2064:5 › native side background settlement fr/320 › settles A behind streaming B and preserves both drafts and Stop ownership 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 201
+    Received: 409
+
+      2067 |       const createSide = async (title: string) => {
+      2068 |         const response = await page.request.post(`${base}/api/sessions/${parent.id}/side-chats`, { data: {} });
+    > 2069 |         expect(response.status()).toBe(201);
+           |                                   ^
+      2070 |         const { id } = await response.json();
+      2071 |         await manager.update(id, { title });
+      2072 |         return id as string;
+        at createSide (/app/e2e/conversation-live.spec.ts:2069:35)
+        at /app/e2e/conversation-live.spec.ts:2074:17
+
+    Error Context: test-results/conversation-live-native-s-d6e3b-h-drafts-and-Stop-ownership-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-d6e3b-h-drafts-and-Stop-ownership-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-d6e3b-h-drafts-and-Stop-ownership-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-d6e3b-h-drafts-and-Stop-ownership-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:2064:5 › native side background settlement en/1440 › settles A behind streaming B and preserves both drafts and Stop ownership 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 201
+    Received: 409
+
+      2067 |       const createSide = async (title: string) => {
+      2068 |         const response = await page.request.post(`${base}/api/sessions/${parent.id}/side-chats`, { data: {} });
+    > 2069 |         expect(response.status()).toBe(201);
+           |                                   ^
+      2070 |         const { id } = await response.json();
+      2071 |         await manager.update(id, { title });
+      2072 |         return id as string;
+        at createSide (/app/e2e/conversation-live.spec.ts:2069:35)
+        at /app/e2e/conversation-live.spec.ts:2074:17
+
+    Error Context: test-results/conversation-live-native-s-bedb0-h-drafts-and-Stop-ownership-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-bedb0-h-drafts-and-Stop-ownership-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-bedb0-h-drafts-and-Stop-ownership-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-bedb0-h-drafts-and-Stop-ownership-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/conversation-live.spec.ts:2064:5 › native side background settlement fr/320 › settles A behind streaming B and preserves both drafts and Stop ownership 
+    [chromium] › e2e/conversation-live.spec.ts:2064:5 › native side background settlement en/1440 › settles A behind streaming B and preserves both drafts and Stop ownership 
