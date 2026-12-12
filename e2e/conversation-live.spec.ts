@@ -747,15 +747,20 @@ for (const [locale, theme, width, height, variant] of [
   ['en', 'light', 1440, 900], ['fr', 'dark', 1440, 900],
   ['fr', 'light', 320, 640, 'cancel'], ['en', 'dark', 1440, 900, 'cancel'],
   ['fr', 'light', 320, 640, 'package'], ['en', 'dark', 1440, 900, 'package'],
+  ['fr', 'light', 320, 640, 'withdraw'], ['en', 'dark', 1440, 900, 'withdraw'],
 ] as const) test.describe(`native tool questionnaire ${locale}/${width}${variant ? ' ' + variant : ''}`, () => {
-  const phone = width < 960, fr = locale === 'fr', cancelRequested = variant === 'cancel', packaged = variant === 'package';
+  const phone = width < 960, fr = locale === 'fr', cancelRequested = variant === 'cancel', withdraw = variant === 'withdraw';
+  const packaged = variant === 'package' || withdraw;
   test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone, colorScheme: theme });
-  test(cancelRequested ? 'cancels the original request without sending the form values' : 'returns the exact browser answer through its original tool call', async ({ page }, testInfo) => {
+  test(withdraw ? 'retires the unanswered package request only on executable reload'
+    : cancelRequested ? 'cancels the original request without sending the form values' : 'returns the exact browser answer through its original tool call', async ({ page }, testInfo) => {
     const source = path.join(cwd, 'review-questionnaire-package');
+    let removedWithoutReload = false;
     const reload = async () => {
       const response = await page.request.post(`${base}/api/plugins/reload`, { data: { cwd } });
       expect(response.status(), await response.text()).toBe(200);
-      expect((await response.json()).reload.errors).toEqual([]);
+      expect((await response.json()).reload).toMatchObject({ committed: true, errors: [] });
+      removedWithoutReload = false;
     };
     let packageKey: string | undefined;
     let runKey: string | undefined;
@@ -764,7 +769,7 @@ for (const [locale, theme, width, height, variant] of [
       const response = await page.request.post(`${base}/api/plugins`, { data: { action: 'remove', scope: 'project', key: packageKey, cwd } });
       expect(response.status(), await response.text()).toBe(200);
       packageKey = undefined;
-      await reload();
+      removedWithoutReload = true;
     };
     try {
       if (packaged) {
@@ -820,40 +825,51 @@ export default api => api.registerTool({ name: 'packaged_review', description: '
         const pathname = new URL(request.url()).pathname;
         if (request.method() === 'POST' && pathname.startsWith(`/api/agent/sessions/${id}/interactions/`)) answers.push(pathname);
       });
-      const submitted = page.waitForRequest(request => new URL(request.url()).pathname === answerPath && request.method() === 'POST');
-      if (phone) {
-        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
-        for (const control of [cancel, submit]) {
-          await expect(control).toBeInViewport({ ratio: 1 });
-          const box = (await control.boundingBox())!;
-          expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-          expect(await control.evaluate(node => {
-            const rect = node.getBoundingClientRect();
-            return node.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.bottom - 2));
-          })).toBe(true);
-        }
-        const box = (await (cancelRequested ? cancel : submit).boundingBox())!;
-        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 2);
-      } else if (cancelRequested) await page.keyboard.press('Escape');
-      else await submit.press('Enter');
       const value = { decision: 'accept', note: 'Exact answer — été' };
-      expect((await submitted).postDataJSON()).toEqual(cancelRequested ? { cancelled: true } : { cancelled: false, value });
+      if (withdraw) {
+        await removePackage();
+        await expect(dialog).toBeVisible();
+        await expect(note).toBeFocused();
+        await expect(note).toHaveValue(value.note);
+        expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'tool', extensionRequest: { id: requestId } });
+        expect(calls.get(key)).toBe(1);
+        await page.screenshot({ path: testInfo.outputPath('package-pending-removal.png'), animations: 'disabled', caret: 'hide' });
+        await reload();
+      } else {
+        const submitted = page.waitForRequest(request => new URL(request.url()).pathname === answerPath && request.method() === 'POST');
+        if (phone) {
+          expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+          for (const control of [cancel, submit]) {
+            await expect(control).toBeInViewport({ ratio: 1 });
+            const box = (await control.boundingBox())!;
+            expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+            expect(await control.evaluate(node => {
+              const rect = node.getBoundingClientRect();
+              return node.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.bottom - 2));
+            })).toBe(true);
+          }
+          const box = (await (cancelRequested ? cancel : submit).boundingBox())!;
+          await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 2);
+        } else if (cancelRequested) await page.keyboard.press('Escape');
+        else await submit.press('Enter');
+        expect((await submitted).postDataJSON()).toEqual(cancelRequested ? { cancelled: true } : { cancelled: false, value });
+      }
       await expect(dialog).toHaveCount(0);
       await expect.poll(() => calls.get(key)).toBe(2);
-      const answer = cancelRequested ? 'Questionnaire cancelled' : JSON.stringify(value);
+      const answer = cancelRequested || withdraw ? 'Questionnaire cancelled' : JSON.stringify(value);
       expect((await state(page, id)).session.messages.filter(row => row.role === 'tool')).toEqual([
         expect.objectContaining({ name: packaged ? 'packaged_review' : 'reading_probe', toolCallId: 'reading-call', content: answer }),
       ]);
       const wire = promptBodies.get(key)!;
       expect(JSON.parse(wire).messages).toContainEqual(expect.objectContaining({ role: 'tool', content: answer }));
-      if (cancelRequested) {
+      if (cancelRequested || withdraw) {
         expect(wire).not.toContain(value.note);
         expect(wire).not.toContain('Keep this draft — été');
         const retired = await page.request.post(`${base}${answerPath}`, { data: { cancelled: false, value } });
         expect(retired.status()).toBe(404);
         expect(await retired.json()).toMatchObject({ code: 'EXTENSION_INTERACTION_NOT_FOUND' });
         await expect(dialog).toHaveCount(0);
-        await page.screenshot({ path: testInfo.outputPath('tool-questionnaire-cancelled.png'), animations: 'disabled', caret: 'hide' });
+        await page.screenshot({ path: testInfo.outputPath(withdraw ? 'package-request-retired.png' : 'tool-questionnaire-cancelled.png'), animations: 'disabled', caret: 'hide' });
       }
       await expect(draft).toHaveValue('Keep this draft — été');
       await expect(page).toHaveURL(address);
@@ -861,9 +877,12 @@ export default api => api.registerTool({ name: 'packaged_review', description: '
       await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
       await expect.poll(async () => (await state(page, id)).run).toMatchObject({ id: run.id, phase: 'completed', extensionRequests: [] });
       expect(calls.get(key)).toBe(2);
-      expect(answers).toEqual([answerPath]);
+      expect(answers).toEqual(withdraw ? [] : [answerPath]);
       if (packaged) {
-        await removePackage();
+        if (!withdraw) {
+          await removePackage();
+          await reload();
+        }
         const fresh = await begin(page, 'packaged');
         await expect(page.getByRole('log')).toContainText('Packaged questionnaire is absent.');
         await expect(dialog).toHaveCount(0);
@@ -874,8 +893,11 @@ export default api => api.registerTool({ name: 'packaged_review', description: '
       }
     } finally {
       if (runKey) await Promise.all([gate(`${runKey}-tool`), gate(`${runKey}-finish`)]);
-      if (packageKey) await removePackage();
-      if (packaged) await rm(source, { recursive: true, force: true });
+      if (packaged) {
+        await removePackage();
+        if (removedWithoutReload) await reload();
+        await rm(source, { recursive: true, force: true });
+      }
     }
   });
 });
