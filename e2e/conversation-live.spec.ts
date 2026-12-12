@@ -583,11 +583,12 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await expect.poll(async () => (await childState()).status).toBe('completed');
     expect((await state(page, child.childSessionId)).session).toMatchObject({ cwd: aCwd, parentId: a.id });
     const childReads: Array<Record<string, string>> = [], childWrites: string[] = [];
+    const childLease = `/api/agent/sessions/${child.childSessionId}/lease`;
     const observeChild = (request: import('@playwright/test').Request) => {
       const { pathname, searchParams } = new URL(request.url());
       if (pathname === `/api/sessions/${child.childSessionId}/messages`) childReads.push(Object.fromEntries(searchParams));
-      if (request.method() === 'POST' && (pathname === `/api/agent/sessions/${child.childSessionId}/lease`
-        || pathname === '/api/subagents/runs' || pathname === '/api/agent/runs')) childWrites.push(pathname);
+      if (request.method() === 'POST' && (pathname === childLease || pathname === '/api/subagents/runs' || pathname === '/api/agent/runs'
+        || pathname === '/api/sessions' || /^\/api\/agent\/runs\/[^/]+\/stop$/.test(pathname))) childWrites.push(pathname);
       if (request.method() === 'POST' && pathname === '/api/sessions/ui-state/read'
         && request.postDataJSON().sessionId === child.childSessionId) childWrites.push(pathname);
     };
@@ -623,6 +624,36 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
       expect(childReads).toEqual([{ limit: '80', expectedCwd: aCwd, expectedParentId: a.id }]);
       expect(childWrites).toEqual([]);
+
+      await family.press('Enter');
+      await page.getByRole('button', { name: 'View in panel', exact: true }).press('Enter');
+      const details = childPane.getByRole('link', { name: 'Open details', exact: true });
+      const childPath = `/chat/${child.childSessionId}?cwd=${encodeURIComponent(aCwd)}`;
+      await expect(details).toHaveAttribute('href', childPath);
+      expect(childWrites).toEqual([]);
+      const leased = page.waitForResponse(response => response.request().method() === 'POST'
+        && new URL(response.url()).pathname === childLease);
+      await details.press('Enter');
+      await expect(page).toHaveURL(base + childPath);
+      expect((await leased).ok()).toBe(true);
+      await expect(childPane).toHaveCount(0);
+      await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
+      await expect(draft).toHaveValue('');
+      await expect(attachment).toHaveCount(0);
+      await expect(page.locator('.workspace-panel.viewer-open')).toHaveCount(0);
+      expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+      const parent = page.getByRole('button', { name: 'Back to parent agent', exact: true });
+      await expect(parent).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: testInfo.outputPath('parallel-a-child-details.png'), animations: 'disabled', caret: 'hide' });
+      await parent.press('Enter');
+      await expect(page).toHaveURL(address);
+      await expect(draft).toHaveValue('Follow up in A only');
+      await expect(attachment).toHaveAttribute('src', png);
+      await readSource(page, aCwd, 'Exact source A — été');
+      await page.screenshot({ path: testInfo.outputPath('parallel-a-parent-return.png'), animations: 'disabled', caret: 'hide' });
+      expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+      expect(childWrites).toContain(childLease);
+      expect(childWrites.filter(path => path !== childLease && path !== '/api/sessions/ui-state/read')).toEqual([]);
       for (const [member, dir] of [[a, aCwd], [b, linked]] as const) {
         expect((await state(page, member.id)).run).toMatchObject({ id: runIds.get(member.id), phase: 'streaming', cwd: dir });
       }
