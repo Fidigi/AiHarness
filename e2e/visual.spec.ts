@@ -1083,7 +1083,12 @@ test.describe('Régression visuelle de l’explorer et du viewer', () => {
       const explorer = scenario.name.startsWith('desktop')
         ? page.locator('.sidebar-files-slot').getByRole('region', { name: 'Workspace explorer' })
         : page.getByRole('region', { name: 'Workspace explorer' });
-      await expect(explorer.locator('.file-name[aria-current="true"]')).toBeInViewport({ ratio: 1 });
+      const selectedFile = explorer.locator('.file-name[aria-current="true"]');
+      await expect(selectedFile).toHaveAttribute('title', longPath);
+      await expect(selectedFile).toBeInViewport({ ratio: 1 });
+      const modified = selectedFile.locator('.git-badge[title="modified"]');
+      await expect(modified).toHaveText('M');
+      await expect(modified).toBeInViewport({ ratio: 1 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
       await page.evaluate(() => document.fonts.ready);
@@ -1094,7 +1099,7 @@ test.describe('Régression visuelle de l’explorer et du viewer', () => {
         animations: 'disabled', caret: 'hide' });
       await test.info().attach('design-workspace', { body: frame, contentType: 'image/png' });
       if (scenario.name.startsWith('desktop')) {
-        const bounds = await explorer.locator('.file-name[aria-current="true"]').boundingBox();
+        const bounds = await selectedFile.boundingBox();
         expect(bounds).not.toBeNull();
         // Inspect pixels from that same frame, not a locator screenshot that may scroll again.
         const pixels = await page.evaluate(async ({ image, bounds }) => {
