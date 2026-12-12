@@ -727,13 +727,14 @@ async function begin(page: Page, mode: string) {
   return { id: session.id, key, connections };
 }
 
-for (const [locale, theme, width, height] of [
+for (const [locale, theme, width, height, cancelRequested] of [
   ['fr', 'light', 320, 640], ['en', 'dark', 390, 844],
   ['en', 'light', 1440, 900], ['fr', 'dark', 1440, 900],
-] as const) test.describe(`native tool questionnaire ${locale}/${width}`, () => {
+  ['fr', 'light', 320, 640, true], ['en', 'dark', 1440, 900, true],
+] as const) test.describe(`native tool questionnaire ${locale}/${width}${cancelRequested ? ' cancel' : ''}`, () => {
   const phone = width < 960, fr = locale === 'fr';
   test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone, colorScheme: theme });
-  test('returns the exact browser answer through its original tool call', async ({ page }, testInfo) => {
+  test(cancelRequested ? 'cancels the original request without sending the form values' : 'returns the exact browser answer through its original tool call', async ({ page }, testInfo) => {
     const { id, key } = await begin(page, 'questionnaire');
     const address = page.url();
     try {
@@ -758,6 +759,7 @@ for (const [locale, theme, width, height] of [
       await note.fill('Exact answer — été');
       await expect(note).toBeFocused();
       const submit = dialog.getByRole('button', { name: fr ? 'Valider' : 'Submit', exact: true });
+      const cancel = dialog.getByRole('button', { name: fr ? 'Annuler' : 'Cancel', exact: true });
       await expect(submit).toBeInViewport({ ratio: 1 });
       await page.screenshot({ path: testInfo.outputPath('tool-questionnaire.png'), animations: 'disabled', caret: 'hide' });
       const requestId = (await state(page, id)).run.extensionRequest?.id;
@@ -771,7 +773,6 @@ for (const [locale, theme, width, height] of [
       const submitted = page.waitForRequest(request => new URL(request.url()).pathname === answerPath && request.method() === 'POST');
       if (phone) {
         expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
-        const cancel = dialog.getByRole('button', { name: fr ? 'Annuler' : 'Cancel', exact: true });
         for (const control of [cancel, submit]) {
           await expect(control).toBeInViewport({ ratio: 1 });
           const box = (await control.boundingBox())!;
@@ -781,17 +782,29 @@ for (const [locale, theme, width, height] of [
             return node.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.bottom - 2));
           })).toBe(true);
         }
-        const box = (await submit.boundingBox())!;
+        const box = (await (cancelRequested ? cancel : submit).boundingBox())!;
         await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 2);
-      } else await submit.press('Enter');
-      expect((await submitted).postDataJSON()).toEqual({ cancelled: false, value: { decision: 'accept', note: 'Exact answer — été' } });
+      } else if (cancelRequested) await page.keyboard.press('Escape');
+      else await submit.press('Enter');
+      const value = { decision: 'accept', note: 'Exact answer — été' };
+      expect((await submitted).postDataJSON()).toEqual(cancelRequested ? { cancelled: true } : { cancelled: false, value });
       await expect(dialog).toHaveCount(0);
       await expect.poll(() => calls.get(key)).toBe(2);
-      const answer = JSON.stringify({ decision: 'accept', note: 'Exact answer — été' });
+      const answer = cancelRequested ? 'Questionnaire cancelled' : JSON.stringify(value);
       expect((await state(page, id)).session.messages.filter(row => row.role === 'tool')).toEqual([
         expect.objectContaining({ name: 'reading_probe', toolCallId: 'reading-call', content: answer }),
       ]);
-      expect(JSON.parse(promptBodies.get(key)!).messages).toContainEqual(expect.objectContaining({ role: 'tool', content: answer }));
+      const wire = promptBodies.get(key)!;
+      expect(JSON.parse(wire).messages).toContainEqual(expect.objectContaining({ role: 'tool', content: answer }));
+      if (cancelRequested) {
+        expect(wire).not.toContain(value.note);
+        expect(wire).not.toContain('Keep this draft — été');
+        const retired = await page.request.post(`${base}${answerPath}`, { data: { cancelled: false, value } });
+        expect(retired.status()).toBe(404);
+        expect(await retired.json()).toMatchObject({ code: 'EXTENSION_INTERACTION_NOT_FOUND' });
+        await expect(dialog).toHaveCount(0);
+        await page.screenshot({ path: testInfo.outputPath('tool-questionnaire-cancelled.png'), animations: 'disabled', caret: 'hide' });
+      }
       await expect(draft).toHaveValue('Keep this draft — été');
       await expect(page).toHaveURL(address);
       await gate(`${key}-finish`);
