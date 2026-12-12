@@ -739,6 +739,7 @@ for (const [locale, theme, width, height] of [
     try {
       if (fr) {
         if (phone) await page.locator('.mobile-menu').tap();
+        else await openNavigation(page);
         await page.locator('.language-selector select').selectOption(locale);
         if (phone) await page.locator('.mobile-menu').tap();
       }
