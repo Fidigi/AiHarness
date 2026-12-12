@@ -494,6 +494,8 @@ No duration or performance gain is estimated. A layout prototype should be revie
 
 | 2026-12-12 | VIS-10, VIS-05 | PARTIAL | [Keep file selection distinct from keyboard focus in forced colors](./evidence/2026-12-12-file-tabs-forced-colors/README.md) | `781cb74f`: two predecessor failures, frozen build/types, 11 Files browser and eight Web owner passes; 184,316 B eager; ordinary gallery has the same five failures on both images with identical decoded actuals | The lazy Files stylesheet exposes selection even when the decorative shadow disappears. EN/dark desktop and FR/light narrow retain exact keyboard selection, Close focus, source, route and draft; no file deletion or shared-tab/AT qualification. |
 
+| 2026-12-12 | QA-01, VIS-10, VIS-07 | PARTIAL | [Reconcile the Files gallery on its standard host](./evidence/2026-12-12-files-gallery/README.md) | `3fa80a68`: frozen build/typecheck, 6/6 standard gallery and 11/11 File tabs, 140 equal Web asset hashes; 4/6 predecessor gallery and the earlier production/network-none failures remain separate | Only two desktop crops were out of date on the standard host (201 → 181 px). Exact selected path and visible modified badge are now asserted; six full-frame references, masks and tolerances stay unchanged. No whole-product result. |
+
 ### Initial assessment validation (historical)
 
 - `git status --short` before work: clean; internal source pinned with `git log -1`.
