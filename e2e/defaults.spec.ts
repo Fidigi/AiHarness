@@ -162,7 +162,7 @@ for (const [locale, theme, width, height, modelLocked] of [
     const sources = options.locator('.composer-setting-sources');
     const modelDefaults = sources.getByLabel(fr ? 'Modèle par défaut des nouvelles sessions' : 'New-session model defaults');
     if (modelLocked) {
-      await expect(modelDefaults).toHaveText(`${fr ? 'Modèle: environnement serveur (verrouillé)' : 'Model: server environment (locked)'} · ${modelId}`);
+      await expect(modelDefaults).toHaveText(`${fr ? 'Modèle: environnement serveur (verrouillé)' : 'Model: server environment (locked)'} ${modelId}`);
       await expect(modelDefaults).toHaveAccessibleName(fr ? 'Modèle par défaut des nouvelles sessions' : 'New-session model defaults');
     }
     await expect(sources).toContainText(fr ? 'environnement serveur (verrouillé)' : 'server environment (locked)');
