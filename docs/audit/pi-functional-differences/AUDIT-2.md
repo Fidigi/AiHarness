@@ -480,6 +480,8 @@ No duration or performance gain is estimated. A layout prototype should be revie
 
 | 2026-12-12 | EXT-01 | PARTIAL | [Keep the installed questionnaire through a rejected executable reload](./evidence/2026-12-12-rejected-questionnaire-reload/README.md) | `dd519dd1`: frozen build/typecheck, 10 browser cases, 31 Core/HTTP, six unchanged visual cases and 140 equal Web asset hashes | After package removal, a rejected executable generation preserves the exact pending request, route, selected value, Unicode note and focus. Only a later commit retires the request and resumes the same run with cancellation. No Settings reload-feedback, inline card or nonblocking panel qualification. |
 
+| 2026-12-12 | QA-01 | PARTIAL | [Isolate the emitted CLI selector owner on the current product](./evidence/2026-12-12-cli-selector-qualification/README.md) | `dd519dd1`: 44/44 paired terminal cases, including eight native PTYs, with complete Make accounting/export | The unchanged fullscreen prompt readiness assertion did not fail in this isolated owner run; the earlier `817d847f` root failure remains open. CLI process evidence is separate from emitted HTTP, browser and whole-matrix results. |
+
 ### Initial assessment validation (historical)
 
 - `git status --short` before work: clean; internal source pinned with `git log -1`.
