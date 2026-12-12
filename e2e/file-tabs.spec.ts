@@ -104,6 +104,26 @@ for (const [locale, theme, width] of [['en', 'dark', 1440], ['fr', 'light', 390]
     await expect(second).toBeFocused();
     await expect(second).toHaveCSS('border-bottom-width', '3px');
     await expect(panel.getByRole('tabpanel', { name: 'second.txt', exact: true })).toContainText('Second source — été');
+    const source = panel.getByRole('button', { name: 'Source', exact: true });
+    const preview = panel.getByRole('button', { name: fr ? 'Aperçu' : 'Preview', exact: true });
+    const files = explorer.getByRole('button', { name: fr ? 'Fichiers' : 'Files', exact: true });
+    const changes = explorer.getByRole('button', { name: fr ? 'Modifications' : 'Changes', exact: true });
+    for (const [active, next] of [[source, preview], [files, changes]]) {
+      await active.focus();
+      await page.keyboard.press('Tab');
+      await expect(next).toBeFocused();
+      await expect(active).toHaveAttribute('aria-pressed', 'true');
+      await page.screenshot({ path: testInfo.outputPath(active === source ? 'reader-mode.png' : 'explorer-mode.png'), animations: 'disabled', caret: 'hide' });
+      await expect(active).toHaveCSS('border-bottom-width', '2px');
+      await expect(next).toHaveCSS('border-bottom-width', '0px');
+      await page.keyboard.press('Space');
+      await expect(next).toBeFocused();
+      await expect(next).toHaveAttribute('aria-pressed', 'true');
+      await expect(next).toHaveCSS('border-bottom-width', '2px');
+      await expect(active).toHaveCSS('border-bottom-width', '0px');
+    }
+    await source.press('Enter');
+    await expect(panel.locator('.source-view')).toContainText('Second source — été');
     await expect(draft).toHaveValue('Draft — été');
     await expect(page).toHaveURL(/\/chat\/forced-file-tabs\?cwd=%2Fworkspace$/);
     expect(api.requests.filter(request => request.method === 'DELETE' || request.path === '/api/agent/runs')).toEqual([]);
