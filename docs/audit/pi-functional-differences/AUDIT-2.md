@@ -484,6 +484,8 @@ No duration or performance gain is estimated. A layout prototype should be revie
 
 | 2026-12-12 | EXT-01 | PARTIAL | [Keep installed native command components bound to their exact session](./evidence/2026-12-12-component-session-retirement/README.md) | `6381c4e4`: frozen build/typecheck, six browser cases, six unchanged visual cases and 140 equal Web asset hashes; 53 unfiltered Core/HTTP passes, two earlier filtered HTTP mock failures retained | Browser Back restores A's draft without carrying B's frame; B remains active until its exact deletion, then cancels once and refuses late input. Out-of-band sidebar refresh, workspace/trust retirement and nonblocking panels are not qualified. |
 
+| 2026-12-12 | QA-01, VIS-10 | PARTIAL | [Qualify the complete canonical workspace asset owner](./evidence/2026-12-12-workspace-owner/README.md) | `dd519dd1`: 17/17 Make browser cases with complete accounting/export and no baseline update; reviewed EN/FR light refusal captures | The previously corrected palette refusal oracle now passes in the whole owner: one asset identity, no requests on reopen and one fresh request after document reload. The older aggregate failure stays failed; no combined worktree or Pi Web claim. |
+
 ### Initial assessment validation (historical)
 
 - `git status --short` before work: clean; internal source pinned with `git log -1`.
