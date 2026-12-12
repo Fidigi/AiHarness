@@ -294,14 +294,16 @@ export function PluginSettings({ presented }: { presented: boolean }) {
     const result = await reloadPluginResources({ ...context, ...(activeSessionId ? { sessionId: activeSessionId } : {}) });
     if (generation !== epoch.current) return;
     if (result.success && result.data) {
+      const report = result.data.reload;
       setCatalog(result.data.catalog);
-      const warnings=result.data.reload.packageWarnings??[];
-      const errors=result.data.reload.errors??[];
-      const rejected = result.data.reload.committed === false;
-      const summary = rejected ? pluginSettingsMessage(locale, 'reloadRejected') : result.data.reload.message;
-      setMessage([summary,...warnings.map(warning=>`${warning.source}: ${warning.reason}`),...errors.map(error=>`${error.path}: ${error.message}`)].join('\n'));
-      setMessageWarning(rejected||warnings.length>0||errors.length>0);
-      setReloadPending(rejected||warnings.length>0);
+      const warnings = report.packageWarnings ?? [], errors = report.errors ?? [];
+      const rejected = report.committed === false;
+      const pending = rejected || warnings.length > 0;
+      setMessage([rejected ? pluginSettingsMessage(locale, 'reloadRejected') : report.message,
+        ...warnings.map(warning => `${warning.source}: ${warning.reason}`),
+        ...errors.map(error => `${error.path}: ${error.message}`)].join('\n'));
+      setMessageWarning(pending || errors.length > 0);
+      setReloadPending(pending);
       await hydrateSkillCatalog(true);
     } else await reconcileFailure(generation);
     if (generation === epoch.current) setBusy(undefined);
