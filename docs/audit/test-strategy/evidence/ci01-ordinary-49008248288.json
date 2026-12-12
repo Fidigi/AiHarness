@@ -1,0 +1,1043 @@
+{
+  "checkpoint": 168,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "disposition": "Ordinary integration verified; exactly one numeric width-4 maintainer dispatch eligible next. No manual result in this receipt.",
+  "scope": {
+    "declaredAt": "2026-12-12T18:11:03.678Z",
+    "repository": "Fidigi/AiHarness",
+    "branch": "feature/v0.1.2",
+    "revision": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "tree": "533c4ec63b18f10fa4650da1453caa06415b1947",
+    "scope": "One discovery of ordinary pull_request CI for pushed source; only attempt 1. No dispatch/push, no run replacement, no promotion from badge alone. Base comparison launched only after independent verification and maintainer action.",
+    "poll": {
+      "maxBatches": 12,
+      "minSecondsBetweenUtcAndMono": 300,
+      "maxRunWallMinutes": 65
+    },
+    "stop": "Wrong context, auth/transport denial, deadline, missing evidence or native result mismatch; preserve non-success and do not retry an experiment.",
+    "artifactScope": "If terminal, verify exactly the planned native unit/browser/merge owners as available; absent reports remain unknown. Digest and native interpretation are separate."
+  },
+  "run": {
+    "id": 49008248288,
+    "attempt": 1,
+    "event": "pull_request",
+    "conclusion": "success",
+    "started": "2026-12-12T18:10:15Z",
+    "terminal": "2026-12-12T18:53:43Z",
+    "url": "https://github.com/Fidigi/AiHarness/actions/runs/49008248288"
+  },
+  "checkout": {
+    "sha": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf",
+    "tree": "533c4ec63b18f10fa4650da1453caa06415b1947",
+    "parents": [
+      "b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba",
+      "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226"
+    ],
+    "head": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "authority": "GitHub Git commit endpoint"
+  },
+  "checkoutLogs": {
+    "1_Merge unit coverage.txt": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf",
+    "4_Unit tests (partition 1_4).txt": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf",
+    "5_E2E tests (partition 4_4).txt": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf",
+    "6_Unit tests (partition 3_4).txt": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf",
+    "7_Typecheck.txt": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf",
+    "8_Unit tests (partition 2_4).txt": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf",
+    "9_Unit tests (partition 4_4).txt": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf",
+    "10_E2E tests (partition 2_4).txt": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf",
+    "11_E2E tests (partition 1_4).txt": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf",
+    "12_Production image build.txt": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf",
+    "13_E2E tests (partition 3_4).txt": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf",
+    "15_Prepare pinned PlantUML input.txt": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf"
+  },
+  "artifacts": [
+    {
+      "id": 16633580062,
+      "name": "playwright-report-partition-4-attempt-1",
+      "sha256": "sha256:edfcba010bbbd570a679fbe4e51a60b26fe80f9f878f0131ed58da2c6432aa3e",
+      "bytes": 11478498
+    },
+    {
+      "id": 16633347064,
+      "name": "playwright-report-partition-1-attempt-1",
+      "sha256": "sha256:6db535abd770092f6bf1cd2a4f65174625e72f6f7d69f85148f92dee1f556f87",
+      "bytes": 5549635
+    },
+    {
+      "id": 16632928182,
+      "name": "playwright-report-partition-2-attempt-1",
+      "sha256": "sha256:6cde92d214407e2f0e05f0eca8697690aa8c883469fb8579d844ab6a0ee9a691",
+      "bytes": 13037796
+    },
+    {
+      "id": 16632577996,
+      "name": "unit-results-partition-2-attempt-1",
+      "sha256": "sha256:987ddf2c242360810f57fd3e7d39fd61eb164a50edac0480ed68148b64dd407a",
+      "bytes": 6788245
+    },
+    {
+      "id": 16632562451,
+      "name": "unit-coverage-attempt-1",
+      "sha256": "sha256:0dc34b705338e1c52d1220e8bbf2a212d6a4830d3b085f3fe02025bd0083db6b",
+      "bytes": 10437062
+    },
+    {
+      "id": 16632266812,
+      "name": "unit-results-partition-3-attempt-1",
+      "sha256": "sha256:a43fccd37a0d77ba4018812d3609c5d478e4fd84e3accc13f555fd28845ce2e0",
+      "bytes": 6842164
+    },
+    {
+      "id": 16632031578,
+      "name": "unit-results-partition-1-attempt-1",
+      "sha256": "sha256:8f59f12aeed02395952a73f73431fddb2ef321e1059de7a3a9d0d3ec0542229b",
+      "bytes": 6780109
+    },
+    {
+      "id": 16631794435,
+      "name": "playwright-report-partition-3-attempt-1",
+      "sha256": "sha256:6e80bfb2104083bb6979a66f5466b54b124341f30c72380772e0520a4e596ca9",
+      "bytes": 17991988
+    },
+    {
+      "id": 16631344533,
+      "name": "unit-results-partition-4-attempt-1",
+      "sha256": "sha256:08c594a889779859cabe604a78b9d781a4cb586f41d21cda9362c2e2870fdbe5",
+      "bytes": 6640232
+    }
+  ],
+  "logArchiveSha256": "69530298877a1eae02ae13bdfbd1b277df1d5b091e8e0999275f9b672d49d2ed",
+  "defaultPreserved": {
+    "stockUnitWidth": 4,
+    "e2eWidth": 4,
+    "ordinaryJobNamesAndGate": true,
+    "comparisonProfileStepsSkipped": true,
+    "optionalModeMarkers": [],
+    "phaseMarkers": [],
+    "buildGateLogs": [
+      "1_Merge unit coverage.txt",
+      "4_Unit tests (partition 1_4).txt",
+      "5_E2E tests (partition 4_4).txt",
+      "6_Unit tests (partition 3_4).txt",
+      "7_Typecheck.txt",
+      "8_Unit tests (partition 2_4).txt",
+      "9_Unit tests (partition 4_4).txt",
+      "10_E2E tests (partition 2_4).txt",
+      "11_E2E tests (partition 1_4).txt",
+      "13_E2E tests (partition 3_4).txt"
+    ],
+    "partialSelectionLogs": [
+      "4_Unit tests (partition 1_4).txt",
+      "6_Unit tests (partition 3_4).txt",
+      "8_Unit tests (partition 2_4).txt",
+      "9_Unit tests (partition 4_4).txt"
+    ]
+  },
+  "native": {
+    "caseCounts": {
+      "unit": 12373,
+      "browser": 916
+    },
+    "unitFiles": 703,
+    "exactCatalogMatches48779614369": true,
+    "unitCatalogSha256": "7ef8c7d7dd27e2e7b405f71181ebb8e17687a703421748adeb4751408afa0b89",
+    "browserCatalogSha256": "1831301fec9ebff4609fc682a8313854bfa118a019defef5beadeaf9a02eca2c",
+    "units": [
+      {
+        "index": 1,
+        "files": 176,
+        "caseCounts": {
+          "passed": 3030
+        },
+        "invocation": "feae7b5f-05af-4544-aeec-2d588d86b5bf",
+        "qualified": true,
+        "nativeMatches": true,
+        "manifestExact": true,
+        "blobDigestMatches": true,
+        "validPartialCounters": true,
+        "retriesOrRepeats": 0,
+        "container": {
+          "imageId": "sha256:975f96d0b41b1291037090348e7e355971b1a9d86fc45cb2592e8c269db58e14",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T18:15:11.383299503Z",
+          "finishedAt": "2026-12-12T18:27:30.014191778Z"
+        },
+        "runnerExit": 0,
+        "finalExit": 0
+      },
+      {
+        "index": 2,
+        "files": 176,
+        "caseCounts": {
+          "passed": 3384
+        },
+        "invocation": "cdc9b176-a3f4-4eb0-9f14-5e83d09854cd",
+        "qualified": true,
+        "nativeMatches": true,
+        "manifestExact": true,
+        "blobDigestMatches": true,
+        "validPartialCounters": true,
+        "retriesOrRepeats": 0,
+        "container": {
+          "imageId": "sha256:6cf173a852955d8bc9d9bc420ede191780ea984ec5ef909eadc1c94ea7e0c46f",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T18:14:14.782968413Z",
+          "finishedAt": "2026-12-12T18:41:15.533202504Z"
+        },
+        "runnerExit": 0,
+        "finalExit": 0
+      },
+      {
+        "index": 3,
+        "files": 176,
+        "caseCounts": {
+          "passed": 3590
+        },
+        "invocation": "c6d5893e-993b-4bd5-9870-59ff822ad98e",
+        "qualified": true,
+        "nativeMatches": true,
+        "manifestExact": true,
+        "blobDigestMatches": true,
+        "validPartialCounters": true,
+        "retriesOrRepeats": 0,
+        "container": {
+          "imageId": "sha256:63b5b31b1305ffee853d147206b16fad535a1cd59702e94b4eaa29efadeb088a",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T18:15:11.195705394Z",
+          "finishedAt": "2026-12-12T18:33:29.549303639Z"
+        },
+        "runnerExit": 0,
+        "finalExit": 0
+      },
+      {
+        "index": 4,
+        "files": 175,
+        "caseCounts": {
+          "passed": 2369
+        },
+        "invocation": "b3ef0385-4b51-4fb4-97a2-68833677e846",
+        "qualified": true,
+        "nativeMatches": true,
+        "manifestExact": true,
+        "blobDigestMatches": true,
+        "validPartialCounters": true,
+        "retriesOrRepeats": 0,
+        "container": {
+          "imageId": "sha256:c25c59a99cff398933722944ee7ea561e3e51744534ad6fc56f2bae307bddaa5",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T18:15:10.226815242Z",
+          "finishedAt": "2026-12-12T18:36:06.317135843Z"
+        },
+        "runnerExit": 0,
+        "finalExit": 0
+      }
+    ],
+    "browsers": [
+      {
+        "index": 1,
+        "owners": [
+          {
+            "owner": "standard",
+            "cases": 180,
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          },
+          {
+            "owner": "interactions",
+            "cases": 70,
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          }
+        ],
+        "invocation": "e7a2f355-4684-402f-83fa-214f66dfbc50",
+        "container": {
+          "imageId": "sha256:a714f9bb215cf849befe8b697008edcae4033b7d222c9988f5ec0205587a15bc",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T18:15:37.897565364Z",
+          "finishedAt": "2026-12-12T18:52:48.421786906Z"
+        },
+        "runnerExit": 0,
+        "browserExit": 0,
+        "finalExit": 0,
+        "qualified": true
+      },
+      {
+        "index": 2,
+        "owners": [
+          {
+            "owner": "standard",
+            "cases": 174,
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          },
+          {
+            "owner": "pane",
+            "cases": 19,
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          },
+          {
+            "owner": "linked",
+            "cases": 45,
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          }
+        ],
+        "invocation": "6f4e4e41-e98e-48be-9d8d-ebd1ddca73cb",
+        "container": {
+          "imageId": "sha256:fdcbb39578a934bfb5f585eba1620812435c89106fac57cb3da7b581a2bfb92b",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T18:15:42.049687366Z",
+          "finishedAt": "2026-12-12T18:53:25.839886795Z"
+        },
+        "runnerExit": 0,
+        "browserExit": 0,
+        "finalExit": 0,
+        "qualified": true
+      },
+      {
+        "index": 3,
+        "owners": [
+          {
+            "owner": "standard",
+            "cases": 177,
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          },
+          {
+            "owner": "locale",
+            "cases": 11,
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          },
+          {
+            "owner": "workspace",
+            "cases": 17,
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          },
+          {
+            "owner": "title",
+            "cases": 2,
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          }
+        ],
+        "invocation": "2146265c-ea2a-4e53-85bd-af948c035f62",
+        "container": {
+          "imageId": "sha256:e9c2f7f00a66843d700575996094f99e3765b4da16c992d948834583b4224b1c",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T18:14:29.101274471Z",
+          "finishedAt": "2026-12-12T18:32:33.915694091Z"
+        },
+        "runnerExit": 0,
+        "browserExit": 0,
+        "finalExit": 0,
+        "qualified": true
+      },
+      {
+        "index": 4,
+        "owners": [
+          {
+            "owner": "standard",
+            "cases": 176,
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          },
+          {
+            "owner": "progress",
+            "cases": 37,
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          },
+          {
+            "owner": "demo",
+            "cases": 8,
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          }
+        ],
+        "invocation": "0c15b255-7e23-405b-905f-6352bdee745c",
+        "container": {
+          "imageId": "sha256:f5742a60def16c30b173517bde03d241834e809d0502346efb3af909b2267f03",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T18:14:42.842689701Z",
+          "finishedAt": "2026-12-12T18:47:16.747264636Z"
+        },
+        "runnerExit": 0,
+        "browserExit": 0,
+        "finalExit": 0,
+        "qualified": true
+      }
+    ],
+    "merge": {
+      "native": {
+        "kind": "coverage-merge-replay",
+        "context": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf:49008248288:1",
+        "code": 0,
+        "signal": null,
+        "spawnFailed": false,
+        "exitCode": 0,
+        "diagnostic": false,
+        "integrity": {
+          "valid": true,
+          "issueCount": 0,
+          "partitions": [
+            {
+              "partition": 1,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 2,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 3,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 4,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            }
+          ],
+          "merged": {
+            "valid": true,
+            "issueCount": 0,
+            "samples": [],
+            "truncated": false
+          }
+        },
+        "failedTerminalCases": 0,
+        "elapsedSeconds": 10.381,
+        "reportedTerminalCases": 12373,
+        "timings": [
+          {
+            "partition": 1,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 738.631
+          },
+          {
+            "partition": 2,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 1620.751
+          },
+          {
+            "partition": 3,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 1098.354
+          },
+          {
+            "partition": 4,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 1256.091
+          }
+        ]
+      },
+      "container": {
+        "imageId": "sha256:f7de5b1af4243d2d26024159e7de5d6b9b898e30c6671bda206e4cc84845cea0",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-12T18:46:13.546560552Z",
+        "finishedAt": "2026-12-12T18:46:26.623644657Z"
+      },
+      "export": {
+        "kind": "coverage-merge-replay",
+        "runnerExitCode": 0,
+        "coverage": "copied",
+        "exportFailed": false
+      },
+      "totals": {
+        "lines": {
+          "total": 55684,
+          "covered": 41945,
+          "skipped": 0,
+          "pct": 75.32
+        },
+        "statements": {
+          "total": 76039,
+          "covered": 54250,
+          "skipped": 0,
+          "pct": 71.34
+        },
+        "functions": {
+          "total": 14146,
+          "covered": 9908,
+          "skipped": 0,
+          "pct": 70.04
+        },
+        "branches": {
+          "total": 74444,
+          "covered": 50240,
+          "skipped": 0,
+          "pct": 67.48
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "sourceFiles": 546,
+      "counterMapValid": true,
+      "requiredReports": true,
+      "passesOriginalThresholds": true,
+      "qualified": true
+    }
+  },
+  "observedChromiumPackageLogs": {
+    "1_Merge unit coverage.txt": [
+      "156.0.8078.149-1~deb12u1"
+    ],
+    "4_Unit tests (partition 1_4).txt": [
+      "156.0.8078.149-1~deb12u1"
+    ],
+    "5_E2E tests (partition 4_4).txt": [
+      "156.0.8078.149-1~deb12u1"
+    ],
+    "6_Unit tests (partition 3_4).txt": [
+      "156.0.8078.149-1~deb12u1"
+    ],
+    "7_Typecheck.txt": [
+      "156.0.8078.149-1~deb12u1"
+    ],
+    "8_Unit tests (partition 2_4).txt": [
+      "156.0.8078.149-1~deb12u1"
+    ],
+    "9_Unit tests (partition 4_4).txt": [
+      "156.0.8078.149-1~deb12u1"
+    ],
+    "10_E2E tests (partition 2_4).txt": [
+      "156.0.8078.149-1~deb12u1"
+    ],
+    "11_E2E tests (partition 1_4).txt": [
+      "156.0.8078.149-1~deb12u1"
+    ],
+    "13_E2E tests (partition 3_4).txt": [
+      "156.0.8078.149-1~deb12u1"
+    ]
+  },
+  "jobs": [
+    {
+      "id": 150740871787,
+      "name": "Prepare pinned PlantUML input",
+      "conclusion": "success",
+      "started": "2026-12-12T18:10:18Z",
+      "finished": "2026-12-12T18:10:29Z",
+      "profileStep": null,
+      "elapsedSeconds": 11
+    },
+    {
+      "id": 150740952445,
+      "name": "Production image build",
+      "conclusion": "success",
+      "started": "2026-12-12T18:10:31Z",
+      "finished": "2026-12-12T18:13:05Z",
+      "profileStep": null,
+      "elapsedSeconds": 154
+    },
+    {
+      "id": 150740952492,
+      "name": "E2E tests (partition 2/4)",
+      "conclusion": "success",
+      "started": "2026-12-12T18:10:32Z",
+      "finished": "2026-12-12T18:53:36Z",
+      "profileStep": "skipped",
+      "elapsedSeconds": 2584
+    },
+    {
+      "id": 150740952495,
+      "name": "E2E tests (partition 3/4)",
+      "conclusion": "success",
+      "started": "2026-12-12T18:10:31Z",
+      "finished": "2026-12-12T18:32:38Z",
+      "profileStep": "skipped",
+      "elapsedSeconds": 1327
+    },
+    {
+      "id": 150740952511,
+      "name": "E2E tests (partition 1/4)",
+      "conclusion": "success",
+      "started": "2026-12-12T18:10:31Z",
+      "finished": "2026-12-12T18:52:56Z",
+      "profileStep": "skipped",
+      "elapsedSeconds": 2545
+    },
+    {
+      "id": 150740952522,
+      "name": "Unit tests (partition 4/4)",
+      "conclusion": "success",
+      "started": "2026-12-12T18:10:31Z",
+      "finished": "2026-12-12T18:36:10Z",
+      "profileStep": "skipped",
+      "elapsedSeconds": 1539
+    },
+    {
+      "id": 150740952533,
+      "name": "Unit tests (partition 2/4)",
+      "conclusion": "success",
+      "started": "2026-12-12T18:10:31Z",
+      "finished": "2026-12-12T18:41:21Z",
+      "profileStep": "skipped",
+      "elapsedSeconds": 1850
+    },
+    {
+      "id": 150740952541,
+      "name": "Typecheck",
+      "conclusion": "success",
+      "started": "2026-12-12T18:10:31Z",
+      "finished": "2026-12-12T18:15:30Z",
+      "profileStep": null,
+      "elapsedSeconds": 299
+    },
+    {
+      "id": 150740952565,
+      "name": "Unit tests (partition 3/4)",
+      "conclusion": "success",
+      "started": "2026-12-12T18:10:32Z",
+      "finished": "2026-12-12T18:33:35Z",
+      "profileStep": "skipped",
+      "elapsedSeconds": 1383
+    },
+    {
+      "id": 150740952593,
+      "name": "Unit tests (partition 1/4)",
+      "conclusion": "success",
+      "started": "2026-12-12T18:10:31Z",
+      "finished": "2026-12-12T18:27:34Z",
+      "profileStep": "skipped",
+      "elapsedSeconds": 1023
+    },
+    {
+      "id": 150740952597,
+      "name": "E2E tests (partition 4/4)",
+      "conclusion": "success",
+      "started": "2026-12-12T18:10:31Z",
+      "finished": "2026-12-12T18:47:29Z",
+      "profileStep": "skipped",
+      "elapsedSeconds": 2218
+    },
+    {
+      "id": 150740954041,
+      "name": "Freeze reproducibility image",
+      "conclusion": "skipped",
+      "started": "2026-12-12T18:10:30Z",
+      "finished": "2026-12-12T18:10:29Z",
+      "profileStep": null,
+      "elapsedSeconds": null,
+      "rawApiDifferenceSeconds": -1
+    },
+    {
+      "id": 150740954931,
+      "name": "Repro ${{ matrix.kind }} partition ${{ matrix.partition }}/4",
+      "conclusion": "skipped",
+      "started": "2026-12-12T18:10:30Z",
+      "finished": "2026-12-12T18:10:29Z",
+      "profileStep": null,
+      "elapsedSeconds": null,
+      "rawApiDifferenceSeconds": -1
+    },
+    {
+      "id": 150740955232,
+      "name": "Reproducibility campaign result",
+      "conclusion": "skipped",
+      "started": "2026-12-12T18:10:30Z",
+      "finished": "2026-12-12T18:10:30Z",
+      "profileStep": null,
+      "elapsedSeconds": null,
+      "rawApiDifferenceSeconds": 0
+    },
+    {
+      "id": 150751610313,
+      "name": "Merge unit coverage",
+      "conclusion": "success",
+      "started": "2026-12-12T18:41:23Z",
+      "finished": "2026-12-12T18:46:32Z",
+      "profileStep": null,
+      "elapsedSeconds": 309
+    },
+    {
+      "id": 150755671665,
+      "name": "CI success",
+      "conclusion": "success",
+      "started": "2026-12-12T18:53:39Z",
+      "finished": "2026-12-12T18:53:43Z",
+      "profileStep": null,
+      "elapsedSeconds": 4
+    }
+  ],
+  "elapsed": {
+    "seconds": 2608,
+    "rawElapsedJobSeconds": 15246,
+    "rawRunnerMinutes": 254.1,
+    "terminalPrerequisite": "E2E tests (partition 2/4)",
+    "mergeCompletedBeforeLastBrowserSeconds": 424,
+    "finalGateDispatchAfterLastBrowserSeconds": 3,
+    "interpretation": "Started-job API elapsed sum, not billing. Ordinary integration outside the three-arm envelope; not an interchangeable numeric-mode reference."
+  },
+  "observer": {
+    "process": {
+      "pid": 23806,
+      "startTicks": "3195248",
+      "wall": 1797099140836,
+      "mono": 31952503,
+      "utc": "2026-12-12T18:12:20.836Z"
+    },
+    "controlledExit": 0,
+    "samples": 184,
+    "matchedLiveSamples": 183,
+    "firstLive": "2026-12-12T18:12:21.846Z",
+    "lastLive": "2026-12-12T18:59:12.257Z",
+    "batches": [
+      {
+        "r": 1,
+        "start": {
+          "wall": 1797099450965,
+          "mono": 32252509,
+          "utc": "2026-12-12T18:17:30.965Z"
+        },
+        "end": {
+          "wall": 1797099454131,
+          "mono": 32255674,
+          "utc": "2026-12-12T18:17:34.131Z"
+        },
+        "since": {
+          "utc": 310.129,
+          "monotonic": 300.006
+        },
+        "reads": [
+          {
+            "file": "poll-01-run.json",
+            "bytes": 12052
+          },
+          {
+            "file": "poll-01-jobs.json",
+            "bytes": 24470
+          }
+        ],
+        "witnessedSamples": 21,
+        "independentByteSamples": 1
+      },
+      {
+        "r": 2,
+        "start": {
+          "wall": 1797099764115,
+          "mono": 32555681,
+          "utc": "2026-12-12T18:22:44.115Z"
+        },
+        "end": {
+          "wall": 1797099765149,
+          "mono": 32556714,
+          "utc": "2026-12-12T18:22:45.149Z"
+        },
+        "since": {
+          "utc": 309.984,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-02-run.json",
+            "bytes": 12052
+          },
+          {
+            "file": "poll-02-jobs.json",
+            "bytes": 24470
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 3,
+        "start": {
+          "wall": 1797100076184,
+          "mono": 32856720,
+          "utc": "2026-12-12T18:27:56.184Z"
+        },
+        "end": {
+          "wall": 1797100077194,
+          "mono": 32857730,
+          "utc": "2026-12-12T18:27:57.194Z"
+        },
+        "since": {
+          "utc": 311.035,
+          "monotonic": 300.006
+        },
+        "reads": [
+          {
+            "file": "poll-03-run.json",
+            "bytes": 12052
+          },
+          {
+            "file": "poll-03-jobs.json",
+            "bytes": 24752
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 4,
+        "start": {
+          "wall": 1797100386068,
+          "mono": 33157736,
+          "utc": "2026-12-12T18:33:06.068Z"
+        },
+        "end": {
+          "wall": 1797100387047,
+          "mono": 33158715,
+          "utc": "2026-12-12T18:33:07.047Z"
+        },
+        "since": {
+          "utc": 308.874,
+          "monotonic": 300.006
+        },
+        "reads": [
+          {
+            "file": "poll-04-run.json",
+            "bytes": 12052
+          },
+          {
+            "file": "poll-04-jobs.json",
+            "bytes": 25034
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 5,
+        "start": {
+          "wall": 1797100697676,
+          "mono": 33458722,
+          "utc": "2026-12-12T18:38:17.676Z"
+        },
+        "end": {
+          "wall": 1797100698687,
+          "mono": 33459733,
+          "utc": "2026-12-12T18:38:18.687Z"
+        },
+        "since": {
+          "utc": 310.629,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-05-run.json",
+            "bytes": 12052
+          },
+          {
+            "file": "poll-05-jobs.json",
+            "bytes": 25598
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 6,
+        "start": {
+          "wall": 1797101007742,
+          "mono": 33759740,
+          "utc": "2026-12-12T18:43:27.742Z"
+        },
+        "end": {
+          "wall": 1797101008837,
+          "mono": 33760835,
+          "utc": "2026-12-12T18:43:28.837Z"
+        },
+        "since": {
+          "utc": 309.055,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-06-run.json",
+            "bytes": 12052
+          },
+          {
+            "file": "poll-06-jobs.json",
+            "bytes": 27997
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 7,
+        "start": {
+          "wall": 1797101315683,
+          "mono": 34060840,
+          "utc": "2026-12-12T18:48:35.683Z"
+        },
+        "end": {
+          "wall": 1797101316654,
+          "mono": 34061811,
+          "utc": "2026-12-12T18:48:36.654Z"
+        },
+        "since": {
+          "utc": 306.846,
+          "monotonic": 300.005
+        },
+        "reads": [
+          {
+            "file": "poll-07-run.json",
+            "bytes": 12052
+          },
+          {
+            "file": "poll-07-jobs.json",
+            "bytes": 28604
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 8,
+        "start": {
+          "wall": 1797101622200,
+          "mono": 34361818,
+          "utc": "2026-12-12T18:53:42.200Z"
+        },
+        "end": {
+          "wall": 1797101623302,
+          "mono": 34362920,
+          "utc": "2026-12-12T18:53:43.302Z"
+        },
+        "since": {
+          "utc": 305.546,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-08-run.json",
+            "bytes": 12052
+          },
+          {
+            "file": "poll-08-jobs.json",
+            "bytes": 30487
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 9,
+        "start": {
+          "wall": 1797101929563,
+          "mono": 34662927,
+          "utc": "2026-12-12T18:58:49.563Z"
+        },
+        "end": {
+          "wall": 1797101930698,
+          "mono": 34664062,
+          "utc": "2026-12-12T18:58:50.698Z"
+        },
+        "since": {
+          "utc": 306.261,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-09-run.json",
+            "bytes": 12055
+          },
+          {
+            "file": "poll-09-jobs.json",
+            "bytes": 30508
+          }
+        ],
+        "witnessedSamples": 22,
+        "independentByteSamples": 2
+      }
+    ],
+    "finished": {
+      "status": "collected",
+      "wall": 1797101962624,
+      "mono": 34695336,
+      "utc": "2026-12-12T18:59:22.624Z"
+    },
+    "limit": "Sampled process identity and clock intervals; no claim of uninterrupted observation.",
+    "limitations": [
+      "Independent samples are discrete, not proof of continuous process presence or collection I/O.",
+      "No replacement poll or workflow attempt."
+    ]
+  },
+  "reader": {
+    "exits": {
+      "watch": 0,
+      "sample": 0,
+      "verify": 0,
+      "historical-control": 0,
+      "direct-scope": 134
+    },
+    "state": "0 false sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+    "scopeDigest": "6d1151e23bb24c18347eff177350bc96c7161b34e5fe8ea78baa490a95b4f50f",
+    "historicalControlRun": 48779614369,
+    "historicalControlNativeCounts": {
+      "unit": 12373,
+      "browser": 916
+    },
+    "firstDirectScope": "Metadata helper exited 134 without output, not a product test failure. Frozen Git-blob manifest fingerprint independently reproduces the older native digest, and exact file/source inventory comes from the previously qualified image. Historical display summarizer had a map/type error; original Docker reader output was untouched."
+  },
+  "rawInputsSha256": {
+    "plan.json": "f368bb2e425999d6980116193cb86c98a526c24eb26cf66811bcc2a2e3eabd12",
+    "discovery.json": "11c3e3c819afbe19b5348861df7e1d81d33c0b4ac1c44353e4cff25cf09617f7",
+    "terminal.json": "825f23558dbb906a778f1e64aa00900ea9df2b46a97c95e753ffc1884760428b",
+    "jobs.json": "f40b99e31d0a69d9282cd4746c273c527af9106fca8cf64599d2307e2a3dc9f1",
+    "inventory.json": "fdcad8e7dbe05c0330749c420ea5f0ebe116265eb53883fefe10b1c2b436d537",
+    "log-checkout.json": "3412d5f85e561b49f7ee3baed2df990548c231cb491974d9d3986ec8acad6354",
+    "checkout-github.json": "aa8a88fd11964d9d9f41c345995dab996ef2183ad43b74e10b7b27e269b001ad",
+    "result.json": "9d6c34641c85f815ba0086800afb94b84930d1494532249b2067788fda2285d1",
+    "observer-receipt.json": "4567b1c8c4734dd5f5d2639a4e8b4f49e94aa16c8dcad6ebd922bdcd6a2f6b11",
+    "health.jsonl": "9f86bcd2c63812d2611acf072b33d7ae1fa558efd67a2dc448df26dc4c557584",
+    "historical-control.json": "b2151946724d70d247449135d97b9fee3db15de5743acbb5a538c601e251cc21",
+    "candidate-scope.json": "f17aac82f38c8365eaddfd79bb56eaf6e9a5f0a9802c39237b3041f43004cf98"
+  },
+  "rawLocalRoot": "/tmp/ci01-push-c9ea824b-ydggwV"
+}
