@@ -1200,6 +1200,24 @@ export default api => api.registerTool({ name: 'packaged_review', description: '
         expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'tool', extensionRequest: { id: requestId } });
         expect(calls.get(key)).toBe(1);
         await page.screenshot({ path: testInfo.outputPath('package-pending-removal.png'), animations: 'disabled', caret: 'hide' });
+        const pending = (await state(page, id)).run.extensionRequests;
+        const invalid = path.join(cwd, '.ai-harness', 'extensions', 'rejected-review.js');
+        await writeFile(invalid, 'export default syntax error');
+        try {
+          const rejected = await page.request.post(`${base}/api/plugins/reload`, { data: { cwd, sessionId: id } });
+          expect(rejected.status(), await rejected.text()).toBe(200);
+          expect((await rejected.json()).reload).toMatchObject({ committed: false, restartRequired: true, sessionId: id });
+          expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'tool', extensionRequests: pending });
+          expect(calls.get(key)).toBe(1);
+          expect(answers).toEqual([]);
+          await expect(decision).toHaveValue(value.decision);
+          await expect(note).toBeFocused();
+          await expect(note).toHaveValue(value.note);
+          await expect(page).toHaveURL(address);
+          await page.screenshot({ path: testInfo.outputPath('package-reload-rejected.png'), animations: 'disabled', caret: 'hide' });
+        } finally {
+          await rm(invalid, { force: true });
+        }
         await reload();
       } else {
         const submitted = page.waitForRequest(request => new URL(request.url()).pathname === answerPath && request.method() === 'POST');
