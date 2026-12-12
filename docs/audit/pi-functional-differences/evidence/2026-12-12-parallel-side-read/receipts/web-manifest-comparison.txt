@@ -1,0 +1,7 @@
+Whole dist comparison: cd /app/packages/web/dist && find . -type f -print0 | sort -z | xargs -0 sha256sum
+  140 /tmp/aih-parallel-project.bwunfD/a2678b8b-web-assets.txt
+  140 /tmp/aih-parallel-tool.rSYOzl/7c4d2371-web-assets.txt
+  280 total
+49e603969d4dc4ee669a58d7908a3830e4ccc8185021a95c301558f25da8a7cb  /tmp/aih-parallel-project.bwunfD/a2678b8b-web-assets.txt
+49e603969d4dc4ee669a58d7908a3830e4ccc8185021a95c301558f25da8a7cb  /tmp/aih-parallel-tool.rSYOzl/7c4d2371-web-assets.txt
+cmp exit 0; all 140 dist hashes and paths match
