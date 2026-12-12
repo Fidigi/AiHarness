@@ -1,0 +1,50 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+Close geometry {"name":"Zone de rédaction","hit":"<textarea placeholder=\"Saisissez votre message… (Provider : mock)\" aria-label=\"Zone de rédaction\" rows=\"1\" style=\"\">Parent draft — été</textarea>","box":{"x":42.46875,"y":408.8125,"width":387.0625,"height":49.1875,"top":408.8125,"right":429.53125,"bottom":458,"left":42.46875},"hint":{"x":701.984375,"y":42.390625,"width":59.234375,"height":39.09375,"top":42.390625,"right":761.21875,"bottom":81.484375,"left":701.984375},"hintText":"Fermer","owned":true}
+Close geometry {"name":"Envoyer","hit":"<path d=\"M4 12h16M13 5l7 7-7 7\"></path>","box":{"x":381.53125,"y":411.40625,"width":44,"height":44,"top":411.40625,"right":425.53125,"bottom":455.40625,"left":381.53125},"hint":{"x":701.984375,"y":42.390625,"width":59.234375,"height":39.09375,"top":42.390625,"right":761.21875,"bottom":81.484375,"left":701.984375},"hintText":"Fermer","owned":true}
+Close geometry {"name":"Fermer","hit":"<div class=\"icon-control-hint\" aria-hidden=\"true\" tabindex=\"-1\" style=\"max-height: 849.609px; left: 701.992px; top: 42.3906px;\"><span>Fermer</span></div>","box":{"x":713.609375,"y":24.390625,"width":36,"height":36,"top":24.390625,"right":749.609375,"bottom":60.390625,"left":713.609375},"hint":{"x":701.984375,"y":42.390625,"width":59.234375,"height":39.09375,"top":42.390625,"right":761.21875,"bottom":81.484375,"left":701.984375},"hintText":"Fermer","owned":false}
+  ✘  1 [chromium] › e2e/subagent-lifecycle-live.spec.ts:116:3 › native child history above the desktop dock fr/1280 with Files (7.3s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+Close geometry {"name":"Message composer","hit":"<textarea placeholder=\"Type your message... (Provider: mock)\" aria-label=\"Message composer\" rows=\"1\" style=\"\">Parent draft — été</textarea>","box":{"x":52.984375,"y":408.8125,"width":482.84375,"height":49.1875,"top":408.8125,"right":535.828125,"bottom":458,"left":52.984375},"hint":{"x":866.25,"y":42.390625,"width":50.71875,"height":39.09375,"top":42.390625,"right":916.96875,"bottom":81.484375,"left":866.25},"hintText":"Close","owned":true}
+Close geometry {"name":"Send","hit":"<path d=\"M4 12h16M13 5l7 7-7 7\"></path>","box":{"x":487.828125,"y":411.40625,"width":44,"height":44,"top":411.40625,"right":531.828125,"bottom":455.40625,"left":487.828125},"hint":{"x":866.25,"y":42.390625,"width":50.71875,"height":39.09375,"top":42.390625,"right":916.96875,"bottom":81.484375,"left":866.25},"hintText":"Close","owned":true}
+Close geometry {"name":"Close","hit":"<path d=\"M6 6l12 12M6 18L18 6\"></path>","box":{"x":873.609375,"y":15.390625,"width":36,"height":36,"top":15.390625,"right":909.609375,"bottom":51.390625,"left":873.609375},"hint":{"x":866.25,"y":42.390625,"width":50.71875,"height":39.09375,"top":42.390625,"right":916.96875,"bottom":81.484375,"left":866.25},"hintText":"Close","owned":true}
+  ✓  2 [chromium] › e2e/subagent-lifecycle-live.spec.ts:116:3 › native child history above the desktop dock en/1440 with Files (7.3s)
+
+
+  1) [chromium] › e2e/subagent-lifecycle-live.spec.ts:116:3 › native child history above the desktop dock fr/1280 with Files 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      208 |         });
+      209 |         console.log('Close geometry', JSON.stringify(geometry));
+    > 210 |         expect(geometry.owned).toBe(true);
+          |                                ^
+      211 |       }
+      212 |       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      213 |       await page.keyboard.press('Escape');
+        at /app/e2e/subagent-lifecycle-live.spec.ts:210:32
+
+    Error Context: test-results/subagent-lifecycle-live-na-f13fe-top-dock-fr-1280-with-Files-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/subagent-lifecycle-live-na-f13fe-top-dock-fr-1280-with-Files-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/subagent-lifecycle-live-na-f13fe-top-dock-fr-1280-with-Files-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:116:3 › native child history above the desktop dock fr/1280 with Files 
+  1 passed (25.7s)
