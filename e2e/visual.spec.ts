@@ -807,8 +807,25 @@ test.describe('Régression visuelle du suivi des agents enfants', () => {
       });
 
       await page.goto(`/chat/${parent.id}`);
-      await page.getByRole('button', { name: 'Conversation family · Child agents: 2' }).click();
-      await expect(page.getByRole('complementary', { name: 'Conversation family' })).toContainText('Run focused checks');
+      await page.getByRole('button', { name: 'Conversation family · Child agents: 2', exact: true }).click();
+      const family = page.getByRole('complementary', { name: 'Conversation family', exact: true });
+      await expect(family.getByRole('link', { name: 'Main conversation', exact: true })).toHaveAttribute('aria-current', 'page');
+      const cards = family.getByRole('article');
+      await expect(cards).toHaveCount(2);
+      for (const [task, status, value, max] of [
+        ['Run focused checks', 'running', '3', '12'], ['Map relevant source files', 'completed', '2', '8'],
+      ] as const) {
+        const card = cards.filter({ hasText: task });
+        await expect(card.getByText(status, { exact: true })).toBeVisible();
+        const progress = card.getByRole('progressbar');
+        await expect(progress).toHaveAttribute('value', value);
+        await expect(progress).toHaveAttribute('max', max);
+        await expect(card.getByRole('button', { name: 'Open details', exact: true })).toBeInViewport({ ratio: 1 });
+        await expect(card.getByRole('button', { name: 'View in panel', exact: true })).toBeInViewport({ ratio: 1 });
+        const stop = card.getByRole('button', { name: 'Stop child agent', exact: true });
+        if (status === 'running') await expect(stop).toBeInViewport({ ratio: 1 });
+        else await expect(stop).toHaveCount(0);
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
       await page.evaluate(() => document.fonts.ready);
