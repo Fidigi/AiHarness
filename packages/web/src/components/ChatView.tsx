@@ -2503,8 +2503,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
                   <button type="button" disabled={savingDefault || thinkingLocked}
                     onClick={event => void saveDefault('thinking', event.currentTarget)}>{t('chat.defaults.saveThinking')}</button>
                 </details>
-                <span>{t('chat.tools')}: {t(`chat.scope.${toolPresetScope}`)}{!modelSupportsTools && ` — ${t('chat.toolsUnsupported')}`}</span>
-                <span>{t('chat.autoCompaction')}: {t(`chat.scope.${autoCompactionScope}`)}</span>
+                <span>{`${t('chat.tools')}: ${t(`chat.scope.${toolPresetScope}`)}${modelSupportsTools ? '' : ` — ${t('chat.toolsUnsupported')}`}`}</span>
+                <span>{`${t('chat.autoCompaction')}: ${t(`chat.scope.${autoCompactionScope}`)}`}</span>
               </div>
             </details>
             {defaultWarning && <p role="status">{t('settings.defaults.overrideWarning')}</p>}
