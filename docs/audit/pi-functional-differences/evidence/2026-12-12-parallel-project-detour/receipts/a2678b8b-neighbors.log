@@ -1,0 +1,70 @@
+
+Running 3 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:394:1 › draft checkout transfer keeps model, thinking, attachment and the pre-existing destination draft (2.5s)
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:926:1 › side draft survives visiting another conversation and returning to the parent (10.5s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:2653:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (6.1s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:926:1 › side draft survives visiting another conversation and returning to the parent 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Side chats', exact: true })
+    Expected substring: "This side conversation is no longer available."
+    Received string:    "Side chatsNew side chatHTTP 429"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('complementary', { name: 'Side chats', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true })
+        13 × locator resolved to <aside class="side-chat-panel" aria-label="Side chats" data-mobile-keyboard="false">…</aside>
+           - unexpected value "Side chatsNew side chatHTTP 429"
+
+
+      1023 |   await page.goto(`${address}&side=${otherSide.id}`); // A real side in another checkout is not this parent's member.
+      1024 |   const pane = page.getByRole('complementary', { name: 'Side chats', exact: true });
+    > 1025 |   await expect(pane).toContainText('This side conversation is no longer available.');
+           |                      ^
+      1026 |   await expect(side).toHaveCount(0);
+      1027 |   await pane.getByRole('button', { name: 'First detour' }).click();
+      1028 |   await expect(page).toHaveURL(`${address}&side=${first.id}`); await expect(side).toHaveValue(''); expect(foreignReads).toEqual([]);
+        at /app/e2e/conversation-live.spec.ts:1025:22
+
+    Error: {"error":"Trop de requêtes"}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 429
+
+      242 |
+      243 | async function state(page: Page, id: string) {
+    > 244 |   const response = await page.request.get(`${base}/api/agent/sessions/${id}/state`); expect(response.status(), await response.text()).toBe(200);
+          |                                                                                                                                       ^
+      245 |   return await response.json() as { run: AgentRunSnapshot; session: { messages: Message[] }; lastSequence: number };
+      246 | }
+      247 | async function create(page: Page, title = 'Native conversation', checkout = cwd) {
+        at state (/app/e2e/conversation-live.spec.ts:244:135)
+        at /app/e2e/conversation-live.spec.ts:192:42
+
+    Error Context: test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:926:1 › side draft survives visiting another conversation and returning to the parent 
+  2 passed (30.7s)

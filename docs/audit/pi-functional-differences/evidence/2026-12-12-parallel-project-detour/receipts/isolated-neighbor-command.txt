@@ -1,0 +1,1 @@
+Both isolated runs use the same Playwright flags as run.sh, settled.config.ts and the sole filter: -g "side draft survives visiting another conversation". Images: ai-harness:v013-07203df5 and ai-harness:v013-a2678b8b.
