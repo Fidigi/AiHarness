@@ -2057,6 +2057,98 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
   });
 }
 
+for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 'dark', 1440, 900]] as const) {
+  test.describe(`native side background settlement ${locale}/${width}`, () => {
+    const phone = width === 320, fr = locale === 'fr';
+    test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone, colorScheme: theme });
+    test('settles A behind streaming B and preserves both drafts and Stop ownership', async ({ page }, testInfo) => {
+      const manager = await getSessionManager();
+      const parent = await manager.create({ cwd, title: 'Side run ownership', model: 'reading-model',
+        providerConfig: { type: 'reading-upstream' } });
+      await manager.addMessage(parent.id, { role: 'user', content: 'Shared parent note.' });
+      const createSide = async (title: string) => {
+        const response = await page.request.post(`${base}/api/sessions/${parent.id}/side-chats`, { data: {} });
+        expect(response.status()).toBe(201);
+        const { id } = await response.json();
+        await manager.update(id, { title });
+        return id as string;
+      };
+      const a = await createSide('Review A'), b = await createSide('Review B');
+      const aKey = `background-a-${parent.id}`, bKey = `foreground-b-${parent.id}`;
+      const sideAddress = (id: string) => `${base}/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}&side=${encodeURIComponent(id)}`;
+      const writes: string[] = [];
+      page.on('request', request => {
+        const path = new URL(request.url()).pathname;
+        if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method()) && /^\/api\/(agent\/(runs|commands)|sessions)(\/|$)/.test(path)
+          && path !== '/api/sessions/ui-state/read') writes.push(`${request.method()} ${path}`);
+      });
+      try {
+        await page.goto(sideAddress(a));
+        if (fr) {
+          await page.locator('.mobile-menu').tap();
+          await page.locator('.language-selector select').selectOption(locale);
+          await page.locator('.mobile-menu').tap();
+        }
+        const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+        const log = pane.getByRole('log');
+        const editor = pane.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message', exact: true });
+        const send = pane.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true });
+        const stop = pane.getByRole('button', { name: fr ? 'Arrêter le chat latéral' : 'Stop side chat', exact: true });
+        const select = async (name: string) => {
+          const tab = pane.getByRole('group').getByRole('button', { name, exact: true });
+          if (phone) await tab.tap(); else await tab.press('Enter');
+          await expect(tab).toHaveAttribute('aria-pressed', 'true');
+        };
+        const startSide = async (id: string, key: string, draft: string) => {
+          await editor.fill(`side:${key}`);
+          if (phone) await send.tap(); else await send.click();
+          await expect(log).toContainText('Live side prefix.');
+          const { run } = await state(page, id);
+          expect(run.phase).toBe('streaming');
+          await editor.fill(draft);
+          return run.id as string;
+        };
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        const aRun = await startSide(a, aKey, 'Draft A — à relire');
+        await select('Review B');
+        await expect(page).toHaveURL(sideAddress(b));
+        await expect(editor).toHaveValue('');
+        const bRun = await startSide(b, bKey, 'Draft B — à garder');
+        expect(aRun).not.toBe(bRun);
+        expect((await state(page, a)).run).toMatchObject({ id: aRun, phase: 'streaming' });
+        await gate(`${aKey}-finish`);
+        await expect.poll(async () => (await state(page, a)).run.phase).toBe('completed');
+        await expect(log).not.toContainText('Canonical side reply.');
+        await expect(log).toContainText(`side:${bKey}`);
+        await expect(editor).toHaveValue('Draft B — à garder');
+        await expect(editor).toBeFocused();
+        await expect(stop).toBeInViewport({ ratio: 1 });
+        await page.screenshot({ path: testInfo.outputPath('side-b-streaming.png'), animations: 'disabled', caret: 'hide' });
+        await select('Review A');
+        await expect(page).toHaveURL(sideAddress(a));
+        await expect(log).toContainText('Live side prefix. Canonical side reply.');
+        await expect(log).not.toContainText(bKey);
+        await expect(editor).toHaveValue('Draft A — à relire');
+        await expect(stop).toHaveCount(0);
+        await page.screenshot({ path: testInfo.outputPath('side-a-settled.png'), animations: 'disabled', caret: 'hide' });
+        await select('Review B');
+        await expect(page).toHaveURL(sideAddress(b));
+        await expect(log).toContainText('Live side prefix.');
+        await expect(log).not.toContainText('Canonical side reply.');
+        await expect(editor).toHaveValue('Draft B — à garder');
+        expect((await state(page, b)).run).toMatchObject({ id: bRun, phase: 'streaming' });
+        if (phone) await stop.tap(); else await stop.press('Enter');
+        await expect(stop).toHaveCount(0);
+        expect((await state(page, b)).run).toMatchObject({ id: bRun, phase: 'stopped' });
+        expect((await state(page, a)).run).toMatchObject({ id: aRun, phase: 'completed' });
+        expect((await state(page, parent.id)).run).toBeFalsy();
+        expect(writes).toEqual(['POST /api/agent/runs', 'POST /api/agent/runs', `POST /api/agent/runs/${bRun}/stop`]);
+        expect([calls.get(aKey), calls.get(bKey)]).toEqual([1, 1]);
+      } finally { await Promise.all([gate(`${aKey}-finish`), gate(`${bKey}-finish`)]); }
+    });
+  });
+}
+
 test('native /side stays beside a live parent, resumes after reconnect and opens a side search hit', async ({ page }) => {
   const { id, key } = await begin(page, 'sideparent');
   const parent = page.locator('.chat-view'), composer = parent.getByRole('textbox', { name: 'Message composer', exact: true });
