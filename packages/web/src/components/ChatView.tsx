@@ -874,7 +874,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     };
     const syncCanonical = () => {
       const guard = captureCanonicalRunGuard(useSessionStore.getState(), id);
-      void readTranscript().then(state=>{if(state.success && state.data && ownsView())applyTranscript(state.data,guard);});
+      void readTranscript().then(({data})=>{if(data && ownsView())applyTranscript(data,guard);});
     };
     const applyEvent = async (event: AgentEvent): Promise<void> => {
       const state = useSessionStore.getState();
