@@ -413,6 +413,59 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
       // Only the disposable fixture is re-approved for the existing package withdrawal control below.
       expect((await page.request.post('/api/agent/reload', { data: { cwd: workspace.cwd, projectId: workspace.id } })).ok()).toBe(true);
     }
+    if (packaged) {
+      const address = page.url(), draft = 'Keep draft across workspaces — été';
+      const otherCwd = await mkdtemp(path.join(workspace.cwd, 'component-other-workspace-'));
+      let otherSession: string | undefined;
+      try {
+        const refusal = await page.request.delete('/api/workspaces/trust', { data: { cwd: otherCwd, confirm: true } });
+        expect(refusal.status(), await refusal.text()).toBe(200);
+        expect(await refusal.json()).toMatchObject({ operationTrusted: false });
+        const validated = await page.request.post('/api/workspaces/validate', { data: { cwd: otherCwd } });
+        expect(validated.status(), await validated.text()).toBe(200);
+        const other = await validated.json();
+        expect(other).toMatchObject({ cwd: otherCwd, operationTrusted: false });
+        expect(other.id).not.toBe(workspace.id);
+        const created = await page.request.post('/api/sessions', { data: { cwd: otherCwd, title: 'Separate workspace' } });
+        expect(created.status(), await created.text()).toBe(201);
+        const { id } = await created.json();
+        otherSession = id;
+        const state = (id: string) => page.request.get(`/api/agent/sessions/${id}/state`).then(response => response.json());
+        await composer.fill(draft);
+        const pending = page.request.post(`/api/agent/sessions/${session.id}/commands/component-proof`, { data: {} });
+        await expect(dialog).toContainText('HEADLESS_COMPONENT 0');
+        const frame = (await state(session.id)).components[0];
+        const route = `/chat/${id}?cwd=${encodeURIComponent(otherCwd)}`;
+        await page.goto(route);
+        await expect(page).toHaveURL(new URL(route, address).href);
+        await expect(page.locator('.chat-toolbar').getByText('Separate workspace', { exact: true })).toBeVisible();
+        await expect(composer).toHaveValue('');
+        await expect(dialog).toHaveCount(0);
+        expect((await state(session.id)).components[0]).toMatchObject({ id: frame.id, cwd: workspace.cwd });
+        expect((await state(id)).components).toEqual([]);
+        const reload = await page.request.post('/api/plugins/reload', { data: { cwd: otherCwd, projectId: other.id, sessionId: id } });
+        expect(reload.status(), await reload.text()).toBe(200);
+        expect((await reload.json()).reload).toMatchObject({ committed: true, sessionId: id, errors: [] });
+        expect(await (await pending).json()).toEqual({ output: 'NATIVE_COMPONENT_RESULT {"status":"cancelled"}' });
+        const late = await page.request.post(`/api/agent/sessions/${session.id}/components/${frame.id}/input`, { data: { revision: frame.revision, keys: ['j'] } });
+        expect(late.status()).toBe(404);
+        expect(await late.json()).toMatchObject({ code: 'TERMINAL_COMPONENT_NOT_FOUND' });
+        const untouched = await state(id);
+        expect(untouched.run).toBeUndefined();
+        expect(untouched.session.messages).toEqual([]);
+        expect((await page.request.get(`/api/workspaces/trust?cwd=${encodeURIComponent(otherCwd)}`).then(response => response.json())).operationTrusted).toBe(false);
+        await page.screenshot({ path: testInfo.outputPath('component-other-workspace.png'), animations: 'disabled', caret: 'hide' });
+        await page.goBack();
+        await expect(page).toHaveURL(address);
+        await expect(composer).toHaveValue(draft);
+        await expect(dialog).toHaveCount(0);
+        await page.screenshot({ path: testInfo.outputPath('component-workspace-return.png'), animations: 'disabled', caret: 'hide' });
+      } finally {
+        if (otherSession) await page.request.delete(`/api/sessions/${otherSession}`);
+        await rm(otherCwd, { recursive: true, force: true });
+        expect((await page.request.post('/api/agent/reload', { data: { cwd: workspace.cwd, projectId: workspace.id } })).ok()).toBe(true);
+      }
+    }
     const removed=page.request.post(`/api/agent/sessions/${session.id}/commands/component-proof`,{data:{}});
     await expect(dialog).toBeVisible();
     const old=await page.request.get(`/api/agent/sessions/${session.id}/state`).then(response=>response.json());
@@ -428,7 +481,7 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
     const state=await page.request.get(`/api/agent/sessions/${session.id}/state`).then(response=>response.json());
     expect(state.components).toEqual([]);expect(state.run).toBeUndefined();expect(state.session.messages).toEqual([]);expect(modelPosts).toEqual([]);
     const receipts = (await readFile(trace, 'utf8')).trim().split('\n');
-    expect(receipts.filter(line => line === 'DISPOSE')).toHaveLength(packaged ? 5 : 3);
+    expect(receipts.filter(line => line === 'DISPOSE')).toHaveLength(packaged ? 6 : 3);
     expect(receipts.filter(line => line === '"j"')).toHaveLength(packaged ? 6 : 4);
     if (packaged) {
       const missing = await page.request.post(`/api/agent/sessions/${session.id}/commands/component-proof`, {data:{}});
