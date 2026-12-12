@@ -1,0 +1,451 @@
+{
+  "checkpoint": 164,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-12T07:15:42.984Z",
+    "source": "21707b356e6d03ad575104c83c7725e55b2347ec",
+    "sourceTree": "282b54900b395a607861ca9bde35d1c8239345c4",
+    "sourceArchiveSha256": "1e7b50e4524f86b8b1ceda75d7959b4ae161cc19778696f9e1089e3cc730857e",
+    "plantumlSha256": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e",
+    "layoutDigest": "799eddac3b9764aa95a6f6cda107d9e44b7aef9cde940d043a556366aea9543c",
+    "verifiedImageInputs": 1378,
+    "imageTag": "ai-harness:ci01-dense-hwuzcf",
+    "containerName": "ci01-dense-hwuzcf-lane2",
+    "scope": "One fresh canonical test image from exact commit archive with verified staged JAR and default cache policy. If image build/check succeeds, one native dense lane 2/4 with weighted required-coverage configuration and canonical exporter. No installed lane, merge, other product test lane, hosted job, or push.",
+    "expected": {
+      "slot": 2,
+      "files": 234,
+      "priorCaseIdentities": 4980,
+      "inventoryFiles": 703,
+      "coveragePaths": 546,
+      "retries": 0,
+      "workers": 1
+    },
+    "resources": {
+      "cpus": 2,
+      "memGiB": 8,
+      "pids": 1024,
+      "network": "default bridge, no published ports",
+      "noExtraSwap": true,
+      "buildMaxSeconds": 600,
+      "laneAttachMaxSeconds": 2700,
+      "wrapperOtherDockerCallsMaxSeconds": 90
+    },
+    "stop": "First unexpected build, image checksum, native or final export result stops; no replacement profile, retry, fallback, assertion/deadline change, or coverage merge. Unexpected test assertions keep canonical Vitest control flow and exit. Watchdog output separate from native container exit."
+  },
+  "build": {
+    "exit": 0,
+    "image": {
+      "id": "sha256:32e3e78a3986c3c04613c8f55858f08958bd8fb3bef51051cad64b1f971216cc",
+      "arch": "amd64",
+      "os": "linux",
+      "size": 1357760107
+    },
+    "logSha256": "db8413bc157fd1787efd6399d412f94b899021ecb969f251a4860681f4b3c291",
+    "controlCounts": {
+      "launcher": 126,
+      "packaging": 10
+    },
+    "cacheHits": 14,
+    "imageInputVerification": {
+      "exit": 0,
+      "files": 1378,
+      "logSha256": "23e6e2ba84b02ce8fbb5665d0d71964cb3e29a691ca6a3991561034907c3425d",
+      "manifestSha256": "ec195c0fb9f3cf9a38e5d4c9b9ae55bf644dba2c40816d9af5317721563fb466",
+      "runtimeVersions": [
+        "v24.15.0",
+        "12.1.0",
+        "chromium 156.0.8078.129-1~deb12u1"
+      ]
+    }
+  },
+  "nativeLane": {
+    "reference": {
+      "run": {
+        "id": 48779614369,
+        "attempt": 1,
+        "event": "pull_request",
+        "head": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+        "checkout": "7f9c14e65a01e6fc4d666c06894b4f52ceca52f4",
+        "conclusion": "success",
+        "start": "2026-12-11T12:08:50Z",
+        "updated": "2026-12-11T12:54:46Z"
+      },
+      "tree": "e6a537ac0f64b5a7cb971a004a68c65a123b6111",
+      "artifacts": [
+        16522621881,
+        16522432824,
+        16521137462,
+        16520767706
+      ]
+    },
+    "expected": {
+      "files": 234,
+      "historicalCases": 4980,
+      "coverageSourcePaths": 546,
+      "layoutDigest": "799eddac3b9764aa95a6f6cda107d9e44b7aef9cde940d043a556366aea9543c",
+      "sourceFingerprint": "b29ef846b13a6e585dfbe63c641783eef3b12f95a0d497a383225f5ea9229a9e"
+    },
+    "dispositions": {
+      "container": {
+        "imageId": "sha256:32e3e78a3986c3c04613c8f55858f08958bd8fb3bef51051cad64b1f971216cc",
+        "status": "exited",
+        "exitCode": 1,
+        "oomKilled": false,
+        "startedAt": "2026-12-12T07:16:45.204699562Z",
+        "finishedAt": "2026-12-12T07:33:24.814353996Z"
+      },
+      "runtime": {
+        "imageId": "sha256:32e3e78a3986c3c04613c8f55858f08958bd8fb3bef51051cad64b1f971216cc",
+        "cpuNano": 2000000000,
+        "cpuPeriod": 0,
+        "cpuQuota": 0,
+        "cpuset": "",
+        "memoryBytes": 8589934592,
+        "pidsLimit": 1024,
+        "shmBytes": 67108864,
+        "networkMode": "bridge",
+        "init": true
+      },
+      "export": {
+        "runnerExitCode": 1,
+        "finalExitCode": 1,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false,
+        "coverage": "partial"
+      },
+      "accounting": {
+        "complete": true,
+        "hasFailures": true,
+        "pairedTerminalCases": 4980,
+        "plannedCases": 4980,
+        "unreportedCases": [],
+        "unreportedFiles": []
+      },
+      "native": {
+        "nativeCases": 4980,
+        "matchingHistoricalIdentities": 4980,
+        "missingHistoricalIdentities": 0,
+        "unexpectedIdentities": 0,
+        "statuses": {
+          "passed": 4975,
+          "failed": 5
+        },
+        "nonpassing": [
+          {
+            "file": "/app/packages/cli/src/cli/package-command.test.ts",
+            "id": "-10933574_0_6",
+            "name": "package command arguments > fails closed at the real CLI settings boundary: global empty array",
+            "state": "failed"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/run-contract-process.test.ts",
+            "id": "1935085138_24",
+            "name": "regular delivers steering=all, follow-up=all through the actual host",
+            "state": "failed"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/session-navigation-process.test.ts",
+            "id": "1343437211_0_2",
+            "name": "actual CLI/local-provider tree navigation > abort preserves context, framing and explicit provider authority",
+            "state": "failed"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/startup-display-process.test.ts",
+            "id": "-766538390_0_7",
+            "name": "actual CLI startup display > regular: project display precedence only when trusted (false)",
+            "state": "failed"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/typescript-extensions-process.test.ts",
+            "id": "-1358452736_0_9",
+            "name": "emitted TypeScript extension startup and ownership > print: package TypeScript with contributed startup",
+            "state": "failed"
+          }
+        ],
+        "other": [],
+        "modules": 234,
+        "unhandledErrors": 0,
+        "retryCount": 0,
+        "repeatCount": 0,
+        "missingDiagnostic": 0
+      }
+    },
+    "verification": {
+      "plannedExact": true,
+      "terminalFilesExact": true,
+      "contextMatches": true,
+      "sourceDigestMatches": true,
+      "selectedLayoutMatches": true,
+      "blobVerified": true,
+      "integrity": {
+        "valid": true,
+        "issueCount": 0,
+        "samples": [],
+        "truncated": false
+      }
+    },
+    "transport": [
+      {
+        "phase": "create",
+        "event": "start",
+        "uptimeSeconds": 316286.9
+      },
+      {
+        "phase": "create",
+        "event": "end",
+        "uptimeSeconds": 316286.95
+      },
+      {
+        "phase": "runner",
+        "event": "start",
+        "uptimeSeconds": 316286.95
+      },
+      {
+        "phase": "runner",
+        "event": "end",
+        "uptimeSeconds": 317286.75
+      },
+      {
+        "phase": "inspect",
+        "event": "start",
+        "uptimeSeconds": 317286.75
+      },
+      {
+        "phase": "inspect",
+        "event": "end",
+        "uptimeSeconds": 317286.78
+      },
+      {
+        "phase": "report-transport",
+        "event": "start",
+        "uptimeSeconds": 317286.78
+      },
+      {
+        "phase": "report-transport",
+        "event": "end",
+        "uptimeSeconds": 317286.87
+      },
+      {
+        "phase": "accounting",
+        "event": "start",
+        "uptimeSeconds": 317286.95
+      },
+      {
+        "phase": "accounting",
+        "event": "end",
+        "uptimeSeconds": 317287.11
+      },
+      {
+        "phase": "retirement",
+        "event": "start",
+        "uptimeSeconds": 317287.11
+      },
+      {
+        "phase": "retirement",
+        "event": "end",
+        "uptimeSeconds": 317287.21
+      }
+    ],
+    "sizes": {
+      "container.json": {
+        "bytes": 226,
+        "sha256": "0cca38091a9c4af19a7049fbfa26a906a0c2ba4e810d9701de65aa7448c83b2a"
+      },
+      "runtime-container.json": {
+        "bytes": 243,
+        "sha256": "93277dcc05d6ae2fe1b21ffbdc6059cacdb34f295e92805674db2007a02f907c"
+      },
+      "export.json": {
+        "bytes": 186,
+        "sha256": "050ed1d2a8c870895e580c0e4cc02d583e30c1cb7615d6b6e8451e1173aea746"
+      },
+      "vitest.json": {
+        "bytes": 19568082,
+        "sha256": "b91f793e75bed8ca54b959f3b92fd76715e10c028148fefc9b1c020b9e4506f6"
+      },
+      "outcomes.json": {
+        "bytes": 1961858,
+        "sha256": "b9c675973b7c4089ef90193eb474775452893dc72a1928ee0b397d13cd04455d"
+      },
+      "progress.jsonl": {
+        "bytes": 1060375,
+        "sha256": "0208dd5d6f7709824b461663cd55bd3f73408041d719731f7ba0a1eb57b58626"
+      },
+      "accounting.json": {
+        "bytes": 15901,
+        "sha256": "19e4e8dfb8f47196c1686ca2dfb15c7d5797fb5640e4da88f94a2e70bb463f3f"
+      },
+      "coverage/shard.json": {
+        "bytes": 51264,
+        "sha256": "ebaa81f5f75993778667cc4afe6c2a9509c8f1471a08175204a42f151f050643"
+      },
+      "coverage/blob.json": {
+        "bytes": 28765596,
+        "sha256": "837791349f79af0fc660bcf0c7a86fb58a79b7a114ec319eb906ea5794594818"
+      }
+    },
+    "caps": {
+      "fileBytes": 67108864,
+      "coverageTreeBytes": 268435456
+    },
+    "coverageBytes": 28816860,
+    "merge": "not run: only lane 2 is admitted",
+    "failureSignatures": [
+      {
+        "file": "package-command.test.ts",
+        "kind": "emitted CLI child SIGSEGV",
+        "code": null,
+        "signal": "SIGSEGV"
+      },
+      {
+        "file": "run-contract-process.test.ts",
+        "kind": "child command failed; native code/signal not reported",
+        "code": null,
+        "signal": null
+      },
+      {
+        "file": "session-navigation-process.test.ts",
+        "kind": "spawnSync ETIMEDOUT, unchanged 4000 ms budget"
+      },
+      {
+        "file": "startup-display-process.test.ts",
+        "kind": "initial PTY prompt not observed, unchanged 10000 ms wait"
+      },
+      {
+        "file": "typescript-extensions-process.test.ts",
+        "kind": "emitted CLI package install child SIGSEGV",
+        "code": null,
+        "signal": "SIGSEGV"
+      }
+    ],
+    "nativeContainerSeconds": 999.61,
+    "finalWrapperCode": 1,
+    "startCommandCode": 1,
+    "watchdog": false,
+    "coverageDirectMembers": [
+      "blob.json",
+      "shard.json"
+    ],
+    "logSha256": "eb9189b3d1f6199037e9112ac28d5259479d732bc278ca68352bd40b3e46e54f"
+  },
+  "observer": {
+    "originalExit": 143,
+    "correctedExit": 0,
+    "correction": "First sample observed the actual running container but progress value was null due to an observer-only literal-newline SyntaxError. Stopped the identified original observer; a corrected observer re-registered and waited ≥300 s on both clocks. No product replay.",
+    "observations": [
+      {
+        "kind": "registration",
+        "utc": "2026-12-12T07:18:20.559Z",
+        "wallMs": 1797059900560,
+        "monoNs": "316382333467159",
+        "identity": {
+          "pid": 310044,
+          "state": "S",
+          "startTicks": "31622489",
+          "argv": "bash -c r=0; bash build-and-lane.sh > driver.log 2>&1 || r=$?; echo \"$r\" > campaign.exit; exit \"$r\" "
+        }
+      },
+      {
+        "kind": "sample",
+        "sample": 1,
+        "utc": "2026-12-12T07:23:20.809Z",
+        "wallMs": 1797060200809,
+        "monoNs": "316682582991192",
+        "identity": {
+          "pid": 310044,
+          "state": "S",
+          "startTicks": "31622489",
+          "argv": "bash -c r=0; bash build-and-lane.sh > driver.log 2>&1 || r=$?; echo \"$r\" > campaign.exit; exit \"$r\" "
+        },
+        "state": {
+          "value": "running 2026-12-12T07:16:45.204699562Z sha256:32e3e78a3986c3c04613c8f55858f08958bd8fb3bef51051cad64b1f971216cc"
+        },
+        "progress": {
+          "value": null,
+          "code": 1
+        },
+        "end": {
+          "utc": "2026-12-12T07:23:20.916Z",
+          "wallMs": 1797060200916,
+          "monoNs": "316682689535168"
+        }
+      },
+      {
+        "kind": "registration",
+        "utc": "2026-12-12T07:23:58.159Z",
+        "wallMs": 1797060238159,
+        "monoNs": "316719933025221",
+        "identity": {
+          "pid": 310044,
+          "state": "S",
+          "startTicks": "31622489",
+          "argv": "bash -c r=0; bash build-and-lane.sh > driver.log 2>&1 || r=$?; echo \"$r\" > campaign.exit; exit \"$r\" "
+        }
+      },
+      {
+        "kind": "sample",
+        "sample": 1,
+        "utc": "2026-12-12T07:28:58.440Z",
+        "wallMs": 1797060538440,
+        "monoNs": "317020214250015",
+        "identity": {
+          "pid": 310044,
+          "state": "S",
+          "startTicks": "31622489",
+          "argv": "bash -c r=0; bash build-and-lane.sh > driver.log 2>&1 || r=$?; echo \"$r\" > campaign.exit; exit \"$r\" "
+        },
+        "state": {
+          "value": "running 2026-12-12T07:16:45.204699562Z sha256:32e3e78a3986c3c04613c8f55858f08958bd8fb3bef51051cad64b1f971216cc"
+        },
+        "progress": {
+          "value": "{\"progressBytes\":944710,\"counts\":{\"plan\":1,\"collected\":155,\"module-end-observed\":155,\"hook-observed\":24}}"
+        },
+        "end": {
+          "utc": "2026-12-12T07:28:58.538Z",
+          "wallMs": 1797060538538,
+          "monoNs": "317020311606336"
+        }
+      },
+      {
+        "kind": "terminal-observation",
+        "utc": "2026-12-12T07:33:28.788Z",
+        "wallMs": 1797060808788,
+        "monoNs": "317290561804562",
+        "identity": {
+          "pid": 310044,
+          "state": "Z",
+          "startTicks": "31622489",
+          "argv": ""
+        },
+        "exit": 1
+      }
+    ],
+    "validProgressSnapshots": 1,
+    "notContinuity": true
+  },
+  "review": {
+    "exit": 0,
+    "network": "none",
+    "id": "a293e3873225914495332d4945958f07d3f786b935eb4d66ba78c5e9db8925ab",
+    "image": "sha256:32e3e78a3986c3c04613c8f55858f08958bd8fb3bef51051cad64b1f971216cc",
+    "sourceReaders": {
+      "historical": "3ea40f929720b8e1a0bac16dac1589ed57e278291d5a79e1505e69310ab2e983",
+      "current": "0b6ca1c0a34f0376486c79ad8ab15e462b425466ef70435cb3a1379f0c9e8697"
+    },
+    "outputSha256": "0751f5924cfac4467ae9624e31de2e23a373d6b99f8f533da9f14cfb00daeef0",
+    "hostRecorderInitialFailure": "Git tree lookup was launched from the scratch working directory (not a Git repository). Correct cwd only; no replay."
+  },
+  "limits": [
+    "single local weighted lane, not comparative workflow performance or full coverage",
+    "host isolated to cgroup limits but colocated unrelated containers; default bridge; no published ports or real user account fixtures",
+    "fresh canonical source build with dependency cache reuse",
+    "no other lane, native coverage merge, coverage threshold result, hosted job, or push"
+  ],
+  "rawRoot": "/tmp/ci01-dense-hWuzCF/"
+}
