@@ -55,6 +55,14 @@ function delta(response: ServerResponse, content: string, finish: string | null 
   response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: finish }] })}\n\n`);
 }
 
+const questionnaire = `async (context, signal) => {
+  const answer = await context.requestInteraction({ kind: 'custom', title: 'Review questionnaire', signal,
+    fields: [{ name: 'decision', label: 'Decision', type: 'select', required: true,
+      options: [{ value: 'later', label: 'Review later' }, { value: 'accept', label: 'Accept review' }] },
+    { name: 'note', label: 'Review note', type: 'textarea', required: true }] });
+  return { content: answer.cancelled ? 'Questionnaire cancelled' : JSON.stringify(answer.value) };
+}`;
+
 test.beforeAll(async ({ request }) => {
   root = await mkdtemp(path.join(os.tmpdir(), 'aih-web02-')); cwd = path.join(root, 'work');
   await mkdir(path.join(cwd, '.ai-harness', 'extensions'), { recursive: true });
@@ -86,13 +94,7 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
     if (input.capture) priorNotice = { key: input.key, notify: context.notify };
     if (input.dialog) await context.requestInteraction({ kind: 'input', title: 'Native reading approval', signal });
     while (!signal?.aborted) { try { await access(path.join(context.cwd, input.key + '-tool')); break; } catch {} await new Promise(r => setTimeout(r, 15)); }
-    if (input.questionnaire) {
-      const answer = await context.requestInteraction({ kind: 'custom', title: 'Review questionnaire', signal,
-        fields: [{ name: 'decision', label: 'Decision', type: 'select', required: true,
-          options: [{ value: 'later', label: 'Review later' }, { value: 'accept', label: 'Accept review' }] },
-        { name: 'note', label: 'Review note', type: 'textarea', required: true }] });
-      return { content: answer.cancelled ? 'Questionnaire cancelled' : JSON.stringify(answer.value) };
-    }
+    if (input.questionnaire) return (${questionnaire})(context, signal);
     return { content: input.long ? ${JSON.stringify(longToolResult)} : 'Native structured result', structuredContent: { verified: true, count: 2 },
       blocks: [{ type: 'image', mediaType: 'image/png', name: 'reading.png', url: '${png}' }] };
   }
@@ -103,7 +105,10 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
     if (request.url?.endsWith('/models')) { response.setHeader('Content-Type', 'application/json'); response.end(JSON.stringify({ data: [{ id: 'reading-model' }] })); return; }
     if (request.method !== 'POST' || !request.url?.endsWith('/chat/completions')) { response.writeHead(404).end(); return; }
     const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk));
-    const body = JSON.parse(Buffer.concat(chunks).toString()) as { messages: Array<{ role: string; content: unknown }> };
+    const body = JSON.parse(Buffer.concat(chunks).toString()) as {
+      messages: Array<{ role: string; content: unknown }>;
+      tools?: Array<{ function: { name: string } }>;
+    };
     const prompt = userTexts(body.messages).filter(text => /^\w+:[\w-]+$/.test(text)).at(-1)!;
     const [mode, key] = prompt.split(':'); promptBodies.set(key, JSON.stringify(body)); const attempt = (calls.get(key) ?? 0) + 1; calls.set(key, attempt);
     if ((['retry', 'retryside'].includes(mode) && attempt === 1) || (mode === 'retrydefault' && attempt <= 3)) {
@@ -114,6 +119,16 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
     if (mode === 'readside' && attempt === 1) {
       response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'side-read-call', type: 'function',
         function: { name: 'read', arguments: JSON.stringify({ path: 'side-read-fixture.txt' }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
+    }
+    if (mode === 'packaged' && !body.messages.some(message => message.role === 'tool')) {
+      if (body.tools?.some(tool => tool.function.name === 'packaged_review')) {
+        response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'reading-call', type: 'function',
+          function: { name: 'packaged_review', arguments: JSON.stringify({ key }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`);
+      } else {
+        delta(response, 'Packaged questionnaire is absent.', 'stop');
+        response.end('data: [DONE]\n\n');
+      }
+      return;
     }
     if (['tool', 'dialog', 'rich', 'richside', 'reconnect', 'questionnaire'].includes(mode) && !body.messages.some(message => message.role === 'tool')) {
       response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'reading-call', type: 'function',
@@ -727,17 +742,52 @@ async function begin(page: Page, mode: string) {
   return { id: session.id, key, connections };
 }
 
-for (const [locale, theme, width, height, cancelRequested] of [
+for (const [locale, theme, width, height, variant] of [
   ['fr', 'light', 320, 640], ['en', 'dark', 390, 844],
   ['en', 'light', 1440, 900], ['fr', 'dark', 1440, 900],
-  ['fr', 'light', 320, 640, true], ['en', 'dark', 1440, 900, true],
-] as const) test.describe(`native tool questionnaire ${locale}/${width}${cancelRequested ? ' cancel' : ''}`, () => {
-  const phone = width < 960, fr = locale === 'fr';
+  ['fr', 'light', 320, 640, 'cancel'], ['en', 'dark', 1440, 900, 'cancel'],
+  ['fr', 'light', 320, 640, 'package'], ['en', 'dark', 1440, 900, 'package'],
+] as const) test.describe(`native tool questionnaire ${locale}/${width}${variant ? ' ' + variant : ''}`, () => {
+  const phone = width < 960, fr = locale === 'fr', cancelRequested = variant === 'cancel', packaged = variant === 'package';
   test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone, colorScheme: theme });
   test(cancelRequested ? 'cancels the original request without sending the form values' : 'returns the exact browser answer through its original tool call', async ({ page }, testInfo) => {
-    const { id, key } = await begin(page, 'questionnaire');
-    const address = page.url();
+    const source = path.join(cwd, 'review-questionnaire-package');
+    const reload = async () => {
+      const response = await page.request.post(`${base}/api/plugins/reload`, { data: { cwd } });
+      expect(response.status(), await response.text()).toBe(200);
+      expect((await response.json()).reload.errors).toEqual([]);
+    };
+    let packageKey: string | undefined;
+    let runKey: string | undefined;
+    const removePackage = async () => {
+      if (!packageKey) return;
+      const response = await page.request.post(`${base}/api/plugins`, { data: { action: 'remove', scope: 'project', key: packageKey, cwd } });
+      expect(response.status(), await response.text()).toBe(200);
+      packageKey = undefined;
+      await reload();
+    };
     try {
+      if (packaged) {
+        await mkdir(source, { recursive: true });
+        await writeFile(path.join(source, 'package.json'), JSON.stringify({ name: 'review-questionnaire', version: '1.0.0', aiHarness: { extensions: ['review.mjs'] } }));
+        await writeFile(path.join(source, 'review.mjs'), `import { access } from 'node:fs/promises';
+import path from 'node:path';
+export default api => api.registerTool({ name: 'packaged_review', description: 'Review questionnaire from a local package',
+  parameters: { type: 'object', properties: { key: { type: 'string' } }, required: ['key'] },
+  execute: async ({ key }, context, signal) => {
+    while (!signal.aborted) { try { await access(path.join(context.cwd, key + '-tool')); break; } catch {} await new Promise(resolve => setTimeout(resolve, 15)); }
+    return (${questionnaire})(context, signal);
+  } });`);
+        const installed = await page.request.post(`${base}/api/plugins`, { data: { action: 'install', source, scope: 'project', cwd } });
+        expect(installed.status(), await installed.text()).toBe(200);
+        const entry = (await installed.json()).packages.find((item: { packageName: string; scope: string }) => item.packageName === 'review-questionnaire' && item.scope === 'project');
+        expect(entry).toMatchObject({ enabled: true });
+        packageKey = entry.key;
+        await reload();
+      }
+      const { id, key } = await begin(page, packaged ? 'packaged' : 'questionnaire');
+      runKey = key;
+      const address = page.url();
       if (fr) {
         if (phone) await page.locator('.mobile-menu').tap();
         else await openNavigation(page);
@@ -792,7 +842,7 @@ for (const [locale, theme, width, height, cancelRequested] of [
       await expect.poll(() => calls.get(key)).toBe(2);
       const answer = cancelRequested ? 'Questionnaire cancelled' : JSON.stringify(value);
       expect((await state(page, id)).session.messages.filter(row => row.role === 'tool')).toEqual([
-        expect.objectContaining({ name: 'reading_probe', toolCallId: 'reading-call', content: answer }),
+        expect.objectContaining({ name: packaged ? 'packaged_review' : 'reading_probe', toolCallId: 'reading-call', content: answer }),
       ]);
       const wire = promptBodies.get(key)!;
       expect(JSON.parse(wire).messages).toContainEqual(expect.objectContaining({ role: 'tool', content: answer }));
@@ -812,7 +862,21 @@ for (const [locale, theme, width, height, cancelRequested] of [
       await expect.poll(async () => (await state(page, id)).run).toMatchObject({ id: run.id, phase: 'completed', extensionRequests: [] });
       expect(calls.get(key)).toBe(2);
       expect(answers).toEqual([answerPath]);
-    } finally { await Promise.all([gate(`${key}-tool`), gate(`${key}-finish`)]); }
+      if (packaged) {
+        await removePackage();
+        const fresh = await begin(page, 'packaged');
+        await expect(page.getByRole('log')).toContainText('Packaged questionnaire is absent.');
+        await expect(dialog).toHaveCount(0);
+        expect(calls.get(fresh.key)).toBe(1);
+        await expect.poll(async () => (await state(page, fresh.id)).run).toMatchObject({ phase: 'completed', extensionRequests: [] });
+        expect((await state(page, fresh.id)).session.messages.filter(row => row.role === 'tool')).toEqual([]);
+        await page.screenshot({ path: testInfo.outputPath('package-removed.png'), animations: 'disabled', caret: 'hide' });
+      }
+    } finally {
+      if (runKey) await Promise.all([gate(`${runKey}-tool`), gate(`${runKey}-finish`)]);
+      if (packageKey) await removePackage();
+      if (packaged) await rm(source, { recursive: true, force: true });
+    }
   });
 });
 
