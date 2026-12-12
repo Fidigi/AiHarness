@@ -427,15 +427,44 @@ test('draft checkout transfer keeps model, thinking, attachment and the pre-exis
   expect(writes).toEqual([]);
 });
 
-test('parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact', async ({ page }) => {
+test('parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: 'dark' });
   const { main, linked } = await checkoutPair(page);
+  for (const [dir, text] of [[main, 'Exact source A — été'], [linked, 'Exact source B — hiver']]) {
+    await writeFile(path.join(dir, 'checkout-probe.txt'), text);
+    execFileSync('git', ['-C', dir, 'add', '--', 'checkout-probe.txt']);
+    execFileSync('git', ['-C', dir, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'Exact source fixture']);
+  }
   const manager = await getSessionManager();
   const a = await manager.create({ cwd: main, title: 'Parallel A', model: 'reading-model', providerConfig: { type: 'reading-upstream' } });
   await manager.addMessage(a.id, { role: 'user', content: 'Keep this inherited context.' });
-  await manager.addMessage(a.id, { role: 'assistant', content: 'Previously billed answer.', usage: { totalTokens: 77 } });
+  const link = '[Read checkout source](file:checkout-probe.txt)';
+  await manager.addMessage(a.id, { role: 'assistant', content: `Previously billed answer.\n\n${link}`, usage: { totalTokens: 77 } });
   const b = await create(page, 'Parallel B', linked), observer = await create(page, 'Observe A settling', main);
+  await manager.addMessage(b.id, { role: 'assistant', content: link });
   const sideKey = `parallel-side-${a.id}`;
   const runIds = new Map<string, string>();
+  let terminalId: string | undefined;
+  const dock = page.getByRole('region', { name: 'Terminal', exact: true });
+  const listTerminals = async (dir: string) => {
+    const reply = await page.request.get(`${base}/api/terminals?cwd=${encodeURIComponent(dir)}`);
+    expect(reply.status()).toBe(200);
+    return reply.json();
+  };
+  const readSource = async (view: Page, dir: string, text: string) => {
+    const requested = view.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname === '/api/files/content' && url.searchParams.get('path') === 'checkout-probe.txt';
+    });
+    await view.getByRole('log').getByRole('link', { name: 'Read checkout source', exact: true }).click();
+    const reply = await requested;
+    expect(new URL(reply.url()).searchParams.get('cwd')).toBe(dir);
+    expect(reply.status()).toBe(200);
+    const reader = view.locator('.workspace-panel.viewer-open');
+    await expect(reader.getByRole('tab', { name: 'checkout-probe.txt', exact: true, selected: true })).toBeVisible();
+    await expect(reader.getByText(text, { exact: true })).toBeInViewport();
+  };
   try {
     for (const [session, dir] of [[a, main], [b, linked]] as const) {
       const run = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: session.id, cwd: dir,
@@ -473,6 +502,27 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       expect(info.status(), await info.text()).toBe(200); expect((await info.json()).usage.totalTokens).toBe(usage);
     }
     await pane.getByRole('button', { name: 'Close side chat panel' }).click();
+    const launching = page.waitForResponse(response => new URL(response.url()).pathname === '/api/terminals' && response.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Open workspace terminal', exact: true }).click();
+    const launched = await launching;
+    expect(launched.status()).toBe(201);
+    const terminal = await launched.json();
+    terminalId = terminal.id;
+    expect(terminal).toMatchObject({ cwd: main, status: 'running' });
+    await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
+    const xterm = await dock.locator('.xterm').elementHandle();
+    await readSource(page, main, 'Exact source A — été');
+    await expect(draft).toBeInViewport();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.screenshot({ path: testInfo.outputPath('parallel-a-files-terminal.png'), animations: 'disabled', caret: 'hide' });
+    const terminalWrites: string[] = [], stops: string[] = [];
+    page.context().on('request', request => {
+      const { pathname } = new URL(request.url());
+      const method = request.method();
+      if ((method === 'POST' && /^\/api\/terminals(?:\/[^/]+\/input)?$/.test(pathname))
+        || (method === 'DELETE' && pathname.startsWith('/api/terminals/'))) terminalWrites.push(pathname);
+      if (method === 'POST' && /^\/api\/agent\/runs\/[^/]+\/stop$/.test(pathname)) stops.push(pathname);
+    });
     await openNavigation(page);
     const project = page.locator('.library-project').filter({ has: page.getByRole('link', { name: /Parallel A/ }) });
     const toggleForm = page.getByRole('button', { name: 'Create a worktree' }); await toggleForm.click();
@@ -494,14 +544,29 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     const opened = page.context().waitForEvent('page'); await target.click(); const tab = await opened;
     try {
       await expect(tab.getByRole('log')).toContainText('Live reading prefix.');
+      await tab.setViewportSize({ width: 1280, height: 900 });
+      await tab.emulateMedia({ colorScheme: 'light' });
+      await tab.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));
       await tab.reload(); await expect(tab.getByRole('log')).toContainText('Live reading prefix.');
       expect((await state(tab, b.id)).run).toMatchObject({ id: runIds.get(b.id), phase: 'streaming', cwd: linked });
-      await expect(tab.getByRole('textbox', { name: 'Message composer', exact: true })).toHaveValue('');
-      await tab.getByRole('button', { name: 'Stop model', exact: true }).click();
+      await expect(tab.getByRole('textbox', { name: 'Zone de rédaction', exact: true })).toHaveValue('');
+      await expect(tab.locator('.attachment-previews img')).toHaveCount(0);
+      await readSource(tab, linked, 'Exact source B — hiver');
+      await expect(tab.getByRole('region', { name: 'Terminal', exact: true })).toHaveCount(0);
+      expect(await listTerminals(linked)).toEqual([]);
+      await expect(tab.locator('html')).toHaveAttribute('data-theme', 'light');
+      await tab.screenshot({ path: testInfo.outputPath('parallel-b-own-source.png'), animations: 'disabled', caret: 'hide' });
+      await tab.getByRole('button', { name: 'Arrêter le modèle', exact: true }).click();
       await expect.poll(async () => (await state(page, b.id)).run.phase).toBe('stopped');
     } finally { await tab.close(); }
     await expect(draft).toHaveValue('Follow up in A only');
     expect((await state(page, a.id)).run.phase).toBe('streaming');
+    await expect(page.locator('.workspace-panel.viewer-open').getByText('Exact source A — été', { exact: true })).toBeInViewport();
+    expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+    expect(await listTerminals(main)).toEqual([expect.objectContaining({ id: terminalId, cwd: main, status: 'running' })]);
+    await expect(attachment).toHaveAttribute('src', png);
+    expect(stops).toEqual([`/api/agent/runs/${runIds.get(b.id)}/stop`]);
+    expect(terminalWrites).toEqual([]);
     const idle = await page.request.delete(`${base}/api/workspaces/worktrees`, { data: { cwd: main, path: linked, confirm: true } });
     expect(idle.status()).toBe(200); await expect(access(linked)).rejects.toMatchObject({ code: 'ENOENT' });
     expect((await state(page, a.id)).run.phase).toBe('streaming');
@@ -534,7 +599,10 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await expect(unread).toHaveCount(0); await expect(draft).toHaveValue('Follow up in A only');
     await expect(attachment).toHaveAttribute('src', png);
     expect(calls.get(a.id)).toBe(1); expect(calls.get(b.id)).toBe(1); expect(calls.get(sideKey)).toBe(1);
-  } finally { await Promise.all([a.id, b.id, sideKey].map(key => gate(`${key}-finish`))); }
+  } finally {
+    await Promise.all([a.id, b.id, sideKey].map(key => gate(`${key}-finish`)));
+    if (terminalId) await page.request.delete(`${base}/api/terminals/${terminalId}`);
+  }
 });
 
 test('removed checkout retains read-only history without rebinding the session', async ({ page }) => {
