@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, writeFile, rm, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test } from './fixtures/test-budget';
+import { closeSettings, selectSettingsCategory } from './fixtures/settings-navigation';
 
 test('real extension runtime validates declarative responses and resumes or cancels through the lazy form', async ({ page }) => {
   await page.goto('/');
@@ -277,6 +278,60 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
     const reply=await commandReply;expect(reply.status()).toBe(200);
     expect((await reply.json()).output).toBe('NATIVE_COMPONENT_RESULT '+JSON.stringify({status:'completed',value:{count:4,paste:'first\n/quit'}}));
     await expect(dialog).toHaveCount(0);
+    if (packaged) {
+      const address = page.url(), draft = 'Keep draft through reload — été';
+      const invalid = path.join(workspace.cwd, '.ai-harness/extensions/component-reload-refused.mjs');
+      await composer.fill(draft);
+      await page.keyboard.press('Control+,');
+      await selectSettingsCategory(page, 'plugins');
+      const section = page.locator('#plugins');
+      const control = section.getByRole('button', { name: fr ? 'Recharger les ressources' : 'Reload resources', exact: true });
+      const feedback = section.locator('.plugin-feedback');
+      const pending = feedback.getByRole('status').filter({ hasText: fr ? 'Des changements d’extensions exécutables sont en attente.' : 'Executable extension changes are pending.' });
+      const reload = async (committed: boolean) => {
+        const response = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/plugins/reload' && reply.request().method() === 'POST');
+        await control.press('Enter');
+        const reply = await response;
+        expect(reply.status(), await reply.text()).toBe(200);
+        expect(reply.request().postDataJSON()).toMatchObject({ cwd: workspace.cwd, projectId: workspace.id, sessionId: session.id });
+        const { reload } = await reply.json();
+        expect(reload).toMatchObject({ committed, restartRequired: !committed, sessionId: session.id });
+        await expect(control).toBeEnabled();
+        return reload;
+      };
+      await mkdir(path.dirname(invalid), { recursive: true });
+      try {
+        await writeFile(invalid, 'export default syntax error');
+        const rejected = await reload(false);
+        const alert = feedback.getByRole('alert');
+        await expect(alert).toContainText(fr ? 'Rechargement des extensions refusé ; aucune nouvelle génération n’a été admise.'
+          : 'Executable reload was rejected; no candidate generation was admitted.');
+        expect(rejected.errors).toHaveLength(1);
+        await expect(alert).toContainText(`${invalid}: ${rejected.errors[0].message}`);
+        await expect(pending).toBeVisible();
+        await alert.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: testInfo.outputPath('settings-reload-rejected.png'), animations: 'disabled', caret: 'hide' });
+        await closeSettings(page);
+        await expect(page).toHaveURL(address);
+        await expect(composer).toHaveValue(draft);
+        const denied = await page.request.post(`/api/agent/sessions/${session.id}/commands/component-proof`, { data: {} });
+        expect(denied.status(), await denied.text()).toBe(409);
+        expect(await denied.json()).toMatchObject({ code: 'EXTENSION_COMMAND_CHANGED' });
+        await expect(dialog).toHaveCount(0);
+      } finally { await rm(invalid, { force: true }); }
+      await page.keyboard.press('Control+,');
+      await selectSettingsCategory(page, 'plugins');
+      const committed = await reload(true);
+      await expect(feedback.getByRole('alert')).toHaveCount(0);
+      await expect(pending).toHaveCount(0);
+      const success = feedback.getByText(committed.message, { exact: true });
+      await expect(success).toBeVisible();
+      await success.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: testInfo.outputPath('settings-reload-committed.png'), animations: 'disabled', caret: 'hide' });
+      await closeSettings(page);
+      await expect(page).toHaveURL(address);
+      await expect(composer).toHaveValue(draft);
+    }
     const cold=page.request.post(`/api/agent/sessions/${session.id}/commands/component-proof`,{data:{}});
     await expect(dialog).toBeVisible();await expect(dialog).toContainText('HEADLESS_COMPONENT 0');
     const before=await page.request.get(`/api/agent/sessions/${session.id}/state`).then(response=>response.json());
