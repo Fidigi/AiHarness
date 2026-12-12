@@ -1,0 +1,16 @@
+15a5bff294285d4acb3df0eacb82ed513e01490ebe4b93988bf9595726dc58f7  ./README.md
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/build.exit
+354473332910218e56430c62b65eb0e239d66fac550a32e84429aa343afb6cb0  ./receipts/build.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/focused.exit
+5b00a07b2d6daacb1119aa39a7a26561001aba56712a2f07b4619ed4e06ba3b7  ./receipts/focused.log.gz
+3ccd58c50337867b75a60661985618c12f4e76e301dd704eb547a48c57962422  ./receipts/image.txt
+e72403ca32b5632cbc2e5ce51ca5e3e3ecb07a6959d65a51b8a102f3737f3b4f  ./receipts/lint.txt
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/probe.exit
+25d7f11c5caaeae4ecbf6a932b9594b25e4d86c5848349e471ce195cdc840f89  ./receipts/probe.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/typecheck.exit
+c401c53dcd322e6a5f6289d1959dffdf9bb71a2d21ccc4c27bc9784b7006bd28  ./receipts/typecheck.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/web-assets.exit
+49e603969d4dc4ee669a58d7908a3830e4ccc8185021a95c301558f25da8a7cb  ./receipts/web-assets.txt
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/whole.exit
+da941b588e7f85dee0a635f66a22befc0ffedb421f504eed6a2a31c72b4dcef9  ./receipts/whole.log.gz
+fda0489eed58563584fcb3dc6626b1dd014d73e655368773ce94fb3b7017fd6e  ./run.sh

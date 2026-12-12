@@ -486,6 +486,8 @@ No duration or performance gain is estimated. A layout prototype should be revie
 
 | 2026-12-12 | QA-01, VIS-10 | PARTIAL | [Qualify the complete canonical workspace asset owner](./evidence/2026-12-12-workspace-owner/README.md) | `dd519dd1`: 17/17 Make browser cases with complete accounting/export and no baseline update; reviewed EN/FR light refusal captures | The previously corrected palette refusal oracle now passes in the whole owner: one asset identity, no requests on reopen and one fresh request after document reload. The older aggregate failure stays failed; no combined worktree or Pi Web claim. |
 
+| 2026-12-12 | EXT-01, QA-01 | PARTIAL | [Make the component HTTP owner independently selectable](./evidence/2026-12-12-component-http-fixture/README.md) | `d66f8f3f`: frozen build/typecheck, eight focused passes, 53 unfiltered Core/HTTP passes and 140 equal Web asset hashes; prior filtered failure kept | Each of the two component HTTP cases installs its mock provider spy without relying on earlier cases. Exact trust, no-model, continuation, Stop and late-input assertions stay unchanged. No browser or product change. |
+
 ### Initial assessment validation (historical)
 
 - `git status --short` before work: clean; internal source pinned with `git log -1`.
