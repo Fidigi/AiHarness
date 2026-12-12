@@ -1,0 +1,50 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:430:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact (13.3s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:430:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: locator('article[aria-current="location"]')
+    Expected pattern: /Older checkout reference da01cb18-67ee-48bb-97c7-416b0f1d3036/
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" locator('article[aria-current="location"]') with timeout 5000ms
+      - waiting for locator('article[aria-current="location"]')
+
+
+      641 |       await expect(tab).toHaveURL(base + target);
+      642 |       const historicEntry = tab.locator('article[aria-current="location"]');
+    > 643 |       await expect(historicEntry).toHaveText(new RegExp(needle));
+          |                                   ^
+      644 |       await expect(historicEntry).toBeInViewport();
+      645 |       expect(reads).toEqual([{ limit: '80', around: anchor }]);
+      646 |       await tab.screenshot({ path: testInfo.outputPath('parallel-b-older-anchor.png'), animations: 'disabled', caret: 'hide' });
+        at /app/e2e/conversation-live.spec.ts:643:35
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/attachments/canonical-failure-state-2078d1bb81e50ea1916adde152318a9d1ba3c6af.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:430:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact 
