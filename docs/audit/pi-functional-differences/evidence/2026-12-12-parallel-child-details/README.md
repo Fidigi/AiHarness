@@ -1,0 +1,17 @@
+# Explicit child Details and return during parallel work — QA-01 (bounded)
+
+Candidate `535a6c1c35be169e3948fff2a767bc5a6e31d725` ([Docker image](./receipts/535a6c1c-image.txt)) extends the [real-Git browser scenario](../../../../../e2e/conversation-live.spec.ts). The [integrated preview](../2026-12-12-parallel-child-preview/README.md) already verifies a scoped read-only panel alongside A's source and PTY; standalone child journeys already qualify Details and Parent without active parallel work. This lot joins those operations in the combined journey, with no product change.
+
+The first preview still uses one scoped read, acquires no child-route lease and closes with Escape. Reopening the exact child and activating **Open details** switches to its canonical session/checkout and receives a successful lease response there. The read-only pane is gone; the child has its own empty composer and no inherited attachment or selected file. **Back to parent agent** returns to the exact A address and restores its text/PNG draft; an explicit click on A's source link reopens A's file. The file reader is route-bound; this does not assert automatic restoration of a selected source after navigation. A's xterm remains connected across the detour and the Server still reports the exact PTY ID and cwd. Both original model runs remain streaming; there is no session creation, model/child launch or model Stop in the detour. The subsequent B-only Stop and removal/recovery stay in the same journey.
+
+- [EN dark 1440 × 900: child Details](./captures/en-dark-1440-child-details.png) and [parent return and explicitly reopened source](./captures/en-dark-1440-parent-return.png). The Details capture shows the parent action, empty child composer and live dock; it is not proof of initial auto-tail with the dock open.
+- Standalone Details controls show the child answer, its empty composer and the Parent action at [FR light 320](./captures/fr-light-320-details-control.png), [EN dark 390](./captures/en-dark-390-details-control.png), [FR dark 1440](./captures/fr-dark-1440-details-control.png) and [EN light 1440](./captures/en-light-1440-details-control.png). These controls do not mount the combined worktree and PTY scenario.
+- The [pinned Pi Web side pane](../2026-12-06/pi-web/workflows/side-chat-draft-restoration-side-pane.png) uses an editable tab and separate Send. It is not a matching child route or parent-return state; no equivalent-state visual parity is claimed.
+
+## Verification
+
+- The [overlay](./receipts/overlay.log) passed on `7c4d2371`. The frozen candidate is a separate build and run.
+- Frozen archive and pinned offline PlantUML: [build](./receipts/535a6c1c-build.log), [workspace/parity typecheck](./receipts/535a6c1c-typecheck.log), [combined journey](./receipts/535a6c1c-focused.log), [ten Core/HTTP owner cases](./receipts/535a6c1c-owners.log), [four standalone child controls](./receipts/535a6c1c-children.log) and [six unchanged interaction visuals](./receipts/535a6c1c-visual.log).
+- The [whole dist comparison](./receipts/web-manifest-comparison.txt) retains 140 identical paths and hashes vs `7c4d2371`; the [budget gate](./receipts/535a6c1c-budget.log) passes at the identical 184,318 / 184,320 B eager gzip. [Runner](./run.sh) and [checksums](./SHA256SUMS) bind these artifacts. Tests use disposable Git, synthetic credentials and loopback transport.
+
+QA-01 remains PARTIAL. The integrated Details/Parent route proof applies to desktop. It is not shared-tab, dedicated archive, complete settled matrix or whole-product qualification.
