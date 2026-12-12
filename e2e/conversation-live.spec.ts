@@ -80,12 +80,19 @@ api.before('before:tool:result', async event => {
 api.before('before:provider', event => event.messages.some(message => message.content === 'plain:prompt-provenance')
   ? { options: { ...event.options, systemPrompt: ${JSON.stringify(`BROWSER_POST_HOOK web02-model-disposable\n${longPostHookInstruction}`)} } } : undefined);
 api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
-  parameters: { type: 'object', properties: { key: { type: 'string' }, dialog: { type: 'boolean' }, long: { type: 'boolean' } }, required: ['key'] },
+  parameters: { type: 'object', properties: { key: { type: 'string' }, dialog: { type: 'boolean' }, long: { type: 'boolean' }, questionnaire: { type: 'boolean' } }, required: ['key'] },
   execute: async (input, context, signal) => {
     await context.onProgress({ version: 1, content: 'Native tool in progress' });
     if (input.capture) priorNotice = { key: input.key, notify: context.notify };
     if (input.dialog) await context.requestInteraction({ kind: 'input', title: 'Native reading approval', signal });
     while (!signal?.aborted) { try { await access(path.join(context.cwd, input.key + '-tool')); break; } catch {} await new Promise(r => setTimeout(r, 15)); }
+    if (input.questionnaire) {
+      const answer = await context.requestInteraction({ kind: 'custom', title: 'Review questionnaire', signal,
+        fields: [{ name: 'decision', label: 'Decision', type: 'select', required: true,
+          options: [{ value: 'later', label: 'Review later' }, { value: 'accept', label: 'Accept review' }] },
+        { name: 'note', label: 'Review note', type: 'textarea', required: true }] });
+      return { content: answer.cancelled ? 'Questionnaire cancelled' : JSON.stringify(answer.value) };
+    }
     return { content: input.long ? ${JSON.stringify(longToolResult)} : 'Native structured result', structuredContent: { verified: true, count: 2 },
       blocks: [{ type: 'image', mediaType: 'image/png', name: 'reading.png', url: '${png}' }] };
   }
@@ -108,9 +115,9 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
       response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'side-read-call', type: 'function',
         function: { name: 'read', arguments: JSON.stringify({ path: 'side-read-fixture.txt' }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
     }
-    if (['tool', 'dialog', 'rich', 'richside', 'reconnect'].includes(mode) && !body.messages.some(message => message.role === 'tool')) {
+    if (['tool', 'dialog', 'rich', 'richside', 'reconnect', 'questionnaire'].includes(mode) && !body.messages.some(message => message.role === 'tool')) {
       response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'reading-call', type: 'function',
-        function: { name: 'reading_probe', arguments: JSON.stringify({ key, dialog: mode === 'dialog' || mode === 'reconnect', capture: mode === 'reconnect', ...(mode === 'richside' ? { long: true } : {}) }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
+        function: { name: 'reading_probe', arguments: JSON.stringify({ key, dialog: mode === 'dialog' || mode === 'reconnect', capture: mode === 'reconnect', ...(mode === 'richside' ? { long: true } : {}), ...(mode === 'questionnaire' ? { questionnaire: true } : {}) }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
     }
     delta(response, mode === 'error' ? 'Durable partial answer.' : mode === 'source' ? 'New run prefix. '
       : mode === 'side' ? 'Live side prefix. ' : 'Live reading prefix. ');
@@ -719,6 +726,60 @@ async function begin(page: Page, mode: string) {
   expect(response.status(), await response.text()).toBe(202);
   return { id: session.id, key, connections };
 }
+
+for (const [locale, theme, width, height] of [
+  ['fr', 'light', 320, 640], ['en', 'dark', 390, 844],
+  ['en', 'light', 1440, 900], ['fr', 'dark', 1440, 900],
+] as const) test.describe(`native tool questionnaire ${locale}/${width}`, () => {
+  const phone = width < 960, fr = locale === 'fr';
+  test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone, colorScheme: theme });
+  test('returns the exact browser answer through its original tool call', async ({ page }, testInfo) => {
+    const { id, key } = await begin(page, 'questionnaire');
+    const address = page.url();
+    try {
+      if (fr) {
+        if (phone) await page.locator('.mobile-menu').tap();
+        await page.locator('.language-selector select').selectOption(locale);
+        if (phone) await page.locator('.mobile-menu').tap();
+      }
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+      await draft.fill('Keep this draft — été');
+      await expect.poll(async () => (await state(page, id)).run.phase).toBe('tool');
+      const run = (await state(page, id)).run;
+      await gate(`${key}-tool`);
+      const dialog = page.getByRole('dialog', { name: 'Review questionnaire', exact: true });
+      await expect(dialog).toBeInViewport();
+      const decision = dialog.getByRole('combobox', { name: /^Decision\b/ });
+      const note = dialog.getByRole('textbox', { name: 'Review note', exact: true });
+      await expect(decision).toBeVisible();
+      await decision.selectOption('accept');
+      await note.fill('Exact answer — été');
+      await expect(note).toBeFocused();
+      const submit = dialog.getByRole('button', { name: fr ? 'Valider' : 'Submit', exact: true });
+      await expect(submit).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: testInfo.outputPath('tool-questionnaire.png'), animations: 'disabled', caret: 'hide' });
+      const requestId = (await state(page, id)).run.extensionRequest?.id;
+      expect(requestId).toBeTruthy();
+      const submitted = page.waitForRequest(request => new URL(request.url()).pathname === `/api/agent/sessions/${id}/interactions/${requestId}` && request.method() === 'POST');
+      if (phone) await submit.tap(); else await submit.press('Enter');
+      expect((await submitted).postDataJSON()).toEqual({ cancelled: false, value: { decision: 'accept', note: 'Exact answer — été' } });
+      await expect(dialog).toHaveCount(0);
+      await expect.poll(() => calls.get(key)).toBe(2);
+      const answer = JSON.stringify({ decision: 'accept', note: 'Exact answer — été' });
+      expect((await state(page, id)).session.messages.filter(row => row.role === 'tool')).toEqual([
+        expect.objectContaining({ name: 'reading_probe', toolCallId: 'reading-call', content: answer }),
+      ]);
+      expect(JSON.parse(promptBodies.get(key)!).messages).toContainEqual(expect.objectContaining({ role: 'tool', content: answer }));
+      await expect(draft).toHaveValue('Keep this draft — été');
+      await expect(page).toHaveURL(address);
+      await gate(`${key}-finish`);
+      await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
+      await expect.poll(async () => (await state(page, id)).run).toMatchObject({ id: run.id, phase: 'completed', extensionRequests: [] });
+      expect(calls.get(key)).toBe(2);
+    } finally { await Promise.all([gate(`${key}-tool`), gate(`${key}-finish`)]); }
+  });
+});
 
 for (const [locale, theme, width, height] of [
   ['fr', 'light', 320, 640], ['en', 'dark', 390, 844],
