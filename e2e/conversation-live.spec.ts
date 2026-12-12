@@ -762,8 +762,28 @@ for (const [locale, theme, width, height] of [
       await page.screenshot({ path: testInfo.outputPath('tool-questionnaire.png'), animations: 'disabled', caret: 'hide' });
       const requestId = (await state(page, id)).run.extensionRequest?.id;
       expect(requestId).toBeTruthy();
-      const submitted = page.waitForRequest(request => new URL(request.url()).pathname === `/api/agent/sessions/${id}/interactions/${requestId}` && request.method() === 'POST');
-      if (phone) await submit.tap(); else await submit.press('Enter');
+      const answers: string[] = [];
+      const answerPath = `/api/agent/sessions/${id}/interactions/${requestId}`;
+      page.on('request', request => {
+        const pathname = new URL(request.url()).pathname;
+        if (request.method() === 'POST' && pathname.startsWith(`/api/agent/sessions/${id}/interactions/`)) answers.push(pathname);
+      });
+      const submitted = page.waitForRequest(request => new URL(request.url()).pathname === answerPath && request.method() === 'POST');
+      if (phone) {
+        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+        const cancel = dialog.getByRole('button', { name: fr ? 'Annuler' : 'Cancel', exact: true });
+        for (const control of [cancel, submit]) {
+          await expect(control).toBeInViewport({ ratio: 1 });
+          const box = (await control.boundingBox())!;
+          expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+          expect(await control.evaluate(node => {
+            const rect = node.getBoundingClientRect();
+            return node.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.bottom - 2));
+          })).toBe(true);
+        }
+        const box = (await submit.boundingBox())!;
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 2);
+      } else await submit.press('Enter');
       expect((await submitted).postDataJSON()).toEqual({ cancelled: false, value: { decision: 'accept', note: 'Exact answer — été' } });
       await expect(dialog).toHaveCount(0);
       await expect.poll(() => calls.get(key)).toBe(2);
@@ -778,6 +798,7 @@ for (const [locale, theme, width, height] of [
       await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
       await expect.poll(async () => (await state(page, id)).run).toMatchObject({ id: run.id, phase: 'completed', extensionRequests: [] });
       expect(calls.get(key)).toBe(2);
+      expect(answers).toEqual([answerPath]);
     } finally { await Promise.all([gate(`${key}-tool`), gate(`${key}-finish`)]); }
   });
 });
