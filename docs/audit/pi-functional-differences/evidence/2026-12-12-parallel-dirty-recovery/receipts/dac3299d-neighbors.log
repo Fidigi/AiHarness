@@ -1,0 +1,11 @@
+
+Running 3 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:388:1 › draft checkout transfer keeps model, thinking, attachment and the pre-existing destination draft (2.1s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:708:1 › removed checkout retains read-only history without rebinding the session (1.9s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:2502:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (6.1s)
+
+  3 passed (1.3m)

@@ -1,0 +1,29 @@
+[
+  {
+    "status": 409,
+    "body": {
+      "cwd": "/tmp/aih-web02-l4nf54/parallel-gHiPv2",
+      "path": "/tmp/aih-web02-l4nf54/parallel-gHiPv2-linked",
+      "force": false,
+      "confirm": true
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "cwd": "/tmp/aih-web02-l4nf54/parallel-gHiPv2",
+      "path": "/tmp/aih-web02-l4nf54/parallel-gHiPv2-linked",
+      "force": false,
+      "confirm": true
+    }
+  },
+  {
+    "status": 200,
+    "body": {
+      "cwd": "/tmp/aih-web02-l4nf54/parallel-gHiPv2",
+      "path": "/tmp/aih-web02-l4nf54/parallel-gHiPv2-linked",
+      "force": true,
+      "confirm": true
+    }
+  }
+]
