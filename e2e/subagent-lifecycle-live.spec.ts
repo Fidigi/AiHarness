@@ -263,10 +263,11 @@ for (const [locale, theme, width, height] of [
       const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
       const frames = f.frames.length;
       const writes: string[] = [], leases: string[] = [];
-      const readOwners: string[] = [], validations: unknown[] = [];
+      const readOwners: string[] = [], validations: unknown[] = [], previewReads: URL[] = [];
       const childLease = `/api/agent/sessions/${child.childSessionId}/lease`;
       page.on('request', request => {
-        const path = new URL(request.url()).pathname;
+        const url = new URL(request.url()), path = url.pathname;
+        if (request.method() === 'GET' && path === `/api/sessions/${child.childSessionId}/messages`) previewReads.push(url);
         if (!path.startsWith('/api/') || ['GET', 'HEAD', 'OPTIONS'].includes(request.method())) return;
         if (request.method() === 'POST' && [`/api/agent/sessions/${session.id}/lease`, childLease].includes(path)) {
           leases.push(path); return;
@@ -286,7 +287,10 @@ for (const [locale, theme, width, height] of [
       if (phone) await family.tap(); else await family.press('Enter');
       const row = page.getByRole('region', { name: fr ? 'Conversations d’agents enfants enregistrées' : 'Saved child conversations' })
         .getByRole('button', { name: /child:done/ });
+      await page.emulateMedia({ forcedColors: 'active' });
+      await expect(row).toHaveCSS('border-inline-start-width', '0px');
       if (phone) await row.tap(); else await row.press('Enter');
+      await page.emulateMedia({ forcedColors: 'none' });
       const pane = page.getByRole('complementary', { name: fr ? 'Historique de l’agent enfant' : 'Child agent history', exact: true });
       await expect(pane.getByRole('log')).toContainText('CHILD_RESULT_é😀');
       await expect(pane.getByRole('textbox')).toHaveCount(0);
@@ -297,6 +301,25 @@ for (const [locale, theme, width, height] of [
       expect(leases).not.toContain(childLease);
       expect(readOwners.every(owner => owner === `${session.id}:${f.cwd}`)).toBe(true);
       await page.screenshot({ path: testInfo.outputPath('child-preview.png'), animations: 'disabled', caret: 'hide' });
+      await page.emulateMedia({ forcedColors: 'active' });
+      await family.press('Enter');
+      const familyPanel = page.getByRole('complementary', { name: fr ? 'Famille de conversations' : 'Conversation family', exact: true });
+      await expect(row).toHaveAttribute('aria-current', 'true');
+      const closeFamily = familyPanel.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
+      await page.keyboard.press('Tab');
+      await expect(closeFamily).toBeFocused();
+      await page.screenshot({ path: testInfo.outputPath('saved-child-selection.png'), animations: 'disabled', caret: 'hide' });
+      await expect(row).toHaveCSS('border-inline-start-width', '3px');
+      await page.keyboard.press('Escape');
+      await expect(familyPanel).toHaveCount(0);
+      await expect(family).toBeFocused();
+      await expect(pane.getByRole('log')).toContainText('CHILD_RESULT_é😀');
+      await expect(composer).toHaveValue(parentDraft);
+      await expect(page).toHaveURL(parent);
+      expect(leases).not.toContain(childLease);
+      expect(previewReads.map(url => [url.searchParams.get('expectedCwd'), url.searchParams.get('expectedParentId'), url.searchParams.get('limit')]))
+        .toEqual([[f.cwd, session.id, '80']]);
+      await page.emulateMedia({ forcedColors: 'none' });
       if (phone) await details.tap(); else await details.press('Enter');
       await expect(page).toHaveURL(f.base() + to(child.childSessionId));
       await expect(pane).toHaveCount(0);
