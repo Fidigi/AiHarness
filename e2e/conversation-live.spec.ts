@@ -444,6 +444,7 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
   const b = await create(page, 'Parallel B', linked), observer = await create(page, 'Observe A settling', main);
   await manager.addMessage(b.id, { role: 'assistant', content: link });
   const sideKey = `parallel-side-${a.id}`;
+  const childKey = `parallel-child-${a.id}`;
   const runIds = new Map<string, string>();
   let terminalId: string | undefined;
   const dock = page.getByRole('region', { name: 'Terminal', exact: true });
@@ -515,6 +516,63 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await expect(draft).toBeInViewport();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.screenshot({ path: testInfo.outputPath('parallel-a-files-terminal.png'), animations: 'disabled', caret: 'hide' });
+    const childTask = `history:${childKey}`;
+    await gate(`${childKey}-finish`);
+    const startedChild = await page.request.post(`${base}/api/subagents/runs`, { data: {
+      parentSessionId: a.id, profileId: 'general', task: childTask, provider: 'reading-upstream', background: true,
+    } });
+    expect(startedChild.status(), await startedChild.text()).toBe(202);
+    const child = await startedChild.json();
+    const childState = () => page.request.get(`${base}/api/subagents/runs/${child.id}`).then(response => response.json());
+    await expect.poll(async () => (await childState()).status).toBe('completed');
+    expect((await state(page, child.childSessionId)).session).toMatchObject({ cwd: main, parentId: a.id });
+    const childReads: Array<Record<string, string>> = [], childWrites: string[] = [];
+    const observeChild = (request: import('@playwright/test').Request) => {
+      const { pathname, searchParams } = new URL(request.url());
+      if (pathname === `/api/sessions/${child.childSessionId}/messages`) childReads.push(Object.fromEntries(searchParams));
+      if (request.method() === 'POST' && (pathname === `/api/agent/sessions/${child.childSessionId}/lease`
+        || pathname === '/api/subagents/runs' || pathname === '/api/agent/runs')) childWrites.push(pathname);
+      if (request.method() === 'POST' && pathname === '/api/sessions/ui-state/read'
+        && request.postDataJSON().sessionId === child.childSessionId) childWrites.push(pathname);
+    };
+    page.on('request', observeChild);
+    try {
+      const address = page.url(), family = page.locator('.subagent-toggle');
+      await family.press('Enter');
+      await page.getByRole('button', { name: 'View in panel', exact: true }).press('Enter');
+      const childPane = page.getByRole('complementary', { name: 'Child agent history', exact: true });
+      await expect(childPane.getByRole('log')).toContainText('Canonical reading complete.');
+      await expect(childPane.getByRole('log')).toContainText(childTask);
+      await expect(childPane.getByRole('textbox')).toHaveCount(0);
+      await expect(childPane.getByRole('link', { name: 'Open details', exact: true }))
+        .toHaveAttribute('href', `/chat/${child.childSessionId}?cwd=${encodeURIComponent(main)}`);
+      await expect(page).toHaveURL(address);
+      await expect(draft).toHaveValue('Follow up in A only');
+      await expect(draft).toBeInViewport();
+      await expect(attachment).toHaveAttribute('src', png);
+      await expect(page.locator('.workspace-panel.viewer-open').getByText('Exact source A — été', { exact: true })).toBeInViewport();
+      const childLog = childPane.getByRole('log');
+      const logBox = (await childLog.boundingBox())!;
+      expect(logBox.height).toBeGreaterThanOrEqual(64);
+      expect(logBox.y + logBox.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+      await page.mouse.move(logBox.x + logBox.width / 2, logBox.y + logBox.height / 2);
+      await page.mouse.wheel(0, logBox.height);
+      await expect(childLog.getByText('Live reading prefix. Canonical reading complete.', { exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(childPane.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+      await page.screenshot({ path: testInfo.outputPath('parallel-a-child-preview.png'), animations: 'disabled', caret: 'hide' });
+      await page.keyboard.press('Escape');
+      await expect(childPane).toHaveCount(0);
+      await expect(family).toBeFocused();
+      await expect(page).toHaveURL(address);
+      expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+      expect(childReads).toEqual([{ limit: '80', expectedCwd: main, expectedParentId: a.id }]);
+      expect(childWrites).toEqual([]);
+      for (const [member, dir] of [[a, main], [b, linked]] as const) {
+        expect((await state(page, member.id)).run).toMatchObject({ id: runIds.get(member.id), phase: 'streaming', cwd: dir });
+      }
+      expect((await state(page, side.id)).run.phase).toBe('completed');
+      expect(await listTerminals(main)).toEqual([expect.objectContaining({ id: terminalId, cwd: main, status: 'running' })]);
+    } finally { page.off('request', observeChild); }
     const terminalWrites: string[] = [], stops: string[] = [];
     page.context().on('request', request => {
       const { pathname } = new URL(request.url());
@@ -698,9 +756,9 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await sourceRow.click(); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
     await expect(unread).toHaveCount(0); await expect(draft).toHaveValue('Follow up in A only');
     await expect(attachment).toHaveAttribute('src', png);
-    expect(calls.get(a.id)).toBe(1); expect(calls.get(b.id)).toBe(1); expect(calls.get(sideKey)).toBe(1);
+    expect([a.id, b.id, sideKey, childKey].map(key => calls.get(key))).toEqual([1, 1, 1, 1]);
   } finally {
-    await Promise.all([a.id, b.id, sideKey].map(key => gate(`${key}-finish`)));
+    await Promise.all([a.id, b.id, sideKey, childKey].map(key => gate(`${key}-finish`)));
     if (terminalId) await page.request.delete(`${base}/api/terminals/${terminalId}`);
   }
 });
