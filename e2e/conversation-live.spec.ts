@@ -475,6 +475,14 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       content: i === 0 ? needle : `Earlier review entry ${i}`, timestamp: oldDate,
     })) });
   const anchor = older.messages[0]!.id;
+  const otherCwd = await checkoutRoot(page);
+  const otherWorkspace = await page.request.post(`${base}/api/workspaces/validate`, { data: { cwd: otherCwd } });
+  expect(otherWorkspace.status()).toBe(200);
+  const otherProject = (await otherWorkspace.json()).git.projectId;
+  expect(otherProject).toBeTruthy();
+  expect(otherProject).not.toBe(projectId);
+  const other = await create(page, 'Independent project review', otherCwd);
+  await manager.addMessage(other.id, { role: 'user', content: 'History in the independent project only.' });
   const sideKey = `parallel-side-${a.id}`;
   const childKey = `parallel-child-${a.id}`;
   const runIds = new Map<string, string>();
@@ -647,11 +655,11 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       await expect(tab.locator('html')).toHaveAttribute('data-theme', 'light');
       await tab.screenshot({ path: testInfo.outputPath('parallel-b-own-source.png'), animations: 'disabled', caret: 'hide' });
       const bRoute = tab.url();
-      const reads: Array<Record<string, string>> = [], searchDispatches: string[] = [];
+      const reads: Array<Record<string, string>> = [], detourDispatches: string[] = [];
       tab.on('request', request => {
         const url = new URL(request.url());
         if (url.pathname === `/api/sessions/${older.id}/messages`) reads.push(Object.fromEntries(url.searchParams));
-        if (request.method() === 'POST' && ['/api/sessions', '/api/agent/runs'].includes(url.pathname)) searchDispatches.push(url.pathname);
+        if (request.method() === 'POST' && ['/api/sessions', '/api/agent/runs', '/api/subagents/runs'].includes(url.pathname)) detourDispatches.push(url.pathname);
       });
       const search = tab.getByRole('searchbox', { name: 'Rechercher dans les conversations', exact: true });
       await search.fill(`"${needle}"`);
@@ -673,7 +681,30 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       await expect(tab.getByRole('log')).toContainText('Live reading prefix.');
       expect((await state(tab, b.id)).run).toMatchObject({ id: runIds.get(b.id), phase: 'streaming', cwd: linked });
       expect((await state(tab, older.id)).run).toBeFalsy();
-      expect(searchDispatches).toEqual([]);
+      const foreignGroup = tab.getByRole('button', { name: path.basename(otherCwd), exact: true });
+      await expect(foreignGroup).toHaveAttribute('aria-expanded', 'false');
+      await foreignGroup.click();
+      const foreign = tab.locator('.library-project').getByRole('link', { name: /Independent project review/ });
+      const foreignPath = `/chat/${other.id}?cwd=${encodeURIComponent(otherCwd)}`;
+      await expect(foreign).toHaveAttribute('href', foreignPath);
+      await foreign.click();
+      await expect(tab).toHaveURL(base + foreignPath);
+      await expect(tab.getByRole('log')).toContainText('History in the independent project only.');
+      await expect(tab.getByRole('log')).not.toContainText('Live reading prefix.');
+      await expect(tab.getByRole('textbox', { name: 'Zone de rédaction', exact: true })).toHaveValue('');
+      await expect(tab.locator('.attachment-previews img')).toHaveCount(0);
+      await expect(tab.locator('.workspace-panel.viewer-open')).toHaveCount(0);
+      await expect(tab.getByRole('region', { name: 'Terminal', exact: true })).toHaveCount(0);
+      await expect(tab.getByRole('button', { name: 'Arrêter le modèle', exact: true })).toHaveCount(0);
+      expect(await listTerminals(otherCwd)).toEqual([]);
+      expect((await state(tab, other.id)).run).toBeFalsy();
+      await tab.screenshot({ path: testInfo.outputPath('parallel-independent-project.png'), animations: 'disabled', caret: 'hide' });
+      await tab.goBack();
+      await expect(tab).toHaveURL(bRoute);
+      await expect(tab.getByRole('log')).toContainText('Live reading prefix.');
+      await expect(tab.getByRole('log')).not.toContainText('History in the independent project only.');
+      expect((await state(tab, b.id)).run).toMatchObject({ id: runIds.get(b.id), phase: 'streaming', cwd: linked });
+      expect(detourDispatches).toEqual([]);
       await tab.getByRole('button', { name: 'Arrêter le modèle', exact: true }).click();
       await expect.poll(async () => (await state(page, b.id)).run.phase).toBe('stopped');
     } finally { await tab.close(); }
