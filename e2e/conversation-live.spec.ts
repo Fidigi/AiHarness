@@ -567,9 +567,109 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await expect(attachment).toHaveAttribute('src', png);
     expect(stops).toEqual([`/api/agent/runs/${runIds.get(b.id)}/stop`]);
     expect(terminalWrites).toEqual([]);
-    const idle = await page.request.delete(`${base}/api/workspaces/worktrees`, { data: { cwd: main, path: linked, confirm: true } });
-    expect(idle.status()).toBe(200); await expect(access(linked)).rejects.toMatchObject({ code: 'ENOENT' });
-    expect((await state(page, a.id)).run.phase).toBe('streaming');
+    const dirty = path.join(linked, 'checkout-probe.txt');
+    await writeFile(dirty, 'Unsaved source B only');
+    const deletions: Array<{ status: number; body: unknown }> = [];
+    await toggleForm.click();
+    const removeB = page.getByRole('button', { name: 'Delete: parallel-b', exact: true });
+    const removeWithConsent = async (force: boolean) => {
+      const messages: string[] = [];
+      const consent = async (dialog: import('@playwright/test').Dialog) => {
+        messages.push(dialog.message());
+        if (messages.length === 1 || force) await dialog.accept(); else await dialog.dismiss();
+      };
+      const removal = (response: import('@playwright/test').Response, forced: boolean) => response.request().method() === 'DELETE'
+        && new URL(response.url()).pathname === '/api/workspaces/worktrees'
+        && response.request().postDataJSON().force === forced;
+      page.on('dialog', consent);
+      try {
+        const initial = page.waitForResponse(response => removal(response, false));
+        const confirmed = force ? page.waitForResponse(response => removal(response, true)) : undefined;
+        await removeB.click();
+        const refused = await initial;
+        expect(await refused.json()).toMatchObject({ code: 'force-required' });
+        deletions.push({ status: refused.status(), body: refused.request().postDataJSON() });
+        await expect.poll(() => messages).toEqual([
+          `Remove worktree ${linked}? Uncommitted changes can be lost.`,
+          `Git reports local changes in ${linked}. Force removal and permanently discard them?`,
+        ]);
+        if (confirmed) {
+          const response = await confirmed;
+          deletions.push({ status: response.status(), body: response.request().postDataJSON() });
+        }
+      } finally { page.off('dialog', consent); }
+    };
+    await removeWithConsent(false);
+    expect(await readFile(dirty, 'utf8')).toBe('Unsaved source B only');
+    await expect(removeB).toBeVisible();
+    await removeWithConsent(true);
+    const removalBody = { cwd: main, path: linked, confirm: true };
+    expect(deletions).toEqual([
+      { status: 409, body: { ...removalBody, force: false } },
+      { status: 409, body: { ...removalBody, force: false } },
+      { status: 200, body: { ...removalBody, force: true } },
+    ]);
+    await expect(removeB).toHaveCount(0);
+    await toggleForm.click();
+    await expect(access(linked)).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(execFileSync('git', ['-C', main, 'show', 'parallel-b:checkout-probe.txt'], { encoding: 'utf8' })).toBe('Exact source B — hiver');
+    await writeFile(testInfo.outputPath('force-removal.json'), JSON.stringify(deletions, null, 2));
+
+    const history = await page.context().newPage();
+    const bAddress = `${base}/chat/${b.id}?cwd=${encodeURIComponent(linked)}`;
+    const journal = path.join(root, 'data', 'sessions', `${b.id}.jsonl`);
+    const sourceBytes = await readFile(journal);
+    try {
+      await history.setViewportSize({ width: 390, height: 844 });
+      await history.emulateMedia({ colorScheme: 'light' });
+      await history.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));
+      await history.goto(bAddress);
+      await expect(history.locator('main')).toContainText(`model:${b.id}`);
+      await expect(history.getByRole('textbox', { name: 'Zone de rédaction', exact: true })).toHaveCount(0);
+      await history.getByRole('button', { name: 'Copier dans un autre répertoire', exact: true }).click();
+      const field = history.getByLabel('Répertoire de destination');
+      await expect(field).toBeFocused();
+      const destination = await mkdtemp(path.join(root, 'parallel-recovery-'));
+      await field.fill(destination);
+      await history.screenshot({ path: testInfo.outputPath('parallel-b-read-only-recovery.png'), animations: 'disabled', caret: 'hide' });
+      const recovering = history.waitForResponse(response => response.request().method() === 'POST'
+        && new URL(response.url()).pathname === `/api/sessions/${b.id}/recover`);
+      await history.getByRole('button', { name: 'Créer une copie indépendante', exact: true }).click();
+      const recovered = await recovering;
+      expect(recovered.status()).toBe(201);
+      expect(recovered.request().postDataJSON()).toEqual({ expectedCwd: linked, destinationCwd: destination, confirm: true });
+      const copy = history.getByRole('link', { name: 'Ouvrir la conversation récupérée', exact: true });
+      await expect(copy).toBeFocused();
+      const copyAddress = new URL((await copy.getAttribute('href'))!, base);
+      const copyId = copyAddress.pathname.split('/').pop()!;
+      expect(copyId).not.toBe(b.id);
+      expect(copyAddress.searchParams.get('cwd')).toBe(destination);
+      expect(await recovered.json()).toMatchObject({ id: copyId, cwd: destination });
+      const saved = await history.request.get(`${base}/api/sessions/${copyId}`);
+      expect(saved.status()).toBe(200);
+      expect(await saved.json()).toMatchObject({ cwd: destination, metadata: { recoveredFromSessionId: b.id },
+        messages: expect.arrayContaining([expect.objectContaining({ role: 'user', content: `model:${b.id}` })]) });
+      expect((await state(history, copyId)).run).toBeFalsy();
+      expect(await readFile(journal)).toEqual(sourceBytes);
+      await expect(history).toHaveURL(bAddress);
+      await history.screenshot({ path: testInfo.outputPath('parallel-b-recovery-ready.png'), animations: 'disabled', caret: 'hide' });
+      await copy.click();
+      await expect(history).toHaveURL(copyAddress.href);
+      expect((await state(history, copyId)).run).toBeFalsy();
+      expect(calls.has(copyId)).toBe(false);
+      await expect(access(linked)).rejects.toMatchObject({ code: 'ENOENT' });
+      const destinationScope = await history.request.post(`${base}/api/workspaces/validate`, { data: { cwd: destination } });
+      expect(destinationScope.status()).toBe(200);
+      expect(await destinationScope.json()).toMatchObject({ cwd: destination, operationTrusted: false });
+      expect(await listTerminals(destination)).toEqual([]);
+    } finally { await history.close(); }
+    expect((await state(page, a.id)).run).toMatchObject({ id: runIds.get(a.id), phase: 'streaming', cwd: main });
+    expect(await listTerminals(main)).toEqual([expect.objectContaining({ id: terminalId, cwd: main, status: 'running' })]);
+    expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+    await expect(draft).toHaveValue('Follow up in A only');
+    await expect(attachment).toHaveAttribute('src', png);
+    expect(stops).toEqual([`/api/agent/runs/${runIds.get(b.id)}/stop`]);
+    expect(terminalWrites).toEqual([]);
     await page.getByRole('button', { name: 'Create a worktree' }).click();
     const branch = page.getByPlaceholder('Branch name'), destination = page.getByPlaceholder('Destination path');
     const suggest = page.getByRole('button', { name: 'Suggest a destination' });
