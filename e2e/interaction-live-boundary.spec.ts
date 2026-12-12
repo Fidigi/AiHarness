@@ -286,6 +286,37 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
     expect((await page.request.post(`/api/agent/sessions/${session.id}/components/${frame.id}/input`,{data:{revision:frame.revision,columns:100,rows:30}})).ok()).toBe(true);
     await expect(dialog).toContainText('WIDTH 100');
     await dialog.getByRole('button',{name:fr ? 'Annuler' : 'Cancel',exact:true}).click();expect((await cold).ok()).toBe(true);await expect(dialog).toHaveCount(0);
+    if (packaged) {
+      const address = page.url();
+      const draft = 'Keep this conversation draft — été';
+      await composer.fill(draft);
+      const createdPeer = await page.request.post('/api/sessions', { data: { cwd: workspace.cwd, title: 'Independent component session' } });
+      expect(createdPeer.status()).toBe(201);
+      const peer = (await createdPeer.json()).id;
+      const peerState = () => page.request.get(`/api/agent/sessions/${peer}/state`).then(response => response.json());
+      await page.goto(`/chat/${peer}?cwd=${encodeURIComponent(workspace.cwd)}`);
+      await expect(composer).toHaveValue('');
+      const detached = page.request.post(`/api/agent/sessions/${peer}/commands/component-proof`, { data: {} });
+      await expect(dialog).toContainText('HEADLESS_COMPONENT 0');
+      await keyboard.press('j');
+      await expect(dialog).toContainText('HEADLESS_COMPONENT 1');
+      const peerFrame = (await peerState()).components[0];
+      await page.screenshot({path:testInfo.outputPath('package-peer-component.png'),animations:'disabled',caret:'hide'});
+      await page.goBack();
+      await expect(page).toHaveURL(address);
+      await expect(composer).toHaveValue(draft);
+      await expect(dialog).toHaveCount(0);
+      expect((await peerState()).components[0]).toMatchObject({ id: peerFrame.id, output: expect.stringContaining('HEADLESS_COMPONENT 1') });
+      const deleted = await page.request.delete(`/api/sessions/${peer}`);
+      expect(deleted.status()).toBe(200);
+      expect(await deleted.json()).toMatchObject({ deletedCount: 1 });
+      expect(await (await detached).json()).toEqual({ output: 'NATIVE_COMPONENT_RESULT {"status":"cancelled"}' });
+      const retired = await page.request.post(`/api/agent/sessions/${peer}/components/${peerFrame.id}/input`, { data: { revision: peerFrame.revision, keys: ['j'] } });
+      expect(retired.status()).toBe(404);
+      await expect(composer).toHaveValue(draft);
+      await expect(dialog).toHaveCount(0);
+      await page.screenshot({path:testInfo.outputPath('package-peer-deleted.png'),animations:'disabled',caret:'hide'});
+    }
     const removed=page.request.post(`/api/agent/sessions/${session.id}/commands/component-proof`,{data:{}});
     await expect(dialog).toBeVisible();
     const old=await page.request.get(`/api/agent/sessions/${session.id}/state`).then(response=>response.json());
@@ -300,7 +331,7 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
     expect(await page.evaluate(()=>(window as unknown as {componentExecuted?:boolean}).componentExecuted)).toBeUndefined();
     const state=await page.request.get(`/api/agent/sessions/${session.id}/state`).then(response=>response.json());
     expect(state.components).toEqual([]);expect(state.run).toBeUndefined();expect(state.session.messages).toEqual([]);expect(modelPosts).toEqual([]);
-    expect((await readFile(trace,'utf8')).split('\n').filter(line=>line==='DISPOSE')).toHaveLength(3);
+    expect((await readFile(trace,'utf8')).split('\n').filter(line=>line==='DISPOSE')).toHaveLength(packaged ? 4 : 3);
     if (packaged) {
       const missing = await page.request.post(`/api/agent/sessions/${session.id}/commands/component-proof`, {data:{}});
       expect(missing.status()).toBe(404);
