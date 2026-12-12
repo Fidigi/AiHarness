@@ -116,9 +116,10 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
       response.writeHead(503, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ error: { message: 'Temporary reading outage' } })); return;
     }
     response.writeHead(200, { 'Content-Type': 'text/event-stream' });
-    if (mode === 'readside' && attempt === 1) {
+    if ((mode === 'readside' || mode === 'readcheckout') && attempt === 1 && body.tools?.some(tool => tool.function.name === 'read')) {
+      const file = mode === 'readcheckout' ? 'checkout-probe.txt' : 'side-read-fixture.txt';
       response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'side-read-call', type: 'function',
-        function: { name: 'read', arguments: JSON.stringify({ path: 'side-read-fixture.txt' }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
+        function: { name: 'read', arguments: JSON.stringify({ path: file }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
     }
     if (mode === 'packaged' && !body.messages.some(message => message.role === 'tool')) {
       if (body.tools?.some(tool => tool.function.name === 'packaged_review')) {
@@ -163,7 +164,7 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
     if (mode === 'richside') response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { reasoning_content: savedReasoning }, finish_reason: null }] })}\n\n`);
     delta(response, mode === 'rich' || mode === 'richside' ? '\n\n' + rich : mode === 'longdock' ? '\n\n' + longDockReply
       : mode === 'side' ? 'Canonical side reply.' : 'Canonical reading complete.', mode === 'lengthside' ? 'length' : 'stop');
-    if (mode === 'retrydefault' || mode === 'history') response.write(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 } })}\n\n`);
+    if (mode === 'retrydefault' || mode === 'history' || mode === 'readcheckout') response.write(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 } })}\n\n`);
     response.end('data: [DONE]\n\n');
   });
   await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
@@ -528,14 +529,29 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await page.getByRole('button', { name: 'Side chats', exact: true }).click();
     const pane = page.getByRole('complementary', { name: 'Side chats' });
     await expect(pane.getByRole('log')).toContainText('Previously billed answer.');
-    await pane.getByRole('textbox', { name: 'Side chat message' }).fill(`history:${sideKey}`);
+    await pane.getByRole('textbox', { name: 'Side chat message' }).fill(`readcheckout:${sideKey}`);
     await pane.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(pane.getByRole('log')).toContainText('Live reading prefix.');
+    const sideState = await state(page, side.id);
+    expect(sideState.run).toMatchObject({ cwd: aCwd, phase: 'streaming' });
+    const toolResults = sideState.session.messages.filter(message => message.role === 'tool');
+    expect(toolResults).toEqual([expect.objectContaining({ name: 'read', toolCallId: 'side-read-call' })]);
+    const result = toolResults[0]!.content;
+    expect(result).toContain('Exact source A — été');
+    expect(result).not.toContain('Exact source B — hiver');
+    const wire = JSON.parse(promptBodies.get(sideKey)!);
+    expect(wire.messages.filter((message: { role: string }) => message.role === 'tool')).toEqual([
+      expect.objectContaining({ tool_call_id: 'side-read-call', content: result }),
+    ]);
     expect((await state(page, a.id)).run).toMatchObject({ id: runIds.get(a.id), phase: 'streaming', cwd: aCwd });
     expect((await state(page, b.id)).run).toMatchObject({ id: runIds.get(b.id), phase: 'streaming', cwd: linked });
     await gate(`${sideKey}-finish`);
     await expect(pane.getByRole('log')).toContainText('Canonical reading complete.');
     expect(promptBodies.get(sideKey)).toContain('Previously billed answer.');
+    const sideOutput = pane.locator('article[data-message-role="tool"]').filter({ hasText: 'Exact source A — été' });
+    await expect(sideOutput).toBeInViewport();
+    await expect(sideOutput).not.toContainText('Exact source B — hiver');
+    await page.screenshot({ path: testInfo.outputPath('parallel-side-checkout-read.png'), animations: 'disabled', caret: 'hide' });
     // Streamed text can be visible before the side turn commits its usage.
     await expect.poll(async () => (await state(page, side.id)).run?.phase).toBe('completed');
     for (const [id, usage] of [[side.id, 6], [a.id, 77]] as const) {
@@ -849,7 +865,7 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await sourceRow.click(); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
     await expect(unread).toHaveCount(0); await expect(draft).toHaveValue('Follow up in A only');
     await expect(attachment).toHaveAttribute('src', png);
-    expect([a.id, b.id, sideKey, childKey].map(key => calls.get(key))).toEqual([1, 1, 1, 1]);
+    expect([a.id, b.id, sideKey, childKey].map(key => calls.get(key))).toEqual([1, 1, 2, 1]);
   } finally {
     await Promise.all([a.id, b.id, sideKey, childKey].map(key => gate(`${key}-finish`)));
     if (terminalId) await page.request.delete(`${base}/api/terminals/${terminalId}`);
