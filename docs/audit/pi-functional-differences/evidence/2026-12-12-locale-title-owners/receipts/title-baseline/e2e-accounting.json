@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "attempt": {
+    "invocationId": "5ab1d3dd-4871-44e6-aade-83b18bf76b05",
+    "contextValid": true,
+    "context": null
+  },
+  "plannedSuites": [
+    "title"
+  ],
+  "uninvokedSuites": [],
+  "suites": [
+    {
+      "name": "title",
+      "version": 1,
+      "valid": true,
+      "complete": true,
+      "hasFailures": true,
+      "plannedCases": 2,
+      "unreportedCases": 0,
+      "nativeDispositions": {
+        "expected": 0,
+        "unexpected": 2,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "cases": [
+        {
+          "id": "84370e12df9d02c91cc0-0cd8dd7e60d80ea28882",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "unexpected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "failed",
+              "durationMs": 358
+            }
+          ],
+          "bodyEntryProven": false
+        },
+        {
+          "id": "84370e12df9d02c91cc0-9378d4726aa398af461b",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "unexpected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "failed",
+              "durationMs": 352
+            }
+          ],
+          "bodyEntryProven": false
+        }
+      ],
+      "nativeRunDurationMs": 2488.644,
+      "bodyEntryProven": false
+    }
+  ],
+  "complete": true,
+  "unaccountedSuites": [],
+  "plannedCases": 2,
+  "unreportedCases": 0
+}
