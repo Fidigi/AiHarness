@@ -1,0 +1,20 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:2125:5 › native side background settlement fr/320 › settles A behind streaming B and preserves both drafts and Stop ownership (1.8s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:2125:5 › native side background settlement en/1440 › settles A behind streaming B and preserves both drafts and Stop ownership (1.4s)
+  ✘  3 [chromium] › e2e/conversation-live.spec.ts:2407:1 › native side tool status follows the exact active call through reload and settlement (0ms)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:2577:1 › native expired SSE cursor restores one partial, closes the old dialog and retires the replaced view (1.9s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:2407:1 › native side tool status follows the exact active call through reload and settlement 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:2407:1 › native side tool status follows the exact active call through reload and settlement 
+  3 passed (29.8s)

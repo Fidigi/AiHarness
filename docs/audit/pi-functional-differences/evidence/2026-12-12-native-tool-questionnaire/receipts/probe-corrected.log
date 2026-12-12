@@ -1,0 +1,158 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire fr/320 › returns the exact browser answer through its original tool call (1.0m)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire en/390 › returns the exact browser answer through its original tool call (1.0m)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  3 [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire en/1440 › returns the exact browser answer through its original tool call (1.0m)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  4 [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire fr/1440 › returns the exact browser answer through its original tool call (1.0m)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire fr/320 › returns the exact browser answer through its original tool call 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.selectOption: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Review questionnaire', exact: true }).getByLabel('Decision', { exact: true })
+
+
+      753 |       const decision = dialog.getByLabel('Decision', { exact: true });
+      754 |       const note = dialog.getByRole('textbox', { name: 'Review note', exact: true });
+    > 755 |       await decision.selectOption('accept');
+          |                      ^
+      756 |       await note.fill('Exact answer — été');
+      757 |       await expect(note).toBeFocused();
+      758 |       const submit = dialog.getByRole('button', { name: fr ? 'Valider' : 'Submit', exact: true });
+        at /app/e2e/conversation-live.spec.ts:755:22
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-t-45265-ough-its-original-tool-call-chromium/attachments/canonical-failure-state-88f9eb8144fec528f2735a92b4d90f140e5e3ead.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-t-45265-ough-its-original-tool-call-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-t-45265-ough-its-original-tool-call-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-t-45265-ough-its-original-tool-call-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-t-45265-ough-its-original-tool-call-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire en/390 › returns the exact browser answer through its original tool call 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.selectOption: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Review questionnaire', exact: true }).getByLabel('Decision', { exact: true })
+
+
+      753 |       const decision = dialog.getByLabel('Decision', { exact: true });
+      754 |       const note = dialog.getByRole('textbox', { name: 'Review note', exact: true });
+    > 755 |       await decision.selectOption('accept');
+          |                      ^
+      756 |       await note.fill('Exact answer — été');
+      757 |       await expect(note).toBeFocused();
+      758 |       const submit = dialog.getByRole('button', { name: fr ? 'Valider' : 'Submit', exact: true });
+        at /app/e2e/conversation-live.spec.ts:755:22
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-t-c84bb-ough-its-original-tool-call-chromium/attachments/canonical-failure-state-13dbeaa9b85a316e20e171ca61d7d4222a300ac2.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-t-c84bb-ough-its-original-tool-call-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-t-c84bb-ough-its-original-tool-call-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-t-c84bb-ough-its-original-tool-call-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-t-c84bb-ough-its-original-tool-call-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire en/1440 › returns the exact browser answer through its original tool call 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.selectOption: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Review questionnaire', exact: true }).getByLabel('Decision', { exact: true })
+
+
+      753 |       const decision = dialog.getByLabel('Decision', { exact: true });
+      754 |       const note = dialog.getByRole('textbox', { name: 'Review note', exact: true });
+    > 755 |       await decision.selectOption('accept');
+          |                      ^
+      756 |       await note.fill('Exact answer — été');
+      757 |       await expect(note).toBeFocused();
+      758 |       const submit = dialog.getByRole('button', { name: fr ? 'Valider' : 'Submit', exact: true });
+        at /app/e2e/conversation-live.spec.ts:755:22
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-t-cc8d7-ough-its-original-tool-call-chromium/attachments/canonical-failure-state-53e1070fee92991fff8c1a675a04adf39a87fb9c.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-t-cc8d7-ough-its-original-tool-call-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-t-cc8d7-ough-its-original-tool-call-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-t-cc8d7-ough-its-original-tool-call-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-t-cc8d7-ough-its-original-tool-call-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire fr/1440 › returns the exact browser answer through its original tool call 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.selectOption: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for locator('.language-selector select')
+
+
+      740 |       if (fr) {
+      741 |         if (phone) await page.locator('.mobile-menu').tap();
+    > 742 |         await page.locator('.language-selector select').selectOption(locale);
+          |                                                         ^
+      743 |         if (phone) await page.locator('.mobile-menu').tap();
+      744 |       }
+      745 |       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        at /app/e2e/conversation-live.spec.ts:742:57
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-t-19fe9-ough-its-original-tool-call-chromium/attachments/canonical-failure-state-a6b7810fbb256ec5b02371a10c61c1345a87d733.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-t-19fe9-ough-its-original-tool-call-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-t-19fe9-ough-its-original-tool-call-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-t-19fe9-ough-its-original-tool-call-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-t-19fe9-ough-its-original-tool-call-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire fr/320 › returns the exact browser answer through its original tool call 
+    [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire en/390 › returns the exact browser answer through its original tool call 
+    [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire en/1440 › returns the exact browser answer through its original tool call 
+    [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire fr/1440 › returns the exact browser answer through its original tool call 
