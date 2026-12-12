@@ -188,6 +188,13 @@ for (const [locale, theme, width, files, height] of [
       if (height) {
         expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(64);
         expect(Math.min((await close.boundingBox())!.width, (await close.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+        await log.hover();
+        await page.mouse.wheel(0, 240);
+        const answer = log.getByText('CHILD_RESULT_é😀', { exact: true });
+        await expect(answer).toBeInViewport({ ratio: 1 });
+        expect((await answer.boundingBox())!.y + (await answer.boundingBox())!.height).toBeLessThanOrEqual(dockTop);
+        await expect(close).toBeFocused();
+        await page.screenshot({ path: testInfo.outputPath('child-dock-answer.png'), animations: 'disabled', caret: 'hide' });
       }
       const send = page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true });
       for (const control of height ? [draft, send, close] : [draft, send]) expect(await control.evaluate(node => {
