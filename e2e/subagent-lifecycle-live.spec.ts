@@ -310,6 +310,19 @@ for (const [locale, theme, width, height] of [
       await expect(closeFamily).toBeFocused();
       await page.screenshot({ path: testInfo.outputPath('saved-child-selection.png'), animations: 'disabled', caret: 'hide' });
       await expect(row).toHaveCSS('border-inline-start-width', '3px');
+      await page.emulateMedia({ forcedColors: 'none' });
+      await page.screenshot({ path: testInfo.outputPath('family-above-child.png'), animations: 'disabled', caret: 'hide' });
+      const saved = familyPanel.getByRole('region', { name: fr ? 'Conversations d’agents enfants enregistrées' : 'Saved child conversations' });
+      const caption = row.getByText(fr ? 'Dans le panneau' : 'In panel', { exact: true });
+      for (const label of [saved.locator('strong'), caption]) {
+        await expect(label).toBeVisible();
+        expect(await label.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+      }
+      await expect(row).toBeInViewport({ ratio: 1 });
+      expect(await row.evaluate(node => {
+        const box = node.getBoundingClientRect();
+        return [box.top + 2, box.bottom - 2].every(y => node.contains(document.elementFromPoint(box.x + box.width / 2, y)));
+      })).toBe(true);
       await page.keyboard.press('Escape');
       await expect(familyPanel).toHaveCount(0);
       await expect(family).toBeFocused();
@@ -319,7 +332,6 @@ for (const [locale, theme, width, height] of [
       expect(leases).not.toContain(childLease);
       expect(previewReads.map(url => [url.searchParams.get('expectedCwd'), url.searchParams.get('expectedParentId'), url.searchParams.get('limit')]))
         .toEqual([[f.cwd, session.id, '80']]);
-      await page.emulateMedia({ forcedColors: 'none' });
       if (phone) await details.tap(); else await details.press('Enter');
       await expect(page).toHaveURL(f.base() + to(child.childSessionId));
       await expect(pane).toHaveCount(0);

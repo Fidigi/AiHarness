@@ -79,6 +79,10 @@
   .chat-toolbar:has(.subagent-parent-link) .conversation-actions-list[data-open='true'] { position: absolute; top: 100%; max-height: calc(100dvh - 8rem); }
 }
 @media (max-width: 400px) and (orientation: portrait) {
+  .main-content:has(> .child-history-panel) > .chat-view:not([data-mobile-keyboard='true']):has(.chat-toolbar .subagent-panel) {
+    overflow: visible;
+    & .chat-toolbar .saved-children :is(strong, small) { white-space: normal; }
+  }
   .chat-view:not([data-mobile-keyboard='true']) .chat-toolbar:has(.subagent-toggle):not(:has(.subagent-parent-link)) {
     position: relative; flex-direction: column-reverse; align-items: stretch; gap: .2rem; padding: .48rem .55rem .25rem;
     & > div:first-child { margin-inline: .25rem; }
