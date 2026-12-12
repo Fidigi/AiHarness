@@ -197,7 +197,17 @@ for (const [locale, theme, width, files, height] of [
         await page.screenshot({ path: testInfo.outputPath('child-dock-answer.png'), animations: 'disabled', caret: 'hide' });
       }
       const send = page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true });
-      for (const control of height ? [draft, send, close] : [draft, send]) expect(await control.evaluate(node => {
+      if (files) {
+        const hint = page.locator('.icon-control-hint');
+        await expect(hint).toHaveText(fr ? 'Fermer' : 'Close');
+        await expect.poll(async () => {
+          const box = (await close.boundingBox())!, label = (await hint.boundingBox())!;
+          return label.y >= box.y + box.height || label.y + label.height <= box.y;
+        }).toBe(true);
+        await expect(close).toBeFocused();
+        await page.screenshot({ path: testInfo.outputPath('child-dock-close-hint.png'), animations: 'disabled', caret: 'hide' });
+      }
+      for (const control of height || files ? [draft, send, close] : [draft, send]) expect(await control.evaluate(node => {
         const box = node.getBoundingClientRect();
         return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
       })).toBe(true);
