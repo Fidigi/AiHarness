@@ -231,6 +231,15 @@ for (const [locale, theme, width, height] of [
     await expect(input).toBeFocused();
     await expect(panel.locator('.xterm[data-resize-witness="current-terminal"]')).toHaveCount(1);
     expect(await page.evaluate(() => window.scrollX)).toBe(0);
+    await page.emulateMedia({ colorScheme: theme, forcedColors: 'active' });
+    await current.focus();
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    await expect(current).toHaveAttribute('aria-current', 'true');
+    await page.screenshot({ path: testInfo.outputPath('current-terminal-forced.png'), animations: 'disabled', caret: 'hide' });
+    await expect(strip.locator('div.active')).toHaveCSS('border-bottom-width', '2px');
+    await expect(strip.locator('div:not(.active)').first()).toHaveCSS('border-bottom-width', '0px');
+    await expect(panel.locator('.xterm[data-resize-witness="current-terminal"]')).toHaveCount(1);
     const requests = api.requests.filter(request => request.path.startsWith('/api/terminals'));
     expect(requests.filter(request => request.path === '/api/terminals' && request.method === 'POST')).toHaveLength(4);
     expect(requests.some(request => request.method === 'DELETE' || request.path.endsWith('/input'))).toBe(false);
