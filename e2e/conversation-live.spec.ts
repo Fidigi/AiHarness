@@ -443,6 +443,14 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
   await manager.addMessage(a.id, { role: 'assistant', content: `Previously billed answer.\n\n${link}`, usage: { totalTokens: 77 } });
   const b = await create(page, 'Parallel B', linked), observer = await create(page, 'Observe A settling', main);
   await manager.addMessage(b.id, { role: 'assistant', content: link });
+  const needle = `Older checkout reference ${b.id}`;
+  const oldDate = new Date('2025-01-02T03:04:05Z');
+  const older = await manager.create({ cwd: linked, title: 'Older B review', createdAt: oldDate, updatedAt: oldDate,
+    messages: Array.from({ length: 84 }, (_, i) => ({
+      id: `checkout-history-${i}`, role: i % 2 ? 'assistant' : 'user',
+      content: i === 0 ? needle : `Earlier review entry ${i}`, timestamp: oldDate,
+    })) });
+  const anchor = older.messages[0]!.id;
   const sideKey = `parallel-side-${a.id}`;
   const childKey = `parallel-child-${a.id}`;
   const runIds = new Map<string, string>();
@@ -614,6 +622,34 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       expect(await listTerminals(linked)).toEqual([]);
       await expect(tab.locator('html')).toHaveAttribute('data-theme', 'light');
       await tab.screenshot({ path: testInfo.outputPath('parallel-b-own-source.png'), animations: 'disabled', caret: 'hide' });
+      const bRoute = tab.url();
+      const reads: Array<Record<string, string>> = [], searchDispatches: string[] = [];
+      tab.on('request', request => {
+        const url = new URL(request.url());
+        if (url.pathname === `/api/sessions/${older.id}/messages`) reads.push(Object.fromEntries(url.searchParams));
+        if (request.method() === 'POST' && ['/api/sessions', '/api/agent/runs'].includes(url.pathname)) searchDispatches.push(url.pathname);
+      });
+      const search = tab.getByRole('searchbox', { name: 'Rechercher dans les conversations', exact: true });
+      await search.fill(`"${needle}"`);
+      const hit = tab.locator('.search-results .session-search-link');
+      await expect(hit).toHaveCount(1);
+      const target = `/chat/${older.id}?cwd=${encodeURIComponent(linked)}#${encodeURIComponent(anchor)}`;
+      await expect(hit).toHaveAttribute('href', target);
+      await expect(hit).toContainText('Older B review');
+      await tab.screenshot({ path: testInfo.outputPath('parallel-b-older-search.png'), animations: 'disabled', caret: 'hide' });
+      await hit.click();
+      await expect(tab).toHaveURL(base + target);
+      const historicEntry = tab.getByRole('log').locator(`article[id="${anchor}"]`);
+      await expect(historicEntry.getByText(needle, { exact: true })).toBeVisible();
+      await expect(historicEntry).toBeInViewport();
+      expect(reads).toEqual([{ limit: '80', around: anchor }]);
+      await tab.screenshot({ path: testInfo.outputPath('parallel-b-older-anchor.png'), animations: 'disabled', caret: 'hide' });
+      await tab.goBack();
+      await expect(tab).toHaveURL(bRoute);
+      await expect(tab.getByRole('log')).toContainText('Live reading prefix.');
+      expect((await state(tab, b.id)).run).toMatchObject({ id: runIds.get(b.id), phase: 'streaming', cwd: linked });
+      expect((await state(tab, older.id)).run).toBeFalsy();
+      expect(searchDispatches).toEqual([]);
       await tab.getByRole('button', { name: 'Arrêter le modèle', exact: true }).click();
       await expect.poll(async () => (await state(page, b.id)).run.phase).toBe('stopped');
     } finally { await tab.close(); }
