@@ -1,0 +1,10 @@
+59909dfac18ba52f3f39044645c7e92d75ad0712402ab4df5dbcc4e9530d9206  ./README.md
+d0e2d144d53d079e6f7852a0df69e4dcc2d066f37c5b38f31a7e9bf4e9be09d5  ./receipts/accounting.json
+9241f1b21828e155732689083b4a175f62356c0bcb6cdbbfcc51ff99cb1210cd  ./receipts/container.json
+47483a3321d36d8414221ea60dbda60878bd9c355a7c0a19bae37e3b024fdb2b  ./receipts/export.json
+b64a792bd64c7727e20f87e263828248fe066929c3c037a86be0a3f2e6a58e7d  ./receipts/lint.txt
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/make.exit
+736ac65d5dfeaab3fff9cf0f802f14de7c0e717d5ee60d8bcb98d12e8623fdfe  ./receipts/make.log.gz
+1126db45e903fca6f417ab836bf724ec045c02e6af21d2e8036705df46e808a1  ./receipts/outcomes.json
+c8e52de18efb9cefe3fa9c4344f96628c5cc7a750c65d5e25b5ce87dc6d498c4  ./receipts/progress.jsonl
+bdbbb02f83e580a3ff87213732d86b6066372f9d092bbe079f890e267cedffa6  ./receipts/vitest.json

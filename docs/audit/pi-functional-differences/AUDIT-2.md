@@ -488,6 +488,8 @@ No duration or performance gain is estimated. A layout prototype should be revie
 
 | 2026-12-12 | EXT-01, QA-01 | PARTIAL | [Make the component HTTP owner independently selectable](./evidence/2026-12-12-component-http-fixture/README.md) | `d66f8f3f`: frozen build/typecheck, eight focused passes, 53 unfiltered Core/HTTP passes and 140 equal Web asset hashes; prior filtered failure kept | Each of the two component HTTP cases installs its mock provider spy without relying on earlier cases. Exact trust, no-model, continuation, Stop and late-input assertions stay unchanged. No browser or product change. |
 
+| 2026-12-12 | QA-01, EXT-01 | PARTIAL | [Qualify the complete canonical public parity profile](./evidence/2026-12-12-canonical-parity/README.md) | `dd519dd1`: 510/510 paired terminal passes across four files, complete Make accounting/export, zero missing or unhandled cases | Includes genuine local installed questionnaire authorship plus the existing CLI/JSON/RPC, installed, process and declaration owners. Same frozen image as separate PTY, HTTP and workspace browser receipts, not an equivalent-state Pi Web or aggregate root pass. |
+
 ### Initial assessment validation (historical)
 
 - `git status --short` before work: clean; internal source pinned with `git log -1`.
