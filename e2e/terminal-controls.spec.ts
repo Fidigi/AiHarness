@@ -66,29 +66,42 @@ test.describe('native terminal touch controls', () => {
       expect(removed.status()).toBe(200);
     }
   });
-  test('owns one-shot modifiers and cursor modes without blurring the terminal or duplicating touch input', async ({ page }) => {
+  for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]] as const) test(
+    `owns one-shot modifiers and cursor modes without blurring the terminal (${locale})`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.addInitScript(locale => localStorage.setItem('ai-harness-locale', locale), locale);
+    await page.emulateMedia({ colorScheme: theme, forcedColors: 'active' });
     const f = await installTerminalControls(page);
-    const panel = await open(page);
+    const panel = await open(page, locale);
     await expect(panel.locator('.xterm-rows')).toContainText('TERMINAL_CONTROLS_READY');
-    const keys = panel.getByRole('group', { name: 'Terminal extra keys' });
+    const fr = locale === 'fr';
+    const keys = panel.getByRole('group', { name: fr ? 'Touches supplémentaires du terminal' : 'Terminal extra keys' });
     const textarea = panel.locator('.xterm-helper-textarea');
+    const ctrl = keys.getByRole('button', { name: 'CTRL', exact: true });
+    const alt = keys.getByRole('button', { name: 'ALT', exact: true });
     await textarea.focus(); await expect(textarea).toBeFocused();
-    await keys.getByRole('button', { name: 'CTRL', exact: true }).tap();
-    await expect(keys.getByRole('button', { name: 'CTRL', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await ctrl.tap();
+    await expect(ctrl).toHaveAttribute('aria-pressed', 'true');
     await expect(textarea).toBeFocused();
+    await page.screenshot({ path: testInfo.outputPath('modifier-armed.png'), animations: 'disabled', caret: 'hide' });
+    await expect(ctrl).toHaveCSS('border-bottom-width', '3px');
+    await expect(alt).toHaveCSS('border-bottom-width', '1px');
     await page.keyboard.type('c');
     await expect.poll(() => [...f.input]).toEqual(['\x03']);
-    await expect(keys.getByRole('button', { name: 'CTRL', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await expect(ctrl).toHaveAttribute('aria-pressed', 'false');
+    await expect(ctrl).toHaveCSS('border-bottom-width', '1px');
+    await page.screenshot({ path: testInfo.outputPath('modifier-consumed.png'), animations: 'disabled', caret: 'hide' });
     await page.keyboard.type('c');
-    await keys.getByRole('button', { name: 'ALT', exact: true }).tap();
+    await alt.tap();
+    await expect(alt).toHaveCSS('border-bottom-width', '3px');
     await page.keyboard.type('x'); await page.keyboard.type('x');
-    await keys.getByRole('button', { name: 'Up', exact: true }).tap();
+    await expect(alt).toHaveCSS('border-bottom-width', '1px');
+    await keys.getByRole('button', { name: fr ? 'Haut' : 'Up', exact: true }).tap();
     await expect.poll(() => [...f.input]).toEqual(['\x03', 'c', '\x1bx', 'x', '\x1b[A']);
     f.applicationCursor(true); await expect(panel.locator('.xterm-rows')).toContainText('APP_CURSOR_ON');
-    await keys.getByRole('button', { name: 'Up', exact: true }).tap();
-    await keys.getByRole('button', { name: 'CTRL', exact: true }).tap();
-    await keys.getByRole('button', { name: 'ALT', exact: true }).tap();
-    await keys.getByRole('button', { name: 'Left', exact: true }).tap();
+    await keys.getByRole('button', { name: fr ? 'Haut' : 'Up', exact: true }).tap();
+    await ctrl.tap(); await alt.tap();
+    await keys.getByRole('button', { name: fr ? 'Gauche' : 'Left', exact: true }).tap();
     await keys.getByRole('button', { name: 'TAB', exact: true }).focus(); await page.keyboard.press('Enter');
     await expect.poll(() => f.input.slice(-3)).toEqual(['\x1bOA', '\x1b[1;7D', '\t']);
     await expect(keys.getByRole('button', { name: 'CTRL', exact: true })).toHaveAttribute('aria-pressed', 'false');
