@@ -93,11 +93,26 @@ test('real extension runtime validates declarative responses and resumes or canc
   }
 });
 
-test('real native headless component runs from an idle command, restores frames and withdraws on reload', async ({ page }) => {
+for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', true], ['fr', 'light', true]] as const) test(
+  packaged ? `real native headless component package ${locale} runs from an idle command and withdraws on reload`
+    : 'real native headless component runs from an idle command, restores frames and withdraws on reload', async ({ page }, testInfo) => {
+  const fr = locale === 'fr';
+  if (packaged) await page.setViewportSize(fr ? { width: 390, height: 844 } : { width: 1440, height: 900 });
   await page.goto('/');
   const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd:string; id:string };
-  const extension = path.join(workspace.cwd,'.ai-harness/extensions/component-live.mjs'), trace = path.join(workspace.cwd,'.ai-harness/component-live-trace');
+  const source = path.join(workspace.cwd, 'component-package');
+  const extension = path.join(packaged ? source : path.join(workspace.cwd, '.ai-harness/extensions'), 'component-live.mjs');
+  const trace = path.join(workspace.cwd, packaged ? 'component-live-trace' : '.ai-harness/component-live-trace');
   await mkdir(path.dirname(extension),{recursive:true});
+  if (packaged) await writeFile(path.join(source, 'package.json'), JSON.stringify({
+    name: 'component-proof-package', version: '1.0.0', aiHarness: { extensions: ['component-live.mjs'] },
+  }));
+  let packageKey: string | undefined;
+  const removePackage = async () => {
+    const reply = await page.request.post('/api/plugins', { data: { action: 'remove', scope: 'project', key: packageKey, cwd: workspace.cwd, projectId: workspace.id } });
+    expect(reply.status(), await reply.text()).toBe(200);
+    packageKey = undefined;
+  };
   await writeFile(trace,'');
   await writeFile(extension,`import {appendFileSync} from 'node:fs';
   export default api=>api.registerCommand('component-proof',{description:'Native idle component',handler:async(_args,ctx)=>{
@@ -114,18 +129,35 @@ test('real native headless component runs from an idle command, restores frames 
     await expect(page.locator('.workspace-button small')).not.toBeEmpty();
     const warning=page.getByRole('button',{name:/Project not trusted/i});
     if(await warning.isVisible()){await warning.click();await page.getByRole('alertdialog',{name:'Trust this project?'}).getByRole('button',{name:'Trust project'}).click();}
+    if (packaged) {
+      const installed = await page.request.post('/api/plugins', { data: { action: 'install', scope: 'project', source, cwd: workspace.cwd, projectId: workspace.id } });
+      expect(installed.status(), await installed.text()).toBe(200);
+      const entry = (await installed.json()).packages.find((item: { packageName: string; scope: string }) => item.packageName === 'component-proof-package' && item.scope === 'project');
+      expect(entry).toMatchObject({ enabled: true });
+      packageKey = entry.key;
+      await page.addInitScript(({ locale, theme }) => {
+        localStorage.setItem('ai-harness-locale', locale);
+        localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+      }, { locale, theme });
+    }
     expect((await page.request.post('/api/agent/reload',{data:{cwd:workspace.cwd,projectId:workspace.id}})).ok()).toBe(true);
     const created=await page.request.post('/api/sessions',{data:{cwd:workspace.cwd,title:'Native component browser'}});expect(created.status()).toBe(201);
     const session=await created.json();await page.goto(`/chat/${session.id}?cwd=${encodeURIComponent(workspace.cwd)}`);
-    const composer=page.getByRole('textbox',{name:'Message composer'}),dialog=page.getByRole('dialog',{name:'Native idle component'});
+    const composer=page.getByRole('textbox',{name:fr ? 'Zone de rédaction' : 'Message composer', exact:true}),dialog=page.getByRole('dialog',{name:'Native idle component'});
+    if (packaged) await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     const keyboard=dialog.getByRole('textbox',{name:'Native idle component'});
     await expect(composer).toBeEnabled();
     // Actual browser command dispatch; no synthetic run or intercepted UI response.
     const commandReply=page.waitForResponse(response=>response.url().endsWith('/commands/component-proof'));
-    await composer.fill('/component-proof');await page.getByRole('button',{name:'Send',exact:true}).click();
+    await composer.fill('/component-proof');await page.getByRole('button',{name:fr ? 'Envoyer' : 'Send',exact:true}).click();
     await expect(dialog).toBeVisible();await expect(dialog).toContainText('HEADLESS_COMPONENT 0');await expect(dialog.locator('script')).toHaveCount(0);
     await keyboard.press('j');await expect(dialog).toContainText('HEADLESS_COMPONENT 1');
     await keyboard.pressSequentially('jjj');await expect(dialog).toContainText('HEADLESS_COMPONENT 4');
+    if (packaged) {
+      await expect(keyboard).toBeFocused();
+      await expect(dialog).toBeInViewport({ ratio: 1 });
+      await page.screenshot({path:testInfo.outputPath('package-component.png'),animations:'disabled',caret:'hide'});
+    }
     await keyboard.evaluate(element=>{const event=new Event('paste',{bubbles:true,cancelable:true});Object.defineProperty(event,'clipboardData',{value:{getData:()=> 'first\n/quit'}});element.dispatchEvent(event);});
     await expect.poll(()=>readFile(trace,'utf8')).toContain('first');
     await keyboard.press('Enter');
@@ -140,19 +172,34 @@ test('real native headless component runs from an idle command, restores frames 
     const frame=before.components[0];
     expect((await page.request.post(`/api/agent/sessions/${session.id}/components/${frame.id}/input`,{data:{revision:frame.revision,columns:100,rows:30}})).ok()).toBe(true);
     await expect(dialog).toContainText('WIDTH 100');
-    await dialog.getByRole('button',{name:'Cancel',exact:true}).click();expect((await cold).ok()).toBe(true);await expect(dialog).toHaveCount(0);
+    await dialog.getByRole('button',{name:fr ? 'Annuler' : 'Cancel',exact:true}).click();expect((await cold).ok()).toBe(true);await expect(dialog).toHaveCount(0);
     const removed=page.request.post(`/api/agent/sessions/${session.id}/commands/component-proof`,{data:{}});
     await expect(dialog).toBeVisible();
     const old=await page.request.get(`/api/agent/sessions/${session.id}/state`).then(response=>response.json());
+    if (packaged) {
+      await removePackage();
+      await expect(dialog).toBeVisible(); // Catalogue mutation alone does not retire the running generation.
+    }
     expect((await page.request.post('/api/agent/reload',{data:{cwd:workspace.cwd,projectId:workspace.id}})).ok()).toBe(true);
     expect((await removed).ok()).toBe(true);await expect(dialog).toHaveCount(0);
-    expect((await page.request.post(`/api/agent/sessions/${session.id}/components/${old.components[0].id}/input`,{data:{revision:old.components[0].revision,data:'j'}})).status()).toBe(404);
+    const late = await page.request.post(`/api/agent/sessions/${session.id}/components/${old.components[0].id}/input`, { data: { revision: old.components[0].revision, keys: ['j'] } });
+    expect(late.status()).toBe(404);
     expect(await page.evaluate(()=>(window as unknown as {componentExecuted?:boolean}).componentExecuted)).toBeUndefined();
     const state=await page.request.get(`/api/agent/sessions/${session.id}/state`).then(response=>response.json());
     expect(state.components).toEqual([]);expect(state.run).toBeUndefined();expect(state.session.messages).toEqual([]);expect(modelPosts).toEqual([]);
     expect((await readFile(trace,'utf8')).split('\n').filter(line=>line==='DISPOSE')).toHaveLength(3);
+    if (packaged) {
+      const missing = await page.request.post(`/api/agent/sessions/${session.id}/commands/component-proof`, {data:{}});
+      expect(missing.status()).toBe(404);
+      await expect(dialog).toHaveCount(0);
+      await expect(page).toHaveURL(new RegExp(`/chat/${session.id}\\?cwd=`));
+      await page.screenshot({path:testInfo.outputPath('package-withdrawn.png'),animations:'disabled',caret:'hide'});
+    }
   } finally {
-    await rm(extension,{force:true});await rm(trace,{force:true});
+    if (packageKey) await removePackage();
+    if (packaged) await rm(source,{recursive:true,force:true});
+    else await rm(extension,{force:true});
+    await rm(trace,{force:true});
     await page.request.post('/api/agent/reload',{data:{cwd:workspace.cwd,projectId:workspace.id}});
   }
 });
