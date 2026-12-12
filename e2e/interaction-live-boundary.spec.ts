@@ -1,4 +1,4 @@
-import { mkdir, writeFile, rm, readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile, rm, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test } from './fixtures/test-budget';
 
@@ -90,6 +90,119 @@ test('real extension runtime validates declarative responses and resumes or canc
     }
   } finally {
     await rm(readyFile,{force:true});await rm(extension, { force: true });
+  }
+});
+
+for (const [locale, theme, width, height] of [['en', 'dark', 1440, 900], ['fr', 'light', 390, 844]] as const) test(
+  `installed command collisions keep exact native aliases across reload and withdrawal (${locale})`, async ({ page }, testInfo) => {
+  const fr = locale === 'fr';
+  await page.setViewportSize({ width, height });
+  await page.addInitScript(({ locale, theme }) => {
+    localStorage.setItem('ai-harness-locale', locale);
+    localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+  }, { locale, theme });
+  await page.goto('/');
+  const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd: string; id: string };
+  const scope = { cwd: workspace.cwd, projectId: workspace.id };
+  const root = await mkdtemp(path.join(workspace.cwd, 'command-collision-'));
+  const keys = new Map<string, string>();
+  const reload = async (conflicts: string[]) => {
+    const reply = await page.request.post('/api/plugins/reload', { data: scope });
+    expect(reply.status(), await reply.text()).toBe(200);
+    const result = (await reply.json()).reload;
+    expect(result).toMatchObject({ committed: true, restartRequired: false });
+    expect(result.errors.map((error: { message: string }) => error.message)).toEqual(conflicts);
+  };
+  const remove = async (owner: string) => {
+    const reply = await page.request.post('/api/plugins', { data: { ...scope, action: 'remove', scope: 'project', key: keys.get(owner) } });
+    expect(reply.status(), await reply.text()).toBe(200);
+    keys.delete(owner);
+  };
+  const posts: string[] = [];
+  page.on('request', request => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/agent/runs') posts.push(request.url());
+  });
+  try {
+    // Install in reverse source order; native package resolution, not install time, orders aliases.
+    for (const owner of ['beta', 'alpha']) {
+      const source = path.join(root, owner);
+      await mkdir(source);
+      const name = `collision-${owner}`;
+      await writeFile(path.join(source, 'package.json'), JSON.stringify({
+        name, version: '1.0.0', aiHarness: { extensions: ['command.mjs'] },
+      }));
+      await writeFile(path.join(source, 'command.mjs'), `export default api => api.registerCommand('collision-proof', {
+        description: ${JSON.stringify(`Owner ${owner}`)}, handler: args => ${JSON.stringify(owner)} + ':' + args,
+      });`);
+      const reply = await page.request.post('/api/plugins', { data: { ...scope, action: 'install', scope: 'project', source } });
+      expect(reply.status(), await reply.text()).toBe(200);
+      const entry = (await reply.json()).packages.find((item: { packageName: string; scope: string }) => item.packageName === name && item.scope === 'project');
+      expect(entry).toMatchObject({ enabled: true });
+      keys.set(owner, entry.key);
+    }
+    const conflicts = ['Package command collision: collision-proof; kind-specific precedence applies.'];
+    await reload(conflicts);
+    const created = await page.request.post('/api/sessions', { data: { cwd: workspace.cwd, title: 'Command ownership' } });
+    expect(created.status()).toBe(201);
+    const { id } = await created.json();
+    const route = `/chat/${id}?cwd=${encodeURIComponent(workspace.cwd)}`;
+    await page.goto(route);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    const options = page.locator('.command-palette').getByRole('option');
+    const expectAliases = async () => {
+      await expect(options.locator('strong')).toHaveText(['/collision-proof:1', '/collision-proof:2']);
+      await expect(options.locator('span')).toHaveText(['Owner alpha', 'Owner beta']);
+    };
+    const commandPath = (name: string) => `/api/agent/sessions/${id}/commands/${encodeURIComponent(name)}`;
+    const invoke = async (name: string, owner: string, index = 0) => {
+      if (fr) await options.nth(index).click();
+      else {
+        if (index) await composer.press('ArrowDown');
+        await expect(options.nth(index)).toHaveAttribute('aria-selected', 'true');
+        await composer.press('Tab');
+      }
+      await expect(composer).toHaveValue(`/${name} `);
+      await expect(composer).toBeFocused();
+      const reply = page.waitForResponse(response => new URL(response.url()).pathname === commandPath(name)
+        && response.request().method() === 'POST');
+      await composer.pressSequentially('exact argument');
+      await page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click();
+      const response = await reply;
+      expect(response.status()).toBe(200);
+      expect(await response.json()).toMatchObject({ output: `${owner}:exact argument` });
+      await expect(page).toHaveURL(new URL(route, page.url()).href);
+    };
+    await composer.fill('/collision-proof');
+    await expectAliases();
+    await page.screenshot({ path: testInfo.outputPath('aliases.png'), animations: 'disabled', caret: 'hide' });
+    expect((await page.request.post(commandPath('collision-proof'), { data: {} })).status()).toBe(404);
+    await invoke('collision-proof:1', 'alpha');
+    await reload(conflicts);
+    await page.reload();
+    await composer.fill('/collision-proof');
+    await expectAliases();
+    await invoke('collision-proof:2', 'beta', 1);
+    await remove('alpha');
+    await reload([]);
+    await page.reload();
+    await composer.fill('/collision-proof');
+    await expect(options.locator('strong')).toHaveText(['/collision-proof']);
+    await expect(options.locator('span')).toHaveText(['Owner beta']);
+    await page.screenshot({ path: testInfo.outputPath('remaining.png'), animations: 'disabled', caret: 'hide' });
+    for (const suffix of [':1', ':2']) {
+      expect((await page.request.post(commandPath(`collision-proof${suffix}`), { data: {} })).status()).toBe(404);
+    }
+    await invoke('collision-proof', 'beta');
+    const state = await page.request.get(`/api/agent/sessions/${id}/state`).then(response => response.json());
+    expect(state.session.messages).toEqual([]);
+    expect(state.run).toBeUndefined();
+    expect(state.components).toEqual([]);
+    expect(posts).toEqual([]);
+  } finally {
+    for (const owner of keys.keys()) await remove(owner);
+    await rm(root, { recursive: true, force: true });
+    await page.request.post('/api/plugins/reload', { data: scope });
   }
 });
 
