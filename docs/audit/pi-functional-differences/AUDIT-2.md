@@ -498,6 +498,10 @@ No duration or performance gain is estimated. A layout prototype should be revie
 
 | 2026-12-12 | VIS-10, VIS-07 | PARTIAL | [Keep the active Files mode visible in forced colors](./evidence/2026-12-12-files-modes-forced-colors/README.md) | `458582e2`: two predecessor failures, frozen build/types, 11 Files browser, six byte-identical ordinary gallery frames and eight Web owner passes; 184,310 B eager | EN/dark desktop and FR/light 390 distinguish existing pressed modes from keyboard focus, while preserving the exact source, route and draft. No Git/AT qualification or ordinary reference change. |
 
+| 2026-12-12 | QA-01 | PARTIAL | [Record the progress owner preparation blocker on the Files-mode candidate](./evidence/2026-12-12-progress-build-blocked/README.md) | `458582e2`: Web TypeScript subprocess SIGSEGV during canonical build, native/final exit 1, absent browser phase and incomplete export | No browser cases were invoked. Distinct from `b58ee0c6`'s post-preparation Playwright signal and the prior screenshot assertion failures. No owner pass or causal diagnosis. |
+
+| 2026-12-12 | QA-01, VIS-10 | PARTIAL | [Qualify the complete canonical linked-directory owner](./evidence/2026-12-12-linked-owner/README.md) | `458582e2`: 45/45, complete Make accounting/export, zero baseline updates | Separate 11 native filesystem cases from 34 real-asset/intercepted modal cases. Exact consent and focus retirement do not expand executable authority or qualify whole QA-01. |
+
 ### Initial assessment validation (historical)
 
 - `git status --short` before work: clean; internal source pinned with `git log -1`.
