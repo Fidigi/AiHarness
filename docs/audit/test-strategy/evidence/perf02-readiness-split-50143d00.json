@@ -1,0 +1,451 @@
+{
+  "checkpoint": 158,
+  "criterion": "PERF-02",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-12T06:06:25.211Z",
+    "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+    "source": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+    "tree": "e6a537ac0f64b5a7cb971a004a68c65a123b6111",
+    "reviewHead": "ddf1ec91d6cfb7d546c5e94a65793b7e0694f87f",
+    "scope": "Local readiness split; baseline canonical dispatcher vs single private command replacement. One entire emitted Server/Web title owner with two existing cases per positive slot; no Vitest/installed assertions, fresh build image, Docker cache change, push, dispatch or workflow change.",
+    "slots": [
+      [
+        "old",
+        "canonical root build",
+        "2 title cases and 10 packaging controls, both inert help entries",
+        0
+      ],
+      [
+        "refusal",
+        "private split with one synthetic npm rebuild exit 23",
+        "require native prep failure, no title invocation/report or fallback",
+        23
+      ],
+      [
+        "split",
+        "private split real npm rebuild",
+        "same full owner, packaging and inert help witnesses; exact dependency and emitted equality",
+        0
+      ]
+    ],
+    "resources": {
+      "cpu": 2,
+      "gib": 8,
+      "pids": 512,
+      "noAdditionalSwap": true,
+      "browserNetwork": "bridge with loopback fixtures, no published ports",
+      "retries": 0,
+      "workers": 1,
+      "capSeconds": 170,
+      "attachCapSeconds": 185,
+      "wholeCapSeconds": 420
+    },
+    "stop": "First unexpected setup/build/native error, missing expected report, stale/mismatched witness, watchdog or OOM; no retry or replacement. Retain all original phase exits; do not treat synthetic failure as product bug. Compare same image, serial fresh containers, not controlled cold caches."
+  },
+  "sourceInputCount": 1363,
+  "inputSha256": "457d9a4277f5e275e98988137f537760f695321a5e39cef693ee908d9cc4aa4d",
+  "priorEmittedManifestSha256": "0c40c39d793772dd142cbcd2a79be999ed792624fbafbc063713fe2c5817ded0",
+  "campaignExit": 0,
+  "runs": {
+    "old": {
+      "container": {
+        "id": "02a8140138198bf87e830df6471cb10284df2ca5b407e84938a9c3e1cb44f8f3",
+        "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+        "network": "bridge",
+        "cpus": 2000000000,
+        "memory": 8589934592,
+        "swap": 8589934592,
+        "shm": 1073741824,
+        "exit": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-12T06:06:25.345852986Z",
+        "finishedAt": "2026-12-12T06:07:08.758410272Z"
+      },
+      "source": {
+        "verified": 1363,
+        "original": "334e12779d7372811bc2e9d4e30988b06c31693e0583f372b05382f7728c6eae",
+        "executed": "334e12779d7372811bc2e9d4e30988b06c31693e0583f372b05382f7728c6eae",
+        "replacement": false
+      },
+      "before": {
+        "emitted": "241f204b6d98e1f41d93d5849bb53bdf7ab5b6f1eb3744c9e08eb42d1ce19f5c",
+        "files": 1680,
+        "links": {
+          "ai-harness": null,
+          "ai-harness-web": null
+        }
+      },
+      "phases": [
+        {
+          "phase": "dispatcher",
+          "elapsedMs": 38898.34778,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "phase": "ai-harness inert help",
+          "elapsedMs": 252.17441,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "phase": "ai-harness-web inert help",
+          "elapsedMs": 234.913971,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "phase": "existing emitted packaging controls",
+          "elapsedMs": 825.905355,
+          "code": 0,
+          "signal": null
+        }
+      ],
+      "dispatcher": {
+        "receiptSha256": "526b819a5de2df255dd8f9dd5c96cf778b324adb335efd2fe70d519fe3126dc8",
+        "status": 0,
+        "uninvoked": [],
+        "phases": [
+          {
+            "kind": "build",
+            "owner": null,
+            "code": 0,
+            "signal": null,
+            "status": 0,
+            "elapsedMs": 35045.923314
+          },
+          {
+            "kind": "browser",
+            "owner": "title",
+            "code": 0,
+            "signal": null,
+            "status": 0,
+            "elapsedMs": 3785.1481399999975
+          }
+        ]
+      },
+      "logSha256": "cfdc5d2d32b483674dcc756193000c24af6ed3bdc977f880cf4ede7da95b1cd3",
+      "native": {
+        "cases": [
+          {
+            "id": "84370e12df9d02c91cc0-0cd8dd7e60d80ea28882",
+            "file": "session-title-production.browser.ts",
+            "title": "real metadata producer retitles without retiring the live SSE subscription",
+            "project": "chromium",
+            "status": "passed",
+            "retry": 0
+          },
+          {
+            "id": "84370e12df9d02c91cc0-9378d4726aa398af461b",
+            "file": "session-title-production.browser.ts",
+            "title": "real session navigation still retires the old subscription",
+            "project": "chromium",
+            "status": "passed",
+            "retry": 0
+          }
+        ],
+        "jsonSha256": "c06c0d61478a5f89df5e0f83faa6923398cb7c0eb346b73dfb2b59df34178417",
+        "htmlSha256": "54dd22a420b42901a9b9c69491b38cc77703b3c6a2e25a47ff6b2d8762ea705e"
+      },
+      "after": {
+        "emitted": "241f204b6d98e1f41d93d5849bb53bdf7ab5b6f1eb3744c9e08eb42d1ce19f5c",
+        "files": 1680,
+        "changed": []
+      },
+      "ready": {
+        "dependencyEntries": 20564,
+        "dependencyRegularFileBytes": 436095955,
+        "dependencyManifest": "a1c256dc5e634164192b478cd75feba429609f667cb9afb6b83f74e94d1b777a",
+        "links": {
+          "ai-harness": {
+            "target": "../@ai-harness/cli/dist/index.js",
+            "stdoutBytes": 5499,
+            "stdoutSha256": "a01505ade12b6781ac7eb0d432f8004d627ebf384b7d2cb3309df31c505e573e"
+          },
+          "ai-harness-web": {
+            "target": "../@ai-harness/server/dist/web-cli.js",
+            "stdoutBytes": 997,
+            "stdoutSha256": "6ababfd7de2548c94174638bdd4d80d1561594c9f01a58ea02825e0dd8577792"
+          }
+        }
+      },
+      "existingPackagingControls": {
+        "passed": 10,
+        "failed": 0
+      }
+    },
+    "refusal": {
+      "container": {
+        "id": "a638f868195ff611447505cc8638f07703576ce421d75a412f0d587e3d735ec2",
+        "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+        "network": "none",
+        "cpus": 2000000000,
+        "memory": 8589934592,
+        "swap": 8589934592,
+        "shm": 1073741824,
+        "exit": 23,
+        "oomKilled": false,
+        "startedAt": "2026-12-12T06:07:09.230457994Z",
+        "finishedAt": "2026-12-12T06:07:09.409675276Z"
+      },
+      "source": {
+        "verified": 1363,
+        "original": "334e12779d7372811bc2e9d4e30988b06c31693e0583f372b05382f7728c6eae",
+        "executed": "d400e91a457d74ee237b001d502ecad917fb738b945e04b39ee262b9ef19dc75",
+        "replacement": true
+      },
+      "before": {
+        "emitted": "241f204b6d98e1f41d93d5849bb53bdf7ab5b6f1eb3744c9e08eb42d1ce19f5c",
+        "files": 1680,
+        "links": {
+          "ai-harness": null,
+          "ai-harness-web": null
+        }
+      },
+      "phases": [
+        {
+          "phase": "dispatcher",
+          "elapsedMs": 25.484983,
+          "code": 23,
+          "signal": null
+        }
+      ],
+      "dispatcher": {
+        "receiptSha256": "04e08d896156c14f842f6728f990ff0f4779139a2d1862e1625717ba51e308f1",
+        "status": 23,
+        "uninvoked": [
+          "title"
+        ],
+        "phases": [
+          {
+            "kind": "build",
+            "owner": null,
+            "code": 23,
+            "signal": null,
+            "status": 23,
+            "elapsedMs": 1.6631099999999996
+          }
+        ]
+      },
+      "logSha256": "85d01279ebd7186828095f97c304e921f2fb67b2cfc934229ccece6ea5aa1000",
+      "native": {
+        "availability": "not invoked; no JSON/HTML",
+        "expectedMissingHtmlCopyExit": 1
+      }
+    },
+    "split": {
+      "container": {
+        "id": "b93e477ec2ef53f5247b34aa5bddca43dddac217c8627ff385b68b0b768be697",
+        "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+        "network": "bridge",
+        "cpus": 2000000000,
+        "memory": 8589934592,
+        "swap": 8589934592,
+        "shm": 1073741824,
+        "exit": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-12T06:07:09.69905389Z",
+        "finishedAt": "2026-12-12T06:07:17.15040856Z"
+      },
+      "source": {
+        "verified": 1363,
+        "original": "334e12779d7372811bc2e9d4e30988b06c31693e0583f372b05382f7728c6eae",
+        "executed": "d400e91a457d74ee237b001d502ecad917fb738b945e04b39ee262b9ef19dc75",
+        "replacement": true
+      },
+      "before": {
+        "emitted": "241f204b6d98e1f41d93d5849bb53bdf7ab5b6f1eb3744c9e08eb42d1ce19f5c",
+        "files": 1680,
+        "links": {
+          "ai-harness": null,
+          "ai-harness-web": null
+        }
+      },
+      "phases": [
+        {
+          "phase": "dispatcher",
+          "elapsedMs": 5381.294629,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "phase": "ai-harness inert help",
+          "elapsedMs": 274.346499,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "phase": "ai-harness-web inert help",
+          "elapsedMs": 231.395409,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "phase": "existing emitted packaging controls",
+          "elapsedMs": 755.49698,
+          "code": 0,
+          "signal": null
+        }
+      ],
+      "dispatcher": {
+        "receiptSha256": "208d150e60983b0ff3886185eebfbf98a1f7acdbab3c33cbfbeb2a52a9e9be96",
+        "status": 0,
+        "uninvoked": [],
+        "phases": [
+          {
+            "kind": "build",
+            "owner": null,
+            "code": 0,
+            "signal": null,
+            "status": 0,
+            "elapsedMs": 1777.321133
+          },
+          {
+            "kind": "browser",
+            "owner": "title",
+            "code": 0,
+            "signal": null,
+            "status": 0,
+            "elapsedMs": 3577.375763
+          }
+        ]
+      },
+      "logSha256": "ab34057f713e2e64d6ed362b2108954ef06193fef532244a32d412962b9f4e40",
+      "native": {
+        "cases": [
+          {
+            "id": "84370e12df9d02c91cc0-0cd8dd7e60d80ea28882",
+            "file": "session-title-production.browser.ts",
+            "title": "real metadata producer retitles without retiring the live SSE subscription",
+            "project": "chromium",
+            "status": "passed",
+            "retry": 0
+          },
+          {
+            "id": "84370e12df9d02c91cc0-9378d4726aa398af461b",
+            "file": "session-title-production.browser.ts",
+            "title": "real session navigation still retires the old subscription",
+            "project": "chromium",
+            "status": "passed",
+            "retry": 0
+          }
+        ],
+        "jsonSha256": "fef069752b2dfbb67efc4a20873c19e027a9032cf21ce35ed6a1d2fa5be6c409",
+        "htmlSha256": "da654cdb7e730e53aca3c4d0cfa7a26d6702203d6655a613a6d9b003a4ff32eb"
+      },
+      "after": {
+        "emitted": "241f204b6d98e1f41d93d5849bb53bdf7ab5b6f1eb3744c9e08eb42d1ce19f5c",
+        "files": 1680,
+        "changed": []
+      },
+      "ready": {
+        "dependencyEntries": 20564,
+        "dependencyRegularFileBytes": 436095955,
+        "dependencyManifest": "a1c256dc5e634164192b478cd75feba429609f667cb9afb6b83f74e94d1b777a",
+        "links": {
+          "ai-harness": {
+            "target": "../@ai-harness/cli/dist/index.js",
+            "stdoutBytes": 5499,
+            "stdoutSha256": "a01505ade12b6781ac7eb0d432f8004d627ebf384b7d2cb3309df31c505e573e"
+          },
+          "ai-harness-web": {
+            "target": "../@ai-harness/server/dist/web-cli.js",
+            "stdoutBytes": 997,
+            "stdoutSha256": "6ababfd7de2548c94174638bdd4d80d1561594c9f01a58ea02825e0dd8577792"
+          }
+        }
+      },
+      "existingPackagingControls": {
+        "passed": 10,
+        "failed": 0
+      }
+    }
+  },
+  "hostedTitleJoin": {
+    "run": 48832475965,
+    "attempt": 1,
+    "artifact": {
+      "id": 16551077814,
+      "name": "playwright-report-partition-3-attempt-1",
+      "sha256": "sha256:198bac30fecb979b7a96b2712fe4dfd7a7ba989d072ddd20b48801c332cc06ba",
+      "bytes": 17989932
+    },
+    "member": "test-results/partition-3/title/report.json",
+    "memberSha256": "628e01c2b7bb511910715e5f558dc4760aaed92df6a60336392465753d0a7670",
+    "nativeDispositionsMatch": true,
+    "reader": {
+      "containerId": "8f5a3db9e86fb215ccaae4dd28538e22e4597791d45aa7ec5e36f84b78592439",
+      "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+      "exit": 0,
+      "network": "none",
+      "scriptSha256": "aa53e684e503e6978b0300eefab1d6d60489b183f27d91da00655e870e5ab96d"
+    }
+  },
+  "reuseTransportSensitivity": {
+    "historicalRun": 48832475965,
+    "nineTestImageBuildEnvelopeSeconds": [
+      {
+        "job": "9_E2E tests (partition 2_4).txt",
+        "seconds": 205.700233
+      },
+      {
+        "job": "6_E2E tests (partition 4_4).txt",
+        "seconds": 206.610389
+      },
+      {
+        "job": "8_E2E tests (partition 3_4).txt",
+        "seconds": 215.402707
+      },
+      {
+        "job": "4_Unit tests (partition 2_4).txt",
+        "seconds": 219.918017
+      },
+      {
+        "job": "3_E2E tests (partition 1_4).txt",
+        "seconds": 260.942392
+      },
+      {
+        "job": "7_Unit tests (partition 1_4).txt",
+        "seconds": 274.561797
+      },
+      {
+        "job": "11_Unit tests (partition 3_4).txt",
+        "seconds": 289.0476
+      },
+      {
+        "job": "12_Typecheck.txt",
+        "seconds": 291.763523
+      },
+      {
+        "job": "10_Unit tests (partition 4_4).txt",
+        "seconds": 296.522535
+      }
+    ],
+    "aggregateBuildEnvelopeSeconds": 2260.469193,
+    "criticalConsumerBuildSeconds": 260.942392,
+    "medianBuildSeconds": 260.942392,
+    "hypotheticalFastestProducerHeadroomSeconds": 55.24215899999999,
+    "hypotheticalMedianProducerHeadroomSeconds": 0,
+    "hypotheticalMedianProducerPerConsumerMeanTransferBreakEvenSeconds": 222.16964455555555,
+    "meaning": "Algebraic sensitivity only, fixing other times and assuming producer takes one observed build envelope. Missing export/upload/download/load/scheduling costs for proposed topology remain null. Not predicted wall time, runner-minute savings or billing."
+  },
+  "verificationAddendum": {
+    "initialReaderExits": [
+      1,
+      1
+    ],
+    "reasons": [
+      "Incorrect metadata-reader expectation for Docker missing HTML copy error wording. Corrected only the text assertion, preserving the expected copy exit 1 and native dispatcher 23.",
+      "Host python3 unavailable (ENOENT); used one network-none metadata container to read the exact ZIP member."
+    ],
+    "productReplay": false
+  },
+  "limits": [
+    "one title owner only, no Git executable changes, installed witness untouched",
+    "replacement changes only root preparation command in private dispatcher overlay; local digest guard is not a permanent application or CI contract",
+    "no cross-job cache, no remote work, no hosted fork-policy exercise",
+    "regular file contents and modes and link targets; no owner/timestamp/cache equivalence"
+  ],
+  "rawRoot": "/tmp/perf02-readiness-RMGrn9/"
+}
