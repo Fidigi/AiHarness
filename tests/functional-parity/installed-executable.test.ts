@@ -593,6 +593,14 @@ await sdk.newSession();`);
     expect(types.stdout).toBe(''); expect(types.stderr).toBe('');
   }, 45_000);
 
+  it('answers an authored tool questionnaire through the installed public SDK', async () => {
+    await cp(path.join(fixtureRoot, 'sdk/questionnaire-author.mts'), path.join(consumer, 'questionnaire-author.mts'));
+    const types = await succeed(process.execPath, [compiler, '--strict', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--types', 'node', 'questionnaire-author.mts'], consumer, environment, 20_000);
+    expect(types.stdout).toBe(''); expect(types.stderr).toBe('');
+    expect(await run(process.execPath, ['questionnaire-author.mjs', workspace], consumer, environment, '', 20_000))
+      .toEqual({ code: 0, stdout: 'INSTALLED_SDK_QUESTIONNAIRE_OK\n', stderr: '' });
+  }, 45_000);
+
   it('pins native no-MCP denial across installed hosts without denying ordinary sources', async () => {
     const probe = 'no-mcp-installed-probe.mjs';
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/no-mcp-probe.mjs'), path.join(consumer, probe));
