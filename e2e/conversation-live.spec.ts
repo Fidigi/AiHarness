@@ -935,6 +935,12 @@ for (const [locale, theme, width, height, condition] of [
           expect(boundary.run.followUpQueue.map(message => message.content)).toEqual(followUps.slice(index + 1));
           expect(boundary.session.messages.filter(message => message.role === 'user').map(message => message.content)).toEqual(wireUsers());
           await expect(pane.getByRole('button', { name: content, exact: true })).toHaveCount(0);
+          await expect(log.locator('.message.user')).toHaveText(wireUsers().map(text => new RegExp(text)));
+          const replies = log.locator('.message.assistant');
+          await expect(replies).toHaveCount(index + 2);
+          await expect(replies.last()).toContainText('Live reading prefix.');
+          await expect(replies.last()).not.toContainText('Completed turn');
+          expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'streaming' });
           await expect(draft).toHaveValue(unsent);
           await expect(draft).toBeFocused();
           if (reduced) await assertReducedDraft();

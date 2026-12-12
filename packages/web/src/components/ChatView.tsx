@@ -916,6 +916,12 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       sequence = event.sequence;
       if(event.type==='extension.widgets'){setWidgetFrame(undefined);return;}
       if(event.type==='session.tree'){latestCommand.current++;setWidgetFrame(undefined);syncCanonical();return;}
+      if(event.type==='queue.delivered'){
+        const guard=captureCanonicalRunGuard(state,id);
+        const {data}=await getAgentState(id,80,false,controller.signal);
+        if(data && ownsView() && canSyncCanonicalSession(useSessionStore.getState(),id,data,guard,sequence))syncSession(data.session);
+        return;
+      }
       if(event.type==='extension.presentation'){
         // Many coalesced native text updates can land in a burst. Read latest state, never poll.
         if(event.data && typeof event.data==='object' && 'progress' in event.data && event.data.progress===true){progressRefresh??=window.setTimeout(()=>{progressRefresh=undefined;if(ownsView())syncCanonical();},1000);}
