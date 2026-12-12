@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { ReportersMap } from 'vitest/node';
@@ -21,7 +22,9 @@ export default class CoverageShard {
     this.record = { version: 1, context: process.env.COVERAGE_CONTEXT, root: source.root,
       digest: source.digest, vitestVersion: this.ctx.version, shard,
       discoveredFiles: specifications.map(spec => path.relative(root, spec.moduleId)).sort(), files: [],
+      ...(source.layout ? { layoutDigest: source.layout.digest } : {}),
       startedAt: Date.now(), finishedAt: null };
+    if (source.layout) assert.deepEqual(this.record.discoveredFiles, source.tests);
     this.file = path.join(this.ctx.config.coverage.reportsDirectory, 'shard.json');
     await mkdir(path.dirname(this.file), { recursive: true });
     await writeFile(this.file, JSON.stringify(this.record) + '\n', { flag: 'wx' });

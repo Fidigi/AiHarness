@@ -8,6 +8,7 @@ import base from '../vitest.config.ts';
 import CoverageShard from './coverage-shard.mjs';
 import { manifest, summary, validateInputs } from './coverage-ci.mjs';
 import * as coverage from './coverage-ci.mjs';
+import { selectUnitShard } from './unit-shard-plan.mjs';
 
 const context = 'a'.repeat(40) + ':321:1';
 async function fixture(t) {
@@ -97,6 +98,33 @@ test('four native receipts and disjoint file plans corroborate terminal cases', 
   const f = await fixture(t), result = await validateInputs(f.input, context, f.expected);
   assert.equal(result.cases, 4); assert.equal(result.blobs.length, 4);
   assert.deepEqual(result.timings.map(t => t.containerSeconds), [1, 1, 1, 1]);
+});
+
+test('weighted selection and merge require the exact checkout inventory and designated lane', async t => {
+  const f = await fixture(t), root = path.join(f.input, 'plan');
+  const file = path.join(root, '.docker/unit-shard-plan.json');
+  await mkdir(path.dirname(file), { recursive: true });
+  const lanes = f.expected.tests.map(file => [file]);
+  await writeFile(file, JSON.stringify(lanes));
+  const specs = f.expected.tests.map(file => ({ moduleId: path.join(root, file) }));
+  const config = { root, shard: { index: 2, count: 4 } };
+  const { selected, digest } = selectUnitShard(specs, config);
+  assert.deepEqual(selected, [specs[1]]);
+  assert.throws(() => selectUnitShard(specs.slice(1), config), /differs from the discovered files/);
+  await writeFile(file, JSON.stringify([lanes[0], lanes[0], ...lanes.slice(2)]));
+  assert.throws(() => selectUnitShard(specs, config), /Duplicate file/);
+  await rm(root, { recursive: true });
+
+  const weighted = { ...f.expected, layout: { digest, lanes } };
+  await assert.rejects(validateInputs(f.input, context, weighted), /Unexpected unit layout digest/);
+  for (const dir of f.directories) await change(dir, 'coverage/shard.json', meta => { meta.layoutDigest = digest; });
+  assert.equal((await validateInputs(f.input, context, weighted)).cases, 4);
+  await assert.rejects(validateInputs(f.input, context, f.expected), /Unexpected unit layout digest/);
+  await assert.rejects(validateInputs(f.input, context, {
+    ...weighted, layout: { digest, lanes: [lanes[1], lanes[0], ...lanes.slice(2)] },
+  }), /Wrong unit lane ownership/);
+  await change(f.directories[0], 'coverage/shard.json', meta => { meta.layoutDigest = 'stale'; });
+  await assert.rejects(validateInputs(f.input, context, weighted), /Unexpected unit layout digest/);
 });
 
 test('complete terminal failures are diagnostic inputs, not successful tests', async t => {

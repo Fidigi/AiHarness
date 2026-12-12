@@ -18,12 +18,16 @@ export async function manifest(root, config) {
   const tests = list(config.test.include, config.test.exclude);
   const sources = list(config.test.coverage.include, config.test.coverage.exclude);
   assert.ok(tests.length && sources.length);
+  const layout = process.env.CI_WEIGHTED_UNITS === '1'
+    ? (await import('./unit-shard-plan.mjs')).unitShardPlan(root, tests) : undefined;
   const hash = createHash('sha256');
   for (const file of [...new Set([...tests, ...sources, 'package.json', 'package-lock.json',
-    'vitest.config.ts', 'vitest.coverage-ci.config.ts', '.docker/coverage-ci.mjs', '.docker/coverage-shard.mjs'])].sort()) {
+    'vitest.config.ts', 'vitest.coverage-ci.config.ts', '.docker/coverage-ci.mjs', '.docker/coverage-shard.mjs',
+    ...(layout ? ['.docker/unit-shard-plan.mjs', '.docker/unit-outcomes.mjs'] : [])])].sort()) {
     hash.update(file + '\0'); hash.update(await bytes(path.join(root, file))); hash.update('\0');
   }
-  return { root: path.resolve(root), tests, sources, digest: hash.digest('hex') };
+  if (layout) hash.update('.docker/unit-shard-plan.json\0' + layout.digest + '\0');
+  return { root: path.resolve(root), tests, sources, digest: hash.digest('hex'), ...(layout ? { layout } : {}) };
 }
 
 // Corroborate public terminal states with untouched native JSON, not success:true.
@@ -94,6 +98,8 @@ export async function validateInputs(input, context, expected) {
     assert.ok(Number.isFinite(meta.startedAt) && Number.isFinite(meta.finishedAt) && meta.finishedAt >= meta.startedAt);
     assert.deepEqual(meta.discoveredFiles, expected.tests);
     assert.ok(Array.isArray(meta.files) && meta.files.length);
+    assert.equal(meta.layoutDigest, expected.layout?.digest, 'Unexpected unit layout digest.');
+    if (expected.layout) assert.deepEqual(meta.files, expected.layout.lanes[i], 'Wrong unit lane ownership.');
     for (const file of meta.files) { assert.ok(expected.tests.includes(file) && !assigned.has(file)); assigned.add(file); }
     const disposition = await json(path.join(directory, 'export.json')), container = await json(path.join(directory, 'container.json'));
     assert.ok([0, 1].includes(disposition.runnerExitCode)); assert.equal(disposition.exportFailed, false);
@@ -165,6 +171,7 @@ async function merge(input, output) {
   process.exitCode = mergeExitCode(result, validated.failedCases, issueCount);
   await mkdir(output, { recursive: true });
   await writeFile(path.join(output, 'merge.json'), JSON.stringify({ kind: 'coverage-merge-replay', context, ...result,
+    ...(expected.layout ? { layoutDigest: expected.layout.digest } : {}),
     exitCode: process.exitCode, diagnostic, integrity, failedTerminalCases: validated.failedCases,
     elapsedSeconds, reportedTerminalCases: validated.cases, timings: validated.timings }) + '\n');
   // Threshold failure still leaves the native reports; do not erase its exit.

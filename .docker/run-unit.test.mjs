@@ -108,6 +108,7 @@ switch (command) {
         CREATE_EXIT: String(options.createExit ?? 0), TEST_EXIT: String(options.exit ?? 0), REPORT_MODE: options.report ?? 'present',
         OUTCOMES_MODE: options.outcomes ?? options.report ?? 'present', PROGRESS_MODE: options.progress ?? options.report ?? 'present', PENDING: options.pending ? '1' : '', COVERAGE_MODE: options.coverageReport ?? (options.partial ? 'blob' : options.merge ? 'merge' : 'present'),
         COVERAGE_CONTEXT: 'a'.repeat(40) + ':123:1', PERF_TIMING: options.timing === true ? '1' : options.timing || '',
+        CI_WEIGHTED_UNITS: options.weighted ?? '',
         PREPARE: options.plantuml ? '1' : '', JAR_FILE: path.join(root, 'reference.jar'), BAD_JAR: options.badExport ? '1' : '',
         PLANTUML_OFFLINE: options.offline || options.parity || options.coverage || options.partial || options.merge ? '1' : '0' },
     }).then(value => ({ ...value, code: 0 }), error => ({ code: error.code, stderr: error.stderr }));
@@ -163,6 +164,22 @@ test('opt-in partial coverage keeps its blob/context and native exits without pr
   }
   const missing = await probe({ partial: true, coverageReport: 'missing' });
   assert.equal(missing.code, 2); assert.equal(missing.receipt.exportFailed, true);
+});
+
+test('weighted unit routing is explicit and forwarded only to partial coverage and its merge', async () => {
+  for (const options of [{ partial: true }, { merge: true }]) {
+    for (const weighted of ['', '1']) {
+      const result = await probe({ ...options, weighted });
+      assert.equal(result.code, 0);
+      assert.deepEqual(result.calls.find(args => args[0] === 'create').filter(arg => arg.startsWith('CI_WEIGHTED_UNITS=')),
+        weighted ? ['CI_WEIGHTED_UNITS=1'] : []);
+    }
+  }
+  for (const options of [{ weighted: '1' }, { partial: true, weighted: 'true' }, { merge: true, weighted: 'true' }]) {
+    const result = await probe(options);
+    assert.notEqual(result.code, 0);
+    assert.ok(!result.calls.some(args => args[0] === 'create'));
+  }
 });
 
 test('Make coverage merge exports before deletion and keeps simulated nonzero dispositions', async () => {

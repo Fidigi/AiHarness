@@ -1,4 +1,5 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { attempt } from './test-accounting.mjs';
 import { BaseSequencer } from 'vitest/node';
 
@@ -16,12 +17,21 @@ export default class UnitOutcomes {
     // Vitest5 starts reporters BEFORE pool sharding. Use its public stock
     // selector, not a copied hash algorithm or an unsharded expected-file count.
     // Do not invoke unknown/stateful custom selectors a second time for metadata.
-    const selected = !this.ctx.config.shard ? specifications : this.ctx.config.sequence.sequencer === BaseSequencer
+    let weighted;
+    if (process.env.CI_WEIGHTED_UNITS === '1') {
+      // Resolve the audited sequencer exactly as the coverage config does.
+      const { selectUnitShard, WeightedUnitSequencer } = createRequire(import.meta.url)('./unit-shard-plan.mjs');
+      if (this.ctx.config.sequence.sequencer !== WeightedUnitSequencer) throw new Error('Expected the weighted unit sequencer.');
+      weighted = selectUnitShard(specifications, this.ctx.config);
+    }
+    const selected = weighted ? weighted.selected : !this.ctx.config.shard ? specifications : this.ctx.config.sequence.sequencer === BaseSequencer
       ? await new BaseSequencer(this.ctx).shard([...specifications]) : null;
     this.record({ kind: 'plan', version: 1, attempt: this.attempt,
       files: selected?.map(spec => spec.moduleId) ?? null,
       discoveredFiles: specifications.map(spec => spec.moduleId), shard: this.ctx.config.shard ?? null,
-      selectionAuthority: selected === null ? 'unavailable-custom-sequencer' : 'native-specifications-and-stock-shard-selector' });
+      ...(weighted ? { layoutDigest: weighted.digest } : {}),
+      selectionAuthority: weighted ? 'native-specifications-and-weighted-shard-plan'
+        : selected === null ? 'unavailable-custom-sequencer' : 'native-specifications-and-stock-shard-selector' });
   }
   onTestModuleCollected(module) {
     this.record({ kind: 'collected', file: module.moduleId,

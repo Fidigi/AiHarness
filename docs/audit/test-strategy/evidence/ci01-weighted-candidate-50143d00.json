@@ -1,0 +1,156 @@
+{
+  "checkpoint": 163,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-12T07:10:10.847Z",
+    "head": "b4fffbbb58e0522b11c85448386b5f6f2c9ad377",
+    "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+    "source": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+    "tree": "e6a537ac0f64b5a7cb971a004a68c65a123b6111",
+    "scope": "Stock-default off-by-absence CI_WEIGHTED_UNITS=1 local coverage candidate. Controls in one retained pinned image with exactly 11 candidate file overlays. Separate stock and all four weighted native file discoveries and selected expected/outcomes plan receipts; no suite bodies, builds, live coverage replay, hosted workflow change, or push.",
+    "resource": {
+      "network": "none",
+      "cpus": 2,
+      "memGiB": 4,
+      "pidLimit": 256,
+      "capSeconds": 160
+    },
+    "stop": "First unexpected control/tool/manifest/native error, mismatch, missing file or watchdog. No full test suite or new hosted run.",
+    "candidateInputs": {
+      ".dockerignore": "138e1bad86b452e93075a8d6890eee715dfc49a9dde36e9e3d2622bcf8cbc8fb",
+      ".docker/coverage-ci.mjs": "80b8655a9556adf6d90b947999637b340952425e13bd4874612e609574735db7",
+      ".docker/coverage-ci.test.mjs": "1631c88dfe79c7108dbbd78715bcfa2973cd23545cd89af737a87d4982d60eaf",
+      ".docker/coverage-shard.mjs": "d4b509b38788ac54d1de2a207f64f93e956dd61eed64bf9598a1658aac6db99b",
+      ".docker/run-coverage-merge.sh": "a73625e66f4dd10108b69057e5c5335f2e3f1431c9fcaf62268dbd372a68674f",
+      ".docker/run-unit.sh": "30e4b833bb2f8728926123275548324289e873b00383ab23728a2bfc217222de",
+      ".docker/run-unit.test.mjs": "a2cb123a49f9ae4900df3b1df4212d50a8f40d42837c0e51c6d1de57a089f53e",
+      ".docker/unit-outcomes.mjs": "af6e878d43eb714042965899ceb1e684cf218fd7acd745266872dafaafb0cb4e",
+      ".docker/unit-shard-plan.json": "799eddac3b9764aa95a6f6cda107d9e44b7aef9cde940d043a556366aea9543c",
+      ".docker/unit-shard-plan.mjs": "ec20aa6fb8054936cbd2d6a2ab5d2cbf06bc868e9b7f716858eb62b6dabf045a",
+      "vitest.coverage-ci.config.ts": "871ffa7e5a882d41a76e17324fe4c59640be7242bd8ee979ec92306a17567c6a"
+    },
+    "sourcePlanReference": "a5874cff9d9551e2f4ab0ebd660038e8de7188d21e8e0fefc62d4923e3c455c3"
+  },
+  "validation": {
+    "retainedInputs": 704,
+    "retainedInputManifestSha256": "e829bb2835e54c9461b90fdd6efffab9c6ab8febf8074d51839fa777b6ea364e",
+    "candidateInputManifestSha256": "7c12d42c2676067f66d60dffd68ef0b679d759dba56b6793cc08115b32391fa3",
+    "candidateOverlayDockerExit": 0,
+    "container": {
+      "id": "3e3cbd8aec641ae3cf9126b1c21b83fe7b8d23b6115f1c6313235b4b6f76a23e",
+      "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+      "network": "none",
+      "cpus": 2000000000,
+      "memory": 4294967296,
+      "exit": 0,
+      "oomKilled": false,
+      "startedAt": "2026-12-12T07:10:11.942334065Z",
+      "finishedAt": "2026-12-12T07:10:26.075512495Z"
+    },
+    "controls": {
+      "passed": 48,
+      "failed": 0,
+      "logSha256": "b97a42a8504567aa9a981125ed27a47379ca1992c762655a22df848091800df9",
+      "names": [
+        "push and PR require coverage; manual coverage remains opt-in and mutually exclusive",
+        "only the partial config defers thresholds, preserving all source/test/runtime scope",
+        "uncovered probes retain native empty source entries but never discard nonempty or mismatched mappings",
+        "four native receipts and disjoint file plans corroborate terminal cases",
+        "weighted selection and merge require the exact checkout inventory and designated lane",
+        "complete terminal failures are diagnostic inputs, not successful tests",
+        "diagnostic publication never overrides producer or native merge failure",
+        "negative producer counters remain diagnostic even when final counts are positive",
+        "raw counter integrity checks all metrics and bounds diagnostics without changing values",
+        "missing, duplicate, stale and native-loss partitions never become diagnostic coverage",
+        "package summaries sum counters rather than averaging percentages and reject missing sources",
+        "reporter separates unsharded discovery from native terminal module ownership",
+        "source fingerprint includes unimported TSX and test bytes, excluding declarations",
+        "opt-in monotonic transport spans keep native authority while default profiles remain uninstrumented",
+        "opt-in partial coverage keeps its blob/context and native exits without pretending HTML exists",
+        "weighted unit routing is explicit and forwarded only to partial coverage and its merge",
+        "Make coverage merge exports before deletion and keeps simulated nonzero dispositions",
+        "success retains JSON, selected container identity and exact unchanged test arguments",
+        "Make parity retains its full scope and exports simulated success/failure before removal",
+        "ordinary failure still exports its report and preserves the failing exit",
+        "missing report after a simulated137 disposition never invents results or erases that exit",
+        "missing, linked, oversized, pending or inconsistent reports fail an otherwise successful export",
+        "failed creation preserves setup status and never removes a pre-existing container",
+        "existing output is refused without deleting prior evidence or invoking Docker",
+        "CI retains available per-attempt artifacts after failed unit jobs with read-only permissions",
+        "Make coverage retains full scope and generated reports after success or failure",
+        "missing or incomplete coverage fails nominal success while retaining safe partial bytes",
+        "coverage rejects unsafe roots,links,oversized,deep,large or excessive trees without retaining them",
+        "coverage absence never replaces the original simulated native failure",
+        "verified PlantUML cache builds without an acquisition container",
+        "missing offline,corrupt or linked PlantUML inputs fail closed without Docker or fallback",
+        "one PlantUML acquisition exports verified bytes before removal and the next preparation reuses them",
+        "failed PlantUML acquisition or corrupt export publishes no input and never retries",
+        "CI acquires one pinned PlantUML input and every image consumer is offline",
+        "attempt identity accepts only the existing public context and separates local invocations",
+        "unit accounting pairs terminal states without turning pending or native failure into success",
+        "unavailable collection, truncated plans, missing timings and inconsistent reports remain explicit",
+        "browser accounting preserves repeats, expected failures, skips, not-run and missing catalogs separately",
+        "coverage scope admits TSX tests and uncovered sources without weakening thresholds",
+        "Docker context excludes checkout Git metadata, whether a directory or pointer file",
+        "test image contains emitted entries and declarations for every process-test dependency",
+        "emitted Core export and Server configuration module load in Node without TypeScript aliases",
+        "all workspace and parity typechecks retain arguments without optimizing compiler JIT",
+        "TypeScript launcher preserves compiler failure evidence and never retries",
+        "Web build disables optimizing compiler JIT without changing bundler or budget-check flags",
+        "Vite dev owning host keeps its cwd and options while disabling Maglev",
+        "Web build stops at the first failed phase without retries or lost termination evidence",
+        "emitted CLI provides inert help from outside the checkout"
+      ]
+    },
+    "inventory": {
+      "retainedInventorySourcePaths": 546,
+      "tests": 703,
+      "stockDefault": true,
+      "layoutDigest": "799eddac3b9764aa95a6f6cda107d9e44b7aef9cde940d043a556366aea9543c",
+      "coverageSourceFingerprint": "b29ef846b13a6e585dfbe63c641783eef3b12f95a0d497a383225f5ea9229a9e",
+      "discoveryDigest": "c3138c1713795e52f78d1126e0f24bccac0ecdffaf5d6adee566df2c5107f87b",
+      "receipts": [
+        {
+          "i": 1,
+          "files": 1,
+          "filesSHA256": "29390a8598db5d18a338737a03e3454bdb81f8adb4ee2f6cc43a01866b2fa64c",
+          "layoutDigest": "799eddac3b9764aa95a6f6cda107d9e44b7aef9cde940d043a556366aea9543c",
+          "selectedMatchesReporterAndManifest": true
+        },
+        {
+          "i": 2,
+          "files": 234,
+          "filesSHA256": "898c62eb177230260a2043e97050318c6e47ec3088711b2bb4ad250ff0dc9238",
+          "layoutDigest": "799eddac3b9764aa95a6f6cda107d9e44b7aef9cde940d043a556366aea9543c",
+          "selectedMatchesReporterAndManifest": true
+        },
+        {
+          "i": 3,
+          "files": 234,
+          "filesSHA256": "ba877e1185b494d1c7bafc50464706305c3c9e5db94aa3198238707021d5d1a1",
+          "layoutDigest": "799eddac3b9764aa95a6f6cda107d9e44b7aef9cde940d043a556366aea9543c",
+          "selectedMatchesReporterAndManifest": true
+        },
+        {
+          "i": 4,
+          "files": 234,
+          "filesSHA256": "51403b1dcea08dbf7cebac33d8cd010c03846ceeafa85cf67b535b1ffee7b97d",
+          "layoutDigest": "799eddac3b9764aa95a6f6cda107d9e44b7aef9cde940d043a556366aea9543c",
+          "selectedMatchesReporterAndManifest": true
+        }
+      ],
+      "productBodiesExecuted": 0
+    }
+  },
+  "decision": {
+    "flag": "CI_WEIGHTED_UNITS=1",
+    "default": "Stock routing; GitHub workflow not changed.",
+    "weightedModeScope": "Four strict partial coverage producers and matching merge only.",
+    "reportedDenseLaneBytes": null,
+    "productionMergeEquivalence": null,
+    "measuredCandidateWorkflowSeconds": null,
+    "next": "Fresh image and finite real lane/pilot with frozen context and unchanged failure/byte gates; no hosted run admitted or relicensed by controls."
+  },
+  "rawRoot": "/tmp/ci01-candidate-pYybdZ/"
+}

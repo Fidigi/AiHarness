@@ -71,6 +71,8 @@ repro-image/
 !.docker/coverage-ci.mjs
 !.docker/coverage-ci.test.mjs
 !.docker/coverage-shard.mjs
+!.docker/unit-shard-plan.mjs
+!.docker/unit-shard-plan.json
 !.docker/run-coverage-merge.sh
 !.docker/run-repro.mjs
 !.docker/run-repro.test.mjs

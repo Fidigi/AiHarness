@@ -6,6 +6,11 @@ input=$3
 output=$4
 source "$(dirname "$0")/coverage-tree.sh"
 [[ ${COVERAGE_CONTEXT:-} =~ ^[a-f0-9]{40}:[0-9]+:[0-9]+$ ]] || exit 2
+docker_env=(-e CI=true -e "COVERAGE_CONTEXT=$COVERAGE_CONTEXT")
+if [[ -n ${CI_WEIGHTED_UNITS:-} ]]; then
+  [[ $CI_WEIGHTED_UNITS == 1 ]] || exit 2
+  docker_env+=(-e CI_WEIGHTED_UNITS=1)
+fi
 timings=()
 timing_failed=false
 timing() {
@@ -72,7 +77,7 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 timing create start
-docker create --name "$container" -e CI=true -e "COVERAGE_CONTEXT=$COVERAGE_CONTEXT" "$image" \
+docker create --name "$container" "${docker_env[@]}" "$image" \
   node .docker/coverage-ci.mjs merge /app/coverage-input /app/test-results/unit/coverage >/dev/null
 created=1
 timing create end

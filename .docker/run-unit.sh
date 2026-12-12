@@ -22,6 +22,10 @@ if [[ " $* " == *' --config=vitest.coverage-ci.config.ts '* ]]; then
   partial=true
   partial_args=(--reporter=/app/.docker/coverage-shard.mjs)
 fi
+if [[ -n ${CI_WEIGHTED_UNITS:-} ]]; then
+  [[ $CI_WEIGHTED_UNITS == 1 && $partial == true ]] || exit 2
+  docker_env+=(-e CI_WEIGHTED_UNITS=1)
+fi
 command -v node >/dev/null # Metadata accounting only; no host test execution.
 mkdir -p "$(dirname "$output")"
 mkdir "$output" # Refuse stale evidence rather than overwriting another invocation.
