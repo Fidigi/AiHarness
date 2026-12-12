@@ -490,6 +490,8 @@ No duration or performance gain is estimated. A layout prototype should be revie
 
 | 2026-12-12 | QA-01, EXT-01 | PARTIAL | [Qualify the complete canonical public parity profile](./evidence/2026-12-12-canonical-parity/README.md) | `dd519dd1`: 510/510 paired terminal passes across four files, complete Make accounting/export, zero missing or unhandled cases | Includes genuine local installed questionnaire authorship plus the existing CLI/JSON/RPC, installed, process and declaration owners. Same frozen image as separate PTY, HTTP and workspace browser receipts, not an equivalent-state Pi Web or aggregate root pass. |
 
+| 2026-12-12 | QA-01, VIS-10 | PARTIAL | [Review mobile tool-progress references on retained product bytes](./evidence/2026-12-12-progress-mobile-references/README.md) | `b58ee0c6`: eight reviewed mobile PNG changes, eight scoped no-update overlay passes and 140 equal built Web assets; predecessor Make 35/37 with complete export, candidate progress subprocess SIGSEGV with unknown count and incomplete export | The existing EN live/terminal and FR failure/focus/axe cases pass with the references, no mask or tolerance changes. Direct types and the 19-case pane owner pass on the separately built candidate; original typecheck/pane Make build failures remain recorded. This does not settle the progress owner or QA-01. |
+
 ### Initial assessment validation (historical)
 
 - `git status --short` before work: clean; internal source pinned with `git log -1`.

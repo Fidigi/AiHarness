@@ -1,0 +1,8 @@
+M	e2e/tool-progress.spec.ts-snapshots/generic-progress-cancelled-mobile-dark-chromium-linux.png
+M	e2e/tool-progress.spec.ts-snapshots/generic-progress-cancelled-mobile-light-chromium-linux.png
+M	e2e/tool-progress.spec.ts-snapshots/generic-progress-cleared-mobile-dark-chromium-linux.png
+M	e2e/tool-progress.spec.ts-snapshots/generic-progress-cleared-mobile-light-chromium-linux.png
+M	e2e/tool-progress.spec.ts-snapshots/generic-progress-preparing-mobile-light-chromium-linux.png
+M	e2e/tool-progress.spec.ts-snapshots/generic-progress-running-mobile-light-chromium-linux.png
+M	e2e/tool-progress.spec.ts-snapshots/generic-progress-terminal-mobile-dark-chromium-linux.png
+M	e2e/tool-progress.spec.ts-snapshots/generic-progress-terminal-mobile-light-chromium-linux.png
