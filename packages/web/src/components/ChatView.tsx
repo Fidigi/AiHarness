@@ -872,13 +872,9 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       if(accepted)sequence=Math.max(sequence,data.lastSequence);
       return {accepted,synced};
     };
-    const syncCanonical = (delivery?: true) => {
+    const syncCanonical = () => {
       const guard = captureCanonicalRunGuard(useSessionStore.getState(), id);
-      return readTranscript().then(({data})=>{
-        if(!data || !ownsView())return;
-        if(!delivery)applyTranscript(data,guard);
-        else if(canSyncCanonicalSession(useSessionStore.getState(),id,data,guard,sequence))syncSession(data.session);
-      });
+      void readTranscript().then(state=>{if(state.success && state.data && ownsView())applyTranscript(state.data,guard);});
     };
     const applyEvent = async (event: AgentEvent): Promise<void> => {
       const state = useSessionStore.getState();
@@ -920,7 +916,6 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       sequence = event.sequence;
       if(event.type==='extension.widgets'){setWidgetFrame(undefined);return;}
       if(event.type==='session.tree'){latestCommand.current++;setWidgetFrame(undefined);syncCanonical();return;}
-      if(event.type==='queue.delivered')return syncCanonical(true);
       if(event.type==='extension.presentation'){
         // Many coalesced native text updates can land in a burst. Read latest state, never poll.
         if(event.data && typeof event.data==='object' && 'progress' in event.data && event.data.progress===true){progressRefresh??=window.setTimeout(()=>{progressRefresh=undefined;if(ownsView())syncCanonical();},1000);}
@@ -1105,7 +1100,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       // An eager version-only stamp would make this event's real membership
       // change look like a same-version forged snapshot to the store.
       patchRun({});
-      if (['run.completed', 'run.failed', 'run.stopped', 'tool.completed', 'tool.failed', 'compaction.completed', 'compaction.failed'].includes(event.type)) {
+      if (['run.completed', 'run.failed', 'run.stopped', 'tool.completed', 'tool.failed', 'compaction.completed', 'compaction.failed', 'queue.delivered'].includes(event.type)) {
         syncCanonical();
       }
     };
