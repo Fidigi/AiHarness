@@ -1,0 +1,5 @@
+workspace-files-mobile-dark-actual.png 390 844 RGBA pixels different: 0
+workspace-files-mobile-light-actual.png 390 844 RGBA pixels different: 0
+workspace-files-tablet-light-actual.png 820 1180 RGBA pixels different: 0
+workspace-selected-row-desktop-dark-actual.png 181 33 RGBA pixels different: 0
+workspace-selected-row-desktop-light-actual.png 181 33 RGBA pixels different: 0
