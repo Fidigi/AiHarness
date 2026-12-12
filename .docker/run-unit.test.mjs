@@ -30,7 +30,18 @@ async function probe(options = {}) {
         else await copyFile(path.join(root, 'reference.jar'), jar);
       }
     }
-    if (options.merge) await mkdir(path.join(root, 'inputs'));
+    if (options.merge) {
+      await mkdir(path.join(root, 'inputs'));
+      if (['4', '6', '8'].includes(options.width)) {
+        for (let i = 1; i <= Number(options.width); i++) {
+          const slot = path.join(root, 'inputs', `unit-results-partition-${i}-attempt-1`, '123');
+          await mkdir(path.join(slot, 'coverage'), { recursive: true });
+          for (const f of ['container.json', 'export.json', 'outcomes.json', 'vitest.json', 'coverage/shard.json', 'coverage/blob.json']) {
+            await writeFile(path.join(slot, f), JSON.stringify({ synthetic: f }));
+          }
+        }
+      }
+    }
     await writeFile(path.join(bin, 'docker'), `#!/usr/bin/env node
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync, symlinkSync, linkSync, truncateSync } from 'node:fs';
 const args = process.argv.slice(2), [command] = args;
@@ -97,7 +108,7 @@ switch (command) {
     if (options.existing) { await mkdir(output); await writeFile(path.join(output, 'prior'), 'unchanged'); }
     const command = options.parity || options.plantuml || options.coverage || options.partial || options.merge ? 'make' : 'bash';
     const args = options.partial ? ['test', 'IMAGE_TEST_RUN=synthetic-image', 'CONTAINER_PREFIX=synthetic', 'RUN_ID=fixture',
-      'TEST_ARGS=--shard=1/4 --coverage --config=vitest.coverage-ci.config.ts']
+      `TEST_ARGS=--shard=${options.shard ?? '1/4'} --coverage --config=vitest.coverage-ci.config.ts`]
       : options.merge ? ['test-coverage-merge', 'IMAGE_TEST_RUN=synthetic-image', 'CONTAINER_PREFIX=synthetic', 'RUN_ID=fixture', 'COVERAGE_INPUT=inputs', 'COVERAGE_OUTPUT=merged']
       : options.coverage ? ['test-coverage', 'IMAGE_TEST_RUN=synthetic-image', 'CONTAINER_PREFIX=synthetic', 'RUN_ID=fixture']
       : options.plantuml ? [options.build ? 'build-test' : 'prepare-plantuml'] : options.parity
@@ -108,7 +119,7 @@ switch (command) {
         CREATE_EXIT: String(options.createExit ?? 0), TEST_EXIT: String(options.exit ?? 0), REPORT_MODE: options.report ?? 'present',
         OUTCOMES_MODE: options.outcomes ?? options.report ?? 'present', PROGRESS_MODE: options.progress ?? options.report ?? 'present', PENDING: options.pending ? '1' : '', COVERAGE_MODE: options.coverageReport ?? (options.partial ? 'blob' : options.merge ? 'merge' : 'present'),
         COVERAGE_CONTEXT: 'a'.repeat(40) + ':123:1', PERF_TIMING: options.timing === true ? '1' : options.timing || '',
-        CI_WEIGHTED_UNITS: options.weighted ?? '',
+        CI_WEIGHTED_UNITS: options.weighted ?? '', CI_UNIT_PARTITIONS: options.width ?? '',
         PREPARE: options.plantuml ? '1' : '', JAR_FILE: path.join(root, 'reference.jar'), BAD_JAR: options.badExport ? '1' : '',
         PLANTUML_OFFLINE: options.offline || options.parity || options.coverage || options.partial || options.merge ? '1' : '0' },
     }).then(value => ({ ...value, code: 0 }), error => ({ code: error.code, stderr: error.stderr }));
@@ -176,6 +187,22 @@ test('weighted unit routing is explicit and forwarded only to partial coverage a
     }
   }
   for (const options of [{ weighted: '1' }, { partial: true, weighted: 'true' }, { merge: true, weighted: 'true' }]) {
+    const result = await probe(options);
+    assert.notEqual(result.code, 0);
+    assert.ok(!result.calls.some(args => args[0] === 'create'));
+  }
+});
+
+test('a stock-width comparison forwards one matching partition count or refuses before a container starts', async () => {
+  for (const width of ['4', '6', '8']) {
+    for (const options of [{ partial: true, shard: `${width}/${width}` }, { merge: true }]) {
+      const result = await probe({ ...options, width });
+      assert.equal(result.code, 0);
+      assert.ok(result.calls.find(args => args[0] === 'create').includes(`CI_UNIT_PARTITIONS=${width}`));
+    }
+  }
+  for (const options of [{ partial: true, shard: '1/4', width: '6' }, { partial: true, shard: '7/6', width: '6' },
+    { width: '8' }, { merge: true, width: '7' }, { partial: true, width: '4', weighted: '1' }, { merge: true, width: '8', weighted: '1' }]) {
     const result = await probe(options);
     assert.notEqual(result.code, 0);
     assert.ok(!result.calls.some(args => args[0] === 'create'));
@@ -291,7 +318,7 @@ test('CI retains available per-attempt artifacts after failed unit jobs with rea
   const workflow = await readFile(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const unit = workflow.slice(workflow.indexOf('  test:'), workflow.indexOf('  test-e2e:'));
   assert.match(unit, /fail-fast: false/);
-  assert.match(unit, /--shard=\$\{\{ matrix.partition \}\}\/4/);
+  assert.match(unit, /--shard=\$\{\{ matrix.partition \}\}\/\$\{\{ needs\.plantuml\.outputs\.unit_count \}\}/);
   assert.match(unit, /if: \$\{\{ !cancelled\(\) \}\}/);
   assert.match(unit, /unit-results-partition-.*github.run_attempt/);
   assert.match(unit, /path: unit-test-results\//);

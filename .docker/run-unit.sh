@@ -17,10 +17,16 @@ source "$(dirname "$0")/coverage-tree.sh"
 partial=false
 docker_env=(-e CI=true -e "COVERAGE_CONTEXT=${COVERAGE_CONTEXT:-}")
 partial_args=()
+count=$(coverage_partition_count) || exit 2
 if [[ " $* " == *' --config=vitest.coverage-ci.config.ts '* ]]; then
-  [[ $# = 3 && " $* " == *' --coverage '* && " $* " =~ ' --shard='[1-4]'/4 ' && ${COVERAGE_CONTEXT:-} =~ ^[a-f0-9]{40}:[0-9]+:[0-9]+$ ]] || exit 2
+  [[ $# = 3 && " $* " == *' --coverage '* && ${COVERAGE_CONTEXT:-} =~ ^[a-f0-9]{40}:[0-9]+:[0-9]+$ ]] || exit 2
+  [[ " $* " =~ ' --shard='([1-8])"/$count " ]] && (( BASH_REMATCH[1] <= count )) || exit 2
   partial=true
   partial_args=(--reporter=/app/.docker/coverage-shard.mjs)
+fi
+if [[ -n ${CI_UNIT_PARTITIONS:-} ]]; then
+  [[ $partial == true && -z ${CI_WEIGHTED_UNITS:-} ]] || exit 2
+  docker_env+=(-e "CI_UNIT_PARTITIONS=$count")
 fi
 if [[ -n ${CI_WEIGHTED_UNITS:-} ]]; then
   [[ $CI_WEIGHTED_UNITS == 1 && $partial == true ]] || exit 2

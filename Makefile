@@ -190,7 +190,7 @@ test-coverage: ## Lancer les tests avec couverture dans Docker (rebuild inclus)
 		unit-test-results/coverage-$(RUN_ID) --coverage
 
 .PHONY: test-coverage-merge
-test-coverage-merge: ## Fusionner les quatre partitions instrumentées sans rejouer leurs tests
+test-coverage-merge: ## Fusionner les partitions instrumentées sans rejouer leurs tests
 	docker build -f .docker/Dockerfile.test --target test-runner -t $(IMAGE_TEST_RUN) .
 	bash .docker/run-coverage-merge.sh $(IMAGE_TEST_RUN) \
 		$(CONTAINER_PREFIX)-coverage-merge-$(RUN_ID) $(COVERAGE_INPUT) $(COVERAGE_OUTPUT)

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -11,19 +13,19 @@ import * as coverage from './coverage-ci.mjs';
 import { selectUnitShard } from './unit-shard-plan.mjs';
 
 const context = 'a'.repeat(40) + ':321:1';
-async function fixture(t) {
+async function fixture(t, count = 4) {
   const input = await mkdtemp(path.join(os.tmpdir(), 'aih-coverage-input-'));
   t.after(() => rm(input, { recursive: true, force: true }));
   const expected = { root: '/app', digest: 'synthetic-source-digest', sources: ['packages/core/src/value.ts'],
-    tests: [1, 2, 3, 4].map(n => `packages/core/src/${n}.test.ts`) };
+    tests: Array.from({ length: count }, (_, i) => `packages/core/src/${i + 1}.test.ts`) };
   const directories = [];
-  for (const index of [1, 2, 3, 4]) {
+  for (let index = 1; index <= count; index++) {
     const directory = path.join(input, `unit-results-partition-${index}-attempt-1`, '123'); directories.push(directory);
     await mkdir(path.join(directory, 'coverage'), { recursive: true });
     const files = [expected.tests[index - 1]], name = '/app/' + files[0];
     const blob = ['synthetic blob, not a native integration pass', index];
     const values = {
-      'coverage/shard.json': { version: 1, context, root: '/app', digest: expected.digest, vitestVersion: '5.0.3', shard: { index, count: 4 }, discoveredFiles: expected.tests, files, startedAt: 1, finishedAt: 2 },
+      'coverage/shard.json': { version: 1, context, root: '/app', digest: expected.digest, vitestVersion: '5.0.3', shard: { index, count }, discoveredFiles: expected.tests, files, startedAt: 1, finishedAt: 2 },
       'export.json': { runnerExitCode: 0, report: 'copied', outcomes: 'copied', exportFailed: false, coverage: 'partial' },
       'container.json': { exitCode: 0, oomKilled: false, startedAt: '2026-12-05T00:00:00Z', finishedAt: '2026-12-05T00:00:01Z' },
       'vitest.json': { success: true, numTotalTests: 1, numFailedTests: 0,
@@ -46,7 +48,7 @@ test('push and PR require coverage; manual coverage remains opt-in and mutually 
   assert.match(workflow, /coverage:\n        description:[^\n]*\n        type: boolean\n        default: false/);
   assert.match(workflow, /inputs.coverage && inputs.reproducibility/);
   const inputJob = workflow.split('\n  plantuml:\n')[1].split('\n  typecheck:\n')[0];
-  assert.match(inputJob, /outputs:\n      coverage: \$\{\{ \(github\.event_name == 'push' \|\| github\.event_name == 'pull_request' \|\| inputs\.coverage\) && 'true' \|\| 'false' \}\}/);
+  assert.match(inputJob, /outputs:\n      coverage: \$\{\{ \(github\.event_name == 'push' \|\| github\.event_name == 'pull_request' \|\| inputs\.coverage \|\| steps\.unit-topology\.outputs\.pilot_width != ''\) && 'true' \|\| 'false' \}\}/);
   const unitJob = workflow.split('\n  test:\n')[1].split('\n  test-e2e:\n')[0];
   assert.match(unitJob, /needs: plantuml/);
   assert.match(unitJob, /if \[\[ '\$\{\{ needs\.plantuml\.outputs\.coverage \}\}' == 'true' \]\]; then\n\s+args="\$args --coverage --config=vitest\.coverage-ci\.config\.ts"/);
@@ -61,8 +63,35 @@ test('push and PR require coverage; manual coverage remains opt-in and mutually 
   assert.match(workflow, /needs\.test\.result == 'success'/);
   assert.doesNotMatch(workflow, /continue-on-error/);
   assert.doesNotMatch(workflow, /pull_request_target|workflow_run|contents: write|id-token:/);
-  assert.equal((workflow.match(/partition: \[1, 2, 3, 4\]/g) ?? []).length, 3);
+  assert.equal((workflow.match(/partition: \[1, 2, 3, 4\]/g) ?? []).length, 2);
   assert.ok(!(await readFile('vitest.config.ts', 'utf8')).includes('COVERAGE_CONTEXT'));
+});
+
+test('only explicit manual unit comparisons can select 4, 6 or 8 stock producers and their matching merge', async t => {
+  const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
+  const topology = workflow.split('      - name: Resolve unit matrix\n')[1].split('      - uses: actions/checkout')[0];
+  assert.match(topology, /REQUESTED_WIDTH: \$\{\{ github.event_name == 'workflow_dispatch'/);
+  assert.match(workflow, /inputs\.unit_partitions != 'default' && \(inputs\.coverage \|\| inputs\.reproducibility \|\| inputs\.performance\)/);
+  assert.match(workflow, /default: 'default'\n        options: \['default', '4', '6', '8'\]/);
+  assert.match(workflow, /'CI-01 comparison result'.*'CI success'/);
+  assert.doesNotMatch(workflow, /CI_WEIGHTED_UNITS:/);
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'aih-unit-matrix-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const output = path.join(directory, 'output');
+  const script = topology.split('        run: |\n')[1];
+  for (const [request, expected] of [['', 4], ['default', 4], ['4', 4], ['6', 6], ['8', 8], ['7', null], ['6; exit 0', null]]) {
+    await writeFile(output, '');
+    const result = spawnSync('bash', ['-e', '-c', script], { env: { ...process.env, REQUESTED_WIDTH: request, GITHUB_OUTPUT: output } });
+    assert.equal(result.status, expected === null ? 1 : 0);
+    const text = await readFile(output, 'utf8');
+    assert.equal(text, expected === null ? '' : `count=${expected}\nmatrix=${JSON.stringify(Array.from({ length: expected }, (_, i) => i + 1))}\npilot_width=${['4', '6', '8'].includes(request) ? request : ''}\n`);
+  }
+  const producer = workflow.split('\n  test:\n')[1].split('\n  test-e2e:\n')[0];
+  const merge = workflow.split('\n  coverage:\n')[1].split('\n  ci-success:\n')[0];
+  assert.match(producer, /partition: \$\{\{ fromJSON\(needs\.plantuml\.outputs\.unit_matrix\) \}\}/);
+  assert.match(producer, /max-parallel: \$\{\{ fromJSON\(needs\.plantuml\.outputs\.unit_count\) \}\}/);
+  assert.match(producer, /args='--shard=\$\{\{ matrix\.partition \}\}\/\$\{\{ needs\.plantuml\.outputs\.unit_count \}\}'/);
+  for (const job of [producer, merge]) assert.match(job, /CI_UNIT_PARTITIONS: \$\{\{ needs\.plantuml\.outputs\.pilot_width \}\}/);
 });
 
 test('only the partial config defers thresholds, preserving all source/test/runtime scope', async () => {
@@ -98,6 +127,35 @@ test('four native receipts and disjoint file plans corroborate terminal cases', 
   const f = await fixture(t), result = await validateInputs(f.input, context, f.expected);
   assert.equal(result.cases, 4); assert.equal(result.blobs.length, 4);
   assert.deepEqual(result.timings.map(t => t.containerSeconds), [1, 1, 1, 1]);
+});
+
+test('wider merges require every producer of the selected width', async t => {
+  const previous = process.env.CI_UNIT_PARTITIONS;
+  t.after(() => { if (previous === undefined) delete process.env.CI_UNIT_PARTITIONS; else process.env.CI_UNIT_PARTITIONS = previous; });
+  for (const count of [6, 8]) {
+    const f = await fixture(t, count);
+    delete process.env.CI_UNIT_PARTITIONS;
+    await assert.rejects(validateInputs(f.input, context, f.expected));
+    process.env.CI_UNIT_PARTITIONS = String(count);
+    await assert.rejects(validateInputs(f.input, context, f.expected), /vitest\.json\.gz/);
+    for (const directory of f.directories) {
+      const report = path.join(directory, 'vitest.json');
+      await writeFile(`${report}.gz`, gzipSync(await readFile(report)));
+      await rm(report);
+    }
+    assert.equal((await validateInputs(f.input, context, f.expected)).cases, count);
+    if (count === 8) {
+      const file = path.join(f.directories[0], 'vitest.json.gz'), valid = await readFile(file);
+      await writeFile(file, gzipSync(Buffer.alloc(64 * 1024 ** 2 + 1)));
+      await assert.rejects(validateInputs(f.input, context, f.expected), { code: 'ERR_BUFFER_TOO_LARGE' });
+      await writeFile(file, valid);
+    }
+    await change(f.directories[0], 'coverage/shard.json', meta => { meta.shard.count = 4; });
+    await assert.rejects(validateInputs(f.input, context, f.expected));
+    await change(f.directories[0], 'coverage/shard.json', meta => { meta.shard.count = count; });
+    await rm(path.dirname(f.directories.at(-1)), { recursive: true });
+    await assert.rejects(validateInputs(f.input, context, f.expected));
+  }
 });
 
 test('weighted selection and merge require the exact checkout inventory and designated lane', async t => {

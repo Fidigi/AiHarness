@@ -5,11 +5,19 @@ import { copyFile, lstat, mkdir, readFile, readdir, writeFile } from 'node:fs/pr
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 
+const MAX_REPORT_BYTES = 64 * 1024 ** 2;
 export const validContext = value => /^[a-f0-9]{40}:\d+:\d+$/.test(value ?? '');
+export function coveragePartitionCount() {
+  const width = process.env.CI_UNIT_PARTITIONS || '4';
+  assert.ok(['4', '6', '8'].includes(width), 'Invalid CI unit partition width.');
+  assert.ok(!process.env.CI_UNIT_PARTITIONS || !process.env.CI_WEIGHTED_UNITS, 'Cannot combine stock width and weighted routing.');
+  return Number(width);
+}
 async function bytes(file) {
   const stat = await lstat(file);
-  assert.ok(stat.isFile() && stat.nlink === 1 && stat.size <= 67108864, 'Unsafe coverage input.');
+  assert.ok(stat.isFile() && stat.nlink === 1 && stat.size <= MAX_REPORT_BYTES, 'Unsafe coverage input.');
   return readFile(file);
 }
 const json = async file => JSON.parse(await bytes(file));
@@ -84,7 +92,8 @@ export function counterIntegrity(data, sources, root) {
 
 export async function validateInputs(input, context, expected) {
   assert.ok(validContext(context));
-  const attempt = context.split(':')[2], folders = Array.from({ length: 4 }, (_, i) => `unit-results-partition-${i + 1}-attempt-${attempt}`);
+  const count = coveragePartitionCount();
+  const attempt = context.split(':')[2], folders = Array.from({ length: count }, (_, i) => `unit-results-partition-${i + 1}-attempt-${attempt}`);
   assert.deepEqual((await readdir(input)).sort(), folders);
   const assigned = new Set(), blobs = [], timings = [], integrity = []; let cases = 0, failedCases = 0; let version;
   for (const [i, folder] of folders.entries()) {
@@ -93,7 +102,7 @@ export async function validateInputs(input, context, expected) {
     const directory = path.join(input, folder, children[0]), coverage = path.join(directory, 'coverage');
     const meta = await json(path.join(coverage, 'shard.json'));
     assert.equal(meta.version, 1); assert.equal(meta.context, context); assert.equal(meta.root, expected.root);
-    assert.equal(meta.digest, expected.digest); assert.equal(meta.shard.index, i + 1); assert.equal(meta.shard.count, 4);
+    assert.equal(meta.digest, expected.digest); assert.equal(meta.shard.index, i + 1); assert.equal(meta.shard.count, count);
     assert.ok(typeof meta.vitestVersion === 'string'); version ??= meta.vitestVersion; assert.equal(meta.vitestVersion, version);
     assert.ok(Number.isFinite(meta.startedAt) && Number.isFinite(meta.finishedAt) && meta.finishedAt >= meta.startedAt);
     assert.deepEqual(meta.discoveredFiles, expected.tests);
@@ -105,7 +114,9 @@ export async function validateInputs(input, context, expected) {
     assert.ok([0, 1].includes(disposition.runnerExitCode)); assert.equal(disposition.exportFailed, false);
     assert.equal(disposition.report, 'copied'); assert.equal(disposition.outcomes, 'copied'); assert.equal(disposition.coverage, 'partial');
     assert.equal(container.exitCode, disposition.runnerExitCode); assert.equal(container.oomKilled, false);
-    const report = await json(path.join(directory, 'vitest.json'));
+    const report = process.env.CI_UNIT_PARTITIONS
+      ? JSON.parse(gunzipSync(await bytes(path.join(directory, 'vitest.json.gz')), { maxOutputLength: MAX_REPORT_BYTES }))
+      : await json(path.join(directory, 'vitest.json'));
     const terminal = terminalCases(report, await json(path.join(directory, 'outcomes.json')),
       meta.files.map(file => path.join(expected.root, file)));
     integrity.push({ partition: i + 1, ...counterIntegrity(report.coverageMap, expected.sources, expected.root) });
@@ -172,6 +183,7 @@ async function merge(input, output) {
   await mkdir(output, { recursive: true });
   await writeFile(path.join(output, 'merge.json'), JSON.stringify({ kind: 'coverage-merge-replay', context, ...result,
     ...(expected.layout ? { layoutDigest: expected.layout.digest } : {}),
+    ...(process.env.CI_UNIT_PARTITIONS ? { partitionCount: coveragePartitionCount() } : {}),
     exitCode: process.exitCode, diagnostic, integrity, failedTerminalCases: validated.failedCases,
     elapsedSeconds, reportedTerminalCases: validated.cases, timings: validated.timings }) + '\n');
   // Threshold failure still leaves the native reports; do not erase its exit.

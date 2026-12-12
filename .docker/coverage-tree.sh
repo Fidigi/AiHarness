@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-# Shared report/input bounds; post-copy checks do not bound Docker copy I/O.
+# Shared admission and report/input bounds; post-copy checks do not bound copy I/O.
+coverage_partition_count() {
+  local count=${CI_UNIT_PARTITIONS:-4}
+  case "$count" in 4|6|8) printf '%s\n' "$count" ;; *) return 1 ;; esac
+}
+
 validate_coverage() {
   local directory=$1 bad entries
   [ -d "$directory" ] && [ ! -L "$directory" ] || return 1

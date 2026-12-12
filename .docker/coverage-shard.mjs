@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { ReportersMap } from 'vitest/node';
 import path from 'node:path';
 import base from '../vitest.config.ts';
-import { manifest, validContext } from './coverage-ci.mjs';
+import { coveragePartitionCount, manifest, validContext } from './coverage-ci.mjs';
 
 export default class CoverageShard {
   onInit(ctx) {
@@ -14,9 +14,9 @@ export default class CoverageShard {
   }
   onCoverage(coverage) { this.blob.onCoverage(coverage); }
   async onTestRunStart(specifications) {
-    const { root, shard } = this.ctx.config;
-    if (!validContext(process.env.COVERAGE_CONTEXT) || shard?.count !== 4 || ![1, 2, 3, 4].includes(shard.index)) {
-      throw new Error('Expected one CI coverage partition N/4 and source/run/attempt context.');
+    const { root, shard } = this.ctx.config, count = coveragePartitionCount();
+    if (!validContext(process.env.COVERAGE_CONTEXT) || shard?.count !== count || !Number.isInteger(shard.index) || shard.index < 1 || shard.index > count) {
+      throw new Error(`Expected one CI coverage partition N/${count} and source/run/attempt context.`);
     }
     const source = await manifest(root, base);
     this.record = { version: 1, context: process.env.COVERAGE_CONTEXT, root: source.root,
