@@ -56,6 +56,59 @@ test('file tabs are bounded, keyboard navigable and distinguish identical basena
   await expect(panel.locator('.viewer-path')).toHaveText('left/same.csv');
 });
 
+for (const [locale, theme, width] of [['en', 'dark', 1440], ['fr', 'light', 390]] as const) test(
+  `forced colors distinguish file selection from keyboard focus (${locale})`, async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: theme, forcedColors: 'active' });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: true, theme }));
+    }, { locale, theme });
+    const api = await installMockApi(page, { sessions: [mockSession('forced-file-tabs', 'File tabs')], workspaceFiles: [
+      { path: 'first.txt', content: 'First source — été' }, { path: 'second.txt', content: 'Second source — été' },
+    ] });
+    await page.goto('/chat/forced-file-tabs?cwd=%2Fworkspace');
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await draft.fill('Draft — été');
+    const explorer = page.getByRole('region', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+    if (!await explorer.isVisible()) await page.keyboard.press('Control+Shift+F');
+    const panel = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
+    for (const file of ['first.txt', 'second.txt']) {
+      await explorer.locator(`button.file-name[title="${file}"]`).click();
+      await expect(panel.locator('.viewer-path')).toHaveText(file);
+    }
+    const first = panel.getByRole('tab', { name: 'first.txt', exact: true });
+    const second = panel.getByRole('tab', { name: 'second.txt', exact: true });
+    const close = panel.getByRole('button', { name: `${fr ? 'Fermer le fichier' : 'Close file'} second.txt`, exact: true });
+    await second.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    await expect(close).toHaveCSS('outline-style', 'solid');
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+    await page.screenshot({ path: testInfo.outputPath('selection-and-focus.png'), animations: 'disabled', caret: 'hide' });
+    await expect(second).toHaveCSS('border-bottom-width', '3px');
+    await expect(first).toHaveCSS('border-bottom-width', '0px');
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(second).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(first).toBeFocused();
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    await expect(first).toHaveCSS('border-bottom-width', '3px');
+    await expect(second).toHaveCSS('border-bottom-width', '0px');
+    await expect(panel.getByRole('tabpanel', { name: 'first.txt', exact: true })).toContainText('First source — été');
+    await page.keyboard.press('Delete');
+    await expect(first).toHaveCount(0);
+    await expect(second).toBeFocused();
+    await expect(second).toHaveCSS('border-bottom-width', '3px');
+    await expect(panel.getByRole('tabpanel', { name: 'second.txt', exact: true })).toContainText('Second source — été');
+    await expect(draft).toHaveValue('Draft — été');
+    await expect(page).toHaveURL(/\/chat\/forced-file-tabs\?cwd=%2Fworkspace$/);
+    expect(api.requests.filter(request => request.method === 'DELETE' || request.path === '/api/agent/runs')).toEqual([]);
+  });
+
 for (const scene of [
   { name: 'desktop', width: 1280, height: 900 },
   { name: 'mobile', width: 390, height: 844 },
