@@ -1208,7 +1208,7 @@ it('owns idle command components independently of model runs with fresh trust, c
   const state = async () => (await fetch(`${base}/api/agent/sessions/${sessionId}/state`, { headers })).json();
   const component = async () => { let frame: any; await vi.waitFor(async () => { frame = (await state()).components?.[0]; expect(frame?.revision).toBeGreaterThan(0); }, { timeout: 5000 }); return frame; };
   const send = (id: string, body: unknown) => post(`agent/sessions/${sessionId}/components/${id}/input`, body);
-  const model = services.resolveProvider('mock')!; const beforeCalls = vi.mocked(model.streamChat).mock.calls.length;
+  const stream = vi.spyOn(services.resolveProvider('mock')!, 'streamChat'); const beforeCalls = stream.mock.calls.length;
   const pending = post(`agent/sessions/${sessionId}/commands/component_probe`, {});
   const first = await component(); expect(first.output).toContain('COMPONENT 0'); expect(first.output).not.toContain('discard');
   expect((await state()).run).toBeUndefined(); expect(services.agentRuntime.listRunning()).toHaveLength(0);
@@ -1224,7 +1224,7 @@ it('owns idle command components independently of model runs with fresh trust, c
   expect((await send(first.id, { revision:third.revision, data:'\r' })).status).toBe(200);
   expect(await (await pending).json()).toMatchObject({ output:JSON.stringify({status:'completed',value:1}) });
   expect((await state()).components).toEqual([]); expect((await send(first.id, { revision:third.revision, data:'j' })).status).toBe(404);
-  expect(vi.mocked(model.streamChat).mock.calls.length).toBe(beforeCalls); expect(services.sessionManager.get(sessionId)?.messages).toHaveLength(0);
+  expect(stream.mock.calls.length).toBe(beforeCalls); expect(services.sessionManager.get(sessionId)?.messages).toHaveLength(0);
   const again = post(`agent/sessions/${sessionId}/commands/component_probe`, {}); const live = await component();
   await services.trustManager.untrust(cwd);
   expect((await send(live.id, { revision:live.revision, data:'j' })).status).toBe(403);
@@ -1374,9 +1374,10 @@ it('removes declarations when owned selection changes to a model without tool su
 });
 
 it('routes loaded model-tool components through the headless host and withdraws them on run stop', async () => {
+  const stream = vi.spyOn(services.resolveProvider('mock')!, 'streamChat');
   for (const outcome of ['accept','stop']) {
     let calls = 0;
-    vi.mocked(services.resolveProvider('mock')!.streamChat).mockImplementation(async (_messages,_chunk,complete) => {
+    stream.mockImplementation(async (_messages,_chunk,complete) => {
       calls++;
       complete?.(calls === 1 ? {content:'',toolCalls:[{id:'component-model',name:'component_model',input:{}}]} : {content:'MODEL_DONE'});
     });
