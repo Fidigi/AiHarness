@@ -1211,9 +1211,6 @@ export class AgentRuntime {
           initial = false;
         } else {
           await this.persistQueued(run, request, queued);
-          if (!run.controller.signal.aborted && queued.some(message => message.kind === 'follow-up' && !message.customType)) {
-            this.publish(run, 'queue.delivered', {});
-          }
           const triggering = [...queued].reverse().find(message => message.triggerTurn !== false);
           request = { ...request, trigger: triggering?.customType ? { kind: 'custom', type: triggering.customType } : { kind: 'user' } };
           queued = [];

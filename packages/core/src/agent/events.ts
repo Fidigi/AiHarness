@@ -37,7 +37,6 @@ export type AgentEventType =
   | 'command.output'
   | 'command.completed'
   | 'queue.updated'
-  | 'queue.delivered'
   | 'retry.scheduled'
   | 'compaction.started'
   | 'compaction.completed'

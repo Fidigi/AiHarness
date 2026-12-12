@@ -874,7 +874,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     };
     const syncCanonical = () => {
       const guard = captureCanonicalRunGuard(useSessionStore.getState(), id);
-      void readTranscript().then(({data})=>{if(data && ownsView())applyTranscript(data,guard);});
+      void readTranscript().then(state=>{if(state.success && state.data && ownsView())applyTranscript(state.data,guard);});
     };
     const applyEvent = async (event: AgentEvent): Promise<void> => {
       const state = useSessionStore.getState();
@@ -1100,7 +1100,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       // An eager version-only stamp would make this event's real membership
       // change look like a same-version forged snapshot to the store.
       patchRun({});
-      if (['run.completed', 'run.failed', 'run.stopped', 'tool.completed', 'tool.failed', 'compaction.completed', 'compaction.failed', 'queue.delivered'].includes(event.type)) {
+      if (['run.completed', 'run.failed', 'run.stopped', 'tool.completed', 'tool.failed', 'compaction.completed', 'compaction.failed'].includes(event.type)) {
         syncCanonical();
       }
     };
