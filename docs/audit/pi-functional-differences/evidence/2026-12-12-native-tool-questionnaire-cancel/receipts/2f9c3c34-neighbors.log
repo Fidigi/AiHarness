@@ -1,0 +1,11 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:2160:5 › native side background settlement fr/320 › settles A behind streaming B and preserves both drafts and Stop ownership (1.8s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:2160:5 › native side background settlement en/1440 › settles A behind streaming B and preserves both drafts and Stop ownership (1.4s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:2442:1 › native side tool status follows the exact active call through reload and settlement (1.3s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:2612:1 › native expired SSE cursor restores one partial, closes the old dialog and retires the replaced view (1.7s)
+
+  4 passed (1.3m)
