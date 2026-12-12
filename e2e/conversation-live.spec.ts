@@ -376,12 +376,18 @@ test('project library follows exact checkout links and creates only a local proj
   await expect(composer).toHaveValue(''); expect(writes).toEqual([]);
 });
 
-async function checkoutPair(page: Page) {
-  const main = await mkdtemp(path.join(root, 'parallel-')), linked = `${main}-linked`;
+async function checkoutRoot(page: Page) {
+  const main = await mkdtemp(path.join(root, 'parallel-'));
   execFileSync('git', ['init', '-q', '-b', 'main', main]);
   execFileSync('git', ['-C', main, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--allow-empty', '-qm', 'Fixture']);
+  expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: main, confirm: true } })).ok()).toBe(true);
+  return main;
+}
+
+async function checkoutPair(page: Page) {
+  const main = await checkoutRoot(page), linked = `${main}-linked`;
   execFileSync('git', ['-C', main, 'worktree', 'add', '-qb', 'parallel-b', linked]);
-  for (const dir of [main, linked]) expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: dir, confirm: true } })).ok()).toBe(true);
+  expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: linked, confirm: true } })).ok()).toBe(true);
   return { main, linked };
 }
 
@@ -430,18 +436,36 @@ test('draft checkout transfer keeps model, thinking, attachment and the pre-exis
 test('parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: 'dark' });
-  const { main, linked } = await checkoutPair(page);
-  for (const [dir, text] of [[main, 'Exact source A — été'], [linked, 'Exact source B — hiver']]) {
+  const main = await checkoutRoot(page), aCwd = `${main}-feature-a`, linked = `${main}-feature-b`;
+  const mainHead = execFileSync('git', ['-C', main, 'rev-parse', 'HEAD'], { encoding: 'utf8' });
+  const mainWorkspace = await page.request.post(`${base}/api/workspaces/validate`, { data: { cwd: main } });
+  expect(mainWorkspace.status()).toBe(200);
+  const projectId = (await mainWorkspace.json()).git.projectId;
+  expect(projectId).toBeTruthy();
+  for (const [dir, branch] of [[aCwd, 'feature/a'], [linked, 'feature/b']]) {
+    const created = await page.request.post(`${base}/api/workspaces/worktrees`, { data: {
+      cwd: main, path: dir, branch, createBranch: true, startPoint: 'main',
+    } });
+    expect(created.status(), await created.text()).toBe(201);
+    expect(await created.json()).toMatchObject({ cwd: dir, git: { branch } });
+    const trusted = await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: dir, confirm: true } });
+    expect(trusted.status()).toBe(200);
+    expect(await trusted.json()).toMatchObject({ operationTrusted: true });
+    const validated = await page.request.post(`${base}/api/workspaces/validate`, { data: { cwd: dir } });
+    expect(validated.status()).toBe(200);
+    expect(await validated.json()).toMatchObject({ cwd: dir, git: { projectId, branch } });
+  }
+  for (const [dir, text] of [[aCwd, 'Exact source A — été'], [linked, 'Exact source B — hiver']]) {
     await writeFile(path.join(dir, 'checkout-probe.txt'), text);
     execFileSync('git', ['-C', dir, 'add', '--', 'checkout-probe.txt']);
     execFileSync('git', ['-C', dir, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'Exact source fixture']);
   }
   const manager = await getSessionManager();
-  const a = await manager.create({ cwd: main, title: 'Parallel A', model: 'reading-model', providerConfig: { type: 'reading-upstream' } });
+  const a = await manager.create({ cwd: aCwd, title: 'Parallel A', model: 'reading-model', providerConfig: { type: 'reading-upstream' } });
   await manager.addMessage(a.id, { role: 'user', content: 'Keep this inherited context.' });
   const link = '[Read checkout source](file:checkout-probe.txt)';
   await manager.addMessage(a.id, { role: 'assistant', content: `Previously billed answer.\n\n${link}`, usage: { totalTokens: 77 } });
-  const b = await create(page, 'Parallel B', linked), observer = await create(page, 'Observe A settling', main);
+  const b = await create(page, 'Parallel B', linked), observer = await create(page, 'Observe A settling', aCwd);
   await manager.addMessage(b.id, { role: 'assistant', content: link });
   const needle = `Older checkout reference ${b.id}`;
   const oldDate = new Date('2025-01-02T03:04:05Z');
@@ -475,16 +499,16 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await expect(reader.getByText(text, { exact: true })).toBeInViewport();
   };
   try {
-    for (const [session, dir] of [[a, main], [b, linked]] as const) {
+    for (const [session, dir] of [[a, aCwd], [b, linked]] as const) {
       const run = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: session.id, cwd: dir,
         provider: 'reading-upstream', model: 'reading-model', input: `model:${session.id}`, maxRetries: 0 } });
       expect(run.status(), await run.text()).toBe(202);
       runIds.set(session.id, (await run.json()).run.id);
       await expect.poll(() => calls.get(session.id)).toBe(1);
     }
-    const busy = await page.request.delete(`${base}/api/workspaces/worktrees`, { data: { cwd: main, path: linked, confirm: true, force: true } });
+    const busy = await page.request.delete(`${base}/api/workspaces/worktrees`, { data: { cwd: aCwd, path: linked, confirm: true, force: true } });
     expect(busy.status()).toBe(409); expect(await busy.json()).toMatchObject({ code: 'worktree-occupied' });
-    await page.goto(`${base}/chat/${a.id}?cwd=${encodeURIComponent(main)}`);
+    await page.goto(`${base}/chat/${a.id}?cwd=${encodeURIComponent(aCwd)}`);
     await expect(page.getByRole('log')).toContainText('Live reading prefix.');
     const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
     await draft.fill('Follow up in A only');
@@ -499,7 +523,7 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await pane.getByRole('textbox', { name: 'Side chat message' }).fill(`history:${sideKey}`);
     await pane.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(pane.getByRole('log')).toContainText('Live reading prefix.');
-    expect((await state(page, a.id)).run).toMatchObject({ id: runIds.get(a.id), phase: 'streaming', cwd: main });
+    expect((await state(page, a.id)).run).toMatchObject({ id: runIds.get(a.id), phase: 'streaming', cwd: aCwd });
     expect((await state(page, b.id)).run).toMatchObject({ id: runIds.get(b.id), phase: 'streaming', cwd: linked });
     await gate(`${sideKey}-finish`);
     await expect(pane.getByRole('log')).toContainText('Canonical reading complete.');
@@ -517,10 +541,10 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     expect(launched.status()).toBe(201);
     const terminal = await launched.json();
     terminalId = terminal.id;
-    expect(terminal).toMatchObject({ cwd: main, status: 'running' });
+    expect(terminal).toMatchObject({ cwd: aCwd, status: 'running' });
     await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
     const xterm = await dock.locator('.xterm').elementHandle();
-    await readSource(page, main, 'Exact source A — été');
+    await readSource(page, aCwd, 'Exact source A — été');
     await expect(draft).toBeInViewport();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.screenshot({ path: testInfo.outputPath('parallel-a-files-terminal.png'), animations: 'disabled', caret: 'hide' });
@@ -533,7 +557,7 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     const child = await startedChild.json();
     const childState = () => page.request.get(`${base}/api/subagents/runs/${child.id}`).then(response => response.json());
     await expect.poll(async () => (await childState()).status).toBe('completed');
-    expect((await state(page, child.childSessionId)).session).toMatchObject({ cwd: main, parentId: a.id });
+    expect((await state(page, child.childSessionId)).session).toMatchObject({ cwd: aCwd, parentId: a.id });
     const childReads: Array<Record<string, string>> = [], childWrites: string[] = [];
     const observeChild = (request: import('@playwright/test').Request) => {
       const { pathname, searchParams } = new URL(request.url());
@@ -553,7 +577,7 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       await expect(childPane.getByRole('log')).toContainText(childTask);
       await expect(childPane.getByRole('textbox')).toHaveCount(0);
       await expect(childPane.getByRole('link', { name: 'Open details', exact: true }))
-        .toHaveAttribute('href', `/chat/${child.childSessionId}?cwd=${encodeURIComponent(main)}`);
+        .toHaveAttribute('href', `/chat/${child.childSessionId}?cwd=${encodeURIComponent(aCwd)}`);
       await expect(page).toHaveURL(address);
       await expect(draft).toHaveValue('Follow up in A only');
       await expect(draft).toBeInViewport();
@@ -573,13 +597,13 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       await expect(family).toBeFocused();
       await expect(page).toHaveURL(address);
       expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
-      expect(childReads).toEqual([{ limit: '80', expectedCwd: main, expectedParentId: a.id }]);
+      expect(childReads).toEqual([{ limit: '80', expectedCwd: aCwd, expectedParentId: a.id }]);
       expect(childWrites).toEqual([]);
-      for (const [member, dir] of [[a, main], [b, linked]] as const) {
+      for (const [member, dir] of [[a, aCwd], [b, linked]] as const) {
         expect((await state(page, member.id)).run).toMatchObject({ id: runIds.get(member.id), phase: 'streaming', cwd: dir });
       }
       expect((await state(page, side.id)).run.phase).toBe('completed');
-      expect(await listTerminals(main)).toEqual([expect.objectContaining({ id: terminalId, cwd: main, status: 'running' })]);
+      expect(await listTerminals(aCwd)).toEqual([expect.objectContaining({ id: terminalId, cwd: aCwd, status: 'running' })]);
     } finally { page.off('request', observeChild); }
     const terminalWrites: string[] = [], stops: string[] = [];
     page.context().on('request', request => {
@@ -596,14 +620,14 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     const confirm = async (dialog: import('@playwright/test').Dialog) => { confirmations.push(dialog.message()); if (confirmations.length === 1) await dialog.accept(); else await dialog.dismiss(); };
     page.on('dialog', confirm);
     try {
-      await page.getByRole('button', { name: 'Delete: parallel-b', exact: true }).click();
+      await page.getByRole('button', { name: 'Delete: feature/b', exact: true }).click();
       await expect(page.getByRole('alert').filter({ hasText: 'Stop the active work in this checkout' })).toBeVisible(); expect(confirmations).toHaveLength(1);
     } finally { page.off('dialog', confirm); }
     await toggleForm.click();
     const branches = project.locator('.library-checkout > header small');
     await expect(branches).toHaveCount(2);
-    await expect(branches.filter({ hasText: /^main$/ })).toHaveAttribute('title', main);
-    await expect(branches.filter({ hasText: /^parallel-b$/ })).toHaveAttribute('title', linked);
+    await expect(branches.filter({ hasText: /^feature\/a$/ })).toHaveAttribute('title', aCwd);
+    await expect(branches.filter({ hasText: /^feature\/b$/ })).toHaveAttribute('title', linked);
     const target = project.getByRole('link', { name: /Parallel B/ });
     await expect(target.getByRole('img', { name: 'Agent running' })).toBeVisible();
     await expect(target).toHaveAttribute('href', `/chat/${b.id}?cwd=${encodeURIComponent(linked)}`);
@@ -657,7 +681,7 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     expect((await state(page, a.id)).run.phase).toBe('streaming');
     await expect(page.locator('.workspace-panel.viewer-open').getByText('Exact source A — été', { exact: true })).toBeInViewport();
     expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
-    expect(await listTerminals(main)).toEqual([expect.objectContaining({ id: terminalId, cwd: main, status: 'running' })]);
+    expect(await listTerminals(aCwd)).toEqual([expect.objectContaining({ id: terminalId, cwd: aCwd, status: 'running' })]);
     await expect(attachment).toHaveAttribute('src', png);
     expect(stops).toEqual([`/api/agent/runs/${runIds.get(b.id)}/stop`]);
     expect(terminalWrites).toEqual([]);
@@ -665,7 +689,7 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await writeFile(dirty, 'Unsaved source B only');
     const deletions: Array<{ status: number; body: unknown }> = [];
     await toggleForm.click();
-    const removeB = page.getByRole('button', { name: 'Delete: parallel-b', exact: true });
+    const removeB = page.getByRole('button', { name: 'Delete: feature/b', exact: true });
     const removeWithConsent = async (force: boolean) => {
       const messages: string[] = [];
       const consent = async (dialog: import('@playwright/test').Dialog) => {
@@ -697,7 +721,7 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     expect(await readFile(dirty, 'utf8')).toBe('Unsaved source B only');
     await expect(removeB).toBeVisible();
     await removeWithConsent(true);
-    const removalBody = { cwd: main, path: linked, confirm: true };
+    const removalBody = { cwd: aCwd, path: linked, confirm: true };
     expect(deletions).toEqual([
       { status: 409, body: { ...removalBody, force: false } },
       { status: 409, body: { ...removalBody, force: false } },
@@ -706,7 +730,9 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await expect(removeB).toHaveCount(0);
     await toggleForm.click();
     await expect(access(linked)).rejects.toMatchObject({ code: 'ENOENT' });
-    expect(execFileSync('git', ['-C', main, 'show', 'parallel-b:checkout-probe.txt'], { encoding: 'utf8' })).toBe('Exact source B — hiver');
+    expect(execFileSync('git', ['-C', main, 'show', 'feature/b:checkout-probe.txt'], { encoding: 'utf8' })).toBe('Exact source B — hiver');
+    expect(execFileSync('git', ['-C', main, 'rev-parse', 'HEAD'], { encoding: 'utf8' })).toBe(mainHead);
+    expect(execFileSync('git', ['-C', main, 'status', '--porcelain'], { encoding: 'utf8' })).toBe('');
     await writeFile(testInfo.outputPath('force-removal.json'), JSON.stringify(deletions, null, 2));
 
     const history = await page.context().newPage();
@@ -757,8 +783,8 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       expect(await destinationScope.json()).toMatchObject({ cwd: destination, operationTrusted: false });
       expect(await listTerminals(destination)).toEqual([]);
     } finally { await history.close(); }
-    expect((await state(page, a.id)).run).toMatchObject({ id: runIds.get(a.id), phase: 'streaming', cwd: main });
-    expect(await listTerminals(main)).toEqual([expect.objectContaining({ id: terminalId, cwd: main, status: 'running' })]);
+    expect((await state(page, a.id)).run).toMatchObject({ id: runIds.get(a.id), phase: 'streaming', cwd: aCwd });
+    expect(await listTerminals(aCwd)).toEqual([expect.objectContaining({ id: terminalId, cwd: aCwd, status: 'running' })]);
     expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
     await expect(draft).toHaveValue('Follow up in A only');
     await expect(attachment).toHaveAttribute('src', png);
@@ -767,22 +793,22 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await page.getByRole('button', { name: 'Create a worktree' }).click();
     const branch = page.getByPlaceholder('Branch name'), destination = page.getByPlaceholder('Destination path');
     const suggest = page.getByRole('button', { name: 'Suggest a destination' });
-    await mkdir(`${main}-review-taken`); await branch.fill('review/taken'); await suggest.click();
+    await mkdir(`${aCwd}-review-taken`); await branch.fill('review/taken'); await suggest.click();
     await expect(page.locator('.worktree-form')).toContainText('No unused sibling destination');
     await expect(destination).toHaveValue('');
     await branch.fill('review/next'); await suggest.click();
-    await expect(destination).toHaveValue(`${main}-review-next`);
-    await expect(access(`${main}-review-next`)).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(destination).toHaveValue(`${aCwd}-review-next`);
+    await expect(access(`${aCwd}-review-next`)).rejects.toMatchObject({ code: 'ENOENT' });
     await expect(draft).toHaveValue('Follow up in A only');
     await page.getByRole('button', { name: 'Create worktree', exact: true }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Use without trusting' }).click();
-    await expect.poll(() => new URL(page.url()).searchParams.get('cwd')).toBe(`${main}-review-next`);
-    expect((await state(page, a.id)).run).toMatchObject({ phase: 'streaming', cwd: main });
+    await expect.poll(() => new URL(page.url()).searchParams.get('cwd')).toBe(`${aCwd}-review-next`);
+    expect((await state(page, a.id)).run).toMatchObject({ phase: 'streaming', cwd: aCwd });
     expect((await state(page, b.id)).run).toMatchObject({ phase: 'stopped', cwd: linked });
-    await page.goto(`${base}/chat/${a.id}?cwd=${encodeURIComponent(main)}`);
+    await page.goto(`${base}/chat/${a.id}?cwd=${encodeURIComponent(aCwd)}`);
     await expect(draft).toHaveValue('Follow up in A only'); await expect(attachment).toHaveAttribute('src', png);
-    expect((await state(page, a.id)).run).toMatchObject({ id: runIds.get(a.id), phase: 'streaming', cwd: main });
-    await page.goto(`${base}/chat/${observer.id}?cwd=${encodeURIComponent(main)}`);
+    expect((await state(page, a.id)).run).toMatchObject({ id: runIds.get(a.id), phase: 'streaming', cwd: aCwd });
+    await page.goto(`${base}/chat/${observer.id}?cwd=${encodeURIComponent(aCwd)}`);
     await openNavigation(page); await draft.fill('Unchanged while A settles');
     const sourceRow = page.getByRole('link', { name: /Parallel A/ });
     await expect(sourceRow.getByRole('img', { name: 'Agent running' })).toBeVisible();
