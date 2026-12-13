@@ -748,7 +748,12 @@ test.describe('Sessions', () => {
     await page.goto('/chat/scroll-session?cwd=%2Fworkspace#scroll-session-message-50');
     const conversation = page.getByRole('log', { name: 'Conversation messages' });
     await expect(conversation).toHaveAttribute('data-virtualized', 'true');
-    await conversation.evaluate(element => element.scrollTo({ top: element.scrollHeight * 0.38 }));
+    // Finish the deep-link handoff, then let reader input retire its settling lease.
+    await expect(page.locator('#scroll-session-message-50')).toBeInViewport();
+    await conversation.hover({ position: { x: 10, y: 10 } });
+    const initialTop = await conversation.evaluate(element => element.scrollTop);
+    await page.mouse.wheel(0, -720);
+    await expect.poll(() => conversation.evaluate(element => element.scrollTop)).toBeLessThan(initialTop);
     await page.waitForTimeout(350);
     const anchor = await conversation.evaluate(element => {
       const top = element.getBoundingClientRect().top;
