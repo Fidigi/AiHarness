@@ -375,7 +375,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
   const failureInTranscript = lastReply?.role === 'assistant' && lastReply.metadata?.outputError === failure;
   const divider = <p className="side-chat-boundary">{t('side.boundary')}</p>;
   return <>
-    {(nextBefore || before || selectedAnchor) && <div className="side-history-controls">
+    {(nextBefore || before || anchor) && <div className="side-history-controls">
       <button type="button" disabled={!nextBefore} onClick={() => {
         setNavigation({ anchor, before: nextBefore });
         latest.current?.focus();

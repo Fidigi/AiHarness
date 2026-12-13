@@ -2664,6 +2664,58 @@ test('a side pane reads inherited tool output and images without dispatching too
   expect(calls.get(id)).toBe(count); expect(sideState.run).toBeFalsy();
 });
 
+for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 'dark', 1440, 900]] as const) {
+  const fr = locale === 'fr';
+  test.describe(`native short side history ${locale}/${width}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: fr, isMobile: fr, colorScheme: theme });
+    test('keeps focus on Latest after clearing an in-window anchor', async ({ page }, testInfo) => {
+      await page.addInitScript(({ locale, theme }) => {
+        localStorage.setItem('ai-harness-locale', locale);
+        localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
+      }, { locale, theme });
+      const parent = await create(page, 'Short side history parent');
+      const manager = await getSessionManager();
+      await manager.addMessage(parent.id, { role: 'user', content: 'Shared parent note.' });
+      const side = await namedSide(page, parent.id, 'Short side history');
+      const anchor = (await manager.addMessageWithId(side.id, { role: 'assistant', content: 'Exact anchor — été' }))!;
+      await manager.addMessage(side.id, { role: 'assistant', content: 'Latest reply — été' });
+      const parentAddress = `${base}/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}`;
+      const parentDraft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+      await page.goto(parentAddress);
+      await parentDraft.fill('Parent draft — été');
+      const address = `${parentAddress}&side=${encodeURIComponent(side.id)}&sideMessage=${encodeURIComponent(anchor)}`;
+      await page.goto(address);
+      const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+      const draft = pane.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message', exact: true });
+      const latest = pane.getByRole('button', { name: fr ? 'Messages récents' : 'Latest messages', exact: true });
+      const earlier = pane.getByRole('button', { name: fr ? 'Charger les messages précédents' : 'Load earlier messages', exact: true });
+      const log = pane.getByRole('log');
+      const current = log.locator('article[aria-current="location"]');
+      await expect(current).toContainText('Exact anchor — été');
+      await expect(earlier).toBeDisabled();
+      await draft.fill('Side draft — été');
+      const requests: string[] = [];
+      page.on('request', request => {
+        const { pathname } = new URL(request.url());
+        if (pathname === `/api/sessions/${side.id}/messages` || (request.method() !== 'GET'
+          && /^\/api\/(agent|sessions)\//.test(pathname) && pathname !== '/api/sessions/ui-state/read')) requests.push(pathname);
+      });
+      await latest.focus();
+      await expect(latest).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(current).toHaveCount(0);
+      await expect(log.getByText('Latest reply — été', { exact: true })).toBeInViewport();
+      await expect(latest).toBeFocused();
+      await expect(latest).toHaveAttribute('aria-disabled', 'true');
+      await expect(page).toHaveURL(address);
+      await expect(draft).toHaveValue('Side draft — été');
+      await expect(parentDraft).toHaveValue('Parent draft — été');
+      expect(requests).toEqual([]);
+      await page.screenshot({ path: testInfo.outputPath('short-side-latest.png'), animations: 'disabled', caret: 'hide' });
+    });
+  });
+}
+
 for (const [locale, theme, width] of [
   ['en', 'light', 1440], ['fr', 'dark', 1440], ['fr', 'light', 320], ['en', 'dark', 390],
 ] as const) test(`native side history anchor marker ${locale}/${width}`, async ({ page }, testInfo) => {
