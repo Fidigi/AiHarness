@@ -945,7 +945,9 @@ export class ExtensionRegistry {
   private withHostCapabilities<T>(extension: LoadedExtension, context: ExtensionRuntimeContext,
     invoke: (context: ExtensionRuntimeContext) => T | Promise<T>, signal?: AbortSignal, command = false): T | Promise<T> {
     const request = context.requestTerminalComponent;
-    const control = !command && context.hostControl?.session ? {...context.hostControl,session:undefined} : context.hostControl;
+    const source = context.hostControl;
+    const control = !command && (source?.session || source?.recordExternalUsage)
+      ? {...source,session:undefined,recordExternalUsage:undefined} : source;
     if (!request && !control) return invoke(context);
     const operation = new AbortController();
     const lifetime = AbortSignal.any([extension.componentLifetime.signal, operation.signal, ...(signal ? [signal] : [])]);

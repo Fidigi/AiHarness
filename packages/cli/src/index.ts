@@ -10,6 +10,7 @@ import {
   type InputMessageBlock,
   interceptExtensionShell,
   createExtensionHostControl,
+  createExtensionHostUsage,
   createExtensionHostSelection,
   createExtensionHostActivity,
   createExtensionHostContext,
@@ -2139,7 +2140,12 @@ async function main(): Promise<void> {
         } catch { return {status:cancelled()?'cancelled':'failed'}; }
       },
     } : undefined;
-    return Object.freeze({scope,selection,activity,context,...(editor?{editor}:{}),...(themeControl?{theme:themeControl}:{}),...(navigation?{session:navigation}:{}),...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
+    const idle = () => current() && !conversationRunning && !conversationRun;
+    const recordExternalUsage = command ? createExtensionHostUsage({scope,sessionManager,signal,
+      authorize: async (_scope,caller) => idle() && !caller.aborted && await workspaceManager.resolve(cwd,{kind:'directory'}) === cwd
+        && await checkProjectTrust(cwd) && idle(),
+    }) : undefined;
+    return Object.freeze({scope,selection,activity,context,...(recordExternalUsage?{recordExternalUsage}:{}),...(editor?{editor}:{}),...(themeControl?{theme:themeControl}:{}),...(navigation?{session:navigation}:{}),...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
       ?Promise.resolve({status:'refused' as const}):invoke(message,options),stop:(options?:{signal?:AbortSignal})=>invoke(undefined,options)});
   }
 

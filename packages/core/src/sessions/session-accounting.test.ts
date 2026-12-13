@@ -6,6 +6,7 @@ import { getSessionAccounting } from './session-accounting.js';
 import { JsonlSessionStore, SessionManager } from './session-manager.js';
 import type { BranchSummaryAccounting, MessageEntry, SessionEntry } from './session-manager.js';
 import type { TokenUsage } from '../types/index.js';
+import { createExtensionHostUsage } from '../extensions/host-usage.js';
 
 const usage: TokenUsage = { inputTokens: 10, outputTokens: 5, cacheReadTokens: 7,
   cacheWriteTokens: 2, totalTokens: 24, costUsd: 0.01 };
@@ -162,6 +163,47 @@ describe.each([false, true])('summary accounting persistence (durable=%s)', dura
           .toMatchObject({ requests: 1, knownCostUsd: costUsd, usage: tokens });
       }
     } finally { await rm(directory, { recursive: true, force: true }); }
+  });
+
+  it('accounts an external receipt once through ancestry, clone, fork and cold reload', async () => {
+    const directory = await mkdtemp(path.join(os.tmpdir(), 'aih-external-accounting-'));
+    try {
+      const store = new JsonlSessionStore(directory);
+      const manager = new SessionManager(durable ? {store} : {});
+      const session = await manager.create({cwd:directory});
+      await manager.addMessage(session.id, {role:'assistant', content:'Requested', usage:{totalTokens:5,costUsd:0.125}});
+      await manager.addMessage(session.id, {role:'tool',name:'codemode',content:'Measured outer result',usage:{totalTokens:2,costUsd:0.0625},
+        metadata:{codemode:{costComplete:true,nestedCalls:[{usage:{totalTokens:2,costUsd:0.0625}}]}}});
+      const before = session.activeLeafId!;
+      const owner = new AbortController();
+      const record = createExtensionHostUsage({sessionManager:manager,scope:{sessionId:session.id,cwd:directory},signal:owner.signal,authorize:()=>true});
+      const receipt = {id:'sample-receipt', usage:{totalTokens:7,costUsd:0.25}};
+      expect(await Promise.all([record(receipt),record(receipt)])).toEqual([{status:'accepted'},{status:'accepted'}]);
+      expect(await record({...receipt,usage:{costUsd:1}})).toEqual({status:'refused'});
+      await expect(manager.appendCustomEntry(session.id,'extension.external_usage',receipt)).rejects.toThrow('Reserved');
+      const accounting = async (target: SessionManager, id: string) => getSessionAccounting(await target.getRawEntries(id),target.get(id)!.activeLeafId);
+      const expected = {knownCostUsd:0.4375, usage:{totalTokens:14}, externalUsage:receipt.usage};
+      expect(await accounting(manager,session.id)).toMatchObject({active:expected, history:expected});
+      expect(session.messages).toHaveLength(2);
+      expect(manager.getEffectiveContext(session.id).some(row=>row.type==='custom')).toBe(false);
+      await manager.addMessage(session.id,{role:'user', content:'Copy anchor'});
+      const clone = (await manager.cloneSession(session.id))!;
+      const fork = (await manager.forkSessionAtEntry(session.id,session.activeLeafId!,undefined,{before:true}))!;
+      for (const copy of [clone,fork]) expect((await accounting(manager,copy.id)).active).toMatchObject(expected);
+      expect((await manager.navigateTree(session.id,before,{summarize:false})).status).toBe('navigated');
+      expect(await accounting(manager,session.id)).toMatchObject({active:{knownCostUsd:0.1875,usage:{totalTokens:7}},history:expected});
+      expect((await accounting(manager,session.id)).active.externalUsage).toBeUndefined();
+      if (durable) {
+        const cold = new SessionManager({store}); await cold.loadAllSessions();
+        const replay = createExtensionHostUsage({sessionManager:cold,scope:{sessionId:session.id,cwd:directory},signal:owner.signal,authorize:()=>true});
+        expect(await replay(receipt)).toEqual({status:'accepted'});
+        expect((await cold.getRawEntries(session.id)).filter(row=>row.type==='custom' && row.customType==='extension.external_usage')).toHaveLength(1);
+        expect((await accounting(cold,clone.id)).active).toMatchObject(expected);
+        expect((await accounting(cold,session.id)).active.externalUsage).toBeUndefined();
+      }
+      owner.abort();
+      expect(await record({...receipt,id:'too-late'})).toEqual({status:'cancelled'});
+    } finally { await rm(directory,{recursive:true,force:true}); }
   });
 
   it('keeps old summaries readable but unpriced instead of manufacturing zero costs', async () => {

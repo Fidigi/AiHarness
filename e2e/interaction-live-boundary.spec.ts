@@ -125,6 +125,66 @@ export default api=>api.registerCommand('argument-proof',{
   });
 });
 
+for (const [locale, theme, width, height] of [['en','dark',1440,900],['fr','light',390,844]] as const) test(
+  `external extension usage appears once in Information after reload (${locale})`, async ({page},testInfo) => {
+    const fr=locale==='fr';
+    await page.setViewportSize({width,height});
+    await page.addInitScript(({locale,theme})=>{
+      localStorage.setItem('ai-harness-locale',locale);
+      localStorage.setItem('ai-harness-preferences-v4',JSON.stringify({version:4,filesOpen:false,theme}));
+    },{locale,theme});
+    await page.goto('/');
+    const workspace=await page.request.get('/api/workspaces/default').then(response=>response.json());
+    const {cwd,id:projectId}=workspace;
+    const file=path.join(cwd,'.ai-harness/extensions/external-receipt.mjs');
+    await mkdir(path.dirname(file),{recursive:true});
+    await writeFile(file,`export default api=>api.registerCommand('external-receipt',{
+      description:'Record a local synthetic receipt',handler:async(_args,ctx)=>{
+        const result=await ctx.hostControl.recordExternalUsage({id:'local-receipt',usage:{totalTokens:7,costUsd:0.25}});
+        return 'RECEIPT:'+result.status;
+      },
+    });`);
+    const starts: string[]=[];
+    page.on('request',request=>{
+      if(request.method()==='POST' && new URL(request.url()).pathname==='/api/agent/runs') starts.push(request.url());
+    });
+    try {
+      const reload=await page.request.post('/api/agent/reload',{data:{cwd,projectId}});
+      expect(reload.status()).toBe(200);
+      expect(await reload.json()).toMatchObject({committed:true,errors:[]});
+      const created=await page.request.post('/api/sessions',{data:{cwd,title:'External receipt'}});
+      expect(created.status()).toBe(201);
+      const {id}=await created.json();
+      await page.goto(`/chat/${id}?cwd=${encodeURIComponent(cwd)}`);
+      const composer=page.getByRole('textbox',{name:fr?'Zone de rédaction':'Message composer',exact:true});
+      const send=page.getByRole('button',{name:fr?'Envoyer':'Send',exact:true});
+      const write=async()=>{
+        await composer.fill('/external-receipt ');
+        const pending=page.waitForResponse(response=>new URL(response.url()).pathname===`/api/agent/sessions/${id}/commands/external-receipt`);
+        await send.click();
+        const result=await pending;
+        expect(result.status()).toBe(200);
+        expect(await result.json()).toMatchObject({output:'RECEIPT:accepted'});
+      };
+      await write();
+      await page.reload();
+      await write();
+      await composer.fill('/stats ');
+      await send.click();
+      const info=page.getByRole('complementary',{name:fr?'Informations':'Information',exact:true});
+      await expect(info.getByText('$0.250000',{exact:true})).toBeVisible();
+      await expect(info.getByText('7 (0 / 0)',{exact:true})).toBeVisible();
+      await page.screenshot({path:testInfo.outputPath('external-usage.png'),animations:'disabled'});
+      expect(starts).toEqual([]);
+      const state=await page.request.get(`/api/agent/sessions/${id}/state`).then(response=>response.json());
+      expect(state.session.messages).toEqual([]);
+      expect(state.run).toBeUndefined();
+      const summary=await page.request.get(`/api/sessions/${id}/info`).then(response=>response.json());
+      expect(summary).toMatchObject({usage:{totalTokens:7,costUsd:0.25},counts:{total:0}});
+      expect(summary.contextUsedTokens).toBeUndefined();
+    } finally { await rm(file,{force:true}); await page.request.post('/api/agent/reload',{data:{cwd,projectId}}); }
+});
+
 test('real extension runtime validates declarative responses and resumes or cancels through the lazy form', async ({ page }) => {
   await page.goto('/');
   const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd: string; id: string };

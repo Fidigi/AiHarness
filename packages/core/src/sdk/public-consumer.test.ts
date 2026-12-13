@@ -683,6 +683,30 @@ describe('SDK emitted public package contract', () => {
     });
   });
 
+  it('composes an idempotent journal receipt through the public SDK package', async () => {
+    await consumer(async cwd => {
+      const result = await exec(process.execPath, ['--input-type=module','--eval',`
+        import assert from 'node:assert/strict';
+        import {createExtensionHostUsage,getSessionAccounting,JsonlSessionStore,SessionManager} from '@ai-harness/core';
+        const cwd=process.cwd(),store=new JsonlSessionStore(cwd+'/journal');
+        const manager=new SessionManager({store}),session=await manager.create({cwd});
+        const owner=new AbortController(),scope={cwd,sessionId:session.id};
+        const record=createExtensionHostUsage({sessionManager:manager,scope,signal:owner.signal,authorize:()=>true});
+        const receipt={id:'sdk-external',usage:{totalTokens:7,costUsd:0.25}};
+        assert.deepEqual(await record(receipt),{status:'accepted'});
+        assert.deepEqual(await record(receipt),{status:'accepted'});
+        const cold=new SessionManager({store});await cold.loadAllSessions();
+        const saved=cold.get(session.id),entries=await cold.getRawEntries(session.id);
+        assert.equal(getSessionAccounting(entries,saved.activeLeafId).active.knownCostUsd,0.25);
+        assert.deepEqual(saved.messages,[]);
+        assert.equal(entries.filter(row=>row.type==='custom').length,1);
+        console.log('SDK_EXTERNAL_USAGE_OK');
+      `], {cwd});
+      expect(result.stdout).toBe('SDK_EXTERNAL_USAGE_OK\n');
+      expect(result.stderr).toBe('');
+    });
+  });
+
   it('checks positive and rejected public declaration calls using real package exports', async () => {
     await consumer(async cwd => {
       await writeFile(path.join(cwd, 'consumer.ts'), declarations);

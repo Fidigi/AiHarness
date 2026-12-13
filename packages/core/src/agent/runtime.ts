@@ -55,6 +55,7 @@ import { readExtensionCatalogue, type ExtensionHostCatalogueState } from '../ext
 import { createExtensionHostContext, type ExtensionHostSettings } from '../extensions/host-context.js';
 import { createExtensionHostSelection, readExtensionToolMetadata, type ExtensionHostSelectionState, type ExtensionHostSelectionChange } from '../extensions/host-selection.js';
 import { createExtensionHostControl, type ExtensionHostControl, type ExtensionHostMessage, type ExtensionHostScope } from '../extensions/host-control.js';
+import { createExtensionHostUsage } from '../extensions/host-usage.js';
 import { copyAgentRunTrigger, type AgentRunTrigger } from '../extensions/execution-hooks.js';
 import type { CodemodeSettings } from '../tools/codemode.js';
 import { assertInteractionCapacity, interactionHandle, interactionTimeout } from './interaction-handle.js';
@@ -907,7 +908,12 @@ export class AgentRuntime {
         return{catalogue:this.hostControlOptions.readHostCatalogue?.(session)??readExtensionCatalogue(registry),...(typeof prompt==='string'?{systemPrompt:prompt}:{}),
           ...(settings ? {settings} : {}),tokens:this.sessionManager.estimateContextTokens(sessionId),contextWindow:this.sessionManager.getCompactionContextWindow(sessionId)??null};},
     });
-    return Object.freeze({ scope, activity, context, ...(this.mcpHost?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}), ...(selection?{selection}:{}), send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
+    const sameTree = this.captureTreeEpoch(session);
+    const idle = () => current() && sameTree() && !active() && !this.starting.has(sessionId);
+    const recordExternalUsage = createExtensionHostUsage({scope,sessionManager:this.sessionManager,signal,
+      authorize: async (_scope,caller) => idle() && !caller.aborted && await resolveCwd(cwd) === cwd && await this.isProjectTrusted(cwd) && idle(),
+    });
+    return Object.freeze({ scope, activity, context, recordExternalUsage, ...(this.mcpHost?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}), ...(selection?{selection}:{}), send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
       if (message === undefined) return Promise.resolve({ status: 'refused' as const });
       return invoke(message, options);
     }, stop: (options?: {signal?: AbortSignal}) => invoke(undefined, options) });

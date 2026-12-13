@@ -18,6 +18,7 @@ import {
   createMcpOAuthProviderFactory,
   CredentialRedactor,
   EncryptedCredentialStore,
+  getSessionAccounting,
   isValidSessionId,
   readSideChat,
   McpOAuthCredentialManager,
@@ -1105,7 +1106,7 @@ export function createApp(config?: ServerConfig): express.Application {
       costUsd: addUsage(total.costUsd, message.usage?.costUsd),
     }), { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 0, costUsd: 0 });
     const hasMessageUsage = session.messages.some(message => message.usage !== undefined);
-    const usage = (session.usage || hasMessageUsage) ? {
+    const providerUsage = (session.usage || hasMessageUsage) ? {
       inputTokens: session.usage?.inputTokens ?? aggregateUsage.inputTokens,
       outputTokens: session.usage?.outputTokens ?? aggregateUsage.outputTokens,
       cacheReadTokens: session.usage?.cacheReadTokens ?? aggregateUsage.cacheReadTokens,
@@ -1113,9 +1114,18 @@ export function createApp(config?: ServerConfig): express.Application {
       totalTokens: session.usage?.totalTokens ?? aggregateUsage.totalTokens,
       costUsd: session.usage?.costUsd ?? aggregateUsage.costUsd,
     } : undefined;
-    const contextUsedTokens = usage?.totalTokens;
-    const inputTokens = usage?.inputTokens ?? 0;
-    const cacheReadTokens = usage?.cacheReadTokens ?? 0;
+    const externalUsage = getSessionAccounting(await sm.getRawEntries(session.id), session.activeLeafId).history.externalUsage;
+    const usage = externalUsage ? {
+      inputTokens: addUsage(providerUsage?.inputTokens ?? 0, externalUsage.inputTokens),
+      outputTokens: addUsage(providerUsage?.outputTokens ?? 0, externalUsage.outputTokens),
+      cacheReadTokens: addUsage(providerUsage?.cacheReadTokens ?? 0, externalUsage.cacheReadTokens),
+      cacheWriteTokens: addUsage(providerUsage?.cacheWriteTokens ?? 0, externalUsage.cacheWriteTokens),
+      totalTokens: addUsage(providerUsage?.totalTokens ?? 0, externalUsage.totalTokens),
+      costUsd: addUsage(providerUsage?.costUsd ?? 0, externalUsage.costUsd),
+    } : providerUsage;
+    const contextUsedTokens = providerUsage?.totalTokens;
+    const inputTokens = providerUsage?.inputTokens ?? 0;
+    const cacheReadTokens = providerUsage?.cacheReadTokens ?? 0;
     const cacheHitRate = inputTokens > 0 ? Math.min(1, cacheReadTokens / inputTokens) : undefined;
     res.json({
       id: session.id,

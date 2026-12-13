@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { EncryptedCredentialStore, executeShellCommand, ExtensionRegistry, MockProvider, OpenAiProvider, ProviderCredentialService, type AgentRunSnapshot, type ExtensionAPI } from '@ai-harness/core';
+import { EncryptedCredentialStore, executeShellCommand, ExtensionRegistry, MockProvider, OpenAiProvider, ProviderCredentialService, type AgentRunSnapshot, type ExtensionAPI, type ExtensionHostUsage } from '@ai-harness/core';
 import { start, stop } from '../index.js';
 import { createRuntimeServices, type RuntimeServices } from '../runtime/services.js';
 
@@ -65,6 +65,58 @@ beforeAll(async () => {
   await services.trustManager.trust(cwd);
 });
 afterAll(async () => { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); });
+
+it('records one external receipt in trusted commands and totals it without touching provider billing', async () => {
+  const source = await (await post('sessions',{cwd})).json();
+  const peer = await (await post('sessions',{cwd})).json();
+  await services.sessionManager.addMessage(source.id,{role:'assistant',content:'Measured prior answer',usage:{totalTokens:3,costUsd:0.125}});
+  const receipt = {id:'http-external',usage:{totalTokens:7,costUsd:0.25}};
+  let retained: ExtensionHostUsage | undefined;
+  await services.extensionRegistry.load('external-receipt',api=>api.registerCommand('external-receipt',{
+    description:'Owned cost receipt', async handler(args,ctx) {
+      const record = ctx.hostControl!.recordExternalUsage!;
+      if (args==='old') return (await retained!({...receipt,id:'too-late'})).status;
+      if (args==='bad') return (await record({...receipt,usage:{costUsd:-1}})).status;
+      if (args==='conflict') return (await record({...receipt,usage:{costUsd:1}})).status;
+      retained = record;
+      return (await record(receipt)).status;
+    },
+  }));
+  const billed = vi.spyOn(services,'recordUsage');
+  const stream = vi.spyOn(services.resolveProvider('mock')!,'streamChat');
+  const command = async (id:string,args='') => {
+    const reply = await post(`agent/sessions/${id}/commands/external-receipt`,{args});
+    expect(reply.status).toBe(200);
+    return (await reply.json()).output;
+  };
+  const info = async (id:string) => {
+    const response = await fetch(`${base}/api/sessions/${id}/info`,{headers});
+    expect(response.status).toBe(200);
+    return response.json();
+  };
+  try {
+    await services.trustManager.untrust(cwd);
+    expect(await command(source.id)).toBe('refused');
+    await services.trustManager.trust(cwd);
+    expect(await command(source.id,'bad')).toBe('refused');
+    expect(await command(source.id)).toBe('accepted');
+    expect(await command(source.id)).toBe('accepted');
+    expect(await command(source.id,'conflict')).toBe('refused');
+    expect(await command(peer.id,'old')).toBe('cancelled');
+    const diagnostic = await info(source.id);
+    expect(diagnostic).toMatchObject({usage:{totalTokens:10,costUsd:0.375},counts:{total:1},contextUsedTokens:3});
+    expect(JSON.stringify(diagnostic)).not.toContain(receipt.id);
+    expect((await info(peer.id)).usage).toBeUndefined();
+    const journal = await services.sessionManager.getRawEntries(source.id);
+    expect(journal.filter(row=>row.type==='custom')).toMatchObject([{customType:'extension.external_usage',data:receipt}]);
+    expect(services.agentRuntime.getSessionRun(source.id)).toBeUndefined();
+    expect(billed).not.toHaveBeenCalled(); expect(stream).not.toHaveBeenCalled();
+  } finally {
+    await services.trustManager.trust(cwd);
+    billed.mockRestore(); stream.mockRestore();
+    await services.extensionRegistry.unload('external-receipt');
+  }
+});
 
 it('completes only the addressed registered argument, rechecking trust and registration without invoking the handler', async () => {
   const name = 'owned-argument', secret = 'SYNTHETIC_COMPLETION_SECRET';

@@ -16,7 +16,7 @@ const cwd=path.join(root,'work'),agent=path.join(root,'agent'),sessions=path.joi
 const entry=path.join(agent,'state.mjs');
 await mkdir(cwd);await mkdir(agent);await writeFile(path.join(agent,'settings.json'),JSON.stringify({quietStartup:true}));
 const body=version=>`import assert from 'node:assert/strict';import {appendFile} from 'node:fs/promises';
-import {SessionManager} from '@ai-harness/core';const version=${version};
+import {getSessionAccounting,SessionManager} from '@ai-harness/core';const version=${version};
 export default api=>{assert.equal(api.version,1);api.registerCommand('state-probe',{description:'Read persistent private state',handler:async(operation,context)=>{
   const manager=context.sessionManager,id=context.currentSessionId;assert.ok(manager instanceof SessionManager);assert.ok(${JSON.stringify(forkOnRestart ? ['state-terminal-primary','state-terminal-fork'] : ['state-terminal-primary'])}.includes(id));
   if(operation==='setup'){
@@ -29,7 +29,12 @@ export default api=>{assert.equal(api.version,1);api.registerCommand('state-prob
     await manager.addMessage(id,{role:'assistant',content:'Abandoned answer'});
     assert.equal((await manager.navigateTree(id,target)).status,'navigated');
     await manager.applyCompaction(id,'Terminal selected background',target);
+    const receipt={id:'terminal-external',usage:{totalTokens:7,costUsd:0.25}};
+    assert.deepEqual(await context.hostControl.recordExternalUsage(receipt),{status:'accepted'});
+    assert.deepEqual(await context.hostControl.recordExternalUsage(receipt),{status:'accepted'});
   }
+  const external=getSessionAccounting(await manager.getRawEntries(id),manager.get(id).activeLeafId).active.externalUsage;
+  assert.deepEqual(external,operation==='empty'?undefined:{totalTokens:7,costUsd:0.25});
   const entries=await manager.getActiveBranchEntries(id);
   const revisions=entries.filter(entry=>entry.type==='custom'&&entry.customType==='fixture:terminal').map(entry=>entry.data.revision);
   assert.deepEqual(revisions,operation==='empty'?[]:[1]);

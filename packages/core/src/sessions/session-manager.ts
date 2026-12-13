@@ -33,6 +33,7 @@ import type { BranchNavigationOptions, BranchNavigationResult, BranchSummaryEven
 import { copyBranchSummaryAccounting, copyBranchSummaryEvent, copyBranchSummaryOutput, copyBranchSummaryOverride } from './session-branch-summary.js';
 import { completeRecoveryGraph } from './session-recovery.js';
 import { copySessionCustomValue } from './session-custom-data.js';
+import { copyExternalUsageReceipt, EXTERNAL_USAGE_TYPE, readExternalUsageReceipt, type ExternalUsageReceipt } from './external-usage.js';
 import { ownMessageBlocks, type InputMessageBlock } from './message-blocks.js';
 import { collectFileOperations, copyContextEdit, copyLoadout, loadoutChanges, reconstructLoadout, validContextStateEntry } from './session-context-state.js';
 import type { SessionContextEdit, SessionLoadout, SessionCompactionCheckpoint } from './session-context-state.js';
@@ -2980,6 +2981,8 @@ export class SessionManager {
     if (typeof customType !== 'string' || !customType || !isBoundedSessionString(customType, 256)) {
       throw new Error('Custom session type is invalid.');
     }
+    const safeType = this.redactText(customType);
+    if (safeType === EXTERNAL_USAGE_TYPE) throw new Error('Reserved custom session type.');
     const copied = this.redactJson(copySessionCustomValue(data));
     const leafProperty = Object.getOwnPropertyDescriptor(options, 'expectedLeafId');
     if (leafProperty && (!('value' in leafProperty) || leafProperty.value !== null && typeof leafProperty.value !== 'string')) {
@@ -2993,12 +2996,43 @@ export class SessionManager {
     }
     return this.appendCustomSessionEntry(sessionId, {
       id: `custom-${crypto.randomUUID()}`, type: 'custom', version: SESSION_SCHEMA_VERSION,
-      timestamp: Date.now(), customType: this.redactText(customType), ...(copied !== undefined ? { data: copied } : {}),
+      timestamp: Date.now(), customType: safeType, ...(copied !== undefined ? { data: copied } : {}),
     }, () => {
       if (leafProperty && (this.sessions.get(sessionId)?.activeLeafId ?? null) !== leafProperty.value) {
         throw new Error('Custom session source changed.');
       }
     }, admission);
+  }
+
+  /** An external receipt is private journal data, not provider metadata or model context. */
+  async recordExternalUsage(source: Session, value: ExternalUsageReceipt, admission: {
+    signal: AbortSignal; authorize(): boolean | Promise<boolean>;
+  }): Promise<boolean> {
+    const data = copyExternalUsageReceipt(value);
+    const { signal, authorize } = admission;
+    const { id, cwd, workspaceId, activeLeafId } = source;
+    const current = () => this.sessions.get(id) === source && source.cwd === cwd && source.workspaceId === workspaceId;
+    if (!current() || readSideChat(source) !== undefined || source.metadata?.subagent === true || this.redactText(data.id) !== data.id) return false;
+    if (!await awaitAgentAdmission(authorize, signal) || !current()) return false;
+    let replay = false;
+    const entry = await this.appendCustomSessionEntry(id, {
+      id: `external-usage-${crypto.randomUUID()}`, type:'custom', version:SESSION_SCHEMA_VERSION,
+      timestamp:Date.now(), customType:EXTERNAL_USAGE_TYPE, data,
+    }, () => {
+      if (!current()) return false;
+      const entries = this.committedEntries.get(id) ?? this.volatileEntries.get(id) ?? [];
+      const previous = entries.map(readExternalUsageReceipt).find(receipt => receipt?.id === data.id);
+      if (previous) { replay = isDeepStrictEqual(previous, data); return false; }
+      return source.activeLeafId === activeLeafId;
+    }, {signal}, {
+      authorize: async () => {
+        if (!await awaitAgentAdmission(authorize, signal)) throw new Error('External usage admission withdrawn.');
+      },
+      check: () => {
+        if (!current() || source.activeLeafId !== activeLeafId) throw new Error('External usage source changed.');
+      },
+    });
+    return !!entry || replay;
   }
 
   /** Completed non-context provider work follows its original branch, without moving a newer leaf. */
@@ -3102,6 +3136,7 @@ export class SessionManager {
 
   private async appendCustomSessionEntry<T extends CustomSessionEntry | CustomMessageEntry | ContextEditEntry | LoadoutEntry>(
     sessionId: string, value: T, prepare?: () => void | false, options: SessionBranchOptions = {},
+    admission?: { authorize(): Promise<void>; check(): void },
   ): Promise<T | null> {
     if ((value.type === 'custom' || value.type === 'custom_message')
       && (typeof value.customType !== 'string' || !value.customType || !isBoundedSessionString(value.customType, 256))) {
@@ -3128,7 +3163,7 @@ export class SessionManager {
         boundedSessionJson([...journal, entry], MAX_SESSION_FILE_BYTES, 'Session file exceeds its size limit.');
       }
       const next: Session = { ...current, activeLeafId: entry.id, updatedAt: new Date() };
-      await this.persistSession(next, [entry], {}, check);
+      await this.persistSession(next, [entry], {}, () => { check(); admission?.check(); }, admission?.authorize);
       Object.assign(current, next);
       if (!this.usesSessionStore()) this.volatileEntries.get(sessionId)?.push(entry);
       return structuredClone(entry);

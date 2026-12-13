@@ -2,6 +2,7 @@ import { calculatePublishedModelCost, getPublishedProviders } from '../providers
 import type { TokenUsage } from '../types/index.js';
 import type { SessionEntry } from './session-manager.js';
 import { getCacheWarmUsage } from '../providers/cache-notices.js';
+import { readExternalUsageReceipt } from './external-usage.js';
 
 export interface SessionUsageAccounting {
   requests: number;
@@ -9,6 +10,8 @@ export interface SessionUsageAccounting {
   partial: boolean;
   cost: 'none' | 'known' | 'partial' | 'unknown';
   knownCostUsd?: number;
+  /** Included in the totals above. Journal receipts, never nested/provider billing. */
+  externalUsage?: TokenUsage;
   userMessages: number;
   assistantMessages: number;
   toolCalls: number;
@@ -32,6 +35,7 @@ function aggregate(entries: readonly SessionEntry[]): SessionUsageAccounting {
   let priced = 0;
   let unpriced = 0;
   let known = 0;
+  const receipts = new Set<string>();
   for (const entry of entries) {
     if (entry.type === 'command') result.totalMessages++;
     if (entry.type === 'message') {
@@ -47,16 +51,24 @@ function aggregate(entries: readonly SessionEntry[]): SessionUsageAccounting {
     // never sum nestedCalls/progress/details or user/system/metadata usage.
     const incompleteNested = entry.type === 'message' && entry.role === 'tool' && entry.name === 'codemode'
       && (entry.metadata?.codemode as { costComplete?: unknown } | undefined)?.costComplete === false;
+    const external = readExternalUsageReceipt(entry);
+    if (external && receipts.has(external.id)) continue;
+    if (external) receipts.add(external.id);
     const warmed = getCacheWarmUsage(entry);
-    if (!warmed && entry.type !== 'compaction' && entry.type !== 'branch_summary' && !(entry.type === 'message'
+    if (!external && !warmed && entry.type !== 'compaction' && entry.type !== 'branch_summary' && !(entry.type === 'message'
       && (entry.role === 'assistant' || (entry.role === 'tool' && (entry.usage || incompleteNested))))) continue;
     result.requests++;
     const attributed = warmed ?? (entry as Extract<SessionEntry, { type: 'message' | 'compaction' | 'branch_summary' }>);
-    const usage = attributed.usage;
+    const usage = external?.usage ?? attributed.usage;
+    const externalUsage = external ? result.externalUsage ??= {} : undefined;
+    const addExternal = (key: keyof TokenUsage, value: number) => {
+      if (externalUsage) externalUsage[key] = Math.min(Number.MAX_SAFE_INTEGER, (externalUsage[key] ?? 0) + value);
+    };
     for (const key of counters) {
       if (valid(usage?.[key])) {
         const sum = (result.usage[key] ?? 0) + usage![key]!;
         result.usage[key] = Math.min(Number.MAX_SAFE_INTEGER, sum);
+        addExternal(key, usage![key]!);
         if (sum > Number.MAX_SAFE_INTEGER) result.partial = true;
       } else result.partial = true;
     }
@@ -65,8 +77,10 @@ function aggregate(entries: readonly SessionEntry[]): SessionUsageAccounting {
     if (total !== undefined) {
       const sum = (result.usage.totalTokens ?? 0) + total;
       result.usage.totalTokens = Math.min(Number.MAX_SAFE_INTEGER, sum);
+      addExternal('totalTokens', total);
       if (sum > Number.MAX_SAFE_INTEGER) result.partial = true;
     }
+    if (external) addExternal('costUsd', external.usage.costUsd);
     // Never borrow today's selected model for an unattributed historical entry.
     // Missing cache counters retain the published calculator's existing zero
     // policy; the separate partial marker exposes incomplete measurements.
