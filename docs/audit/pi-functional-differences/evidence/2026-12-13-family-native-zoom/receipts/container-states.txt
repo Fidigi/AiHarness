@@ -1,0 +1,2 @@
+exit=1 oom=false
+exit=0 oom=false
