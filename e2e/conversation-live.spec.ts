@@ -980,6 +980,60 @@ async function namedSide(page: Page, parent: string, title: string) {
   return side;
 }
 
+for (const [locale, theme, width] of [
+  ['en', 'light', 1440], ['fr', 'dark', 1440], ['fr', 'light', 320], ['en', 'dark', 390],
+] as const) test(`native Family side marker ${locale}/${width}`, async ({ page }, testInfo) => {
+  const fr = locale === 'fr';
+  await page.setViewportSize({ width, height: 844 });
+  await page.emulateMedia({ colorScheme: theme, forcedColors: 'active', reducedMotion: 'reduce' });
+  await page.addInitScript(({ locale, theme }) => {
+    localStorage.setItem('ai-harness-locale', locale);
+    localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
+  }, { locale, theme });
+  const parent = await create(page, 'Parent review');
+  await (await getSessionManager()).addMessage(parent.id, { role: 'user', content: 'Shared parent note.' });
+  const side = await namedSide(page, parent.id, 'Current side'), neighbor = await namedSide(page, parent.id, 'Other side');
+  const mainAddress = `/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}`;
+  const address = `${base}${mainAddress}&side=${encodeURIComponent(side.id)}`;
+  await page.goto(address);
+  const draft = page.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message', exact: true });
+  await draft.fill('Side draft — été');
+  const mutations: string[] = [], neighborReads: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path === `/api/agent/sessions/${neighbor.id}/state`) neighborReads.push(path);
+    if (request.method() !== 'GET' && path.startsWith('/api/') && path !== '/api/sessions/ui-state/read') mutations.push(path);
+  });
+  const name = fr ? 'Famille de conversations' : 'Conversation family';
+  const trigger = page.getByRole('button', { name: new RegExp(`^${name} ·`) });
+  await trigger.press('Enter');
+  const family = page.getByRole('complementary', { name, exact: true });
+  const main = family.getByRole('link', { name: fr ? 'Conversation principale' : 'Main conversation', exact: true });
+  const current = family.getByRole('link', { name: /^Current side/ });
+  const other = family.getByRole('link', { name: 'Other side', exact: true });
+  await expect(main).toHaveAttribute('aria-current', 'page');
+  await expect(main).toHaveAttribute('href', mainAddress);
+  await expect(current).toHaveAttribute('aria-current', 'true');
+  await expect(current).toHaveAttribute('href', `${mainAddress}&side=${encodeURIComponent(side.id)}`);
+  await expect(current).toContainText(fr ? 'Dans le panneau' : 'In panel');
+  await expect(other).not.toHaveAttribute('aria-current');
+  await page.keyboard.press('Tab');
+  const close = family.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
+  await expect(close).toBeFocused();
+  await expect(close).toHaveCSS('outline-style', 'solid');
+  await expect(current).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: testInfo.outputPath('family-side-marker.png'), animations: 'disabled', caret: 'hide' });
+  await expect(current).toHaveCSS('border-inline-start-width', '3px');
+  for (const link of [main, other]) await expect(link).toHaveCSS('border-inline-start-width', '0px');
+  await page.keyboard.press('Escape');
+  await expect(family).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(draft).toHaveValue('Side draft — été');
+  await expect(page).toHaveURL(address);
+  expect(neighborReads).toEqual([]);
+  expect(mutations).toEqual([]);
+});
+
 // Keep the two-tab journey separate from cross-checkout navigation: full
 // document reloads consume the shared authenticated GET budget.
 test('side draft survives a second tab closing and restoring its own side tabs', async ({ page }) => {
