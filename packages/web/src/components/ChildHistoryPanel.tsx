@@ -29,7 +29,7 @@ export default function ChildHistoryPanel({ childId, parentId, cwd, reasoningOpe
   useEscapeLayer(visible, 'navigation', () => {
     if (workspaceTabs && !pane.current?.contains(document.activeElement)
       && !workspaceTabs.child.contains(document.activeElement)) return false;
-    close();
+    close(); return true;
   }, pane);
   useEffect(() => { dismiss.current?.focus(); }, []);
   useEffect(() => {

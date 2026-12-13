@@ -142,7 +142,7 @@ for (const [locale, theme, width, files, height, shared] of [
         const createdSide = await f.request(`/api/sessions/${id}/side-chats`, 'POST', {});
         expect(createdSide.status).toBe(201);
         const { id: side } = await createdSide.json();
-        expect((await f.request(`/api/sessions/${side}`, 'PATCH', { title })).ok()).toBe(true);
+        expect((await f.request(`/api/sessions/${side}`, 'PATCH', { title })).status).toBe(200);
         sides.push(side);
       }
       // Cold saved history: no runtime child acknowledgement is attributable to opening it.
