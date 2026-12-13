@@ -1,0 +1,695 @@
+{
+  "checkpoint": 175,
+  "reviewDate": "2026-12-13",
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-13T06:06:26.398Z",
+    "purpose": "Validate a test-only precondition diagnostic for the existing late history response case. No product fix, retries, or hosted campaign.",
+    "source": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "tree": "533c4ec63b18f10fa4650da1453caa06415b1947",
+    "reference": {
+      "run": 49015681642,
+      "attempt": 1,
+      "domComparisonSha256": "1389068a65fc65f453d69f4e3d4603133a3a43df9aebe78e6bfaadecb1cb9ac6",
+      "traceHosted": "f10954d622521436efa8080cc5a64d2772fc24f9fcdf2e7a343f636661ec9a57",
+      "traceLocal": "3829de2b7284f2fe86d1dffbf2fcfff30292045faa8b276ca313b34598f4206f"
+    },
+    "caseId": "da745c8282536a1c80ed-e69c841572de505ea667",
+    "image": "sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+    "baseFileSha256": "ee70708a2d2fdbb422ed32024edb05f222197c759aced47d95e51a441a5e6c75",
+    "overlayFile": "e2e/conversation-live.spec.ts",
+    "verifiedBaseInputs": 1381,
+    "policy": "Original fixture, late response assertions and deadlines unchanged. Two immediate visibility observations, not auto-waits or repeated actions. The negative arms are private fault controls, not more copies of the failed hosted suite.",
+    "resources": {
+      "serialContainers": 3,
+      "cpus": 2,
+      "memoryBytes": 8589934592,
+      "shmBytes": 1073741824,
+      "pidsLimit": 384,
+      "network": "none",
+      "publishPorts": [],
+      "mounts": [],
+      "innerSecondsPerArm": 330,
+      "outerDockerStartSecondsPerArm": 350
+    },
+    "arms": {
+      "positive": {
+        "exit": 0,
+        "sha256": "fc5fd9b8344e95fe61701dd3bc614357fe2ef464009b8b2add4fd705b5765950"
+      },
+      "no-click": {
+        "exit": 1,
+        "message": "History edit was not staged after clicking Edit from here",
+        "sha256": "2c20cec5c8392d435ccce3d33f8352c91296b166bd6187b4a60bc6f62bbf1908"
+      },
+      "cancel": {
+        "exit": 1,
+        "message": "Staged history edit was lost before clicking Send",
+        "sha256": "0304432f1aa7b0c7624c3cd787cc2d0b248cfca51c0235149b6cbe3f2411e389"
+      }
+    },
+    "admission": "Require first body and each preceding planned control complete with expected native exit and original workload; stop on first unplanned failure. No successful negative claimed based simply on nonzero. No repeat to green."
+  },
+  "executedBodies": 3,
+  "counts": {
+    "normalPasses": 1,
+    "expectedNegativeFailures": 2
+  },
+  "guardedFile": "e2e/conversation-live.spec.ts",
+  "candidateSha256": "fc5fd9b8344e95fe61701dd3bc614357fe2ef464009b8b2add4fd705b5765950",
+  "arms": [
+    {
+      "role": "positive",
+      "expectedExit": 0,
+      "admitted": {
+        "image": "sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+        "path": "docker-entrypoint.sh",
+        "args": [
+          "timeout",
+          "--signal=TERM",
+          "--kill-after=5s",
+          "330s",
+          "bash",
+          "/probe/inside.sh",
+          "positive"
+        ],
+        "network": "none",
+        "cpusNano": 2000000000,
+        "memory": 8589934592,
+        "shm": 1073741824,
+        "pidsLimit": 384,
+        "init": true,
+        "mounts": []
+      },
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-13T06:06:26.529194352Z",
+        "FinishedAt": "2026-12-13T06:07:23.214693243Z"
+      },
+      "transportAttachExit": 0,
+      "check": {
+        "role": "positive",
+        "expectedExit": 0,
+        "actualExit": 0,
+        "nativeStatus": "passed",
+        "caseId": "da745c8282536a1c80ed-e69c841572de505ea667",
+        "durationMs": 2092,
+        "firstError": null,
+        "canonicalState": null
+      },
+      "native": {
+        "owner": {
+          "version": 1,
+          "attempt": {
+            "invocationId": "85544bbe-7367-4661-a2fb-de232a114dba",
+            "contextValid": true,
+            "context": null
+          },
+          "status": 0,
+          "finished": true,
+          "plannedSuites": [
+            "focused"
+          ],
+          "results": [
+            {
+              "name": "focused",
+              "status": 0,
+              "code": 0,
+              "signal": null
+            }
+          ],
+          "phases": [
+            {
+              "kind": "build",
+              "owner": null,
+              "state": "finished",
+              "startedAt": "2026-12-13T06:06:35.345Z",
+              "finishedAt": "2026-12-13T06:07:12.562Z",
+              "controllerWaitDurationMs": 36465.21323,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "focused",
+              "state": "finished",
+              "startedAt": "2026-12-13T06:07:12.563Z",
+              "finishedAt": "2026-12-13T06:07:23.204Z",
+              "controllerWaitDurationMs": 9898.472145,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            }
+          ],
+          "uninvokedSuites": []
+        },
+        "runtime": {
+          "node": "v24.15.0",
+          "npm": "12.1.0",
+          "playwright": "1.63.0",
+          "chromium": "156.0.8078.129-1~deb12u1"
+        },
+        "selected": {
+          "title": "native history edit retires its late navigation response after leaving the view",
+          "file": "conversation-live.spec.ts",
+          "line": 640,
+          "id": "da745c8282536a1c80ed-e69c841572de505ea667",
+          "timeoutMs": 60000,
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 2092,
+          "error": null,
+          "stats": {
+            "startTime": "2026-12-13T06:07:12.881Z",
+            "duration": 9572.593,
+            "expected": 1,
+            "skipped": 0,
+            "unexpected": 0,
+            "flaky": 0
+          }
+        },
+        "reportSha256": "b1cf92de5960faacba4713216180894007edea62938dd532eb315316cd766221",
+        "trace": {
+          "sha256": "4302c1d67b3343b0ebacdb740e8a4512917db6ba71d22d65e4688b99c5e6aeab",
+          "bytes": 593878,
+          "records": {
+            "test.trace": {
+              "context-options": 1,
+              "before": 90,
+              "after": 90,
+              "stdout": 2
+            },
+            "3-trace.trace": {
+              "context-options": 1,
+              "before": 2,
+              "log": 24,
+              "after": 2
+            },
+            "3-trace.network": {
+              "resource-snapshot": 2
+            },
+            "2-trace.trace": {
+              "context-options": 1,
+              "before": 17,
+              "event": 1,
+              "after": 17,
+              "screencast-frame": 18,
+              "frame-snapshot": 30,
+              "log": 59,
+              "input": 7
+            },
+            "2-trace.network": {
+              "resource-snapshot": 78
+            },
+            "1-trace.trace": {
+              "context-options": 1,
+              "before": 5,
+              "log": 92,
+              "after": 5
+            },
+            "1-trace.network": {
+              "resource-snapshot": 5
+            },
+            "0-trace.trace": {
+              "context-options": 1,
+              "before": 4,
+              "log": 71,
+              "after": 4
+            },
+            "0-trace.network": {
+              "resource-snapshot": 4
+            }
+          }
+        },
+        "observer": [],
+        "loopbackRequests": [
+          {
+            "stream": "2-trace.network",
+            "path": "/api/agent/sessions/:id/lease",
+            "t": 8316.521,
+            "elapsedMs": 4.257,
+            "status": 200,
+            "failure": null
+          },
+          {
+            "stream": "2-trace.network",
+            "path": "/api/agent/sessions/:id/history",
+            "t": 8426.044,
+            "elapsedMs": 965.7049999999999,
+            "status": -1,
+            "failure": "net::ERR_ABORTED"
+          },
+          {
+            "stream": "1-trace.network",
+            "path": "/api/agent/sessions/:id/history",
+            "t": 8427.57,
+            "elapsedMs": 17.078999999999724,
+            "status": 200,
+            "failure": null
+          },
+          {
+            "stream": "2-trace.network",
+            "path": "/api/agent/sessions/:id/lease",
+            "t": 9389.351,
+            "elapsedMs": 11.091,
+            "status": 200,
+            "failure": null
+          }
+        ],
+        "nativeExpectationSteps": [
+          {
+            "title": "Expect \"poll toBe\"",
+            "t": 8417.527
+          },
+          {
+            "title": "Expect \"poll toBe\"",
+            "t": 9424.178
+          },
+          {
+            "title": "Expect \"toHaveValue\"",
+            "t": 9526.965
+          }
+        ]
+      },
+      "rawFilesSha256": {
+        "checked.json": "994b81df7353bfcc2539fe2c22a059f7e40ab70b8784539e39ca92e59ff899b4",
+        "trace-review.json": "4eef44735342babd296dabca977ec95b51b2a40c1f5c7d2c5dc49339e068b02a",
+        "container-state.json": "a2e6287487d6f85ba95a4d0d48764392d8d157c015b813f108de162329a3c586",
+        "evidence/e2e-suites.json": "12ac47bda35e4e4436715cf5b4e24531dd284dde5c959e7f371320777ac535c5",
+        "evidence/native.log": "9274f37b47837199792e21300fbdf2c7306c0a7e3e079cf6515330cd9607e3ac",
+        "evidence/discovery.log": "97757b8af0e7b8c846652e0fc029b5f68edb092b972b093947b14e9b703eb791",
+        "evidence/base-hash-check.log": "243553d12d3420b793b4d23855a702a6486e9765bf27199e63f9b7d06cd3c2b8"
+      }
+    },
+    {
+      "role": "no-click",
+      "expectedExit": 1,
+      "admitted": {
+        "image": "sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+        "path": "docker-entrypoint.sh",
+        "args": [
+          "timeout",
+          "--signal=TERM",
+          "--kill-after=5s",
+          "330s",
+          "bash",
+          "/probe/inside.sh",
+          "no-click"
+        ],
+        "network": "none",
+        "cpusNano": 2000000000,
+        "memory": 8589934592,
+        "shm": 1073741824,
+        "pidsLimit": 384,
+        "init": true,
+        "mounts": []
+      },
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 1,
+        "Error": "",
+        "StartedAt": "2026-12-13T06:07:23.582181641Z",
+        "FinishedAt": "2026-12-13T06:08:16.294387029Z"
+      },
+      "transportAttachExit": null,
+      "check": {
+        "role": "no-click",
+        "expectedExit": 1,
+        "actualExit": 1,
+        "nativeStatus": "failed",
+        "caseId": "da745c8282536a1c80ed-e69c841572de505ea667",
+        "durationMs": 833,
+        "attachExit": null,
+        "firstError": "Error: History edit was not staged after clicking Edit from here",
+        "canonicalState": {
+          "noRun": true,
+          "originalSeedOnly": true
+        }
+      },
+      "native": {
+        "owner": {
+          "version": 1,
+          "attempt": {
+            "invocationId": "31258efe-5caf-4b35-97c3-f4fd14ec0ca0",
+            "contextValid": true,
+            "context": null
+          },
+          "status": 1,
+          "finished": true,
+          "plannedSuites": [
+            "focused"
+          ],
+          "results": [
+            {
+              "name": "focused",
+              "status": 1,
+              "code": 1,
+              "signal": null
+            }
+          ],
+          "phases": [
+            {
+              "kind": "build",
+              "owner": null,
+              "state": "finished",
+              "startedAt": "2026-12-13T06:07:32.547Z",
+              "finishedAt": "2026-12-13T06:08:07.697Z",
+              "controllerWaitDurationMs": 34422.648677000005,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "focused",
+              "state": "finished",
+              "startedAt": "2026-12-13T06:08:07.698Z",
+              "finishedAt": "2026-12-13T06:08:16.285Z",
+              "controllerWaitDurationMs": 8581.987934999997,
+              "status": 1,
+              "code": 1,
+              "signal": null
+            }
+          ],
+          "uninvokedSuites": []
+        },
+        "runtime": {
+          "node": "v24.15.0",
+          "npm": "12.1.0",
+          "playwright": "1.63.0",
+          "chromium": "156.0.8078.129-1~deb12u1"
+        },
+        "selected": {
+          "title": "native history edit retires its late navigation response after leaving the view",
+          "file": "conversation-live.spec.ts",
+          "line": 640,
+          "id": "da745c8282536a1c80ed-e69c841572de505ea667",
+          "timeoutMs": 60000,
+          "retry": 0,
+          "status": "failed",
+          "durationMs": 833,
+          "error": "Error: History edit was not staged after clicking Edit from here\n\nexpect(received).toBe(expected) // Object.is equality\n\nExpected: true\nReceived: false",
+          "stats": {
+            "startTime": "2026-12-13T06:08:08.000Z",
+            "duration": 8274.846,
+            "expected": 0,
+            "skipped": 0,
+            "unexpected": 1,
+            "flaky": 0
+          }
+        },
+        "reportSha256": "8a1af1086cd7ab3006ae841f19b6a4db2cedd323bfdc2a401c18ce60e115a56f",
+        "trace": {
+          "sha256": "aaaf9cbe55fea7e096a7f103d65ad2071f9bd408046ac5c487496f787dca8c54",
+          "bytes": 80396,
+          "records": {
+            "test.trace": {
+              "context-options": 1,
+              "before": 78,
+              "after": 78,
+              "stdout": 2,
+              "error": 1
+            },
+            "3-trace.trace": {
+              "context-options": 1,
+              "before": 2,
+              "log": 24,
+              "after": 2
+            },
+            "3-trace.network": {
+              "resource-snapshot": 2
+            },
+            "2-trace.trace": {
+              "context-options": 1,
+              "before": 6,
+              "event": 1,
+              "after": 6,
+              "screencast-frame": 5,
+              "frame-snapshot": 4,
+              "log": 2
+            },
+            "2-trace.network": {
+              "resource-snapshot": 37
+            },
+            "1-trace.trace": {
+              "context-options": 1,
+              "before": 5,
+              "log": 83,
+              "after": 5
+            },
+            "1-trace.network": {
+              "resource-snapshot": 5
+            },
+            "0-trace.trace": {
+              "context-options": 1,
+              "before": 4,
+              "log": 71,
+              "after": 4
+            },
+            "0-trace.network": {
+              "resource-snapshot": 4
+            }
+          }
+        },
+        "observer": [],
+        "loopbackRequests": [],
+        "nativeExpectationSteps": []
+      },
+      "rawFilesSha256": {
+        "checked.json": "3ec1c1e5c99db86d2c0f0e8f6877f88e2a2faca7c749995fc1d606f9952e6e97",
+        "trace-review.json": "f4a3d765f8d1d5708475dd02d88e2ac64aac94b2fdb76a5012b464e4c99b5c4b",
+        "container-state.json": "199fee41d5b6071d2643ff10db0c44e7e48ed804283ddb47dc074eac7936a8b7",
+        "evidence/e2e-suites.json": "210b1dc65fdd54151b2be1bddd3b73e1b4ee2c85a3f96e21d8ddfebf74fd9080",
+        "evidence/native.log": "6f9339eb28a7ad26d3a6c0fe027457e3c8cc261df4d5218e35cb586e817d749f",
+        "evidence/discovery.log": "97757b8af0e7b8c846652e0fc029b5f68edb092b972b093947b14e9b703eb791",
+        "evidence/base-hash-check.log": "243553d12d3420b793b4d23855a702a6486e9765bf27199e63f9b7d06cd3c2b8"
+      }
+    },
+    {
+      "role": "cancel",
+      "expectedExit": 1,
+      "admitted": {
+        "image": "sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+        "path": "docker-entrypoint.sh",
+        "args": [
+          "timeout",
+          "--signal=TERM",
+          "--kill-after=5s",
+          "330s",
+          "bash",
+          "/probe/inside.sh",
+          "cancel"
+        ],
+        "network": "none",
+        "cpusNano": 2000000000,
+        "memory": 8589934592,
+        "shm": 1073741824,
+        "pidsLimit": 384,
+        "init": true,
+        "mounts": []
+      },
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 1,
+        "Error": "",
+        "StartedAt": "2026-12-13T06:11:32.839007632Z",
+        "FinishedAt": "2026-12-13T06:12:24.702779395Z"
+      },
+      "transportAttachExit": 1,
+      "check": {
+        "role": "cancel",
+        "expectedExit": 1,
+        "actualExit": 1,
+        "nativeStatus": "failed",
+        "caseId": "da745c8282536a1c80ed-e69c841572de505ea667",
+        "durationMs": 973,
+        "firstError": "Error: Staged history edit was lost before clicking Send",
+        "canonicalState": {
+          "noRun": true,
+          "originalSeedOnly": true
+        }
+      },
+      "native": {
+        "owner": {
+          "version": 1,
+          "attempt": {
+            "invocationId": "57700a37-026a-431d-8a66-2c0187726e0f",
+            "contextValid": true,
+            "context": null
+          },
+          "status": 1,
+          "finished": true,
+          "plannedSuites": [
+            "focused"
+          ],
+          "results": [
+            {
+              "name": "focused",
+              "status": 1,
+              "code": 1,
+              "signal": null
+            }
+          ],
+          "phases": [
+            {
+              "kind": "build",
+              "owner": null,
+              "state": "finished",
+              "startedAt": "2026-12-13T06:11:41.447Z",
+              "finishedAt": "2026-12-13T06:12:16.034Z",
+              "controllerWaitDurationMs": 33847.053983000005,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "focused",
+              "state": "finished",
+              "startedAt": "2026-12-13T06:12:16.035Z",
+              "finishedAt": "2026-12-13T06:12:24.693Z",
+              "controllerWaitDurationMs": 8652.242757,
+              "status": 1,
+              "code": 1,
+              "signal": null
+            }
+          ],
+          "uninvokedSuites": []
+        },
+        "runtime": {
+          "node": "v24.15.0",
+          "npm": "12.1.0",
+          "playwright": "1.63.0",
+          "chromium": "156.0.8078.129-1~deb12u1"
+        },
+        "selected": {
+          "title": "native history edit retires its late navigation response after leaving the view",
+          "file": "conversation-live.spec.ts",
+          "line": 640,
+          "id": "da745c8282536a1c80ed-e69c841572de505ea667",
+          "timeoutMs": 60000,
+          "retry": 0,
+          "status": "failed",
+          "durationMs": 973,
+          "error": "Error: Staged history edit was lost before clicking Send\n\nexpect(received).toBe(expected) // Object.is equality\n\nExpected: true\nReceived: false",
+          "stats": {
+            "startTime": "2026-12-13T06:12:16.333Z",
+            "duration": 8347.895999999999,
+            "expected": 0,
+            "skipped": 0,
+            "unexpected": 1,
+            "flaky": 0
+          }
+        },
+        "reportSha256": "afdcea9b0196a5b41024b921cfa4df6c586b7fa05a181a9102afc5bcf2f48360",
+        "trace": {
+          "sha256": "d5cea2fcb60f7737f1ce4c0329d93dd0edce618d938a51df28a4d502068c81fc",
+          "bytes": 383684,
+          "records": {
+            "test.trace": {
+              "context-options": 1,
+              "before": 83,
+              "after": 83,
+              "stdout": 2,
+              "error": 1
+            },
+            "3-trace.trace": {
+              "context-options": 1,
+              "before": 2,
+              "log": 24,
+              "after": 2
+            },
+            "3-trace.network": {
+              "resource-snapshot": 2
+            },
+            "2-trace.trace": {
+              "context-options": 1,
+              "before": 10,
+              "event": 1,
+              "after": 10,
+              "screencast-frame": 11,
+              "frame-snapshot": 15,
+              "log": 30,
+              "input": 3
+            },
+            "2-trace.network": {
+              "resource-snapshot": 51
+            },
+            "1-trace.trace": {
+              "context-options": 1,
+              "before": 5,
+              "log": 83,
+              "after": 5
+            },
+            "1-trace.network": {
+              "resource-snapshot": 5
+            },
+            "0-trace.trace": {
+              "context-options": 1,
+              "before": 4,
+              "log": 71,
+              "after": 4
+            },
+            "0-trace.network": {
+              "resource-snapshot": 4
+            }
+          }
+        },
+        "observer": [],
+        "loopbackRequests": [
+          {
+            "stream": "2-trace.network",
+            "path": "/api/agent/sessions/:id/lease",
+            "t": 8212.629,
+            "elapsedMs": 7.519,
+            "status": 200,
+            "failure": null
+          }
+        ],
+        "nativeExpectationSteps": []
+      },
+      "rawFilesSha256": {
+        "checked.json": "4d79b93c1c5264b37c1c1f1336a3857025e22338408df50629665e6a5f4788fb",
+        "trace-review.json": "1edf3f05b996ca832281ad4097aecc1ca4858e97035d7c734d74a074e59cf95d",
+        "container-state.json": "f5ed43f0060f2a7f5e33354b95f0fcc7dec5421a1d821cce4535aa84ade051d4",
+        "evidence/e2e-suites.json": "17f70f9939fc2999d5d9ac295723573d1b7114eb3ff58bbc04cb3d540b86ce9b",
+        "evidence/native.log": "e1c92692d97e5b3ddaecf46bb51d7af003b84f5021de3476185b8b3516dc1eba",
+        "evidence/discovery.log": "97757b8af0e7b8c846652e0fc029b5f68edb092b972b093947b14e9b703eb791",
+        "evidence/base-hash-check.log": "243553d12d3420b793b4d23855a702a6486e9765bf27199e63f9b7d06cd3c2b8"
+      }
+    }
+  ],
+  "collection": {
+    "initialCoordinatorExit": null,
+    "initialCoordinatorReason": "Coordinator was no longer live after no-click native completion; no final/attach exit persisted for that arm. Cause not inferred.",
+    "noClickOriginalEvidence": "Stopped container inspected and copied once without starting it again.",
+    "pendingArm": "Only the previously unstarted cancel arm was admitted after checking recovered evidence.",
+    "continuationExit": 0,
+    "offlineDockerReaderExit": 0,
+    "offlineDockerReaderState": "0 false sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714"
+  },
+  "interpretation": "The owning E2E now reports missing stage or observed stage loss before submitting an ordinary draft, without polling, relaxing assertions, or modifying product code. The guard observations are not atomic with the click and do not diagnose the underlying hosted React transition or clear the failed comparison.",
+  "rawLocalRoot": "/tmp/ci01-stage-test-guard-GoO5pf"
+}

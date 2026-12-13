@@ -659,8 +659,12 @@ test('native history edit retires its late navigation response after leaving the
   try {
     await page.goto(`${base}/chat/${source.id}?cwd=${encodeURIComponent(cwd)}`);
     await page.getByRole('button', { name: 'Edit from here' }).click();
+    const stagedEdit = page.getByRole('button', { name: 'Cancel history edit', exact: true });
+    // Observe the stage without polling or repeating the click; never submit a known ordinary draft.
+    expect(await stagedEdit.isVisible(), 'History edit was not staged after clicking Edit from here').toBe(true);
     const composer = page.getByRole('textbox', { name: 'Message composer' });
     await composer.fill('history:late-edit');
+    expect(await stagedEdit.isVisible(), 'Staged history edit was lost before clicking Send').toBe(true);
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect.poll(() => accepted).toBe(true);
     await openNavigation(page);
