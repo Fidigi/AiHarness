@@ -542,7 +542,7 @@ export async function createRuntimeServices(
     const canonical=(isolated || lease) && cwd?await workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined):undefined;
     const projectCwd=canonical && canonical===cwd && await trustManager.isTrusted(canonical) && !lease?.aborted?canonical:undefined;
     if(!current() || isolated && !projectCwd)return [];
-    return registry.getCommands({projectCwd});
+    return registry.getCommands({projectCwd,includeArgumentCompletion:!!source});
   };
   let rejectInvalidPackageExtensions = false;
   let packageFiles: Awaited<ReturnType<PluginService['getEnabledResourceLocations']>> = [];

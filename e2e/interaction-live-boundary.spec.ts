@@ -3,6 +3,124 @@ import path from 'node:path';
 import { expect, test } from './fixtures/test-budget';
 import { closeSettings, selectSettingsCategory } from './fixtures/settings-navigation';
 
+for (const [locale, theme, width, height] of [['en', 'dark', 1440, 900], ['fr', 'light', 390, 844]] as const) test.describe(`installed Web argument completion ${locale}`, () => {
+  const fr = locale === 'fr';
+  test.use({ viewport: { width, height }, hasTouch: fr });
+  test('inserts inert text and retires the exact pending edit', async ({page}, testInfo) => {
+    await page.addInitScript(({locale, theme}) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({version:4,filesOpen:false,theme}));
+    }, {locale, theme});
+    await page.goto('/');
+    const {cwd,id:projectId} = await page.request.get('/api/workspaces/default').then(response => response.json());
+    const root = await mkdtemp(path.join(cwd, 'argument-package-'));
+    const log = path.join(root, 'effects');
+    const effects = async () => (await readFile(log, 'utf8').catch(error => {
+      if (error.code === 'ENOENT') return ''; throw error;
+    })).trim().split('\n').filter(Boolean);
+    let key: string | undefined;
+    const plugin = (data: object) => page.request.post('/api/plugins', {data:{cwd,projectId,scope:'project',...data}});
+    const reload = async () => {
+      const response = await page.request.post('/api/plugins/reload', {data:{cwd,projectId}});
+      expect(response.status(), await response.text()).toBe(200);
+      expect((await response.json()).reload).toMatchObject({committed:true,errors:[]});
+    };
+    const create = async (title: string) => {
+      const response = await page.request.post('/api/sessions', {data:{cwd,title}});
+      expect(response.status()).toBe(201);
+      return (await response.json()).id as string;
+    };
+    const dispatch: string[] = [];
+    page.on('request', request => {
+      const pathname = new URL(request.url()).pathname;
+      if (request.method() === 'POST' && /\/api\/agent\/(runs|commands)|\/commands\//.test(pathname)) dispatch.push(pathname);
+    });
+    try {
+      await writeFile(path.join(root,'package.json'), JSON.stringify({name:'argument-proof',version:'1.0.0',aiHarness:{extensions:['completion.mjs']}}));
+      await writeFile(path.join(root,'completion.mjs'), `import {appendFileSync} from 'node:fs';
+const record=entry=>appendFileSync(${JSON.stringify(log)},entry+'\\n');
+export default api=>api.registerCommand('argument-proof',{
+  description:'Native argument proof', handler:()=>{record('COMMAND');return 'DISPATCHED';},
+  completeArgument:async ({sessionId,cwd,text,cursor,signal})=>{
+    record(JSON.stringify({sessionId,cwd,text,cursor}));
+    if(text.startsWith('hold'))await new Promise(resolve=>signal.addEventListener('abort',()=>{record('withdrawn');resolve();},{once:true}));
+    return text.startsWith('hold')?'STALE':'-clé<&>';
+  },
+});`);
+      const installed = await plugin({action:'install',source:root});
+      expect(installed.status(), await installed.text()).toBe(200);
+      key = (await installed.json()).packages.find((pkg:{packageName:string;scope:string})=>pkg.packageName==='argument-proof' && pkg.scope==='project').key;
+      await reload();
+      const sessionId = await create('Argument source'), peer = await create('Argument peer');
+      const route = `/chat/${sessionId}?cwd=${encodeURIComponent(cwd)}`;
+      await page.goto(route);
+      const composer = page.getByRole('textbox',{name:fr?'Zone de rédaction':'Message composer',exact:true});
+      const complete = page.getByRole('button',{name:fr?'Compléter l’argument':'Complete argument',exact:true});
+      const prefix = '/argument-proof ';
+      const place = async (text: string, cursor: number) => {
+        await composer.fill(prefix+text);
+        await composer.evaluate((target: HTMLTextAreaElement, offset)=>target.setSelectionRange(offset,offset), prefix.length+cursor);
+      };
+      const activate = async () => {
+        await expect(complete).toBeEnabled();
+        if (fr) await complete.tap();
+        else {
+          await composer.press('Tab');
+          await expect(complete).toBeFocused();
+          await complete.press('Enter');
+        }
+        await expect(composer).toBeFocused();
+      };
+      await place('É tail',1);
+      await expect(complete).toBeVisible(); // Predecessor: no owned argument action.
+      expect(await effects()).toEqual([]);
+      await page.screenshot({path:testInfo.outputPath('argument-action.png'),animations:'disabled'});
+      await activate();
+      await expect(composer).toHaveValue(`${prefix}É-clé<&> tail`);
+      await expect.poll(()=>composer.evaluate((target:HTMLTextAreaElement)=>[target.selectionStart,target.selectionEnd]))
+        .toEqual([`${prefix}É-clé<&>`.length,`${prefix}É-clé<&>`.length]);
+      expect(await effects()).toEqual([JSON.stringify({sessionId,cwd,text:'É tail',cursor:1})]);
+      await page.screenshot({path:testInfo.outputPath('argument-inserted.png'),animations:'disabled'});
+      for (const reason of ['escape','caret','ime','view'] as const) {
+        const draft = `hold ${reason}`;
+        await place(draft,draft.length);
+        await activate();
+        await expect.poll(async ()=>(await effects()).at(-1)).toBe(JSON.stringify({sessionId,cwd,text:draft,cursor:draft.length}));
+        if (reason==='escape') await composer.press('Escape');
+        if (reason==='caret') await composer.press('ArrowLeft');
+        if (reason==='ime') {
+          await composer.dispatchEvent('compositionstart',{data:'あ'});
+          await composer.dispatchEvent('keydown',{key:'Enter',isComposing:true,keyCode:229});
+          await composer.dispatchEvent('compositionend',{data:'あ'});
+        }
+        if (reason==='view') {
+          const link = page.locator(`a[href^="/chat/${peer}"]`).first();
+          await link.click();
+          await expect(page).toHaveURL(new RegExp(`/chat/${peer}`));
+          await composer.fill('peer draft');
+          await page.goBack();
+          await expect(page).toHaveURL(new URL(route,page.url()).href);
+        }
+        await expect.poll(async ()=>(await effects()).at(-1)).toBe('withdrawn');
+        await expect(composer).toHaveValue(prefix+draft);
+      }
+      expect(dispatch).toEqual([]);
+      expect(await effects()).not.toContain('COMMAND');
+      for (const id of [sessionId,peer]) {
+        const response = await page.request.get(`/api/agent/sessions/${id}/state`);
+        expect(response.status()).toBe(200);
+        const state = await response.json();
+        expect(state.session.messages).toEqual([]);
+        expect(state.run).toBeUndefined();
+      }
+    } finally {
+      if (key) await plugin({action:'remove',key});
+      await rm(root,{recursive:true,force:true});
+      await page.request.post('/api/plugins/reload',{data:{cwd,projectId}});
+    }
+  });
+});
+
 test('real extension runtime validates declarative responses and resumes or cancels through the lazy form', async ({ page }) => {
   await page.goto('/');
   const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd: string; id: string };

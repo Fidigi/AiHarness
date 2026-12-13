@@ -305,6 +305,7 @@ export interface PaletteItem {
   description: string;
   usage?: string;
   source: 'builtin' | 'extension' | 'prompt' | 'skill';
+  completionId?: string;
 }
 
 export async function getAgentPalette(cwd?: string, projectId?: string, sessionId?: string): Promise<ApiResponse<PaletteItem[]>> {
@@ -391,6 +392,19 @@ export async function getExtensionWidgets(sessionId: string): Promise<ApiRespons
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Failed to load extension widgets' };
   }
+}
+
+export async function completeExtensionArgument(sessionId: string, name: string, draft: {
+  cwd: string; completionId: string; text: string; cursor: number;
+}, signal: AbortSignal): Promise<string | undefined> {
+  const response = await apiFetch(`${API_BASE}/agent/sessions/${encodeURIComponent(sessionId)}/command-completion/${encodeURIComponent(name)}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft), signal,
+  }).catch(() => undefined);
+  if (response?.status !== 200) return;
+  const data = await response.json().catch(() => undefined);
+  const value = data?.insertion;
+  if (typeof value === 'string' && value.length <= 4096 && new TextEncoder().encode(value).length <= 4096
+    && !/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/u.test(value)) return value;
 }
 
 interface CommandReply { output:string; extensionsReloaded?:true; titleIntent?: {sessionId:string; cwd:string; text:string}; draftIntent?: {sessionId:string; cwd:string; text:string; kind?:'paste'}; viewSwitch?: {sessionId:string; cwd:string; targetId:string; text?:string} }

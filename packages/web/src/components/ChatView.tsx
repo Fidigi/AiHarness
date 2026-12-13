@@ -42,6 +42,7 @@ import {
   cancelCommand,
   clearAgentQueue,
   compactSession,
+  completeExtensionArgument,
   cloneSession,
   createSession as createApiSession,
   enqueueAgentMessage,
@@ -1236,10 +1237,25 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     mentionQuery,
   ).slice(0, 10);
   const suggestionCount = paletteResults.length || fileResults.length;
-  useEscapeLayer(suggestionCount > 0, 'menu', () => { setDismissedSuggestions(input); }, textareaRef);
   const busyCompacting = compacting || automaticCompacting || currentRun?.phase === 'compacting';
   const workspaceOperationTrusted = Boolean(workspace
     && (workspace.operationTrusted ?? workspace.trusted));
+  const argumentPrefix = /^\/([^\s/]+) /.exec(input)?.[0];
+  const argumentName = argumentPrefix?.slice(1, -1);
+  const argumentOwner = argumentName && palette.find(item => item.name === argumentName);
+  const completionId = argumentOwner && argumentOwner.source === 'extension' && !currentSession?.draft
+    && !currentSession?.sideChat && currentSession?.metadata?.subagent !== true && currentSession?.cwd === workspace?.cwd
+    && workspaceOperationTrusted && !starting && !busyCompacting && !stagedEdit && !displayedInteraction && !displayedComponent
+    && !input.includes('\n') && (argumentName === 'mcp' || !palette.some(item => item.name === argumentName && (item.source === 'prompt' || item.source === 'skill')))
+    ? argumentOwner.completionId : undefined;
+  const completion = useRef<{ controller: AbortController; cursor: number }>();
+  const [completing, setCompleting] = useState(false);
+  const cancelCompletion = () => { completion.current?.controller.abort(); };
+  useLayoutEffect(() => cancelCompletion, [interactionView, input, completionId]);
+  useEscapeLayer(completing || suggestionCount > 0, 'menu', () => {
+    if (completion.current && !completion.current.controller.signal.aborted) cancelCompletion();
+    else setDismissedSuggestions(input);
+  }, textareaRef);
   const sideQuery = new URLSearchParams(location.search);
   const sideTarget = sideQuery.get('side') ?? undefined;
   useLayoutEffect(() => {
@@ -1341,6 +1357,28 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     setDraft(sessionId,next);
     const drafts=useSessionStore.getState().drafts;
     requestAnimationFrame(()=>{if(target.isConnected && textareaRef.current===target && target.value===next && interactionAddressRef.current===interactionView && useSessionStore.getState().drafts===drafts)target.setSelectionRange(start+text.length,start+text.length);});
+  };
+  const completeArgument = async () => {
+    const target = textareaRef.current;
+    if (!target || !workspace || !currentSession || !argumentPrefix || !argumentName || !completionId
+      || composingRef.current || performance.now() - lastCompositionEndRef.current < 100 || completion.current) return;
+    const cursor = target.selectionStart;
+    if (target.value !== input || cursor !== target.selectionEnd || cursor < argumentPrefix.length) return;
+    target.focus({preventScroll:true});
+    const { drafts } = useSessionStore.getState();
+    const controller = new AbortController();
+    completion.current = { controller, cursor };
+    setCompleting(true);
+    try {
+      const insertion = await completeExtensionArgument(currentSession.id, argumentName, {
+        cwd: workspace.cwd, completionId, text: input.slice(argumentPrefix.length), cursor: cursor - argumentPrefix.length,
+      }, controller.signal);
+      if (insertion && !controller.signal.aborted && textareaRef.current === target && document.activeElement === target
+        && interactionAddressRef.current === interactionView && useSessionStore.getState().drafts === drafts
+        && target.selectionStart === cursor && target.selectionEnd === cursor && !composingRef.current) {
+        pasteDraft(currentSession.id, insertion, 65_536);
+      }
+    } finally { completion.current = undefined; setCompleting(false); }
   };
   const latestCommand=useRef(0);
   const [tabTitle,setTabTitle]=useState<{view:string;text:string}>();
@@ -1782,6 +1820,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
       if (recentlyComposed) event.preventDefault();
       return;
     }
+    if (isComposing) return;
     if (suggestionCount && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
       event.preventDefault();
       setPaletteIndex(index => event.key === 'ArrowDown'
@@ -1803,6 +1842,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
       keyCode: event.nativeEvent.keyCode,
     }, preferences.sendMode)) {
       event.preventDefault();
+      cancelCompletion();
       void sendMessage();
       return;
     }
@@ -2424,11 +2464,18 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
           ref={textareaRef}
           value={input}
           onChange={event => {
+            cancelCompletion();
             setDraft(currentSession.id, event.target.value);
             setPaletteIndex(0);
           }}
+          onBlur={cancelCompletion}
+          onSelect={({currentTarget}) => {
+            const pending = completion.current;
+            if (pending && (currentTarget.selectionStart !== pending.cursor || currentTarget.selectionEnd !== pending.cursor)) cancelCompletion();
+          }}
           onKeyDown={handleKeyDown}
           onPaste={event => {
+            cancelCompletion();
             const files = [...event.clipboardData.files].filter(file => file.type.startsWith('image/'));
             if (files.length) {
               event.preventDefault();
@@ -2443,7 +2490,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
               pasteDraft(currentSession.id,markdown);
             }
           }}
-          onCompositionStart={() => { composingRef.current = true; }}
+          onCompositionStart={() => { composingRef.current = true; cancelCompletion(); }}
           onCompositionEnd={() => {
             composingRef.current = false;
             lastCompositionEndRef.current = performance.now();
@@ -2455,6 +2502,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
           disabled={starting || busyCompacting}
         />
         <div className="composer-controls">
+          {completionId && <button className="argument-completion" type="button" aria-disabled={completing} onMouseDown={event => event.preventDefault()}
+            onClick={() => void completeArgument()}>{locale === 'fr' ? 'Compléter l’argument' : 'Complete argument'}</button>}
           {terminalControl}
           {!nearBottom && <button type="button" className="scroll-bottom-inline" onClick={scrollToBottom}
             aria-label={t('chat.backToBottom')} title={t('chat.backToBottom')}><Icon name="arrow-down" /></button>}

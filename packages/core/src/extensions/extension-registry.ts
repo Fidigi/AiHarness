@@ -158,6 +158,8 @@ export interface ExtensionCommandView {
 export interface ExtensionCommand {
   description: string;
   usage?: string;
+  /** Web argument completion: text after the slash command, with an argument-relative UTF-16 cursor. Return an insertion, not a command or draft replacement. */
+  completeArgument?: ExtensionDraftCompleter;
   /** Optional request-local draft intent sink. No readback, dispatch or submission. */
   handler(args: string, context: ExtensionRuntimeContext, setDraftText?: (text: string) => void, view?:Readonly<ExtensionCommandView>, pasteToEditor?: (text:string)=>void): void | string | Promise<void | string>;
 }
@@ -498,6 +500,7 @@ export class ExtensionRegistry {
   captureEditorInput() { return this.editorInput; }
   private readonly draftCompletions = new Map<string,Owned<Readonly<{complete:ExtensionDraftCompleter;signal:AbortSignal;projectCwd?:string}>>>();
   private readonly commandMetadata = new WeakMap<ExtensionCommand, {description:string;usage?:string}>();
+  private readonly argumentCompletions = new WeakMap<ExtensionCommand, Readonly<{id:string; complete:ExtensionDraftCompleter; signal:AbortSignal}>>();
   private readonly contributionLayers = new WeakMap<object, Map<string, Array<Owned<unknown>>>>();
   private contributionOrder = 0;
   private readonly providerRouters = new Map<string, () => void>();
@@ -750,23 +753,25 @@ export class ExtensionRegistry {
   }
 
   /** Host-only registration provenance; no guest callback or trust lookup. */
-  captureCommand(name:string): {command:ExtensionCommand;projectCwd?:string}|undefined {
+  captureCommand(name:string) {
     const normalized=this.normalizeName(name);
     const entry=this.resolvedCommands().find(item=>item.name===normalized)?.entry;
     const owner=entry && this.loaded.get(entry.owner);
     if(!entry || !owner)return;
-    return {command:entry.value,...(owner.source?.project?{projectCwd:owner.source.cwd}:{})};
+    return {command:entry.value, argumentCompletion:this.argumentCompletions.get(entry.value),
+      projectCwd:owner.source?.project?owner.source.cwd:undefined};
   }
 
   getShortcut(chord:string):ExtensionShortcut|undefined {return this.shortcuts.get(normalizeExtensionShortcut(chord))?.value;}
   getShortcuts():Array<{chord:string;description:string;extensionId:string}>{return [...this.shortcuts].map(([chord,entry])=>({chord,description:entry.value.description,extensionId:entry.owner}));}
 
   /** A supplied scope exposes only global commands and commands from its admitted project root. */
-  getCommands(scope?: { projectCwd?: string }): Array<{ name: string; description: string; usage?: string; extensionId: string }> {
+  getCommands(scope?: { projectCwd?: string; includeArgumentCompletion?: boolean }): Array<{ name: string; description: string; usage?: string; extensionId: string; completionId?: string }> {
     return this.resolvedCommands().flatMap(({name, entry}) => {
       const source=this.loaded.get(entry.owner)?.source;
       if(scope && source?.project && source.cwd!==scope.projectCwd)return [];
-      return [{name,...this.commandMetadata.get(entry.value)!,extensionId:entry.owner}];
+      const completionId=scope?.includeArgumentCompletion && this.argumentCompletions.get(entry.value)?.id;
+      return [{name,...this.commandMetadata.get(entry.value)!,extensionId:entry.owner,...(completionId?{completionId}:{})}];
     });
   }
 
@@ -1680,9 +1685,10 @@ export class ExtensionRegistry {
       },
       registerCommand: (name, command) => {
         active();
-        const normalized = this.normalizeName(name), {handler,description,usage}=command;
+        const normalized = this.normalizeName(name), {handler,description,usage,completeArgument}=command;
         active();
         if(typeof handler!=='function')throw Error('Invalid command handler.');
+        if(completeArgument!==undefined && typeof completeArgument!=='function')throw Error('Invalid command argument completer.');
         const registered=Object.freeze<ExtensionCommand>({description,...(usage===undefined?{}:{usage}),handler:(args,context,sink,view,paste)=>this.withHostCapabilities(extension,context,bound=>{
           active();
           if (!sink && !view && !paste) return handler.call(command,args,bound);
@@ -1707,6 +1713,9 @@ export class ExtensionRegistry {
         const metadata=copySessionCustomValue({description:registered.description,...(registered.usage===undefined?{}:{usage:registered.usage})},64*1024) as {description:string;usage?:string};
         if(typeof metadata.description!=='string'||metadata.description.length>16384||metadata.usage!==undefined&&(typeof metadata.usage!=='string'||metadata.usage.length>16384))throw new Error('Invalid command metadata.');
         this.commandMetadata.set(registered,Object.freeze(metadata));
+        if(completeArgument)this.argumentCompletions.set(registered,Object.freeze({
+          id:crypto.randomUUID(), complete:completeArgument, signal:extension.componentLifetime.signal,
+        }));
         extension.cleanups.push(this.registerContribution(this.commands,normalized,registered,extension,'command'));
       },
       registerShortcut:(chord,shortcut)=>{

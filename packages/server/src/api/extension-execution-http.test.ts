@@ -66,6 +66,68 @@ beforeAll(async () => {
 });
 afterAll(async () => { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); });
 
+it('completes only the addressed registered argument, rechecking trust and registration without invoking the handler', async () => {
+  const name = 'owned-argument', secret = 'SYNTHETIC_COMPLETION_SECRET';
+  enrollOAuthSecret(secret);
+  const session = await (await post('sessions',{cwd})).json();
+  const route = `agent/sessions/${session.id}/command-completion/${name}`;
+  const palette = async () => {
+    const response = await fetch(`${base}/api/agent/palette?${new URLSearchParams({cwd,sessionId:session.id})}`,{headers});
+    expect(response.status).toBe(200);
+    return (await response.json()).find((row:{name:string})=>row.name===name);
+  };
+  let entered!: () => void, release!: () => void;
+  const ready = new Promise<void>(resolve => { entered=resolve; });
+  const held = new Promise<void>(resolve => { release=resolve; });
+  const handler = vi.fn(()=>'unexpected command');
+  const complete = vi.fn(async ({text}:{text:string}) => {
+    if (text==='held') { entered(); await held; }
+    if (text==='private') return secret;
+    if (text==='controls') return '\u001b[0m';
+    if (text==='large') return 'é'.repeat(2049);
+    return '-exact';
+  });
+  const register = (api:ExtensionAPI) => api.registerCommand(name,{description:'Owned argument',handler,completeArgument:complete});
+  const stream = vi.spyOn(services.resolveProvider('mock')!,'streamChat');
+  await services.extensionRegistry.load('argument-owner',register);
+  try {
+    const {completionId} = await palette();
+    expect(completionId).toMatch(/^[a-f0-9-]{36}$/u);
+    expect(complete).not.toHaveBeenCalled();
+    const send = (text:string,cursor=text.length,scope=cwd) => post(route,{cwd:scope,completionId,text,cursor});
+    expect((await send('é',2)).status).toBe(400);
+    expect((await send('é',1,path.dirname(cwd))).status).toBe(204);
+    expect((await send(secret)).status).toBe(204);
+    expect(complete).not.toHaveBeenCalled();
+    const result = await send('é tail',1);
+    expect(result.status).toBe(200);
+    expect(await result.json()).toEqual({insertion:'-exact'});
+    const [args] = complete.mock.calls[0]!;
+    expect(args).toEqual({text:'é tail',cursor:1,sessionId:session.id,cwd,signal:expect.any(AbortSignal)});
+    expect(Object.isFrozen(args)).toBe(true);
+    for (const bad of ['private','controls','large']) expect((await send(bad)).status).toBe(204);
+    const pending = send('held');
+    await ready;
+    await services.trustManager.untrust(cwd);
+    release();
+    expect((await pending).status).toBe(204);
+    await services.trustManager.trust(cwd);
+    await services.extensionRegistry.unload('argument-owner');
+    await services.extensionRegistry.load('argument-owner',register);
+    expect((await palette()).completionId).not.toBe(completionId);
+    expect((await send('stale registration')).status).toBe(204);
+    expect(complete).toHaveBeenCalledTimes(5);
+    expect(handler).not.toHaveBeenCalled();
+    expect(stream).not.toHaveBeenCalled();
+    expect(services.agentRuntime.getSessionRun(session.id)).toBeUndefined();
+    expect(services.sessionManager.get(session.id)?.messages).toEqual([]);
+  } finally {
+    release(); stream.mockRestore();
+    await services.trustManager.trust(cwd);
+    await services.extensionRegistry.unload('argument-owner');
+  }
+});
+
 it('distinguishes configured, resolved and historical post-hook prompts without running hooks on reads', async () => {
   const file = path.join(cwd, 'AGENTS.md'), previous = await readFile(file).catch(() => undefined);
   enrollOAuthSecret('PROMPT_INSPECTION_SECRET');

@@ -114,6 +114,18 @@ function initialSessionTitle(input: string): string {
   return `${title.slice(0, 77).trimEnd()}…`;
 }
 
+const builtins = [
+  ['auto-compact', 'Set automatic compaction: auto, on, or off'],
+  ['compact', 'Compact conversation context'],
+  ['clone', 'Clone this conversation'],
+  ['copy', 'Copy the latest assistant response'],
+  ['name', 'Rename this conversation'],
+  ['mcp', 'Open MCP configuration, tools and OAuth status'],
+  ['reload', 'Reload resources'],
+  ['stats', 'Open session statistics'],
+].map(([name, description]) => ({ name, description, source: 'builtin' }));
+const unsafeArgumentText = /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/u;
+
 export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, readEpoch?: string): Router {
   const router = Router();
   const operation = (handler: Parameters<typeof providerOperation>[1]) => providerOperation(servicesPromise, handler);
@@ -121,16 +133,6 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
   router.get('/palette', async (request, response, next) => {
     try {
       const services = await servicesPromise;
-      const builtins = [
-        ['auto-compact', 'Set automatic compaction: auto, on, or off'],
-        ['compact', 'Compact conversation context'],
-        ['clone', 'Clone this conversation'],
-        ['copy', 'Copy the latest assistant response'],
-        ['name', 'Rename this conversation'],
-        ['mcp', 'Open MCP configuration, tools and OAuth status'],
-        ['reload', 'Reload resources'],
-        ['stats', 'Open session statistics'],
-      ].map(([name, description]) => ({ name, description, source: 'builtin' }));
       const cwd = typeof request.query.cwd === 'string' ? request.query.cwd : undefined;
       const projectId = typeof request.query.projectId === 'string' ? request.query.projectId : undefined;
       const [skillCatalog, pluginCatalog] = await Promise.all([
@@ -229,6 +231,60 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       const services = await servicesPromise;
       response.json(await services.agentRuntime.inputTerminalComponent(request.params.sessionId, request.params.componentId, body));
     } catch (error) { next(error); }
+  });
+
+  router.post('/sessions/:sessionId/command-completion/:name', async (request, response, next) => {
+    const caller = sessionCopyRequest(request, response);
+    const completed = new AbortController();
+    try {
+      const { sessionId, name } = request.params;
+      const { cwd, completionId, text, cursor } = request.body ?? {};
+      if (typeof cwd !== 'string' || typeof completionId !== 'string' || completionId.length !== 36
+        || typeof text !== 'string' || Buffer.byteLength(text) > 65_536 || unsafeArgumentText.test(text)
+        || !Number.isSafeInteger(cursor) || cursor < 0 || cursor > text.length) {
+        response.status(400).json({ error: 'Invalid command completion.' });
+        return;
+      }
+      const services = await servicesPromise;
+      const { sessionManager, agentRuntime } = services;
+      const session = sessionManager.get(sessionId);
+      if (!session || session.cwd !== cwd || readSideChat(session) !== undefined || session.metadata?.subagent === true
+        || services.isSessionExtensionDormant?.(session)) { response.status(204).end(); return; }
+      const registry = agentRuntime.getSessionExtensionRegistry(sessionId);
+      const entry = registry.captureCommand(name);
+      const registration = entry?.argumentCompletion;
+      const workspace = session.workspaceId;
+      const isolated = registry !== services.extensionRegistry;
+      const lease = isolated ? agentRuntime.captureSessionExtensionLease(session, registry)
+        : entry?.projectCwd ? services.captureExtensionWorkspace(cwd, workspace) : undefined;
+      if (!entry || !registration || registration.id !== completionId || services.redactText(text) !== text
+        || name !== 'mcp' && builtins.some(command => command.name === name.toLowerCase())
+        || entry.projectCwd && entry.projectCwd !== cwd || (isolated || entry.projectCwd) && !lease) {
+        response.status(204).end(); return;
+      }
+      const signal = AbortSignal.any([caller.signal, registration.signal, completed.signal, AbortSignal.timeout(3_000), ...(lease ? [lease] : [])]);
+      const sameTree = agentRuntime.captureTreeEpoch(session);
+      const current = () => !signal.aborted && sameTree() && sessionManager.get(sessionId) === session
+        && session.cwd === cwd && session.workspaceId === workspace && !services.isSessionExtensionDormant?.(session)
+        && agentRuntime.getSessionExtensionRegistry(sessionId) === registry && registry.getCommand(name) === entry.command;
+      const authorize = async () => current() && await services.workspaceManager.resolve(cwd, {kind:'directory'}) === cwd
+        && await services.trustManager.isTrusted(cwd) && current();
+      const withdrawn = new Promise<undefined>(resolve => signal.addEventListener('abort', () => resolve(undefined), {once:true}));
+      const insertion = await Promise.race([withdrawn, (async () => {
+        if (!await authorize()) return;
+        const { complete } = registration;
+        const value = await complete(Object.freeze({text,cursor,sessionId,cwd,signal}));
+        if (typeof value !== 'string' || !value || Buffer.byteLength(value) > 4096 || unsafeArgumentText.test(value)
+          || Buffer.byteLength(text) + Buffer.byteLength(value) > 65_536 || !await authorize()) return;
+        const next = text.slice(0,cursor) + value + text.slice(cursor);
+        return services.redactText(next) === next ? value : undefined;
+      })().catch(() => undefined)]);
+      if (!response.destroyed) {
+        if (insertion && current()) response.json({ insertion });
+        else response.status(204).end();
+      }
+    } catch (error) { next(error); }
+    finally { completed.abort(); caller.dispose(); }
   });
 
   router.post('/sessions/:sessionId/commands/:name', async (request, response, next) => {
