@@ -174,9 +174,13 @@ for (const [locale, width, theme] of [
       localStorage.setItem('ai-harness-locale', locale);
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
     }, { locale, theme });
-    const api = await installMockApi(page, { sessions: [mockSession('map-targets', fr ? 'Revue du checkout' : 'Checkout review',
+    const session = mockSession('map-targets', fr ? 'Revue du checkout' : 'Checkout review',
       Array.from({ length: 16 }, (_, index) => ({ role: index % 2 ? 'assistant' as const : 'user' as const,
-        content: `${fr ? 'Note de vérification' : 'Review note'} ${index + 1}` }))) ] });
+        content: `${fr ? 'Note de vérification' : 'Review note'} ${index + 1}` })));
+    session.messages[3]!.blocks = [{ type: 'tool_call', id: 'map-read', name: 'review_notes', input: {} }];
+    session.messages[4]!.role = 'tool';
+    session.messages[4]!.blocks = [{ type: 'tool_result', toolCallId: 'map-read', name: 'review_notes', content: 'Notes — été' }];
+    const api = await installMockApi(page, { sessions: [session] });
     await page.goto('/chat/map-targets?cwd=%2Fworkspace');
     const name = fr ? 'Carte de la conversation' : 'Conversation map';
     const trigger = page.getByRole('button', { name, exact: true });
@@ -190,6 +194,14 @@ for (const [locale, width, theme] of [
     await expect(download).toHaveAttribute('href', '/api/sessions/map-targets/export?format=json');
     await expect(download).toHaveAttribute('download', '');
     await page.screenshot({ path: testInfo.outputPath('map.png'), animations: 'disabled', caret: 'hide' });
+    await expect(entry).toHaveAccessibleName(fr ? 'Vous: Note de vérification 3' : 'You: Review note 3');
+    await expect(map.locator('.minimap-entry').nth(1)).toHaveAccessibleName(fr ? 'Assistant: Note de vérification 2' : 'Assistant: Review note 2');
+    for (const [index, label] of [[3, fr ? 'Appel d’outil: review_notes' : 'Tool call: review_notes'],
+      [4, fr ? 'Résultat d’outil: review_notes' : 'Tool result: review_notes']] as const) {
+      const tool = map.locator('.minimap-entry').nth(index);
+      await expect(tool).toHaveAccessibleName(label);
+      await expect(tool.locator('small')).toHaveText(label);
+    }
     const log = page.getByRole('log', { name: fr ? 'Messages de la conversation' : 'Conversation messages', exact: true });
     const reading = (await log.boundingBox())!, panel = (await map.boundingBox())!;
     if (phone) {
