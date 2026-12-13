@@ -1,0 +1,1 @@
+image=sha256:413ef41b5304e84fe5867bd77b7aa466fd7a957a5c2f023cfeb44cb3e52642c9 network=aih-vis09-qualification state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T16:41:42.168395281Z","FinishedAt":"2026-12-13T16:42:13.640021796Z"}
