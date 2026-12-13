@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { lstat } from 'node:fs/promises';
-import { readSideChat, SessionBranchCancelledError, type Session } from '@ai-harness/core';
+import { readSideChat, SessionBranchCancelledError, type Session, type SidebarReadReceipt } from '@ai-harness/core';
 import { providerOperation } from '../runtime/provider-administration.js';
 import { resolveAgentRunPolicy } from '../runtime/agent-run-policy.js';
 import { resolveEffectiveConfiguration } from '../config/effective-configuration.js';
@@ -13,15 +13,36 @@ const main = (session: Session | undefined): session is Session & { cwd: string 
   session?.cwd && readSideChat(session) === undefined && !session.parentAgentId && session.metadata?.subagent !== true,
 );
 
-export function createSideChatRouter(servicesPromise: Promise<RuntimeServices>, mutations: Set<string>): Router {
+export function createSideChatRouter(servicesPromise: Promise<RuntimeServices>, mutations: Set<string>,
+  readEpoch: string, readReceipts: () => Promise<SidebarReadReceipt[]>): Router {
   const router = Router({ mergeParams: true });
   router.get('/', providerOperation(servicesPromise, async (req, res) => {
-    const { sessionManager: manager } = await servicesPromise;
+    const { sessionManager: manager, agentRuntime, workspaceManager, trustManager } = await servicesPromise;
     const parent = manager.get(req.params.id);
     if (!main(parent)) { res.status(404).json({ error: 'Parent session is unavailable.' }); return; }
-    const rows = manager.list().filter(session => session.parentId === parent.id && session.cwd === parent.cwd
-      && session.workspaceId === parent.workspaceId && !!readSideChat(session));
-    res.json(rows.slice(0, MAX_SIDE_CHATS).map(({ id, title, updatedAt }) => ({ id, title, updatedAt })));
+    const { cwd, workspaceId } = parent;
+    let reads: Map<string, SidebarReadReceipt> | undefined;
+    if (req.query.activity === 'true') {
+      const receipts = await readReceipts();
+      if (await workspaceManager.resolve(cwd, { kind: 'directory' }) !== cwd || !await trustManager.isTrusted(cwd)
+        || manager.get(parent.id) !== parent || parent.cwd !== cwd || parent.workspaceId !== workspaceId || !main(parent)) {
+        res.status(409).json({ error: 'Parent session is unavailable.' }); return;
+      }
+      reads = new Map(receipts.map(row => [row.sessionId, row]));
+    }
+    const rows = manager.list().filter(session => session.parentId === parent.id && session.cwd === cwd
+      && session.workspaceId === workspaceId && !!readSideChat(session));
+    res.json(rows.slice(0, MAX_SIDE_CHATS).map(session => {
+      const { id, title, updatedAt } = session;
+      const row = { id, title, updatedAt };
+      if (!reads) return row;
+      const run = agentRuntime.getSessionRun(id);
+      if (!run || run.sessionId !== id || run.cwd !== cwd || (run.workspaceId !== undefined && run.workspaceId !== workspaceId)) return row;
+      if (!['completed', 'stopped', 'failed'].includes(run.phase)) return { ...row, activity: 'running' };
+      const read = reads.get(id);
+      if (read?.epoch === readEpoch && read.sequence >= run.lastSequence && read.messageId === session.messages.at(-1)?.id) return row;
+      return { ...row, activity: run.phase === 'failed' ? 'attention' : 'unread' };
+    }));
   }));
   router.post('/', providerOperation(servicesPromise, async (req, res, next) => {
     const { id } = req.params;

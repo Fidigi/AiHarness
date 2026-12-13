@@ -9,16 +9,19 @@ export { default as ChildHistoryPanel } from './ChildHistoryPanel';
 import { acknowledgeSubagentRun, listSubagentRuns, stopSubagentRun } from '../services/api';
 import { getStoredRun, useSessionStore } from '../store/session-store';
 import SessionRowStatus from './SessionRowStatus';
-import { listSideChats, type SideChatRow } from '../services/side-chat';
+import { listSideChats, sideChatReads, type SideChatRow } from '../services/side-chat';
 import { isPlainLinkActivation, SessionLink } from './session-links';
 
-function FamilyRunStatus({ id, cwd, workspaceId }: { id: string; cwd: string; workspaceId: string }) {
-  const running = useSessionStore(state => {
+function FamilyRunStatus({ id, cwd, workspaceId, side }: { id: string; cwd: string; workspaceId: string; side?: SideChatRow }) {
+  const activity = useSessionStore(state => {
     const run = getStoredRun(state.runs, id);
-    return !!run && run.sessionId === id && run.cwd === cwd && (run.workspaceId === undefined || run.workspaceId === workspaceId)
-      && !['completed', 'failed', 'stopped'].includes(run.phase);
+    if (run?.sessionId === id && run.cwd === cwd && (run.workspaceId === undefined || run.workspaceId === workspaceId)
+      && !['completed', 'failed', 'stopped'].includes(run.phase)) return 'running';
+    if (side) return side.activity;
+    const member = state.sessions.find(row => row.id === id && row.cwd === cwd && (row.workspaceId === undefined || row.workspaceId === workspaceId));
+    return member?.attention ? 'attention' : member?.unread ? 'unread' : undefined;
   });
-  return running ? <SessionRowStatus state="running" /> : null;
+  return activity ? <SessionRowStatus state={activity} /> : null;
 }
 
 // Only the open, trusted family view reads membership. Following a side link
@@ -30,11 +33,26 @@ function FamilyMembers({ parent, cwd, workspaceId, current, activeSide, close, o
   const { t, locale } = useI18n(), fr = locale.startsWith('fr');
   const [sides, setSides] = useState<SideChatRow[]>(), [failed, setFailed] = useState(false);
   useEffect(() => {
-    const controller = new AbortController();
-    void listSideChats(parent, controller.signal).then(rows => { if (!controller.signal.aborted) setSides(rows); })
-      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
-    return () => controller.abort();
-  }, [parent]);
+    let controller: AbortController | undefined;
+    let members: SideChatRow[] = [];
+    const refresh = () => {
+      controller?.abort();
+      const { signal } = controller = new AbortController();
+      void listSideChats(parent, signal, true).then(rows => {
+        if (!signal.aborted) { members = rows; setSides(rows); setFailed(false); }
+      }).catch(() => { if (!signal.aborted) setFailed(true); });
+    };
+    const unsubscribe = useSessionStore.subscribe((state, previous) => {
+      if (state.runs !== previous.runs && members.some(({ id }) => {
+        const run = getStoredRun(state.runs, id), prior = getStoredRun(previous.runs, id);
+        return run?.sessionId === id && run.cwd === cwd && (run.workspaceId === undefined || run.workspaceId === workspaceId)
+          && ['completed', 'failed', 'stopped'].includes(run.phase) && (run.id !== prior?.id || run.phase !== prior.phase);
+      })) refresh();
+    });
+    sideChatReads.addEventListener('read', refresh);
+    refresh();
+    return () => { controller?.abort(); unsubscribe(); sideChatReads.removeEventListener('read', refresh); };
+  }, [parent, cwd, workspaceId]);
   return <nav className="family-members" aria-label={fr ? 'Conversations de la famille' : 'Family conversations'}>
     <SessionLink sessionId={parent} cwd={cwd} aria-current={current ? 'page' : undefined}
       onClick={e => { if (isPlainLinkActivation(e)) close(); }}>
@@ -49,7 +67,7 @@ function FamilyMembers({ parent, cwd, workspaceId, current, activeSide, close, o
       : sides.map(row => <SessionLink key={row.id} sessionId={parent} sideChatId={row.id} cwd={cwd}
         aria-current={row.id === activeSide || undefined} onClick={e => { if (isPlainLinkActivation(e)) close(); }}>
         {row.title || t('side.title')}{row.id === activeSide && <small>{panelLabel(fr)}</small>}
-        <FamilyRunStatus id={row.id} cwd={cwd} workspaceId={workspaceId} />
+        <FamilyRunStatus id={row.id} cwd={cwd} workspaceId={workspaceId} side={row} />
       </SessionLink>)}
   </nav>;
 }

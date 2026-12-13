@@ -14,11 +14,19 @@ export default function SessionRead({ view, containerRef, session, cwd, enabled,
   const sessionId = session.id;
   const { readEpoch: epoch, tailMessageId } = session.messagePage ?? {};
   const messageId = enabled && !session.draft && session.messages.at(-1)?.id === tailMessageId ? tailMessageId : undefined;
+  useVisibleSessionRead({ view, containerRef, sessionId, cwd, messageId, epoch, runId });
+  return <SessionLease sessionId={sessionId} />;
+}
+
+export function useVisibleSessionRead({ view, containerRef, sessionId, cwd, messageId, elementId = messageId, epoch, runId, onRead }: {
+  view?: string; containerRef: RefObject<HTMLDivElement | null>; sessionId: string; cwd?: string;
+  messageId?: string; elementId?: string; epoch?: string; runId?: string; onRead?: () => void;
+}): void {
   const acknowledged = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
-    if (!sessionId || !cwd || !messageId || !epoch) return;
+    if (!sessionId || !cwd || !messageId || !elementId || !epoch) return;
     const container = containerRef.current;
-    const message = document.getElementById(messageId);
+    const message = document.getElementById(elementId);
     if (!container || !message || !container.contains(message)) return;
     const key = JSON.stringify([sessionId, cwd, messageId, epoch, runId]);
     const controller = new AbortController();
@@ -35,6 +43,7 @@ export default function SessionRead({ view, containerRef, session, cwd, enabled,
         if (signal.aborted || !receipt || receipt.sessionId !== sessionId || receipt.messageId !== messageId || receipt.epoch !== epoch) return;
         acknowledged.current = key;
         useSessionStore.getState().acceptSidebarReads(new Map([[sessionId, receipt]]));
+        onRead?.();
       });
     };
     const observer = new IntersectionObserver(acknowledge, { root: container });
@@ -45,6 +54,5 @@ export default function SessionRead({ view, containerRef, session, cwd, enabled,
       observer.disconnect();
       document.removeEventListener('visibilitychange', acknowledge);
     };
-  }, [view, containerRef, sessionId, cwd, messageId, epoch, runId]);
-  return <SessionLease sessionId={sessionId} />;
+  }, [view, containerRef, sessionId, cwd, messageId, elementId, epoch, runId, onRead]);
 }

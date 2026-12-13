@@ -8,7 +8,8 @@ import PaneReasoning from './PaneReasoning';
 import type { MobileKeyboardState } from '../hooks/useMobileKeyboard';
 import { registerFeatureLocaleMessages } from '../i18n/registry';
 import { deleteSession, getAgentState, getSessionMessages, startAgentRun, stopAgentRun, streamAgentEvents, type ApiSession, type SessionMessagePage } from '../services/api';
-import { createSideChat, listSideChats, type SideChatRow } from '../services/side-chat';
+import { createSideChat, listSideChats, publishSideChatRead, type SideChatRow } from '../services/side-chat';
+import { useVisibleSessionRead } from './SessionRead';
 import MarkdownContent from './MarkdownContent';
 import TranscriptOutput from './TranscriptOutput';
 import ProcessBlock from './ProcessBlockBoundary';
@@ -346,6 +347,11 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
     else (selectedAnchor && hit.current ? hit.current : end.current)?.scrollIntoView({ block: 'nearest' });
   }, [messages, before, selectedAnchor]);
   const busy = pending || running(run);
+  const { readEpoch, tailMessageId } = session?.messagePage ?? {};
+  const tail = run && !busy && !historyKey && !selectedAnchor && messages?.at(-1)?.id === tailMessageId ? tailMessageId : undefined;
+  const tailElementId = `side-read-tail-${id}`;
+  useVisibleSessionRead({ containerRef: log, sessionId: id, cwd, messageId: tail, elementId: tailElementId,
+    epoch: readEpoch, runId: run?.id, onRead: publishSideChatRead });
   const send = async () => {
     const signal = lifetime.current?.signal, text = draft.trim();
     if (!signal || signal.aborted || !text || busy || !session || offline) return;
@@ -396,6 +402,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
         return <div key={message.id}>
           {message.parentMessageId === boundary && divider}
           {(message.role === 'user' || message.role === 'assistant' || message.role === 'tool') && <article data-message-role={message.role}
+            id={message.id === tail ? tailElementId : undefined}
             ref={message.id === selectedAnchor ? hit : undefined} aria-current={message.id === selectedAnchor ? 'location' : undefined}>
             <strong>{message.role === 'tool' ? message.name || t('chat.role.tool') : t(`chat.role.${message.role}`)}</strong>
             {message.role === 'tool' && message.name && message.name !== 'codemode' && message.toolCallId && <ToolProgressBoundary

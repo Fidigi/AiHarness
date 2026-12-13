@@ -1,4 +1,5 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
+import type { SidebarReadReceipt } from '@ai-harness/core';
 import type { RuntimeServices } from '../runtime/services.js';
 import { parseSidebarChange, sidebarError, SidebarStateStore } from '../runtime/sidebar-state.js';
 import { requireCapability } from '../security/request-security.js';
@@ -9,7 +10,9 @@ function readId(value: unknown): value is string {
     && !/[\u0000-\u001f\u007f-\u009f]/u.test(value);
 }
 
-export function createSidebarRouter(services: Promise<RuntimeServices>, file: string, readEpoch: string): { router: Router; projectPaths(): Promise<string[]>; close(): Promise<void> } {
+export function createSidebarRouter(services: Promise<RuntimeServices>, file: string, readEpoch: string): {
+  router: Router; projectPaths(): Promise<string[]>; readReceipts(): Promise<SidebarReadReceipt[]>; close(): Promise<void>;
+} {
   const router = Router();
   const store = new SidebarStateStore(file);
   const pending = new Set<Promise<unknown>>();
@@ -83,6 +86,7 @@ export function createSidebarRouter(services: Promise<RuntimeServices>, file: st
   return {
     router,
     projectPaths: async () => (await store.read()).projects.map(item => item.cwd),
+    readReceipts: async () => (await store.read()).reads ?? [],
     close() {
       closed = true;
       return Promise.allSettled([...pending]).then(() => undefined);

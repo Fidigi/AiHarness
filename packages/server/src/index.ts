@@ -999,7 +999,7 @@ export function createApp(config?: ServerConfig): express.Application {
 
   app.post('/api/sessions/:id/recover', requireCapability('sessions'), requireCapability('workspace:read'),
     providerOperation(servicesPromise, async (req, res) => recoverCheckout(await servicesPromise, req, res)));
-  app.use('/api/sessions/:id/side-chats', createSideChatRouter(servicesPromise, sideMutations));
+  app.use('/api/sessions/:id/side-chats', createSideChatRouter(servicesPromise, sideMutations, readEpoch, sidebar.readReceipts));
 
   /** GET /api/sessions/:id/messages - Load a bounded history page by stable message cursor. */
   asyncGet('/api/sessions/:id/messages', async (req: Request, res: Response, next): Promise<void> => {

@@ -2888,9 +2888,11 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
       const a = await createSide('Review A'), b = await createSide('Review B');
       const aKey = `background-a-${parent.id}`, bKey = `foreground-b-${parent.id}`;
       const sideAddress = (id: string) => `${base}/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}&side=${encodeURIComponent(id)}`;
-      const writes: string[] = [];
+      const writes: string[] = [], readIds: string[] = [], sideLeases: string[] = [];
       page.on('request', request => {
         const path = new URL(request.url()).pathname;
+        if (request.method() === 'POST' && path === '/api/sessions/ui-state/read') readIds.push(request.postDataJSON().sessionId);
+        if ([a, b].some(id => path === `/api/agent/sessions/${id}/lease`)) sideLeases.push(path);
         if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method()) && /^\/api\/(agent\/(runs|commands)|sessions)(\/|$)/.test(path)
           && path !== '/api/sessions/ui-state/read') writes.push(`${request.method()} ${path}`);
       });
@@ -2936,8 +2938,35 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
         await expect(editor).toBeFocused();
         await expect(stop).toBeInViewport({ ratio: 1 });
         await page.screenshot({ path: testInfo.outputPath('side-b-streaming.png'), animations: 'disabled', caret: 'hide' });
-        await select('Review A');
-        await expect(page).toHaveURL(sideAddress(a));
+        const family = page.getByRole('button', { name: fr ? /^Famille de conversations ·/ : /^Conversation family ·/ });
+        const menu = page.getByRole('complementary', { name: fr ? 'Famille de conversations' : 'Conversation family', exact: true });
+        const members = menu.getByRole('navigation', { name: fr ? 'Conversations de la famille' : 'Family conversations' });
+        const reviewA = members.getByRole('link', { name: /Review A/ });
+        const reviewB = members.getByRole('link', { name: /Review B/ });
+        const unreadA = reviewA.getByRole('img', { name: fr ? 'Activité non lue' : 'Unread activity', exact: true });
+        const openFamily = async () => { await family.press('Enter'); await expect(menu).toBeVisible(); };
+        const closeFamily = async () => { await menu.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true }).press('Enter'); };
+        await openFamily();
+        await expect(unreadA).toBeVisible();
+        await expect(reviewB.getByRole('img', { name: fr ? 'Agent en cours' : 'Agent running', exact: true })).toBeVisible();
+        await expect(reviewB).toHaveAttribute('aria-current', 'true');
+        expect(readIds).not.toContain(a);
+        await page.screenshot({ path: testInfo.outputPath('family-side-unread.png'), animations: 'disabled', caret: 'hide' });
+        const settled = await state(page, a);
+        const earlier = settled.session.messages.find(message => message.content === `side:${aKey}`)!;
+        const anchoredAddress = `${sideAddress(a)}&sideMessage=${encodeURIComponent(earlier.id)}`;
+        await page.goto(anchoredAddress);
+        await expect(log.locator('article[aria-current="location"]')).toContainText(`side:${aKey}`);
+        await openFamily(); await expect(unreadA).toBeVisible(); expect(readIds).not.toContain(a);
+        await closeFamily();
+        const acknowledged = page.waitForResponse(response => response.url().endsWith('/api/sessions/ui-state/read')
+          && response.request().postDataJSON().sessionId === a);
+        await pane.getByRole('button', { name: fr ? 'Messages récents' : 'Latest messages', exact: true }).press('Enter');
+        const receipt = await acknowledged; expect(receipt.status()).toBe(200);
+        expect(await receipt.json()).toMatchObject({ sessionId: a, messageId: settled.session.messages.at(-1)?.id });
+        await expect(page).toHaveURL(anchoredAddress);
+        await openFamily(); await expect(reviewA).toBeVisible(); await expect(unreadA).toHaveCount(0);
+        await closeFamily();
         await expect(log).toContainText('Live side prefix. Canonical side reply.');
         await expect(log).not.toContainText(bKey);
         await expect(editor).toHaveValue('Draft A — à relire');
@@ -2954,6 +2983,7 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
         expect((await state(page, b)).run).toMatchObject({ id: bRun, phase: 'stopped' });
         expect((await state(page, a)).run).toMatchObject({ id: aRun, phase: 'completed' });
         expect((await state(page, parent.id)).run).toBeFalsy();
+        expect(sideLeases).toEqual([]);
         expect(writes).toEqual(['POST /api/agent/runs', 'POST /api/agent/runs', `POST /api/agent/runs/${bRun}/stop`]);
         expect([calls.get(aKey), calls.get(bKey)]).toEqual([1, 1]);
       } finally { await Promise.all([gate(`${aKey}-finish`), gate(`${bKey}-finish`)]); }
