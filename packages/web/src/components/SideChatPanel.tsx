@@ -183,6 +183,14 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
     select(next, restoreFocus);
   };
   const hostFamily = visible && coversMain && listed && !missing && rows.length > 0;
+  const tabActions = <>
+    {selected && <button type="button" aria-label={t('side.closeTab')} onClick={() => {
+      rememberClosed([...closed, selected]); selectAfterTabRemoval(selected, true);
+    }}><Icon name="close" /></button>}
+    <button ref={newTab} type="button" disabled={creating} aria-label={t('side.new')} onClick={() => void create()}>
+      {tabs.length ? <Icon name="plus" /> : t('side.new')}
+    </button>
+  </>;
   const content = <aside ref={pane} id={paneId} className="side-chat-panel" aria-label={t('side.title')}
     hidden={!visible} inert={!visible || undefined} data-mobile-keyboard={keyboardViewport.keyboardOpen}
     style={keyboardViewport.keyboardOpen ? {
@@ -190,22 +198,18 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
     } as CSSProperties : undefined}>
     <header><strong>{t('side.title')}</strong>
       {hostFamily && selected && <div className="side-family-host" ref={familyHostRef} />}
+      {workspaceTabs && <div className="side-chat-tabs">{tabActions}</div>}
       <button ref={closeButton} className="side-chat-close" type="button"
       onClick={event => close(event.detail === 0 && document.activeElement === event.currentTarget)}
       aria-label={t('side.close')} title={t('side.close')}><Icon name="close" /></button></header>
-    <div className="side-chat-tabs">
-      {!workspaceTabs && !!tabs.length && <div ref={tabStrip} className="side-tab-strip" role="group" aria-label={t('side.title')}>
+    {!workspaceTabs && <div className="side-chat-tabs">
+      {!!tabs.length && <div ref={tabStrip} className="side-tab-strip" role="group" aria-label={t('side.title')}>
         {tabs.map(row => <button type="button" key={row.id} aria-pressed={row.id === selected} title={row.title || t('side.title')}
           ref={button => { if (button) tabButtons.current.set(row.id, button); else tabButtons.current.delete(row.id); }}
           onClick={() => select(row.id)}>{row.title || t('side.title')}</button>)}
       </div>}
-      {selected && <button type="button" aria-label={t('side.closeTab')} onClick={() => {
-        rememberClosed([...closed, selected]); selectAfterTabRemoval(selected, true);
-      }}><Icon name="close" /></button>}
-      <button ref={newTab} type="button" disabled={creating} aria-label={t('side.new')} onClick={() => void create()}>
-        {tabs.length ? <Icon name="plus" /> : t('side.new')}
-      </button>
-    </div>
+      {tabActions}
+    </div>}
     {error && <p role="alert" tabIndex={0}>{error}</p>}
     {selected ? <SideConversation key={selected} id={selected} parentId={parentId} cwd={cwd} reasoningOpen={reasoningOpen}
       seed={selected === targetId && consumedSeed.current !== selected ? seed : undefined}

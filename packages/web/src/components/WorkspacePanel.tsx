@@ -223,8 +223,10 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     const reveal = () => {
       const focused = document.activeElement;
       // A late resize measurement must not hide a focused terminal tab behind the selected file.
+      const selectedFamily = sideTabs.current?.querySelector('[aria-selected="true"]')
+        ?? childTab.current?.querySelector('[aria-selected="true"]');
       const tab = shared && focused?.matches('[role="tab"]') && list.contains(focused)
-        ? focused : list.querySelector('[aria-selected="true"]') ?? list.querySelector('[tabindex="0"]');
+        ? focused : selectedFamily ?? list.querySelector('[aria-selected="true"]') ?? list.querySelector('[tabindex="0"]');
       if (!tab || !list.clientWidth) return;
       const strip = list.getBoundingClientRect(), selected = tab.getBoundingClientRect();
       const delta = selected.left < strip.left ? Math.floor(selected.left - strip.left)
@@ -253,12 +255,14 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     const selectTerminal = (event: MouseEvent) => {
       if (terminalTabs.current?.contains(event.target as Node)) selectFamilyTab?.(undefined);
     };
+    const selection = shared ? new MutationObserver(reveal) : undefined;
     if (shared) {
+      selection?.observe(list, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-selected'] });
       list.addEventListener('keydown', navigate, true);
       list.addEventListener('click', selectTerminal);
     }
     return () => {
-      observer.disconnect();
+      observer.disconnect(); selection?.disconnect();
       list.removeEventListener('keydown', navigate, true);
       list.removeEventListener('click', selectTerminal);
     };

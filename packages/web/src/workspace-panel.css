@@ -77,7 +77,12 @@
 .workspace-family-pane:not([hidden]) { display: flex; flex: 1; min-height: 0; }
 .file-viewer[hidden], .workspace-family-pane > [hidden] { display: none; }
 .workspace-family-pane > .side-chat-panel { position: static; flex: 1; min-width: 0; border: 0; }
+.workspace-family-pane > .side-chat-panel > header { padding-inline: .65rem; }
+.workspace-family-pane header > .side-chat-tabs { padding: 0; }
 .workspace-panel:has(.workspace-family-pane:not([hidden])) > .workspace-explorer { display: none; }
+@media (800px <= width <= 959px) and (height >= 550px) {
+  .app:has(> .workspace-panel .workspace-family-pane) { --terminal-dock-height: clamp(180px, 34dvh, 440px); }
+}
 @media (max-width: 799px) and (height < 550px), (max-width: 959px) and (height < 390px), (min-width: 960px) and (height < 600px) {
   .file-tools-popup .open-workspace-tabs { display: none; }
 }
