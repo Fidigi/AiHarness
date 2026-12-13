@@ -83,8 +83,14 @@ for (const [locale, width, theme] of [
   const latest = history.getByRole('button', { name: fr ? 'Messages récents' : 'Latest messages', exact: true });
   await expect(current).toContainText(source.messages[1]!.content);
   await expect(neighbor).toContainText(source.messages[0]!.content);
-  const query = new URLSearchParams(reads[0]);
-  expect([query.get('around'), query.get('expectedCwd'), query.get('limit')]).toEqual([anchorId, cwd, '80']);
+  // Development mounts can repeat an identical read. Check scopes and
+  // transitions, not the number of cancelled/replayed requests.
+  const scopes = () => [...new Set(reads)].map(search => {
+    const query = new URLSearchParams(search);
+    expect([query.get('expectedCwd'), query.get('limit'), query.get('before')]).toEqual([cwd, '80', null]);
+    return query.get('around');
+  });
+  expect(scopes()).toEqual([anchorId]);
   for (const forcedColors of ['active', 'none'] as const) {
     await page.emulateMedia({ forcedColors });
     await latest.press('Tab');
@@ -101,9 +107,7 @@ for (const [locale, width, theme] of [
   await expect(page).toHaveURL(address);
   await expect(current).toHaveCount(0);
   await expect(neighbor).toHaveCount(2);
-  expect(reads).toHaveLength(2);
-  const tail = new URLSearchParams(reads[1]);
-  expect([tail.get('around'), tail.get('expectedCwd'), tail.get('limit')]).toEqual([null, cwd, '80']);
+  expect(scopes()).toEqual([anchorId, null]);
   await expect(page.locator('form.input-container')).toHaveCount(0);
   expect(api.requests.some(request => request.method === 'POST' && /(?:\/agent\/runs|\/recover)$/.test(request.path))).toBe(false);
 });
