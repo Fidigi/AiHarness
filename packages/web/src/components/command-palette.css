@@ -9,6 +9,10 @@
 .global-command-palette-results span { min-width: 0; display: flex; flex-direction: column; }
 .global-command-palette-results em { overflow: hidden; color: var(--text-secondary); font-size: .72rem; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
 .global-command-palette-results kbd { padding: .15rem .35rem; border: 1px solid var(--border-subtle); border-radius: 4px; color: var(--text-secondary); background: var(--surface-input); font: .7rem ui-monospace, monospace; }
+@media (forced-colors: active) {
+  .global-command-palette-results > button[aria-selected="true"] { border-inline-start: 3px solid ButtonText; }
+  .global-command-palette > input:focus-visible { outline: 2px solid CanvasText; outline-offset: -3px; }
+}
 @media (max-width: 560px) {
   .global-command-palette-backdrop { padding-top: 3.5rem; }
   .global-command-palette-results > button { grid-template-columns: 1fr auto; }

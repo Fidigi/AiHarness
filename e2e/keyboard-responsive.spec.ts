@@ -48,6 +48,46 @@ test.describe('Palette globale et raccourcis', () => {
   });
 });
 
+for (const [locale, theme, width] of [
+  ['en', 'light', 1440], ['fr', 'dark', 1440], ['fr', 'light', 320], ['en', 'dark', 390],
+] as const) test(`palette forced-colors selection ${locale}/${width}`, async ({ page }, testInfo) => {
+  await page.setViewportSize({ width, height: 844 });
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.addInitScript(({ locale, theme }) => {
+    localStorage.setItem('ai-harness-locale', locale);
+    localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme }));
+  }, { locale, theme });
+  const api = await installMockApi(page, { sessions: [
+    mockSession('palette-a', 'Palette review A'), mockSession('palette-b', 'Palette review B'),
+  ] });
+  await page.goto('/chat/palette-a?cwd=%2Fworkspace');
+  const address = page.url();
+  const composer = page.getByPlaceholder(locale === 'fr' ? /Saisissez votre message/ : /Type your message/);
+  await composer.fill('Draft — été');
+  await page.keyboard.press('Control+K');
+  const palette = page.locator('.global-command-palette');
+  const search = palette.getByRole('textbox');
+  await expect(search).toBeFocused();
+  await search.fill('Palette review');
+  const options = palette.getByRole('option');
+  await expect(options).toHaveCount(2);
+  await expect(options.nth(0)).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowDown');
+  await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
+  await expect(options.nth(0)).toHaveAttribute('aria-selected', 'false');
+  await expect(search).toBeFocused();
+  await page.screenshot({ path: testInfo.outputPath('palette-selection.png') });
+  await expect(options.nth(1)).toHaveCSS('border-inline-start-width', '3px');
+  await expect(options.nth(0)).toHaveCSS('border-inline-start-width', '0px');
+  await expect(search).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Escape');
+  await expect(palette).toHaveCount(0);
+  await expect(composer).toBeFocused();
+  await expect(composer).toHaveValue('Draft — été');
+  await expect(page).toHaveURL(address);
+  expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
+});
+
 test('reflows the French composer placeholder and an unchanged draft at the actual column width', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('ai-harness-locale', 'fr');
