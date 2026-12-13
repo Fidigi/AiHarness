@@ -654,6 +654,30 @@ test.describe('Régression visuelle du catalogue de plugins', () => {
         body: await page.screenshot({ path: test.info().outputPath(`plugin-catalog-state-${scenario.name}.png`),
           animations: 'disabled', caret: 'hide' }), contentType: 'image/png',
       });
+      await page.emulateMedia({ colorScheme: scenario.theme, forcedColors: 'active' });
+      const neighbor = navigation.getByRole('button', { name: 'workspace-kit', exact: true });
+      await neighbor.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      await expect(neighbor).toBeFocused();
+      await expect(neighbor).toHaveCSS('outline-style', 'solid');
+      await expect(choice).toHaveAttribute('aria-current', 'true');
+      await expect(neighbor).not.toHaveAttribute('aria-current', 'true');
+      for (const row of [choice, neighbor]) await expect(row).toBeInViewport({ ratio: 1 });
+      await expect(choice).toHaveCSS('border-left-width', '3px');
+      await page.screenshot({ path: test.info().outputPath(`plugin-current-${scenario.name}.png`), animations: 'disabled', caret: 'hide' });
+      const inactiveBorder = await neighbor.evaluate(element => getComputedStyle(element).borderLeftColor);
+      await expect(choice).not.toHaveCSS('border-left-color', inactiveBorder);
+      const address = page.url();
+      await neighbor.press('Enter');
+      await expect(section.getByRole('article', { name: 'workspace-kit', exact: true })).toBeVisible();
+      if (scenario.width < 960) await back.press('Enter');
+      await expect(neighbor).toBeFocused();
+      await expect(neighbor).toHaveAttribute('aria-current', 'true');
+      await expect(neighbor).not.toHaveCSS('border-left-color', inactiveBorder);
+      await expect(choice).toHaveCSS('border-left-color', inactiveBorder);
+      await expect(page).toHaveURL(address);
+      expect(api.requests.filter(request => request.method !== 'GET' && (
+        request.path.startsWith('/api/plugins') || request.path === '/api/agent/runs'))).toEqual([]);
     });
   }
 });
