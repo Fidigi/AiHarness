@@ -121,10 +121,13 @@ it('restarts with the saved read-only ceiling and refuses malformed authority in
   await stop(); await boot();
   expect(readSideChat(services.sessionManager.get(side.id)!)).toMatchObject({ tools: expect.arrayContaining(['read']) });
   expect(await (await get(sides(parent.id))).json()).toEqual([expect.objectContaining({ id: side.id })]);
-  const stream = vi.spyOn(MockProvider.prototype, 'streamChat').mockImplementation(async (messages, _chunk, done, _error, options) => {
+  const stream = vi.spyOn(MockProvider.prototype, 'streamChat').mockImplementation(async (messages, chunk, done, _error, options) => {
     const names = options?.tools?.map(tool => tool.name) ?? [];
     expect(names).toContain('read'); expect(names).not.toContain('bash');
-    if (messages.at(-1)?.content === 'Unread failure') throw new Error('Synthetic side failure');
+    if (messages.at(-1)?.content === 'Unread failure') {
+      await chunk('Partial side reply.');
+      throw new Error('Synthetic side failure');
+    }
     done?.({ content: 'Read-only answer' });
   });
   try {

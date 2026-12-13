@@ -2874,6 +2874,7 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
     const phone = width === 320, fr = locale === 'fr';
     test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone, colorScheme: theme });
     test('settles A behind streaming B and preserves both drafts and Stop ownership', async ({ page }, testInfo) => {
+      await page.addInitScript(locale => localStorage.setItem('ai-harness-locale', locale), locale);
       const manager = await getSessionManager();
       const parent = await manager.create({ cwd, title: 'Side run ownership', model: 'reading-model',
         providerConfig: { type: 'reading-upstream' } });
@@ -2898,11 +2899,6 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
       });
       try {
         await page.goto(sideAddress(a));
-        if (fr) {
-          await page.locator('.mobile-menu').tap();
-          await page.locator('.language-selector select').selectOption(locale);
-          await page.locator('.mobile-menu').tap();
-        }
         const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
         const log = pane.getByRole('log');
         const editor = pane.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message', exact: true });
