@@ -1,0 +1,1 @@
+image=sha256:139031bddb00cd4f8afd6bad70903bc0f75b1bbd73e3730681e659a2978ae32c network=aih-vis05-shared-french state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-13T17:50:11.8121038Z","FinishedAt":"2026-12-13T17:50:31.77700004Z"}
