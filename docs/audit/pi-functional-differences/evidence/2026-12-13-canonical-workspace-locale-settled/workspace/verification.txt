@@ -1,0 +1,18 @@
+workspace: closed production pane fetches no JS/CSS; open fetches both and close/reopen uses styled real pane
+workspace: desktop saved default-open preference still mounts the real styled pane
+workspace: delayed production JS keeps composer/Stop/palette and Cancel reachable
+workspace: failed production JS exposes a visible local error and working close
+workspace: delayed production CSS keeps composer/Stop/palette and Cancel reachable
+workspace: failed production CSS exposes a visible local error and working close
+workspace: file-link intent waits for delayed pane then the real viewer opens the requested line
+workspace: late production load after settings cannot mount the previous pane or replay its file intent
+workspace: late production load after session cannot mount the previous pane or replay its file intent
+workspace: late production load after workspace cannot mount the previous pane or replay its file intent
+workspace: commit-phase open-file intent survives actual pane mount
+workspace: palette optional asset: closed shell fetches none; first open and cached reopen preserve focus and commands
+workspace: palette optional asset: delayed import cancels with Escape without suspending composer or stopping its run
+workspace: palette optional asset: delayed import cancels with Control+k without suspending composer or stopping its run
+workspace: palette optional asset: rejected import (en) reports locally, stays rejected until reload and leaves chat usable
+workspace: palette optional asset: rejected import (fr) reports locally, stays rejected until reload and leaves chat usable
+workspace: palette optional asset: navigation retires a pending import without reopening or stealing focus
+workspace: 17/17; attempt 82d1dfbf-bb9f-4358-bbd8-3a25dfd38ab3; image sha256:2bbc51bd4645e1e0b8da7c9502495cd6bbd5bf593abc519db3f30c03d80fa086; phase/container/export exit 0

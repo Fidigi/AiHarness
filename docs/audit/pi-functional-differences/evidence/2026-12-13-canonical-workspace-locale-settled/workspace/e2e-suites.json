@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "attempt": {
+    "invocationId": "82d1dfbf-bb9f-4358-bbd8-3a25dfd38ab3",
+    "contextValid": true,
+    "context": null
+  },
+  "status": 0,
+  "finished": true,
+  "plannedSuites": [
+    "workspace"
+  ],
+  "results": [
+    {
+      "name": "workspace",
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "phases": [
+    {
+      "kind": "build",
+      "owner": null,
+      "state": "finished",
+      "startedAt": "2026-12-13T05:54:59.269Z",
+      "finishedAt": "2026-12-13T05:55:36.861Z",
+      "controllerWaitDurationMs": 36846.181679,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "workspace",
+      "state": "finished",
+      "startedAt": "2026-12-13T05:55:36.863Z",
+      "finishedAt": "2026-12-13T05:55:56.230Z",
+      "controllerWaitDurationMs": 18620.395399,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "uninvokedSuites": []
+}
