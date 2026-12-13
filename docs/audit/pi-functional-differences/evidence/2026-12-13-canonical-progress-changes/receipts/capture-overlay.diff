@@ -1,0 +1,6 @@
+--- a/e2e/tool-progress.spec.ts
++++ b/e2e/tool-progress.spec.ts
+@@ -306,0 +307 @@
++    await card.screenshot({ path: test.info().outputPath(`en-${scenario.name}-completed.png`), animations: 'disabled', caret: 'hide' });
+@@ -471,0 +473 @@
++    await card.screenshot({ path: test.info().outputPath(`fr-${scenario.name}-failed.png`), animations: 'disabled', caret: 'hide' });
