@@ -56,8 +56,10 @@ test('file tabs are bounded, keyboard navigable and distinguish identical basena
   await expect(panel.locator('.viewer-path')).toHaveText('left/same.csv');
 });
 
-for (const [locale, theme, width] of [['en', 'dark', 1440], ['fr', 'light', 390]] as const) test(
-  `forced colors distinguish file selection from keyboard focus (${locale})`, async ({ page }, testInfo) => {
+for (const [locale, theme, width] of [
+  ['en', 'dark', 1440], ['fr', 'light', 390], ['fr', 'light', 1440], ['en', 'dark', 320],
+] as const) test(
+  `forced colors distinguish file selection from keyboard focus (${locale}/${width})`, async ({ page }, testInfo) => {
     const fr = locale === 'fr';
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ colorScheme: theme, forcedColors: 'active' });
@@ -90,6 +92,20 @@ for (const [locale, theme, width] of [['en', 'dark', 1440], ['fr', 'light', 390]
     await page.screenshot({ path: testInfo.outputPath('selection-and-focus.png'), animations: 'disabled', caret: 'hide' });
     await expect(second).toHaveCSS('border-bottom-width', '3px');
     await expect(first).toHaveCSS('border-bottom-width', '0px');
+    const firstRow = explorer.locator('button.file-name[title="first.txt"]');
+    const secondRow = explorer.locator('button.file-name[title="second.txt"]');
+    const reads = api.requests.filter(request => request.path === '/api/files/content').length;
+    await firstRow.focus();
+    await expect(firstRow).toBeFocused();
+    await expect(firstRow).toHaveCSS('outline-style', 'solid');
+    await expect(firstRow).not.toHaveAttribute('aria-current');
+    await expect(secondRow).toHaveAttribute('aria-current', 'true');
+    await expect(panel.locator('.viewer-path')).toHaveText('second.txt');
+    expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(reads);
+    await page.screenshot({ path: testInfo.outputPath('current-file-row.png'), animations: 'disabled', caret: 'hide' });
+    await expect(secondRow).toHaveCSS('border-inline-start-width', '3px');
+    await expect(firstRow).toHaveCSS('border-inline-start-width', '0px');
+    await close.focus();
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Shift+Tab');
     await expect(second).toBeFocused();
@@ -99,6 +115,9 @@ for (const [locale, theme, width] of [['en', 'dark', 1440], ['fr', 'light', 390]
     await expect(first).toHaveCSS('border-bottom-width', '3px');
     await expect(second).toHaveCSS('border-bottom-width', '0px');
     await expect(panel.getByRole('tabpanel', { name: 'first.txt', exact: true })).toContainText('First source — été');
+    await expect(firstRow).toHaveAttribute('aria-current', 'true');
+    await expect(firstRow).toHaveCSS('border-inline-start-width', '3px');
+    await expect(secondRow).toHaveCSS('border-inline-start-width', '0px');
     await page.keyboard.press('Delete');
     await expect(first).toHaveCount(0);
     await expect(second).toBeFocused();
