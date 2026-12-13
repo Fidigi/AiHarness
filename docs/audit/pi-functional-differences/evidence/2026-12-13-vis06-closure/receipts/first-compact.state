@@ -1,0 +1,1 @@
+image=sha256:706f3c8f39db2617debf48e2d546cb66147c23548b128aef0bf49e21d11525d5 network=aih-vis05-family-vis06-first-compact state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-13T20:33:59.616229566Z","FinishedAt":"2026-12-13T20:34:18.984939739Z"}
