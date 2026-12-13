@@ -476,6 +476,19 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       content: i === 0 ? needle : `Earlier review entry ${i}`, timestamp: oldDate,
     })) });
   const anchor = older.messages[0]!.id;
+  const olderJournal = path.join(root, 'data', 'sessions', `${older.id}.jsonl`);
+  const olderBytes = await readFile(olderJournal);
+  const organisation = async () => {
+    const reply = await page.request.get(`${base}/api/sessions/ui-state`);
+    expect(reply.status()).toBe(200);
+    return reply.json();
+  };
+  const archive = await page.request.post(`${base}/api/sessions/ui-state`, { data: {
+    revision: (await organisation()).revision, change: { kind: 'families', ids: [older.id], archived: true },
+  } });
+  expect(archive.status(), await archive.text()).toBe(200);
+  const archived = { id: older.id, pinned: false, archived: true };
+  expect((await archive.json()).state.families).toEqual([archived]);
   const otherCwd = await checkoutRoot(page);
   const otherWorkspace = await page.request.post(`${base}/api/workspaces/validate`, { data: { cwd: otherCwd } });
   expect(otherWorkspace.status()).toBe(200);
@@ -702,11 +715,22 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       await expect(tab.locator('html')).toHaveAttribute('data-theme', 'light');
       await tab.screenshot({ path: testInfo.outputPath('parallel-b-own-source.png'), animations: 'disabled', caret: 'hide' });
       const bRoute = tab.url();
+      const sidebar = tab.locator('.sidebar');
+      const olderRow = sidebar.locator(`.sidebar-nav a.session-main[href="/chat/${older.id}?cwd=${encodeURIComponent(linked)}"]`);
+      await expect(sidebar.locator('.sidebar-nav a.session-main[aria-current="page"]')).toContainText('Parallel B');
+      await expect(olderRow).toHaveCount(0);
+      await sidebar.getByText('Organiser la navigation', { exact: true }).click();
+      const includeArchived = sidebar.getByLabel('Inclure les archives', { exact: true });
+      await includeArchived.check();
+      await expect(olderRow.getByLabel('Archivée', { exact: true })).toBeVisible();
+      await tab.screenshot({ path: testInfo.outputPath('parallel-b-archived-row.png'), animations: 'disabled', caret: 'hide' });
+      await includeArchived.uncheck();
+      await expect(olderRow).toHaveCount(0);
       const reads: Array<Record<string, string>> = [], detourDispatches: string[] = [];
       tab.on('request', request => {
         const url = new URL(request.url());
         if (url.pathname === `/api/sessions/${older.id}/messages`) reads.push(Object.fromEntries(url.searchParams));
-        if (request.method() === 'POST' && ['/api/sessions', '/api/agent/runs', '/api/subagents/runs'].includes(url.pathname)) detourDispatches.push(url.pathname);
+        if (request.method() === 'POST' && ['/api/sessions', '/api/agent/runs', '/api/subagents/runs', '/api/sessions/ui-state'].includes(url.pathname)) detourDispatches.push(url.pathname);
       });
       const search = tab.getByRole('searchbox', { name: 'Rechercher dans les conversations', exact: true });
       await search.fill(`"${needle}"`);
@@ -755,6 +779,8 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       await tab.getByRole('button', { name: 'Arrêter le modèle', exact: true }).click();
       await expect.poll(async () => (await state(page, b.id)).run.phase).toBe('stopped');
     } finally { await tab.close(); }
+    expect((await organisation()).families).toEqual([archived]);
+    expect(await readFile(olderJournal)).toEqual(olderBytes);
     await expect(draft).toHaveValue('Follow up in A only');
     expect((await state(page, a.id)).run.phase).toBe('streaming');
     await expect(page.locator('.workspace-panel.viewer-open').getByText('Exact source A — été', { exact: true })).toBeInViewport();
