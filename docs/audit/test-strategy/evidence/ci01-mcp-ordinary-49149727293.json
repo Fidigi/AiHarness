@@ -1,0 +1,699 @@
+{
+  "checkpoint": 193,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "run": {
+    "id": 49149727293,
+    "attempt": 1,
+    "event": "pull_request",
+    "conclusion": "success",
+    "started": "2026-12-13T18:54:09Z",
+    "terminal": "2026-12-13T19:45:44Z"
+  },
+  "checkout": {
+    "sha": "5de3820e26edfde9a12c855871b7f6a436bc992a",
+    "tree": "9a404798331ed5e9d960e6086ad2ebc62716df95",
+    "parents": [
+      "b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba",
+      "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338"
+    ],
+    "head": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "authority": "GitHub Git commit endpoint",
+    "cacheSpecSha256": "20918beb8ccbe89d27a5d0642107d8b6e53a59b4fba06d358dd4d80e14389cef",
+    "extensionSpecSha256": "054f32269e58476a0a230febbfb0386034415ab201c76b4363e17d3290b8c4de",
+    "mcpSpecSha256": "f6d200e3cbc569850772300403522e244b1bc3f20d36bbb040cac966589cb0a7"
+  },
+  "checkoutLogs": 12,
+  "buildGateLogs": 10,
+  "artifacts": [
+    {
+      "id": 16693756201,
+      "name": "unit-coverage-attempt-1",
+      "sha256": "sha256:522e35e933bdddf27d36e2796d9f9a695025d65b69d5c0c6feb70aa2ef80a79d",
+      "bytes": 10437533
+    },
+    {
+      "id": 16692782161,
+      "name": "playwright-report-partition-2-attempt-1",
+      "sha256": "sha256:674ccf90e709d37cb8e41a6f7fcb54e78528cc94e265d7b943bdd3651aa3fcb3",
+      "bytes": 12773344
+    },
+    {
+      "id": 16692739993,
+      "name": "unit-results-partition-2-attempt-1",
+      "sha256": "sha256:a05450a3a34a7f33026cacacf2b979630b263b93c94ab9b04a8049508b18a85b",
+      "bytes": 6792000
+    },
+    {
+      "id": 16692657157,
+      "name": "playwright-report-partition-3-attempt-1",
+      "sha256": "sha256:1ee35c5a8d6e63b93696700e583cfa84d27556f7e0316c8b16a95bf36adb3ff9",
+      "bytes": 18010598
+    },
+    {
+      "id": 16692647906,
+      "name": "playwright-report-partition-1-attempt-1",
+      "sha256": "sha256:ed556ed3e145eb04f0158af72787d3389cadad57dd77965209dc72259caa114f",
+      "bytes": 5541079
+    },
+    {
+      "id": 16692495409,
+      "name": "unit-results-partition-1-attempt-1",
+      "sha256": "sha256:586fc1244f045281cdcd5957c673b76f6f422e22e243c8a35a5f12bc53f5c364",
+      "bytes": 6780488
+    },
+    {
+      "id": 16692069972,
+      "name": "playwright-report-partition-4-attempt-1",
+      "sha256": "sha256:10b0c51424b025c38488e13b44b25fb645cd9895a5429eb792a623719fe7b528",
+      "bytes": 11481181
+    },
+    {
+      "id": 16691924656,
+      "name": "unit-results-partition-3-attempt-1",
+      "sha256": "sha256:a64a229bcb8f9bda7704c86ec3bd2f307f4fc7df17f4f69ed0626a5215f81e0d",
+      "bytes": 6840609
+    },
+    {
+      "id": 16691682742,
+      "name": "unit-results-partition-4-attempt-1",
+      "sha256": "sha256:4bf0214f695f1cb70f3c05c44519aae618dce137e276f99ab65386aaa6236120",
+      "bytes": 6640326
+    }
+  ],
+  "logArchiveSha256": "f2df533be1eec07267609e9fff405a8866dc067ecd90fc03bed7ac0656d7f499",
+  "sourceQualification": {
+    "head": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "tree": "9a404798331ed5e9d960e6086ad2ebc62716df95",
+    "cacheSpecSha256": "20918beb8ccbe89d27a5d0642107d8b6e53a59b4fba06d358dd4d80e14389cef",
+    "extensionSpecSha256": "054f32269e58476a0a230febbfb0386034415ab201c76b4363e17d3290b8c4de",
+    "mcpSpecSha256": "f6d200e3cbc569850772300403522e244b1bc3f20d36bbb040cac966589cb0a7",
+    "previousScopeDigest": "6d1151e23bb24c18347eff177350bc96c7161b34e5fe8ea78baa490a95b4f50f",
+    "scopeDigest": "5f15f39fce9ac4159ad195749fe1d2353efb29b5bd24beafa33f8b6e8798e13d",
+    "sources": 546,
+    "tests": 703
+  },
+  "units": {
+    "passed": 12373,
+    "fileCount": 703,
+    "installedOwnerCases": 459,
+    "installedFork": [
+      {
+        "partition": 2,
+        "file": "/app/tests/functional-parity/installed-executable.test.ts",
+        "id": "989839312_0_379",
+        "name": "CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (regular)",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 1843.3168010001536,
+          "startTime": 1797189505843,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      {
+        "partition": 2,
+        "file": "/app/tests/functional-parity/installed-executable.test.ts",
+        "id": "989839312_0_380",
+        "name": "CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (fullscreen)",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 3536.0921190001536,
+          "startTime": 1797189507687,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      }
+    ],
+    "mcp": [
+      {
+        "partition": 2,
+        "file": "/app/packages/core/src/mcp/server-test.test.ts",
+        "id": "385994885_0_0",
+        "name": "MCP server connection tests > reads a fresh target, lists stdio capabilities, masks output, and retains status only for the matching entry",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 83.84913599999999,
+          "startTime": 1797190146811,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      {
+        "partition": 2,
+        "file": "/app/packages/core/src/mcp/server-test.test.ts",
+        "id": "385994885_0_1",
+        "name": "MCP server connection tests > redacts substituted host fragments and refuses reserved child environment names",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 40.763735,
+          "startTime": 1797190146895,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      {
+        "partition": 2,
+        "file": "/app/packages/core/src/mcp/server-test.test.ts",
+        "id": "385994885_0_2",
+        "name": "MCP server connection tests > requires persisted trust for a selected global cwd and every project working directory",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 33.57095599999997,
+          "startTime": 1797190146936,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      {
+        "partition": 2,
+        "file": "/app/packages/core/src/mcp/server-test.test.ts",
+        "id": "385994885_0_3",
+        "name": "MCP server connection tests > reports an HTTP authentication challenge without resolving OAuth values or starting OAuth",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 40.86851300000001,
+          "startTime": 1797190146969,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      {
+        "partition": 2,
+        "file": "/app/packages/core/src/mcp/server-test.test.ts",
+        "id": "385994885_0_4",
+        "name": "MCP server connection tests > retains a bounded status when a command-backed test times out in the queue",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 44.96798000000001,
+          "startTime": 1797190147010,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      {
+        "partition": 2,
+        "file": "/app/packages/core/src/mcp/server-test.test.ts",
+        "id": "385994885_0_5",
+        "name": "MCP server connection tests > serializes command-backed tests, joins identical runs, and bounds an uncooperative connector",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 752.543688,
+          "startTime": 1797190147055,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      }
+    ],
+    "catalogSha256": "7ef8c7d7dd27e2e7b405f71181ebb8e17687a703421748adeb4751408afa0b89"
+  },
+  "coverage": {
+    "qualified": true,
+    "diagnostic": false,
+    "sources": 546,
+    "nativeExit": 0,
+    "finalExit": 0,
+    "totals": {
+      "lines": {
+        "total": 55684,
+        "covered": 41945,
+        "skipped": 0,
+        "pct": 75.32
+      },
+      "statements": {
+        "total": 76039,
+        "covered": 54250,
+        "skipped": 0,
+        "pct": 71.34
+      },
+      "functions": {
+        "total": 14146,
+        "covered": 9908,
+        "skipped": 0,
+        "pct": 70.04
+      },
+      "branches": {
+        "total": 74444,
+        "covered": 50240,
+        "skipped": 0,
+        "pct": 67.48
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "integrityIssues": 0
+  },
+  "browser": {
+    "passed": 916,
+    "failed": 0,
+    "retries": 0,
+    "reportFiles": 12,
+    "guardedEdit": {
+      "partition": 1,
+      "owner": "standard",
+      "id": "da745c8282536a1c80ed-e69c841572de505ea667",
+      "file": "conversation-live.spec.ts",
+      "title": "native history edit retires its late navigation response after leaving the view",
+      "line": 640,
+      "project": "chromium",
+      "timeoutMs": 60000,
+      "status": "expected",
+      "expected": "passed",
+      "attempts": [
+        {
+          "status": "passed",
+          "retry": 0,
+          "durationMs": 1382,
+          "started": "2026-12-13T19:09:59.165Z",
+          "errorClass": null,
+          "locationLine": null,
+          "traceRetained": false
+        }
+      ]
+    },
+    "cache": [
+      {
+        "partition": 2,
+        "owner": "standard",
+        "id": "1bf6a7ba1e83f855f302-7fc38cd9f81c6f6f7b6d",
+        "file": "model-cache-live.spec.ts",
+        "title": "en/light: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+        "line": 11,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 14115,
+            "started": "2026-12-13T19:07:28.639Z",
+            "errorLine": null,
+            "traceRetained": false,
+            "firstWarm": {
+              "calls": [
+                null,
+                1
+              ],
+              "model": "mock-model",
+              "decision": "warm"
+            }
+          }
+        ]
+      },
+      {
+        "partition": 2,
+        "owner": "standard",
+        "id": "1bf6a7ba1e83f855f302-eef490ce41150f061cfe",
+        "file": "model-cache-live.spec.ts",
+        "title": "fr/dark: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+        "line": 11,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 13945,
+            "started": "2026-12-13T19:07:42.778Z",
+            "errorLine": null,
+            "traceRetained": false,
+            "firstWarm": {
+              "calls": [
+                null,
+                1
+              ],
+              "model": "mock-model",
+              "decision": "warm"
+            }
+          }
+        ]
+      }
+    ],
+    "extension": [
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-08a68bfba1399fee6156",
+        "file": "extension-execution-live.spec.ts",
+        "title": "owned Web command reloads only the addressed session executable",
+        "line": 575,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 5833,
+            "started": "2026-12-13T19:22:33.708Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-26c6b49bcc7f6843bc6f",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings host-control actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 8887,
+            "started": "2026-12-13T19:18:20.526Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-66c5bf2a1cf073581cc2",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings bulk-global actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 11146,
+            "started": "2026-12-13T19:15:25.322Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-7a49ebf12366b5415644",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings update-remove actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 8952,
+            "started": "2026-12-13T19:13:01.648Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-8d854b6d800f9be746ea",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings configured actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 9087,
+            "started": "2026-12-13T19:13:20.172Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-95b4b3adb2c5ce6ee08e",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings scope-mask actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 12107,
+            "started": "2026-12-13T19:14:21.315Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-b029869625035b39e996",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings markdown actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 13491,
+            "started": "2026-12-13T19:21:25.583Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-b408864ddfa0644c4746",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings disable actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 9915,
+            "started": "2026-12-13T19:12:51.715Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-c2949cea9986d1097077",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings wire-compact actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 6353,
+            "started": "2026-12-13T19:20:24.130Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-c52c2a95dc1ae3ac2741",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings release-notes actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 4311,
+            "started": "2026-12-13T19:17:25.862Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-e84453c0fe75ed07da50",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings bulk-global-recovery actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 10651,
+            "started": "2026-12-13T19:16:25.359Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-f8fe4c83af1615625195",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings wire actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 5914,
+            "started": "2026-12-13T19:19:26.100Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      }
+    ],
+    "catalogSha256": "1831301fec9ebff4609fc682a8313854bfa118a019defef5beadeaf9a02eca2c"
+  },
+  "observedChromiumPackageVersions": [
+    "156.0.8078.149-1~deb12u1"
+  ],
+  "unitCoverageTail": {
+    "lastUnit": {
+      "id": 151193699814,
+      "name": "Unit tests (partition 2/4)",
+      "conclusion": "success",
+      "started": "2026-12-13T18:54:28Z",
+      "finished": "2026-12-13T19:40:14Z",
+      "profileStep": "skipped",
+      "elapsedSeconds": 2746
+    },
+    "lastBrowser": {
+      "id": 151193702581,
+      "name": "E2E tests (partition 2/4)",
+      "conclusion": "success",
+      "started": "2026-12-13T18:54:29Z",
+      "finished": "2026-12-13T19:36:32Z",
+      "profileStep": "skipped",
+      "elapsedSeconds": 2523
+    },
+    "coverageMerge": {
+      "id": 151209298413,
+      "name": "Merge unit coverage",
+      "conclusion": "success",
+      "started": "2026-12-13T19:40:16Z",
+      "finished": "2026-12-13T19:45:38Z",
+      "profileStep": null,
+      "elapsedSeconds": 322
+    },
+    "aggregate": {
+      "id": 151211110254,
+      "name": "CI success",
+      "conclusion": "success",
+      "started": "2026-12-13T19:45:40Z",
+      "finished": "2026-12-13T19:45:44Z",
+      "profileStep": null,
+      "elapsedSeconds": 4
+    },
+    "unitAfterLastBrowserSeconds": 222,
+    "mergeAfterLastBrowserSeconds": 546,
+    "mergeAfterLastUnitSeconds": 324
+  },
+  "cost": {
+    "seconds": 3095,
+    "rawElapsedJobSeconds": 16322,
+    "rawRunnerMinutes": 272.03333333333336
+  },
+  "observer": {
+    "batches": 11,
+    "minUtcSeconds": 300.005,
+    "minMonotonicSeconds": 300.006,
+    "liveSamples": 224,
+    "finalNonliveSampleRecorded": true,
+    "observerExit": 0,
+    "samplerExit": 0,
+    "metadataReaderExit": 0,
+    "qualificationExit": 0
+  },
+  "admission": {
+    "ordinaryIntegrationQualified": true,
+    "readyNext": "maintainer manual browser_partitions=4 only on exact 83b4cc3e",
+    "numericReferenceStarted": false,
+    "reserveWidth6RawRunnerMinutes": 318,
+    "maxReferenceRawRunnerMinutesForSecondArm": 282,
+    "cumulativeRawRunnerMinutes": 600,
+    "ordinaryRunExcluded": true
+  },
+  "interpretation": "First successful ordinary gate since the adjacent failed reviews. All original witnesses pass, including the complete MCP owner. One different-source pass is not a same-revision stability estimate or a manual pilot reference. The latest ordinary bottleneck is the unit/coverage tail, so browser width alone does not remove this observed critical prerequisite. No pilot started, no push/dispatch, rollout or width-eight measurement.",
+  "rawLocalRoot": "/tmp/ci01-mcp-push-83b4cc3e-MO6HBZ"
+}
