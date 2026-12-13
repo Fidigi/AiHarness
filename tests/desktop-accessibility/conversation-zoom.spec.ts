@@ -131,6 +131,18 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     await expect(composer).toHaveValue(parked);
     expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
 
+    await notes.scrollIntoViewIfNeeded();
+    await desktop.clickContent(notes);
+    await expect(tab).toBeVisible();
+    await expect(install).toHaveCount(0);
+    for (const text of sourceLines.slice(0, 3)) {
+      await expect(source.getByText(text, { exact: true })).toBeInViewport({ ratio: 1 });
+    }
+    await desktop.clickContent(tab);
+    await desktop.key('Escape');
+    await expect(files).toHaveCount(0);
+    await expect(explorer).toBeFocused();
+
     await stop.focus(); // Assisted selection; the activation and optional reader query are native.
     if (!fr) await desktop.queryButton(stopName);
     await desktop.key('Return');
