@@ -155,6 +155,24 @@ export default async api=>{
  let providerProbe,providerSession,selectionVeto=false;
  api.before('before:provider',data=>{const last=data.messages.filter(message=>message.role==='user').at(-1)?.content;if(last?.startsWith('NATIVE_DISPLAY_')){treeInput=last;assert.ok(JSON.stringify(data.messages).includes('NATIVE_CUSTOM_SOURCE'));assert.ok(!JSON.stringify(data.messages).includes('CUSTOM_DISPLAY_ONLY'));assert.ok(!JSON.stringify(data.messages).includes('STAGE_VIEW_'));assert.ok(!JSON.stringify(data.messages).includes('DISPLAY_MARKDOWN'));assert.ok(!JSON.stringify(data.messages).includes('DISPLAY_TOOL_MARKDOWN'));assert.ok(!JSON.stringify(data.messages).includes('WORKING_FRAME_ONLY'));if(last==='NATIVE_DISPLAY_NEXT'){assert.ok(JSON.stringify(data.messages).includes('TOOL_RAW_MARKDOWN'));if(customCount===2)assert.ok(JSON.stringify(data.messages).includes('NATIVE_CONTINUATION_SOURCE'));}}if(last==='NATIVE_RELOAD_AFTER')treeInput=last;if(${JSON.stringify(reloadScenario)})return trace({event:'reload-physical',content:last,factory});if((last?.startsWith('NATIVE_TREE_')||last==='NATIVE_CLONE_AFTER'))treeInput=last;if(last==='NATIVE_TREE_AFTER_FORK')assert.ok(!data.messages.some(message=>message.content==='NATIVE_TREE_AFTER'));if(last==='NATIVE_TREE_AFTER_FORK_COPY'){assert.ok(!data.messages.some(message=>message.content==='NATIVE_TREE_AFTER_FORK'));assert.ok(JSON.stringify(data.messages).includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!JSON.stringify(data.messages).includes('NATIVE_TREE_ABANDONED'));}if(last==='NATIVE_TREE_AFTER'||last==='NATIVE_TREE_AFTER_FORK'||last==='NATIVE_CLONE_AFTER'){assert.ok(JSON.stringify(data.messages).includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!JSON.stringify(data.messages).includes('NATIVE_TREE_ABANDONED'));}});
  if(${JSON.stringify(forkScenario)}){
+  // Fork witnesses exercise session ownership, not the mock model's random token pacing.
+  api.registerProvider('mock',{overlay:true,defaultConfig:{model:'mock-model-v1'},create:(config,original)=>{
+   assert.ok(original);
+   const provider=new MockProvider(config);
+   provider.streamChat=async(messages,chunk,complete,fail,options)=>{
+    const content='[Mock AI Response]';
+    const checkAbort=()=>{if(options?.signal?.aborted)throw new Error('Request aborted');};
+    try{
+     checkAbort();await chunk('',{type:'message_start',data:{mock:true}});
+     for(let i=0;i<content.length;i++){
+      checkAbort();await chunk(content[i],{type:'text_delta',data:{index:i}});
+     }
+     const promptTokens=messages.length*10,completionTokens=content.length/4;
+     complete?.({content,model:'mock-model',usage:{promptTokens,completionTokens,totalTokens:promptTokens+completionTokens}});
+    }catch(error){fail?.(error);}
+   };
+   return provider;
+  }});
   api.before('before:session:branch',event=>{if(event.operation==='navigate'&&selectionVeto)return false;});
   api.on('session:tree',receipt=>trace({event:'tree-committed',...receipt}));
   api.before('before:session:select',async receipt=>{
