@@ -108,12 +108,14 @@ test('saved child preview shares the side pane without navigating or dispatching
   } finally { await f.close(); }
 });
 
-for (const [locale, theme, width, files, height] of [
+for (const [locale, theme, width, files, height, shared] of [
   ['fr', 'light', 1280, false], ['en', 'dark', 1440, false],
   ['fr', 'light', 1280, true], ['en', 'dark', 1440, true],
   ['fr', 'light', 320, false, 780], ['en', 'dark', 390, false, 844],
+  ['fr', 'light', 1280, true, undefined, true], ['en', 'dark', 1440, true, undefined, true],
 ] as const) {
-  test(`native child history above the ${height ? 'phone' : 'desktop'} dock ${locale}/${width}${files ? ' with Files' : ''}`, async ({ page }, testInfo) => {
+  test(shared ? `native workspace family tabs ${locale}/${width}`
+    : `native child history above the ${height ? 'phone' : 'desktop'} dock ${locale}/${width}${files ? ' with Files' : ''}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: height ?? 900 });
     if (height) await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true });
     await page.addInitScript(({ locale, theme }) => {
@@ -135,14 +137,25 @@ for (const [locale, theme, width, files, height] of [
       expect(started.status).toBe(202);
       const child = await started.json();
       await expect.poll(async () => (await (await f.request(`/api/subagents/runs/${child.id}`)).json()).status).toBe('completed');
+      const sides: string[] = [];
+      if (shared) for (const title of ['Side alpha', 'Side beta']) {
+        const createdSide = await f.request(`/api/sessions/${id}/side-chats`, 'POST', {});
+        expect(createdSide.status).toBe(201);
+        const { id: side } = await createdSide.json();
+        expect((await f.request(`/api/sessions/${side}`, 'PATCH', { title })).ok()).toBe(true);
+        sides.push(side);
+      }
       // Cold saved history: no runtime child acknowledgement is attributable to opening it.
       await f.restart();
       expect((await page.request.post(f.base() + '/api/auth/login', { data: { token: f.admin } })).ok()).toBe(true);
       await reserveReadBudget(page.request, f.base());
       const address = `${f.base()}/chat/${id}?cwd=${encodeURIComponent(f.cwd)}`;
-      await page.goto(address);
+      const sideAddress = (index: number) => `${address}&side=${encodeURIComponent(sides[index]!)}`;
+      await page.goto(shared ? sideAddress(0) : address);
       const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
       await draft.fill('Parent draft — été');
+      const sideDraft = page.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message', exact: true });
+      if (shared) await sideDraft.fill('Alpha draft — à garder');
       const launching = page.waitForResponse(response => new URL(response.url()).pathname === '/api/terminals' && response.request().method() === 'POST');
       await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).click();
       const launch = await launching;
@@ -167,6 +180,10 @@ for (const [locale, theme, width, files, height] of [
         await expect(selectedFile).toBeVisible();
         await expect(source).toBeInViewport();
       }
+      if (shared) {
+        await page.getByRole('button', { name: fr ? 'Options des fichiers' : 'File options', exact: true }).click();
+        await page.getByRole('button', { name: fr ? 'Ouvrir le terminal dans les onglets' : 'Open terminal in workspace tabs', exact: true }).click();
+      }
       const family = page.locator('.subagent-toggle');
       await family.press('Enter');
       await page.getByRole('region', { name: fr ? 'Conversations d’agents enfants enregistrées' : 'Saved child conversations' })
@@ -178,6 +195,61 @@ for (const [locale, theme, width, files, height] of [
       await expect(pane.getByRole('textbox')).toHaveCount(0);
       await expect(pane.getByRole('link', { name: fr ? 'Ouvrir le détail' : 'Open details', exact: true }))
         .toHaveAttribute('href', `/chat/${child.childSessionId}?cwd=${encodeURIComponent(f.cwd)}`);
+      if (shared) {
+        const strip = reader.getByRole('tablist', { name: fr ? 'Onglets du workspace' : 'Workspace tabs', exact: true });
+        const childTab = strip.getByRole('tab', { name: /child:done/ });
+        const file = strip.getByRole('tab', { name: 'AGENTS.md', exact: true });
+        const terminal = strip.getByRole('tab', { name: 'Terminal 1', exact: true });
+        const alpha = strip.getByRole('tab', { name: 'Side alpha', exact: true });
+        const beta = strip.getByRole('tab', { name: 'Side beta', exact: true });
+        await expect(strip.getByRole('tab')).toHaveCount(5);
+        await expect(childTab).toHaveAttribute('aria-selected', 'true');
+        await expect(pane.getByRole('log')).toBeInViewport();
+        await expect(draft).toBeInViewport({ ratio: 1 });
+        await page.screenshot({ path: testInfo.outputPath('workspace-child.png'), animations: 'disabled', caret: 'hide' });
+        await childTab.press('Home');
+        await expect(file).toBeFocused();
+        await expect(source).toBeVisible();
+        await file.press('ArrowRight');
+        await expect(terminal).toBeFocused();
+        await beta.press('Enter');
+        await expect(page).toHaveURL(sideAddress(1));
+        await expect(beta).toBeFocused();
+        await expect(sideDraft).toHaveValue('');
+        await sideDraft.fill('Beta draft');
+        await alpha.press('Enter');
+        await expect(page).toHaveURL(sideAddress(0));
+        await expect(alpha).toBeFocused();
+        await expect(sideDraft).toHaveValue('Alpha draft — à garder');
+        await page.setViewportSize({ width: fr ? 390 : 844, height: fr ? 844 : 625 });
+        await expect(alpha).toBeInViewport({ ratio: 1 });
+        await expect(sideDraft).toBeInViewport({ ratio: 1 });
+        await sideDraft.click({ trial: true });
+        await page.screenshot({ path: testInfo.outputPath('workspace-side-reflow.png'), animations: 'disabled', caret: 'hide' });
+        await alpha.press('End');
+        await expect(childTab).toBeFocused();
+        await expect(pane.getByRole('log')).toContainText('CHILD_RESULT_é😀');
+        await close.press('Escape');
+        await expect(childTab).toHaveCount(0);
+        await expect(file).toBeFocused();
+        await expect(source).toBeVisible();
+        await alpha.press('Enter');
+        await expect(sideDraft).toHaveValue('Alpha draft — à garder');
+        await page.locator('.side-chat-close').press('Enter');
+        await expect(page).toHaveURL(address);
+        await expect(alpha).toHaveCount(0);
+        await expect(file).toBeFocused();
+        await expect(source).toBeVisible();
+        await expect(draft).toHaveValue('Parent draft — été');
+        expect(await xterm?.evaluate(node => node.isConnected)).toBe(true);
+        expect(await (await f.request(`/api/terminals?cwd=${encodeURIComponent(f.cwd)}`)).json())
+          .toEqual([expect.objectContaining({ id: terminalId, cwd: f.cwd, status: 'running' })]);
+        expect(reads.map(url => [url.searchParams.get('expectedCwd'), url.searchParams.get('expectedParentId')])).toEqual([[f.cwd, id]]);
+        expect(fileReads).toEqual(['AGENTS.md']);
+        expect(writes).toEqual([]);
+        expect(f.frames).toHaveLength(1);
+        return;
+      }
       await page.screenshot({ path: testInfo.outputPath('child-dock-open.png'), animations: 'disabled', caret: 'hide' });
       const dockTop = (await dock.boundingBox())!.y;
       const log = pane.getByRole('log');

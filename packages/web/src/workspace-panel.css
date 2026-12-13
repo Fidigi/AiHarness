@@ -73,7 +73,11 @@
 .file-viewer { position: relative; z-index: 10; display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; color: var(--text-primary); background: var(--surface-panel); }
 .open-file-tabs { display: flex; flex: 0 0 auto; border-block: 1px solid var(--border-subtle); }
 .open-file-tabs [role="tablist"] { display: flex; flex: 1; min-width: 0; overflow-x: auto; padding-inline-end: 1px; }
-.workspace-terminal-tabs { display: contents; }
+.workspace-tab-slot { display: contents; }
+.workspace-family-pane:not([hidden]) { display: flex; flex: 1; min-height: 0; }
+.file-viewer[hidden], .workspace-family-pane > [hidden] { display: none; }
+.workspace-family-pane > .side-chat-panel { position: static; flex: 1; min-width: 0; border: 0; }
+.workspace-panel:has(.workspace-family-pane:not([hidden])) > .workspace-explorer { display: none; }
 @media (max-width: 799px) and (height < 550px), (max-width: 959px) and (height < 390px), (min-width: 960px) and (height < 600px) {
   .file-tools-popup .open-workspace-tabs { display: none; }
 }

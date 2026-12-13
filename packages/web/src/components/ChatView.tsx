@@ -30,6 +30,7 @@ import type { TopPanel } from './ConversationActions';
 import { readSidePreference, writeSidePreference } from './side-view';
 import { sessionLinkTo } from './session-address';
 import type { SideTabFocus } from './SideChatPanel';
+import type { FamilyTab, WorkspaceTabHosts } from './WorkspacePanelBoundary';
 import { clipboardTextToMarkdown } from './markdown-paste';
 import { getMarkdownListContinuation } from './markdown-list-continuation';
 import { InteractionPresentationLedger } from '../services/interaction-presentation';
@@ -83,6 +84,9 @@ interface ChatViewProps {
   onStreamingUpdate?: (content: string) => void;
   terminalControl?: ReactNode;
   chooseDraftCheckout?: () => void;
+  workspaceTabs?: WorkspaceTabHosts;
+  familyTab?: FamilyTab;
+  selectFamilyTab?: (tab: FamilyTab) => void;
 }
 
 function SubagentUnavailable() {
@@ -238,7 +242,7 @@ function historyGapMessageIds(session: StoredSession | undefined): Set<string> {
   return gaps;
 }
 
-function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: ChatViewProps) {
+function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, workspaceTabs, familyTab, selectFamilyTab }: ChatViewProps) {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -316,7 +320,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
   const [branches, setBranches] = useState<Array<{ id: string; title?: string; parentId?: string; depth: number }>>([]);
   const [info, setInfo] = useState<SessionInfo>();
   const [sidePanel, setSidePanel] = useState<{ view: string; open: boolean; id?: string; seed?: string; focusOnOpen?: boolean }>();
-  const [preview, setPreview] = useState<{ view: string; child: string }>();
+  const [preview, setPreview] = useState<{ view: string | WorkspaceTabHosts; child: string }>();
   const [sideMember, setSideMember] = useState<{ view: string; id: string }>();
   const openingSide = useRef<AbortController | undefined>(undefined);
   const sideTabFocus = useRef<SideTabFocus | undefined>(undefined);
@@ -1245,19 +1249,28 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
   const sideKey = canOpenSide ? `aih-side-view:${JSON.stringify([workspace!.cwd, currentSession.id])}` : undefined;
   const savedSide = useMemo(() => sideKey && readSidePreference(sideKey) === 'open' ? { open: true, id: undefined } : undefined, [sideKey, interactionView]);
   const openedSide = sidePanel?.view === interactionView ? sidePanel : sideTarget ? { open: true, id: sideTarget } : savedSide;
-  const childPreview = canOpenSide && preview?.view === interactionView ? preview.child : undefined;
-  const activeSideMember = canOpenSide && !childPreview && openedSide?.open && sideMember?.view === interactionView ? sideMember.id : undefined;
+  const child = canOpenSide && preview && (preview.view === interactionView || preview.view === workspaceTabs) ? preview.child : undefined;
+  const childPreview = child && (!workspaceTabs || familyTab === 'child') ? child : undefined;
+  const sideVisible = !childPreview && !!openedSide?.open && (!workspaceTabs || familyTab === 'side');
+  const activeSideMember = canOpenSide && sideVisible && sideMember?.view === interactionView ? sideMember.id : undefined;
+  const returnToFile = (focus: boolean) => {
+    selectFamilyTab?.(undefined);
+    if (focus) workspaceTabs?.terminal.parentElement?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus({ preventScroll: true });
+  };
   const showSideMember = useCallback((id?: string) => setSideMember(id ? { view: interactionView, id } : undefined), [interactionView]);
   const showSide = (open: boolean, id?: string, seed?: string, focusOnOpen?: boolean) => {
     if (!sideKey) return;
-    setPreview(undefined);
+    if (workspaceTabs) selectFamilyTab?.(open ? 'side' : undefined);
+    else setPreview(undefined);
     setSidePanel({ view: interactionView, open, id, seed, focusOnOpen });
     writeSidePreference(sideKey, open ? 'open' : undefined);
     if (!open) {
       openingSide.current?.abort();
       if (sideTarget) {
         sideQuery.delete('side'); sideQuery.delete('sideMessage');
-        navigate({ pathname: location.pathname, search: sideQuery.toString(), hash: location.hash }, { replace: true });
+        navigate({ pathname: location.pathname, search: sideQuery.toString(), hash: location.hash }, {
+          replace: true, state: workspaceTabs ? { workspaceTabsFrom: location.key } : undefined,
+        });
       }
     }
   };
@@ -2135,13 +2148,17 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
               : currentSession.id}
             parentLinkId={currentSession.metadata?.subagent === true ? currentSession.parentId : undefined}
             activeSide={activeSideMember} activePreview={childPreview} host={sideFamilyHost}
-            openSide={canOpenSide && !childPreview && !openedSide?.open ? focus => { closeTop(); showSide(true, undefined, undefined, focus); } : undefined}
-            preview={canOpenSide ? child => { closeTop(); setPreview({ view: interactionView, child }); } : undefined} /></Suspense>}
+            openSide={canOpenSide && !childPreview && !sideVisible ? focus => { closeTop(); showSide(true, undefined, undefined, focus); } : undefined}
+            preview={canOpenSide ? child => {
+              closeTop();
+              setPreview({ view: workspaceTabs ?? interactionView, child });
+              if (workspaceTabs) selectFamilyTab?.('child');
+            } : undefined} /></Suspense>}
           {!currentSession.draft && <Suspense fallback={null}><ConversationActions key={configurationKey} active={activeTop}
             toggle={kind => void openTop(kind)} closeTop={closeTop} navigation={sessions.length > 1}
             previous={previousSession && (() => navigateToSession(previousSession.id))} next={nextSession && (() => navigateToSession(nextSession.id))}
-            side={canOpenSide ? () => showSide(!!childPreview || !openedSide?.open) : undefined}
-            sideOpen={!childPreview && !!openedSide?.open} map={(historyPage?.total ?? currentSession.messages.length) > 8} /></Suspense>}
+            side={canOpenSide ? () => showSide(!sideVisible) : undefined}
+            sideOpen={sideVisible} map={(historyPage?.total ?? currentSession.messages.length) > 8} /></Suspense>}
           {(active || compacting) && <button className="stop-button" aria-label={stopLabel} onClick={() => void stop()}>
             <span>{stopLabel}</span><span className="stop-compact">{t(busyCompacting ? 'common.cancel' : 'chat.stop')}</span>
           </button>}
@@ -2536,18 +2553,23 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
         </div>
       </form>
     </div>
-    {childPreview && <Suspense fallback={null}><ChildHistoryPanel key={`${interactionView}:${childPreview}`}
-      childId={childPreview} parentId={currentSession.id} cwd={workspace!.cwd} reasoningOpen={preferences.reasoningOpen} close={() => {
-        setPreview(undefined); toolbar.current?.querySelector<HTMLButtonElement>('.subagent-toggle')?.focus();
+    {child && <Suspense fallback={null}><ChildHistoryPanel key={workspaceTabs ? child : `${interactionView}:${child}`}
+      childId={child} parentId={currentSession.id} cwd={workspace!.cwd} reasoningOpen={preferences.reasoningOpen}
+      workspaceTabs={workspaceTabs} visible={!!childPreview} show={() => selectFamilyTab?.('child')} close={() => {
+        setPreview(undefined);
+        if (workspaceTabs) returnToFile(true);
+        else toolbar.current?.querySelector<HTMLButtonElement>('.subagent-toggle')?.focus();
       }} /></Suspense>}
-    {!childPreview && canOpenSide && sideKey && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} viewKey={sideKey} cwd={workspace!.cwd} parentId={currentSession.id}
+    {(workspaceTabs || !childPreview) && canOpenSide && sideKey && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} viewKey={sideKey} cwd={workspace!.cwd} parentId={currentSession.id}
+      workspaceTabs={workspaceTabs} visible={sideVisible} show={() => selectFamilyTab?.('side')}
       onSelection={showSideMember} familyHostRef={setSideFamilyHost} targetId={openedSide.id} targetMessageId={openedSide.id === sideTarget ? sideQuery.get('sideMessage') ?? undefined : undefined}
       seed={sidePanel?.view === interactionView ? sidePanel.seed : undefined}
       focusOnOpen={sidePanel?.view === interactionView && sidePanel.focusOnOpen}
       focusIntent={sideTabFocus} keyboardViewport={mobileKeyboard} reasoningOpen={preferences.reasoningOpen} close={keyboard => {
         sideTabFocus.current = undefined;
         showSide(false);
-        if (keyboard) textareaRef.current?.focus({ preventScroll: true });
+        if (workspaceTabs) returnToFile(!!keyboard);
+        else if (keyboard) textareaRef.current?.focus({ preventScroll: true });
       }} /></Suspense>}
   </>);
 }

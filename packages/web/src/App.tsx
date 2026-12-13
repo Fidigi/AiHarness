@@ -8,7 +8,7 @@ import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import ChatView from './components/ChatView';
 import { Icon } from './components/Icon';
 import IconControlHints from './components/IconControlHints';
-import WorkspacePanelBoundary from './components/WorkspacePanelBoundary';
+import WorkspacePanelBoundary, { type FamilyTab, type WorkspaceTabHosts } from './components/WorkspacePanelBoundary';
 import PwaStatus from './components/PwaStatus';
 import CommandPaletteBoundary from './components/CommandPaletteBoundary';
 import StatusCenter from './components/StatusCenter';
@@ -41,7 +41,8 @@ function App() {
   const [settingsModal, setSettingsModal] = useState<HTMLElement | null>(null);
   const [terminalWorkspaceId, setTerminalWorkspaceId] = useState<string>();
   const [terminalLauncherHost, setTerminalLauncherHost] = useState<HTMLSpanElement | null>(null);
-  const [terminalTabsHost, setTerminalTabsHost] = useState<HTMLElement | null>(null);
+  const [workspaceTabs, setWorkspaceTabs] = useState<WorkspaceTabHosts>();
+  const [familyTab, selectFamilyTab] = useState<FamilyTab>();
   const mobileFiles = useRef<HTMLButtonElement>(null);
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [basicAuthAvailable, setBasicAuthAvailable] = useState(false);
@@ -56,7 +57,16 @@ function App() {
   const workspace = useSessionStore(state => state.workspace);
   const workspaceUnavailable = useSessionStore(state => state.workspaceUnavailable);
   const missingCheckout = useSessionStore(state => state.missingCheckout);
-  const filesView = JSON.stringify([workspace?.id, workspace?.cwd, activeSessionId, location.key, location.pathname, location.search, location.hash]);
+  const filesScope = JSON.stringify([workspace?.id, workspace?.cwd, activeSessionId, location.pathname]);
+  const filesView = JSON.stringify([filesScope, location.key, location.search, location.hash]);
+  const previousFiles = useRef({ view: filesView, mount: filesView, scope: filesScope, entry: location.key });
+  const before = previousFiles.current;
+  // Only an owned side-tab replacement in this exact parent may keep the Files mount.
+  const filesMount = before.view === filesView || (workspaceTabs && before.scope === filesScope
+    && location.state?.workspaceTabsFrom === before.entry) ? before.mount : filesView;
+  useLayoutEffect(() => {
+    previousFiles.current = { view: filesView, mount: filesMount, scope: filesScope, entry: location.key };
+  }, [filesView, filesMount, filesScope, location.key]);
   const closingFiles = isNarrow && typeof files === 'object' && files.view === filesView;
   const filesMounted = filesOpen || closingFiles;
   const setRun = useSessionStore(state => state.setRun);
@@ -307,6 +317,9 @@ function App() {
     : <button type="button" className="terminal-launcher" onClick={() => window.dispatchEvent(new Event('aih-open-terminal'))}
       aria-label={t('terminal.open')}><Icon name="terminal" /></button>;
 
+  const chat = <ChatView terminalControl={terminalControl} chooseDraftCheckout={chooseDraftCheckout}
+    workspaceTabs={filesMounted && filesMount === before.mount ? workspaceTabs : undefined}
+    familyTab={familyTab} selectFamilyTab={selectFamilyTab} />;
   return (
     <div className={`app ${sidebarVisible ? '' : 'sidebar-hidden'}`} inert={!!settingsModal || undefined}>
       <button className="mobile-menu" onClick={() => setSidebarOpen(open => !open)}
@@ -324,26 +337,27 @@ function App() {
       </Suspense>}
       <main className="main-content" tabIndex={-1}>
         <Routes>
-          <Route path="/" element={<ChatView terminalControl={terminalControl} chooseDraftCheckout={chooseDraftCheckout} />} />
+          <Route path="/" element={chat} />
           <Route path="/new" element={<p role="status">{t(workspaceUnavailable || !new URLSearchParams(location.search).get('cwd') ||
             (workspace && new URLSearchParams(location.search).get('cwd') !== workspace.cwd) ? 'chat.sessionUnavailable' : 'common.loading')}</p>} />
           <Route path="/chat/:id" element={workspaceUnavailable && !workspace
             ? missingCheckout && missingCheckout === new URLSearchParams(location.search).get('cwd')
               ? <Suspense fallback={<p role="status">{t('common.loading')}…</p>}><CheckoutHistory key={JSON.stringify([location.key, location.hash])} cwd={missingCheckout} /></Suspense>
               : <p role="alert">{t('chat.sessionUnavailable')}</p>
-            : <ChatView terminalControl={terminalControl} chooseDraftCheckout={chooseDraftCheckout} />} />
+            : chat} />
           <Route path="/settings" element={<Suspense fallback={
             <div className="app-loading" role="status">{t('common.loading')}…</div>
           }><SettingsView leaveRef={settingsDiscard} onClose={() => navigate(lastChatAddress.current)} onEscape={close => paletteOpen ? setPaletteOpen(false) : close()} onModalChange={setSettingsModal} suspended={paletteModal} /></Suspense>} />
         </Routes>
       </main>
       {/* Keep intent capture live; mount the interactive pane only in its final destination. */}
-      {!location.pathname.startsWith('/settings') && workspace && filesMounted && <WorkspacePanelBoundary key={filesView} placementReady={isNarrow || !sidebarVisible || explorerHost !== null} explorerHost={isNarrow ? null : explorerHost} terminalTabsRef={setTerminalTabsHost} onRequestClose={() => {
+      {!location.pathname.startsWith('/settings') && workspace && filesMounted && <WorkspacePanelBoundary key={filesMount} placementReady={isNarrow || !sidebarVisible || explorerHost !== null} explorerHost={isNarrow ? null : explorerHost} tabsRef={setWorkspaceTabs}
+        familyTab={familyTab} selectFamilyTab={selectFamilyTab} onRequestClose={() => {
         setFilesOpen(false);
         setPreferences({ filesOpen: false });
       }} />}
       {!location.pathname.startsWith('/settings') && workspace && terminalWorkspaceId === workspace.id
-        && <Suspense fallback={null}><TerminalPanel key={workspace.id} initialOpen launcherHost={terminalLauncherHost} tabsHost={terminalTabsHost}
+        && <Suspense fallback={null}><TerminalPanel key={workspace.id} initialOpen launcherHost={terminalLauncherHost} tabsHost={workspaceTabs?.terminal}
           hideFocusTarget={isNarrow && filesMounted ? mobileFiles : undefined} /></Suspense>}
       {paletteOpen && <CommandPaletteBoundary onClose={() => setPaletteOpen(false)} onModalChange={setPaletteModal}
         leaveRef={settingsDiscard} />}

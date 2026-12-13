@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
+import type { WorkspaceTabHosts } from './WorkspacePanelBoundary';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { ActiveToolSnapshot, AgentRunSnapshot } from '@ai-harness/core';
 import { useI18n } from '../hooks/useI18n';
@@ -61,11 +63,13 @@ function readClosedTabs(viewKey: string): string[] {
 /** Removing the selected tab may restore focus in the exact replacement of its source route. */
 export type SideTabFocus = { from: string; to: string };
 
-export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, focusIntent, focusOnOpen, onSelection, familyHostRef, keyboardViewport, reasoningOpen }: {
+export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, focusIntent, focusOnOpen, onSelection, familyHostRef, keyboardViewport, reasoningOpen, workspaceTabs, visible = true, show }: {
   cwd: string; viewKey: string; parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: (keyboard?: boolean) => void;
   focusIntent: RefObject<SideTabFocus | undefined>; focusOnOpen?: boolean; onSelection: (id?: string) => void;
   familyHostRef: (host: HTMLDivElement | null) => void; keyboardViewport: MobileKeyboardState; reasoningOpen: boolean;
+  workspaceTabs?: WorkspaceTabHosts; visible?: boolean; show?: () => void;
 }) {
+  const paneId = useId();
   const { t } = useI18n(), location = useLocation(), navigate = useNavigate();
   const pane = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -77,9 +81,9 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
     return () => media.removeEventListener('change', sync);
   }, []);
   useLayoutEffect(() => {
-    if (focusOnOpen && document.activeElement === document.body) closeButton.current?.focus({ preventScroll: true });
-  }, [focusOnOpen]);
-  useEscapeLayer(true, 'navigation', () => {
+    if (visible && focusOnOpen && document.activeElement === document.body) closeButton.current?.focus({ preventScroll: true });
+  }, [focusOnOpen, visible]);
+  useEscapeLayer(visible, 'navigation', () => {
     if (!pane.current?.contains(document.activeElement)) return false;
     close(true); return true;
   }, pane);
@@ -167,7 +171,10 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
     if (!sideTarget || next === sideTarget) return;
     const to = sessionLinkTo(parentId, cwd, undefined, next);
     focusIntent.current = restoreFocus ? { from: location.key, to } : undefined;
-    navigate(to, { replace: true, state: focusIntent.current ? { sideTabFocusFrom: location.key } : undefined });
+    navigate(to, { replace: true, state: {
+      sideTabFocusFrom: focusIntent.current?.from,
+      workspaceTabsFrom: workspaceTabs ? location.key : undefined,
+    } });
   };
   const select = (id?: string, restoreFocus?: boolean) => { setError(undefined); setMissing(false); setSelected(id); changeAddress(id, restoreFocus); };
   const selectAfterTabRemoval = (removed: string, restoreFocus: boolean) => {
@@ -175,8 +182,9 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
     if (restoreFocus) (next ? tabButtons.current.get(next) : newTab.current)?.focus();
     select(next, restoreFocus);
   };
-  const hostFamily = coversMain && listed && !missing && rows.length > 0;
-  return <aside ref={pane} className="side-chat-panel" aria-label={t('side.title')} data-mobile-keyboard={keyboardViewport.keyboardOpen}
+  const hostFamily = visible && coversMain && listed && !missing && rows.length > 0;
+  const content = <aside ref={pane} id={paneId} className="side-chat-panel" aria-label={t('side.title')}
+    hidden={!visible} inert={!visible || undefined} data-mobile-keyboard={keyboardViewport.keyboardOpen}
     style={keyboardViewport.keyboardOpen ? {
       '--mobile-keyboard-height': `${keyboardViewport.viewportHeight}px`, '--mobile-keyboard-top': `${keyboardViewport.viewportOffsetTop}px`,
     } as CSSProperties : undefined}>
@@ -186,7 +194,7 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
       onClick={event => close(event.detail === 0 && document.activeElement === event.currentTarget)}
       aria-label={t('side.close')} title={t('side.close')}><Icon name="close" /></button></header>
     <div className="side-chat-tabs">
-      {!!tabs.length && <div ref={tabStrip} className="side-tab-strip" role="group" aria-label={t('side.title')}>
+      {!workspaceTabs && !!tabs.length && <div ref={tabStrip} className="side-tab-strip" role="group" aria-label={t('side.title')}>
         {tabs.map(row => <button type="button" key={row.id} aria-pressed={row.id === selected} title={row.title || t('side.title')}
           ref={button => { if (button) tabButtons.current.set(row.id, button); else tabButtons.current.delete(row.id); }}
           onClick={() => select(row.id)}>{row.title || t('side.title')}</button>)}
@@ -207,6 +215,18 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
       : (listed || !error) && <p role="status">{t(missing ? 'side.missing' : !listed ? 'common.loading' : rows.length ? 'side.closedTabs' : 'side.empty')}</p>}
     {hostFamily && !selected && <div className="side-family-host" ref={familyHostRef} />}
   </aside>;
+  if (!workspaceTabs) return content;
+  return <>
+    {createPortal(tabs.length ? tabs.map(row => <button key={row.id} type="button" role="tab" tabIndex={-1}
+      aria-controls={paneId} aria-selected={visible && row.id === selected} title={row.title || t('side.title')}
+      ref={button => { if (button) tabButtons.current.set(row.id, button); else tabButtons.current.delete(row.id); }}
+      onClick={event => { show?.(); select(row.id, event.detail === 0); }}>
+      <Icon name="conversation" /> {row.title || t('side.title')}
+    </button>) : <button type="button" role="tab" tabIndex={-1} aria-controls={paneId} aria-selected={visible} onClick={show}>
+      {t('side.title')}
+    </button>, workspaceTabs.side)}
+    {createPortal(content, workspaceTabs.pane)}
+  </>;
 }
 
 const sideDraftKey = (cwd: string, parent: string, id: string) => `aih-side-draft:${JSON.stringify([cwd, parent, id])}`;

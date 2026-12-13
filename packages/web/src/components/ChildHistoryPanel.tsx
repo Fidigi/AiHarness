@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type { WorkspaceTabHosts } from './WorkspacePanelBoundary';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useI18n } from '../hooks/useI18n';
 import { getSessionMessages, type SessionMessagePage } from '../services/api';
@@ -13,16 +15,22 @@ import { paneToolResult } from './pane-tool-result';
 import './side-chat.css';
 
 // Snapshot only: selecting a family member must never mount a second run owner.
-export default function ChildHistoryPanel({ childId, parentId, cwd, reasoningOpen, close }: {
+export default function ChildHistoryPanel({ childId, parentId, cwd, reasoningOpen, close, workspaceTabs, visible = true, show }: {
   childId: string; parentId: string; cwd: string; reasoningOpen: boolean; close: () => void;
+  workspaceTabs?: WorkspaceTabHosts; visible?: boolean; show?: () => void;
 }) {
+  const paneId = useId();
   const { t, locale } = useI18n();
   const title = locale.startsWith('fr') ? 'Historique de l’agent enfant' : 'Child agent history';
   const pane = useRef<HTMLElement>(null), dismiss = useRef<HTMLButtonElement>(null), latest = useRef<HTMLButtonElement>(null);
   const [position, setPosition] = useState<{ before?: string }>({});
   const [frame, setFrame] = useState<{ position: typeof position; page?: SessionMessagePage }>();
   const { before } = position;
-  useEscapeLayer(true, 'navigation', close, pane);
+  useEscapeLayer(visible, 'navigation', () => {
+    if (workspaceTabs && !pane.current?.contains(document.activeElement)
+      && !workspaceTabs.child.contains(document.activeElement)) return false;
+    close();
+  }, pane);
   useEffect(() => { dismiss.current?.focus(); }, []);
   useEffect(() => {
     const controller = new AbortController();
@@ -33,7 +41,8 @@ export default function ChildHistoryPanel({ childId, parentId, cwd, reasoningOpe
   }, [childId, parentId, cwd, position, before]);
   const page = frame?.position === position ? frame.page : undefined;
   const childTitle = page?.source?.title;
-  return <aside ref={pane} className="side-chat-panel child-history-panel" aria-label={title}>
+  const content = <aside ref={pane} id={paneId} className="side-chat-panel child-history-panel" aria-label={title}
+    hidden={!visible} inert={!visible || undefined}>
     <header>
       <div>{childTitle ? <><small>{title}</small><h2 title={childTitle}>{childTitle}</h2></> : <strong>{title}</strong>}</div>
       {page && <SessionLink sessionId={childId} cwd={cwd} aria-label={t('subagents.open')}>
@@ -65,4 +74,10 @@ export default function ChildHistoryPanel({ childId, parentId, cwd, reasoningOpe
         </article>;
       })}</div>}
   </aside>;
+  if (!workspaceTabs) return content;
+  return <>
+    {createPortal(<button type="button" role="tab" tabIndex={-1} aria-controls={paneId}
+      aria-selected={visible} title={childTitle ?? title} onClick={show}><Icon name="bot" /> {childTitle ?? title}</button>, workspaceTabs.child)}
+    {createPortal(content, workspaceTabs.pane)}
+  </>;
 }
