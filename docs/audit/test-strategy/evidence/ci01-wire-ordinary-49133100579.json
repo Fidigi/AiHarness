@@ -1,0 +1,626 @@
+{
+  "checkpoint": 187,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "run": {
+    "id": 49133100579,
+    "attempt": 1,
+    "event": "pull_request",
+    "conclusion": "failure",
+    "started": "2026-12-13T16:17:43Z",
+    "terminal": "2026-12-13T17:04:18Z"
+  },
+  "checkout": {
+    "sha": "9c5b0a1080aa34ae9950ca82ba0b1443ee4e1530",
+    "tree": "b6d065f95a9a2f1f95687e40905d926989848aa8",
+    "parents": [
+      "b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba",
+      "b16e70742c0298123bccc412f88f3cbfbfb4935e"
+    ],
+    "head": "b16e70742c0298123bccc412f88f3cbfbfb4935e",
+    "authority": "GitHub Git commit endpoint",
+    "cacheSpecSha256": "20918beb8ccbe89d27a5d0642107d8b6e53a59b4fba06d358dd4d80e14389cef",
+    "extensionSpecSha256": "054f32269e58476a0a230febbfb0386034415ab201c76b4363e17d3290b8c4de"
+  },
+  "checkoutLogs": 12,
+  "buildGateLogs": 10,
+  "artifacts": [
+    {
+      "id": 16686127932,
+      "name": "unit-coverage-attempt-1",
+      "sha256": "sha256:138f758d8c8c85a69c6a7b99ebada65e612991eb9f8761b19ab7942c97304338",
+      "bytes": 10437691
+    },
+    {
+      "id": 16685772628,
+      "name": "playwright-report-partition-4-attempt-1",
+      "sha256": "sha256:dfc5fdec62957ce9b349006d9c4f0a86cb8d654c15c47391ace03986d5967cd3",
+      "bytes": 11478784
+    },
+    {
+      "id": 16685747551,
+      "name": "playwright-report-partition-1-attempt-1",
+      "sha256": "sha256:164e75f65e0c4f60b4c06fb5dfbf7c966398f7a01da4dc69cffa66db5cb981a6",
+      "bytes": 5550386
+    },
+    {
+      "id": 16685561711,
+      "name": "unit-results-partition-4-attempt-1",
+      "sha256": "sha256:8efc4bb3ded86261ca57b0a66f1f9f12b41f48a47fabb472c6c918170983869b",
+      "bytes": 6640171
+    },
+    {
+      "id": 16685164871,
+      "name": "unit-results-partition-2-attempt-1",
+      "sha256": "sha256:a963970b9fa73fc5c485bb419fc454e512b1f0ebf838e420288f65788108d25a",
+      "bytes": 6792511
+    },
+    {
+      "id": 16684939813,
+      "name": "playwright-report-partition-2-attempt-1",
+      "sha256": "sha256:3aab01c7bf88a7ce674a03f1c56d40d2308a0e1afb57403020b2966acb7a84b4",
+      "bytes": 12917015
+    },
+    {
+      "id": 16684937484,
+      "name": "unit-results-partition-3-attempt-1",
+      "sha256": "sha256:25186609852350de9d05be779a415c28e9d52dfa1062c55449a6d3784cea483d",
+      "bytes": 6841662
+    },
+    {
+      "id": 16684658186,
+      "name": "playwright-report-partition-3-attempt-1",
+      "sha256": "sha256:44c11aeff377bda89a68c07953dce7c0cbfdca594831362be418a8481b265ac7",
+      "bytes": 18004532
+    },
+    {
+      "id": 16684454591,
+      "name": "unit-results-partition-1-attempt-1",
+      "sha256": "sha256:bd7160015a60dfad847fd163ce19ba7913977b53e8dec125284dd137c4bc184d",
+      "bytes": 6784717
+    }
+  ],
+  "logArchiveSha256": "1222038ec7875c16d9be4896920291a664fbade5975bd2fc0d9dd94a0fecec4b",
+  "units": {
+    "passed": 12372,
+    "failed": 1,
+    "fileCount": 703,
+    "installedOwnerCases": 459,
+    "installedFork": [
+      {
+        "partition": 2,
+        "file": "/app/tests/functional-parity/installed-executable.test.ts",
+        "id": "989839312_0_379",
+        "name": "CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (regular)",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 1900.4436200000346,
+          "startTime": 1797179982153,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      {
+        "partition": 2,
+        "file": "/app/tests/functional-parity/installed-executable.test.ts",
+        "id": "989839312_0_380",
+        "name": "CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (fullscreen)",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 3047.7096609999426,
+          "startTime": 1797179984054,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      }
+    ],
+    "firstFailure": {
+      "file": "/app/packages/core/src/mcp/server-test.test.ts",
+      "id": "385994885_0_0",
+      "name": "MCP server connection tests > reads a fresh target, lists stdio capabilities, masks output, and retains status only for the matching entry",
+      "state": "failed",
+      "location": "packages/core/src/mcp/server-test.test.ts:86:40",
+      "partition": {
+        "nativeExit": 1,
+        "finalExit": 1,
+        "oomKilled": false
+      },
+      "nativeDiagnostic": {
+        "durationMs": 70.11615599999999,
+        "startTime": 1797180529887,
+        "retryCount": 0,
+        "repeatCount": 0
+      },
+      "assertion": "JSON.stringify(result) must not contain synthetic two-character token xy",
+      "blob": {
+        "version": "5.0.3",
+        "timeoutMs": 5000,
+        "errorFields": [
+          "message",
+          "actual",
+          "expected",
+          "showDiff",
+          "operator",
+          "diff",
+          "name",
+          "ok",
+          "stack",
+          "stacks"
+        ],
+        "actualAvailable": true,
+        "state": "connected",
+        "expectedRedactions": {
+          "title": true,
+          "toolDescription": true,
+          "stderr": true
+        },
+        "matches": [
+          {
+            "path": "cwd",
+            "count": 1,
+            "temporaryProjectPath": true
+          }
+        ]
+      }
+    }
+  },
+  "coverage": {
+    "qualified": false,
+    "diagnostic": true,
+    "sources": 546,
+    "nativeExit": 1,
+    "finalExit": 1,
+    "totals": {
+      "lines": {
+        "total": 55684,
+        "covered": 41945,
+        "skipped": 0,
+        "pct": 75.32
+      },
+      "statements": {
+        "total": 76039,
+        "covered": 54252,
+        "skipped": 0,
+        "pct": 71.34
+      },
+      "functions": {
+        "total": 14146,
+        "covered": 9908,
+        "skipped": 0,
+        "pct": 70.04
+      },
+      "branches": {
+        "total": 74444,
+        "covered": 50240,
+        "skipped": 0,
+        "pct": 67.48
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "integrityIssues": 0,
+    "passesNumericalThresholds": true
+  },
+  "browser": {
+    "passed": 916,
+    "failed": 0,
+    "retries": 0,
+    "reportFiles": 12,
+    "guardedEdit": {
+      "partition": 1,
+      "owner": "standard",
+      "id": "da745c8282536a1c80ed-e69c841572de505ea667",
+      "file": "conversation-live.spec.ts",
+      "title": "native history edit retires its late navigation response after leaving the view",
+      "line": 640,
+      "project": "chromium",
+      "timeoutMs": 60000,
+      "status": "expected",
+      "expected": "passed",
+      "attempts": [
+        {
+          "status": "passed",
+          "retry": 0,
+          "durationMs": 1750,
+          "started": "2026-12-13T16:36:16.175Z",
+          "errorClass": null,
+          "locationLine": null,
+          "traceRetained": false
+        }
+      ]
+    },
+    "cache": [
+      {
+        "partition": 2,
+        "owner": "standard",
+        "id": "1bf6a7ba1e83f855f302-7fc38cd9f81c6f6f7b6d",
+        "file": "model-cache-live.spec.ts",
+        "title": "en/light: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+        "line": 11,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 13900,
+            "started": "2026-12-13T16:29:05.009Z",
+            "errorLine": null,
+            "traceRetained": false,
+            "firstWarm": {
+              "calls": [
+                null,
+                1
+              ],
+              "model": "mock-model",
+              "decision": "warm"
+            }
+          }
+        ]
+      },
+      {
+        "partition": 2,
+        "owner": "standard",
+        "id": "1bf6a7ba1e83f855f302-eef490ce41150f061cfe",
+        "file": "model-cache-live.spec.ts",
+        "title": "fr/dark: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+        "line": 11,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 13336,
+            "started": "2026-12-13T16:29:18.932Z",
+            "errorLine": null,
+            "traceRetained": false,
+            "firstWarm": {
+              "calls": [
+                null,
+                1
+              ],
+              "model": "mock-model",
+              "decision": "warm"
+            }
+          }
+        ]
+      }
+    ],
+    "extension": [
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-08a68bfba1399fee6156",
+        "file": "extension-execution-live.spec.ts",
+        "title": "owned Web command reloads only the addressed session executable",
+        "line": 575,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 7595,
+            "started": "2026-12-13T16:50:05.008Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-26c6b49bcc7f6843bc6f",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings host-control actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 12363,
+            "started": "2026-12-13T16:45:49.078Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-66c5bf2a1cf073581cc2",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings bulk-global actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 15163,
+            "started": "2026-12-13T16:42:56.765Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-7a49ebf12366b5415644",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings update-remove actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 12018,
+            "started": "2026-12-13T16:39:55.263Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-8d854b6d800f9be746ea",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings configured actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 12031,
+            "started": "2026-12-13T16:40:50.259Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-95b4b3adb2c5ce6ee08e",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings scope-mask actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 16550,
+            "started": "2026-12-13T16:41:51.274Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-b029869625035b39e996",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings markdown actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 17756,
+            "started": "2026-12-13T16:48:54.766Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-b408864ddfa0644c4746",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings disable actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 13457,
+            "started": "2026-12-13T16:39:41.769Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-c2949cea9986d1097077",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings wire-compact actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 8507,
+            "started": "2026-12-13T16:47:53.201Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-c52c2a95dc1ae3ac2741",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings release-notes actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 5833,
+            "started": "2026-12-13T16:44:57.024Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-e84453c0fe75ed07da50",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings bulk-global-recovery actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 14805,
+            "started": "2026-12-13T16:43:56.376Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-f8fe4c83af1615625195",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings wire actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 7946,
+            "started": "2026-12-13T16:46:56.622Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      }
+    ]
+  },
+  "failedJobs": [
+    {
+      "id": 151140643727,
+      "name": "Unit tests (partition 2/4)",
+      "conclusion": "failure",
+      "started": "2026-12-13T16:17:58Z",
+      "finished": "2026-12-13T16:58:34Z",
+      "profileStep": "skipped",
+      "elapsedSeconds": 2436
+    },
+    {
+      "id": 151154359210,
+      "name": "Merge unit coverage",
+      "conclusion": "failure",
+      "started": "2026-12-13T16:58:36Z",
+      "finished": "2026-12-13T17:04:13Z",
+      "profileStep": null,
+      "elapsedSeconds": 337
+    },
+    {
+      "id": 151156283467,
+      "name": "CI success",
+      "conclusion": "failure",
+      "started": "2026-12-13T17:04:15Z",
+      "finished": "2026-12-13T17:04:17Z",
+      "profileStep": null,
+      "elapsedSeconds": 2
+    }
+  ],
+  "cost": {
+    "seconds": 2795,
+    "rawElapsedJobSeconds": 15590,
+    "rawRunnerMinutes": 259.8333333333333
+  },
+  "observer": {
+    "batches": 10,
+    "minUtcSeconds": 300.005,
+    "minMonotonicSeconds": 300.005,
+    "liveSamples": 204,
+    "finalNonliveSampleRecorded": true,
+    "observerExit": 0,
+    "samplerExit": 0,
+    "metadataReaderExit": 0,
+    "qualificationExit": 1
+  },
+  "interpretation": "The original cache, fork and entire serial extension owner pass. The sole failing assertion is a synthetic two-character credential coinciding with the separately asserted temporary cwd; the native actual result retains the required redactions. Diagnostic coverage remains failed. Four adjacent ordinary reviews failed on different cases and revisions, not a same-revision flake-rate estimate. No new bodies, patch, push, dispatch or pilot arm.",
+  "rawLocalRoot": "/tmp/ci01-wire-push-b16e7074-9lPQok"
+}
