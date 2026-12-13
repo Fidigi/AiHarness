@@ -1,0 +1,14 @@
+--- a/packages/web/src/components/Sidebar.tsx
++++ b/packages/web/src/components/Sidebar.tsx
+@@ -530,7 +530,4 @@
+-                  <strong>{result.title || t('sidebar.untitled')}</strong>
+-                  <span>{highlightExcerpt(result, search.trim())}</span>
+-                  <small>
+-                    {result.cwd}
+-                    <span aria-hidden="true"> · </span>
+-                    <time dateTime={result.updatedAt}>{relativeDate(new Date(result.updatedAt), locale)}</time>
+-                  </small>
++                  <strong>{result.field === 'title' ? highlightExcerpt(result, search.trim()) : result.title || t('sidebar.untitled')}</strong>
++                  {result.field === 'content' && <span>{highlightExcerpt(result, search.trim())}</span>}
++                  <small>{result.cwd}</small>
++                  <small><time dateTime={result.updatedAt}>{relativeDate(new Date(result.updatedAt), locale)}</time></small>

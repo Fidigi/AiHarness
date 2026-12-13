@@ -1,0 +1,9 @@
+--- a/packages/web/src/components/Sidebar.tsx
++++ b/packages/web/src/components/Sidebar.tsx
+@@ -530,2 +530,2 @@
+-                  <strong>{result.title || t('sidebar.untitled')}</strong>
+-                  <span>{highlightExcerpt(result, search.trim())}</span>
++                  <strong>{result.field === 'title' ? highlightExcerpt(result, search.trim()) : result.title || t('sidebar.untitled')}</strong>
++                  {result.field === 'content' && <span>{highlightExcerpt(result, search.trim())}</span>}
+@@ -534 +533,0 @@
+-                    <span aria-hidden="true"> · </span>
