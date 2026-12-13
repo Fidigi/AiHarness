@@ -902,6 +902,24 @@ for (const [locale, width, height, colorScheme] of [
       await page.touchscreen.tap(target.x + 2, target.y + target.height / 2);
     } else await remove.press('Enter');
     await expect(previews.locator('figcaption')).toHaveText(names.slice(0, -1));
+    const add = page.locator('.attach-button');
+    if (touch) await expect(add).not.toBeFocused();
+    else {
+      const button = (name: string) => previews.getByRole('button', { name: `${fr ? 'Retirer' : 'Remove'} ${name}`, exact: true });
+      await page.screenshot({ path: testInfo.outputPath('attachment-focus.png'), animations: 'disabled', caret: 'hide' });
+      await expect(button('notes.svg')).toBeFocused();
+      let choosers = 0;
+      page.on('filechooser', () => { choosers++; });
+      await button('chart.svg').press('Space');
+      for (const name of names.slice(1, -1)) {
+        await expect(button(name)).toBeFocused();
+        await page.keyboard.press('Enter');
+      }
+      await expect(previews).toHaveCount(0);
+      await expect(add).toBeFocused();
+      expect(choosers).toBe(0);
+      await page.screenshot({ path: testInfo.outputPath('attachment-last-focus.png'), animations: 'disabled', caret: 'hide' });
+    }
     await expect(composer).toHaveValue('Draft — à conserver');
     expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
   });

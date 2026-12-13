@@ -3,6 +3,7 @@ import type { GitWorktree, WorkspaceDescriptor } from '@ai-harness/core';
 import { useSidebarOrganisation } from '../hooks/useSidebarOrganisation';
 import { organisedSessions, organisationMessages, sidebarFamilyId } from './sidebar-organisation';
 import SidebarProjects from './SidebarProjects';
+import './modal-backdrop.css';
 import '../workspace-picker.css';
 import '../sidebar.css';
 import type { SessionSearchResult } from '../services/api';

@@ -183,7 +183,10 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     expect(readCount()).toBe(reads);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await desktop.capture('source-start-with-plain-notice-200');
+    const tabMark = desktop.mark();
     await desktop.clickContent(tab);
+    await expect(tab).toBeFocused();
+    await desktop.spoken(tabMark, 'notes.md page tab');
     await desktop.key('Escape');
     await expect(files).toHaveCount(0);
     await expect(page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true })).toBeFocused();
