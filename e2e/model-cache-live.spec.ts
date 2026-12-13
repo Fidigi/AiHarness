@@ -50,6 +50,10 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
                 usage: { promptTokens: 1000, completionTokens: 1, totalTokens: 1001 } });
             }
           };
+          // Exercise the first real refresh without letting browser delays admit another one.
+          await services.extensionRegistry.load('browser-cache-warm-once', api => {
+            api.before('before:cache:warm', () => cacheCalls.includes(1) ? { action: 'stop' } : undefined);
+          });
           await services.extensionRegistry.load('browser-router', api => {
             api.registerVirtualModel({ provider: 'browser-router', id: 'auto', route() {
               routes++; return { provider: 'physical-proof', id: 'physical-proof', state: { private: 'PRIVATE_ROUTER_PROOF' } };
