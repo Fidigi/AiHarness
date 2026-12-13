@@ -1,0 +1,10 @@
+--- a/packages/web/src/components/ChildHistoryPanel.tsx
++++ b/packages/web/src/components/ChildHistoryPanel.tsx
+@@ -29,7 +29,6 @@
+     void getSessionMessages(childId, { before, expectedCwd: cwd, expectedParentId: parentId, signal: controller.signal }).then(({ data }) => {
+       if (!controller.signal.aborted) setFrame({ position, page: data?.source?.id === childId && data.source.cwd === cwd ? data : undefined });
+     });
+-    return () => controller.abort();
+   }, [childId, parentId, cwd, position, before]);
+   const page = frame?.position === position ? frame.page : undefined;
+   const childTitle = page?.source?.title;
