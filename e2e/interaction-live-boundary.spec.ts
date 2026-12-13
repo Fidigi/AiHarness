@@ -207,7 +207,10 @@ for (const [locale, theme, width, height] of [['en', 'dark', 1440, 900], ['fr', 
   }
 });
 
-for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', true], ['fr', 'light', true]] as const) test(
+// The installed journeys navigate/reload repeatedly across exact sessions and
+// workspaces. Admit them with sufficient reads before the body, not after a 429.
+const installedComponentTest = test.extend({ protectedReadReserve: 290 });
+for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', true], ['fr', 'light', true]] as const) (packaged ? installedComponentTest : test)(
   packaged ? `real native headless component package ${locale} runs from an idle command and withdraws on reload`
     : 'real native headless component runs from an idle command, restores frames and withdraws on reload', async ({ page }, testInfo) => {
   const fr = locale === 'fr';
@@ -520,7 +523,11 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
         expect(created.status(), await created.text()).toBe(201);
         const { id } = await created.json();
         otherSession = id;
-        const state = (id: string) => page.request.get(`/api/agent/sessions/${id}/state`).then(response => response.json());
+        const state = async (id: string) => {
+          const response = await page.request.get(`/api/agent/sessions/${id}/state`);
+          expect(response.status(), await response.text()).toBe(200);
+          return response.json();
+        };
         await composer.fill(draft);
         const pending = page.request.post(`/api/agent/sessions/${session.id}/commands/component-proof`, { data: {} });
         await expect(dialog).toContainText('HEADLESS_COMPONENT 0');
