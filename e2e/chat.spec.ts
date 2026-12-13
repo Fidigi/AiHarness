@@ -118,6 +118,7 @@ test.describe('Conversation detached agent', () => {
   });
 
   test('rend l’héritage explicite, persiste les surcharges puis restaure la portée projet', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
     const session = mockSession('scoped-session', 'Scoped settings');
     delete session.model;
     delete session.thinking;
@@ -144,7 +145,9 @@ test.describe('Conversation detached agent', () => {
     const scopes = page.getByLabel('Effective conversation setting scopes');
     const more = page.getByRole('button', { name: 'More controls', exact: true });
     const revealControls = async () => {
-      await expect(more).toBeVisible(); // The default-open Files reader narrows the chat column.
+      // Wait for the settled desktop explorer, not the temporarily narrower loading shell.
+      await expect(page.locator('.sidebar-files-slot .workspace-explorer')).toBeVisible();
+      await expect(more).toBeVisible();
       await more.press('Enter');
       await expect(more).toHaveAttribute('aria-expanded', 'true');
     };
@@ -216,6 +219,7 @@ test.describe('Conversation detached agent', () => {
   });
 
   test('verrouille et signale les réglages imposés par l’environnement serveur', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
     const session = mockSession('locked-session', 'Locked settings');
     delete session.model;
     delete session.thinking;
@@ -233,6 +237,7 @@ test.describe('Conversation detached agent', () => {
     await expect(page.locator('input[list="model-suggestions"]')).toBeDisabled();
     await expect(page.getByLabel('Thinking level')).toBeDisabled();
     const more = page.getByRole('button', { name: 'More controls', exact: true });
+    await expect(page.locator('.sidebar-files-slot .workspace-explorer')).toBeVisible();
     await expect(more).toBeVisible();
     await more.press('Enter');
     await expect(more).toHaveAttribute('aria-expanded', 'true');
