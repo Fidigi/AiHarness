@@ -325,6 +325,15 @@
   .plugin-context { grid-template-columns: minmax(0, 1fr); }
   .plugin-context > nav { max-height: none; }
 }
+.subagent-engine-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: .65rem; margin: .8rem 0; }
+.subagent-engine-settings > label { min-width: 0; display: grid; gap: .3rem; }
+.subagent-engine-settings .subagent-engine-toggle { grid-column: 1 / -1; display: flex; align-items: center; gap: .45rem; }
+.subagent-engine-settings select, .subagent-engine-settings input[type="number"] { width: 100%; min-height: 2.25rem; padding: .42rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-input); }
+.subagent-engine-settings small { grid-column: 1 / -1; color: var(--text-secondary); }
+@media (max-width: 560px) {
+  .subagent-engine-settings { grid-template-columns: 1fr; }
+  .subagent-engine-settings small { grid-column: 1; }
+}
 .subagent-profile-list { display: grid; gap: .65rem; }
 .subagent-profile-card { padding: .75rem; border: 1px solid var(--border-subtle); border-radius: 7px; background: var(--surface-panel); }
 .subagent-profile-card > header { display: flex; align-items: start; justify-content: space-between; gap: .5rem; }
