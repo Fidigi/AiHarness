@@ -234,8 +234,9 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, terminalT
       if (next === undefined) return;
       event.preventDefault();
       event.stopPropagation();
-      tabs[next]!.focus();
-      if (next !== current) tabs[next]!.click();
+      const target = tabs[next]!;
+      target.focus();
+      if (target.getAttribute('aria-selected') !== 'true') target.click();
     };
     // Native capture includes the terminal buttons portalled from their own owner.
     list.addEventListener('keydown', navigate, true);

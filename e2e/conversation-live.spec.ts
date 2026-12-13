@@ -2292,9 +2292,18 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
         const second = strip.getByRole('tab', { name: 'Terminal 2', exact: true });
         await expect(strip.getByRole('tab')).toHaveCount(3);
         await expect(second).toHaveAttribute('aria-selected', 'true');
-        const mutations: string[] = [];
+        if (!fr) {
+          const resize = reader.getByRole('separator', { name: 'Resize file panel' });
+          const before = Number(await resize.getAttribute('aria-valuenow'));
+          await resize.press('ArrowLeft');
+          await expect(resize).toHaveAttribute('aria-valuenow', String(before + 20));
+          await expect(page.getByText('Live reading prefix.', { exact: true })).toBeInViewport({ ratio: 1 });
+          await page.screenshot({ path: testInfo.outputPath('workspace-tabs-desktop.png'), animations: 'disabled', caret: 'hide' });
+        }
+        const mutations: string[] = [], sourceReads: string[] = [];
         page.on('request', request => {
           const path = new URL(request.url()).pathname;
+          if (path === '/api/files/content') sourceReads.push(request.url());
           if (request.method() !== 'GET' && (/^\/api\/agent\/(runs|commands)(\/|$)/.test(path)
             || (path.startsWith('/api/terminals') && !terminals.some(terminal => path === `/api/terminals/${terminal}/resize`)))) mutations.push(`${request.method()} ${path}`);
         });
@@ -2329,11 +2338,26 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
         expect(list).toHaveLength(2);
         expect(list).toEqual(expect.arrayContaining(terminals.map(terminal => expect.objectContaining({ id: terminal, cwd, status: 'running' }))));
         await expect(file).toHaveAttribute('aria-selected', 'true');
+        expect(sourceReads).toEqual([]);
+        const restoredXterm = await dock.locator('.xterm').elementHandle();
+        await file.press('Delete');
+        await expect(reader).toHaveCount(0);
+        await expect(dock.getByRole('button', { name: 'Terminal 1', exact: true })).toBeVisible();
+        await explorer.getByRole('searchbox').press('Escape');
+        await expect(explorer).toHaveCount(0);
+        await page.setViewportSize({ width, height: 844 });
+        await expect(page.getByText('Live reading prefix.', { exact: true })).toBeInViewport({ ratio: 1 });
+        const stopModel = page.getByRole('button', { name: fr ? 'Arrêter le modèle' : 'Stop model', exact: true });
+        await stopModel.click({ trial: true });
+        expect(await restoredXterm?.evaluate(element => element.isConnected)).toBe(true);
         await expect(draft).toHaveValue('Unsent shared workspace — été');
         await expect(page).toHaveURL(address);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         expect((await state(page, id)).run).toMatchObject({ id: original.id, phase: 'streaming' });
         expect(mutations).toEqual([]);
+        await stopModel.click();
+        await expect.poll(async () => (await state(page, id)).run).toMatchObject({ id: original.id, phase: 'stopped' });
+        expect(mutations).toEqual([`POST /api/agent/runs/${original.id}/stop`]);
       } finally {
         await gate(key + '-finish');
         for (const terminal of terminals) await page.request.delete(`${base}/api/terminals/${terminal}`);
