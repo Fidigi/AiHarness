@@ -1,0 +1,3 @@
+Matching attempt: 0afbbd9a-bfe7-4ce4-968f-7f310200df02
+Complete pane cases: 19 / unchanged retry 0 / no unreported cases
+Build, browser, container, exporter: 0. Required reports copied.
