@@ -1,0 +1,422 @@
+{
+  "checkpoint": 173,
+  "reviewDate": "2026-12-13",
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-13T05:54:18.572Z",
+    "purpose": "One controlled cold-workspace bootstrap contrast against the retained §172 same-image passing path. Test whether edit is exposed while the first genuine workspace validation response is withheld, then execute the existing late-response oracle.",
+    "source": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "tree": "533c4ec63b18f10fa4650da1453caa06415b1947",
+    "reference": {
+      "run": 49015681642,
+      "attempt": 1,
+      "caseId": "da745c8282536a1c80ed-e69c841572de505ea667"
+    },
+    "image": "sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+    "requiredBaseImageInputs": 1381,
+    "overlay": {
+      "path": "packages/web/src/components/ChatView.tsx",
+      "baseSha256": "d01fbb4fd88c10bf0da7804903b55e16580dd60483f3ff59b3d55c576bc01c39",
+      "instrumentedSha256": "749712a5123961f0a05a7879218e3370a59d64e67403f923fc0e0cdec6a86662",
+      "addedSourceBytes": 170,
+      "priorAddedSourceBytes": 1339,
+      "markerLegend": {
+        "HE+": "stage setter admitted at click",
+        "HE-": "stage guard refused at click",
+        "HE=": "view-reset effect, boolean for existing stage",
+        "HE>": "submit, booleans for stage present and same session"
+      },
+      "policy": "Three observation sites; no diagnostic helper or extra awaits/effects. No change to fixture, deadline, assertions, owning build, JIT or product checkout.",
+      "fixture": {
+        "path": "e2e/conversation-live.spec.ts",
+        "baseSha256": "ee70708a2d2fdbb422ed32024edb05f222197c759aced47d95e51a441a5e6c75",
+        "instrumentedSha256": "637a8a2f682689687c4a6e74295811f10d126b7d184c2d3bb93e113e07b7e8b2"
+      }
+    },
+    "browser": {
+      "project": "chromium",
+      "config": "playwright.config.ts",
+      "file": "e2e/conversation-live.spec.ts",
+      "title": "native history edit retires its late navigation response after leaving the view",
+      "listPasses": 1,
+      "selectedBodies": 1,
+      "retries": 0,
+      "workers": 1,
+      "trace": "keep success or failure; same assertions and budgets"
+    },
+    "resource": {
+      "cpus": 2,
+      "memoryBytes": 8589934592,
+      "shmBytes": 1073741824,
+      "pids": 384,
+      "network": "none",
+      "ports": [],
+      "mounts": [],
+      "innerSeconds": 330,
+      "outerDockerStartSeconds": 350
+    },
+    "stop": "Exactly one selected body; stop on provenance, build, setup, body or collection failure. No fallback or extra run to clear earlier results. No hosted action or code rollout.",
+    "bundle": {
+      "eagerGzipLimitBytes": 184320,
+      "unchangedRequired": true,
+      "preparation": "canonical dispatcher build, no second product build planned"
+    },
+    "intervention": {
+      "owner": "first browser POST /api/workspaces/validate",
+      "response": "fetch genuine loopback response, require HTTP 200 and release original bytes",
+      "validationReadyMs": 5000,
+      "visibilityWindowMs": 1200,
+      "order": "if edit is visible while held, click once before release; otherwise release and click once as original",
+      "boundaries": "no endpoint is replaced, original 5s predicate and 60s parent, held-history response, assertions and release semantics intact. Physical browser/fixture control, not a pure scheduling A/B nor a hosted exposure proof."
+    }
+  },
+  "admittedContainer": {
+    "image": "sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+    "path": "docker-entrypoint.sh",
+    "args": [
+      "timeout",
+      "--signal=TERM",
+      "--kill-after=5s",
+      "330s",
+      "bash",
+      "/probe/inside.sh"
+    ],
+    "network": "none",
+    "cpusNano": 2000000000,
+    "memory": 8589934592,
+    "shm": 1073741824,
+    "pidsLimit": 384,
+    "init": true,
+    "mounts": []
+  },
+  "localContainersCreated": {
+    "selectedOwner": 1,
+    "offlineMetadataReader": 1
+  },
+  "verifiedImageInputs": 1381,
+  "listedCases": 1,
+  "executedBodies": 1,
+  "bundle": {
+    "gate": "unchanged",
+    "eagerLimitBytes": 184320,
+    "printedRounded": "Bundle budgets OK: entry 135 KiB gzip; eager 180 KiB gzip; 45 JS chunks."
+  },
+  "container": {
+    "Status": "exited",
+    "Running": false,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 0,
+    "ExitCode": 0,
+    "Error": "",
+    "StartedAt": "2026-12-13T05:54:18.710903032Z",
+    "FinishedAt": "2026-12-13T05:55:15.350797381Z"
+  },
+  "exits": {
+    "evidence/discovery": 0,
+    "evidence/native": 0,
+    "docker-start": 0,
+    "final": 0,
+    "reader": 0
+  },
+  "readerState": "0 false sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+  "native": {
+    "owner": {
+      "version": 1,
+      "attempt": {
+        "invocationId": "c88ec527-f376-4fbb-a501-32e28848631a",
+        "contextValid": true,
+        "context": null
+      },
+      "status": 0,
+      "finished": true,
+      "plannedSuites": [
+        "focused"
+      ],
+      "results": [
+        {
+          "name": "focused",
+          "status": 0,
+          "code": 0,
+          "signal": null
+        }
+      ],
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-13T05:54:27.626Z",
+          "finishedAt": "2026-12-13T05:55:03.749Z",
+          "controllerWaitDurationMs": 35376.600449,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "focused",
+          "state": "finished",
+          "startedAt": "2026-12-13T05:55:03.751Z",
+          "finishedAt": "2026-12-13T05:55:15.340Z",
+          "controllerWaitDurationMs": 10839.634189999997,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        }
+      ],
+      "uninvokedSuites": []
+    },
+    "runtime": {
+      "node": "v24.15.0",
+      "npm": "12.1.0",
+      "playwright": "1.63.0",
+      "chromium": "156.0.8078.129-1~deb12u1"
+    },
+    "selected": {
+      "title": "native history edit retires its late navigation response after leaving the view",
+      "file": "conversation-live.spec.ts",
+      "line": 640,
+      "id": "da745c8282536a1c80ed-e69c841572de505ea667",
+      "timeoutMs": 60000,
+      "retry": 0,
+      "status": "passed",
+      "durationMs": 2834,
+      "error": null,
+      "stats": {
+        "startTime": "2026-12-13T05:55:04.071Z",
+        "duration": 10514.573999999999,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    "reportSha256": "ac4f22fe83b245e7eafa917fc1de9cfce1fd0f2206e918a22984258b551cca5e",
+    "trace": {
+      "sha256": "1955f2a5c133fae8fa4b8c78d5f0881bb07625339c2460a2664aefd04372cbf8",
+      "bytes": 617384,
+      "records": {
+        "test.trace": {
+          "context-options": 1,
+          "before": 93,
+          "after": 93,
+          "stdout": 3
+        },
+        "3-trace.trace": {
+          "context-options": 1,
+          "before": 2,
+          "log": 24,
+          "after": 2
+        },
+        "3-trace.network": {
+          "resource-snapshot": 2
+        },
+        "2-trace.trace": {
+          "context-options": 1,
+          "before": 18,
+          "event": 1,
+          "after": 18,
+          "screencast-frame": 19,
+          "frame-snapshot": 28,
+          "log": 58,
+          "console": 5,
+          "input": 7
+        },
+        "2-trace.network": {
+          "resource-snapshot": 78
+        },
+        "1-trace.trace": {
+          "context-options": 1,
+          "before": 6,
+          "log": 119,
+          "after": 6
+        },
+        "1-trace.network": {
+          "resource-snapshot": 6
+        },
+        "0-trace.trace": {
+          "context-options": 1,
+          "before": 4,
+          "log": 71,
+          "after": 4
+        },
+        "0-trace.network": {
+          "resource-snapshot": 4
+        }
+      }
+    },
+    "observer": [
+      {
+        "stream": "2-trace.trace",
+        "traceMs": 8259.151,
+        "marker": "HE=",
+        "flags": [
+          false
+        ]
+      },
+      {
+        "stream": "2-trace.trace",
+        "traceMs": 9557.124,
+        "marker": "HE=",
+        "flags": [
+          false
+        ]
+      },
+      {
+        "stream": "2-trace.trace",
+        "traceMs": 9791.446,
+        "marker": "HE+",
+        "flags": []
+      },
+      {
+        "stream": "2-trace.trace",
+        "traceMs": 9858.508,
+        "marker": "HE>",
+        "flags": [
+          true,
+          true
+        ]
+      },
+      {
+        "stream": "2-trace.trace",
+        "traceMs": 10360.349,
+        "marker": "HE=",
+        "flags": [
+          true
+        ]
+      }
+    ],
+    "bootstrapObservation": [
+      {
+        "validationStatus": 200,
+        "visibleBeforeRelease": false,
+        "visibilityWindowMs": 1200
+      }
+    ],
+    "loopbackRequests": [
+      {
+        "stream": "2-trace.network",
+        "path": "/api/workspaces/validate",
+        "t": 8261.94,
+        "elapsedMs": 1293.167,
+        "status": 200,
+        "failure": null
+      },
+      {
+        "stream": "1-trace.network",
+        "path": "/api/workspaces/validate",
+        "t": 8263.397,
+        "elapsedMs": 60.03399999999965,
+        "status": 200,
+        "failure": null
+      },
+      {
+        "stream": "2-trace.network",
+        "path": "/api/agent/sessions/:id/lease",
+        "t": 9750.118,
+        "elapsedMs": 4.073,
+        "status": 200,
+        "failure": null
+      },
+      {
+        "stream": "2-trace.network",
+        "path": "/api/agent/sessions/:id/history",
+        "t": 9867.092,
+        "elapsedMs": 503.009,
+        "status": -1,
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "stream": "1-trace.network",
+        "path": "/api/agent/sessions/:id/history",
+        "t": 9868.153,
+        "elapsedMs": 17.417999999999665,
+        "status": 200,
+        "failure": null
+      },
+      {
+        "stream": "2-trace.network",
+        "path": "/api/agent/sessions/:id/lease",
+        "t": 10360.726,
+        "elapsedMs": 3.4989999999999997,
+        "status": 200,
+        "failure": null
+      }
+    ],
+    "nativeExpectationSteps": [
+      {
+        "title": "Expect \"poll toBe\"",
+        "t": 8242.255
+      },
+      {
+        "title": "Expect \"poll toBe\"",
+        "t": 9864.43
+      },
+      {
+        "title": "Expect \"poll toBe\"",
+        "t": 10401.963
+      },
+      {
+        "title": "Expect \"toHaveValue\"",
+        "t": 10503.245
+      }
+    ]
+  },
+  "contrast": {
+    "priorUnheldLocalSameImage": {
+      "selected": {
+        "title": "native history edit retires its late navigation response after leaving the view",
+        "file": "conversation-live.spec.ts",
+        "line": 640,
+        "id": "da745c8282536a1c80ed-e69c841572de505ea667",
+        "timeoutMs": 60000,
+        "retry": 0,
+        "status": "passed",
+        "durationMs": 1609,
+        "error": null,
+        "stats": {
+          "startTime": "2026-12-13T05:47:31.132Z",
+          "duration": 8971.243,
+          "expected": 1,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      "reportSha256": "7b16ab75c16db51c8516464c4222089394a1a72bf1150d2961629240de0501fd",
+      "traceSha256": "3829de2b7284f2fe86d1dffbf2fcfff30292045faa8b276ca313b34598f4206f"
+    },
+    "hostedFailureTrace": {
+      "validationStartMs": 706809.33,
+      "validationHttpDurationMs": 54.071,
+      "validationStatus": 200,
+      "editClickTraceMs": 707120.867,
+      "httpCompletionToClickTraceMs": 257.466
+    },
+    "interpretation": "The cold held validation did not expose Edit from here in the 1.2s observation window. Release admits the normal editing path and the original late-response oracle passes. In the hosted failure the browser recorded the validation exchange complete before the edit click; that is not proof of when any particular React state committed."
+  },
+  "limitations": [
+    "One deliberate validation hold only. Does not cover overlapping hydration epochs, cached view transitions, other readiness authorities or the original hosted ordering.",
+    "No reproduction, attribution, product patch, push, retry or admission of a wider hosted arm."
+  ],
+  "rawInputsSha256": {
+    "plan.json": "9e9b2a726682118fdcb438f3deb6f104a64a67f55fd6844d226a149edc7102b9",
+    "admission.sha": "a19d050e720b93c57fdc46430ef6972eec48c69a1414dd85ce5e9062995b36cc",
+    "control.diff": "9aefe58d517868780ce0d2a75fc56b5cda6140dad8bb1a0c09ce9172506a3be0",
+    "admission-container.json": "dc4ff10c055eb669d17e4a2aaef63f3c3d4d9f74130a2836ec1b7bc3e4d0d5d5",
+    "container-state.json": "b5aaa21680380f2a13a1bfd582e41c7945936e9b119a5f3b14bebe8e82946037",
+    "evidence/base-hash-check.log": "243553d12d3420b793b4d23855a702a6486e9765bf27199e63f9b7d06cd3c2b8",
+    "evidence/overlay-hash.log": "d9ce118113049c6d7db3a613b8bd36b4d473fa911542096b06cce84aa5cc8142",
+    "evidence/discovery.log": "97757b8af0e7b8c846652e0fc029b5f68edb092b972b093947b14e9b703eb791",
+    "evidence/native.log": "56fb4f3bc737c8dc9ce64f95d7594a7f7f6d6548b8869095598899d964c5c2f6",
+    "evidence/e2e-suites.json": "0ddc21b231d6e0fab231c3e27a9bd261a3a6ea1cb297bb6b92b4d6253f46b806",
+    "result.json": "6b48f1802630ab632852953bc01c947381d4bc4469d401a4c41c66e34d3c38a7",
+    "/tmp/ci01-width4-trace-h5aRAH/trace-summary.json": "1dffadf15082332c081fb8516543a099329af51f4800257f1680b09a8a2b8161",
+    "/tmp/ci01-width4-trace-h5aRAH/owner.json": "ec054828147ba7c729f6decd1fcbd60f19d60259764393cb2ce90dcc2ed60aef"
+  },
+  "rawLocalRoot": "/tmp/ci01-stage-bootstrap-ytZIn5"
+}
