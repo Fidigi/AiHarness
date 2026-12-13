@@ -665,6 +665,8 @@ test.describe('Régression visuelle du catalogue de plugins', () => {
       for (const row of [choice, neighbor]) await expect(row).toBeInViewport({ ratio: 1 });
       await expect(choice).toHaveCSS('border-left-width', '3px');
       await page.screenshot({ path: test.info().outputPath(`plugin-current-${scenario.name}.png`), animations: 'disabled', caret: 'hide' });
+      const filter = section.getByRole('searchbox');
+      await filter.focus();
       const inactiveBorder = await neighbor.evaluate(element => getComputedStyle(element).borderLeftColor);
       await expect(choice).not.toHaveCSS('border-left-color', inactiveBorder);
       const address = page.url();
@@ -673,6 +675,7 @@ test.describe('Régression visuelle du catalogue de plugins', () => {
       if (scenario.width < 960) await back.press('Enter');
       await expect(neighbor).toBeFocused();
       await expect(neighbor).toHaveAttribute('aria-current', 'true');
+      await filter.focus();
       await expect(neighbor).not.toHaveCSS('border-left-color', inactiveBorder);
       await expect(choice).toHaveCSS('border-left-color', inactiveBorder);
       await expect(page).toHaveURL(address);
