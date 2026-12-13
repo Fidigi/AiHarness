@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -eu
+s=$(cd "$(dirname "$0")" && pwd); r=$1; mode=$2; net=aih-v013-composer-2057
+case $mode in
+  browser) set -- node_modules/@playwright/test/cli.js test e2e/settings-navigation.spec.ts -g 'Settings keeps current navigation|Restored model navigation' --workers=1 --retries=0 --reporter=list,json;;
+  owner) net=none; set -- node_modules/vitest/vitest.mjs run settings-locale.test.ts settings-navigation.test.ts --maxWorkers=1;;
+  *) exit 2;;
+esac
+n=aih-settings-current-$r-$mode
+docker create --name "$n" --network "$net" --init --shm-size=1g -e CI=1 -e PLAYWRIGHT_JSON_OUTPUT_NAME=/app/test-results/report.json \
+  "ai-harness:v013-$r" node --no-maglev --no-turbofan "$@"
+docker start -a "$n" > "$s/$r-$mode.log" 2>&1 || :
+docker inspect -f '{{.State.ExitCode}}' "$n" > "$s/$r-$mode.exit"
+if [[ $mode == browser ]]; then docker cp "$n":/app/test-results "$s/$r-$mode"; fi
