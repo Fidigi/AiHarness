@@ -103,6 +103,8 @@ for (const scenario of [
     await open('report.pdf');
     await expect(panel.locator('.pdf-preview canvas')).toBeVisible();
     const pageText = panel.locator('.pdf-preview summary').filter({ hasText: copy.pageText });
+    const nextPage = panel.getByRole('button', { name: copy.next, exact: true });
+    const previousPage = panel.getByRole('button', { name: locale === 'fr' ? 'Page précédente' : 'Previous page', exact: true });
     const touch = width === 390 ? await page.context().newCDPSession(page) : undefined;
     await touch?.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     try {
@@ -174,14 +176,61 @@ for (const scenario of [
               && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
           });
         })).toEqual([true, true, true, true, true]);
+
+        const address = page.url();
+        const notice = page.locator('.pwa-status');
+        await expect(notice).toHaveCount(0);
+        const fileRequests: string[] = [];
+        page.on('request', request => {
+          const pathname = new URL(request.url()).pathname;
+          if (pathname === '/api/files/preview' || (pathname.startsWith('/api/files/') && request.method() !== 'GET')) fileRequests.push(pathname);
+        });
+        await page.context().setOffline(true);
+        try {
+          await expect(notice).toContainText(locale === 'fr' ? 'Hors ligne' : 'Offline');
+          for (const phoneWidth of [390, 320]) {
+            await page.setViewportSize({ width: phoneWidth, height: 640 });
+            await pageContent.scrollIntoViewIfNeeded();
+            await expect(pageText).toBeFocused();
+            await expect(pageContent).toHaveText('Read-only PDF page 1');
+            expect(await reader.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+            await page.screenshot({ path: testInfo.outputPath(`pdf-pager-offline-${phoneWidth}.png`), animations: 'disabled', caret: 'hide' });
+            expect(await controls.evaluate(element => {
+              const frame = element.closest('.viewer-content')!.getBoundingClientRect();
+              const text = element.parentElement!.querySelector('pre')!.getBoundingClientRect();
+              const pager = element.getBoundingClientRect();
+              const status = document.querySelector('.pwa-status')!.getBoundingClientRect();
+              return {
+                text: text.top >= pager.bottom && text.bottom <= frame.bottom + 1,
+                noticeBelowReader: frame.bottom <= status.top,
+                buttons: [...element.querySelectorAll('button')].map(button => {
+                  const box = button.getBoundingClientRect();
+                  return Math.min(box.width, box.height) >= 44 && box.top >= frame.top - 1 && box.bottom <= frame.bottom
+                    && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+                }),
+              };
+            })).toEqual({ text: true, noticeBelowReader: true, buttons: [true, true] });
+          }
+          const box = (await nextPage.boundingBox())!;
+          await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
+          await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await expect(pageContent).toHaveText('Read-only PDF page 2');
+          await expect(nextPage).toBeDisabled();
+          await previousPage.press('Enter');
+          await expect(pageContent).toHaveText('Read-only PDF page 1');
+          await expect(previousPage).toBeFocused();
+          await expect(previousPage).toBeDisabled();
+          await expect(panel.getByRole('tab', { name: 'report.pdf', selected: true, exact: true })).toBeVisible();
+          await expect(page).toHaveURL(address);
+          expect(fileRequests).toEqual([]);
+        } finally { await page.context().setOffline(false); }
+        await expect(notice).toHaveCount(0);
       }
     } finally {
       await touch?.send('Emulation.setTouchEmulationEnabled', { enabled: false });
       if (touch) await page.setViewportSize({ width, height: 900 });
       await touch?.detach();
     }
-    const nextPage = panel.getByRole('button', { name: copy.next, exact: true });
-    const previousPage = panel.getByRole('button', { name: locale === 'fr' ? 'Page précédente' : 'Previous page', exact: true });
     await nextPage.press('Enter');
     await expect(panel.locator('.pdf-preview pre')).toContainText('Read-only PDF page 2');
     await page.mouse.move(0, 0);

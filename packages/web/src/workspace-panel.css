@@ -99,7 +99,8 @@
 .pdf-preview canvas[hidden] { display: none; }
 .pdf-preview details { margin-top: .7rem; }
 @media (pointer: coarse) and (max-width: 640px) and (min-height: 640px) {
-  .app:not(:has(> .terminal-panel, > .pwa-status)) .pdf-controls {
+  /* The plain offline notice sits below the standard reader, not over its pager. */
+  .app:not(:has(> .terminal-panel, > .pwa-status button)):not(:has(> .pwa-status):has(.viewer-expanded, [data-mobile-keyboard='true'])) .pdf-controls {
     position: sticky; inset-block-start: 0; z-index: 1; background: var(--surface-panel);
   }
 }
