@@ -1,0 +1,28 @@
+{
+  "types": {
+    "code": 0,
+    "signal": null
+  },
+  "controls": {
+    "code": 0,
+    "signal": null
+  },
+  "browser": {
+    "code": 0,
+    "signal": null
+  },
+  "audio": {
+    "frames": 209752,
+    "sampleRate": 22050,
+    "channels": 1,
+    "nonzeroSamples": 133082,
+    "recorderExit": {
+      "code": 0,
+      "signal": null
+    },
+    "controlledStop": true,
+    "ok": true
+  },
+  "status": 0,
+  "scope": "Automated Linux Chromium/Orca only; not human usability or NVDA/VoiceOver qualification"
+}
