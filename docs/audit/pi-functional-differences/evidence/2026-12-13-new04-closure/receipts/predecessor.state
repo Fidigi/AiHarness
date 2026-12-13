@@ -1,0 +1,1 @@
+image=sha256:a5b2fa7d3ed7fdcada6d6254b49ea0e33f7fda0f69767561b2940548d9205a12 network=aih-vis05-family-new04-predecessor state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-13T21:26:19.955660901Z","FinishedAt":"2026-12-13T21:26:24.012319888Z"}
