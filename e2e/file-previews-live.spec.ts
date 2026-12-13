@@ -140,6 +140,16 @@ for (const scenario of [
         await page.setViewportSize({ width: 320, height: 640 });
         await pageContent.scrollIntoViewIfNeeded();
         await page.screenshot({ path: testInfo.outputPath('pdf-pager-320.png'), animations: 'disabled', caret: 'hide' });
+        await expect(pageText).toBeFocused();
+        await expect(pageText).toHaveCSS('outline-style', 'solid');
+        const { outlineBottom, textTop } = await pageText.evaluate(summary => {
+          const style = getComputedStyle(summary);
+          return {
+            outlineBottom: summary.getBoundingClientRect().bottom + parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth),
+            textTop: summary.parentElement!.querySelector('pre')!.getBoundingClientRect().top,
+          };
+        });
+        expect(outlineBottom).toBeLessThanOrEqual(textTop);
         expect(await controls.evaluate(element => {
           const pager = element.getBoundingClientRect();
           const children = [...element.children].map(child => child.getBoundingClientRect());
