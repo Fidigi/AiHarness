@@ -1,0 +1,25 @@
+--- e2e/sessions.spec.ts
++++ e2e/sessions.spec.ts
+@@ -434 +434,21 @@
+-    await expect(active).toBeInViewport();
++    const inspect = () => active.evaluate(el => {
++      const nav = el.closest('nav')!, sidebar = nav.closest('.sidebar')!;
++      return { row: el.getBoundingClientRect().toJSON(), li: el.closest('li')!.getBoundingClientRect().toJSON(),
++        previous: el.closest('li')!.previousElementSibling!.getBoundingClientRect().toJSON(),
++        nav: nav.getBoundingClientRect().toJSON(), sidebar: sidebar.getBoundingClientRect().toJSON(),
++        navScroll: nav.scrollTop, navHeight: nav.scrollHeight, navClient: nav.clientHeight,
++        sidebarScroll: sidebar.scrollTop, sidebarHeight: sidebar.scrollHeight, sidebarClient: sidebar.clientHeight,
++        viewport: { width: innerWidth, height: innerHeight }, focus: document.activeElement?.outerHTML.slice(0, 60),
++        files: sidebar.querySelector('.sidebar-files-slot')?.getBoundingClientRect().toJSON() };
++    });
++    console.log('reveal initial', JSON.stringify(await inspect()));
++    try { await expect(active).toBeInViewport(); }
++    catch (error) {
++      console.log('reveal failed', JSON.stringify(await inspect()));
++      await active.evaluate(el => {
++        const nav = el.closest('nav')!;
++        nav.scrollTop += el.getBoundingClientRect().bottom - nav.getBoundingClientRect().bottom;
++      });
++      console.log('reveal after one scoped scroll', JSON.stringify(await inspect()));
++      throw error;
++    }

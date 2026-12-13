@@ -1,0 +1,13 @@
+--- CheckoutRows.tsx
++++ CheckoutRows.tsx
+@@ -29,0 +30,4 @@
++    const observe = (phase: string, top: number) => console.log('checkout-reveal', phase, JSON.stringify({
++      top, scroll: nav.scrollTop, height: nav.clientHeight, navBottom: nav.getBoundingClientRect().bottom,
++      rowBottom: row.getBoundingClientRect().bottom, rowText: row.textContent?.slice(0, 40),
++    }));
+@@ -30,0 +35 @@
++    observe('initial', top);
+@@ -32,0 +38 @@
++      observe('resize before', top);
+@@ -33,0 +40 @@
++      observe('resize after', top);

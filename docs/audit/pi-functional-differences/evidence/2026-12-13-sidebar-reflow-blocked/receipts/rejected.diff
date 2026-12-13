@@ -1,0 +1,65 @@
+diff --git a/e2e/sessions.spec.ts b/e2e/sessions.spec.ts
+index 165d3652..fc9c76d8 100644
+--- a/e2e/sessions.spec.ts
++++ b/e2e/sessions.spec.ts
+@@ -412,7 +412,8 @@ for (const [locale, nextLocale, width, theme, refused] of [
+ });
+
+ test.describe('Sessions', () => {
+-  test('bounds checkout rows and reveals a deep-linked selection without opening neighboring transcripts', async ({ page }) => {
++  test('bounds checkout rows and reveals a deep-linked selection without opening neighboring transcripts', async ({ page }, testInfo) => {
++    await page.addInitScript(() => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme: 'light' })));
+     const rows = Array.from({ length: 243 }, (_, index) => mockSession(`library-${index}`, `Conversation ${index}`,
+       index === 70 ? [{ role: 'user', content: 'Conversation 70' }] : []));
+     const api = await installMockApi(page, { sessions: rows });
+@@ -432,7 +433,22 @@ test.describe('Sessions', () => {
+     await expect(links).toHaveCount(40);
+     const active = nav.locator('[aria-current="page"]'); await expect(active).toContainText(selected.title);
+     await expect(active).toBeInViewport();
+-    await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toBeVisible();
++    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
++    await composer.fill('Draft — à conserver');
++    const height = await nav.evaluate(element => element.clientHeight);
++    await page.keyboard.press('Control+Shift+F');
++    await expect(page.locator('.sidebar-files-slot .workspace-explorer')).toBeVisible();
++    await expect.poll(() => nav.evaluate(element => element.clientHeight)).toBeLessThan(height);
++    await page.screenshot({ path: testInfo.outputPath('current-row-files.png'), animations: 'disabled', caret: 'hide' });
++    await expect(active).toBeInViewport({ ratio: 1 });
++    await expect(composer).toBeFocused();
++    await expect(composer).toHaveValue('Draft — à conserver');
++    await nav.hover();
++    await page.mouse.wheel(0, 10_000);
++    await expect(active).not.toBeInViewport();
++    await page.keyboard.press('Control+Shift+F');
++    await expect(page.locator('.sidebar-files-slot')).toBeEmpty();
++    await expect(active).not.toBeInViewport();
+     await nav.getByRole('button', { name: 'Previous conversations', exact: true }).click();
+     await expect(active).toHaveCount(0); await expect(links).toHaveCount(40);
+     const reveal = nav.getByRole('button', { name: 'Show selected conversation', exact: true });
+diff --git a/packages/web/src/components/CheckoutRows.tsx b/packages/web/src/components/CheckoutRows.tsx
+index c8525904..eff24985 100644
+--- a/packages/web/src/components/CheckoutRows.tsx
++++ b/packages/web/src/components/CheckoutRows.tsx
+@@ -21,9 +21,19 @@ export default function CheckoutRows<T extends { id: string }>({ rows, selected,
+     const nav = list.current?.closest('nav.sidebar-nav');
+     if (!row || !nav) return;
+     if (focusSelection.current) { row.focus({ preventScroll: true }); focusSelection.current = false; }
+-    const item = row.getBoundingClientRect(), box = nav.getBoundingClientRect();
+-    if (item.top < box.top) nav.scrollTop += item.top - box.top;
+-    else if (item.bottom > box.bottom) nav.scrollTop += item.bottom - box.bottom;
++    const reveal = () => {
++      const item = row.getBoundingClientRect(), box = nav.getBoundingClientRect();
++      if (item.top < box.top) nav.scrollTop += item.top - box.top;
++      else if (item.bottom > box.bottom) nav.scrollTop += item.bottom - box.bottom;
++      return nav.scrollTop;
++    };
++    let top = reveal();
++    // Late Files layout can resize the region, but a reader's newer scroll wins.
++    const resize = new ResizeObserver(() => {
++      if (nav.clientHeight && nav.scrollTop === top) top = reveal();
++    });
++    resize.observe(nav);
++    return () => resize.disconnect();
+   }, [inactive, last, page, home, index, selected]);
+   const start = page * size;
+   if (!rows.length) return <small className="library-note">{incomplete ? (fr ? 'Aucune conversation dans les lignes chargées.' : 'No conversations in the loaded rows.')

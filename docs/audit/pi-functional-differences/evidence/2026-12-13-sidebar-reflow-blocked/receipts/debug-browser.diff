@@ -1,0 +1,4 @@
+--- e2e/sessions.spec.ts
++++ e2e/sessions.spec.ts
+@@ -415,0 +416 @@
++    page.on('console', message => { if (message.text().startsWith('checkout-reveal ')) console.log(message.text()); });
