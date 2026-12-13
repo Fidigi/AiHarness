@@ -1314,7 +1314,7 @@ export class AgentRuntime {
       onToolCall: async call => {
         const name=this.redactText(call.name),resolve=this.hostControlOptions.resolveHostControlCwd;
         const callDisplay=this.markdownEnabled&&registry.hasToolRenderer(name,'call');
-        const progressDisplay=this.markdownEnabled&&registry.hasToolRenderer(name,'progress');
+        const progressDisplay=!run.sideChat&&this.markdownEnabled&&registry.hasToolRenderer(name,'progress');
         const present=resolve&&(callDisplay||progressDisplay);
         const sessionId=run.snapshot.sessionId,cwd=run.snapshot.cwd,source=present?this.sessionManager.get(sessionId):undefined;
         const revision=registry.getMarkdownRevision(),epoch=this.captureSessionExtensionSignal(source);

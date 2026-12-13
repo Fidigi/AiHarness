@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import type { AgentRunSnapshot } from '@ai-harness/core';
+import type { ActiveToolSnapshot, AgentRunSnapshot } from '@ai-harness/core';
 import { useI18n } from '../hooks/useI18n';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import PaneMessageCopy from './PaneMessageCopy';
@@ -16,6 +16,7 @@ import { paneToolResult } from './pane-tool-result';
 import { replyMessages } from './reply-messages';
 import { Icon } from './Icon';
 import ToolProgressBoundary from './ToolProgressBoundary';
+import { applyToolProgress } from './tool-progress-state';
 import { readSidePreference, writeSidePreference } from './side-view';
 import { sessionLinkTo } from './session-address';
 import './side-chat.css';
@@ -233,7 +234,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
   const [history, setHistory] = useState<{ key: string; page?: SessionMessagePage }>();
   const [run, setRun] = useState<AgentRunSnapshot>();
   const [pendingQueue, setPendingQueue] = useState<ReturnType<typeof queueCounts>>();
-  const [activeTools, setActiveTools] = useState<Array<{ id: string; name: string }>>([]);
+  const [activeTools, setActiveTools] = useState<ActiveToolSnapshot[]>([]);
   const [partial, setPartial] = useState<{ content?: string; reasoning?: string }>();
   const [pending, setPending] = useState(false), [error, setError] = useState<string>(), [offline, setOffline] = useState(false);
   const lifetime = useRef<AbortController | undefined>(undefined), end = useRef<HTMLDivElement>(null), hit = useRef<HTMLElement>(null);
@@ -255,12 +256,11 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
         }
         const state = result.data;
         cursor = state.lastSequence;
-        observed = state.run;
+        observed = state.run?.sessionId === id && state.run.cwd === cwd ? state.run : undefined;
         setSession(state.session); titles.current(id, state.session.title);
         setRun(observed); setPartial(observed?.partialMessage); setPending(false);
-        setPendingQueue(observed?.sessionId === id && observed.cwd === cwd && running(observed)
-          ? queueCounts(observed.steerQueue, observed.followUpQueue) : undefined);
-        setActiveTools(observed?.activeTools ?? (observed?.activeTool ? [observed.activeTool] : []));
+        setPendingQueue(observed && running(observed) ? queueCounts(observed.steerQueue, observed.followUpQueue) : undefined);
+        setActiveTools(running(observed) ? observed?.activeTools ?? (observed?.activeTool ? [observed.activeTool] : []) : []);
       };
       while (!signal.aborted) {
         connection = new AbortController();
@@ -284,15 +284,19 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
               await refresh(transport); continue;
             }
             if (!observed || event.runId !== observed.id) continue;
-            if (event.type === 'queue.updated' && observed.sessionId === id && observed.cwd === cwd && running(observed)) {
+            if (event.type === 'queue.updated' && running(observed)) {
               const queues = event.data as { steer?: unknown; followUp?: unknown } | undefined;
               setPendingQueue(queueCounts(queues?.steer, queues?.followUp));
             }
             if (event.type === 'tool.started') {
               const { id, name, parentId } = event.data as { id?: unknown; name?: unknown; parentId?: unknown };
               if (parentId === undefined && typeof id === 'string' && typeof name === 'string') {
-                setActiveTools(tools => tools.some(tool => tool.id === id) || tools.length >= 4 ? tools : [...tools, { id, name }]);
+                setActiveTools(tools => tools.some(tool => tool.id === id) || tools.length >= 4
+                  ? tools : [...tools, { id, name, input: undefined, startedAt: event.timestamp }]);
               }
+            }
+            if (event.type === 'tool.progress' && running(observed)) {
+              setActiveTools(tools => tools.map(tool => applyToolProgress(tool, event.data)!));
             }
             if (event.type === 'tool.completed' || event.type === 'tool.failed') {
               const data = event.data as { call?: { id?: unknown }; id?: unknown; parentId?: unknown };
@@ -416,6 +420,8 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
         </details>}
         {partial.content && <MarkdownContent content={partial.content} transcript />}
       </div>}
+      {!historyKey && !selectedAnchor && running(run) && activeTools.map(tool => <ToolProgressBoundary
+        key={`${run!.id}:${tool.id}`} value={tool.progress} toolCallId={tool.id} toolName={tool.name} />)}
       <div ref={end} />
     </div>
     {error && <p role="alert" tabIndex={0}>{error}</p>}

@@ -117,6 +117,11 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
     }
     response.writeHead(200, { 'Content-Type': 'text/event-stream' });
     if ((mode === 'readside' || mode === 'readcheckout') && attempt === 1 && body.tools?.some(tool => tool.function.name === 'read')) {
+      if (mode === 'readside') {
+        delta(response, 'Preparing the side read.');
+        await wait(`${key}-read`, response);
+        if (response.destroyed) return;
+      }
       const file = mode === 'readcheckout' ? 'checkout-probe.txt' : 'side-read-fixture.txt';
       response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'side-read-call', type: 'function',
         function: { name: 'read', arguments: JSON.stringify({ path: file }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
@@ -1225,12 +1230,12 @@ async function openNavigation(page: Page) {
   await page.keyboard.press('Control+Shift+S');
   await expect(page.locator('.sidebar')).toBeVisible();
 }
-async function begin(page: Page, mode: string) {
+async function begin(page: Page, mode: string, composerName = 'Message composer') {
   const session = await create(page); const key = session.id;
   const connections: string[] = [];
   page.on('request', request => { if (request.url().includes(`/api/agent/sessions/${session.id}/events?`)) connections.push(request.url()); });
   await page.goto(`${base}/chat/${session.id}?cwd=${encodeURIComponent(cwd)}`);
-  await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: composerName, exact: true })).toBeVisible();
   const response = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: session.id, cwd,
     provider: 'reading-upstream', model: 'reading-model', input: `${mode}:${key}`, toolPreset: 'full', autoCompaction: false, maxRetries: mode === 'retry' ? 2 : 0 } });
   expect(response.status(), await response.text()).toBe(202);
@@ -3150,46 +3155,96 @@ test('native side partial error stays with its saved reply after a later turn', 
   } finally { await Promise.all([key, failure, success].map(value => gate(value + '-finish'))); }
 });
 
-test('native side tool status follows the exact active call through reload and settlement', async ({ page }) => {
-  const { id, key } = await begin(page, 'sideparent');
-  const sideKey = `reading-${key}`;
-  try {
-    await expect(page.getByRole('log')).toContainText('Live reading prefix.');
-    const created = await page.request.post(`${base}/api/sessions/${id}/side-chats`, { data: {} });
-    expect(created.status()).toBe(201); const side = await created.json();
-    await page.goto(`${page.url()}&side=${encodeURIComponent(side.id)}`);
-    const pane = page.getByRole('complementary', { name: 'Side chats', exact: true });
-    const draft = pane.getByRole('textbox', { name: 'Side chat message' });
-    await draft.fill(`readside:${sideKey}`);
-    await pane.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect.poll(async () => (await state(page, side.id)).run?.activeTool?.name).toBe('read');
-    const call = (await state(page, side.id)).run;
-    const activity = pane.getByRole('status').filter({ hasText: 'Running tool: read' });
-    await expect(activity).toBeVisible();
-    const queue = pane.getByRole('status', { name: 'Pending agent messages', exact: true });
-    await expect(queue).toHaveCount(0);
-    const endpoint = `${base}/api/agent/runs/${call.id}/queue`;
-    for (const kind of ['steer', 'follow-up']) {
-      expect((await page.request.post(endpoint, { data: { kind, content: 'Private queue fixture' } })).status()).toBe(202);
-    }
-    await expect(queue).toContainText('Steering: 1'); await expect(queue).toContainText('Follow-ups: 1');
-    await expect(pane).not.toContainText('Private queue fixture');
-    await expect(page.locator('.agent-queues')).toHaveCount(0);
-    await draft.fill('Parked during the read'); await page.reload();
-    await expect(activity).toBeVisible(); await expect(draft).toHaveValue('Parked during the read');
-    await expect(queue).toContainText('Steering: 1'); await expect(queue).toContainText('Follow-ups: 1');
-    expect((await state(page, side.id)).run.id).toBe(call.id);
-    await expect(pane.getByRole('button', { name: 'Stop side chat', exact: true })).toBeVisible();
-    expect((await page.request.delete(endpoint)).status()).toBe(200);
-    await expect(queue).toHaveCount(0);
-    await gate('side-read-release');
-    await expect.poll(() => calls.get(sideKey)).toBe(2); await expect(activity).toHaveCount(0);
-    await gate(`${sideKey}-finish`);
-    await expect(pane.getByRole('log')).toContainText('Canonical reading complete.');
-    expect((await state(page, side.id)).session.messages.filter(message => message.role === 'tool' && message.content.includes('Disposable side read marker.'))).toHaveLength(1);
-    expect((await state(page, id)).run.phase).toBe('streaming');
-  } finally { await Promise.all(['side-read-release', `${sideKey}-finish`, `${key}-finish`].map(gate)); }
-});
+for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 'dark', 1440, 900]] as const) {
+  const fr = locale === 'fr';
+  test.describe(`native side tool status and progress ${locale}/${width}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: fr, isMobile: fr, colorScheme: theme });
+    test('binds live progress, reconnect and terminal history to the side tool', async ({ page }, testInfo) => {
+      await rm(path.join(cwd, 'side-read-release'), { force: true });
+      await page.addInitScript(({ locale, theme }) => {
+        localStorage.setItem('ai-harness-locale', locale);
+        localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
+      }, { locale, theme });
+      const composerName = fr ? 'Zone de rédaction' : 'Message composer';
+      const { id, key } = await begin(page, 'sideparent', composerName);
+      const sideKey = `reading-${key}`;
+      try {
+        await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+        const parentRun = (await state(page, id)).run;
+        const parentDraft = page.getByRole('textbox', { name: composerName, exact: true });
+        await parentDraft.fill('Parent stays here — été');
+        const created = await page.request.post(`${base}/api/sessions/${id}/side-chats`, { data: {} });
+        expect(created.status()).toBe(201); const side = await created.json();
+        const address = `${page.url()}&side=${encodeURIComponent(side.id)}`;
+        await page.goto(address);
+        const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+        const log = pane.getByRole('log');
+        const draft = pane.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message', exact: true });
+        const progress = log.getByRole('region', { name: fr ? 'Progression de l’outil: read' : 'Tool progress: read', exact: true });
+        await draft.fill(`readside:${sideKey}`);
+        await pane.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click();
+        await expect(log).toContainText('Preparing the side read.');
+        await draft.fill('Parked during the read');
+        await gate(`${sideKey}-read`);
+        await expect(progress).toHaveAttribute('data-status', 'running');
+        await expect(progress).toContainText('Requested lines prepared.');
+        await expect(progress).not.toContainText('Disposable side read marker.');
+        await expect(progress).not.toContainText('side-read-fixture.txt');
+        await expect(draft).toBeFocused();
+        const call = (await state(page, side.id)).run;
+        expect(call.activeTool).toMatchObject({ name: 'read', id: 'side-read-call', progress: {
+          version: 1, toolCallId: 'side-read-call', toolName: 'read', status: 'running', details: { lines: 2 },
+        } });
+        const activity = pane.getByRole('status').filter({ hasText: fr ? 'Exécution de l’outil : read' : 'Running tool: read' });
+        await expect(activity).toBeVisible();
+        const queue = pane.getByRole('status', { name: fr ? 'Messages en attente' : 'Pending agent messages', exact: true });
+        await expect(queue).toHaveCount(0);
+        const endpoint = `${base}/api/agent/runs/${call.id}/queue`;
+        for (const kind of ['steer', 'follow-up']) {
+          expect((await page.request.post(endpoint, { data: { kind, content: 'Private queue fixture' } })).status()).toBe(202);
+        }
+        const steering = fr ? 'Orientations: 1' : 'Steering: 1', followUps = fr ? 'Messages suivants: 1' : 'Follow-ups: 1';
+        await expect(queue).toContainText(steering); await expect(queue).toContainText(followUps);
+        await expect(pane).not.toContainText('Private queue fixture');
+        await expect(page.locator('.agent-queues')).toHaveCount(0);
+        await page.reload();
+        await expect(activity).toBeVisible(); await expect(draft).toHaveValue('Parked during the read');
+        await expect(queue).toContainText(steering); await expect(queue).toContainText(followUps);
+        await expect(progress).toHaveAttribute('data-status', 'running');
+        expect((await state(page, side.id)).run.id).toBe(call.id);
+        const stop = pane.getByRole('button', { name: fr ? 'Arrêter le chat latéral' : 'Stop side chat', exact: true });
+        await expect(stop).toBeInViewport({ ratio: 1 });
+        expect((await page.request.delete(endpoint)).status()).toBe(200);
+        await expect(queue).toHaveCount(0);
+        await progress.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: testInfo.outputPath('side-progress.png'), animations: 'disabled', caret: 'hide' });
+        if (fr) {
+          const stopped = page.waitForResponse(response => response.request().method() === 'POST' && response.url() === `${base}/api/agent/runs/${call.id}/stop`);
+          await stop.tap(); expect((await stopped).status()).toBe(202);
+          await expect(progress).toHaveAttribute('data-status', 'cancelled');
+          expect(calls.get(sideKey)).toBe(1);
+        } else {
+          await gate('side-read-release');
+          await expect.poll(() => calls.get(sideKey)).toBe(2);
+          await gate(`${sideKey}-finish`);
+          await expect(log).toContainText('Canonical reading complete.');
+          await expect(progress).toHaveAttribute('data-status', 'completed');
+          expect((await state(page, side.id)).session.messages.filter(message => message.role === 'tool' && message.content.includes('Disposable side read marker.'))).toHaveLength(1);
+        }
+        await expect(activity).toHaveCount(0);
+        await expect(progress).toHaveCount(1);
+        const settled = await state(page, side.id);
+        const results = settled.session.messages.filter(message => message.role === 'tool' && message.toolCallId === 'side-read-call');
+        expect(results).toHaveLength(1);
+        expect(results[0].metadata?.toolProgress).toMatchObject({ toolCallId: 'side-read-call', status: fr ? 'cancelled' : 'completed', details: { lines: 2 } });
+        expect((await state(page, id)).run).toMatchObject({ id: parentRun.id, phase: 'streaming' });
+        await expect(page).toHaveURL(address);
+        await expect(draft).toHaveValue('Parked during the read');
+        await expect(parentDraft).toHaveValue('Parent stays here — été');
+      } finally { await Promise.all(['side-read-release', `${sideKey}-read`, `${sideKey}-finish`, `${key}-finish`].map(gate)); }
+    });
+  });
+}
 
 test('native side reasoning resumes from the active snapshot without duplicating text', async ({ page }) => {
   const { id, key } = await begin(page, 'sideparent');
