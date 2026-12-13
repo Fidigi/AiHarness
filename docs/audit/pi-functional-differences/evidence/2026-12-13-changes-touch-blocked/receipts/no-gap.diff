@@ -1,0 +1,14 @@
+--- a/packages/web/src/workspace-panel.css
++++ b/packages/web/src/workspace-panel.css
+@@ -112,8 +112,10 @@
+ @media (pointer: coarse) {
+   .open-file-tabs button, .pdf-controls button, .pdf-preview summary, .file-toolbar button, .frontmatter-card summary,
+   .workspace-explorer .panel-header-actions button, .file-tools-popup button, .file-tools-popup label, .panel-tabs button, .file-viewer nav button,
+-  .file-name, .file-mention, .file-tree > ul > li > button, .upload-options select, .upload-progress button,
++  .file-name, .file-mention, .file-tree > ul > li > button, .change-row > button, .upload-options select, .upload-progress button,
+   .workspace-panel .file-viewer footer button, .workspace-panel .file-viewer footer a { min-width: 44px; min-height: 44px; }
++  .change-row { display: flex; }
++  .change-row > button:first-child { flex: 1; }
+   .pdf-preview details[open] summary { margin-bottom: 5px; }
+   .app:not(:has(> .terminal-panel)) .file-toolbar input[type="search"] { min-height: 44px; }
+   .file-mention, .file-tree > ul > li > button:last-child { opacity: 1; }
