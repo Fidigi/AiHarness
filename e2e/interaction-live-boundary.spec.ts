@@ -43,7 +43,7 @@ export default api=>api.registerCommand('argument-proof',{
   description:'Native argument proof', handler:()=>{record('COMMAND');return 'DISPATCHED';},
   completeArgument:async ({sessionId,cwd,text,cursor,signal})=>{
     record(JSON.stringify({sessionId,cwd,text,cursor}));
-    if(text.startsWith('hold'))await new Promise(resolve=>signal.addEventListener('abort',()=>{record('withdrawn');resolve();},{once:true}));
+    if(text.startsWith('hold'))await new Promise(resolve=>signal.addEventListener('abort',()=>{record('withdrawn:'+signal.reason.name);resolve();},{once:true}));
     return text.startsWith('hold')?'STALE':'-clé<&>';
   },
 });`);
@@ -105,7 +105,7 @@ export default api=>api.registerCommand('argument-proof',{
           await page.goBack();
           await expect(page).toHaveURL(new URL(route,page.url()).href);
         }
-        await expect.poll(async ()=>(await effects()).at(-1)).toBe('withdrawn');
+        await expect.poll(async ()=>(await effects()).at(-1)).toBe('withdrawn:AbortError');
         await expect(composer).toHaveValue(prefix+draft+(reason==='edit'?'!':''));
       }
       expect(dispatch).toEqual([]);

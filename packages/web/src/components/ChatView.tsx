@@ -1361,7 +1361,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
   const completeArgument = async () => {
     const target = textareaRef.current;
     if (!target || !workspace || !currentSession || !argumentPrefix || !argumentName || !completionId
-      || composingRef.current || performance.now() - lastCompositionEndRef.current < 100 || completion.current) return;
+      || composingRef.current || completion.current) return;
     const cursor = target.selectionStart;
     if (target.value !== input || cursor !== target.selectionEnd || cursor < argumentPrefix.length) return;
     target.focus({preventScroll:true});
