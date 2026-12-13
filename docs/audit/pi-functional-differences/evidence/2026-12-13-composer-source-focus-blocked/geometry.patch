@@ -1,0 +1,12 @@
+diff --git a/e2e/chat.spec.ts b/e2e/chat.spec.ts
+index 7968829b..0272916d 100644
+--- a/e2e/chat.spec.ts
++++ b/e2e/chat.spec.ts
+@@ -170,0 +171,7 @@ test.describe('Conversation detached agent', () => {
++    await expect(sources).toBeFocused();
++    const { outline, firstRow } = await sources.evaluate(summary => {
++      const { outlineWidth, outlineOffset } = getComputedStyle(summary);
++      const outline = summary.getBoundingClientRect().bottom + parseFloat(outlineWidth) + parseFloat(outlineOffset);
++      return { outline, firstRow: summary.nextElementSibling!.getBoundingClientRect().top };
++    });
++    expect(outline, 'The focus ring must not enter the revealed scope rows').toBeLessThanOrEqual(firstRow);

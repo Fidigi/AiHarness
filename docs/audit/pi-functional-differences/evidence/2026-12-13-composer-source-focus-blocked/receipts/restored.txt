@@ -1,0 +1,2 @@
+git diff --exit-code a6de58be 56006553 --
+exit 0; repository trees identical
