@@ -696,6 +696,54 @@ for (const [locale, width, height, theme] of [
   });
 });
 
+for (const [locale, width, theme] of [['en', 390, 'dark'], ['fr', 320, 'light']] as const) {
+  test.describe(`Changes touch targets ${locale}/${width}`, () => {
+    test.use({ viewport: { width, height: 844 }, hasTouch: true, isMobile: true });
+    test('keeps exact diff and mention separately reachable', async ({ page }, testInfo) => {
+      const fr = locale === 'fr', file = 'docs/notes.txt';
+      await page.addInitScript(({ locale, theme }) => {
+        localStorage.setItem('ai-harness-locale', locale);
+        localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+      }, { locale, theme });
+      const api = await installMockApi(page, { sessions: [mockSession('touch-changes', 'Touch changes')], workspaceFiles: [
+        { path: file, content: 'New notes', gitStatus: 'modified', diff: '@@ -1 +1 @@\n-Old notes\n+New notes', additions: 1, deletions: 1 },
+      ] });
+      await page.goto('/chat/touch-changes?cwd=%2Fworkspace');
+      const address = page.url();
+      const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+      await draft.fill('Draft — été');
+      const explorerName = fr ? 'Explorateur du workspace' : 'Workspace explorer';
+      await page.getByRole('button', { name: explorerName, exact: true }).tap();
+      const explorer = page.getByRole('region', { name: explorerName, exact: true });
+      await explorer.getByRole('button', { name: fr ? 'Modifications (1)' : 'Changes (1)', exact: true }).tap();
+      const diff = explorer.locator('.change-row > button:first-child');
+      const mention = explorer.getByRole('button', { name: `${fr ? 'Mentionner' : 'Mention'} ${file}`, exact: true });
+      await expect(diff).toBeVisible();
+      await expect(mention).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath('change-targets.png'), animations: 'disabled', caret: 'hide' });
+      expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+      for (const control of [diff, mention]) {
+        await expect(control).toBeInViewport({ ratio: 1 });
+        const box = (await control.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      }
+      const diffBox = (await diff.boundingBox())!, mentionBox = (await mention.boundingBox())!;
+      expect(diffBox.y).toBe(mentionBox.y);
+      expect(diffBox.x + diffBox.width).toBeLessThanOrEqual(mentionBox.x);
+      const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
+      await diff.tap({ position: { x: diffBox.width - 3, y: diffBox.height / 2 } });
+      await expect(reader.locator('.diff-view .added')).toHaveText('+New notes');
+      await expect(draft).toHaveValue('Draft — été');
+      await mention.tap({ position: { x: 3, y: mentionBox.height / 2 } });
+      await expect(draft).toHaveValue('Draft — été @docs/notes.txt ');
+      await expect(reader.locator('.diff-view .added')).toHaveText('+New notes');
+      await expect(page).toHaveURL(address);
+      expect(api.requests.filter(r => r.path === '/api/files/git/diff')).toHaveLength(1);
+      expect(api.requests.filter(r => r.path === '/api/agent/runs' || (r.path.startsWith('/api/files') && r.method !== 'GET'))).toEqual([]);
+    });
+  });
+}
+
 test.describe('touch file controls', () => {
   test.use({ viewport: { width: 390, height: 600 }, hasTouch: true });
   for (const theme of ['light', 'dark']) {
