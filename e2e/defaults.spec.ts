@@ -181,8 +181,15 @@ for (const [locale, theme, width, height, modelLocked] of [
       await expect(effectiveModel).toBeVisible();
       await effectiveModel.scrollIntoViewIfNeeded();
       await expect(effectiveModel).toBeInViewport({ ratio: 1 });
-      expect(await effectiveModel.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
       await expect(modelDefaults).toBeFocused();
+      expect(await effectiveModel.evaluate(node => {
+        const summary = node.previousElementSibling!;
+        const outline = getComputedStyle(summary);
+        const text = document.createRange();
+        text.selectNodeContents(node);
+        const outlineBottom = summary.getBoundingClientRect().bottom + parseFloat(outline.outlineWidth) + parseFloat(outline.outlineOffset);
+        return node.scrollWidth <= node.clientWidth && text.getBoundingClientRect().top >= outlineBottom;
+      })).toBe(true);
       await expect(modelDetail.getByRole('button', { name: fr ? 'Enregistrer ce modèle comme valeur globale'
         : 'Save current model as global default', exact: true })).toBeDisabled();
     }

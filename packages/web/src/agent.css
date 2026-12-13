@@ -180,6 +180,7 @@
 .composer-setting-scopes { order: 1; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .25rem .75rem; padding-top: .3rem; color: var(--text-secondary); font-size: .75rem; }
 .composer-setting-scopes summary { cursor: pointer; min-height: 24px; }
 .composer-setting-sources { display: flex; flex-wrap: wrap; gap: .25rem .75rem; overflow-wrap: anywhere; }
+.composer-setting-sources p { margin-block-start: 5px; }
 .staged-history-edit { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-bottom: .5rem; font-size: .8rem; }
 .staged-history-edit span { flex: 1 1 200px; }
 .composer-setting-scopes details button { background: var(--surface-danger); color: var(--status-danger); }
