@@ -2386,10 +2386,10 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
                 <img src={attachment.url} alt={attachment.name} />
                 <figcaption>{attachment.name}</figcaption>
                 <button type="button" disabled={starting} onClick={({ currentTarget, detail }) => {
-                  if (detail === 0 && document.activeElement === currentTarget) {
+                  if (!detail && currentTarget.matches(':focus')) {
                     const figure = currentTarget.parentElement!;
-                    const neighbor = figure.nextElementSibling ?? figure.previousElementSibling;
-                    const successor = neighbor?.lastElementChild ?? currentTarget.form!.querySelector('.attach-button');
+                    const successor = (figure.nextElementSibling ?? figure.previousElementSibling)?.lastElementChild
+                      ?? currentTarget.form!.querySelector('.attach-button');
                     (successor as HTMLButtonElement).focus();
                   }
                   removeAttachment(currentSession.id, attachment.id);

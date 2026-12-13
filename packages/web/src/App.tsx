@@ -264,10 +264,10 @@ function App() {
     if (paletteOpen) setPaletteOpen(false);
     else if (sidebarOpen) setSidebarOpen(false);
     else if (filesOpen && isNarrow) {
-      const trigger = mobileFiles.current;
-      if (trigger && document.activeElement?.closest('.workspace-panel, .workspace-panel-loading')) {
+      if (document.activeElement?.closest('.workspace-panel, .workspace-panel-loading')) {
         // Give focus to the collapsed trigger before retiring the focused reader.
-        trigger.setAttribute('aria-expanded', 'false');
+        const trigger = mobileFiles.current!;
+        trigger.ariaExpanded = 'false';
         trigger.focus();
       }
       setFilesOpen(false);
