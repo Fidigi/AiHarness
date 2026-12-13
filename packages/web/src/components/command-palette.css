@@ -11,7 +11,7 @@
 .global-command-palette-results kbd { padding: .15rem .35rem; border: 1px solid var(--border-subtle); border-radius: 4px; color: var(--text-secondary); background: var(--surface-input); font: .7rem ui-monospace, monospace; }
 @media (forced-colors: active) {
   .global-command-palette-results > button[aria-selected="true"] { border-inline-start: 3px solid ButtonText; }
-  .global-command-palette > input:focus-visible { outline: 2px solid CanvasText; outline-offset: -3px; }
+  .global-command-palette > input:focus-visible { outline-offset: -4px; }
 }
 @media (max-width: 560px) {
   .global-command-palette-backdrop { padding-top: 3.5rem; }
