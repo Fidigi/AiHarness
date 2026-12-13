@@ -1,6 +1,6 @@
 # CI-01 — bounded browser-width pilot
 
-**Status: LOCALLY VERIFIED, NOT LAUNCHED (2026-12-13).** The maintainer approved two sequential manual arms, **4 unit + 4 E2E**, then **4 unit + 6 E2E**, within **600 cumulative raw runner-minutes** and **12 concurrent jobs**. This is a new bounded browser experiment, not permission to resume the [stopped unit-width sequence](./ci01-width-pilot.md). No width-8 arm is included.
+**Status: ORDINARY INTEGRATION FAILED; NO ARM ADMITTED (2026-12-13).** [PR CI `49089201942`](./evidence/ci01-e2e-ordinary-49089201942.json) verifies the default browser wiring but fails an installed fullscreen fork test and the required coverage result. The admission steps below are the original protocol, not permission to skip that stop. The maintainer approved two sequential manual arms, **4 unit + 4 E2E**, then **4 unit + 6 E2E**, within **600 cumulative raw runner-minutes** and **12 concurrent jobs**. This is a new bounded browser experiment, not permission to resume the [stopped unit-width sequence](./ci01-width-pilot.md). No width-8 arm is included.
 
 ## Profiles
 
