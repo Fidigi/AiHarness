@@ -1,0 +1,10 @@
+early native file previews en/light/1280 failed
+early native file previews en/dark/390 failed
+early native file previews fr/light/390 failed
+early native file previews fr/dark/1280 failed
+early {"startTime":"2026-12-13T07:00:30.446Z","duration":50125.755000000005,"expected":0,"skipped":0,"unexpected":4,"flaky":0}
+online native file previews en/light/1280 passed
+online native file previews en/dark/390 passed
+online native file previews fr/light/390 passed
+online native file previews fr/dark/1280 passed
+online {"startTime":"2026-12-13T07:02:54.914Z","duration":59453.483,"expected":4,"skipped":0,"unexpected":0,"flaky":0}
