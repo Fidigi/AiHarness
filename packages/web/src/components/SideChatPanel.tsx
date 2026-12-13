@@ -9,7 +9,7 @@ import type { MobileKeyboardState } from '../hooks/useMobileKeyboard';
 import { registerFeatureLocaleMessages } from '../i18n/registry';
 import { deleteSession, getAgentState, getSessionMessages, startAgentRun, stopAgentRun, streamAgentEvents, type ApiSession, type SessionMessagePage } from '../services/api';
 import { createSideChat, listSideChats, publishSideChatRead, type SideChatRow } from '../services/side-chat';
-import { useVisibleSessionRead } from './SessionRead';
+import { useVisibleSessionRead } from '../hooks/useVisibleSessionRead';
 import MarkdownContent from './MarkdownContent';
 import TranscriptOutput from './TranscriptOutput';
 import ProcessBlock from './ProcessBlockBoundary';
