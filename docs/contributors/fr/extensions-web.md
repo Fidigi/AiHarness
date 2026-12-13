@@ -3,6 +3,7 @@
 ## Sommaire
 
 - [Vue d'ensemble](#vue-densemble)
+- [Choisir le point d’entrée natif](#choisir-le-point-dentrée-natif)
 - [Chargement et reload atomique](#chargement-et-reload-atomique)
 - [Widgets, notices et requêtes interactives](#widgets-notices-et-requêtes-interactives)
   - [Types d'interactions](#types-dinteractions)
@@ -14,9 +15,25 @@
 
 ## Vue d'ensemble
 
-Le serveur Web expose une interface pour les extensions déclaratives : widgets texte, notices de statut et requêtes interactives (`confirm`, `input`, `select`, `editor`, `custom`). Contrairement aux extensions CLI qui s'exécutent dans le processus Node, l'interface Web ne reçoit **que des métadonnées nettoyées** — jamais le code source d'une extension.
+Les extensions Web s’exécutent dans le processus Node du serveur. Le navigateur reçoit des métadonnées nettoyées, des requêtes déclaratives et des données d’affichage inertes, jamais le code source de l’extension. Pour les extensions exécutables du CLI, consultez [extensions-cli.md](./extensions-cli.md).
 
-Pour les extensions exécutables du CLI, consultez [extensions-cli.md](./extensions-cli.md). Les hooks serveur utilisent la même boucle native sortie/tour/pré-settlement et ses continuations ; le navigateur reste un renderer inerte de DTO/formulaires. La [matrice native d’adaptation par hôte](../../ai/topics/extensions/native-extension-contract.md) distingue imports, commandes, ressources, UI réservée au RPC et contrats étrangers/React arbitraires non pris en charge.
+## Choisir le point d’entrée natif
+
+Exportez par défaut une factory qui reçoit l’`ExtensionAPI` native. En TypeScript, importez `ExtensionFactory` depuis la racine publique `@ai-harness/core`. Un paquet peut lister ses points d’entrée relatifs dans `package.json` sous `aiHarness.extensions`. Installez-le dans la portée voulue, puis rechargez explicitement les ressources de la session Web ciblée. Les ressources exécutables d’un projet nécessitent toujours une approbation enregistrée. Une entrée au catalogue ne garantit pas que la génération exécutable a été chargée.
+
+Choisissez le point d’entrée selon l’effet voulu, sans porter les objets Pi ni les modules navigateur de Pi Web :
+
+| Effet recherché | Point d’entrée et limite de l’hôte |
+|---|---|
+| Commande slash ou action d’outil | `api.registerCommand` pour une commande slash native ; `api.registerTool` pour un outil exposé selon la politique de l’hôte. Aucun des deux ne déclare un gestionnaire d’événement navigateur. |
+| Dialogue, statut ou widget | `context.requestInteraction` ouvre un formulaire Web pendant un run actif ; `context.notify` publie une notice. `api.registerUI` alimente les emplacements texte admis : le Web reçoit les widgets d’en-tête et de statut d’un run, pas le pied de page ni le titre du terminal. Le TTY a ses propres dialogues ; le `context.ui` optionnel du RPC est un adaptateur distinct. |
+| Présentation d’un message ou d’un outil | `api.registerMarkdownRenderer` fournit du Markdown d’affichage. Le Web consomme le rendu inerte fourni par le serveur, pas un composant du paquet. `api.registerToolOutputView`, réservé au terminal, ne pilote pas le Web. |
+| Interface interactive personnalisée | Si l’hôte fournit `context.requestTerminalComponent`, utilisez un composant natif `render`/`handleInput`. Un vrai TTY l’affiche dans le terminal ; le serveur l’exécute sans TTY et le Web affiche la trame filtrée dans un **dialogue bloquant**. Ce point d’entrée ne fournit ni carte d’outil intégrée au fil, ni panneau de commande flottant ou non bloquant. |
+
+- **Questionnaire d’outil :** dans `execute`, vérifiez la présence de `context.requestInteraction`, attendez une requête `kind: 'custom'` avec le signal de l’outil et traitez l’annulation séparément de la réponse. L’[exemple de questionnaire installé](../../../e2e/conversation-live.spec.ts) (`packaged_review`) renvoie les valeurs exactes à l’appel d’outil d’origine. Prévoyez un résultat d’outil standard si l’hôte ne fournit pas l’interaction.
+- **Commande avec état :** dans le gestionnaire de commande, vérifiez la présence de `context.requestTerminalComponent` et attendez le résultat du composant. Conservez l’état dans la fermeture de la factory, appelez `requestRender` quand une saisie le modifie et `complete` pour renvoyer une valeur. L’[exemple de commande installée](../../../e2e/interaction-live-boundary.spec.ts) (`component-proof`) le montre sur une conversation enregistrée au repos, sans démarrer de run modèle. Rouvrir la vue Web peut restaurer une trame encore active ; cela ne recrée pas un composant retiré.
+
+Consultez la [matrice des hôtes natifs](../../ai/topics/extensions/native-extension-contract.md#imports-results-and-ui-by-host) pour les limites CLI/Print/JSON/RPC/Web/SDK et le [contrat des composants terminaux](../../ai/topics/extensions/terminal-components.md#headless-serverweb-adapter) pour la saisie, l’annulation et la portée. Le SDK peut répondre à un questionnaire d’outil via un adaptateur runtime explicite ; il ne possède ni moteur de rendu Web ni moteur de rendu terminal intégré.
 
 ## Chargement et reload atomique
 
