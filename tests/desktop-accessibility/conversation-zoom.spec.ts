@@ -7,12 +7,13 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     const { page } = desktop;
     const sessionId = `zoom-${locale}`;
     const readName = fr ? 'Lire les notes' : 'Read the notes';
+    const sourceLines = Array.from({ length: 24 }, (_, i) => `${fr ? 'Note de revue' : 'Review note'} ${i + 1} — été`);
     const api = await installMockApi(page, {
       holdAgentRun: true,
       sessions: [mockSession(sessionId, fr ? 'Vérification du checkout' : 'Checkout review', [
         { role: 'assistant', content: `[${readName}](file:notes.md)` },
       ])],
-      workspaceFiles: [{ path: 'notes.md', content: '# Checkout notes\n\nDisposable review fixture.', language: 'markdown' }],
+      workspaceFiles: [{ path: 'notes.md', content: sourceLines.join('\n'), language: 'markdown' }],
     });
     await page.addInitScript(({ locale, theme }) => {
       localStorage.setItem('ai-harness-locale', locale);
@@ -53,9 +54,33 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     await expect(tab).toBeVisible();
     await desktop.clickContent(tab);
     await expect(tab).toBeFocused();
-    await desktop.capture('files-before-escape-200');
     const notice = page.locator('.pwa-status');
     await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+    await page.evaluate(() => {
+      const offer = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+        prompt: async () => { document.documentElement.dataset.zoomInstallPrompted = 'yes'; },
+        userChoice: Promise.resolve({ outcome: 'dismissed', platform: 'web' }),
+      });
+      window.dispatchEvent(offer);
+    });
+    const install = notice.getByRole('button', { name: fr ? 'Installer l’application' : 'Install app', exact: true });
+    await expect(install).toBeInViewport({ ratio: 1 });
+    const source = files.locator('.viewer-content');
+    const readCount = () => api.requests.filter(request => request.path === '/api/files/content').length;
+    const reads = readCount();
+    expect(reads).toBeGreaterThan(0);
+    await desktop.capture('files-before-escape-200');
+    for (const text of sourceLines.slice(0, 3)) {
+      await expect(source.getByText(text, { exact: true })).toBeInViewport({ ratio: 1 });
+    }
+    const tail = source.getByText(sourceLines.at(-1)!, { exact: true });
+    await tail.scrollIntoViewIfNeeded();
+    await expect(tail).toBeInViewport({ ratio: 1 });
+    await expect(tab).toBeFocused();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    expect(readCount()).toBe(reads);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await desktop.capture('files-source-tail-200');
     const reader = (await files.boundingBox())!;
     expect(reader.y + reader.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
     const download = files.locator('.file-viewer footer a[download]');
@@ -88,14 +113,6 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     expect(input.y + input.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
     expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
 
-    await page.evaluate(() => {
-      const offer = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
-        prompt: async () => { document.documentElement.dataset.zoomInstallPrompted = 'yes'; },
-        userChoice: Promise.resolve({ outcome: 'dismissed', platform: 'web' }),
-      });
-      window.dispatchEvent(offer);
-    });
-    const install = notice.getByRole('button', { name: fr ? 'Installer l’application' : 'Install app', exact: true });
     await expect(install).toBeInViewport({ ratio: 1 });
     await expect(notice).toBeInViewport({ ratio: 1 });
     const withInstall = (await page.locator('.input-container').boundingBox())!;

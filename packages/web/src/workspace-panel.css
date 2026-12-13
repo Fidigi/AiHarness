@@ -166,6 +166,14 @@
 @media (max-width: 640px) {
   .workspace-panel.panel-open { left: 0; width: 100vw !important; }
 }
+/* At high zoom a status action takes vertical space; use available width for Files. */
+@media (500px <= width <= 760px) and (360px <= height <= 440px) and (orientation: landscape) {
+  .app:has(> .pwa-status button):not(:has(> .terminal-panel, [data-mobile-keyboard='true']))
+    > .workspace-panel.panel-open.viewer-open:not(.split, .viewer-expanded, .collapsed) {
+    flex-direction: row;
+    & > .workspace-explorer { flex: 0 0 11rem; min-height: 0; }
+  }
+}
 @media (min-width: 800px) and (max-width: 959px) and (min-height: 320px) and (height < 550px) {
   .app:not(:has(> .terminal-panel)) > .workspace-panel.panel-open.viewer-open:not(.split, .viewer-expanded, .collapsed) {
     flex-direction: row;
