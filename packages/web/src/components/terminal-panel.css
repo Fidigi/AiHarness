@@ -139,8 +139,24 @@
 
 @media (max-width: 640px) and (min-height: 550px) and (orientation: portrait) {
   @media (min-height: 640px) {
-    .app:has(> .terminal-panel):not(:has(.workspace-panel, .workspace-panel-loading, .pwa-status, .side-chat-panel, [data-mobile-keyboard='true'])) {
-      > main:has(.chat-view) { margin-bottom: var(--terminal-dock-height); }
+    .app:has(> .terminal-panel):has(.chat-view):not(:has(.workspace-panel, .workspace-panel-loading, .side-chat-panel, [data-mobile-keyboard='true'])) {
+      &:not(:has(> .pwa-status)) > main { margin-bottom: var(--terminal-dock-height); }
+      /* Stack the notice after the mounted dock instead of covering either workspace. */
+      &:has(> .pwa-status):not(:has(.child-history-panel)) {
+        flex-direction: column;
+        & > .terminal-panel { position: relative; flex: none; padding-bottom: 0; }
+        & > .pwa-status {
+          position: static;
+          flex: none;
+          flex-wrap: wrap;
+          max-width: none;
+          padding: .35rem .7rem max(.35rem, env(safe-area-inset-bottom));
+          border-width: 1px 0 0;
+          border-radius: 0;
+          box-shadow: none;
+        }
+        & > .pwa-status span { flex: 1 1 14rem; }
+      }
       @media (max-width: 360px) {
         &:has(.chat-view .queue-mode) {
           --terminal-dock-height: clamp(220px, 34dvh, 440px);

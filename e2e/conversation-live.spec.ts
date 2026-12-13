@@ -2139,6 +2139,99 @@ for (const [locale, theme, width, height, reduced] of [['fr', 'light', 320, 640,
   });
 }
 
+for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 'dark', 390, 844]] as const) {
+  test.describe(`native offline phone dock ${locale}/${width}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, colorScheme: theme });
+    test('keeps the composer and running terminal above the offline notice', async ({ page }, testInfo) => {
+      const { id, key } = await begin(page, 'plain');
+      const fr = locale === 'fr';
+      let terminalId: string | undefined;
+      try {
+        if (fr) {
+          await page.locator('.mobile-menu').tap();
+          await page.locator('.language-selector select').selectOption(locale);
+          await page.locator('.mobile-menu').tap();
+        }
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+        const address = page.url();
+        const run = (await state(page, id)).run;
+        expect(run.phase).toBe('streaming');
+        const created = page.waitForResponse(response => new URL(response.url()).pathname === '/api/terminals' && response.request().method() === 'POST');
+        await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).tap();
+        const response = await created;
+        expect(response.status()).toBe(201);
+        terminalId = (await response.json() as { id: string }).id;
+        const dock = page.getByRole('region', { name: 'Terminal', exact: true });
+        const rows = dock.locator('.xterm-rows');
+        await expect(rows).toContainText(/[$#]/);
+        const xterm = await dock.locator('.xterm').elementHandle();
+        const input = async (data: string) => {
+          const result = await page.request.post(`${base}/api/terminals/${terminalId}/input`, { data: { data } });
+          expect(result.status()).toBe(200);
+        };
+        await input("dock_value=original; printf 'PTY_%s\\n' READY\r");
+        await expect(rows).toContainText('PTY_READY');
+        const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+        const queue = page.getByRole('button', { name: fr ? 'Ajouter' : 'Queue', exact: true });
+        const stopModel = page.getByRole('button', { name: fr ? 'Arrêter le modèle' : 'Stop model', exact: true });
+        const hide = dock.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true });
+        await page.locator('.queue-mode').selectOption('follow-up');
+        const text = fr ? 'Brouillon gardé — été' : 'Draft kept — summer';
+        await draft.fill(text);
+        const notice = page.locator('.pwa-status');
+        const writes: string[] = [];
+        page.on('request', request => {
+          const pathname = new URL(request.url()).pathname;
+          if (/^\/api\/(agent\/(runs|commands)|terminals)(\/|$)/.test(pathname) && request.method() !== 'GET') writes.push(`${request.method()} ${pathname}`);
+        });
+        const capture = (name: string) => page.screenshot({ path: testInfo.outputPath(`${name}.png`), animations: 'disabled', caret: 'hide' });
+        await capture('online');
+        await page.context().setOffline(true);
+        try {
+          await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+          await expect(draft).toBeFocused();
+          await expect(draft).toHaveValue(text);
+          await capture('offline');
+          const dockBox = (await dock.boundingBox())!, noticeBox = (await notice.boundingBox())!;
+          expect(dockBox.y + dockBox.height, 'Dock must end above the offline notice').toBeLessThanOrEqual(noticeBox.y);
+          await expect(notice).toBeInViewport({ ratio: 1 });
+          await expect(dock).toBeInViewport({ ratio: 1 });
+          for (const control of [draft, queue, stopModel]) {
+            const box = (await control.boundingBox())!;
+            expect(box.y + box.height).toBeLessThanOrEqual(dockBox.y);
+            await expect(control).toBeInViewport({ ratio: 1 });
+            await control.click({ trial: true });
+          }
+          await hide.click({ trial: true });
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+          expect(writes).toEqual([]);
+        } finally { await page.context().setOffline(false); }
+        await expect(notice).toHaveCount(0);
+        await expect(draft).toBeFocused();
+        await expect(draft).toHaveValue(text);
+        await input("printf 'PTY_%s\\n' \"$dock_value\"\r");
+        await expect(rows).toContainText('PTY_original');
+        await stopModel.tap();
+        await expect.poll(async () => (await state(page, id)).run).toMatchObject({ id: run.id, phase: 'stopped' });
+        await page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click({ trial: true });
+        await expect(draft).toHaveValue(text);
+        await expect(page).toHaveURL(address);
+        expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+        const terminals = await page.request.get(`${base}/api/terminals?cwd=${encodeURIComponent(cwd)}`);
+        expect(terminals.ok()).toBe(true);
+        expect(await terminals.json()).toEqual([expect.objectContaining({ id: terminalId, cwd, status: 'running' })]);
+        expect(writes).toEqual([`POST /api/agent/runs/${run.id}/stop`]);
+        expect(calls.get(key)).toBe(1);
+        await capture('reconnected');
+      } finally {
+        await gate(key + '-finish');
+        if (terminalId) await page.request.delete(`${base}/api/terminals/${terminalId}`);
+      }
+    });
+  });
+}
+
 for (const [locale, theme, width] of [['fr', 'light', 1060], ['en', 'dark', 1440]] as const) {
   test(`native model Stop with Files and live dock ${locale}/${width}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
