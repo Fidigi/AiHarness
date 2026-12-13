@@ -1,0 +1,1 @@
+image=sha256:ab83b852b2ceeb248b74164fe3970e8ccf74fe863d6d99b641238909f75ca489 network=aih-vis05-family-vis07-verified-controls state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T19:59:35.823083262Z","FinishedAt":"2026-12-13T20:00:51.574485421Z"}
