@@ -589,6 +589,42 @@ for (const scenario of [
   await expect(page.locator('#model')).toHaveScreenshot(`restored-model-${scenario.name}.png`);
 });
 
+for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) test(
+  `Settings keeps current navigation distinct from focus in forced colors (${locale})`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme }));
+    }, { locale, theme });
+    const api = await installMockApi(page);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/settings#model');
+    const fr = locale === 'fr';
+    const nav = page.getByRole('navigation', { name: fr ? 'Catégories des réglages' : 'Settings categories', exact: true });
+    const models = nav.getByRole('link', { name: fr ? 'Modèles' : 'Models', exact: true });
+    const general = nav.getByRole('link', { name: fr ? 'Général' : 'General', exact: true });
+    const contextual = page.locator('.settings-context');
+    await page.locator('.settings-dialog-header button').focus();
+    await page.keyboard.press('Tab');
+    await expect(general).toBeFocused();
+    await expect(general).toHaveCSS('outline-style', 'solid');
+    await expect(models).toHaveAttribute('aria-current', 'page');
+    await page.screenshot({ path: testInfo.outputPath('settings-current.png'), animations: 'disabled', caret: 'hide' });
+    await expect(models).toHaveCSS('text-decoration-line', 'underline');
+    await expect(general).toHaveCSS('text-decoration-line', 'none');
+    await expect(contextual.locator('[aria-current="page"]')).toHaveCSS('text-decoration-line', 'underline');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#appearance')).toBeVisible();
+    await expect(general).toHaveAttribute('aria-current', 'page');
+    await expect(general).toHaveCSS('text-decoration-line', 'underline');
+    await expect(models).toHaveCSS('text-decoration-line', 'none');
+    await page.goBack();
+    await expect(page).toHaveURL(/#model$/u);
+    await expect(models).toHaveCSS('text-decoration-line', 'underline');
+    await expect(page.locator('#model')).toBeVisible();
+    expect(api.requests.filter(request => request.method !== 'GET' && request.path === '/api/config')).toEqual([]);
+  });
+
 test('Focus return waits for the same fresh row after an asynchronous section reload', async ({ page }) => {
   await installMockApi(page); await page.goto('/');
   const result = await page.evaluate(async modulePath => {
