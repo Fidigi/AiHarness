@@ -1,0 +1,72 @@
+{
+  "checkpoint": 189,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-13T18:31:01.259Z",
+    "authorization": "Maintainer: continue local MCP qualification; one distinct uncached build profile",
+    "head": "671b456e02a3cd7fbba925c48b43bec45178cc0b",
+    "tree": "454618e9d9278a0115a799e63710d83e8f68116b",
+    "archiveSha256": "ede754c2f7dab9990c8dd2c5163c000d0faba2589cad4aa790e64ff4d65325a6",
+    "firstBuildExit": 2,
+    "firstBuildLogSha256": "89718d232539f9eb3a902a044ec20c5c28119cb94f0f4c87ee026b89ac624e60",
+    "expectedBaseDigest": "sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d",
+    "scope": "One Docker test-runner build from the exact previous frozen archive, byte-verified PlantUML, unmodified Dockerfile and compiler flags, with --no-cache and --pull=false. Dependency installation owners may use normal build transport; no service/account credentials. Uncached apt may drift; not a controlled cache-causation study. If build succeeds and base digest matches, run exactly three unexecuted six-case MCP owner slots on the same resulting image without overlays or retries. Stop on first unplanned failure. No hosted launch.",
+    "buildSeconds": 600,
+    "runtime": {
+      "network": "none",
+      "cpus": 2,
+      "memoryGiB": 8,
+      "pids": 384,
+      "worker": 1,
+      "retry": 0,
+      "parentMs": 5000,
+      "containerSeconds": 60,
+      "attachSeconds": 75,
+      "iterations": 3
+    }
+  },
+  "prior": {
+    "build": {
+      "tree": "454618e9d9278a0115a799e63710d83e8f68116b",
+      "buildExit": 2,
+      "candidateImage": null,
+      "logSha256": "89718d232539f9eb3a902a044ec20c5c28119cb94f0f4c87ee026b89ac624e60",
+      "planSha256": "0792e72903e24435772506cd7cd0c918eb4f11f3fa8f4eaa26e888a4b0f39a38",
+      "archiveSha256": "ede754c2f7dab9990c8dd2c5163c000d0faba2589cad4aa790e64ff4d65325a6",
+      "stoppedStep": "Web build TypeScript compilation",
+      "compiler": {
+        "code": null,
+        "signal": "SIGBUS",
+        "spawnFailed": false
+      },
+      "freshMcpSlotsNotRun": 3
+    },
+    "retainedMcpExecutions": 18
+  },
+  "uncached": {
+    "buildExit": 1,
+    "launcherExit": 1,
+    "sourceInputsVerified": 1381,
+    "nodeBaseDigest": "sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d",
+    "chromiumPackage": "156.0.8078.149-1~deb12u1",
+    "workspaceBuilds": "Core/CLI/Server/Web passed, Web compilation and bundle budget passed",
+    "packagingPasses": 10,
+    "nodeControlPasses": 129,
+    "nodeControlFailures": 1,
+    "failedLocation": ".docker/unit-inventory.test.mjs:20:35",
+    "failedControl": "native collection and final states preserve worker-loss uncertainty",
+    "failedSubprocess": ".docker/unit-inventory.mjs (Vitest collection)",
+    "child": {
+      "code": null,
+      "signal": "SIGSEGV",
+      "killed": false
+    },
+    "candidateImage": null,
+    "freshMcpSlotsNotRun": 3,
+    "buildLogSha256": "9974f37d8a096daa8115d308fa9d4753c3d8358ee968d8519fa83a7cfba2d48e",
+    "planSha256": "9fd513b8b4d41ba1b2aebdd07758fd3018216a7242ced93b60e0a8d0a347fafa"
+  },
+  "interpretation": "The first cached clean build failed in Web TypeScript with SIGBUS. The uncached profile passes that phase and fails a different synthetic Node discovery control with SIGSEGV. It is not the intentional worker-loss fault and does not establish a shared cause or cache causation; the uncached profile also reacquires system packages. No candidate image, fresh-MCP execution, push or numeric arm; do not skip the guard or make a third build attempt.",
+  "rawLocalRoot": "/tmp/ci01-mcp-cold-TzdTIQ"
+}
