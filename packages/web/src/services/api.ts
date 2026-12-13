@@ -403,8 +403,8 @@ export async function completeExtensionArgument(sessionId: string, name: string,
   if (response?.status !== 200) return;
   const data = await response.json().catch(() => undefined);
   const value = data?.insertion;
-  if (typeof value === 'string' && value.length <= 4096 && new TextEncoder().encode(value).length <= 4096
-    && !/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/u.test(value)) return value;
+  return typeof value === 'string' && value.length <= 4096 && new TextEncoder().encode(value).length <= 4096
+    && !/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/u.test(value) ? value : undefined;
 }
 
 interface CommandReply { output:string; extensionsReloaded?:true; titleIntent?: {sessionId:string; cwd:string; text:string}; draftIntent?: {sessionId:string; cwd:string; text:string; kind?:'paste'}; viewSwitch?: {sessionId:string; cwd:string; targetId:string; text?:string} }

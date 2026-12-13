@@ -73,6 +73,8 @@ export default api=>api.registerCommand('argument-proof',{
       };
       await place('É tail',1);
       await expect(complete).toBeVisible(); // Predecessor: no owned argument action.
+      expect(await page.evaluate(()=>matchMedia('(pointer:coarse)').matches)).toBe(fr);
+      if (fr) expect((await complete.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(await effects()).toEqual([]);
       await page.screenshot({path:testInfo.outputPath('argument-action.png'),animations:'disabled'});
       await activate();
@@ -81,20 +83,22 @@ export default api=>api.registerCommand('argument-proof',{
         .toEqual([`${prefix}É-clé<&>`.length,`${prefix}É-clé<&>`.length]);
       expect(await effects()).toEqual([JSON.stringify({sessionId,cwd,text:'É tail',cursor:1})]);
       await page.screenshot({path:testInfo.outputPath('argument-inserted.png'),animations:'disabled'});
-      for (const reason of ['escape','caret','ime','view'] as const) {
+      for (const reason of ['escape','caret','edit','ime','view'] as const) {
         const draft = `hold ${reason}`;
         await place(draft,draft.length);
         await activate();
         await expect.poll(async ()=>(await effects()).at(-1)).toBe(JSON.stringify({sessionId,cwd,text:draft,cursor:draft.length}));
         if (reason==='escape') await composer.press('Escape');
         if (reason==='caret') await composer.press('ArrowLeft');
+        if (reason==='edit') await composer.pressSequentially('!');
         if (reason==='ime') {
           await composer.dispatchEvent('compositionstart',{data:'あ'});
           await composer.dispatchEvent('keydown',{key:'Enter',isComposing:true,keyCode:229});
           await composer.dispatchEvent('compositionend',{data:'あ'});
         }
         if (reason==='view') {
-          const link = page.locator(`a[href^="/chat/${peer}"]`).first();
+          if (fr) await page.getByRole('button',{name:'Afficher ou masquer la navigation'}).click();
+          const link = page.locator(`a.session-main[href^="/chat/${peer}"]`);
           await link.click();
           await expect(page).toHaveURL(new RegExp(`/chat/${peer}`));
           await composer.fill('peer draft');
@@ -102,7 +106,7 @@ export default api=>api.registerCommand('argument-proof',{
           await expect(page).toHaveURL(new URL(route,page.url()).href);
         }
         await expect.poll(async ()=>(await effects()).at(-1)).toBe('withdrawn');
-        await expect(composer).toHaveValue(prefix+draft);
+        await expect(composer).toHaveValue(prefix+draft+(reason==='edit'?'!':''));
       }
       expect(dispatch).toEqual([]);
       expect(await effects()).not.toContain('COMMAND');

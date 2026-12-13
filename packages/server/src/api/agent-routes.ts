@@ -271,7 +271,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
         && await services.trustManager.isTrusted(cwd) && current();
       const withdrawn = new Promise<undefined>(resolve => signal.addEventListener('abort', () => resolve(undefined), {once:true}));
       const insertion = await Promise.race([withdrawn, (async () => {
-        if (!await authorize()) return;
+        if (!await authorize() || !current()) return;
         const { complete } = registration;
         const value = await complete(Object.freeze({text,cursor,sessionId,cwd,signal}));
         if (typeof value !== 'string' || !value || Buffer.byteLength(value) > 4096 || unsafeArgumentText.test(value)

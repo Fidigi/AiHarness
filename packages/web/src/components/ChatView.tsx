@@ -1248,7 +1248,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     && workspaceOperationTrusted && !starting && !busyCompacting && !stagedEdit && !displayedInteraction && !displayedComponent
     && !input.includes('\n') && (argumentName === 'mcp' || !palette.some(item => item.name === argumentName && (item.source === 'prompt' || item.source === 'skill')))
     ? argumentOwner.completionId : undefined;
-  const completion = useRef<{ controller: AbortController; cursor: number }>();
+  const completion = useRef<{ controller: AbortController; cursor: number } | undefined>(undefined);
   const [completing, setCompleting] = useState(false);
   const cancelCompletion = () => { completion.current?.controller.abort(); };
   useLayoutEffect(() => cancelCompletion, [interactionView, input, completionId]);
