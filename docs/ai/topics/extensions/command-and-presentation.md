@@ -6,6 +6,12 @@
 
 Owns extension command navigation, request-local editor intents, draft operations and display-only rendering. These effects do not change raw journal/model authority. Historical evidence does not replace current-checkout validation.
 
+### Foreground Web command argument completion
+
+An extension may set `completeArgument` on `api.registerCommand(name, { description, handler, completeArgument })`. In a trusted, saved foreground conversation, the composer offers **Complete argument** after `/<name> `. This is an explicit action (Tab to the button then Enter, or click/tap); typing and palette reads do not invoke package code. The optional callback receives frozen `{text,cursor,sessionId,cwd,signal}`: `text` is only the single-line argument, with a UTF-16 caret relative to its start. Return one inert insertion (up to 4 KiB) or `undefined`; the host never invokes the command handler, submits the draft or prepares a model call. It does not expose a tool, browser plugin code, or a CLI/RPC completion alias.
+
+`agent-routes.ts` resolves the exact already-loaded command registration and session/workspace using the palette's ephemeral `completionId`. The ID is a freshness check, not authorization. Canonical directory, trust and applicable generation leases are checked before the callback and again before publication. Known credentials, control characters, oversized values and stale registrations fail closed. Requests time out after three seconds; cancellation limits publication and does not sandbox or roll back privileged Node effects. `ChatView.tsx` inserts only into the still-current draft at the same caret. Escape, caret changes, typing, composition, blur and navigation withdraw the pending insertion rather than stopping a run. See `packages/server/src/api/extension-execution-http.test.ts` (HTTP ownership, trust and bounds) and `e2e/interaction-live-boundary.spec.ts` (installed native package and browser keyboard/IME lifecycle).
+
 ### Request-local Web editor paste
 
 With `acceptEditorPaste:true`, the optional fifth command argument `pasteToEditor(text)` stages inert text for the initiating view's current selection. Empty paste does nothing. This is distinct from the third whole-draft setter; neither implies the other. Multiple inserts are bounded and redacted together. The browser rechecks the owning view and draft before editing and never submits the text (§102).
