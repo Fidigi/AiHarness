@@ -1,0 +1,29 @@
+--- files-pair.mjs
++++ link.mjs
+@@ -76,11 +75,0 @@
+-  if (platform === 'native') {
+-    // Use the fixture administrator once, before browser profiles, for this disposable checkout only.
+-    const setup = await browser.newContext();
+-    try {
+-      const login = await setup.request.post(`${base}/api/auth/login`, { data: { token: 'audit-synthetic-admin' } });
+-      assert.equal(login.status(), 200);
+-      const trust = await setup.request.post(`${base}/api/workspaces/trust`, { data: { cwd, confirm: true } });
+-      result.fixtureTrust = { cwd, status: trust.status(), body: await trust.json() };
+-      assert.equal(trust.status(), 200, JSON.stringify(result.fixtureTrust));
+-    } finally { await setup.close(); }
+-  }
+@@ -117,3 +105,0 @@
+-        if (u.pathname === '/api/workspaces/trust' && request.method() !== 'GET') {
+-          record.effects.push({ path: u.pathname, method: request.method() });
+-        }
+@@ -161,6 +147,2 @@
+-      assert.ok(record.fileRequests.some(({ path, query, method }) => {
+-        if (method !== 'GET') return false;
+-        const params = new URLSearchParams(query);
+-        return platform === 'native' ? path === '/api/files/content' && params.get('cwd') === cwd && params.get('path') === 'README.md'
+-          : decodeURIComponent(path) === `/api/files${cwd}/README.md` && params.get('type') === 'read' && params.get('sessionId') === id;
+-      }));
++      assert.ok(record.fileRequests.some(({ path, query, method }) => method === 'GET'
++        && (path === '/api/files/content' || path.startsWith('/api/files/')) && `${path}${query}`.includes('README.md')));
+@@ -179 +160,0 @@
+-  await writeFile(`${output}/result.json`, `${JSON.stringify(result, null, 2)}\n`);

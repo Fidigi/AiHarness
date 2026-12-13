@@ -1,0 +1,266 @@
+{
+  "platform": "native",
+  "profiles": [
+    {
+      "name": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "fileRequests": [
+        {
+          "path": "/api/files/index",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&q=",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&path=.",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/git/status",
+          "query": "?cwd=%2Faudit-fixture%2Fproject",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/content",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&path=README.md",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/watch",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&path=README.md",
+          "method": "GET"
+        }
+      ],
+      "metrics": {
+        "heading": {
+          "x": 937,
+          "y": 100.34375,
+          "width": 487,
+          "height": 29
+        },
+        "content": {
+          "x": 937,
+          "y": 100.34375,
+          "width": 487,
+          "height": 229.375
+        },
+        "sidebar": {
+          "x": 0,
+          "y": 0,
+          "width": 260,
+          "height": 900
+        },
+        "font": "23.2px",
+        "overflow": false,
+        "theme": "light"
+      }
+    },
+    {
+      "name": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "fileRequests": [
+        {
+          "path": "/api/files/index",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&q=",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&path=.",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/git/status",
+          "query": "?cwd=%2Faudit-fixture%2Fproject",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/content",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&path=README.md",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/watch",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&path=README.md",
+          "method": "GET"
+        }
+      ],
+      "metrics": {
+        "heading": {
+          "x": 937,
+          "y": 100.34375,
+          "width": 487,
+          "height": 29
+        },
+        "content": {
+          "x": 937,
+          "y": 100.34375,
+          "width": 487,
+          "height": 229.375
+        },
+        "sidebar": {
+          "x": 0,
+          "y": 0,
+          "width": 260,
+          "height": 900
+        },
+        "font": "23.2px",
+        "overflow": false,
+        "theme": "dark"
+      }
+    },
+    {
+      "name": "phone-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "fileRequests": [
+        {
+          "path": "/api/files/index",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&q=",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&path=.",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/git/status",
+          "query": "?cwd=%2Faudit-fixture%2Fproject",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/content",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&path=README.md",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/watch",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&path=README.md",
+          "method": "GET"
+        }
+      ],
+      "metrics": {
+        "heading": {
+          "x": 17,
+          "y": 535.078125,
+          "width": 357,
+          "height": 29
+        },
+        "content": {
+          "x": 17,
+          "y": 535.078125,
+          "width": 357,
+          "height": 249.375
+        },
+        "sidebar": {
+          "x": -357,
+          "y": 0,
+          "width": 340,
+          "height": 844
+        },
+        "font": "23.2px",
+        "overflow": false,
+        "theme": "light"
+      }
+    },
+    {
+      "name": "phone-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "fileRequests": [
+        {
+          "path": "/api/files/index",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&q=",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&path=.",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/git/status",
+          "query": "?cwd=%2Faudit-fixture%2Fproject",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/content",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&path=README.md",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/watch",
+          "query": "?cwd=%2Faudit-fixture%2Fproject&path=README.md",
+          "method": "GET"
+        }
+      ],
+      "metrics": {
+        "heading": {
+          "x": 17,
+          "y": 535.078125,
+          "width": 357,
+          "height": 29
+        },
+        "content": {
+          "x": 17,
+          "y": 535.078125,
+          "width": 357,
+          "height": 249.375
+        },
+        "sidebar": {
+          "x": -357,
+          "y": 0,
+          "width": 340,
+          "height": 844
+        },
+        "font": "23.2px",
+        "overflow": false,
+        "theme": "dark"
+      }
+    }
+  ],
+  "providerRequests": [],
+  "chromium": "156.0.8078.129",
+  "fixtureTrust": {
+    "cwd": "/audit-fixture/project",
+    "status": 200,
+    "body": {
+      "cwd": "/audit-fixture/project",
+      "requiresTrust": false,
+      "resources": [],
+      "truncated": false,
+      "trusted": true,
+      "decision": true,
+      "decisionPath": "/audit-fixture/project",
+      "inherited": false,
+      "operationTrusted": true
+    }
+  }
+}
