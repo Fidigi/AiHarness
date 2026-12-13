@@ -114,6 +114,57 @@ for (const [locale, width, theme] of [
 
 for (const [locale, width, theme] of [
   ['en', 1440, 'light'], ['fr', 1440, 'dark'], ['fr', 320, 'light'], ['en', 390, 'dark'],
+] as const) test(`branch position in forced colors ${locale}/${width}`, async ({ page }, testInfo) => {
+  const fr = locale === 'fr', phone = width < 400;
+  await page.setViewportSize({ width, height: 844 });
+  await page.emulateMedia({ colorScheme: theme, forcedColors: 'active', reducedMotion: 'reduce' });
+  await page.addInitScript(({ locale, theme }) => {
+    localStorage.setItem('ai-harness-locale', locale);
+    localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
+  }, { locale, theme });
+  const session = mockSession('branch-marker', fr ? 'Revue' : 'Review', [
+    { role: 'user', content: fr ? 'Question partagée' : 'Shared question' },
+    { role: 'assistant', content: fr ? 'Réponse actuelle' : 'Current answer' },
+  ]);
+  session.activeLeafId = session.messages[1]!.id;
+  const api = await installMockApi(page, { sessions: [session] });
+  await page.route('**/api/agent/sessions/branch-marker/history?*', route => route.fulfill({ json: {
+    leaf: session.activeLeafId, position: 'message', rows: session.messages.map(message => ({
+      id: message.id, role: message.role, text: message.content, active: true,
+    })),
+  } }));
+  await page.goto('/chat/branch-marker?cwd=%2Fworkspace');
+  const address = page.url();
+  const composer = page.getByPlaceholder(fr ? /Saisissez votre message/ : /Type your message/);
+  await composer.fill('Draft — été');
+  if (phone) await page.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions' }).click();
+  const branches = page.getByRole('button', { name: 'Branches', exact: true });
+  await branches.press('Enter');
+  const history = page.locator('.session-history');
+  await history.locator('summary').press('Enter');
+  const current = history.getByRole('button', { name: fr ? /Réponse actuelle/ : /Current answer/ });
+  const neighbor = history.getByRole('button', { name: fr ? /Question partagée/ : /Shared question/ });
+  await expect(current).toHaveAttribute('aria-current', 'true');
+  await expect(current).toContainText(fr ? 'Position actuelle' : 'Current position');
+  await expect(current).toBeDisabled();
+  await expect(neighbor).toBeEnabled();
+  await history.getByRole('searchbox').focus();
+  await page.keyboard.press('Tab');
+  await expect(neighbor).toBeFocused();
+  await expect(neighbor).toHaveCSS('outline-style', 'solid');
+  for (const row of [current, neighbor]) await expect(row).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: testInfo.outputPath('branch-position.png'), animations: 'disabled', caret: 'hide' });
+  await expect(current).toHaveCSS('border-inline-start-width', '3px');
+  await expect(neighbor).toHaveCSS('border-inline-start-width', '0px');
+  await page.keyboard.press('Escape');
+  await expect(history).toHaveCount(0);
+  await expect(composer).toHaveValue('Draft — été');
+  await expect(page).toHaveURL(address);
+  expect(api.requests.some(request => request.method === 'POST' && /(?:\/history|\/agent\/runs)$/.test(request.path))).toBe(false);
+});
+
+for (const [locale, width, theme] of [
+  ['en', 1440, 'light'], ['fr', 1440, 'dark'], ['fr', 320, 'light'], ['en', 390, 'dark'],
   ['en', 820, 'dark'], ['fr', 820, 'light'],
 ] as const) test.describe(`Conversation map targets ${locale} ${width} ${theme}`, () => {
   const phone = width < 400, touch = width <= 820, fr = locale === 'fr';

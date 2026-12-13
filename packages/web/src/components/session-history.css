@@ -6,5 +6,8 @@
 .branch-panel .session-history button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .75rem; width: 100%; overflow-wrap: anywhere; }
 .session-history small { color: var(--text-secondary); }
 .branch-panel .session-history button[aria-current] { background: var(--surface-selected); box-shadow: inset 3px 0 var(--text-link); }
+@media (forced-colors: active) {
+  .branch-panel .session-history button[aria-current] { border-inline-start: 3px solid CanvasText; }
+}
 .branch-panel .session-history :disabled { cursor: default; }
 @media (pointer: coarse) { .session-history :is(summary, input, button) { min-height: 44px; } }
