@@ -1,0 +1,138 @@
+{
+  "checkpoint": 184,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-13T14:34:50.685Z",
+    "authorization": "Maintainer: ok go (single local FR network contrast)",
+    "source": "adc1832c2b2671f1b5666886398aceafcaa100cc",
+    "candidateCode": "11e299486c34af20563871739c483107d402c398",
+    "image": "sha256:68257f171255d1cbd3553d660d331ea7e197d4a0d71724b2f6d3ed56c2299780",
+    "caseId": "1bf6a7ba1e83f855f302-eef490ce41150f061cfe",
+    "previousReportSha256": "04eaf2999f4ae95d9669379afaafbb986d64b38fc130f97d8d24191fc55a4e65",
+    "previousReceiptSha256": "d509948d21963e1f9fb50ffa1c53f6f66f2505e8581601f17962104f4c88f723",
+    "scope": "One exact uninstrumented FR/dark browser case with success trace retained. Same frozen test image and root fixture; canonical in-container product preparation retained. Compare the prior network-none trace against one new private internal bridge, no published ports, external route, mounts or interacting containers. The previous FR followed EN, so this is not a controlled isolated network-causation proof. No replay if failure, no additional tests or hosted launch.",
+    "resources": {
+      "network": "internal bridge",
+      "cpus": 2,
+      "memoryGiB": 8,
+      "shmGiB": 1,
+      "pids": 384,
+      "worker": 1,
+      "retry": 0,
+      "parentMs": 30000,
+      "containerWallSeconds": 210,
+      "attachWallSeconds": 225,
+      "evidenceMiB": 64
+    }
+  },
+  "previous": {
+    "network": "none",
+    "id": "1bf6a7ba1e83f855f302-eef490ce41150f061cfe",
+    "status": "timedOut",
+    "traceSha256": "fe1ec9bf2e0c561d0f7bb8a65ad28039acea7aed213e73a2d0e10abf08533ec6",
+    "enStatus": "passed"
+  },
+  "network": {
+    "driver": "bridge",
+    "internal": true,
+    "ipv6": false,
+    "defaultIpv4Route": false,
+    "otherContainersAtCreation": 0,
+    "publishedPorts": 0,
+    "mounts": 0,
+    "retired": true
+  },
+  "selected": {
+    "id": "1bf6a7ba1e83f855f302-eef490ce41150f061cfe",
+    "title": "fr/dark: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+    "project": "chromium",
+    "status": "passed",
+    "retry": 0,
+    "durationMs": 13119,
+    "timeoutMs": 30000,
+    "chromium": "156.0.8078.129-1~deb12u1",
+    "playwright": "1.63.0",
+    "cacheState": {
+      "cacheCalls": [
+        null,
+        1
+      ],
+      "status": {
+        "state": "scheduled",
+        "nextWarmAt": 1797172551601,
+        "decision": {
+          "phase": "streaming",
+          "warmCost": 0.00003485,
+          "missCost": 3.10622515,
+          "continuationProbability": 1,
+          "expectedSavings": 3.1061903,
+          "economicsAvailable": true,
+          "action": "warm"
+        }
+      },
+      "model": "mock-model",
+      "messages": [
+        {
+          "role": "user"
+        }
+      ]
+    },
+    "nativeExit": 0,
+    "finalExit": 0,
+    "oomKilled": false,
+    "verifiedBaseInputs": 1381,
+    "verifiedSpecSha256": "20918beb8ccbe89d27a5d0642107d8b6e53a59b4fba06d358dd4d80e14389cef",
+    "nativeReportSha256": "ebcac6fd2e143b728fe88c875076ea65651c45ea0179a275e067a25e14a059af",
+    "dispatcherReceiptSha256": "3fdd20509eb66bba79d276bda3c5a1d9c7142cf750d1630b328e0a4e52f48636",
+    "trace": {
+      "traceSha256": "84e43dc769255e7cc985a1fd70892bf01faf3564f4f8198bb7371d0b98fd603b",
+      "traceBytes": 2412146,
+      "loopbackApiReferences": 301,
+      "agentRunPostStatuses": [
+        202,
+        202,
+        202
+      ],
+      "actions": [
+        {
+          "line": 140,
+          "title": "Click",
+          "start": 23828.533,
+          "end": 23870.693,
+          "error": false
+        },
+        {
+          "line": 193,
+          "title": "Expect \"toMatchObject\"",
+          "start": 26891.525,
+          "end": 26891.571,
+          "error": false
+        },
+        {
+          "line": 197,
+          "title": "Expect \"toBeCloseTo\"",
+          "start": 26891.748,
+          "end": 26891.879,
+          "error": false
+        },
+        {
+          "line": 210,
+          "title": "Expect \"toHaveLength\"",
+          "start": 27343.337,
+          "end": 27343.37,
+          "error": false
+        },
+        {
+          "line": 210,
+          "title": "Expect \"toBe\"",
+          "start": 27343.643,
+          "end": 27343.669,
+          "error": false
+        }
+      ]
+    }
+  },
+  "interpretation": "The original uninstrumented FR test passes once with an internal bridge; real Send and all billing, pricing and final cache assertions complete. Keep prior network-none FR failure; network profile, prior EN execution and trace retention differ. Not a causal network-only diagnosis or a full ordinary pass. Maintainer integration is next; no assistant push, automatic dispatch, retry or numeric pilot arm.",
+  "rawLocalRoot": "/tmp/ci01-cache-warm-fr-knljr1"
+}
