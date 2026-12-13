@@ -1,0 +1,4 @@
+session-lifecycle-desktop-light-actual.png: byte-identical 4d8536589c471e4c32b0bf94dcda8011ee66acee29805e8566b7fee08afefaee
+session-lifecycle-mobile-dark-actual.png: byte-identical 03218a73b43f03f05b6bed3ccbf92c3caa69f3b91db9e199b53d7269c415ff75
+session-lifecycle-mobile-light-actual.png: byte-identical f3bf4a3f7cf46a5049363e220f497bb3366525eac68c011be4faccfaac52792c
+session-lifecycle-desktop-dark-actual.png: byte-identical 111ae58f88c8f7263079122e883569b427f930a4c62d1400ba792c36aa24ca4a
