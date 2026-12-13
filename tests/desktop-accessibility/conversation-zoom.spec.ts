@@ -7,13 +7,12 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     const { page } = desktop;
     const sessionId = `zoom-${locale}`;
     const readName = fr ? 'Lire les notes' : 'Read the notes';
-    const sourceLines = Array.from({ length: 24 }, (_, i) => `${fr ? 'Note de revue' : 'Review note'} ${i + 1} — été`);
     const api = await installMockApi(page, {
       holdAgentRun: true,
       sessions: [mockSession(sessionId, fr ? 'Vérification du checkout' : 'Checkout review', [
         { role: 'assistant', content: `[${readName}](file:notes.md)` },
       ])],
-      workspaceFiles: [{ path: 'notes.md', content: sourceLines.join('\n'), language: 'markdown' }],
+      workspaceFiles: [{ path: 'notes.md', content: '# Checkout notes\n\nDisposable review fixture.', language: 'markdown' }],
     });
     await page.addInitScript(({ locale, theme }) => {
       localStorage.setItem('ai-harness-locale', locale);
@@ -89,11 +88,6 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     expect(input.y + input.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
     expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
 
-    await notes.scrollIntoViewIfNeeded();
-    await desktop.clickContent(notes);
-    await expect(tab).toBeVisible();
-    await desktop.clickContent(tab);
-    await expect(tab).toBeFocused();
     await page.evaluate(() => {
       const offer = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
         prompt: async () => { document.documentElement.dataset.zoomInstallPrompted = 'yes'; },
@@ -102,26 +96,6 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
       window.dispatchEvent(offer);
     });
     const install = notice.getByRole('button', { name: fr ? 'Installer l’application' : 'Install app', exact: true });
-    await expect(install).toBeInViewport({ ratio: 1 });
-    const source = files.locator('.viewer-content');
-    const readCount = () => api.requests.filter(request => request.path === '/api/files/content').length;
-    const reads = readCount();
-    expect(reads).toBeGreaterThan(0);
-    for (const text of sourceLines.slice(0, 3)) {
-      await expect(source.getByText(text, { exact: true })).toBeInViewport({ ratio: 1 });
-    }
-    const tail = source.getByText(sourceLines.at(-1)!, { exact: true });
-    await tail.scrollIntoViewIfNeeded();
-    await expect(tail).toBeInViewport({ ratio: 1 });
-    await expect(tab).toBeFocused();
-    await expect(tab).toHaveAttribute('aria-selected', 'true');
-    expect(readCount()).toBe(reads);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await desktop.capture('files-source-tail-200');
-    await desktop.key('Escape');
-    await expect(files).toHaveCount(0);
-    await expect(explorer).toBeFocused();
-
     await expect(install).toBeInViewport({ ratio: 1 });
     await expect(notice).toBeInViewport({ ratio: 1 });
     const withInstall = (await page.locator('.input-container').boundingBox())!;
@@ -140,18 +114,6 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     await expect(composer).toHaveValue(parked);
     expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
 
-    await notes.scrollIntoViewIfNeeded();
-    await desktop.clickContent(notes);
-    await expect(tab).toBeVisible();
-    await expect(install).toHaveCount(0);
-    for (const text of sourceLines.slice(0, 3)) {
-      await expect(source.getByText(text, { exact: true })).toBeInViewport({ ratio: 1 });
-    }
-    await desktop.clickContent(tab);
-    await desktop.key('Escape');
-    await expect(files).toHaveCount(0);
-    await expect(explorer).toBeFocused();
-
     await stop.focus(); // Assisted selection; the activation and optional reader query are native.
     if (!fr) await desktop.queryButton(stopName);
     await desktop.key('Return');
@@ -161,5 +123,72 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
       .toEqual([`/api/agent/runs/${run.id}/stop`]);
     expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
     await expect(page).toHaveURL(new RegExp(`/chat/${sessionId}\\?cwd=%2Fworkspace$`));
+  });
+
+  test(`Files ${locale}: source stays readable beside the notice at native 200%`, async ({ desktop }) => {
+    const { page } = desktop;
+    const id = `zoom-source-${locale}`;
+    const readName = fr ? 'Lire les notes' : 'Read the notes';
+    const lines = Array.from({ length: 24 }, (_, i) => `${fr ? 'Note de revue' : 'Review note'} ${i + 1} — été`);
+    const api = await installMockApi(page, {
+      sessions: [mockSession(id, 'Checkout review', [{ role: 'assistant', content: `[${readName}](file:notes.md)` }])],
+      workspaceFiles: [{ path: 'notes.md', content: lines.join('\n'), language: 'markdown' }],
+    });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    await page.goto(`/chat/${id}?cwd=%2Fworkspace`);
+    const address = page.url();
+    const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await expect(composer).toBeVisible();
+    await desktop.clickContent(composer);
+    await desktop.type('Unsent at native zoom');
+    await desktop.zoom200();
+    const notes = page.getByRole('link', { name: readName, exact: true });
+    await notes.scrollIntoViewIfNeeded();
+    await desktop.clickContent(notes);
+    const files = page.locator('.workspace-panel.panel-open');
+    const tab = files.getByRole('tab', { name: 'notes.md', exact: true, selected: true });
+    await expect(tab).toBeVisible();
+    const notice = page.locator('.pwa-status');
+    await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+    await page.evaluate(() => {
+      window.dispatchEvent(Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+        prompt: async () => { document.documentElement.dataset.zoomInstallPrompted = 'yes'; },
+        userChoice: Promise.resolve({ outcome: 'dismissed', platform: 'web' }),
+      }));
+    });
+    const install = notice.getByRole('button', { name: fr ? 'Installer l’application' : 'Install app', exact: true });
+    await expect(install).toBeInViewport({ ratio: 1 });
+    const source = files.locator('.viewer-content');
+    const readCount = () => api.requests.filter(request => request.path === '/api/files/content').length;
+    const reads = readCount();
+    expect(reads).toBeGreaterThan(0);
+    const checkStart = async () => {
+      await source.getByText(lines[0]!, { exact: true }).scrollIntoViewIfNeeded();
+      for (const text of lines.slice(0, 3)) await expect(source.getByText(text, { exact: true })).toBeInViewport({ ratio: 1 });
+    };
+    await checkStart();
+    const tail = source.getByText(lines.at(-1)!, { exact: true });
+    await tail.scrollIntoViewIfNeeded();
+    await expect(tail).toBeInViewport({ ratio: 1 });
+    await desktop.capture('source-tail-with-offer-200');
+    await desktop.clickContent(install);
+    await expect(page.locator('html')).toHaveAttribute('data-zoom-install-prompted', 'yes');
+    await expect(install).toHaveCount(0);
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    await checkStart();
+    await expect(tab).toBeVisible();
+    expect(readCount()).toBe(reads);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await desktop.capture('source-start-with-plain-notice-200');
+    await desktop.clickContent(tab);
+    await desktop.key('Escape');
+    await expect(files).toHaveCount(0);
+    await expect(page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true })).toBeFocused();
+    await expect(composer).toHaveValue('Unsent at native zoom');
+    await expect(page).toHaveURL(address);
+    expect(api.requests.some(request => request.method !== 'GET' && /^\/api\/(files|agent\/(runs|commands))(\/|$)/.test(request.path))).toBe(false);
   });
 }
