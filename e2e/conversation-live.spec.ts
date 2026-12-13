@@ -931,6 +931,9 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await expect(attachment).toHaveAttribute('src', png);
     await page.reload();
     await expect(page).toHaveURL(`${base}/chat/${a.id}?cwd=${encodeURIComponent(aCwd)}`);
+    await openNavigation(page);
+    await expect(sourceRow).toBeInViewport();
+    await expect(sourceRow).toHaveAttribute('aria-current', 'page');
     const reply = page.getByRole('log').getByText('Live reading prefix. Canonical reading complete.', { exact: true });
     await expect(reply).toHaveCount(1);
     await expect(reply).toBeInViewport();
