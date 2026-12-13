@@ -294,6 +294,8 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
 }) {
   const panelId = useId();
   const sharedTabs = tabsHost?.isConnected ? tabsHost : undefined;
+  const [wideHost, setWideHost] = useState<HTMLElement>();
+  const fullWidth = !!sharedTabs && wideHost === sharedTabs;
   const workspace = useSessionStore(state => state.workspace);
   const workspaceOperationTrusted = Boolean(workspace
     && (workspace.operationTrusted ?? workspace.trusted));
@@ -455,7 +457,7 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
   }
 
   return (
-    <section id={panelId} className="terminal-panel" aria-label={t('terminal.title')}>
+    <section id={panelId} className="terminal-panel" aria-label={t('terminal.title')} data-full-width={fullWidth || undefined}>
       {sharedTabs && createPortal(terminals.map(terminal => (
         <button key={terminal.id} type="button" role="tab" tabIndex={-1} aria-controls={panelId}
           aria-selected={terminal.id === active?.id} aria-description={lifecycleMessages.status[terminal.status] + exitDetail(terminal)}
@@ -487,6 +489,10 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
             onChange={event => setTerminalTheme(event.target.value === 'light' ? 'light' : 'dark')}>
             <option value="dark">{controlMessages.dark}</option><option value="light">{controlMessages.light}</option>
           </select>
+          {sharedTabs && <button type="button" className="terminal-width" aria-label={controlMessages.fullWidth}
+            aria-pressed={fullWidth} onClick={() => setWideHost(fullWidth ? undefined : sharedTabs)}>
+            <Icon name={fullWidth ? 'minimize' : 'maximize'} />
+          </button>}
           <button onClick={event => {
             returnToLauncher.current = document.activeElement === event.currentTarget;
             setOpen(false);

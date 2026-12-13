@@ -28,9 +28,9 @@ const labels: Record<TerminalExtraKey | TerminalModifier, string> = {
 };
 export function terminalControlMessages(locale: string) {
   return locale === 'fr'
-    ? { keys: 'Touches supplémentaires du terminal', theme: 'Thème du terminal', dark: 'Sombre', light: 'Clair',
+    ? { keys: 'Touches supplémentaires du terminal', theme: 'Thème du terminal', dark: 'Sombre', light: 'Clair', fullWidth: 'Terminal en pleine largeur',
       ArrowUp: 'Haut', ArrowDown: 'Bas', ArrowLeft: 'Gauche', ArrowRight: 'Droite' }
-    : { keys: 'Terminal extra keys', theme: 'Terminal theme', dark: 'Dark', light: 'Light',
+    : { keys: 'Terminal extra keys', theme: 'Terminal theme', dark: 'Dark', light: 'Light', fullWidth: 'Full-width terminal',
       ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right' };
 }
 export default function TerminalExtraKeys({ disabled, modifiers, locale, onKey, onModifier }: {

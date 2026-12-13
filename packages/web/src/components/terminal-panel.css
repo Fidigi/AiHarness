@@ -15,6 +15,14 @@
   background: var(--surface-panel);
   box-shadow: 0 -10px 32px #0008;
 }
+.terminal-panel[data-full-width] { left: 0; }
+.terminal-panel > header .terminal-width[aria-pressed='true'] { background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
+@media (width >= 960px) {
+  .app.sidebar-hidden .terminal-width[aria-pressed='false'] { display: none; }
+}
+@media (width < 800px), (width <= 959px) and (height >= 550px), (width <= 959px) and (height < 390px) {
+  .terminal-width[aria-pressed='false'] { display: none; }
+}
 
 .terminal-panel > header {
   min-height: 40px;
@@ -113,7 +121,7 @@
 
 /* Short landscape has width for both workspaces, but not height to stack them. */
 @media (min-width: 800px) and (max-width: 959px) and (min-height: 390px) and (height < 550px) {
-  .app:has(> .terminal-panel) > .workspace-panel.panel-open:not(.viewer-expanded, .collapsed) {
+  .app:has(> .terminal-panel:not([data-full-width])) > .workspace-panel.panel-open:not(.viewer-expanded, .collapsed) {
     width: 60vw !important;
     &.viewer-open > .workspace-explorer { flex-basis: 154px; }
     & .file-viewer > footer { padding-block: .35rem; }
@@ -122,12 +130,20 @@
       &.viewer-open .file-toolbar input[type="search"] { min-height: 44px; }
     }
   }
-  .app:has(> .workspace-panel.panel-open:not(.viewer-expanded, .collapsed)) > .terminal-panel {
+  .app:has(> .workspace-panel.panel-open:not(.viewer-expanded, .collapsed)) > .terminal-panel:not([data-full-width]) {
     top: 56px;
     left: 0;
     right: 60vw;
     height: auto;
     & > header small { display: none; }
+  }
+  .app:has(> .terminal-panel[data-full-width]) {
+    --terminal-dock-height: clamp(150px, 40dvh, 220px);
+    & > .workspace-panel.panel-open.viewer-open:not(.viewer-expanded, .collapsed) {
+      bottom: var(--terminal-dock-height);
+      flex-direction: row;
+      & > .workspace-explorer { flex: 0 0 11rem; min-height: 0; }
+    }
   }
 }
 
