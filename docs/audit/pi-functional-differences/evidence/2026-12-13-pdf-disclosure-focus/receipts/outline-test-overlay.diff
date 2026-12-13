@@ -1,0 +1,15 @@
+diff --git a/e2e/file-previews-live.spec.ts b/e2e/file-previews-live.spec.ts
+index 81906179..b252738a 100644
+--- a/e2e/file-previews-live.spec.ts
++++ b/e2e/file-previews-live.spec.ts
+@@ -142,0 +143,10 @@ for (const scenario of [
++        await expect(pageText).toBeFocused();
++        await expect(pageText).toHaveCSS('outline-style', 'solid');
++        const { outlineBottom, textTop } = await pageText.evaluate(summary => {
++          const style = getComputedStyle(summary);
++          return {
++            outlineBottom: summary.getBoundingClientRect().bottom + parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth),
++            textTop: summary.parentElement!.querySelector('pre')!.getBoundingClientRect().top,
++          };
++        });
++        expect(outlineBottom).toBeLessThanOrEqual(textTop);
