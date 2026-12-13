@@ -1,0 +1,4 @@
+17:27:03.488298 - SPEECH OUTPUT: 'Close push button.'{'established': False}
+17:27:03.532199 - SPEECH OUTPUT: 'Close push button.'{'established': False}
+17:27:07.510020 - SPEECH OUTPUT: 'Fermer push button.'{'established': False}
+17:27:07.572136 - SPEECH OUTPUT: 'Fermer push button.'{'established': False}
