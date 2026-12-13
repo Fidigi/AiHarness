@@ -22,6 +22,7 @@ import { settingsAdminMessage } from './settings-admin-messages';
 import { readSettingsNavigation, writeSettingsNavigation } from '../store/settings-navigation';
 import { pluginSettingsMessage } from './plugin-settings-messages';
 import { useSettingsDraft } from './settings-drafts';
+import './plugin-settings.css';
 
 function normalizedSource(value: string): string {
   return value.trim();

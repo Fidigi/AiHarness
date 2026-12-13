@@ -176,7 +176,7 @@ for (const [locale, theme, width, files, height, shared] of [
       const source = reader.getByText('Explicit disposable child-runtime trust.', { exact: true });
       const selectedFile = reader.getByRole('tab', { name: 'AGENTS.md', exact: true, selected: true });
       if (files) {
-        await page.getByRole('link', { name: 'Read fixture notes', exact: true }).click();
+        await page.locator('.chat-view').getByRole('link', { name: 'Read fixture notes', exact: true }).click();
         await expect(selectedFile).toBeVisible();
         await expect(source).toBeInViewport();
       }
