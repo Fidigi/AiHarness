@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdir, mkdtemp, readFile, rm, stat, truncate, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, stat, truncate, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { start, stop } from '../packages/server/dist/index.js';
@@ -82,7 +82,9 @@ for (const scenario of [
       if (workerAsset.test(new URL(request.url()).pathname)) sourceWorkers.push(request.url());
     });
     await page.goto(`${base}/chat/${session.id}?cwd=${encodeURIComponent(cwd)}`);
-    await expect(page.getByRole('textbox', { name: locale === 'fr' ? 'Zone de rédaction' : 'Message composer', exact: true })).toBeVisible();
+    const draft = page.getByRole('textbox', { name: locale === 'fr' ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await expect(draft).toBeVisible();
+    const inspectCatalogue = locale === 'en' ? width === 1280 : width === 390;
     const explorer = page.getByRole('region', { name: copy.explorer });
     const panel = page.getByRole('complementary', { name: locale === 'fr' ? 'Lecteur de fichiers' : 'File reader' });
     if (!await explorer.isVisible()) await page.keyboard.press('Control+Shift+F');
@@ -470,6 +472,95 @@ for (const scenario of [
       const removed = page.waitForResponse(response => response.request().method() === 'DELETE' && response.url().endsWith('/api/workspaces/worktrees') && response.status() === 200);
       await remove.click(); await removed; page.off('dialog', accept);
       await expect(remove).toHaveCount(0); expect(await readFile(path.join(cwd, 'data.csv'), 'utf8')).toBe(fresh);
+    }
+    if (inspectCatalogue) {
+      const fr = locale === 'fr', unsent = 'Unsent catalogue draft — été';
+      const address = page.url();
+      if (fr) await page.keyboard.press('Control+Shift+F');
+      await draft.fill(unsent);
+      if (fr) {
+        await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true });
+        await page.setViewportSize({ width: 320, height: 900 });
+        await page.keyboard.press('Control+Shift+F');
+      }
+      const prefix = `catalogue/${'archive-'.repeat(12)}lot local`;
+      const alpha = `${prefix}/witness-alpha.txt`, omega = `${prefix}/witness-omega.txt`, beta = `${prefix}/witness-beta.txt`;
+      await mkdir(path.join(cwd, prefix), { recursive: true });
+      await Promise.all(Array.from({ length: 140 }, (_, index) => writeFile(path.join(cwd, 'catalogue',
+        `catalogue-item-${String(index).padStart(3, '0')}.txt`), 'Catalogue fixture.\n')));
+      await writeFile(path.join(cwd, alpha), 'Alpha evidence.\n');
+      await writeFile(path.join(cwd, omega), 'Exact omega evidence.\n');
+      const options = explorer.getByRole('button', { name: fr ? 'Options des fichiers' : 'File options', exact: true });
+      await options.press('Enter');
+      await expect(explorer.getByRole('checkbox', { name: fr ? 'Afficher les fichiers cachés' : 'Show hidden files' })).toBeInViewport({ ratio: 1 });
+      await options.press('Escape');
+      await expect(options).toBeFocused();
+      await explorer.getByRole('button', { name: fr ? 'Fichiers' : 'Files', exact: true }).click();
+      const refresh = explorer.getByRole('button', { name: fr ? 'Actualiser les fichiers' : 'Refresh files', exact: true });
+      await refresh.press('Enter');
+      const tree = explorer.locator('.file-tree');
+      await tree.getByRole('button', { name: 'catalogue', exact: true }).press('Enter');
+      await expect(tree.getByRole('button', { name: /^catalogue-item-\d{3}\.txt/ })).toHaveCount(140);
+      const tail = tree.getByRole('button', { name: /^catalogue-item-139\.txt/ });
+      await tail.focus();
+      await expect(tail).toBeInViewport({ ratio: 1 });
+      expect(await tree.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+      const search = explorer.getByRole('searchbox');
+      await search.fill('catalogue-item');
+      await expect(tree.getByRole('button', { name: /^catalogue\/catalogue-item-\d{3}\.txt$/ })).toHaveCount(100);
+      const limited = tree.getByRole('status').filter({ hasText: fr ? 'Résultats potentiellement incomplets' : 'Search results may be incomplete' });
+      await expect(limited).toBeVisible();
+      await search.fill('witness-');
+      await expect(limited).toHaveCount(0);
+      const hit = (file: string) => tree.getByRole('button', { name: file, exact: true });
+      for (const file of [alpha, omega]) {
+        const row = hit(file);
+        await row.scrollIntoViewIfNeeded();
+        await expect(row).toBeInViewport({ ratio: 1 });
+        // The identifying suffix must actually paint within the control, not just exist in its name.
+        expect(await row.evaluate((button, name) => {
+          const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+          for (let node = text.nextNode(); node; node = text.nextNode()) {
+            const index = node.textContent?.lastIndexOf(name) ?? -1;
+            if (index < 0) continue;
+            const range = document.createRange(); range.setStart(node, index); range.setEnd(node, index + name.length);
+            const box = button.getBoundingClientRect();
+            const lines = [...range.getClientRects()];
+            return lines.length > 0 && lines.every(line => line.left >= box.left && line.right <= box.right && line.bottom <= box.bottom);
+          }
+          return false;
+        }, path.basename(file))).toBe(true);
+      }
+      await page.screenshot({ path: testInfo.outputPath('catalogue-paths.png'), animations: 'disabled', caret: 'hide' });
+      const reads: string[] = [], writes: string[] = [];
+      page.on('request', request => {
+        const url = new URL(request.url());
+        if (url.pathname === '/api/files/content') reads.push(url.searchParams.get('path') ?? '');
+        if (request.method() !== 'GET' && /^\/api\/(files|agent\/(runs|commands))(\/|$)/.test(url.pathname)) writes.push(url.pathname);
+      });
+      await hit(omega).press('Enter');
+      await expect(panel.locator('.viewer-path')).toHaveText(omega);
+      await expect(panel.locator('.source-view')).toContainText('Exact omega evidence.');
+      await rename(path.join(cwd, alpha), path.join(cwd, beta));
+      await refresh.press('Enter');
+      await expect(hit(beta)).toBeVisible();
+      await expect(hit(alpha)).toHaveCount(0);
+      await expect(hit(omega)).toHaveAttribute('aria-current', 'true');
+      await expect(search).toHaveValue('witness-');
+      await expect(refresh).toBeFocused();
+      const mention = tree.getByRole('button', { name: `${fr ? 'Mentionner' : 'Mention'} ${omega}`, exact: true });
+      const resultBox = (await hit(omega).boundingBox())!, mentionBox = (await mention.boundingBox())!;
+      expect(mentionBox.x).toBeGreaterThanOrEqual(resultBox.x + resultBox.width);
+      if (fr) expect(Math.min(mentionBox.width, mentionBox.height)).toBeGreaterThanOrEqual(44);
+      await mention.click({ trial: true });
+      await mention.press('Enter');
+      await expect(draft).toHaveValue(`${unsent} @"${omega}" `);
+      await expect(panel.locator('.viewer-path')).toHaveText(omega);
+      await expect(page).toHaveURL(address);
+      expect(reads).toEqual([omega]);
+      expect(writes).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath('catalogue-refreshed.png'), animations: 'disabled', caret: 'hide' });
     }
   } finally {
     await stop(); await rm(root, { recursive: true, force: true });

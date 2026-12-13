@@ -1160,6 +1160,13 @@ export interface WorkspaceFileEntry {
   gitStatus?: string;
 }
 
+export interface WorkspaceFileListing {
+  cwd: string;
+  path: string;
+  entries: WorkspaceFileEntry[];
+  truncated?: boolean;
+}
+
 export interface WorkspaceFileContent {
   path: string;
   name: string;
@@ -1173,10 +1180,10 @@ export interface WorkspaceFileContent {
   content?: string;
 }
 
-export async function listFiles(cwd: string, path = '.', signal?: AbortSignal): Promise<ApiResponse<{ cwd: string; path: string; entries: WorkspaceFileEntry[] }>> {
+export async function listFiles(cwd: string, path = '.', signal?: AbortSignal): Promise<ApiResponse<WorkspaceFileListing>> {
   try {
     const response = await apiFetch(`${API_BASE}/files?cwd=${encodeURIComponent(cwd)}&path=${encodeURIComponent(path)}`, { signal });
-    const data = await response.json().catch(() => ({})) as { cwd: string; path: string; entries: WorkspaceFileEntry[]; error?: string };
+    const data = await response.json().catch(() => ({})) as WorkspaceFileListing & { error?: string };
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     return { success: true, data };
   } catch (error) {

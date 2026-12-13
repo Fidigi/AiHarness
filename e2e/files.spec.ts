@@ -119,6 +119,7 @@ test('nested disclosures refresh canonical rows and retire older expansion respo
       { path: `${folder}/removed.ts`, content: 'remove', language: 'typescript' },
     ],
   });
+  let limitRoot = true, limitNested = true;
   let holdNext = false;
   let oldAdmitted = false;
   let releaseOld!: () => void;
@@ -126,11 +127,23 @@ test('nested disclosures refresh canonical rows and retire older expansion respo
   const oldGate = new Promise<void>(resolve => { releaseOld = resolve; });
   const delivered = new Promise<void>(resolve => { deliveredOld = resolve; });
   await page.route('**/api/files?**', async route => {
-    if (new URL(route.request().url()).searchParams.get('path') !== folder || !holdNext) { await route.fallback(); return; }
-    holdNext = false;
+    const path = new URL(route.request().url()).searchParams.get('path');
+    if (path === '.' && limitRoot) {
+      limitRoot = false;
+      await route.fulfill({ json: { cwd: '/workspace', path, truncated: true,
+        entries: [{ path: 'src', name: 'src', isDirectory: true, isSymbolicLink: false, hidden: false }] } });
+      return;
+    }
+    if (path !== folder || (!holdNext && !limitNested)) { await route.fallback(); return; }
     const entries = api.workspaceFiles.filter(file => file.path.startsWith(`${folder}/`)).map(file => ({
       path: file.path, name: file.path.split('/').at(-1), isDirectory: false, isSymbolicLink: false, hidden: false,
     }));
+    if (limitNested) {
+      limitNested = false;
+      await route.fulfill({ json: { cwd: '/workspace', path, entries, truncated: true } });
+      return;
+    }
+    holdNext = false;
     oldAdmitted = true;
     await oldGate;
     await route.fulfill({ json: { cwd: '/workspace', path: folder, entries } });
@@ -154,6 +167,8 @@ test('nested disclosures refresh canonical rows and retire older expansion respo
   }
   const keep = panel.getByRole('button', { name: 'keep.ts', exact: true });
   await expect(keep).toBeVisible();
+  const limited = panel.getByRole('status').filter({ hasText: 'Folder listing is limited. Use file search.' });
+  await expect(limited).toHaveCount(2);
   let parentBox = await root.boundingBox();
   for (const name of ['deep', 'nested', 'keep.ts']) {
     const childBox = await panel.getByRole('button', { name, exact: true }).boundingBox();
@@ -177,6 +192,7 @@ test('nested disclosures refresh canonical rows and retire older expansion respo
   await panel.getByRole('button', { name: 'Refresh files', exact: true }).click();
   await expect(panel.getByRole('button', { name: 'added.ts', exact: true })).toBeVisible();
   await expect(panel.getByRole('button', { name: 'removed.ts', exact: true })).toHaveCount(0);
+  await expect(limited).toHaveCount(0);
   await expect(keep).toHaveAttribute('aria-current', 'true');
   await expect(reader.locator('.viewer-path')).toHaveText(`${folder}/keep.ts`);
   expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(reads);

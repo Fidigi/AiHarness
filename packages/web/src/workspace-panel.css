@@ -45,6 +45,8 @@
 .file-tree ul { list-style: none; }
 .file-node > div, .file-tree > ul > li:not(.file-node) { display: flex; min-width: 0; align-items: center; }
 .file-name, .file-tree > ul > li > button:first-child { scroll-margin-block: .3rem; min-width: 0; min-height: 32px; flex: 1; overflow: hidden; padding: .35rem; border: 0; border-radius: 3px; color: var(--text-primary); background: transparent; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.file-tree > .file-search-results > li > button:first-child { display: flex; gap: .35rem; align-items: flex-start; white-space: normal; }
+.file-search-results > li > button:first-child > span { min-width: 0; overflow-wrap: anywhere; }
 .git-badge { float: right; min-width: 1.1rem; margin-left: .3rem; color: var(--status-warning); font: 600 .68rem ui-monospace, monospace; text-align: center; }
 .git-badge.added, .git-badge.untracked { color: var(--status-success); }
 .git-badge.deleted, .git-badge.conflict { color: var(--status-danger); }

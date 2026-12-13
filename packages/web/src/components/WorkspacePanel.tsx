@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
-import type { FileUploadProgress, WorkspaceFileContent, WorkspaceFileEntry, GitStatusFile } from '../services/api';
+import type { FileUploadProgress, WorkspaceFileContent, WorkspaceFileEntry, WorkspaceFileListing, GitStatusFile } from '../services/api';
 import {
   getFileContent,
   getFileDiff,
@@ -31,6 +31,7 @@ type Tab = 'files' | 'changes';
 type ViewerTab = 'source' | 'preview' | 'diff';
 type OpenFile = { path: string; mode: ViewerTab };
 const PagedSource = lazy(() => import('./PagedSource'));
+const FILE_SEARCH_ROWS = 100;
 
 function quoteMention(path: string): string {
   return path.includes(' ') ? `@"${path}"` : `@${path}`;
@@ -53,7 +54,7 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
   const { t, locale } = useI18n();
   const open = expandedPaths.has(entry.path);
   const visible = !entry.hidden || showHidden;
-  const [children, setChildren] = useState<WorkspaceFileEntry[]>();
+  const [children, setChildren] = useState<WorkspaceFileListing>();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -64,7 +65,7 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
     void listFiles(cwd, entry.path, controller.signal).then(result => {
       if (controller.signal.aborted) return;
       setLoading(false);
-      if (result.success && result.data) setChildren(result.data.entries);
+      if (result.success && result.data) setChildren(result.data);
       else { setChildren(undefined); setError(result.error || t('files.loadFailed')); }
     });
     return () => controller.abort();
@@ -87,7 +88,9 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
         onClick={() => onLinkedDirectory(entry.path)}>{linkedDirectoryMessages(locale).review}</button></small>}
       {entry.isDirectory && open && loading && <small className="file-node-status" role="status">{t('files.loadingDirectory', { name: entry.name })}</small>}
       {entry.isDirectory && error && <small role="alert">{error}</small>}
-      {entry.isDirectory && open && children && <ul>{children.map(child => (
+      {entry.isDirectory && open && !loading && children?.truncated &&
+        <small className="file-node-status" role="status">{filePreviewMessages(locale).folderLimited}</small>}
+      {entry.isDirectory && open && children && <ul>{children.entries.map(child => (
         <FileNode key={child.path} entry={child} cwd={cwd} depth={depth + 1}
           onOpen={onOpen} onMention={onMention} onLinkedDirectory={onLinkedDirectory} showHidden={showHidden}
           activePath={activePath} expandedPaths={expandedPaths} onToggle={onToggle} refreshVersion={refreshVersion} onReveal={onReveal} />
@@ -117,7 +120,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   useEffect(() => { setLinkedDirectoryRequest(undefined); }, [workspace?.cwd, linkedDirectoryNavigation, isOpen]);
   const [collapsed, setCollapsed] = useState(false);
   const [tab, setTab] = useState<Tab>('files');
-  const [entries, setEntries] = useState<WorkspaceFileEntry[]>([]);
+  const [listing, setListing] = useState<WorkspaceFileListing>();
   const [expandedPaths, setExpandedPaths] = useState<ReadonlySet<string>>(new Set());
   // Watch ticks retain their bounded root refresh; only explicit Refresh fans out.
   const [refreshVersion, setRefreshVersion] = useState(0);
@@ -177,7 +180,9 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const [diffBinary, setDiffBinary] = useState(false);
   const [diffFailed, setDiffFailed] = useState(false);
   const [query, setQuery] = useState('');
-  const [searchResult, setSearchResult] = useState<{ scope: string; query: string; files: string[]; failed: boolean }>();
+  const [searchResult, setSearchResult] = useState<{
+    scope: string; query: string; revision: number; files: string[]; failed: boolean; limited: boolean;
+  }>();
   const [viewerWidth, setViewerWidth] = useState(520);
   const [viewerMaxWidth, setViewerMaxWidth] = useState(() => Math.max(360, Math.min(1200, window.innerWidth * .65)));
   const visibleViewerWidth = Math.min(viewerWidth, viewerMaxWidth);
@@ -297,7 +302,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     };
   }, [expanded]);
   const normalizedQuery = query.trim();
-  const currentSearch = searchResult?.scope === workspaceScope && searchResult.query === normalizedQuery ? searchResult : undefined;
+  const currentSearch = searchResult?.scope === workspaceScope && searchResult.query === normalizedQuery
+    && searchResult.revision === refreshVersion ? searchResult : undefined;
 
   const refresh = async () => {
     if (!workspaceOperationTrusted || !workspace) return;
@@ -311,7 +317,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     ]);
     if (controller.signal.aborted || refreshAbortRef.current !== controller) return;
     refreshAbortRef.current = undefined;
-    if (tree.success && tree.data) setEntries(tree.data.entries);
+    if (tree.success && tree.data) setListing(tree.data);
     else setError(tree.error || t('files.loadFailed'));
     if (status.success && status.data) {
       setChanges(status.data.files);
@@ -330,7 +336,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     readEpoch.current++;
     publishTabs([]); setActivePath(''); setReading(false);
     setSelected(undefined);
-    setEntries([]);
+    setListing(undefined);
     setChanges([]);
     setGitSummary({ repository: false, additions: 0, deletions: 0 });
     setDiff('');
@@ -355,12 +361,14 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     const timer = window.setTimeout(() => {
       void searchFiles(workspace.cwd, normalizedQuery, controller.signal).then(result => {
         if (controller.signal.aborted) return;
-        setSearchResult({ scope: workspaceScope, query: normalizedQuery,
-          files: result.success && result.data ? result.data.files.slice(0, 100) : [], failed: !result.success || !result.data });
+        const data = result.success ? result.data : undefined;
+        setSearchResult({ scope: workspaceScope, query: normalizedQuery, revision: refreshVersion,
+          files: data?.files.slice(0, FILE_SEARCH_ROWS) ?? [], failed: !data,
+          limited: !!data && (data.truncated || data.files.length > FILE_SEARCH_ROWS) });
       });
     }, 180);
     return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [normalizedQuery, workspaceScope]);
+  }, [normalizedQuery, workspaceScope, refreshVersion]);
 
   const uploadSelectedFiles = async (files: File[]) => {
     if (!workspace || !workspaceOperationTrusted || !files.length) return;
@@ -666,19 +674,20 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
           <div className="file-tree">
             {query && !normalizedQuery && <p className="panel-empty" role="status">{t('files.searchWhitespace')}</p>}
             {normalizedQuery ? !currentSearch ? <p className="panel-empty" role="status">{t('files.searchLoading')}</p>
-              : currentSearch.failed ? <p className="panel-error" role="alert">{t('files.searchFailed')}</p>
-                : !currentSearch.files.length ? <p className="panel-empty" role="status">{t('files.searchEmpty')}</p> : (
-              <ul>{currentSearch.files.map(file => <li key={file}>
-                <button onClick={() => void openFile(file)} aria-current={activePath === file ? 'true' : undefined}><Icon name="file" /> {file}</button>
-                <button onClick={() => mention(file)} aria-label={`${t('files.mention')} ${file}`}>@</button>
-              </li>)}</ul>
-            ) : tab === 'files' ? (
-              entries.length ? <ul>{entries.map(entry => <FileNode key={entry.path} entry={entry} cwd={workspace.cwd}
-                depth={0} onOpen={(path, origin) => void openFile(path, 'source', undefined, origin)} onMention={mention} showHidden={showHidden}
-                activePath={activePath} expandedPaths={expandedPaths} onToggle={toggleDirectory} refreshVersion={refreshVersion} onReveal={revealRow}
-                onLinkedDirectory={path => openLinkedDirectory(path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '.')} />)}</ul>
-                : <p className="panel-empty">{t('files.empty')}</p>
-            ) : gitSummary.repository ? (
+              : currentSearch.failed ? <p className="panel-error" role="alert">{t('files.searchFailed')}</p> : <>
+                {currentSearch.limited && <p className="panel-empty" role="status">{copy.searchLimited}</p>}
+                {currentSearch.files.length ? <ul className="file-search-results">{currentSearch.files.map(file => <li key={file}>
+                  <button onClick={() => void openFile(file)} aria-current={activePath === file ? 'true' : undefined}><Icon name="file" /> <span>{file}</span></button>
+                  <button onClick={() => mention(file)} aria-label={`${t('files.mention')} ${file}`}>@</button>
+                </li>)}</ul> : !currentSearch.limited && <p className="panel-empty" role="status">{t('files.searchEmpty')}</p>}
+              </> : tab === 'files' ? <>
+                {listing?.truncated && <p className="panel-empty" role="status">{copy.folderLimited}</p>}
+                {listing?.entries.length ? <ul>{listing.entries.map(entry => <FileNode key={entry.path} entry={entry} cwd={workspace.cwd}
+                  depth={0} onOpen={(path, origin) => void openFile(path, 'source', undefined, origin)} onMention={mention} showHidden={showHidden}
+                  activePath={activePath} expandedPaths={expandedPaths} onToggle={toggleDirectory} refreshVersion={refreshVersion} onReveal={revealRow}
+                  onLinkedDirectory={path => openLinkedDirectory(path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '.')} />)}</ul>
+                  : !listing?.truncated && <p className="panel-empty">{t('files.empty')}</p>}
+              </> : gitSummary.repository ? (
               <>
                 <div className="git-summary"><span>+{gitSummary.additions}</span><span>−{gitSummary.deletions}</span></div>
                 {changedGroups.map(([group, files]) => <section className="change-group" key={group}>

@@ -2,6 +2,7 @@ const messages = {
   en: {
     reader: 'File reader', options: 'File options', destination: 'Destination (workspace root)', chooseFiles: 'Choose files',
     tabs: 'Open files', close: 'Close file', limit: 'At most 8 files can be open. Close a tab first.',
+    folderLimited: 'Folder listing is limited. Use file search.', searchLimited: 'Search results may be incomplete. Refine the file name.',
     loading: 'Loading file…', previewLoading: 'Loading document preview…',
     failed: 'Preview unavailable. The document may be invalid, encrypted or exceed preview limits. Reopen it or reload the page to retry.',
     tableInvalid: 'Malformed delimited data. Source and download remain available.',
@@ -17,6 +18,7 @@ const messages = {
   fr: {
     reader: 'Lecteur de fichiers', options: 'Options des fichiers', destination: 'Destination (racine du projet)', chooseFiles: 'Choisir des fichiers',
     tabs: 'Fichiers ouverts', close: 'Fermer le fichier', limit: 'Au maximum 8 fichiers ouverts. Fermez d’abord un onglet.',
+    folderLimited: 'Liste du dossier limitée. Utilisez la recherche.', searchLimited: 'Résultats potentiellement incomplets. Précisez le nom du fichier.',
     loading: 'Chargement du fichier…', previewLoading: 'Chargement de l’aperçu du document…',
     failed: 'Aperçu indisponible. Le document est peut-être invalide, chiffré ou dépasse les limites. Rouvrez-le ou rechargez la page pour réessayer.',
     tableInvalid: 'Données délimitées invalides. La source et le téléchargement restent disponibles.',
