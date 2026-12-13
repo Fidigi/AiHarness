@@ -34,6 +34,7 @@ import { copyBranchSummaryAccounting, copyBranchSummaryEvent, copyBranchSummaryO
 import { completeRecoveryGraph } from './session-recovery.js';
 import { copySessionCustomValue } from './session-custom-data.js';
 import { copyExternalUsageReceipt, EXTERNAL_USAGE_TYPE, readExternalUsageReceipt, type ExternalUsageReceipt } from './external-usage.js';
+import { getSessionAccounting } from './session-accounting.js';
 import { ownMessageBlocks, type InputMessageBlock } from './message-blocks.js';
 import { collectFileOperations, copyContextEdit, copyLoadout, loadoutChanges, reconstructLoadout, validContextStateEntry } from './session-context-state.js';
 import type { SessionContextEdit, SessionLoadout, SessionCompactionCheckpoint } from './session-context-state.js';
@@ -3021,9 +3022,11 @@ export class SessionManager {
     }, () => {
       if (!current()) return false;
       const entries = this.committedEntries.get(id) ?? this.volatileEntries.get(id) ?? [];
-      const previous = entries.map(readExternalUsageReceipt).find(receipt => receipt?.id === data.id);
-      if (previous) { replay = isDeepStrictEqual(previous, data); return false; }
-      return source.activeLeafId === activeLeafId;
+      for (const item of entries) {
+        const previous = readExternalUsageReceipt(item);
+        if (previous?.id === data.id) { replay = isDeepStrictEqual(previous, data); return false; }
+      }
+      return source.activeLeafId === activeLeafId ? undefined : false;
     }, {signal}, {
       authorize: async () => {
         if (!await awaitAgentAdmission(authorize, signal)) throw new Error('External usage admission withdrawn.');
@@ -3033,6 +3036,13 @@ export class SessionManager {
       },
     });
     return !!entry || replay;
+  }
+
+  /** Lifetime subtotal for diagnostics, using the admitted in-memory journal, never a new file read. */
+  getRecordedExternalUsage(sessionId: string): Session['usage'] {
+    const entries = this.committedEntries.get(sessionId) ?? this.volatileEntries.get(sessionId);
+    if (!entries?.some(entry => entry.type === 'custom' && entry.customType === EXTERNAL_USAGE_TYPE)) return undefined;
+    return getSessionAccounting(entries,this.sessions.get(sessionId)?.activeLeafId).history.externalUsage;
   }
 
   /** Completed non-context provider work follows its original branch, without moving a newer leaf. */

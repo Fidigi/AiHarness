@@ -18,7 +18,6 @@ import {
   createMcpOAuthProviderFactory,
   CredentialRedactor,
   EncryptedCredentialStore,
-  getSessionAccounting,
   isValidSessionId,
   readSideChat,
   McpOAuthCredentialManager,
@@ -1114,7 +1113,7 @@ export function createApp(config?: ServerConfig): express.Application {
       totalTokens: session.usage?.totalTokens ?? aggregateUsage.totalTokens,
       costUsd: session.usage?.costUsd ?? aggregateUsage.costUsd,
     } : undefined;
-    const externalUsage = getSessionAccounting(await sm.getRawEntries(session.id), session.activeLeafId).history.externalUsage;
+    const externalUsage = sm.getRecordedExternalUsage(session.id);
     const usage = externalUsage ? {
       inputTokens: addUsage(providerUsage?.inputTokens ?? 0, externalUsage.inputTokens),
       outputTokens: addUsage(providerUsage?.outputTokens ?? 0, externalUsage.outputTokens),
