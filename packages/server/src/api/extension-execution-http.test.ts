@@ -1205,9 +1205,9 @@ it('runs loaded transformations and custom continuation through actual authentic
 it('owns idle command components independently of model runs with fresh trust, canonical frames and stale-input refusal', async () => {
   const created = await post('sessions', { cwd }); expect(created.status).toBe(201);
   const sessionId = (await created.json()).id;
-  const state = async () => (await fetch(`${base}/api/agent/sessions/${sessionId}/state`, { headers })).json();
-  const component = async () => { let frame: any; await vi.waitFor(async () => { frame = (await state()).components?.[0]; expect(frame?.revision).toBeGreaterThan(0); }, { timeout: 5000 }); return frame; };
-  const send = (id: string, body: unknown) => post(`agent/sessions/${sessionId}/components/${id}/input`, body);
+  const state = async (owner = sessionId) => (await fetch(`${base}/api/agent/sessions/${owner}/state`, { headers })).json();
+  const component = async (owner = sessionId) => { let frame: any; await vi.waitFor(async () => { frame = (await state(owner)).components?.[0]; expect(frame?.revision).toBeGreaterThan(0); }, { timeout: 5000 }); return frame; };
+  const send = (id: string, body: unknown, owner = sessionId) => post(`agent/sessions/${owner}/components/${id}/input`, body);
   const stream = vi.spyOn(services.resolveProvider('mock')!, 'streamChat'); const beforeCalls = stream.mock.calls.length;
   const pending = post(`agent/sessions/${sessionId}/commands/component_probe`, {});
   const first = await component(); expect(first.output).toContain('COMPONENT 0'); expect(first.output).not.toContain('discard');
@@ -1221,6 +1221,30 @@ it('owns idle command components independently of model runs with fresh trust, c
   const resized = await send(first.id, { revision:second.revision, columns:100, rows:30 }); expect(resized.status).toBe(200);
   const third = (await resized.json()).components[0]; expect(third.output).toContain('WIDTH 100');
   expect((await send(first.id, { revision:third.revision, columns:100000 })).status).toBe(400);
+
+  const peerCreated = await post('sessions', { cwd }); expect(peerCreated.status).toBe(201);
+  const { id: peerId } = await peerCreated.json();
+  const peerCommand = post(`agent/sessions/${peerId}/commands/component_probe`, {});
+  const peerFrame = await component(peerId);
+  const peerChanged = await send(peerFrame.id, { revision: peerFrame.revision, keys: ['j'] }, peerId);
+  expect(peerChanged.status).toBe(200);
+  const [peerCurrent] = (await peerChanged.json()).components;
+  expect(peerCurrent).toMatchObject({ id: peerFrame.id });
+  expect(peerCurrent.revision).toBeGreaterThan(peerFrame.revision);
+  const cancel = { revision: peerFrame.revision, cancelled: true };
+  const foreign = await send(peerFrame.id, cancel);
+  expect(foreign.status).toBe(404);
+  expect(await foreign.json()).toMatchObject({ code: 'TERMINAL_COMPONENT_NOT_FOUND' });
+  expect((await state()).components).toEqual([third]);
+  expect((await state(peerId)).components).toEqual([peerCurrent]);
+  const cancelled = await send(peerFrame.id, cancel, peerId);
+  expect(cancelled.status).toBe(200);
+  expect(await cancelled.json()).toMatchObject({ components: [] });
+  expect(await (await peerCommand).json()).toEqual({ output: JSON.stringify({ status: 'cancelled' }) });
+  expect((await send(peerFrame.id, cancel, peerId)).status).toBe(404);
+  expect((await state()).components).toEqual([third]);
+  expect(services.sessionManager.get(peerId)?.messages).toEqual([]);
+
   expect((await send(first.id, { revision:third.revision, data:'\r' })).status).toBe(200);
   expect(await (await pending).json()).toMatchObject({ output:JSON.stringify({status:'completed',value:1}) });
   expect((await state()).components).toEqual([]); expect((await send(first.id, { revision:third.revision, data:'j' })).status).toBe(404);
