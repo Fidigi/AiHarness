@@ -921,13 +921,31 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await openNavigation(page); await draft.fill('Unchanged while A settles');
     const sourceRow = page.getByRole('link', { name: /Parallel A/ });
     await expect(sourceRow.getByRole('img', { name: 'Agent running' })).toBeVisible();
+    const peerJournals = [journal, olderJournal, ...[side.id, child.childSessionId].map(id => path.join(root, 'data', 'sessions', `${id}.jsonl`))];
+    const peerBytes = await Promise.all(peerJournals.map(file => readFile(file)));
     await gate(`${a.id}-finish`);
     const unread = sourceRow.getByRole('img', { name: 'Unread activity' }); await expect(unread).toBeVisible();
     await expect(draft).toHaveValue('Unchanged while A settles');
     await sourceRow.click(); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
     await expect(unread).toHaveCount(0); await expect(draft).toHaveValue('Follow up in A only');
     await expect(attachment).toHaveAttribute('src', png);
+    await page.reload();
+    await expect(page).toHaveURL(`${base}/chat/${a.id}?cwd=${encodeURIComponent(aCwd)}`);
+    const reply = page.getByRole('log').getByText('Live reading prefix. Canonical reading complete.', { exact: true });
+    await expect(reply).toHaveCount(1);
+    await expect(reply).toBeInViewport();
+    await expect(unread).toHaveCount(0);
+    await expect(draft).toHaveValue('Follow up in A only');
+    await expect(attachment).toHaveAttribute('src', png);
+    const recoveredA = await state(page, a.id);
+    expect(recoveredA.run).toMatchObject({ id: runIds.get(a.id), phase: 'completed', cwd: aCwd });
+    expect(recoveredA.session.messages.map(message => message.content)).toEqual([
+      'Keep this inherited context.', `Previously billed answer.\n\n${link}`, `model:${a.id}`, 'Live reading prefix. Canonical reading complete.',
+    ]);
+    expect(await Promise.all(peerJournals.map(file => readFile(file)))).toEqual(peerBytes);
+    expect(stops).toEqual([`/api/agent/runs/${runIds.get(b.id)}/stop`]);
     expect([a.id, b.id, sideKey, childKey].map(key => calls.get(key))).toEqual([1, 1, 2, 1]);
+    await page.screenshot({ path: testInfo.outputPath('parallel-a-settled-reload.png'), animations: 'disabled', caret: 'hide' });
   } finally {
     await Promise.all([a.id, b.id, sideKey, childKey].map(key => gate(`${key}-finish`)));
     if (terminalId) await page.request.delete(`${base}/api/terminals/${terminalId}`);
