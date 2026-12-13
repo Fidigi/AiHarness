@@ -273,18 +273,27 @@ test.describe('Régression visuelle du cycle de vie des sessions', () => {
       const child = mockSession('visual-lifecycle-child', 'Nested branch');
       child.parentId = parent.id;
       child.branchId = parent.id;
-      await installMockApi(page, { sessions: [parent, child] });
+      const api = await installMockApi(page, { sessions: [parent, child] });
 
       await page.goto('/chat/visual-lifecycle');
+      const address = page.url();
       if (scenario.width <= 959) await page.getByRole('button', { name: 'Toggle navigation' }).click();
-      let row = page.locator('.session-row').filter({ hasText: 'Lifecycle parent' });
+      const row = page.locator('.session-row').filter({ has: page.locator('a.session-main[aria-current="page"]') });
+      const actions = row.getByRole('button', { name: 'Conversation actions', exact: true });
+      await expect(row.locator('.session-title-text')).toHaveText('Lifecycle parent');
       await row.hover();
-      await row.getByRole('button', { name: 'Conversation actions' }).click();
-      await page.getByRole('menuitem', { name: 'Generate title' }).click();
-      row = page.locator('.session-row').filter({ hasText: 'Generated conversation title' });
+      await actions.click();
+      const generate = page.getByRole('menuitem', { name: 'Generate title', exact: true });
+      await generate.click();
+      await expect(row.locator('.session-title-text')).toHaveText('Generated conversation title');
+      await expect(page.locator('.chat-toolbar').getByText('Generated conversation title', { exact: true })).toBeVisible();
+      await expect(page).toHaveURL(address);
+      expect(api.requests.filter(request => request.method === 'POST' && request.path.endsWith('/auto-name')).map(request => request.path))
+        .toEqual([`/api/sessions/${parent.id}/auto-name`]);
+      expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
       await row.hover();
-      await row.getByRole('button', { name: 'Conversation actions' }).click();
-      await expect(page.getByRole('menuitem', { name: 'Generate title' })).toBeVisible();
+      await actions.click();
+      await expect(generate).toBeInViewport({ ratio: 1 });
       await expect(page.getByRole('link', { name: 'Nested branch' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Nested branch' })).toHaveAttribute('href', '/chat/visual-lifecycle-child?cwd=%2Fworkspace');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
