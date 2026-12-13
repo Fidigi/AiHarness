@@ -12,6 +12,50 @@ const button = (page: Page, scope: keyof typeof scopeLabels, name: string) => pa
 const detail = (page: Page, scope: keyof typeof scopeLabels, name: string) => page.locator('#mcp')
   .getByRole('region', { name: `Server details: ${scopeLabels[scope]} / ${name}`, exact: true });
 
+for (const locale of ['en', 'fr'] as const) test.describe(`compact MCP actions ${locale}`, () => {
+  const fr = locale === 'fr';
+  test.use({ viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true });
+  test('keeps Remove consent and focus bound to the selected scope', async ({ page }, testInfo) => {
+    await page.addInitScript(locale => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme: locale === 'fr' ? 'dark' : 'light' }));
+    }, locale);
+    const api = await installMockApi(page, { mcpConfig: mcpStateInventory() });
+    await page.goto('/settings#mcp');
+    await selectMcpServer(page, 'project', 'shared');
+    const identity = `${fr ? 'Configuration du projet' : 'Project configuration'} / shared`;
+    const section = page.locator('#mcp');
+    const tray = section.getByRole('group', { name: identity, exact: true });
+    const more = tray.getByRole('button', { name: fr ? `Plus d’actions pour ${identity}` : `More actions for ${identity}`, exact: true });
+    const remove = tray.getByRole('button', { name: fr ? 'Supprimer shared' : 'Remove shared', exact: true });
+    const url = page.url();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await expect(remove).toHaveCount(0);
+    await more.press('Enter');
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    await remove.press('Enter');
+    const confirmation = page.getByRole('alertdialog');
+    await expect(confirmation.locator('code')).toHaveText('shared');
+    await expect(confirmation.getByRole('button', { name: fr ? 'Annuler' : 'Cancel', exact: true })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(confirmation).toHaveCount(0);
+    await expect(remove).toBeFocused();
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    await expect(page).toHaveURL(url);
+    await page.screenshot({ path: testInfo.outputPath('compact-mcp-actions.png'), animations: 'disabled', caret: 'hide' });
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+    await expect(remove).toHaveCount(0);
+    await more.press('Enter');
+    await selectMcpServer(page, 'global', 'shared');
+    await selectMcpServer(page, 'project', 'shared');
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(api.requests.filter(request => request.method !== 'GET' && request.path.startsWith('/api/mcp/') &&
+      request.path !== '/api/mcp/oauth/status')).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+});
+
 test('MCP keeps one selected server detail across reload and restores the Settings section', async ({ page }) => {
   const api = await installMockApi(page, { mcpConfig: mcpStateInventory() });
   await page.goto('/settings#mcp');

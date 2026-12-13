@@ -1,0 +1,26 @@
+.settings-row-actions > .settings-row-more { display: none; }
+.settings-row-commands { display: contents; }
+
+/* Leave named actions inline where they fit; do not make a menu the default. */
+@media (max-width: 360px) {
+  .settings-row-actions > .settings-row-more {
+    display: inline-grid;
+    place-items: center;
+    justify-self: start;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .settings-row-more[aria-expanded='true'] { background: var(--surface-selected); }
+  .settings-row-actions:not([data-open]) > .settings-row-commands > :not([data-settings-primary]) { display: none; }
+  .settings-row-actions[data-open] > .settings-row-commands {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: .35rem;
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .settings-row-actions > .settings-row-commands button { min-height: 44px; }
+}

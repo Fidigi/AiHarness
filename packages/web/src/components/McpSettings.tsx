@@ -35,6 +35,7 @@ import { readMcpSelection, selectedMcpServer, writeMcpSelection, type McpSelecti
 import { mcpDetailMessage } from './mcp-detail-messages.js';
 import { mcpEntryProblemMessage } from './mcp-entry-messages.js';
 import { mcpToolExposureValue } from './mcp-tool-exposure.js';
+import { SettingsRowActions } from './SettingsRowActions';
 
 const PROBLEM_KEYS: Record<McpConfigProblemReason, string> = {
   'invalid-shape': 'settings.mcp.problem.invalidShape',
@@ -249,6 +250,7 @@ function McpOAuthPanel({
 function ServerCard({
   server,
   selected,
+  presented,
   detailId,
   disabled,
   testing,
@@ -268,6 +270,7 @@ function ServerCard({
 }: {
   server: McpServerInventoryEntry;
   selected: boolean;
+  presented: boolean;
   detailId: string;
   disabled: boolean;
   testing: boolean;
@@ -325,13 +328,13 @@ function ServerCard({
       </label> : <small>{t(`settings.mcp.exposure.${server.exposure}`)}</small>}
       {server.masked && <small>{t('settings.mcp.masked')}</small>}
       {server.replacesGlobal && <small>{t('settings.mcp.replacesGlobal')}</small>}
-      {server.valid && <div className="mcp-row-actions">
+      {server.valid && <SettingsRowActions className="mcp-row-actions" target={identity} presented={presented && selected}>
         <button type="button" disabled={disabled || server.registration?.shadowedByFile} onClick={onTest}
           aria-label={mcpTestMessage(locale, 'settings.mcp.test.named', { name: server.name })}>
           {mcpTestMessage(locale, testing ? 'settings.mcp.test.testing' : 'settings.mcp.test.action')}
         </button>
         <button type="button" disabled={fileDisabled} onClick={event => onEdit(event.currentTarget)}
-          data-mcp-edit-key={editKey(server.scope, server.name)}
+          data-settings-primary data-mcp-edit-key={editKey(server.scope, server.name)}
           aria-label={t('settings.mcp.editNamed', { name: server.name })}>
           {t('settings.mcp.edit')}
         </button>
@@ -344,7 +347,7 @@ function ServerCard({
           aria-label={t('settings.mcp.removeNamed', { name: server.name })}>
           {t('settings.mcp.remove')}
         </button>
-      </div>}
+      </SettingsRowActions>}
     </div>
     <div id={detailId} className="mcp-server-detail" hidden={!selected} role="region"
       aria-label={`${mcpDetailMessage(locale, 'region')} ${identity}`}>
@@ -998,6 +1001,7 @@ function McpSettingsPanel({ presented }: { presented: boolean }) {
             <ServerCard
               server={server}
               selected={server === selected}
+              presented={presented && (!mobile || !overview)}
               detailId={`${detailPrefix}-${group.scope}-${index}`}
               disabled={controlsDisabled || Boolean(pendingRemoval)}
               testing={testing === `${server.scope}:${server.name}`}

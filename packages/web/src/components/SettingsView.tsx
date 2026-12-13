@@ -505,7 +505,7 @@ function SettingsView({ entryRelease, entryEpoch, category, generalPanel, modelP
               <button type="button" disabled={providers.catalogLoading || batches.busy} onClick={() => void hydrateModelCatalog(true)}>
                 {t('settings.modelCatalog.refresh')}
               </button>
-              <ResourceGroupButtons group={t('settings.modelCatalog.manage')}
+              <ResourceGroupButtons group={t('settings.modelCatalog.manage')} presented={modelPanel === 'model'}
                 rows={visibleModelGroups.flatMap(group => group.models.map(model => ({ key: model.key, enabled: model.enabled })))}
                 disabled={!!providers.catalogLoading || batches.busy}
                 save={changes => batches.save('models', changes)} />
@@ -553,6 +553,7 @@ function SettingsView({ entryRelease, entryEpoch, category, generalPanel, modelP
                   </span>
                 </legend>
                 <ResourceGroupButtons group={getTypeLabel(group.provider as ProviderType, t)}
+                  presented={modelPanel === 'model' && selectedModelMetadata?.group === group.provider && (!modelMobile || !modelOverview)}
                   rows={group.models.map(model => ({ key: model.key, enabled: model.enabled }))}
                   disabled={!!providers.catalogLoading || batches.busy}
                   save={changes => batches.save('models', changes)} />
@@ -657,6 +658,7 @@ function SettingsView({ entryRelease, entryEpoch, category, generalPanel, modelP
                   data-settings-group={JSON.stringify([group.scope, group.source])}>
                   <legend>{t(`settings.skills.scope.${group.scope}`)}{group.source && ` · ${group.source}`}</legend>
                   <ResourceGroupButtons group={group.source || t(`settings.skills.scope.${group.scope}`)}
+                    presented={category === 'skills' && selectedSkillMetadata?.group === JSON.stringify([group.scope, group.source]) && (!skillMobile || !skillOverview)}
                     rows={group.skills.map(skill => ({ key: skill.key, enabled: skill.modelInvocable }))}
                     disabled={!!skills.loading || batches.busy} save={changes => batches.save('skills', changes)} />
                   {group.skills.map((skill, index) => (
