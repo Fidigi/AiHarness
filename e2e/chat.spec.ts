@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './fixtures/test-budget';
 import { installMockApi, mockSession } from './fixtures/mock-api';
 import { closeSettings } from './fixtures/settings-navigation';
+import { expectComposerScopeClearance } from './fixtures/composer-sources';
 
 function providerSection(page: Page) {
   return page.getByRole('heading', { name: 'AI Provider' }).locator('..');
@@ -167,6 +168,7 @@ test.describe('Conversation detached agent', () => {
     await page.keyboard.press('Enter');
     await expect(disclosure).toHaveAttribute('open', '');
     await expect(modelSource).toBeVisible();
+    await expectComposerScopeClearance(sources);
     await page.screenshot({ path: testInfo.outputPath('workspace-sources.png'), animations: 'disabled', caret: 'hide' });
     await expect(scopes).toContainText('Model: workspace');
     await expect(scopes).toContainText('Auto-compaction: workspace');
@@ -249,6 +251,7 @@ test.describe('Conversation detached agent', () => {
     await page.keyboard.press('Enter');
     await expect(disclosure).toHaveAttribute('open', '');
     await expect(disclosure.getByText('Model: server environment (locked)', { exact: true })).toBeVisible();
+    await expectComposerScopeClearance(sources);
     await page.screenshot({ path: testInfo.outputPath('locked-sources.png'), animations: 'disabled', caret: 'hide' });
     expect(api.requests.filter(request => request.method === 'PATCH')).toHaveLength(0);
   });

@@ -3,6 +3,7 @@ import { expect, test } from './fixtures/test-budget';
 import { installMockApi, mockSession } from './fixtures/mock-api';
 import { closeSettings } from './fixtures/settings-navigation';
 import { installViewportSignals, signals } from './fixtures/viewport-signals';
+import { expectComposerScopeClearance } from './fixtures/composer-sources';
 
 for (const viewport of [{ name: 'desktop', width: 1280, height: 800 }, { name: 'mobile', width: 390, height: 844 }]) {
   for (const theme of ['light', 'dark'] as const) {
@@ -158,7 +159,8 @@ for (const [locale, theme, width, height, modelLocked] of [
     if (modelLocked) expect(catalogReads).toEqual([{ projectId: 'workspace-e2e' }]);
     else await expect(tools).toBeDisabled();
     await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
-    await options.getByText(fr ? 'Sources et valeurs par défaut' : 'Sources and defaults', { exact: true }).press('Enter');
+    const disclosure = options.getByText(fr ? 'Sources et valeurs par défaut' : 'Sources and defaults', { exact: true });
+    await disclosure.press('Enter');
     await expect(tools).toBeDisabled();
     const sources = options.locator('.composer-setting-sources');
     const modelDefaults = sources.getByLabel(fr ? 'Modèle par défaut des nouvelles sessions' : 'New-session model defaults');
@@ -174,6 +176,10 @@ for (const [locale, theme, width, height, modelLocked] of [
       await page.mouse.wheel(0, 170);
     }
     await expect(explanation).toBeInViewport({ ratio: 1 });
+    if (!phone) {
+      await expectComposerScopeClearance(disclosure);
+      if (modelLocked) await page.screenshot({ path: testInfo.outputPath('composer-outer-focus.png'), animations: 'disabled', caret: 'hide' });
+    }
     if (modelLocked) {
       await modelDefaults.press('Enter');
       const modelDetail = modelDefaults.locator('..');

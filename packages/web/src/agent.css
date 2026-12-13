@@ -211,6 +211,9 @@
 
 @media (min-width: 960px) {
   .input-container { padding-inline: max(1rem, 9%); border-block-start-color: transparent; }
+  @container (max-width: 660px) {
+    .composer-setting-scopes > details[open]::details-content { padding-block-start: 5px; }
+  }
 }
 @container (width > 660px) {
   .composer-model { max-inline-size: 18rem; }
