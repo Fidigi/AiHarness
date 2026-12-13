@@ -16,6 +16,7 @@
 .settings-discard-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
 .settings-discard-dialog button { min-height: 44px; color: var(--text-primary); background: var(--surface-raised); border: 1px solid var(--border-control); border-radius: 4px; padding: .5rem .75rem; }
 .settings-discard-dialog button:focus-visible { outline-offset: -3px; }
+.settings-backdrop, .settings-discard-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgba(5, 8, 20, .75); }
 .settings-backdrop { z-index: 65; padding: 2rem; }
 .settings-dialog { display: flex; flex-direction: column; width: min(1200px, 100%); height: min(900px, 100%); min-height: 0; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); background: var(--surface-canvas); }
 .settings-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1.25rem; background: var(--surface-panel); border-bottom: 1px solid var(--border-subtle); }

@@ -267,7 +267,7 @@ function App() {
       if (document.activeElement?.closest('.workspace-panel, .workspace-panel-loading')) {
         // Give focus to the collapsed trigger before retiring the focused reader.
         const trigger = mobileFiles.current!;
-        trigger.ariaExpanded = 'false';
+        trigger.setAttribute('aria-expanded', 'false');
         trigger.focus();
       }
       setFilesOpen(false);
