@@ -1,0 +1,1 @@
+image=sha256:1f123ab935768ac6ba2c420bf730d50f03dd81fea4d9edd19c54386570386a70 network=aih-locked-model-detail-frozen state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T13:56:00.39202865Z","FinishedAt":"2026-12-13T13:56:21.020692062Z"}

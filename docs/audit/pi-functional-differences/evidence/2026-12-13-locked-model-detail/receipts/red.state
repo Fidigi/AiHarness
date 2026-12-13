@@ -1,0 +1,1 @@
+image=sha256:9f591d82b65452d7d40cd79ef9c0186396926591d3e4ae99d64f081bd4806757 network=aih-locked-model-detail-red state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-13T13:50:07.229893102Z","FinishedAt":"2026-12-13T13:50:33.891908963Z"}
