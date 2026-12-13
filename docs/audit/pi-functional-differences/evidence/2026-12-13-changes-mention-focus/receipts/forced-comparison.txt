@@ -1,0 +1,4 @@
+en-1440-dark: identical
+fr-390-light: identical
+fr-1440-light: identical
+en-320-dark: identical

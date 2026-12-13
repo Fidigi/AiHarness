@@ -1,0 +1,1 @@
+name=/aih-changes-marker-before image=sha256:b760f6157345ea0acc62f24c7f189cf48181b331bfcf4c9f45d12a4205abb3f2 network=aih-v013-composer-2057 state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-13T07:17:50.777501644Z","FinishedAt":"2026-12-13T07:18:19.941277249Z"}
