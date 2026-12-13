@@ -46,7 +46,12 @@ for (const [locale, width, theme] of [
     });
     const address = '/chat/preview-parent?cwd=%2Fworkspace';
     try {
+      // Observe the parent route's own initial lease before attributing requests to preview actions.
+      const parentLease = page.waitForResponse(response => response.status() === 200
+        && response.request().method() === 'POST'
+        && new URL(response.url()).pathname === `/api/agent/sessions/${parent.id}/lease`);
       await page.goto(address);
+      await parentLease;
       const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
       const draftText = 'Unsent parent draft — été';
       await draft.fill(draftText);
