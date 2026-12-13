@@ -1,0 +1,71 @@
+interactions: run readiness before the start reply releases the current composer without admitting a stale reply
+interactions: unchanged duplicate admission keeps a held interaction success eligible
+interactions: unchanged duplicate admission keeps a held interaction failure eligible
+interactions: actual browser Stop success belongs to its current admission
+interactions: actual browser Stop success belongs to its address-ABA admission
+interactions: actual browser Stop success belongs to its unmount admission
+interactions: actual browser Stop failure belongs to its current admission
+interactions: actual browser Stop failure belongs to its address-ABA admission
+interactions: actual browser Stop failure belongs to its unmount admission
+interactions: actual consumer admits own zero-sequence __proto__, then rejects its delayed callback after clear
+interactions: actual consumer admits own zero-sequence constructor, then rejects its delayed callback after clear
+interactions: actual consumer admits own zero-sequence toString, then rejects its delayed callback after clear
+interactions: actual App held discovery retires on same-session address #replacement
+interactions: actual App held discovery retires on same-session address &replacement=1
+interactions: workspace bootstrap admits the first live-queue stream only into its bound lifetime
+interactions: workspace bootstrap admits the first terminal-notice stream only into its bound lifetime
+interactions: production JS/CSS stay absent without a head, load once on demand and keep the form across heads
+interactions: delayed production chunk keeps waiting/cancel/Stop usable and mounts the latest head only
+interactions: failed production JS presents bounded error with working cancellation
+interactions: failed production CSS presents bounded error with working cancellation
+interactions: late production chunk after stop cannot reopen or steal focus
+interactions: late production chunk after terminal cannot reopen or steal focus
+interactions: late production chunk after navigation cannot reopen or steal focus
+interactions: Promise.all transport presents in admission order, closes out of order and sounds only newly presented heads
+interactions: same-ID full schema update retains compatible drafts only and ignores malformed partial events
+interactions: stale GET, connection.ready with no run, different-run snapshots and late HTTP failure cannot replace a newer head
+interactions: late successful HTTP response cannot overwrite a replacement run in the same view
+interactions: HTTP completion after view epoch switch is ignored
+interactions: fresh empty/missing/terminal reconnect clears, stop clears, absent plural alone restores legacy primary without attention replay
+interactions: exact queue: duplicate snapshot preserves draft and pending submission guard
+interactions: foreign lifecycle discovery cannot admit its run or poison the current queue watermark
+interactions: exact queue: foreign future event is inert before watermark and transcript admission
+interactions: exact queue: terminal run event is inert while later session notice remains eligible
+interactions: current queue: uncorrelated future run frame cannot poison the next admitted interaction
+interactions: queue focus, waiting count, accessibility and visual baseline
+interactions: queue focus, waiting count, accessibility and visual baseline
+interactions: queue focus, waiting count, accessibility and visual baseline
+interactions: queue focus, waiting count, accessibility and visual baseline
+interactions: production JS/CSS stay absent without a head, load once on demand and keep the form across heads
+interactions: delayed production chunk keeps waiting/cancel/Stop usable and mounts the latest head only
+interactions: failed production JS presents bounded error with working cancellation
+interactions: failed production CSS presents bounded error with working cancellation
+interactions: late production chunk after stop cannot reopen or steal focus
+interactions: late production chunk after terminal cannot reopen or steal focus
+interactions: late production chunk after navigation cannot reopen or steal focus
+interactions: delayed CSS is real and Close cancels without mounting or moving composer focus
+interactions: failed imports stay cached on reopen and French loading/error/reload is never transient English
+interactions: same-ID updates retain form identity and draft; no composer bounce before final invoker restoration
+interactions: held submit after head is aborted and cannot publish stale state
+interactions: held submit after stop is aborted and cannot publish stale state
+interactions: held submit after navigation is aborted and cannot publish stale state
+interactions: explicit reload after cached asset refusal loads the genuine styled form again
+interactions: coarse form mounts without editable autofocus and keeps a non-editable invoker across heads
+interactions: mounted dialog retirement respects explicit navigation focus and cannot return to an old invoker
+interactions: dialog return is retired by newer close-commit focus even if it blurs before the return frame
+interactions: dialog does not intercept Escape owned by a newer active modal
+interactions: same-session fallback-key address change retires loading interaction lifetime
+interactions: same-session fallback-key address change retires mounted interaction lifetime
+interactions: pending optional form leaves IME composer and genuine Stop usable without global suspension
+interactions: owning IME Escape native composition is inert in the ready optional form
+interactions: owning IME Escape legacy 229 is inert in the ready optional form
+interactions: owning newer modal successor keeps focus when the ready request head changes
+interactions: owning composition lifetime keeps Enter from acknowledging the ready form until compositionend
+interactions: owning same-ID schema refresh preserves the composing draft until its real compositionend
+interactions: focus admission keeps composer intent through the delayed renderer mount
+interactions: focus admission keeps newer-modal intent through the delayed renderer mount
+interactions: focus admission keeps blurred intent through the delayed renderer mount
+interactions: fresh interaction keeps ordinary autofocus after the genuine renderer delay
+interactions: coarse return does not invent editable focus
+interactions: coarse return preserves manual editor intent
+interactions: 70/70; attempt 7730565e-38ac-4ee6-935e-f181e6b791be; image sha256:2bbc51bd4645e1e0b8da7c9502495cd6bbd5bf593abc519db3f30c03d80fa086; phase/container/export exit 0
