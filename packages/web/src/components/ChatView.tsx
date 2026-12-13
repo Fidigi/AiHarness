@@ -1082,7 +1082,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
           };
         }
       }
-      if (['run.completed', 'run.failed', 'run.stopped'].includes(event.type)) {
+      if (terminalEvent) {
         const live = getStoredRun(useSessionStore.getState().runs, id);
         if (live && (!runId || runId === live.id)) for (const request of orderedExtensionRequests(live)) ledgerFor(live.id).closed.add(request.id);
       }
@@ -1104,7 +1104,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       // An eager version-only stamp would make this event's real membership
       // change look like a same-version forged snapshot to the store.
       patchRun({});
-      if (['run.completed', 'run.failed', 'run.stopped', 'tool.completed', 'tool.failed', 'compaction.completed', 'compaction.failed'].includes(event.type)) {
+      if (terminalEvent || ['tool.completed', 'tool.failed', 'compaction.completed', 'compaction.failed'].includes(event.type)) {
         syncCanonical();
       }
     };
