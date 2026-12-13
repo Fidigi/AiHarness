@@ -36,7 +36,7 @@
 .settings-context a[aria-current="page"] { color: var(--text-primary); background: var(--surface-selected); border-left-color: var(--text-link); }
 .settings-context a:focus-visible { outline-offset: -3px; }
 @media (forced-colors: active) {
-  :is(.settings-categories, .settings-context) a[aria-current="page"] { text-decoration: underline; }
+  :is(.settings-categories, .settings-context) a:not([aria-current]) { border-color: Canvas; }
 }
 .settings-detail { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .settings-context-back { display: none; }
