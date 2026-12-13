@@ -1,0 +1,1 @@
+name=/aih-parallel-settled-visible-frozen image=sha256:7d418cb6d4674d6203e6047824726981436fd37bfb01e4cfb329f3a544b5d35e network=aih-v013-composer-2057 state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T08:49:54.969790839Z","FinishedAt":"2026-12-13T08:50:25.393214133Z"}
