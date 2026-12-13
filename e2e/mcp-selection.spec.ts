@@ -30,12 +30,15 @@ for (const locale of ['en', 'fr'] as const) test.describe(`compact MCP actions $
     const remove = tray.getByRole('button', { name: fr ? 'Supprimer shared' : 'Remove shared', exact: true });
     const url = page.url();
     await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await expect(tray.getByRole('button', { name: fr ? 'Modifier shared' : 'Edit shared', exact: true })).toBeVisible();
     await expect(remove).toHaveCount(0);
     await more.press('Enter');
     await expect(more).toHaveAttribute('aria-expanded', 'true');
     await remove.press('Enter');
     const confirmation = page.getByRole('alertdialog');
     await expect(confirmation.locator('code')).toHaveText('shared');
+    await expect(confirmation).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(confirmation.getByRole('button', { name: fr ? 'Annuler' : 'Cancel', exact: true })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(confirmation).toHaveCount(0);

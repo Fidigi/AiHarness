@@ -89,6 +89,7 @@ for (const locale of ['en', 'fr'] as const) test.describe(`compact Settings reso
     const card = page.locator('#plugins').getByRole('article', { name: '@aiharness/review-kit', exact: true });
     const pluginActions = card.getByRole('button', { name: more('@aiharness/review-kit'), exact: true });
     const remove = card.getByRole('button', { name: fr ? 'Supprimer' : 'Remove', exact: true });
+    await expect(card.getByRole('checkbox')).toBeVisible();
     await expect(remove).toHaveCount(0);
     await pluginActions.press('Enter');
     await expect(remove).toBeVisible();
