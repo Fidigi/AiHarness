@@ -243,24 +243,48 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
     await expect(page.locator('.workspace-button small')).not.toBeEmpty();
     const warning=page.getByRole('button',{name:/Project not trusted/i});
     if(await warning.isVisible()){await warning.click();await page.getByRole('alertdialog',{name:'Trust this project?'}).getByRole('button',{name:'Trust project'}).click();}
+    if (packaged) await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    const workspaceAddress = { cwd: workspace.cwd, projectId: workspace.id };
+    if (!packaged) expect((await page.request.post('/api/agent/reload', { data: workspaceAddress })).ok()).toBe(true);
+    const created=await page.request.post('/api/sessions',{data:{cwd:workspace.cwd,title:'Native component browser'}});expect(created.status()).toBe(201);
+    const session=await created.json();await page.goto(`/chat/${session.id}?cwd=${encodeURIComponent(workspace.cwd)}`);
+    const composer=page.getByRole('textbox',{name:fr ? 'Zone de rédaction' : 'Message composer', exact:true}),dialog=page.getByRole('dialog',{name:'Native idle component'});
+    const keyboard=dialog.getByRole('textbox',{name:'Native idle component'});
+    await expect(composer).toBeEnabled();
     if (packaged) {
-      const installed = await page.request.post('/api/plugins', { data: { action: 'install', scope: 'project', source, cwd: workspace.cwd, projectId: workspace.id } });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      const address = page.url(), draft = 'Keep draft before installation — été';
+      await composer.fill(draft);
+      const absent = await page.request.post(`/api/agent/sessions/${session.id}/commands/component-proof`, { data: {} });
+      expect(absent.status()).toBe(404);
+      expect(await absent.json()).toEqual({ error: 'Extension command not found' });
+      const state = await page.request.get(`/api/agent/sessions/${session.id}/state`);
+      expect(state.status(), await state.text()).toBe(200);
+      const { components, run, session: saved } = await state.json();
+      expect(components).toEqual([]);
+      expect(run).toBeUndefined();
+      expect(saved).toMatchObject({ id: session.id, cwd: workspace.cwd, messages: [] });
+      await expect(dialog).toHaveCount(0);
+      await expect(composer).toBeFocused();
+      await expect(composer).toHaveValue(draft);
+      await expect(page).toHaveURL(address);
+      await page.screenshot({ path: testInfo.outputPath('package-not-installed.png'), animations: 'disabled', caret: 'hide' });
+      const installed = await page.request.post('/api/plugins', { data: { ...workspaceAddress, action: 'install', scope: 'project', source } });
       expect(installed.status(), await installed.text()).toBe(200);
       const entry = (await installed.json()).packages.find((item: { packageName: string; scope: string }) => item.packageName === 'component-proof-package' && item.scope === 'project');
       expect(entry).toMatchObject({ enabled: true });
       packageKey = entry.key;
-      await page.addInitScript(({ locale, theme }) => {
-        localStorage.setItem('ai-harness-locale', locale);
-        localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
-      }, { locale, theme });
+      const admitted = await page.request.post('/api/plugins/reload', { data: { ...workspaceAddress, sessionId: session.id } });
+      expect(admitted.status(), await admitted.text()).toBe(200);
+      expect((await admitted.json()).reload).toMatchObject({ committed: true, sessionId: session.id, errors: [] });
+      await page.reload();
+      await expect(page).toHaveURL(address);
+      await expect(composer).toHaveValue(draft);
+      await expect(dialog).toHaveCount(0);
     }
-    expect((await page.request.post('/api/agent/reload',{data:{cwd:workspace.cwd,projectId:workspace.id}})).ok()).toBe(true);
-    const created=await page.request.post('/api/sessions',{data:{cwd:workspace.cwd,title:'Native component browser'}});expect(created.status()).toBe(201);
-    const session=await created.json();await page.goto(`/chat/${session.id}?cwd=${encodeURIComponent(workspace.cwd)}`);
-    const composer=page.getByRole('textbox',{name:fr ? 'Zone de rédaction' : 'Message composer', exact:true}),dialog=page.getByRole('dialog',{name:'Native idle component'});
-    if (packaged) await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    const keyboard=dialog.getByRole('textbox',{name:'Native idle component'});
-    await expect(composer).toBeEnabled();
     // Actual browser command dispatch; no synthetic run or intercepted UI response.
     const commandReply=page.waitForResponse(response=>response.url().endsWith('/commands/component-proof'));
     await composer.fill('/component-proof');await page.getByRole('button',{name:fr ? 'Envoyer' : 'Send',exact:true}).click();
