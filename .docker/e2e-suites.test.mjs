@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { dedicatedSpecs, suites, ciPartitions, runE2e } from './e2e-suites.mjs';
+import { dedicatedSpecs, suites, ciPartitions, ciBrowserPilotPartitions, runE2e } from './e2e-suites.mjs';
 
 function recorder(fail = () => 0) {
   const calls = [];
@@ -127,34 +127,39 @@ test('all-suite flags cannot replace each owning configuration with one filtered
   assert.equal(calls.length, 0);
 });
 
-test('CI partitions shard standard once each and conserve every dedicated owning suite exactly once', async () => {
-  assert.deepEqual(ciPartitions.map(partition => partition.index), [1, 2, 3, 4]);
-  const dedicated = suites.filter(suite => suite.name !== 'standard').map(suite => suite.name);
-  assert.deepEqual(ciPartitions.flatMap(partition => partition.suites).sort(), dedicated.sort());
-  const seenArtifacts = new Set();
-  for (const partition of ciPartitions) {
-    assert.equal(partition.total, ciPartitions.length);
-    const { calls, run } = recorder();
-    const result = await runE2e([`--ci-partition=${partition.index}/${partition.total}`], run);
-    assert.equal(result.status, 0);
-    assert.deepEqual(result.partition, { index: partition.index, total: partition.total });
-    const browser = calls.filter(call => call.args.includes('node_modules/@playwright/test/cli.js'));
-    assert.equal(browser.length, partition.suites.length + 1);
-    assert.deepEqual(result.results.map(result => result.name).sort(), ['standard', ...partition.suites].sort());
-    for (const call of browser) {
-      const standard = call.args.includes('--config=playwright.config.ts');
-      assert.deepEqual(call.args.filter(arg => arg.startsWith('--shard=')),
-        standard ? [`--shard=${partition.index}/${partition.total}`] : []);
-      assert.deepEqual(call.args.filter(arg => arg.startsWith('--workers=')), ['--workers=1']);
-      assert.deepEqual(call.args.filter(arg => arg.startsWith('--retries=')), ['--retries=0']);
-      const output = call.args.find(arg => arg.startsWith('--output='));
-      assert.ok(output.startsWith(`--output=test-results/partition-${partition.index}/`));
-      assert.ok(!seenArtifacts.has(output)); seenArtifacts.add(output);
-      assert.equal(call.env.PLAYWRIGHT_HTML_OUTPUT_DIR,
-        path.resolve(output.replace('--output=test-results/', 'playwright-report/')));
-      assert.equal(call.env.PLAYWRIGHT_JSON_OUTPUT_NAME, path.resolve(`${output.slice('--output='.length)}/report.json`));
+test('CI partitions shard standard exactly once and conserve each whole dedicated owner at both widths', async () => {
+  assert.deepEqual(ciBrowserPilotPartitions.map(p => p.suites), [[], ['demo', 'title'], [], ['pane', 'locale'],
+    ['linked', 'interactions', 'workspace'], ['progress']]);
+  const dedicated = suites.filter(suite => suite.name !== 'standard').map(suite => suite.name).sort();
+  for (const [partitions, width, standardWidth] of [[ciPartitions, 4, 4], [ciBrowserPilotPartitions, 6, 5]]) {
+    assert.deepEqual(partitions.map(partition => partition.index), Array.from({ length: width }, (_, i) => i + 1));
+    assert.deepEqual(partitions.flatMap(partition => partition.suites).sort(), dedicated);
+    const seenArtifacts = new Set();
+    for (const partition of partitions) {
+      assert.equal(partition.total, width);
+      const standardShard = partition.index <= standardWidth ? `${partition.index}/${standardWidth}` : undefined;
+      const owners = [...(standardShard ? ['standard'] : []), ...partition.suites].sort();
+      const { calls, run } = recorder();
+      const result = await runE2e([`--ci-partition=${partition.index}/${width}`], run);
+      assert.equal(result.status, 0);
+      assert.deepEqual(result.partition, { index: partition.index, total: width });
+      const browser = calls.filter(call => call.args.includes('node_modules/@playwright/test/cli.js'));
+      assert.equal(browser.length, owners.length);
+      assert.deepEqual(result.results.map(result => result.name).sort(), owners);
+      for (const call of browser) {
+        const standard = call.args.includes('--config=playwright.config.ts');
+        assert.deepEqual(call.args.filter(arg => arg.startsWith('--shard=')), standard ? [`--shard=${standardShard}`] : []);
+        assert.deepEqual(call.args.filter(arg => arg.startsWith('--workers=')), ['--workers=1']);
+        assert.deepEqual(call.args.filter(arg => arg.startsWith('--retries=')), ['--retries=0']);
+        const output = call.args.find(arg => arg.startsWith('--output='));
+        assert.ok(output.startsWith(`--output=test-results/partition-${partition.index}/`));
+        assert.ok(!seenArtifacts.has(output)); seenArtifacts.add(output);
+        assert.equal(call.env.PLAYWRIGHT_HTML_OUTPUT_DIR,
+          path.resolve(output.replace('--output=test-results/', 'playwright-report/')));
+        assert.equal(call.env.PLAYWRIGHT_JSON_OUTPUT_NAME, path.resolve(`${output.slice('--output='.length)}/report.json`));
+      }
+      assert.deepEqual(result.results.filter(r => r.shard).map(r => [r.name, r.shard]), standardShard ? [['standard', standardShard]] : []);
     }
-    assert.equal(result.results[0].shard, `${partition.index}/${partition.total}`);
   }
 });
 
@@ -176,7 +181,7 @@ test('CI failures keep remaining owning suites running, including preparation an
 test('CI selectors fail closed before building on malformed, duplicate or filtering arguments', async () => {
   for (const args of [
     ['--ci-partition'], ['--ci-partition=0/4'], ['--ci-partition=5/4'], ['--ci-partition=1/3'],
-    ['--ci-partition=1/4', '--ci-partition=2/4'],
+    ['--ci-partition=1/4', '--ci-partition=2/6'], ['--ci-partition=7/6'], ['--ci-partition=1/8'], ['--ci-partition=6/6', '--grep=only'],
     ...['--all-suites', '--shard=1/4', '--workers=4', '--retries=2', '--config=playwright.config.ts',
       '-g', '--grep=only', '--project=chromium', '--last-failed', '--pass-with-no-tests', 'e2e/live-server.spec.ts']
       .map(flag => ['--ci-partition=1/4', flag]),
@@ -202,13 +207,27 @@ test('CI discovery and reporter flags retain all ownership and demo preparation 
   assert.ok(policy > 0 && typecheck > policy && build > typecheck && browser > build);
 });
 
-test('GitHub matrix matches the dispatcher and retains every result and artifact', async () => {
+test('GitHub resolves only default, 4, or 6 browser jobs and passes the same matrix width to the dispatcher', async t => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'aih-e2e-matrix-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const output = path.join(directory, 'output');
+  const topology = workflow.split('      - name: Resolve browser matrix\n')[1].split('      - uses: actions/checkout')[0];
+  assert.match(topology, /REQUESTED_BROWSER_WIDTH: \$\{\{ github\.event_name == 'workflow_dispatch'/);
+  assert.match(workflow, /browser_partitions:\n[^\n]+\n        type: choice\n        default: 'default'\n        options: \['default', '4', '6'\]/);
+  const script = topology.split('        run: |\n')[1];
+  for (const [request, expected] of [['', ciPartitions], ['default', ciPartitions], ['4', ciPartitions], ['6', ciBrowserPilotPartitions], ['8', null], ['6; exit 0', null]]) {
+    await writeFile(output, '');
+    const result = spawnSync('bash', ['-e', '-c', script], { env: { ...process.env, REQUESTED_BROWSER_WIDTH: request, GITHUB_OUTPUT: output } });
+    assert.equal(result.status, expected ? 0 : 1);
+    assert.equal(await readFile(output, 'utf8'), expected
+      ? `count=${expected.length}\nmatrix=${JSON.stringify(expected.map(p => p.index))}\npilot_width=${['4', '6'].includes(request) ? request : ''}\n` : '');
+  }
   const job = workflow.slice(workflow.indexOf('  test-e2e:'), workflow.indexOf('  build-prod:'));
-  const matrix = JSON.parse(job.match(/partition: (\[[^\n]+\])/)[1]);
-  assert.deepEqual(matrix, ciPartitions.map(partition => partition.index));
-  assert.match(job, /fail-fast: false/); assert.match(job, /max-parallel: 4/);
-  assert.ok(job.includes("make test-e2e E2E_ARGS='--ci-partition=${{ matrix.partition }}/4'"));
+  assert.match(job, /fail-fast: false/);
+  assert.match(job, /max-parallel: \$\{\{ fromJSON\(needs\.plantuml\.outputs\.browser_count\) \}\}/);
+  assert.match(job, /partition: \$\{\{ fromJSON\(needs\.plantuml\.outputs\.browser_matrix\) \}\}/);
+  assert.ok(job.includes("make test-e2e E2E_ARGS='--ci-partition=${{ matrix.partition }}/${{ needs.plantuml.outputs.browser_count }}'"));
   assert.ok(job.includes('name: playwright-report-partition-${{ matrix.partition }}-attempt-${{ github.run_attempt }}'));
   assert.match(job, /if: \$\{\{ !cancelled\(\) \}\}/);
   assert.match(workflow, /needs: \[plantuml, typecheck, test, test-e2e, build-prod, coverage\]/);

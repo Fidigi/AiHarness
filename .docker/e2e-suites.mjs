@@ -36,6 +36,19 @@ export const ciPartitions = Object.freeze([
   index: index + 1, total: 4, suites: Object.freeze(names),
 })));
 
+// Frozen CI-01 browser comparison: five stock Standard shards and progress alone.
+export const ciBrowserPilotPartitions = Object.freeze([
+  [],
+  ['demo', 'title'],
+  [],
+  ['pane', 'locale'],
+  ['linked', 'interactions', 'workspace'],
+  ['progress'],
+].map((names, index) => Object.freeze({
+  index: index + 1, total: 6, suites: Object.freeze(names),
+  standardShard: index < 5 ? `${index + 1}/5` : null,
+})));
+
 function execute(command, args, env) {
   return new Promise(resolve => {
     const child = spawn(command, args, { stdio: 'inherit', env: { ...process.env, ...env } });
@@ -54,7 +67,7 @@ function execute(command, args, env) {
 }
 
 /** No arguments runs every whole-file lifetime. Explicit arguments retain focused
- * Playwright operation; --ci-partition=N/4 selects a complete isolated CI job. */
+ * Playwright operation; --ci-partition=N/4 or N/6 selects a complete isolated CI job. */
 export async function runE2e(args, run = execute, publish = async () => {}) {
   const owners = args.filter(arg => arg.startsWith('--suite'));
   const owner = owners.length === 1 && /^--suite=([a-z]+)$/.exec(owners[0])?.[1];
@@ -65,9 +78,9 @@ export async function runE2e(args, run = execute, publish = async () => {}) {
   const selectors = args.filter(arg => arg.startsWith('--ci-partition'));
   let partition;
   if (selectors.length) {
-    const match = selectors.length === 1 && /^--ci-partition=([1-4])\/4$/.exec(selectors[0]);
-    if (!match) throw new Error('Expected exactly one --ci-partition=N/4 with N between 1 and 4');
-    partition = ciPartitions[Number(match[1]) - 1];
+    const match = selectors.length === 1 && /^--ci-partition=([1-6])\/([46])$/.exec(selectors[0]);
+    if (!match || Number(match[1]) > Number(match[2])) throw new Error('Expected exactly one --ci-partition=N/4 or N/6 within its matrix');
+    partition = (match[2] === '6' ? ciBrowserPilotPartitions : ciPartitions)[Number(match[1]) - 1];
   }
   const flags = args.filter(arg => arg !== '--all-suites' && !selectors.includes(arg) && !owners.includes(arg));
   if (owner && flags.some(arg => arg !== '--list' && !/^--reporter=\S+$/.test(arg))) {
@@ -81,7 +94,8 @@ export async function runE2e(args, run = execute, publish = async () => {}) {
   if (all && flags.some(arg => arg === '--config' || arg.startsWith('--config='))) {
     throw new Error('--all-suites cannot replace the owning configurations');
   }
-  const plan = owner ? suites.filter(suite => suite.name === owner) : partition ? suites.filter(suite => suite.name === 'standard' || partition.suites.includes(suite.name))
+  const plan = owner ? suites.filter(suite => suite.name === owner) : partition ? suites.filter(suite =>
+    (suite.name === 'standard' && partition.standardShard !== null) || partition.suites.includes(suite.name))
     : all ? suites : [{ name: 'focused' }];
   const results = [], phases = [];
   const receipt = { version: 1, attempt: attempt(), status: 1, finished: false,
@@ -130,7 +144,7 @@ export async function runE2e(args, run = execute, publish = async () => {}) {
       }
       if (failed) { results.push({ name, ...failed }); continue; }
     }
-    const shard = partition && name === 'standard' ? `${partition.index}/${partition.total}` : undefined;
+    const shard = partition && name === 'standard' ? partition.standardShard ?? `${partition.index}/${partition.total}` : undefined;
     console.log(`E2E suite: ${name}${shard ? ` (shard ${shard})` : ''}`);
     // Scope the existing TypeScript JIT mitigation to Playwright's own transform
     // host, not application servers or Chromium. Native exits remain failures.

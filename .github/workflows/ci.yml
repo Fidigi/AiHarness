@@ -27,9 +27,15 @@ on:
         default: 'default'
         options: ['default', '4', '6', '8']
 
+      browser_partitions:
+        description: 'CI-01 manual browser comparison: four stock unit jobs and required coverage'
+        type: choice
+        default: 'default'
+        options: ['default', '4', '6']
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ (inputs.unit_partitions && inputs.unit_partitions != 'default') && 'unit-width' || (inputs.reproducibility || inputs.performance) && github.run_id || 'normal' }}
-  cancel-in-progress: ${{ !(inputs.reproducibility || inputs.performance || (inputs.unit_partitions && inputs.unit_partitions != 'default')) }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ ((inputs.unit_partitions && inputs.unit_partitions != 'default') || (inputs.browser_partitions && inputs.browser_partitions != 'default')) && 'partition-width' || (inputs.reproducibility || inputs.performance) && github.run_id || 'normal' }}
+  cancel-in-progress: ${{ !(inputs.reproducibility || inputs.performance || (inputs.unit_partitions && inputs.unit_partitions != 'default') || (inputs.browser_partitions && inputs.browser_partitions != 'default')) }}
 
 permissions:
   contents: read
@@ -37,23 +43,26 @@ permissions:
 env:
   PLANTUML_OFFLINE: '1'
   COVERAGE_CONTEXT: ${{ github.sha }}:${{ github.run_id }}:${{ github.run_attempt }}
-  PERF_TIMING: ${{ (inputs.performance || (inputs.unit_partitions && inputs.unit_partitions != 'default')) && '1' || '' }}
+  PERF_TIMING: ${{ (inputs.performance || (inputs.unit_partitions && inputs.unit_partitions != 'default') || (inputs.browser_partitions && inputs.browser_partitions != 'default')) && '1' || '' }}
 
 jobs:
   plantuml:
-    name: ${{ inputs.unit_partitions && inputs.unit_partitions != 'default' && 'CI-01 pinned PlantUML input' || 'Prepare pinned PlantUML input' }}
+    name: ${{ ((inputs.unit_partitions && inputs.unit_partitions != 'default') || (inputs.browser_partitions && inputs.browser_partitions != 'default')) && 'CI-01 pinned PlantUML input' || 'Prepare pinned PlantUML input' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      coverage: ${{ (github.event_name == 'push' || github.event_name == 'pull_request' || inputs.coverage || steps.unit-topology.outputs.pilot_width != '') && 'true' || 'false' }}
+      coverage: ${{ (github.event_name == 'push' || github.event_name == 'pull_request' || inputs.coverage || steps.unit-topology.outputs.pilot_width != '' || steps.browser-topology.outputs.pilot_width != '') && 'true' || 'false' }}
       unit_count: ${{ steps.unit-topology.outputs.count }}
       unit_matrix: ${{ steps.unit-topology.outputs.matrix }}
       pilot_width: ${{ steps.unit-topology.outputs.pilot_width }}
+      browser_count: ${{ steps.browser-topology.outputs.count }}
+      browser_matrix: ${{ steps.browser-topology.outputs.matrix }}
+      comparison: ${{ (steps.unit-topology.outputs.pilot_width != '' || steps.browser-topology.outputs.pilot_width != '') && 'true' || 'false' }}
     steps:
       - name: Reject combined optional campaigns
-        if: ${{ (inputs.coverage && inputs.reproducibility) || (inputs.performance && (inputs.coverage || inputs.reproducibility)) || (inputs.unit_partitions && inputs.unit_partitions != 'default' && (inputs.coverage || inputs.reproducibility || inputs.performance)) }}
+        if: ${{ (inputs.coverage && inputs.reproducibility) || (inputs.performance && (inputs.coverage || inputs.reproducibility)) || (inputs.unit_partitions && inputs.unit_partitions != 'default' && (inputs.coverage || inputs.reproducibility || inputs.performance || (inputs.browser_partitions && inputs.browser_partitions != 'default'))) || (inputs.browser_partitions && inputs.browser_partitions != 'default' && (inputs.coverage || inputs.reproducibility || inputs.performance)) }}
         run: |
-          echo 'Do not combine coverage, reproducibility, performance or unit partition experiments.'
+          echo 'Do not combine coverage, reproducibility, performance or partition experiments.'
           exit 1
       - name: Resolve unit matrix
         id: unit-topology
@@ -64,6 +73,18 @@ jobs:
             ''|default) width=4; pilot_width='' ;;
             4|6|8) width="$REQUESTED_WIDTH"; pilot_width="$width" ;;
             *) echo 'Invalid unit partition experiment width.' >&2; exit 1 ;;
+          esac
+          partitions=$(seq -s, 1 "$width")
+          printf 'count=%s\nmatrix=[%s]\npilot_width=%s\n' "$width" "$partitions" "$pilot_width" >> "$GITHUB_OUTPUT"
+      - name: Resolve browser matrix
+        id: browser-topology
+        env:
+          REQUESTED_BROWSER_WIDTH: ${{ github.event_name == 'workflow_dispatch' && inputs.browser_partitions || '' }}
+        run: |
+          case "$REQUESTED_BROWSER_WIDTH" in
+            ''|default) width=4; pilot_width='' ;;
+            4|6) width="$REQUESTED_BROWSER_WIDTH"; pilot_width="$width" ;;
+            *) echo 'Invalid browser partition experiment width.' >&2; exit 1 ;;
           esac
           partitions=$(seq -s, 1 "$width")
           printf 'count=%s\nmatrix=[%s]\npilot_width=%s\n' "$width" "$partitions" "$pilot_width" >> "$GITHUB_OUTPUT"
@@ -96,7 +117,7 @@ jobs:
   typecheck:
     needs: plantuml
     if: ${{ !inputs.reproducibility }}
-    name: ${{ needs.plantuml.outputs.pilot_width != '' && 'CI-01 Typecheck' || inputs.reproducibility && 'Excluded ordinary Typecheck' || 'Typecheck' }}
+    name: ${{ needs.plantuml.outputs.comparison == 'true' && 'CI-01 Typecheck' || inputs.reproducibility && 'Excluded ordinary Typecheck' || 'Typecheck' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -121,7 +142,7 @@ jobs:
   test:
     needs: plantuml
     if: ${{ !inputs.reproducibility }}
-    name: ${{ needs.plantuml.outputs.pilot_width != '' && 'CI-01 unit tests' || inputs.reproducibility && 'Excluded ordinary unit tests' || 'Unit tests' }} (partition ${{ matrix.partition }}/${{ needs.plantuml.outputs.unit_count }})
+    name: ${{ needs.plantuml.outputs.comparison == 'true' && 'CI-01 unit tests' || inputs.reproducibility && 'Excluded ordinary unit tests' || 'Unit tests' }} (partition ${{ matrix.partition }}/${{ needs.plantuml.outputs.unit_count }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -142,7 +163,7 @@ jobs:
           path: build-inputs/
 
       - name: Record comparison runner profile
-        if: ${{ needs.plantuml.outputs.pilot_width != '' }}
+        if: ${{ needs.plantuml.outputs.comparison == 'true' }}
         run: docker info --format '{"docker":{{json .ServerVersion}},"os":{{json .OperatingSystem}},"arch":{{json .Architecture}},"cpus":{{json .NCPU}},"memoryBytes":{{json .MemTotal}}}'
 
       - name: Run isolated Vitest partition (Docker)
@@ -184,15 +205,15 @@ jobs:
   test-e2e:
     needs: plantuml
     if: ${{ !inputs.reproducibility }}
-    name: ${{ needs.plantuml.outputs.pilot_width != '' && 'CI-01 E2E tests' || inputs.reproducibility && 'Excluded ordinary E2E tests' || 'E2E tests' }} (partition ${{ matrix.partition }}/4)
+    name: ${{ needs.plantuml.outputs.comparison == 'true' && 'CI-01 E2E tests' || inputs.reproducibility && 'Excluded ordinary E2E tests' || 'E2E tests' }} (partition ${{ matrix.partition }}/${{ needs.plantuml.outputs.browser_count }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       # Keep every partition's failures and artifacts; do not cancel siblings.
       fail-fast: false
-      max-parallel: 4
+      max-parallel: ${{ fromJSON(needs.plantuml.outputs.browser_count) }}
       matrix:
-        partition: [1, 2, 3, 4]
+        partition: ${{ fromJSON(needs.plantuml.outputs.browser_matrix) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -205,12 +226,12 @@ jobs:
           path: build-inputs/
 
       - name: Record comparison runner profile
-        if: ${{ needs.plantuml.outputs.pilot_width != '' }}
+        if: ${{ needs.plantuml.outputs.comparison == 'true' }}
         run: docker info --format '{"docker":{{json .ServerVersion}},"os":{{json .OperatingSystem}},"arch":{{json .Architecture}},"cpus":{{json .NCPU}},"memoryBytes":{{json .MemTotal}}}'
 
       - name: Run isolated Playwright partition (Docker)
         timeout-minutes: 70
-        run: make test-e2e E2E_ARGS='--ci-partition=${{ matrix.partition }}/4'
+        run: make test-e2e E2E_ARGS='--ci-partition=${{ matrix.partition }}/${{ needs.plantuml.outputs.browser_count }}'
 
       - name: Upload Playwright report
         timeout-minutes: 5
@@ -227,7 +248,7 @@ jobs:
   build-prod:
     needs: plantuml
     if: ${{ !inputs.reproducibility }}
-    name: ${{ needs.plantuml.outputs.pilot_width != '' && 'CI-01 production build' || inputs.reproducibility && 'Excluded ordinary production build' || 'Production image build' }}
+    name: ${{ needs.plantuml.outputs.comparison == 'true' && 'CI-01 production build' || inputs.reproducibility && 'Excluded ordinary production build' || 'Production image build' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -246,7 +267,7 @@ jobs:
         run: make build-prod
 
   coverage:
-    name: ${{ needs.plantuml.outputs.pilot_width != '' && 'CI-01 coverage merge' || 'Merge unit coverage' }}
+    name: ${{ needs.plantuml.outputs.comparison == 'true' && 'CI-01 coverage merge' || 'Merge unit coverage' }}
     needs: [plantuml, test]
     if: ${{ always() && needs.plantuml.outputs.coverage == 'true' && !inputs.reproducibility && needs.plantuml.result == 'success' }}
     runs-on: ubuntu-latest
@@ -282,7 +303,7 @@ jobs:
           if-no-files-found: warn
 
   ci-success:
-    name: ${{ inputs.unit_partitions && inputs.unit_partitions != 'default' && 'CI-01 comparison result' || inputs.reproducibility && 'Excluded ordinary CI gate' || 'CI success' }}
+    name: ${{ ((inputs.unit_partitions && inputs.unit_partitions != 'default') || (inputs.browser_partitions && inputs.browser_partitions != 'default')) && 'CI-01 comparison result' || inputs.reproducibility && 'Excluded ordinary CI gate' || 'CI success' }}
     timeout-minutes: 5
     if: ${{ always() && !inputs.reproducibility }}
     needs: [plantuml, typecheck, test, test-e2e, build-prod, coverage]

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { browserAccounting } from './test-accounting.mjs';
+import { ciBrowserPilotPartitions } from './e2e-suites.mjs';
 
 const execute = promisify(execFile);
 const roots = ['playwright-report', 'test-results', '.e2e-updated-baselines'];
@@ -203,7 +204,14 @@ export async function collectArtifacts(container, runnerExitCode, root = process
     if (!Array.isArray(ledger.results) || !ledger.results.length || ledger.status !== source.runnerExitCode
       || new Set(ledger.results.map(s => s.name)).size !== ledger.results.length) throw new Error('Missing suite receipts.');
     if (ledger.partition && (!Number.isInteger(ledger.partition.index) || ledger.partition.index < 1
-      || ledger.partition.index > 4 || ledger.partition.total !== 4)) throw new Error('Invalid partition receipt.');
+      || ![4, 6].includes(ledger.partition.total) || ledger.partition.index > ledger.partition.total)) throw new Error('Invalid partition receipt.');
+    if (ledger.partition?.total === 6) {
+      const lane = ciBrowserPilotPartitions[ledger.partition.index - 1];
+      const owners = [...(lane.standardShard ? ['standard'] : []), ...lane.suites].sort();
+      if (!Array.isArray(ledger.plannedSuites) || JSON.stringify([...ledger.plannedSuites].sort()) !== JSON.stringify(owners)
+        || ledger.results.some(suite => !owners.includes(suite.name)
+          || suite.shard !== (suite.name === 'standard' ? lane.standardShard : undefined))) throw new Error('Invalid browser pilot ownership.');
+    }
     async function failureEvidence(suites) {
       for (const suite of suites) {
         for (const spec of suite.specs ?? []) for (const test of spec.tests ?? []) for (const result of test.results ?? []) {

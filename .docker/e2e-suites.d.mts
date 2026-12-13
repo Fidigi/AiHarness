@@ -1,6 +1,7 @@
 export const dedicatedSpecs: readonly string[];
 export const suites: readonly Readonly<{ name: string; config: string }>[];
 export const ciPartitions: readonly Readonly<{ index: number; total: number; suites: readonly string[] }>[];
+export const ciBrowserPilotPartitions: readonly Readonly<{ index: number; total: number; suites: readonly string[]; standardShard: string | null }>[];
 interface E2eProcessOutcome {
   status: number;
   code?: number | null;

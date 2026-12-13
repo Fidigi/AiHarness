@@ -48,7 +48,7 @@ test('push and PR require coverage; manual coverage remains opt-in and mutually 
   assert.match(workflow, /coverage:\n        description:[^\n]*\n        type: boolean\n        default: false/);
   assert.match(workflow, /inputs.coverage && inputs.reproducibility/);
   const inputJob = workflow.split('\n  plantuml:\n')[1].split('\n  typecheck:\n')[0];
-  assert.match(inputJob, /outputs:\n      coverage: \$\{\{ \(github\.event_name == 'push' \|\| github\.event_name == 'pull_request' \|\| inputs\.coverage \|\| steps\.unit-topology\.outputs\.pilot_width != ''\) && 'true' \|\| 'false' \}\}/);
+  assert.match(inputJob, /outputs:\n      coverage: \$\{\{ \(github\.event_name == 'push' \|\| github\.event_name == 'pull_request' \|\| inputs\.coverage \|\| steps\.unit-topology\.outputs\.pilot_width != '' \|\| steps\.browser-topology\.outputs\.pilot_width != ''\) && 'true' \|\| 'false' \}\}/);
   const unitJob = workflow.split('\n  test:\n')[1].split('\n  test-e2e:\n')[0];
   assert.match(unitJob, /needs: plantuml/);
   assert.match(unitJob, /if \[\[ '\$\{\{ needs\.plantuml\.outputs\.coverage \}\}' == 'true' \]\]; then\n\s+args="\$args --coverage --config=vitest\.coverage-ci\.config\.ts"/);
@@ -63,15 +63,16 @@ test('push and PR require coverage; manual coverage remains opt-in and mutually 
   assert.match(workflow, /needs\.test\.result == 'success'/);
   assert.doesNotMatch(workflow, /continue-on-error/);
   assert.doesNotMatch(workflow, /pull_request_target|workflow_run|contents: write|id-token:/);
-  assert.equal((workflow.match(/partition: \[1, 2, 3, 4\]/g) ?? []).length, 2);
+  assert.equal((workflow.match(/partition: \[1, 2, 3, 4\]/g) ?? []).length, 1); // Reproducibility remains fixed.
   assert.ok(!(await readFile('vitest.config.ts', 'utf8')).includes('COVERAGE_CONTEXT'));
 });
 
 test('only explicit manual unit comparisons can select 4, 6 or 8 stock producers and their matching merge', async t => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
-  const topology = workflow.split('      - name: Resolve unit matrix\n')[1].split('      - uses: actions/checkout')[0];
+  const topology = workflow.split('      - name: Resolve unit matrix\n')[1].split('      - name: Resolve browser matrix')[0];
   assert.match(topology, /REQUESTED_WIDTH: \$\{\{ github.event_name == 'workflow_dispatch'/);
-  assert.match(workflow, /inputs\.unit_partitions != 'default' && \(inputs\.coverage \|\| inputs\.reproducibility \|\| inputs\.performance\)/);
+  assert.match(workflow, /inputs\.unit_partitions != 'default' && \(inputs\.coverage \|\| inputs\.reproducibility \|\| inputs\.performance \|\| \(inputs\.browser_partitions && inputs\.browser_partitions != 'default'\)\)/);
+  assert.match(workflow, /inputs\.browser_partitions != 'default' && \(inputs\.coverage \|\| inputs\.reproducibility \|\| inputs\.performance\)/);
   assert.match(workflow, /default: 'default'\n        options: \['default', '4', '6', '8'\]/);
   assert.match(workflow, /'CI-01 comparison result'.*'CI success'/);
   assert.doesNotMatch(workflow, /CI_WEIGHTED_UNITS:/);

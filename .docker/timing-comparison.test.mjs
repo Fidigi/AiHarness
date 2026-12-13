@@ -176,7 +176,7 @@ test('workflow is default-off,exclusive,one existing partition after baseline an
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   assert.match(workflow, /performance:\n        description:[^\n]*\n        type: boolean\n        default: false/);
   assert.match(workflow, /inputs.performance && \(inputs.coverage \|\| inputs.reproducibility\)/);
-  assert.match(workflow, /PERF_TIMING: \$\{\{ \(inputs\.performance \|\| \(inputs\.unit_partitions && inputs\.unit_partitions != 'default'\)\) && '1' \|\| '' \}\}/);
+  assert.match(workflow, /PERF_TIMING: \$\{\{ \(inputs\.performance \|\| \(inputs\.unit_partitions && inputs\.unit_partitions != 'default'\) \|\| \(inputs\.browser_partitions && inputs\.browser_partitions != 'default'\)\) && '1' \|\| '' \}\}/);
   const block = workflow.split('\n  test:\n')[1].split('\n  test-e2e:\n')[0];
   assert.match(block, /timeout-minutes: 90/); assert.match(block, /timeout-minutes: 70/);
   assert.match(block, /inputs.performance.*== 'true' &&.*matrix.partition.*== '1'/);
