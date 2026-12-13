@@ -1,0 +1,1876 @@
+{
+  "checkpoint": 169,
+  "reviewDate": "2026-12-13",
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "disposition": "Numeric width-4 baseline attempt failed. Stop before width 6 and 8; no automatic retry or promotion.",
+  "plan": {
+    "declaredAt": "2026-12-12T19:22:58.319Z",
+    "repository": "Fidigi/AiHarness",
+    "branch": "feature/v0.1.2",
+    "revision": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "tree": "533c4ec63b18f10fa4650da1453caa06415b1947",
+    "workflow": ".github/workflows/ci.yml",
+    "runId": 49015681642,
+    "attempt": 1,
+    "event": "workflow_dispatch",
+    "expectedNumericWidth": 4,
+    "scope": "Observe only the one maintainer-dispatched numeric reference. Preserve false optional flags from execution logs, not assumptions from the run URL. No mutation, replacement, retries, or automatic admission of another arm.",
+    "poll": {
+      "maxBatches": 12,
+      "minSecondsBetweenUtcAndMono": 300,
+      "maxRunWallMinutes": 65
+    },
+    "collection": {
+      "maxMatchingZips": 9,
+      "maxArchiveMiB": 96,
+      "maxLogMiB": 48,
+      "maxSeconds": 600
+    },
+    "budget": {
+      "maximumRawRunnerMinutes": 900,
+      "maxParallelJobs": 14,
+      "reserveWidth6": 282,
+      "reserveWidth8": 299,
+      "priorNumericMinutes": 0,
+      "carry": "Ordinary integration is not a charged comparison arm. Require width-4 native identity/coverage/layout and runtime envelope before considering width 6."
+    }
+  },
+  "run": {
+    "id": 49015681642,
+    "attempt": 1,
+    "event": "workflow_dispatch",
+    "conclusion": "failure",
+    "started": "2026-12-12T19:22:12Z",
+    "terminal": "2026-12-12T20:02:27Z",
+    "url": "https://github.com/Fidigi/AiHarness/actions/runs/49015681642"
+  },
+  "checkout": {
+    "sha": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "tree": "533c4ec63b18f10fa4650da1453caa06415b1947",
+    "parents": [
+      "5c9a657a11a2ec009d3c57b04f7f34965912a104"
+    ],
+    "head": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "authority": "local Git object plus actual checkout from attempt logs"
+  },
+  "checkoutLogs": {
+    "1_CI-01 coverage merge.txt": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "4_CI-01 unit tests (partition 4_4).txt": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "5_CI-01 E2E tests (partition 2_4).txt": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "6_CI-01 unit tests (partition 1_4).txt": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "7_CI-01 unit tests (partition 3_4).txt": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "8_CI-01 E2E tests (partition 1_4).txt": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "10_CI-01 unit tests (partition 2_4).txt": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "11_CI-01 E2E tests (partition 3_4).txt": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "12_CI-01 production build.txt": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "13_CI-01 Typecheck.txt": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "14_CI-01 E2E tests (partition 4_4).txt": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "15_CI-01 pinned PlantUML input.txt": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226"
+  },
+  "artifacts": [
+    {
+      "id": 16635908226,
+      "name": "unit-results-partition-2-attempt-1",
+      "sha256": "sha256:fdb69a4f9a8dfa516fa79497990213249d77b95e2babd096040aa76337c50e76",
+      "bytes": 6820281
+    },
+    {
+      "id": 16635860341,
+      "name": "unit-results-partition-1-attempt-1",
+      "sha256": "sha256:6f97bc118961a31b6a978de9e67aaac8e9cf41676ae50f70cee3264a0f2531e0",
+      "bytes": 6784492
+    },
+    {
+      "id": 16635838159,
+      "name": "playwright-report-partition-1-attempt-1",
+      "sha256": "sha256:a8155d23db552eff0d6ab78cbf6c4e086444cc66792911cf9de393b0f3c62e85",
+      "bytes": 7257558
+    },
+    {
+      "id": 16635774708,
+      "name": "unit-coverage-attempt-1",
+      "sha256": "sha256:f14340b4161cc3e5557032cc3c45a25f5e41e873799e9277267e93c49d40b394",
+      "bytes": 10437310
+    },
+    {
+      "id": 16635589715,
+      "name": "playwright-report-partition-2-attempt-1",
+      "sha256": "sha256:3b08c3382c72b6cee603c8aba68e57fd5765fbc2d35a85334a0d1049dfb548fb",
+      "bytes": 12982689
+    },
+    {
+      "id": 16635509132,
+      "name": "playwright-report-partition-4-attempt-1",
+      "sha256": "sha256:189c158a66f3850544b6bb2bfcd8a67da6f2dce1718fdc278acd2323fe8de94d",
+      "bytes": 11485001
+    },
+    {
+      "id": 16635357528,
+      "name": "unit-results-partition-4-attempt-1",
+      "sha256": "sha256:b48943cb965916de1e13b90f59d306c542a8f9ba77478b8c3df50beda504e303",
+      "bytes": 6640282
+    },
+    {
+      "id": 16635347043,
+      "name": "playwright-report-partition-3-attempt-1",
+      "sha256": "sha256:8b9ea43f1efacd246a02bb6f7915e4c74657ce165c3f4a5d3c50f4a7311ae6e9",
+      "bytes": 18008235
+    },
+    {
+      "id": 16635227996,
+      "name": "unit-results-partition-3-attempt-1",
+      "sha256": "sha256:113ef73c71c0a5aa0021ca0b053e563fb60668e65e1734008d7a9fb266ad0c7a",
+      "bytes": 6843167
+    }
+  ],
+  "logArchiveSha256": "7d46d6090b52a785a20c8ef402e00b4e0f6594125a396d4817267ce287b8debd",
+  "activation": {
+    "width": 4,
+    "fourE2e": true,
+    "numericModeVerified": true,
+    "profileStepsVerified": true,
+    "optionalCampaignRejectionStep": "skipped",
+    "invalidModeMarkers": [],
+    "partialSelectionLogs": [
+      "4_CI-01 unit tests (partition 4_4).txt",
+      "6_CI-01 unit tests (partition 1_4).txt",
+      "7_CI-01 unit tests (partition 3_4).txt",
+      "10_CI-01 unit tests (partition 2_4).txt"
+    ]
+  },
+  "native": {
+    "unitFiles": 703,
+    "unitPasses": 12373,
+    "exactUnitIdentityAndDispositionMatchOrdinary": true,
+    "unitCatalogSha256": "7ef8c7d7dd27e2e7b405f71181ebb8e17687a703421748adeb4751408afa0b89",
+    "browserIdentityAndFailure": {
+      "sameBrowserIdentitySet": true,
+      "knownCases": 916,
+      "unreported": 0,
+      "ordinaryStatuses": {
+        "expected": 916
+      },
+      "numericStatuses": {
+        "expected": 915,
+        "unexpected": 1
+      },
+      "changedOutcome": {
+        "identity": [
+          1,
+          "standard",
+          "da745c8282536a1c80ed-e69c841572de505ea667",
+          "chromium",
+          "passed"
+        ],
+        "ordinary": "passed",
+        "numeric": "failed"
+      },
+      "failure": {
+        "identity": [
+          1,
+          "standard",
+          "da745c8282536a1c80ed-e69c841572de505ea667",
+          "chromium",
+          "passed"
+        ],
+        "file": "conversation-live.spec.ts",
+        "line": 640,
+        "title": "conversation-live.spec.ts > native history edit retires its late navigation response after leaving the view",
+        "status": "failed",
+        "caseDisposition": "unexpected",
+        "durationMs": 5914,
+        "started": "2026-12-12T19:39:53.450Z",
+        "error": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: true\nReceived: false\n\nCall Log:\n- Timeout 5000ms exceeded while waiting on the predicate",
+        "stepTimeoutMs": 60000,
+        "attachments": [
+          {
+            "name": "canonical-failure-state",
+            "type": "application/json",
+            "archivePath": "test-results/partition-1/standard/conversation-live-native-h-7cf45-onse-after-leaving-the-view-chromium/attachments/canonical-failure-state-fd1080248e5744733b79436c9e8e1df1cdb51b1a.json",
+            "bytes": 3068,
+            "sha256": "3dbf36ecd34f1c8781e1e46c81aef8239c5a013dc376ea77445062ae349b392f"
+          },
+          {
+            "name": "error-context",
+            "type": "text/markdown",
+            "archivePath": "test-results/partition-1/standard/conversation-live-native-h-7cf45-onse-after-leaving-the-view-chromium/error-context.md",
+            "bytes": 14463,
+            "sha256": "7c267990a4d367e85613cf1e21809493da32586c64652e2499d775d12d81f3c1"
+          },
+          {
+            "name": "error-context",
+            "type": "text/markdown",
+            "archivePath": "test-results/partition-1/standard/conversation-live-native-h-7cf45-onse-after-leaving-the-view-chromium/error-context.md",
+            "bytes": 14463,
+            "sha256": "7c267990a4d367e85613cf1e21809493da32586c64652e2499d775d12d81f3c1"
+          },
+          {
+            "name": "trace",
+            "type": "application/zip",
+            "archivePath": "test-results/partition-1/standard/conversation-live-native-h-7cf45-onse-after-leaving-the-view-chromium/trace.zip",
+            "bytes": 645612,
+            "sha256": "f10954d622521436efa8080cc5a64d2772fc24f9fcdf2e7a343f636661ec9a57"
+          }
+        ]
+      }
+    },
+    "failureLocation": {
+      "id": "da745c8282536a1c80ed-e69c841572de505ea667",
+      "failureFile": "e2e/conversation-live.spec.ts",
+      "stackLinePositions": [
+        [
+          "665",
+          "39"
+        ]
+      ],
+      "reportedErrorLines": [
+        [
+          665,
+          39
+        ]
+      ]
+    },
+    "browserCatalogWithDispositionsSha256": "8db31b8e313e8d9c04091b02e3a6fc9bcbc211fb0381e91be5bf46f503650c75",
+    "units": [
+      {
+        "index": 1,
+        "files": 176,
+        "caseCounts": {
+          "passed": 3030
+        },
+        "invocation": "6c00a0cc-e268-4262-a330-48d4a3db6122",
+        "qualified": true,
+        "nativeMatches": true,
+        "manifestExact": true,
+        "blobDigestMatches": true,
+        "validPartialCounters": true,
+        "retriesOrRepeats": 0,
+        "container": {
+          "imageId": "sha256:c3be7ba76130a73669bb1933643a16211876398dbc7b2fd8ef1980718f082799",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T19:27:42.264906233Z",
+          "finishedAt": "2026-12-12T19:43:42.796819475Z"
+        },
+        "runnerExit": 0,
+        "finalExit": 0,
+        "exportFailed": false,
+        "containerResources": {
+          "imageId": "sha256:c3be7ba76130a73669bb1933643a16211876398dbc7b2fd8ef1980718f082799",
+          "cpuNano": 0,
+          "cpuPeriod": 0,
+          "cpuQuota": 0,
+          "cpuset": "",
+          "memoryBytes": 0,
+          "pidsLimit": null,
+          "shmBytes": 67108864,
+          "networkMode": "bridge",
+          "init": true
+        },
+        "collectorSpans": {
+          "secondsByPhase": {
+            "create": [
+              3.14
+            ],
+            "runner": [
+              960.66
+            ],
+            "inspect": [
+              0.03
+            ],
+            "report-transport": [
+              0.1
+            ],
+            "accounting": [
+              0.68
+            ],
+            "retirement": [
+              0.03
+            ]
+          },
+          "unclosedPhases": []
+        },
+        "mergeInputFileBytes": {
+          "export.json": 186,
+          "container.json": 226,
+          "outcomes.json": 1126775,
+          "coverage/shard.json": 47970,
+          "coverage/blob.json": 26796322,
+          "vitest.json": 18570491
+        }
+      },
+      {
+        "index": 2,
+        "files": 176,
+        "caseCounts": {
+          "passed": 3384
+        },
+        "invocation": "df377bde-fb92-427a-9dd8-70145e6d40ae",
+        "qualified": true,
+        "nativeMatches": true,
+        "manifestExact": true,
+        "blobDigestMatches": true,
+        "validPartialCounters": true,
+        "retriesOrRepeats": 0,
+        "container": {
+          "imageId": "sha256:a2edcc794b75b17ee2dd618ad1aa3f97a14fbf5e82b30d0c3935a059531aacae",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T19:26:25.0922146Z",
+          "finishedAt": "2026-12-12T19:56:33.225215117Z"
+        },
+        "runnerExit": 0,
+        "finalExit": 0,
+        "exportFailed": false,
+        "containerResources": {
+          "imageId": "sha256:a2edcc794b75b17ee2dd618ad1aa3f97a14fbf5e82b30d0c3935a059531aacae",
+          "cpuNano": 0,
+          "cpuPeriod": 0,
+          "cpuQuota": 0,
+          "cpuset": "",
+          "memoryBytes": 0,
+          "pidsLimit": null,
+          "shmBytes": 67108864,
+          "networkMode": "bridge",
+          "init": true
+        },
+        "collectorSpans": {
+          "secondsByPhase": {
+            "create": [
+              5.94
+            ],
+            "runner": [
+              1808.23
+            ],
+            "inspect": [
+              0.03
+            ],
+            "report-transport": [
+              0.06
+            ],
+            "accounting": [
+              3.94
+            ],
+            "retirement": [
+              0.02
+            ]
+          },
+          "unclosedPhases": []
+        },
+        "mergeInputFileBytes": {
+          "export.json": 186,
+          "container.json": 224,
+          "outcomes.json": 1278335,
+          "coverage/shard.json": 47992,
+          "coverage/blob.json": 27353556,
+          "vitest.json": 18739691
+        }
+      },
+      {
+        "index": 3,
+        "files": 176,
+        "caseCounts": {
+          "passed": 3590
+        },
+        "invocation": "1b53e4e4-f806-4313-991e-207433fdc515",
+        "qualified": true,
+        "nativeMatches": true,
+        "manifestExact": true,
+        "blobDigestMatches": true,
+        "validPartialCounters": true,
+        "retriesOrRepeats": 0,
+        "container": {
+          "imageId": "sha256:979bce99c711507236415db1d672ea13c17cf31d7a0e49faef1fea47dbfa90f7",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T19:27:11.955006067Z",
+          "finishedAt": "2026-12-12T19:45:12.073498263Z"
+        },
+        "runnerExit": 0,
+        "finalExit": 0,
+        "exportFailed": false,
+        "containerResources": {
+          "imageId": "sha256:979bce99c711507236415db1d672ea13c17cf31d7a0e49faef1fea47dbfa90f7",
+          "cpuNano": 0,
+          "cpuPeriod": 0,
+          "cpuQuota": 0,
+          "cpuset": "",
+          "memoryBytes": 0,
+          "pidsLimit": null,
+          "shmBytes": 67108864,
+          "networkMode": "bridge",
+          "init": true
+        },
+        "collectorSpans": {
+          "secondsByPhase": {
+            "create": [
+              6.85
+            ],
+            "runner": [
+              1080.41
+            ],
+            "inspect": [
+              0.02
+            ],
+            "report-transport": [
+              0.29
+            ],
+            "accounting": [
+              0.45
+            ],
+            "retirement": [
+              0.05
+            ]
+          },
+          "unclosedPhases": []
+        },
+        "mergeInputFileBytes": {
+          "export.json": 186,
+          "container.json": 226,
+          "outcomes.json": 1440807,
+          "coverage/shard.json": 48010,
+          "coverage/blob.json": 27558408,
+          "vitest.json": 18987963
+        }
+      },
+      {
+        "index": 4,
+        "files": 175,
+        "caseCounts": {
+          "passed": 2369
+        },
+        "invocation": "9404b6b7-cdd6-4b15-9fe3-dc1e247523c3",
+        "qualified": true,
+        "nativeMatches": true,
+        "manifestExact": true,
+        "blobDigestMatches": true,
+        "validPartialCounters": true,
+        "retriesOrRepeats": 0,
+        "container": {
+          "imageId": "sha256:6de2db1c4340c9d7030ecf9bd6e91ecdf19bbeca835262320c6b2d2e1d6f26e5",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T19:26:29.435927722Z",
+          "finishedAt": "2026-12-12T19:44:53.259388204Z"
+        },
+        "runnerExit": 0,
+        "finalExit": 0,
+        "exportFailed": false,
+        "containerResources": {
+          "imageId": "sha256:6de2db1c4340c9d7030ecf9bd6e91ecdf19bbeca835262320c6b2d2e1d6f26e5",
+          "cpuNano": 0,
+          "cpuPeriod": 0,
+          "cpuQuota": 0,
+          "cpuset": "",
+          "memoryBytes": 0,
+          "pidsLimit": null,
+          "shmBytes": 67108864,
+          "networkMode": "bridge",
+          "init": true
+        },
+        "collectorSpans": {
+          "secondsByPhase": {
+            "create": [
+              6.65
+            ],
+            "runner": [
+              1103.93
+            ],
+            "inspect": [
+              0.02
+            ],
+            "report-transport": [
+              0.07
+            ],
+            "accounting": [
+              2.48
+            ],
+            "retirement": [
+              0.02
+            ]
+          },
+          "unclosedPhases": []
+        },
+        "mergeInputFileBytes": {
+          "export.json": 186,
+          "container.json": 226,
+          "outcomes.json": 880143,
+          "coverage/shard.json": 47980,
+          "coverage/blob.json": 26175484,
+          "vitest.json": 18275035
+        }
+      }
+    ],
+    "browsers": [
+      {
+        "index": 1,
+        "invocation": "d5863ff5-1a72-459f-850e-8b0601d3d0f1",
+        "qualified": false,
+        "container": {
+          "imageId": "sha256:f95a8fbd0a39f148e24ab9e8216b6a37bdcd450620410efe5b28db4d0f221fef",
+          "status": "exited",
+          "exitCode": 1,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T19:27:21.997762331Z",
+          "finishedAt": "2026-12-12T20:00:44.821242619Z"
+        },
+        "runnerExit": 1,
+        "browserExit": 1,
+        "finalExit": 1,
+        "exportFailed": false,
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 1,
+          "unavailable": 0
+        },
+        "collectorSpans": {
+          "secondsByPhase": {
+            "inspection": [
+              0.016655
+            ],
+            "source-archive-validate": [
+              0.025436
+            ],
+            "archive-validate-publish:playwright-report": [
+              0.08773
+            ],
+            "archive-validate-publish:test-results": [
+              0.121358
+            ],
+            "archive-validate-publish:.e2e-updated-baselines": [
+              0.028982
+            ],
+            "accounting-and-required-evidence": [
+              0.008006
+            ],
+            "retirement": [
+              0.299131
+            ],
+            "collector-before-receipt": [
+              0.589353
+            ]
+          },
+          "unclosedPhases": []
+        },
+        "owners": [
+          {
+            "owner": "standard",
+            "cases": 180,
+            "statuses": {
+              "expected": 179,
+              "unexpected": 1
+            },
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": false
+          },
+          {
+            "owner": "interactions",
+            "cases": 70,
+            "statuses": {
+              "expected": 70
+            },
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          }
+        ],
+        "nativePhases": [
+          {
+            "kind": "build",
+            "owner": null,
+            "state": "finished",
+            "startedAt": "2026-12-12T19:27:22.330Z",
+            "finishedAt": "2026-12-12T19:28:07.144Z",
+            "controllerWaitDurationMs": 44812.358486,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "kind": "browser",
+            "owner": "standard",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:28:07.146Z",
+            "finishedAt": "2026-12-12T19:59:28.742Z",
+            "controllerWaitDurationMs": 1881596.084247,
+            "status": 1,
+            "code": 1,
+            "signal": null
+          },
+          {
+            "kind": "browser",
+            "owner": "interactions",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:59:28.743Z",
+            "finishedAt": "2026-12-12T20:00:44.709Z",
+            "controllerWaitDurationMs": 75965.0072329999,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "invocation": "c07e5971-e608-4247-991e-dac56739f054",
+        "qualified": true,
+        "container": {
+          "imageId": "sha256:57309561bedb9b8c0a579bd6ab1ca72433da9385bafe84f9a0ca026d0cb9001b",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T19:26:48.218574458Z",
+          "finishedAt": "2026-12-12T19:58:54.219132895Z"
+        },
+        "runnerExit": 0,
+        "browserExit": 0,
+        "finalExit": 0,
+        "exportFailed": false,
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 0,
+          "unavailable": 0
+        },
+        "collectorSpans": {
+          "secondsByPhase": {
+            "inspection": [
+              0.015383
+            ],
+            "source-archive-validate": [
+              0.021978
+            ],
+            "archive-validate-publish:playwright-report": [
+              0.249987
+            ],
+            "archive-validate-publish:test-results": [
+              0.157832
+            ],
+            "archive-validate-publish:.e2e-updated-baselines": [
+              0.021497
+            ],
+            "accounting-and-required-evidence": [
+              0.061257
+            ],
+            "retirement": [
+              0.400511
+            ],
+            "collector-before-receipt": [
+              0.932653
+            ]
+          },
+          "unclosedPhases": []
+        },
+        "owners": [
+          {
+            "owner": "standard",
+            "cases": 174,
+            "statuses": {
+              "expected": 174
+            },
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          },
+          {
+            "owner": "pane",
+            "cases": 19,
+            "statuses": {
+              "expected": 19
+            },
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          },
+          {
+            "owner": "linked",
+            "cases": 45,
+            "statuses": {
+              "expected": 45
+            },
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          }
+        ],
+        "nativePhases": [
+          {
+            "kind": "build",
+            "owner": null,
+            "state": "finished",
+            "startedAt": "2026-12-12T19:26:48.488Z",
+            "finishedAt": "2026-12-12T19:27:20.350Z",
+            "controllerWaitDurationMs": 31861.259205,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "kind": "browser",
+            "owner": "standard",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:27:20.352Z",
+            "finishedAt": "2026-12-12T19:55:42.268Z",
+            "controllerWaitDurationMs": 1701915.751982,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "kind": "browser",
+            "owner": "pane",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:55:42.269Z",
+            "finishedAt": "2026-12-12T19:56:18.040Z",
+            "controllerWaitDurationMs": 35770.307038000086,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "kind": "browser",
+            "owner": "linked",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:56:18.041Z",
+            "finishedAt": "2026-12-12T19:58:54.123Z",
+            "controllerWaitDurationMs": 156081.378517,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "invocation": "c9c0e9fa-0ca9-44d7-998a-30d2d27cd674",
+        "qualified": true,
+        "container": {
+          "imageId": "sha256:712d4a37d3c9d13554ee7cc3831dba83b46fab0868ed9fefb9a6c254f1b22dd2",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T19:27:56.47257501Z",
+          "finishedAt": "2026-12-12T19:50:48.790257684Z"
+        },
+        "runnerExit": 0,
+        "browserExit": 0,
+        "finalExit": 0,
+        "exportFailed": false,
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 0,
+          "unavailable": 0
+        },
+        "collectorSpans": {
+          "secondsByPhase": {
+            "inspection": [
+              0.018444
+            ],
+            "source-archive-validate": [
+              0.027875
+            ],
+            "archive-validate-publish:playwright-report": [
+              0.122681
+            ],
+            "archive-validate-publish:test-results": [
+              0.218495
+            ],
+            "archive-validate-publish:.e2e-updated-baselines": [
+              0.057394
+            ],
+            "accounting-and-required-evidence": [
+              0.024269
+            ],
+            "retirement": [
+              0.400318
+            ],
+            "collector-before-receipt": [
+              0.871612
+            ]
+          },
+          "unclosedPhases": []
+        },
+        "owners": [
+          {
+            "owner": "standard",
+            "cases": 177,
+            "statuses": {
+              "expected": 177
+            },
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          },
+          {
+            "owner": "locale",
+            "cases": 11,
+            "statuses": {
+              "expected": 11
+            },
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          },
+          {
+            "owner": "workspace",
+            "cases": 17,
+            "statuses": {
+              "expected": 17
+            },
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          },
+          {
+            "owner": "title",
+            "cases": 2,
+            "statuses": {
+              "expected": 2
+            },
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          }
+        ],
+        "nativePhases": [
+          {
+            "kind": "build",
+            "owner": null,
+            "state": "finished",
+            "startedAt": "2026-12-12T19:27:56.859Z",
+            "finishedAt": "2026-12-12T19:28:54.191Z",
+            "controllerWaitDurationMs": 57330.661706,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "kind": "browser",
+            "owner": "standard",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:28:54.194Z",
+            "finishedAt": "2026-12-12T19:49:23.887Z",
+            "controllerWaitDurationMs": 1229692.166523,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "kind": "browser",
+            "owner": "locale",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:49:23.891Z",
+            "finishedAt": "2026-12-12T19:50:09.068Z",
+            "controllerWaitDurationMs": 45175.81582799996,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "kind": "browser",
+            "owner": "workspace",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:50:09.073Z",
+            "finishedAt": "2026-12-12T19:50:44.146Z",
+            "controllerWaitDurationMs": 35071.80938799982,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "kind": "browser",
+            "owner": "title",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:50:44.148Z",
+            "finishedAt": "2026-12-12T19:50:48.658Z",
+            "controllerWaitDurationMs": 4508.387321999995,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ]
+      },
+      {
+        "index": 4,
+        "invocation": "edf7acc4-3e65-4516-b1f7-8e8f3df0bce1",
+        "qualified": true,
+        "container": {
+          "imageId": "sha256:6f65077ab349aed1b7f091af42a274c6eaffedf8bdd98fa9f56fcffb2739ad55",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-12T19:27:33.0367356Z",
+          "finishedAt": "2026-12-12T20:00:37.738405272Z"
+        },
+        "runnerExit": 0,
+        "browserExit": 0,
+        "finalExit": 0,
+        "exportFailed": false,
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 0,
+          "unavailable": 0
+        },
+        "collectorSpans": {
+          "secondsByPhase": {
+            "inspection": [
+              0.017723
+            ],
+            "source-archive-validate": [
+              0.0263
+            ],
+            "archive-validate-publish:playwright-report": [
+              0.077228
+            ],
+            "archive-validate-publish:test-results": [
+              0.141045
+            ],
+            "archive-validate-publish:.e2e-updated-baselines": [
+              0.023926
+            ],
+            "accounting-and-required-evidence": [
+              0.01985
+            ],
+            "retirement": [
+              0.322166
+            ],
+            "collector-before-receipt": [
+              0.630154
+            ]
+          },
+          "unclosedPhases": []
+        },
+        "owners": [
+          {
+            "owner": "standard",
+            "cases": 176,
+            "statuses": {
+              "expected": 176
+            },
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          },
+          {
+            "owner": "progress",
+            "cases": 37,
+            "statuses": {
+              "expected": 37
+            },
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          },
+          {
+            "owner": "demo",
+            "cases": 8,
+            "statuses": {
+              "expected": 8
+            },
+            "nativeRetries": 0,
+            "globalErrors": 0,
+            "qualified": true
+          }
+        ],
+        "nativePhases": [
+          {
+            "kind": "build",
+            "owner": null,
+            "state": "finished",
+            "startedAt": "2026-12-12T19:27:33.423Z",
+            "finishedAt": "2026-12-12T19:28:18.756Z",
+            "controllerWaitDurationMs": 45331.804218,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "kind": "browser",
+            "owner": "standard",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:28:18.758Z",
+            "finishedAt": "2026-12-12T19:42:59.765Z",
+            "controllerWaitDurationMs": 881005.551189,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "kind": "browser",
+            "owner": "progress",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:42:59.804Z",
+            "finishedAt": "2026-12-12T19:59:30.729Z",
+            "controllerWaitDurationMs": 990861.651212,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "kind": "policy",
+            "owner": "demo",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:59:30.730Z",
+            "finishedAt": "2026-12-12T19:59:33.906Z",
+            "controllerWaitDurationMs": 3175.894959000172,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "kind": "fonts",
+            "owner": "demo",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:59:33.908Z",
+            "finishedAt": "2026-12-12T19:59:34.028Z",
+            "controllerWaitDurationMs": 119.8823679999914,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "kind": "types",
+            "owner": "demo",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:59:34.029Z",
+            "finishedAt": "2026-12-12T19:59:48.349Z",
+            "controllerWaitDurationMs": 14319.674366999883,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "kind": "demo-build",
+            "owner": "demo",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:59:48.349Z",
+            "finishedAt": "2026-12-12T19:59:49.471Z",
+            "controllerWaitDurationMs": 1121.4074699999765,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "kind": "browser",
+            "owner": "demo",
+            "state": "finished",
+            "startedAt": "2026-12-12T19:59:49.472Z",
+            "finishedAt": "2026-12-12T20:00:37.632Z",
+            "controllerWaitDurationMs": 48159.19963699998,
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ]
+      }
+    ],
+    "merge": {
+      "native": {
+        "kind": "coverage-merge-replay",
+        "context": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226:49015681642:1",
+        "code": 0,
+        "signal": null,
+        "spawnFailed": false,
+        "partitionCount": 4,
+        "exitCode": 0,
+        "diagnostic": false,
+        "integrity": {
+          "valid": true,
+          "issueCount": 0,
+          "partitions": [
+            {
+              "partition": 1,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 2,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 3,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 4,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            }
+          ],
+          "merged": {
+            "valid": true,
+            "issueCount": 0,
+            "samples": [],
+            "truncated": false
+          }
+        },
+        "failedTerminalCases": 0,
+        "elapsedSeconds": 12.042,
+        "reportedTerminalCases": 12373,
+        "timings": [
+          {
+            "partition": 1,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 960.532
+          },
+          {
+            "partition": 2,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 1808.133
+          },
+          {
+            "partition": 3,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 1080.118
+          },
+          {
+            "partition": 4,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 1103.824
+          }
+        ]
+      },
+      "container": {
+        "imageId": "sha256:49de3a76f0f75fca933b76f1e7b000563a4661e03b4513beb556d542fab1235a",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-12T20:02:00.91280351Z",
+        "finishedAt": "2026-12-12T20:02:15.375419474Z"
+      },
+      "export": {
+        "kind": "coverage-merge-replay",
+        "runnerExitCode": 0,
+        "coverage": "copied",
+        "exportFailed": false
+      },
+      "totals": {
+        "lines": {
+          "total": 55684,
+          "covered": 41945,
+          "skipped": 0,
+          "pct": 75.32
+        },
+        "statements": {
+          "total": 76039,
+          "covered": 54252,
+          "skipped": 0,
+          "pct": 71.34
+        },
+        "functions": {
+          "total": 14146,
+          "covered": 9909,
+          "skipped": 0,
+          "pct": 70.04
+        },
+        "branches": {
+          "total": 74444,
+          "covered": 50241,
+          "skipped": 0,
+          "pct": 67.48
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "sourceFiles": 546,
+      "counterMapValid": true,
+      "requiredReports": true,
+      "passesOriginalThresholds": true,
+      "qualified": true,
+      "collectorSpans": {
+        "secondsByPhase": {
+          "input-validation": [
+            0.45
+          ],
+          "create": [
+            3.22
+          ],
+          "input-copy": [
+            0.29
+          ],
+          "runner": [
+            14.62
+          ],
+          "inspect": [
+            0.02
+          ],
+          "report-copy": [
+            0.49
+          ],
+          "report-validation": [
+            0.02
+          ],
+          "retirement": [
+            0.14
+          ]
+        },
+        "unclosedPhases": []
+      }
+    }
+  },
+  "provenance": {
+    "1_CI-01 coverage merge.txt": {
+      "profile": [],
+      "baseNodeImageRefs": [
+        "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+      ],
+      "npmInstallTarget": [
+        "12.1.0"
+      ],
+      "loggedWidths": [
+        "4"
+      ],
+      "requestedWidths": [],
+      "chromiumPackage": [
+        "156.0.8078.149-1~deb12u1"
+      ],
+      "runnerImageVersions": [
+        {
+          "image": "ubuntu-26.04",
+          "version": "20261129.15.1"
+        }
+      ],
+      "buildkitCachedSteps": []
+    },
+    "4_CI-01 unit tests (partition 4_4).txt": {
+      "profile": [
+        {
+          "docker": "29.4.2",
+          "os": "Ubuntu 26.04.1 LTS",
+          "arch": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16463388672
+        }
+      ],
+      "baseNodeImageRefs": [
+        "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+      ],
+      "npmInstallTarget": [
+        "12.1.0"
+      ],
+      "loggedWidths": [
+        "4"
+      ],
+      "requestedWidths": [],
+      "chromiumPackage": [
+        "156.0.8078.149-1~deb12u1"
+      ],
+      "runnerImageVersions": [
+        {
+          "image": "ubuntu-26.04",
+          "version": "20261129.15.1"
+        }
+      ],
+      "buildkitCachedSteps": []
+    },
+    "5_CI-01 E2E tests (partition 2_4).txt": {
+      "profile": [
+        {
+          "docker": "29.4.2",
+          "os": "Ubuntu 26.04.1 LTS",
+          "arch": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16759431168
+        }
+      ],
+      "baseNodeImageRefs": [
+        "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+      ],
+      "npmInstallTarget": [
+        "12.1.0"
+      ],
+      "loggedWidths": [],
+      "requestedWidths": [],
+      "chromiumPackage": [
+        "156.0.8078.149-1~deb12u1"
+      ],
+      "runnerImageVersions": [
+        {
+          "image": "ubuntu-26.04",
+          "version": "20261129.15.1"
+        }
+      ],
+      "buildkitCachedSteps": []
+    },
+    "6_CI-01 unit tests (partition 1_4).txt": {
+      "profile": [
+        {
+          "docker": "29.4.2",
+          "os": "Ubuntu 26.04.1 LTS",
+          "arch": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16759431168
+        }
+      ],
+      "baseNodeImageRefs": [
+        "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+      ],
+      "npmInstallTarget": [
+        "12.1.0"
+      ],
+      "loggedWidths": [
+        "4"
+      ],
+      "requestedWidths": [],
+      "chromiumPackage": [
+        "156.0.8078.149-1~deb12u1"
+      ],
+      "runnerImageVersions": [
+        {
+          "image": "ubuntu-26.04",
+          "version": "20261129.15.1"
+        }
+      ],
+      "buildkitCachedSteps": []
+    },
+    "7_CI-01 unit tests (partition 3_4).txt": {
+      "profile": [
+        {
+          "docker": "29.4.2",
+          "os": "Ubuntu 26.04.1 LTS",
+          "arch": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16759435264
+        }
+      ],
+      "baseNodeImageRefs": [
+        "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+      ],
+      "npmInstallTarget": [
+        "12.1.0"
+      ],
+      "loggedWidths": [
+        "4"
+      ],
+      "requestedWidths": [],
+      "chromiumPackage": [
+        "156.0.8078.149-1~deb12u1"
+      ],
+      "runnerImageVersions": [
+        {
+          "image": "ubuntu-26.04",
+          "version": "20261129.15.1"
+        }
+      ],
+      "buildkitCachedSteps": []
+    },
+    "8_CI-01 E2E tests (partition 1_4).txt": {
+      "profile": [
+        {
+          "docker": "29.4.2",
+          "os": "Ubuntu 26.04.1 LTS",
+          "arch": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16759435264
+        }
+      ],
+      "baseNodeImageRefs": [
+        "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+      ],
+      "npmInstallTarget": [
+        "12.1.0"
+      ],
+      "loggedWidths": [],
+      "requestedWidths": [],
+      "chromiumPackage": [
+        "156.0.8078.149-1~deb12u1"
+      ],
+      "runnerImageVersions": [
+        {
+          "image": "ubuntu-26.04",
+          "version": "20261129.15.1"
+        }
+      ],
+      "buildkitCachedSteps": []
+    },
+    "10_CI-01 unit tests (partition 2_4).txt": {
+      "profile": [
+        {
+          "docker": "29.4.2",
+          "os": "Ubuntu 26.04.1 LTS",
+          "arch": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16463388672
+        }
+      ],
+      "baseNodeImageRefs": [
+        "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+      ],
+      "npmInstallTarget": [
+        "12.1.0"
+      ],
+      "loggedWidths": [
+        "4"
+      ],
+      "requestedWidths": [],
+      "chromiumPackage": [
+        "156.0.8078.149-1~deb12u1"
+      ],
+      "runnerImageVersions": [
+        {
+          "image": "ubuntu-26.04",
+          "version": "20261129.15.1"
+        }
+      ],
+      "buildkitCachedSteps": []
+    },
+    "11_CI-01 E2E tests (partition 3_4).txt": {
+      "profile": [
+        {
+          "docker": "29.4.2",
+          "os": "Ubuntu 26.04.1 LTS",
+          "arch": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16758394880
+        }
+      ],
+      "baseNodeImageRefs": [
+        "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+      ],
+      "npmInstallTarget": [
+        "12.1.0"
+      ],
+      "loggedWidths": [],
+      "requestedWidths": [],
+      "chromiumPackage": [
+        "156.0.8078.149-1~deb12u1"
+      ],
+      "runnerImageVersions": [
+        {
+          "image": "ubuntu-26.04",
+          "version": "20261129.15.1"
+        }
+      ],
+      "buildkitCachedSteps": []
+    },
+    "14_CI-01 E2E tests (partition 4_4).txt": {
+      "profile": [
+        {
+          "docker": "29.4.2",
+          "os": "Ubuntu 26.04.1 LTS",
+          "arch": "x86_64",
+          "cpus": 4,
+          "memoryBytes": 16759431168
+        }
+      ],
+      "baseNodeImageRefs": [
+        "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+      ],
+      "npmInstallTarget": [
+        "12.1.0"
+      ],
+      "loggedWidths": [],
+      "requestedWidths": [],
+      "chromiumPackage": [
+        "156.0.8078.149-1~deb12u1"
+      ],
+      "runnerImageVersions": [
+        {
+          "image": "ubuntu-26.04",
+          "version": "20261129.15.1"
+        }
+      ],
+      "buildkitCachedSteps": []
+    },
+    "15_CI-01 pinned PlantUML input.txt": {
+      "profile": [],
+      "baseNodeImageRefs": [],
+      "npmInstallTarget": [],
+      "loggedWidths": [],
+      "requestedWidths": [
+        "4"
+      ],
+      "chromiumPackage": [],
+      "runnerImageVersions": [
+        {
+          "image": "ubuntu-26.04",
+          "version": "20261129.15.1"
+        }
+      ],
+      "buildkitCachedSteps": []
+    }
+  },
+  "jobs": [
+    {
+      "id": 150765117019,
+      "name": "CI-01 pinned PlantUML input",
+      "conclusion": "success",
+      "started": "2026-12-12T19:22:16Z",
+      "finished": "2026-12-12T19:22:28Z",
+      "profileStep": null,
+      "elapsedSeconds": 12
+    },
+    {
+      "id": 150765197446,
+      "name": "CI-01 production build",
+      "conclusion": "success",
+      "started": "2026-12-12T19:22:31Z",
+      "finished": "2026-12-12T19:26:12Z",
+      "profileStep": null,
+      "elapsedSeconds": 221
+    },
+    {
+      "id": 150765197479,
+      "name": "CI-01 Typecheck",
+      "conclusion": "success",
+      "started": "2026-12-12T19:22:31Z",
+      "finished": "2026-12-12T19:29:38Z",
+      "profileStep": null,
+      "elapsedSeconds": 427
+    },
+    {
+      "id": 150765197549,
+      "name": "CI-01 E2E tests (partition 4/4)",
+      "conclusion": "success",
+      "started": "2026-12-12T19:22:31Z",
+      "finished": "2026-12-12T20:00:49Z",
+      "profileStep": "success",
+      "elapsedSeconds": 2298
+    },
+    {
+      "id": 150765197561,
+      "name": "CI-01 unit tests (partition 2/4)",
+      "conclusion": "success",
+      "started": "2026-12-12T19:22:31Z",
+      "finished": "2026-12-12T19:56:43Z",
+      "profileStep": "success",
+      "elapsedSeconds": 2052
+    },
+    {
+      "id": 150765197574,
+      "name": "CI-01 E2E tests (partition 3/4)",
+      "conclusion": "success",
+      "started": "2026-12-12T19:22:31Z",
+      "finished": "2026-12-12T19:51:03Z",
+      "profileStep": "success",
+      "elapsedSeconds": 1712
+    },
+    {
+      "id": 150765197588,
+      "name": "CI-01 E2E tests (partition 1/4)",
+      "conclusion": "failure",
+      "started": "2026-12-12T19:22:31Z",
+      "finished": "2026-12-12T20:00:57Z",
+      "profileStep": "success",
+      "elapsedSeconds": 2306
+    },
+    {
+      "id": 150765197608,
+      "name": "CI-01 unit tests (partition 4/4)",
+      "conclusion": "success",
+      "started": "2026-12-12T19:22:31Z",
+      "finished": "2026-12-12T19:45:01Z",
+      "profileStep": "success",
+      "elapsedSeconds": 1350
+    },
+    {
+      "id": 150765197612,
+      "name": "CI-01 E2E tests (partition 2/4)",
+      "conclusion": "success",
+      "started": "2026-12-12T19:22:31Z",
+      "finished": "2026-12-12T19:59:06Z",
+      "profileStep": "success",
+      "elapsedSeconds": 2195
+    },
+    {
+      "id": 150765197621,
+      "name": "CI-01 unit tests (partition 3/4)",
+      "conclusion": "success",
+      "started": "2026-12-12T19:22:30Z",
+      "finished": "2026-12-12T19:45:16Z",
+      "profileStep": "success",
+      "elapsedSeconds": 1366
+    },
+    {
+      "id": 150765197624,
+      "name": "CI-01 unit tests (partition 1/4)",
+      "conclusion": "success",
+      "started": "2026-12-12T19:22:30Z",
+      "finished": "2026-12-12T19:43:47Z",
+      "profileStep": "success",
+      "elapsedSeconds": 1277
+    },
+    {
+      "id": 150765199461,
+      "name": "Repro ${{ matrix.kind }} partition ${{ matrix.partition }}/4",
+      "conclusion": "skipped",
+      "started": "2026-12-12T19:22:29Z",
+      "finished": "2026-12-12T19:22:29Z",
+      "profileStep": null,
+      "elapsedSeconds": null,
+      "rawApiDifferenceSeconds": 0
+    },
+    {
+      "id": 150765199751,
+      "name": "Freeze reproducibility image",
+      "conclusion": "skipped",
+      "started": "2026-12-12T19:22:29Z",
+      "finished": "2026-12-12T19:22:28Z",
+      "profileStep": null,
+      "elapsedSeconds": null,
+      "rawApiDifferenceSeconds": -1
+    },
+    {
+      "id": 150765199836,
+      "name": "Reproducibility campaign result",
+      "conclusion": "skipped",
+      "started": "2026-12-12T19:22:29Z",
+      "finished": "2026-12-12T19:22:29Z",
+      "profileStep": null,
+      "elapsedSeconds": null,
+      "rawApiDifferenceSeconds": 0
+    },
+    {
+      "id": 150776477482,
+      "name": "CI-01 coverage merge",
+      "conclusion": "success",
+      "started": "2026-12-12T19:56:45Z",
+      "finished": "2026-12-12T20:02:22Z",
+      "profileStep": null,
+      "elapsedSeconds": 337
+    },
+    {
+      "id": 150778332764,
+      "name": "CI-01 comparison result",
+      "conclusion": "failure",
+      "started": "2026-12-12T20:02:24Z",
+      "finished": "2026-12-12T20:02:27Z",
+      "profileStep": null,
+      "elapsedSeconds": 3
+    }
+  ],
+  "elapsed": {
+    "seconds": 2415,
+    "rawElapsedJobSeconds": 15556,
+    "rawRunnerMinutes": 259.26666666666665,
+    "budgetWithRemainingReserves": 840.2666666666667,
+    "remainingArithmeticRawRunnerMinutes": 640.7333333333333,
+    "lastPrerequisite": "CI-01 coverage merge",
+    "lastBrowser": "CI-01 E2E tests (partition 1/4)",
+    "longestUnit": "CI-01 unit tests (partition 2/4)",
+    "mergeFinishedAfterLastBrowserSeconds": 85,
+    "mergeFinishedAfterLastUnitSeconds": 339,
+    "interpretation": "Single failed arm. Measured GitHub job elapsed sum includes failure, excludes skipped jobs, is not billed minutes, and does not authorize the reserved widths."
+  },
+  "observer": {
+    "process": {
+      "pid": 110431,
+      "startTicks": "3610361",
+      "wall": 1797103402385,
+      "mono": 36103627,
+      "utc": "2026-12-12T19:23:22.385Z"
+    },
+    "firstLive": "2026-12-12T19:23:23.384Z",
+    "lastLive": "2026-12-12T20:04:53.483Z",
+    "matchedLiveSamples": 163,
+    "batches": [
+      {
+        "r": 1,
+        "since": {
+          "utc": 306.936,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-01-run.json",
+            "bytes": 12053
+          },
+          {
+            "file": "poll-01-jobs.json",
+            "bytes": 24240
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 2,
+        "since": {
+          "utc": 307.394,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-02-run.json",
+            "bytes": 12053
+          },
+          {
+            "file": "poll-02-jobs.json",
+            "bytes": 24522
+          }
+        ],
+        "witnessedSamples": 21,
+        "independentByteSamples": 1
+      },
+      {
+        "r": 3,
+        "since": {
+          "utc": 306.91,
+          "monotonic": 300.006
+        },
+        "reads": [
+          {
+            "file": "poll-03-run.json",
+            "bytes": 12053
+          },
+          {
+            "file": "poll-03-jobs.json",
+            "bytes": 24522
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 4,
+        "since": {
+          "utc": 306.445,
+          "monotonic": 300.006
+        },
+        "reads": [
+          {
+            "file": "poll-04-run.json",
+            "bytes": 12053
+          },
+          {
+            "file": "poll-04-jobs.json",
+            "bytes": 24804
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 5,
+        "since": {
+          "utc": 307.642,
+          "monotonic": 300.006
+        },
+        "reads": [
+          {
+            "file": "poll-05-run.json",
+            "bytes": 12053
+          },
+          {
+            "file": "poll-05-jobs.json",
+            "bytes": 25368
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 6,
+        "since": {
+          "utc": 306.652,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-06-run.json",
+            "bytes": 12053
+          },
+          {
+            "file": "poll-06-jobs.json",
+            "bytes": 25650
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 7,
+        "since": {
+          "utc": 307.336,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-07-run.json",
+            "bytes": 12053
+          },
+          {
+            "file": "poll-07-jobs.json",
+            "bytes": 28332
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 8,
+        "since": {
+          "utc": 309.049,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-08-run.json",
+            "bytes": 12056
+          },
+          {
+            "file": "poll-08-jobs.json",
+            "bytes": 30574
+          }
+        ],
+        "witnessedSamples": 22,
+        "independentByteSamples": 2
+      }
+    ],
+    "finished": {
+      "status": "collected",
+      "wall": 1797105903876,
+      "mono": 38545834,
+      "utc": "2026-12-12T20:05:03.876Z"
+    },
+    "limits": "Independent PID/argv/start-tick and byte samples are discrete, not proof of continuous activity."
+  },
+  "reader": {
+    "exits": {
+      "watch": 0,
+      "sample": 0,
+      "verify": 1,
+      "historical-control": 0,
+      "native-failure": 0
+    },
+    "state": "0 false sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+    "nativeFailureReaderState": "0 false sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+    "meaning": "Container metadata readers exited 0; overall qualification correctly refused with exit 1. No test replay."
+  },
+  "rawInputsSha256": {
+    "plan.json": "4679a21f31ded3d825191bfa0780d8af9d3c9b2ba66a1fe7a43db2c26e782913",
+    "discovery.json": "54040fc8a87290ed1f581ab45fb9f1859b781efd6bfa0d5a8b12c1c12ef352e0",
+    "terminal.json": "2a95f0151702e61a7f48961aa0ab1b7bcfb7b5c801a10821bd6b97957ed73b04",
+    "jobs.json": "70652b1f515fe14803b26dacef00f2caf2ca5c2f7c1915cbc3401b11482d358c",
+    "inventory.json": "3ec02e389e00e3552a345a9acdde2c008146c30032ab26eae3bdc375cfd24c7e",
+    "log-checkout.json": "bc2d4f55d6d135b9c65250ba651784678b491cf2983f8d270bad8ff041f40c26",
+    "result.json": "b57b726746480e8f47ccbae7e7050983d6ba13c2fa11ed372bb2d10bff47f153",
+    "observer-receipt.json": "5cb6789d8c09dfa06e466ca9c1ec9c90b711cfda65ae3c5af3373bee47039f99",
+    "health.jsonl": "2bda078aeafc687eb2ec6afd79c0d036696bbddd52d2d4ac76d1c276766e715c",
+    "native-failure.json": "db750dc3943105c637e0313ca5e36cd398ba81fb84409ff631ed5a8a16750666",
+    "failure-location.json": "ce5faf217f5551627c9651f9b701dd26f66bbd34f7933abb7b94c25544601236"
+  },
+  "rawLocalRoot": "/tmp/ci01-width4-49015681642-7xE31K"
+}
