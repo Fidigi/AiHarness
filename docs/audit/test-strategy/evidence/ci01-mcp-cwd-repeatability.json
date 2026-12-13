@@ -1,0 +1,305 @@
+{
+  "checkpoint": 188,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "hostedReference": 49133100579,
+  "source": "2a7c06be3ff1e458854fb80607e44576532ed9b6",
+  "changedSpec": "packages/core/src/mcp/server-test.test.ts",
+  "candidateSpecSha256": "f6d200e3cbc569850772300403522e244b1bc3f20d36bbb040cac966589cb0a7",
+  "negativeControl": {
+    "arm": "before",
+    "image": "sha256:8ec692de2b010b8ebc3538f75f66daf1cfa77bb32657f84c160236bead25c839",
+    "exit": 1,
+    "verifiedInputs": 1381,
+    "node": "v24.15.0",
+    "vitest": "5.0.3",
+    "specSha256": "f7dbe67f6c55fa4002eccbf012dfa4285e25aad0f3c1090d4489d1799c800959",
+    "nativeReportSha256": "a8e28c2bec4987f50648f749fe6c71bdf3f8312fe92004e961727b03e9ee685b",
+    "outcomesSha256": "46f17175c78ba2c18d6f6cdb7551ccae7567c04e72784a5c5b8a14fc41f153f5",
+    "state": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 1,
+      "Error": "",
+      "StartedAt": "2026-12-13T17:41:31.818952005Z",
+      "FinishedAt": "2026-12-13T17:41:32.856742135Z"
+    },
+    "cases": [
+      {
+        "id": "385994885_0_0",
+        "name": "MCP server connection tests > reads a fresh target, lists stdio capabilities, masks output, and retains status only for the matching entry",
+        "state": "failed",
+        "durationMs": 48.791792000000044
+      },
+      {
+        "id": "385994885_0_1",
+        "name": "MCP server connection tests > redacts substituted host fragments and refuses reserved child environment names",
+        "state": "failed",
+        "durationMs": 23.113809000000003
+      },
+      {
+        "id": "385994885_0_2",
+        "name": "MCP server connection tests > requires persisted trust for a selected global cwd and every project working directory",
+        "state": "skipped",
+        "durationMs": null
+      },
+      {
+        "id": "385994885_0_3",
+        "name": "MCP server connection tests > reports an HTTP authentication challenge without resolving OAuth values or starting OAuth",
+        "state": "skipped",
+        "durationMs": null
+      },
+      {
+        "id": "385994885_0_4",
+        "name": "MCP server connection tests > retains a bounded status when a command-backed test times out in the queue",
+        "state": "skipped",
+        "durationMs": null
+      },
+      {
+        "id": "385994885_0_5",
+        "name": "MCP server connection tests > serializes command-backed tests, joins identical runs, and bounds an uncooperative connector",
+        "state": "skipped",
+        "durationMs": null
+      }
+    ],
+    "old": [
+      {
+        "token": "xy",
+        "cwdMatchesFixture": true,
+        "otherFieldMatches": 0,
+        "redactedTitleToolAndStderr": true
+      },
+      {
+        "token": "qz",
+        "cwdMatchesFixture": true,
+        "otherFieldMatches": 0,
+        "redactedTitleToolAndStderr": true
+      }
+    ],
+    "planSha256": "3d9616f03a7a35bbe5fb5f47d1610914404311d5cc1ca78bfddc47e1beb5f359",
+    "selectedFailures": 2,
+    "filtered": 4
+  },
+  "canonicalBuild": {
+    "tree": "454618e9d9278a0115a799e63710d83e8f68116b",
+    "buildExit": 2,
+    "candidateImage": null,
+    "logSha256": "89718d232539f9eb3a902a044ec20c5c28119cb94f0f4c87ee026b89ac624e60",
+    "planSha256": "0792e72903e24435772506cd7cd0c918eb4f11f3fa8f4eaa26e888a4b0f39a38",
+    "archiveSha256": "ede754c2f7dab9990c8dd2c5163c000d0faba2589cad4aa790e64ff4d65325a6",
+    "stoppedStep": "Web build TypeScript compilation",
+    "compiler": {
+      "code": null,
+      "signal": "SIGBUS",
+      "spawnFailed": false
+    },
+    "freshMcpSlotsNotRun": 3
+  },
+  "repeatability": {
+    "kind": "same retained Docker image plus exact single test-file substitution",
+    "baseImage": "sha256:8ec692de2b010b8ebc3538f75f66daf1cfa77bb32657f84c160236bead25c839",
+    "planSha256": "9e2bab40aba5d600ecf154ea121ed1954628d438b3627d8ab3b28c491d785644",
+    "profilesExecuted": 3,
+    "uniqueCaseIdentities": 6,
+    "passExecutions": 18,
+    "retries": 0,
+    "rows": [
+      {
+        "arm": "retained-1",
+        "image": "sha256:8ec692de2b010b8ebc3538f75f66daf1cfa77bb32657f84c160236bead25c839",
+        "exit": 0,
+        "verifiedInputs": 1381,
+        "node": "v24.15.0",
+        "vitest": "5.0.3",
+        "specSha256": "f6d200e3cbc569850772300403522e244b1bc3f20d36bbb040cac966589cb0a7",
+        "nativeReportSha256": "10b47442a0d490ecc38c257217408373389c29ae6f697bd15375a3a58fd10580",
+        "outcomesSha256": "8f7f23093f0f7336325ed1fbed00bf65df3c06ec3163c5fbf2a0a4bfe5a22273",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-12-13T17:44:35.808541613Z",
+          "FinishedAt": "2026-12-13T17:44:37.384624951Z"
+        },
+        "cases": [
+          {
+            "id": "385994885_0_0",
+            "name": "MCP server connection tests > reads a fresh target, lists stdio capabilities, masks output, and retains status only for the matching entry",
+            "state": "passed",
+            "durationMs": 48.84733700000004
+          },
+          {
+            "id": "385994885_0_1",
+            "name": "MCP server connection tests > redacts substituted host fragments and refuses reserved child environment names",
+            "state": "passed",
+            "durationMs": 25.201784999999973
+          },
+          {
+            "id": "385994885_0_2",
+            "name": "MCP server connection tests > requires persisted trust for a selected global cwd and every project working directory",
+            "state": "passed",
+            "durationMs": 31.199878000000012
+          },
+          {
+            "id": "385994885_0_3",
+            "name": "MCP server connection tests > reports an HTTP authentication challenge without resolving OAuth values or starting OAuth",
+            "state": "passed",
+            "durationMs": 23.861208999999974
+          },
+          {
+            "id": "385994885_0_4",
+            "name": "MCP server connection tests > retains a bounded status when a command-backed test times out in the queue",
+            "state": "passed",
+            "durationMs": 43.817620999999974
+          },
+          {
+            "id": "385994885_0_5",
+            "name": "MCP server connection tests > serializes command-backed tests, joins identical runs, and bounds an uncooperative connector",
+            "state": "passed",
+            "durationMs": 751.9476399999999
+          }
+        ],
+        "old": []
+      },
+      {
+        "arm": "retained-2",
+        "image": "sha256:8ec692de2b010b8ebc3538f75f66daf1cfa77bb32657f84c160236bead25c839",
+        "exit": 0,
+        "verifiedInputs": 1381,
+        "node": "v24.15.0",
+        "vitest": "5.0.3",
+        "specSha256": "f6d200e3cbc569850772300403522e244b1bc3f20d36bbb040cac966589cb0a7",
+        "nativeReportSha256": "58d7192e6db9bd19600506fc4d600335a9bcaffd573288d2c450d235333d319d",
+        "outcomesSha256": "3cb0349c4046722acfe807b2e248c7077137f578f7396e9c5a939341a293d4d8",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-12-13T17:44:37.715863363Z",
+          "FinishedAt": "2026-12-13T17:44:39.25966538Z"
+        },
+        "cases": [
+          {
+            "id": "385994885_0_0",
+            "name": "MCP server connection tests > reads a fresh target, lists stdio capabilities, masks output, and retains status only for the matching entry",
+            "state": "passed",
+            "durationMs": 44.16010799999998
+          },
+          {
+            "id": "385994885_0_1",
+            "name": "MCP server connection tests > redacts substituted host fragments and refuses reserved child environment names",
+            "state": "passed",
+            "durationMs": 25.235532999999975
+          },
+          {
+            "id": "385994885_0_2",
+            "name": "MCP server connection tests > requires persisted trust for a selected global cwd and every project working directory",
+            "state": "passed",
+            "durationMs": 29.516174999999976
+          },
+          {
+            "id": "385994885_0_3",
+            "name": "MCP server connection tests > reports an HTTP authentication challenge without resolving OAuth values or starting OAuth",
+            "state": "passed",
+            "durationMs": 24.157059999999944
+          },
+          {
+            "id": "385994885_0_4",
+            "name": "MCP server connection tests > retains a bounded status when a command-backed test times out in the queue",
+            "state": "passed",
+            "durationMs": 42.957235999999966
+          },
+          {
+            "id": "385994885_0_5",
+            "name": "MCP server connection tests > serializes command-backed tests, joins identical runs, and bounds an uncooperative connector",
+            "state": "passed",
+            "durationMs": 751.0361419999999
+          }
+        ],
+        "old": []
+      },
+      {
+        "arm": "retained-3",
+        "image": "sha256:8ec692de2b010b8ebc3538f75f66daf1cfa77bb32657f84c160236bead25c839",
+        "exit": 0,
+        "verifiedInputs": 1381,
+        "node": "v24.15.0",
+        "vitest": "5.0.3",
+        "specSha256": "f6d200e3cbc569850772300403522e244b1bc3f20d36bbb040cac966589cb0a7",
+        "nativeReportSha256": "22e40d6a0442a4c868ef04230ba5e489a2cc85fd2d40bf357b7fc26304ef94a8",
+        "outcomesSha256": "5a095e40e3c7a1e0f7396d4d83ab3cafee27139253fe35c8808d2df89c224daa",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-12-13T17:44:39.58145848Z",
+          "FinishedAt": "2026-12-13T17:44:41.134435156Z"
+        },
+        "cases": [
+          {
+            "id": "385994885_0_0",
+            "name": "MCP server connection tests > reads a fresh target, lists stdio capabilities, masks output, and retains status only for the matching entry",
+            "state": "passed",
+            "durationMs": 52.598749
+          },
+          {
+            "id": "385994885_0_1",
+            "name": "MCP server connection tests > redacts substituted host fragments and refuses reserved child environment names",
+            "state": "passed",
+            "durationMs": 23.023845999999992
+          },
+          {
+            "id": "385994885_0_2",
+            "name": "MCP server connection tests > requires persisted trust for a selected global cwd and every project working directory",
+            "state": "passed",
+            "durationMs": 33.35084900000004
+          },
+          {
+            "id": "385994885_0_3",
+            "name": "MCP server connection tests > reports an HTTP authentication challenge without resolving OAuth values or starting OAuth",
+            "state": "passed",
+            "durationMs": 25.154364999999984
+          },
+          {
+            "id": "385994885_0_4",
+            "name": "MCP server connection tests > retains a bounded status when a command-backed test times out in the queue",
+            "state": "passed",
+            "durationMs": 43.30735400000003
+          },
+          {
+            "id": "385994885_0_5",
+            "name": "MCP server connection tests > serializes command-backed tests, joins identical runs, and bounds an uncooperative connector",
+            "state": "passed",
+            "durationMs": 749.60996
+          }
+        ],
+        "old": []
+      }
+    ]
+  },
+  "interpretation": "Intentional path collisions deterministically reject the old whole-object oracle. The active assertion requires exact caller-owned cwd and scans every other returned field, with unchanged short synthetic secrets and direct redaction checks. The fixed-artifact local sample passes; it is not same-revision full CI repeatability or fresh canonical qualification. Preserve the unaltered Web compiler failure, no rebuild/push/dispatch or pilot arm.",
+  "rawLocalRoot": "/tmp/ci01-mcp-cwd-HrkIDn"
+}

@@ -22,7 +22,7 @@ import {
 const fixturePath = fileURLToPath(new URL('./fixtures/test-server.mjs', import.meta.url));
 const roots: string[] = [];
 
-async function workspace(): Promise<{
+async function workspace(projectName = 'project'): Promise<{
   root: string;
   agentDir: string;
   project: string;
@@ -31,7 +31,7 @@ async function workspace(): Promise<{
   const root = await mkdtemp(path.join(os.tmpdir(), 'ai-harness-mcp-test-'));
   roots.push(root);
   const agentDir = path.join(root, 'agent');
-  const project = path.join(root, 'project');
+  const project = path.join(root, projectName);
   await Promise.all([mkdir(agentDir), mkdir(project)]);
   const trust = new ProjectTrustManager(path.join(agentDir, 'trust.json'));
   await trust.load();
@@ -48,8 +48,8 @@ afterEach(async () => {
 
 describe('MCP server connection tests', () => {
   it('reads a fresh target, lists stdio capabilities, masks output, and retains status only for the matching entry', async () => {
-    const { agentDir, project, trust } = await workspace();
     const secret = 'xy';
+    const { agentDir, project, trust } = await workspace(`project-${secret}`);
     await writeConfig(agentDir, {
       fixture: {
         command: process.execPath,
@@ -75,7 +75,6 @@ describe('MCP server connection tests', () => {
       resources: 1,
       resourceTemplates: 1,
       prompts: 1,
-      cwd: project,
       serverInfo: { name: 'ai-harness-test-server', version: '1.0.0', title: '•••' },
     });
     expect(result.tools).toEqual([
@@ -83,7 +82,10 @@ describe('MCP server connection tests', () => {
       { name: 'mutate', description: 'Changes fixture state', readOnly: false, exposure: 'deferred' },
     ]);
     expect(result.stderr).toBe('fixture ready •••');
-    expect(JSON.stringify(result)).not.toContain(secret);
+    // The caller-owned path can contain the same characters as the secret.
+    const { cwd, ...reported } = result;
+    expect(cwd).toBe(project);
+    expect(JSON.stringify(reported)).not.toContain(secret);
 
     let inventory = tester.decorateInventory(await inspectMcpConfig({ agentDir }));
     expect(inventory.servers[0]?.testStatus).toEqual(result);
@@ -107,9 +109,10 @@ describe('MCP server connection tests', () => {
   });
 
   it('redacts substituted host fragments and refuses reserved child environment names', async () => {
-    const { project } = await workspace();
+    const secret = 'qz';
+    const { project } = await workspace(`project-${secret}`);
     const previous = process.env.MCP_TEST_HOST_SECRET;
-    process.env.MCP_TEST_HOST_SECRET = 'qz';
+    process.env.MCP_TEST_HOST_SECRET = secret;
     const base: McpServerTestTarget = {
       scope: 'global',
       name: 'fragment',
@@ -129,7 +132,9 @@ describe('MCP server connection tests', () => {
       });
       expect(result).toMatchObject({ state: 'connected', stderr: 'fixture ready •••' });
       expect(result.tools[0]).toMatchObject({ description: 'Looks up •••' });
-      expect(JSON.stringify(result)).not.toContain('qz');
+      const { cwd, ...reported } = result;
+      expect(cwd).toBe(project);
+      expect(JSON.stringify(reported)).not.toContain(secret);
 
       for (const name of ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_WEB_BASIC_PASSWORD']) {
         const reserved = await connectMcpServerForTest({
