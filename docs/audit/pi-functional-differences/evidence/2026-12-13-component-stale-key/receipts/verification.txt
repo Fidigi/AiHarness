@@ -1,0 +1,16 @@
+overlay {
+  startTime: '2026-12-13T07:56:38.723Z',
+  duration: 68975.612,
+  expected: 2,
+  skipped: 0,
+  unexpected: 0,
+  flaky: 0
+}
+browser {
+  startTime: '2026-12-13T07:58:55.914Z',
+  duration: 249839.742,
+  expected: 6,
+  skipped: 0,
+  unexpected: 0,
+  flaky: 0
+}
