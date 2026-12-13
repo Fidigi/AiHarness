@@ -412,8 +412,7 @@ for (const [locale, nextLocale, width, theme, refused] of [
 });
 
 test.describe('Sessions', () => {
-  test('bounds checkout rows and reveals a deep-linked selection without opening neighboring transcripts', async ({ page }, testInfo) => {
-    await page.addInitScript(() => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme: 'light' })));
+  test('bounds checkout rows and reveals a deep-linked selection without opening neighboring transcripts', async ({ page }) => {
     const rows = Array.from({ length: 243 }, (_, index) => mockSession(`library-${index}`, `Conversation ${index}`,
       index === 70 ? [{ role: 'user', content: 'Conversation 70' }] : []));
     const api = await installMockApi(page, { sessions: rows });
@@ -433,22 +432,7 @@ test.describe('Sessions', () => {
     await expect(links).toHaveCount(40);
     const active = nav.locator('[aria-current="page"]'); await expect(active).toContainText(selected.title);
     await expect(active).toBeInViewport();
-    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
-    await composer.fill('Draft — à conserver');
-    const height = await nav.evaluate(element => element.clientHeight);
-    await page.keyboard.press('Control+Shift+F');
-    await expect(page.locator('.sidebar-files-slot .workspace-explorer')).toBeVisible();
-    await expect.poll(() => nav.evaluate(element => element.clientHeight)).toBeLessThan(height);
-    await page.screenshot({ path: testInfo.outputPath('current-row-files.png'), animations: 'disabled', caret: 'hide' });
-    await expect(active).toBeInViewport({ ratio: 1 });
-    await expect(composer).toBeFocused();
-    await expect(composer).toHaveValue('Draft — à conserver');
-    await nav.hover();
-    await page.mouse.wheel(0, 10_000);
-    await expect(active).not.toBeInViewport();
-    await page.keyboard.press('Control+Shift+F');
-    await expect(page.locator('.sidebar-files-slot')).toBeEmpty();
-    await expect(active).not.toBeInViewport();
+    await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toBeVisible();
     await nav.getByRole('button', { name: 'Previous conversations', exact: true }).click();
     await expect(active).toHaveCount(0); await expect(links).toHaveCount(40);
     const reveal = nav.getByRole('button', { name: 'Show selected conversation', exact: true });

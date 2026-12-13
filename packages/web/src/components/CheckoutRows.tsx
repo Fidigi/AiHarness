@@ -21,19 +21,9 @@ export default function CheckoutRows<T extends { id: string }>({ rows, selected,
     const nav = list.current?.closest('nav.sidebar-nav');
     if (!row || !nav) return;
     if (focusSelection.current) { row.focus({ preventScroll: true }); focusSelection.current = false; }
-    const reveal = () => {
-      const item = row.getBoundingClientRect(), box = nav.getBoundingClientRect();
-      if (item.top < box.top) nav.scrollTop += item.top - box.top;
-      else if (item.bottom > box.bottom) nav.scrollTop += item.bottom - box.bottom;
-      return nav.scrollTop;
-    };
-    let top = reveal();
-    // Late Files layout can resize the region, but a reader's newer scroll wins.
-    const resize = new ResizeObserver(() => {
-      if (nav.clientHeight && nav.scrollTop === top) top = reveal();
-    });
-    resize.observe(nav);
-    return () => resize.disconnect();
+    const item = row.getBoundingClientRect(), box = nav.getBoundingClientRect();
+    if (item.top < box.top) nav.scrollTop += item.top - box.top;
+    else if (item.bottom > box.bottom) nav.scrollTop += item.bottom - box.bottom;
   }, [inactive, last, page, home, index, selected]);
   const start = page * size;
   if (!rows.length) return <small className="library-note">{incomplete ? (fr ? 'Aucune conversation dans les lignes chargées.' : 'No conversations in the loaded rows.')
