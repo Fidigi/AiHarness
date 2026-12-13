@@ -1,0 +1,257 @@
+{
+  "checkpoint": 170,
+  "reviewDate": "2026-12-13",
+  "run": {
+    "id": 49015681642,
+    "attempt": 1,
+    "event": "workflow_dispatch",
+    "conclusion": "failure",
+    "started": "2026-12-12T19:22:12Z",
+    "terminal": "2026-12-12T20:02:27Z"
+  },
+  "checkout": {
+    "sha": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "tree": "533c4ec63b18f10fa4650da1453caa06415b1947",
+    "parents": [
+      "5c9a657a11a2ec009d3c57b04f7f34965912a104"
+    ],
+    "head": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "authority": "local Git object plus actual checkout from attempt logs"
+  },
+  "caseId": "da745c8282536a1c80ed-e69c841572de505ea667",
+  "artifact": {
+    "id": 16635838159,
+    "name": "playwright-report-partition-1-attempt-1",
+    "sha256": "sha256:a8155d23db552eff0d6ab78cbf6c4e086444cc66792911cf9de393b0f3c62e85",
+    "bytes": 7257558
+  },
+  "traceSha256": "f10954d622521436efa8080cc5a64d2772fc24f9fcdf2e7a343f636661ec9a57",
+  "stateSha256": "3dbf36ecd34f1c8781e1e46c81aef8239c5a013dc376ea77445062ae349b392f",
+  "sourceSha256": {
+    "e2e/conversation-live.spec.ts": "ee70708a2d2fdbb422ed32024edb05f222197c759aced47d95e51a441a5e6c75",
+    "packages/web/src/components/ChatView.tsx": "d01fbb4fd88c10bf0da7804903b55e16580dd60483f3ff59b3d55c576bc01c39",
+    "packages/web/src/services/history-edit.ts": "2c3cad8899456f39d66ab0aa14ceffbbfb44421d18a33790fd81b7124f13477c"
+  },
+  "scope": "One existing browser failure; offline Docker inputs, no test execution or workflow mutation.",
+  "reader": {
+    "image": "sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+    "limits": "network none; one CPU, 768 MiB; 64 PIDs; 45s inner, 50s outer per reader",
+    "exits": {
+      "trace-first": 1,
+      "trace": 0,
+      "owner": 0
+    },
+    "firstFailure": "Archive reader used object accessor on string action result. Only the metadata reader changed.",
+    "rawFileDigests": {
+      "trace-first.py": "8eb47206697941584f67aa95eb68853213249b1e0f604ac214b6f303b3f745a6",
+      "trace-first.err": "a0e383647938c5fe58cf1538980bddb94aca2a04270bc7196e27e1cb736bc8d5",
+      "trace.py": "1d1ab50323ac34fac879d9f0f165fdcfbc8ba0a4a5dc57e46b9549193c651022",
+      "trace-summary.json": "1dffadf15082332c081fb8516543a099329af51f4800257f1680b09a8a2b8161",
+      "owner.py": "1b45a4c0e494768750fafad2d4b202aa987f64644789fb101d86519180465c5b",
+      "owner.json": "ec054828147ba7c729f6decd1fcbd60f19d60259764393cb2ce90dcc2ed60aef"
+    }
+  },
+  "observed": {
+    "recordTypes": {
+      "test.trace": {
+        "context-options": 1,
+        "before": 67,
+        "after": 67,
+        "error": 1
+      },
+      "2-trace.trace": {
+        "context-options": 1,
+        "before": 2,
+        "log": 24,
+        "after": 2
+      },
+      "2-trace.network": {
+        "resource-snapshot": 2
+      },
+      "1-trace.trace": {
+        "context-options": 1,
+        "before": 8,
+        "event": 1,
+        "after": 8,
+        "screencast-frame": 26,
+        "frame-snapshot": 11,
+        "log": 28,
+        "input": 3
+      },
+      "1-trace.network": {
+        "resource-snapshot": 59
+      },
+      "0-trace.trace": {
+        "context-options": 1,
+        "before": 5,
+        "log": 89,
+        "after": 5
+      },
+      "0-trace.network": {
+        "resource-snapshot": 5
+      }
+    },
+    "actions": {
+      "call@25093": {
+        "before": 706751.528,
+        "after": 707144.301
+      },
+      "call@25095": {
+        "before": 707162.092,
+        "after": 707191.392
+      },
+      "call@25097": {
+        "before": 707199.019,
+        "after": 707238.348
+      }
+    },
+    "successfulClickMarkers": [
+      {
+        "call": "call@25093",
+        "t": 707139.033,
+        "event": "  click action done"
+      },
+      {
+        "call": "call@25097",
+        "t": 707237.238,
+        "event": "  click action done"
+      }
+    ],
+    "predicate": [
+      {
+        "file": "test.trace",
+        "type": "before",
+        "callId": "expect@49",
+        "parentId": null,
+        "method": "expect",
+        "title": "Expect \"poll toBe\"",
+        "t": 707240.93,
+        "line": null,
+        "url": null,
+        "selector": null
+      },
+      {
+        "file": "test.trace",
+        "type": "after",
+        "callId": "expect@49",
+        "t": 712094.842,
+        "status": null,
+        "errorKind": "predicate timeout"
+      }
+    ],
+    "recordedHistoryExchanges": 0,
+    "recordedAgentRun": {
+      "stream": "1-trace.network",
+      "method": "POST",
+      "path": "/api/agent/runs",
+      "http": 202,
+      "atMonotonicMs": 707236.34,
+      "elapsedMs": 55.658,
+      "bodyChecks": null
+    },
+    "sourceLease": {
+      "stream": "1-trace.network",
+      "method": "POST",
+      "path": "/api/agent/sessions/:source/lease",
+      "http": 200,
+      "atMonotonicMs": 707134.491,
+      "elapsedMs": 14.065,
+      "bodyChecks": null
+    },
+    "canonical": {
+      "sourceRouteState": true,
+      "completedMockRun": true,
+      "syntheticUserInputAppended": true,
+      "activeLeafMatchesLastMessage": true,
+      "counts": {
+        "total": 3,
+        "user": 2,
+        "assistant": 1
+      }
+    },
+    "frameDeltas": [
+      {
+        "call": "call@25091",
+        "t": 706604.604,
+        "stagedMarkerEmitted": false,
+        "cancelMarkerEmitted": false,
+        "composerTextRecordedYes": false
+      },
+      {
+        "call": "call@25091",
+        "t": 706750.033,
+        "stagedMarkerEmitted": false,
+        "cancelMarkerEmitted": false,
+        "composerTextRecordedYes": false
+      },
+      {
+        "call": "call@25093",
+        "t": 706756.556,
+        "stagedMarkerEmitted": false,
+        "cancelMarkerEmitted": false,
+        "composerTextRecordedYes": false
+      },
+      {
+        "call": "call@25093",
+        "t": 707117.691,
+        "stagedMarkerEmitted": false,
+        "cancelMarkerEmitted": false,
+        "composerTextRecordedYes": false
+      },
+      {
+        "call": "call@25093",
+        "t": 707159.888,
+        "stagedMarkerEmitted": false,
+        "cancelMarkerEmitted": false,
+        "composerTextRecordedYes": false
+      },
+      {
+        "call": "call@25095",
+        "t": 707164.123,
+        "stagedMarkerEmitted": false,
+        "cancelMarkerEmitted": false,
+        "composerTextRecordedYes": false
+      },
+      {
+        "call": "call@25095",
+        "t": 707169.751,
+        "stagedMarkerEmitted": false,
+        "cancelMarkerEmitted": false,
+        "composerTextRecordedYes": false
+      },
+      {
+        "call": "call@25095",
+        "t": 707197.67,
+        "stagedMarkerEmitted": false,
+        "cancelMarkerEmitted": false,
+        "composerTextRecordedYes": true
+      },
+      {
+        "call": "call@25097",
+        "t": 707200.497,
+        "stagedMarkerEmitted": false,
+        "cancelMarkerEmitted": false,
+        "composerTextRecordedYes": true
+      },
+      {
+        "call": "call@25097",
+        "t": 707225.966,
+        "stagedMarkerEmitted": false,
+        "cancelMarkerEmitted": false,
+        "composerTextRecordedYes": false
+      },
+      {
+        "call": "call@25097",
+        "t": 707240.176,
+        "stagedMarkerEmitted": false,
+        "cancelMarkerEmitted": false,
+        "composerTextRecordedYes": false
+      }
+    ]
+  },
+  "boundaries": [
+    "No observed history POST: no evidence for a slow or rejected history response in this owner. Independent canonical state confirms the ordinary mock run appended the submitted text to the source journal.",
+    "The successful pointer action is not proof of a React staged edit. Frame records are deltas, not full independent snapshots. Native trace does not show whether an edit intent was never set, or was cleared/replaced before submission.",
+    "A focused observation should discriminate readiness at click, stage creation/retirement, and request order without weakening assertions or extending deadlines. No rerun or wider arm is authorized."
+  ]
+}
