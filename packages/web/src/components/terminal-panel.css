@@ -143,6 +143,7 @@
       bottom: var(--terminal-dock-height);
       flex-direction: row;
       & > .workspace-explorer { flex: 0 0 11rem; min-height: 0; }
+      & .viewer-path { flex-basis: 0; }
     }
   }
 }

@@ -2346,6 +2346,11 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
         await expect.poll(pty).toMatchObject({ id: terminals[0], cwd, status: 'running', cols: wideColumns });
         await expect(file).toBeInViewport({ ratio: 1 });
         await expect(source.getByText('Disposable side read marker.', { exact: true })).toBeInViewport({ ratio: 1 });
+        const stopModel = page.getByRole('button', { name: fr ? 'Arrêter le modèle' : 'Stop model', exact: true });
+        await stopModel.click({ trial: true });
+        await testInfo.attach('terminal-width', { contentType: 'application/json', body: JSON.stringify({
+          dockedWidth, dockedColumns, wideWidth: (await dock.boundingBox())!.width, wideColumns,
+        }) });
         await page.screenshot({ path: testInfo.outputPath('terminal-full-width.png'), animations: 'disabled', caret: 'hide' });
         expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
@@ -2421,7 +2426,6 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
           const box = element.getBoundingClientRect();
           return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
         })).toBe(true);
-        const stopModel = page.getByRole('button', { name: fr ? 'Arrêter le modèle' : 'Stop model', exact: true });
         await stopModel.click({ trial: true });
         expect(await restoredXterm?.evaluate(element => element.isConnected)).toBe(true);
         await expect(draft).toHaveValue('Unsent shared workspace — été');
