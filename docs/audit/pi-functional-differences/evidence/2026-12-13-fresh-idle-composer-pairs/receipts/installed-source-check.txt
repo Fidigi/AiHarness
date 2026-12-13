@@ -1,0 +1,5 @@
+Installed image: 1454 tracked inputs match; mismatches 0
+@agegr/pi-web 0.21.0
+next 16.4.6
+@earendil-works/pi-coding-agent 1.8.0
+Node v24.15.0 Playwright 1.63.0
