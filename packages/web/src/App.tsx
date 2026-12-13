@@ -57,6 +57,7 @@ function App() {
   const missingCheckout = useSessionStore(state => state.missingCheckout);
   const filesView = JSON.stringify([workspace?.id, workspace?.cwd, activeSessionId, location.key, location.pathname, location.search, location.hash]);
   const closingFiles = isNarrow && typeof files === 'object' && files.view === filesView;
+  const filesMounted = filesOpen || closingFiles;
   const setRun = useSessionStore(state => state.setRun);
   const { t } = useI18n();
   const [preferences, setPreferences] = usePreferences();
@@ -336,13 +337,13 @@ function App() {
         </Routes>
       </main>
       {/* Keep intent capture live; mount the interactive pane only in its final destination. */}
-      {!location.pathname.startsWith('/settings') && workspace && (filesOpen || closingFiles) && <WorkspacePanelBoundary key={filesView} placementReady={isNarrow || !sidebarVisible || explorerHost !== null} explorerHost={isNarrow ? null : explorerHost} onRequestClose={() => {
+      {!location.pathname.startsWith('/settings') && workspace && filesMounted && <WorkspacePanelBoundary key={filesView} placementReady={isNarrow || !sidebarVisible || explorerHost !== null} explorerHost={isNarrow ? null : explorerHost} onRequestClose={() => {
         setFilesOpen(false);
         setPreferences({ filesOpen: false });
       }} />}
       {!location.pathname.startsWith('/settings') && workspace && terminalWorkspaceId === workspace.id
         && <Suspense fallback={null}><TerminalPanel key={workspace.id} initialOpen launcherHost={terminalLauncherHost}
-          hideFocusTarget={isNarrow && filesOpen ? mobileFiles : undefined} /></Suspense>}
+          hideFocusTarget={isNarrow && filesMounted ? mobileFiles : undefined} /></Suspense>}
       {paletteOpen && <CommandPaletteBoundary onClose={() => setPaletteOpen(false)} onModalChange={setPaletteModal}
         leaveRef={settingsDiscard} />}
       <SubagentMonitor />
