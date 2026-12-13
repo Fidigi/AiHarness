@@ -50,9 +50,18 @@ import {
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
   TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext, createExtensionHostControl, createExtensionHostSelection,
   type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock, createExtensionHostActivity, createExtensionHostContext, type ExtensionHostContextState, readExtensionCatalogue, type ExtensionHostCatalogueState, createExtensionHostEditor, type ExtensionHostEditor, createExtensionHostSession, type ExtensionHostSession, type ExtensionDirectChatHost, bindExtensionProviderHost,
+  createExtensionHostUsage, type ExternalUsageReceipt,
   withExtensionProviderTransport, interceptProviderRequest, interceptProviderHeaders, observeProviderResponse, observeProviderStreamEvent,
   type ExtensionProviderRequestEvent, type ExtensionProviderResponseEvent, type ExtensionProviderStreamEvent, type ExtensionProviderHeadersEvent, type ExtensionProviderHeadersPatch,
 } from '@ai-harness/core';
+const recordExternal = createExtensionHostUsage({sessionManager:new SessionManager(), scope:{sessionId:'owned',cwd:'/tmp'},
+  signal:new AbortController().signal, authorize:()=>true});
+const external: ExternalUsageReceipt = {id:'external',usage:{costUsd:0.25,totalTokens:7}};
+await recordExternal(external);
+// @ts-expect-error a receipt cannot override the host's session scope
+await recordExternal({...external,sessionId:'foreign'});
+// @ts-expect-error price is explicit, never inferred from the current model
+await recordExternal({id:'missing-price',usage:{totalTokens:7}});
 const cachedContext = createExtensionHostContext({ scope: {sessionId:'owned',cwd:'/tmp'}, signal: new AbortController().signal,
   authorize: () => true, read: () => ({systemPrompt:'native',tokens:0,contextWindow:null}) });
 const cachedResult = await cachedContext.read();

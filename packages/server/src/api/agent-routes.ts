@@ -308,7 +308,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       const registry = services.agentRuntime.getSessionExtensionRegistry(request.params.sessionId);
       const isolated = registry !== services.extensionRegistry;
       const ownsRegistry = () => services.agentRuntime.getSessionExtensionRegistry(request.params.sessionId) === registry;
-      const bindHostControl = services.agentRuntime.captureHostControl(controller.signal, intentSource);
+      const bindHostControl = services.agentRuntime.captureHostControl(controller.signal, intentSource, true);
       const registration = registry.captureCommand(request.params.name);
       const intentOwner=registration?.command, projectCwd=registration?.projectCwd;
       const sameTree=intentSource && services.agentRuntime.captureTreeEpoch(intentSource);

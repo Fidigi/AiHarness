@@ -180,6 +180,11 @@ describe.each([false, true])('summary accounting persistence (durable=%s)', dura
       const receipt = {id:'sample-receipt', usage:{totalTokens:7,costUsd:0.25}};
       expect(await Promise.all([record(receipt),record(receipt)])).toEqual([{status:'accepted'},{status:'accepted'}]);
       expect(await record({...receipt,usage:{costUsd:1}})).toEqual({status:'refused'});
+      let checks=0;
+      const withdrawn = createExtensionHostUsage({sessionManager:manager,scope:{sessionId:session.id,cwd:directory},
+        signal:owner.signal,authorize:()=>++checks===1});
+      expect(await withdrawn({...receipt,id:'withdrawn'})).toEqual({status:'failed'});
+      expect(checks).toBe(2);
       await expect(manager.appendCustomEntry(session.id,'extension.external_usage',receipt)).rejects.toThrow('Reserved');
       const accounting = async (target: SessionManager, id: string) => getSessionAccounting(await target.getRawEntries(id),target.get(id)!.activeLeafId);
       const expected = {knownCostUsd:0.4375, usage:{totalTokens:14}, externalUsage:receipt.usage};

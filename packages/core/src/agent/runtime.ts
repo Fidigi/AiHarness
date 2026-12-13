@@ -767,15 +767,15 @@ export class AgentRuntime {
   }
 
   /** Capture executable epoch before an adapter awaits session/workspace preparation. */
-  captureHostControl(caller?: AbortSignal, source?:Session): (sessionId: string) => ExtensionHostControl | undefined {
+  captureHostControl(caller?: AbortSignal, source?:Session, command = false): (sessionId: string) => ExtensionHostControl | undefined {
     const epoch=this.captureSessionExtensionSignal(source);
     const signal = caller ? AbortSignal.any([epoch,caller]) : epoch;
     return sessionId => source && (signal.aborted || this.sessionManager.get(sessionId)!==source)
-      ? undefined : this.createHostControl(sessionId, signal);
+      ? undefined : this.createHostControl(sessionId, signal, command);
   }
 
   /** Explicit host composition; every call captures its current run before asynchronous authorization. */
-  createHostControl(sessionId: string, caller?: AbortSignal): ExtensionHostControl | undefined {
+  createHostControl(sessionId: string, caller?: AbortSignal, command = false): ExtensionHostControl | undefined {
     const resolveRequest = this.hostControlOptions.resolveHostControlRequest, resolveCwd = this.hostControlOptions.resolveHostControlCwd;
     const session = this.sessionManager.get(sessionId), cwd = session?.cwd;
     if (!resolveRequest || !resolveCwd || !session || !cwd || this.hostControlsClosed) return undefined;
@@ -910,10 +910,10 @@ export class AgentRuntime {
     });
     const sameTree = this.captureTreeEpoch(session);
     const idle = () => current() && sameTree() && !active() && !this.starting.has(sessionId);
-    const recordExternalUsage = createExtensionHostUsage({scope,sessionManager:this.sessionManager,signal,
+    const recordExternalUsage = command ? createExtensionHostUsage({scope,sessionManager:this.sessionManager,signal,
       authorize: async (_scope,caller) => idle() && !caller.aborted && await resolveCwd(cwd) === cwd && await this.isProjectTrusted(cwd) && idle(),
-    });
-    return Object.freeze({ scope, activity, context, recordExternalUsage, ...(this.mcpHost?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}), ...(selection?{selection}:{}), send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
+    }) : undefined;
+    return Object.freeze({ scope, activity, context, ...(recordExternalUsage?{recordExternalUsage}:{}), ...(this.mcpHost?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}), ...(selection?{selection}:{}), send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
       if (message === undefined) return Promise.resolve({ status: 'refused' as const });
       return invoke(message, options);
     }, stop: (options?: {signal?: AbortSignal}) => invoke(undefined, options) });
