@@ -375,8 +375,14 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       await expect(page.locator('.message.assistant')).toHaveCount(1);await expect(page.locator('body')).not.toContainText('WARM_NOT_A_MESSAGE');
       expect(await page.locator('body').textContent()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
       const persisted=await page.request.get(`/api/sessions/${saved.id}`);expect(persisted.status()).toBe(200);expect(await persisted.text()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
-      await page.getByRole('textbox',{name:'Message composer',exact:true}).fill('BROWSER_SECOND_INPUT');await page.getByRole('button',{name:'Send',exact:true}).click();await expect(page.locator('.message.assistant')).toHaveCount(2);
-      await expect.poll(async()=>{const response=await page.request.get(`/api/agent/sessions/${saved.id}/state`);expect(response.status()).toBe(200);return(await response.json()).run?.phase;}).toBe('completed');
+      await page.getByRole('textbox',{name:'Message composer',exact:true}).fill('BROWSER_SECOND_INPUT');
+      const secondReply=page.waitForResponse(response=>response.url().endsWith('/api/agent/runs')&&response.request().method()==='POST');
+      await page.getByRole('button',{name:'Send',exact:true}).click();
+      const admission=await secondReply;expect(admission.status()).toBe(202);
+      const {run:secondRun}=await admission.json();expect(secondRun).toMatchObject({id:expect.any(String),sessionId:saved.id});
+      await expect(page.locator('.message.assistant')).toHaveCount(2);
+      // Wait for this accepted run, not the latest run in the full session projection.
+      await expect.poll(async()=>{const response=await page.request.get(`/api/agent/runs/${secondRun.id}`);expect(response.status()).toBe(200);return response.json();}).toMatchObject({id:secondRun.id,sessionId:saved.id,phase:'completed'});
       const owned=lifecycle==='wire-compact', compactPath=owned?'commands/owned-compact':'compact';
       const composer=page.getByRole('textbox',{name:'Message composer',exact:true});
       if(owned){

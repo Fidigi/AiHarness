@@ -1,0 +1,239 @@
+{
+  "checkpoint": 186,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "hostedReference": 49124727405,
+  "source": "0b0ff6cb6eb10562382ba4d11a9c1393990d33ea",
+  "changedSpec": "e2e/extension-execution-live.spec.ts",
+  "candidateSpecSha256": "054f32269e58476a0a230febbfb0386034415ab201c76b4363e17d3290b8c4de",
+  "scope": "Test-only exact second-run admission and dedicated GET; preserve the real UI send, assistant count, completion, original deadlines and compaction/extension contract.",
+  "controls": {
+    "before": {
+      "arm": "before",
+      "nativeExit": 1,
+      "finalExit": 1,
+      "image": "sha256:68257f171255d1cbd3553d660d331ea7e197d4a0d71724b2f6d3ed56c2299780",
+      "verifiedSelectedInputs": 1381,
+      "chromium": "156.0.8078.129-1~deb12u1",
+      "playwright": "1.63.0",
+      "retired": true,
+      "testReportSha256": "0da8e67f90af73e928345c0cdee804f9a3a9af5baa3af3b007e447598c364775",
+      "dispatcherSha256": "c7bfab4f4324271671d47f2acd1e704a5524059225a097676f4d94f4e3ab0c09",
+      "buildMs": 34107.106572000004,
+      "browserMs": 18503.210474000007,
+      "caseRows": [
+        {
+          "id": "24fd12ea794a289a8ef1-c2949cea9986d1097077",
+          "title": "native package Settings wire-compact actions reach real output hooks and withdraw only after reload",
+          "status": "failed",
+          "retry": 0,
+          "durationMs": 11605,
+          "timeoutMs": 30000,
+          "project": "chromium",
+          "terminalRead": {
+            "kind": "session",
+            "status": 200,
+            "phase": "completed",
+            "holdMs": 5600
+          },
+          "traceSha256": "15adbffd3ee3c937c67373cdf391539fc2dc3f6d7a7ccf5e7c72d16779e9ea99"
+        }
+      ]
+    },
+    "after": {
+      "arm": "after",
+      "nativeExit": 0,
+      "finalExit": 0,
+      "image": "sha256:68257f171255d1cbd3553d660d331ea7e197d4a0d71724b2f6d3ed56c2299780",
+      "verifiedSelectedInputs": 1381,
+      "chromium": "156.0.8078.129-1~deb12u1",
+      "playwright": "1.63.0",
+      "retired": true,
+      "testReportSha256": "f1a532b19656687f2fd4ec4e433ef39e7780b8f7287addc6308908960ca82ac1",
+      "dispatcherSha256": "4cdd8d8d18b76aa1085a4ef788c7e1c634075b7ab8648d66eaeee4f361f5225b",
+      "buildMs": 33622.235051,
+      "browserMs": 13266.760368999996,
+      "caseRows": [
+        {
+          "id": "24fd12ea794a289a8ef1-c2949cea9986d1097077",
+          "title": "native package Settings wire-compact actions reach real output hooks and withdraw only after reload",
+          "status": "passed",
+          "retry": 0,
+          "durationMs": 6332,
+          "timeoutMs": 30000,
+          "project": "chromium",
+          "terminalRead": {
+            "kind": "run",
+            "status": 200,
+            "phase": "completed",
+            "holdMs": 0
+          },
+          "traceSha256": "dd6fa910d6686e7dcc0ccf2916ad68826029f3b7317fad59b5cb955471ba4753"
+        }
+      ]
+    },
+    "probeSpecSha256": {
+      "before": "02f0f1b6d5fa472a380ac12a68e602ac326919068d12ae362d090dfe94028946",
+      "after": "b732e0fdc5425c61aacf82bcb138964c825cdc1c414d0ee0c320f97c84e65f48"
+    },
+    "plansSha256": {
+      "before": "0a8e9fa79bfaf47585d18f5855a9fc155e7a6b7f39d55e60ed97435f25718f4f",
+      "after": "145ba1188721980883a59c4eb644c6316b3939fcddbb4d2bd166f4274c5abe10"
+    },
+    "holdMs": 5600,
+    "pollMs": 5000
+  },
+  "canonicalBuild": {
+    "tree": "c3dce2a1e51e5fb2e8d53baf3f8fb654e9510c95",
+    "archiveSha256": "84f6781dea57772ebfd1a2869aacecdd4674626e16992a849ccf81395a0ab240",
+    "image": "sha256:8ec692de2b010b8ebc3538f75f66daf1cfa77bb32657f84c160236bead25c839",
+    "buildExit": 0,
+    "nodeControlPasses": 130,
+    "packagingPasses": 10,
+    "buildLogSha256": "104cb053139e91c0789abfba9268a578472517183e01e00bd149eaa6d86fcad5",
+    "planSha256": "4c442402383dd208e4d5018343257d257df561816669c3035f88a90e239d047d"
+  },
+  "completeSerialOwner": {
+    "arm": "normal",
+    "nativeExit": 0,
+    "finalExit": 0,
+    "image": "sha256:8ec692de2b010b8ebc3538f75f66daf1cfa77bb32657f84c160236bead25c839",
+    "verifiedSelectedInputs": 1381,
+    "chromium": "156.0.8078.129-1~deb12u1",
+    "playwright": "1.63.0",
+    "retired": true,
+    "testReportSha256": "b6a55d3d12df187f18fc0e021cf3e739c2373a9d3041541133cc511c32eae0b5",
+    "dispatcherSha256": "b3d201318852e5e2af2e19288df0c45a1d13cb26f24e6ad9fded4b184c630850",
+    "buildMs": 33745.705828000006,
+    "browserMs": 683060.149353,
+    "caseRows": [
+      {
+        "id": "24fd12ea794a289a8ef1-b408864ddfa0644c4746",
+        "title": "native package Settings disable actions reach real output hooks and withdraw only after reload",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 9686,
+        "timeoutMs": 30000,
+        "project": "chromium",
+        "traceSha256": null
+      },
+      {
+        "id": "24fd12ea794a289a8ef1-7a49ebf12366b5415644",
+        "title": "native package Settings update-remove actions reach real output hooks and withdraw only after reload",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 8515,
+        "timeoutMs": 30000,
+        "project": "chromium",
+        "traceSha256": null
+      },
+      {
+        "id": "24fd12ea794a289a8ef1-8d854b6d800f9be746ea",
+        "title": "native package Settings configured actions reach real output hooks and withdraw only after reload",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 8856,
+        "timeoutMs": 30000,
+        "project": "chromium",
+        "traceSha256": null
+      },
+      {
+        "id": "24fd12ea794a289a8ef1-95b4b3adb2c5ce6ee08e",
+        "title": "native package Settings scope-mask actions reach real output hooks and withdraw only after reload",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 11400,
+        "timeoutMs": 30000,
+        "project": "chromium",
+        "traceSha256": null
+      },
+      {
+        "id": "24fd12ea794a289a8ef1-66c5bf2a1cf073581cc2",
+        "title": "native package Settings bulk-global actions reach real output hooks and withdraw only after reload",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 10464,
+        "timeoutMs": 30000,
+        "project": "chromium",
+        "traceSha256": null
+      },
+      {
+        "id": "24fd12ea794a289a8ef1-e84453c0fe75ed07da50",
+        "title": "native package Settings bulk-global-recovery actions reach real output hooks and withdraw only after reload",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 10207,
+        "timeoutMs": 30000,
+        "project": "chromium",
+        "traceSha256": null
+      },
+      {
+        "id": "24fd12ea794a289a8ef1-c52c2a95dc1ae3ac2741",
+        "title": "native package Settings release-notes actions reach real output hooks and withdraw only after reload",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 4266,
+        "timeoutMs": 30000,
+        "project": "chromium",
+        "traceSha256": null
+      },
+      {
+        "id": "24fd12ea794a289a8ef1-26c6b49bcc7f6843bc6f",
+        "title": "native package Settings host-control actions reach real output hooks and withdraw only after reload",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 8611,
+        "timeoutMs": 30000,
+        "project": "chromium",
+        "traceSha256": null
+      },
+      {
+        "id": "24fd12ea794a289a8ef1-f8fe4c83af1615625195",
+        "title": "native package Settings wire actions reach real output hooks and withdraw only after reload",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 6029,
+        "timeoutMs": 30000,
+        "project": "chromium",
+        "traceSha256": null
+      },
+      {
+        "id": "24fd12ea794a289a8ef1-c2949cea9986d1097077",
+        "title": "native package Settings wire-compact actions reach real output hooks and withdraw only after reload",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 6303,
+        "timeoutMs": 30000,
+        "project": "chromium",
+        "traceSha256": null
+      },
+      {
+        "id": "24fd12ea794a289a8ef1-b029869625035b39e996",
+        "title": "native package Settings markdown actions reach real output hooks and withdraw only after reload",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 13116,
+        "timeoutMs": 30000,
+        "project": "chromium",
+        "traceSha256": null
+      },
+      {
+        "id": "24fd12ea794a289a8ef1-08a68bfba1399fee6156",
+        "title": "owned Web command reloads only the addressed session executable",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 6083,
+        "timeoutMs": 30000,
+        "project": "chromium",
+        "traceSha256": null
+      }
+    ],
+    "hostedCatalogMatches": true,
+    "initialSelectedSiblingSkips": [
+      "24fd12ea794a289a8ef1-b029869625035b39e996",
+      "24fd12ea794a289a8ef1-08a68bfba1399fee6156"
+    ]
+  },
+  "interpretation": "The synthetic hold reproduces the assertion failure despite an already completed run. The same controlled path after the patch reads the matching run directly. Actual hosted long-read cause remains unestablished. Fresh, complete 12-case owner passes, including previous failed and unexecuted identities, without extra retries. No whole ordinary, workflow/pilot, timeout or product change. Maintainer integration is next.",
+  "rawLocalRoot": "/tmp/ci01-wire-run-oiOIhs"
+}
