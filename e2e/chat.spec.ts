@@ -604,6 +604,60 @@ test.describe('Conversation detached agent', () => {
     await expect(input).toHaveValue('@src/ ');
   });
 
+  for (const [locale, theme, width] of [['en', 'dark', 1440], ['fr', 'light', 1440], ['en', 'dark', 390], ['fr', 'light', 320]] as const) {
+    test(`inline suggestions keep selection separate from editor focus in forced colors ${locale}/${width}`, async ({ page }, testInfo) => {
+      const fr = locale === 'fr';
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme: theme, forcedColors: 'active' });
+      await page.addInitScript(({ locale, theme }) => {
+        localStorage.setItem('ai-harness-locale', locale);
+        localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
+      }, { locale, theme });
+      const api = await installMockApi(page, {
+        sessions: [mockSession('inline-suggestions', 'Suggestion review')],
+        paletteItems: [
+          { name: 'review', description: 'Read the review notes', source: 'prompt' },
+          { name: 'review-more', description: 'Read more notes', source: 'prompt' },
+        ],
+        indexedFiles: ['docs/review-a.md', 'docs/review-b.md'],
+      });
+      const address = '/chat/inline-suggestions?cwd=%2Fworkspace';
+      await page.goto(address);
+      const input = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+      for (const [query, name, selection, accepted] of [
+        ['/review', fr ? 'Commandes, prompts et skills' : 'Commands, prompts, and skills', '/review-more', '/review-more '],
+        ['@review', fr ? 'Fichiers et dossiers du workspace' : 'Workspace files and directories', 'docs/review-b.md', '@docs/review-b.md '],
+      ]) {
+        const list = page.getByRole('listbox', { name, exact: true });
+        await input.fill(query);
+        const first = list.getByRole('option').first();
+        const second = list.getByRole('option').filter({ hasText: selection });
+        await expect(first).toHaveAttribute('aria-selected', 'true');
+        await expect(second).toHaveAttribute('aria-selected', 'false');
+        await input.press('ArrowDown');
+        await expect(second).toHaveAttribute('aria-selected', 'true');
+        await expect(second).toBeInViewport({ ratio: 1 });
+        await expect(input).toBeFocused();
+        await expect(input).toHaveValue(query);
+        await page.screenshot({ path: testInfo.outputPath(query.startsWith('@') ? 'file-suggestion.png' : 'slash-suggestion.png'), animations: 'disabled', caret: 'hide' });
+        await expect(second).toHaveCSS('border-inline-start-width', '3px');
+        await expect(first).toHaveCSS('border-inline-start-width', '0px');
+        await input.press('Enter');
+        await expect(input).toHaveValue(accepted);
+        await expect(input).toBeFocused();
+        await expect(list).toHaveCount(0);
+      }
+      await input.fill('@review');
+      await expect(page.getByRole('listbox')).toBeVisible();
+      await input.press('Escape');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expect(input).toBeFocused();
+      await expect(input).toHaveValue('@review');
+      await expect(page).toHaveURL(address);
+      expect(api.requests.filter(request => request.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(request.path))).toEqual([]);
+    });
+  }
+
   test('reports code copy refusal honestly and preserves the exact highlighted source', async ({ page }) => {
     const code = 'const reviewed = true;\n\t// trailing spaces  ';
     await page.addInitScript(() => {

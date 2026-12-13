@@ -146,7 +146,10 @@
 .composer-controls .scroll-bottom-inline { display: none; place-items: center; min-width: 44px; min-height: 44px; margin: 0; padding: 0; color: var(--text-primary); background: var(--surface-raised); }
 .command-palette { position: absolute; z-index: 12; right: 2rem; bottom: calc(100% - .2rem); left: 2rem; max-height: 320px; overflow: auto; padding: .35rem; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface-panel); box-shadow: 0 -12px 35px #0008; }
 .command-palette button { display: grid; grid-template-columns: minmax(100px, auto) 1fr auto; gap: .7rem; width: 100%; padding: .55rem; border: 0; color: var(--text-primary); background: transparent; text-align: left; cursor: pointer; }
-.command-palette button.active { background: var(--surface-selected); box-shadow: inset 3px 0 var(--text-link); }
+.command-palette [aria-selected="true"] { background: var(--surface-selected); box-shadow: inset 3px 0 var(--text-link); }
+@media (forced-colors: active) {
+  .command-palette [aria-selected="true"] { border-inline-start: 3px solid ButtonText; }
+}
 .command-palette span, .command-palette small { overflow: hidden; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
 .file-palette button { grid-template-columns: minmax(0, 1fr) auto; }
 .file-palette strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -2354,7 +2354,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
           <div className="command-palette" role="listbox" aria-label={t('chat.commandPalette')}>
             {paletteResults.map((item, index) => (
               <button key={`${item.source}:${item.name}`} type="button" role="option"
-                aria-selected={index === paletteIndex} className={index === paletteIndex ? 'active' : ''}
+                aria-selected={index === paletteIndex}
                 onMouseDown={event => event.preventDefault()}
                 onClick={() => setDraft(currentSession.id, `/${item.name} `)}>
                 <strong>/{item.name}</strong><span>{item.description}</span><small>{item.source}</small>
@@ -2366,7 +2366,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
           <div className="command-palette file-palette" role="listbox" aria-label={t('chat.filePalette')}>
             {fileResults.map((item, index) => (
               <button key={`${item.isDirectory ? 'directory' : 'file'}:${item.path}`} type="button" role="option"
-                aria-selected={index === paletteIndex} className={index === paletteIndex ? 'active' : ''}
+                aria-selected={index === paletteIndex}
                 onMouseDown={event => event.preventDefault()}
                 onClick={() => insertFileSuggestion(item)}>
                 <strong><Icon name={item.isDirectory ? 'folder' : 'file'} /> {item.path}</strong>
