@@ -1,0 +1,8 @@
+native desktop-light [ 260, 522, 1180, 378 ] [ true, true, true ] mounted while hidden: false
+native desktop-dark [ 260, 522, 1180, 378 ] [ true, true, true ] mounted while hidden: false
+native phone-light [ 0, 438.890625, 390, 405.109375 ] [ true, true, true ] mounted while hidden: false
+native phone-dark [ 0, 438.890625, 390, 405.109375 ] [ true, true, true ] mounted while hidden: false
+pi-web desktop-light [ 835, 0, 605, 900 ] [ true, true, true ] mounted while hidden: true
+pi-web desktop-dark [ 835, 0, 605, 900 ] [ true, true, true ] mounted while hidden: true
+pi-web phone-light [ 0, 0, 390, 844 ] [ false, true, false ] mounted while hidden: true
+pi-web phone-dark [ 0, 0, 390, 844 ] [ false, true, false ] mounted while hidden: true
