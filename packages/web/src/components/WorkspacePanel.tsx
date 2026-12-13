@@ -208,22 +208,18 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, terminalT
   useLayoutEffect(() => {
     const list = fileTabList.current;
     if (!activePath || collapsed || !workspaceOperationTrusted || !list) return;
+    const shared = sharedTabs && !expanded;
     const reveal = () => {
-      const tab = list.querySelector('[aria-selected="true"]');
+      const focused = document.activeElement;
+      // A late resize measurement must not hide a focused terminal tab behind the selected file.
+      const tab = shared && focused?.matches('[role="tab"]') && list.contains(focused)
+        ? focused : list.querySelector('[aria-selected="true"]');
       if (!tab || !list.clientWidth) return;
       const strip = list.getBoundingClientRect(), selected = tab.getBoundingClientRect();
       const delta = selected.left < strip.left ? Math.floor(selected.left - strip.left)
         : Math.max(0, Math.ceil(selected.right - strip.right));
       if (delta) list.scrollBy({ left: delta, behavior: 'instant' });
     };
-    reveal();
-    const observer = new ResizeObserver(reveal);
-    observer.observe(list);
-    return () => observer.disconnect();
-  }, [activePath, collapsed, workspaceOperationTrusted]);
-  useLayoutEffect(() => {
-    const list = fileTabList.current;
-    if (!sharedTabs || !list) return;
     const navigate = (event: KeyboardEvent) => {
       const tabs = Array.from(list.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
       const current = tabs.indexOf(event.target as HTMLButtonElement);
@@ -235,13 +231,20 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, terminalT
       event.preventDefault();
       event.stopPropagation();
       const target = tabs[next]!;
-      target.focus();
+      target.focus({ preventScroll: true });
+      reveal();
       if (target.getAttribute('aria-selected') !== 'true') target.click();
     };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(list);
     // Native capture includes the terminal buttons portalled from their own owner.
-    list.addEventListener('keydown', navigate, true);
-    return () => list.removeEventListener('keydown', navigate, true);
-  }, [sharedTabs, collapsed, openedFiles.length]);
+    if (shared) list.addEventListener('keydown', navigate, true);
+    return () => {
+      observer.disconnect();
+      list.removeEventListener('keydown', navigate, true);
+    };
+  }, [activePath, collapsed, expanded, sharedTabs, workspaceOperationTrusted]);
   useEscapeLayer(Boolean(popup), 'menu', () => {
     (popup === 'upload' ? uploadButton : optionsButton).current?.focus({ preventScroll: true });
     setPopup(undefined);

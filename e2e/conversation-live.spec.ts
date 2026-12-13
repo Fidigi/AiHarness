@@ -2317,8 +2317,9 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
         await expect(file).toBeFocused();
         await expect(source).toContainText('Disposable side read marker.');
         expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
-        await page.setViewportSize(fr ? { width: 320, height: 844 } : { width: 844, height: 420 });
         await file.press('End');
+        await expect(second).toBeFocused();
+        await page.setViewportSize(fr ? { width: 320, height: 844 } : { width: 844, height: 420 });
         await expect(second).toBeFocused();
         await expect(second).toBeInViewport({ ratio: 1 });
         await expect(output).toContainText('SHARED_TWO');
