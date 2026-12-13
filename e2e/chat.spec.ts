@@ -117,7 +117,7 @@ test.describe('Conversation detached agent', () => {
     await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
   });
 
-  test('rend l’héritage explicite, persiste les surcharges puis restaure la portée projet', async ({ page }) => {
+  test('rend l’héritage explicite, persiste les surcharges puis restaure la portée projet', async ({ page }, testInfo) => {
     const session = mockSession('scoped-session', 'Scoped settings');
     delete session.model;
     delete session.thinking;
@@ -142,19 +142,35 @@ test.describe('Conversation detached agent', () => {
     const tools = page.getByLabel('Tool preset');
     const autoCompaction = page.getByLabel('Auto-compaction');
     const scopes = page.getByLabel('Effective conversation setting scopes');
-    const sources = scopes.getByText('Sources and defaults', { exact: true });
+    const more = page.getByRole('button', { name: 'More controls', exact: true });
+    const revealControls = async () => {
+      await expect(more).toBeVisible(); // The default-open Files reader narrows the chat column.
+      await more.press('Enter');
+      await expect(more).toHaveAttribute('aria-expanded', 'true');
+    };
+    await revealControls();
+    const disclosure = scopes.locator(':scope > details');
+    const sources = disclosure.locator(':scope > summary');
+    await expect(sources).toHaveText('Sources and defaults');
     await expect(model).toHaveValue('');
     await expect(model).toHaveAttribute('placeholder', /project-model/);
     await expect(thinking).toHaveValue('auto');
     await expect(tools).toHaveValue('auto');
     await expect(autoCompaction).toHaveValue('auto');
     const modelSource = scopes.getByText('Model: workspace', { exact: true });
-    await expect(modelSource).toBeHidden(); await sources.press('Enter');
+    await expect(modelSource).toBeHidden();
+    await sources.focus();
+    await expect(sources).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(disclosure).toHaveAttribute('open', '');
     await expect(modelSource).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('workspace-sources.png'), animations: 'disabled', caret: 'hide' });
     await expect(scopes).toContainText('Model: workspace');
     await expect(scopes).toContainText('Auto-compaction: workspace');
 
     await model.fill('session-model');
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await revealControls();
     await thinking.selectOption('max');
     await tools.selectOption('full');
     await autoCompaction.selectOption('true');
@@ -163,16 +179,20 @@ test.describe('Conversation detached agent', () => {
     await expect.poll(() => api.sessions[0]?.toolPreset).toBe('full');
     await expect.poll(() => api.sessions[0]?.autoCompaction).toBe(true);
     await page.reload();
+    await revealControls();
     await expect(model).toHaveValue('session-model');
     await expect(thinking).toHaveValue('max');
     await expect(tools).toHaveValue('full');
     await expect(autoCompaction).toHaveValue('true');
     const explicitSource = scopes.getByText('Model: this conversation', { exact: true });
     await expect(explicitSource).toHaveCount(1);
-    if (!await scopes.locator(':scope > details').evaluate((element: HTMLDetailsElement) => element.open)) await sources.click();
+    await expect(disclosure).not.toHaveAttribute('open');
+    await sources.press('Enter');
     await expect(explicitSource).toBeVisible();
 
     await model.fill('');
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await revealControls();
     await thinking.selectOption('auto');
     await tools.selectOption('auto');
     await autoCompaction.selectOption('auto');
@@ -195,7 +215,7 @@ test.describe('Conversation detached agent', () => {
     ]));
   });
 
-  test('verrouille et signale les réglages imposés par l’environnement serveur', async ({ page }) => {
+  test('verrouille et signale les réglages imposés par l’environnement serveur', async ({ page }, testInfo) => {
     const session = mockSession('locked-session', 'Locked settings');
     delete session.model;
     delete session.thinking;
@@ -212,9 +232,19 @@ test.describe('Conversation detached agent', () => {
     await page.goto('/chat/locked-session');
     await expect(page.locator('input[list="model-suggestions"]')).toBeDisabled();
     await expect(page.getByLabel('Thinking level')).toBeDisabled();
-    const sources = page.getByLabel('Effective conversation setting scopes');
-    await sources.getByText('Sources and defaults', { exact: true }).press('Enter');
-    await expect(sources.getByText('Model: server environment (locked)', { exact: true })).toBeVisible();
+    const more = page.getByRole('button', { name: 'More controls', exact: true });
+    await expect(more).toBeVisible();
+    await more.press('Enter');
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    const disclosure = page.getByLabel('Effective conversation setting scopes').locator(':scope > details');
+    const sources = disclosure.locator(':scope > summary');
+    await expect(sources).toHaveText('Sources and defaults');
+    await sources.focus();
+    await expect(sources).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(disclosure).toHaveAttribute('open', '');
+    await expect(disclosure.getByText('Model: server environment (locked)', { exact: true })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('locked-sources.png'), animations: 'disabled', caret: 'hide' });
     expect(api.requests.filter(request => request.method === 'PATCH')).toHaveLength(0);
   });
 
