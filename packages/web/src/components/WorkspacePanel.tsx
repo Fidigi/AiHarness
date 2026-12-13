@@ -220,6 +220,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   useLayoutEffect(() => {
     const list = fileTabList.current;
     if (!activePath || collapsed || !workspaceOperationTrusted || !list) return;
+    let observed: Element | null = null;
     const reveal = () => {
       const focused = document.activeElement;
       // A late resize measurement must not hide a focused terminal tab behind the selected file.
@@ -227,6 +228,12 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
         ?? childTab.current?.querySelector('[aria-selected="true"]');
       const tab = shared && focused?.matches('[role="tab"]') && list.contains(focused)
         ? focused : selectedFamily ?? list.querySelector('[aria-selected="true"]') ?? list.querySelector('[tabindex="0"]');
+      // A guarded journal can replace the generic tab label after its first reveal.
+      if (shared && tab !== observed) {
+        if (observed) observer.unobserve(observed);
+        if (tab) observer.observe(tab);
+        observed = tab;
+      }
       if (!tab || !list.clientWidth) return;
       const strip = list.getBoundingClientRect(), selected = tab.getBoundingClientRect();
       const delta = selected.left < strip.left ? Math.floor(selected.left - strip.left)
@@ -248,9 +255,9 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
       reveal();
       if (target.getAttribute('aria-selected') !== 'true' || (familyVisible && terminalTabs.current?.contains(target))) target.click();
     };
-    reveal();
     const observer = new ResizeObserver(reveal);
     observer.observe(list);
+    reveal();
     // Portalled buttons are DOM children of the rail, not React children.
     const selectTerminal = (event: MouseEvent) => {
       if (terminalTabs.current?.contains(event.target as Node)) selectFamilyTab?.(undefined);
