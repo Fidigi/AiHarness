@@ -479,8 +479,9 @@ for (const scenario of [
       if (fr) await page.keyboard.press('Control+Shift+F');
       await draft.fill(unsent);
       if (fr) {
-        await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true });
         await page.setViewportSize({ width: 320, height: 900 });
+        await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true });
+        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
         await page.keyboard.press('Control+Shift+F');
       }
       const prefix = `catalogue/${'archive-'.repeat(12)}lot local`;

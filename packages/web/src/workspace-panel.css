@@ -135,7 +135,7 @@
   .pdf-preview details[open] summary { margin-bottom: 5px; }
   .app:not(:has(> .terminal-panel)) .file-toolbar input[type="search"] { min-height: 44px; }
   .file-mention, .file-tree > ul > li > button:last-child { opacity: 1; }
-  .file-tree > .file-search-results > li > button { min-width: 44px; min-height: 44px; }
+  .file-tree > .file-search-results > li > button:is(:first-child, :last-child) { min-width: 44px; min-height: 44px; }
 }
 @media (pointer: coarse) and (max-width: 360px) {
   .workspace-explorer > header { padding-inline: .25rem; column-gap: .2rem; }
