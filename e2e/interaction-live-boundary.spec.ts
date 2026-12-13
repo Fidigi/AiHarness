@@ -387,10 +387,23 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
     const cancelPath = `/api/agent/sessions/${session.id}/components/${frame.id}/input`;
     const resized = await page.request.post(cancelPath, { data: { revision: frame.revision, columns: 100, rows: 30 } });
     expect(resized.ok()).toBe(true);
-    const { revision: resizedRevision } = (await resized.json()).components[0];
+    const resizedFrame = (await resized.json()).components[0], resizedRevision = resizedFrame.revision;
     await expect(dialog).toContainText('WIDTH 100');
     const cancel = dialog.getByRole('button', { name: fr ? 'Annuler' : 'Cancel', exact: true });
     if (packaged) {
+      expect(resizedFrame.id).toBe(frame.id);
+      expect(resizedRevision).toBeGreaterThan(frame.revision);
+      const traceAtResize = await readFile(trace, 'utf8');
+      const refused = await page.request.post(cancelPath, { data: { revision: frame.revision, keys: ['j'] } });
+      expect(refused.status(), await refused.text()).toBe(409);
+      expect(await refused.json()).toMatchObject({ code: 'STALE_TERMINAL_COMPONENT_INPUT' });
+      const stillOpen = await page.request.get(`/api/agent/sessions/${session.id}/state`);
+      expect(stillOpen.status()).toBe(200);
+      const current = await stillOpen.json();
+      expect(current.components).toEqual([resizedFrame]);
+      expect(current.run).toBeUndefined();
+      expect(await readFile(trace, 'utf8')).toBe(traceAtResize);
+      await expect(dialog).toContainText('HEADLESS_COMPONENT 0 WIDTH 100');
       const response = page.waitForResponse(reply => new URL(reply.url()).pathname === cancelPath && reply.request().method() === 'POST');
       if (fr) {
         const touch = await page.context().newCDPSession(page);
