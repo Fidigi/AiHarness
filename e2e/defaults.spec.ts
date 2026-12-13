@@ -105,7 +105,8 @@ for (const [locale, theme, width, height, modelLocked] of [
   const phone = width < 960, fr = locale === 'fr';
   test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone });
   test('inspects effective and unavailable settings without writing or hiding the draft', async ({ page }, testInfo) => {
-    const id = 'composer-scope', modelId = 'synthetic-no-tools';
+    const id = 'composer-scope';
+    const modelId = modelLocked ? 'synthetic-no-tools-with-a-long-unbroken-model-identifier' : 'synthetic-no-tools';
     const session = { ...mockSession(id, 'Composer scope', [{ role: 'assistant', content: '[Read notes](file:notes.md)' }]),
       model: undefined, thinking: undefined, toolPreset: undefined };
     const api = await installMockApi(page, { sessions: [session], workspaceFiles: [{ path: 'notes.md', content: 'Keep source ownership.' }],
@@ -173,6 +174,18 @@ for (const [locale, theme, width, height, modelLocked] of [
       await page.mouse.wheel(0, 170);
     }
     await expect(explanation).toBeInViewport({ ratio: 1 });
+    if (modelLocked) {
+      await modelDefaults.press('Enter');
+      const modelDetail = modelDefaults.locator('..');
+      const effectiveModel = modelDetail.getByText(`Auto · ${modelId}`, { exact: true });
+      await expect(effectiveModel).toBeVisible();
+      await effectiveModel.scrollIntoViewIfNeeded();
+      await expect(effectiveModel).toBeInViewport({ ratio: 1 });
+      expect(await effectiveModel.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+      await expect(modelDefaults).toBeFocused();
+      await expect(modelDetail.getByRole('button', { name: fr ? 'Enregistrer ce modèle comme valeur globale'
+        : 'Save current model as global default', exact: true })).toBeDisabled();
+    }
     await page.screenshot({ path: testInfo.outputPath('composer-scope.png'), animations: 'disabled', caret: 'hide' });
     const reasoningDefaults = sources.getByLabel(fr ? 'Raisonnement par défaut des nouvelles sessions' : 'New-session reasoning defaults');
     await reasoningDefaults.press('Enter');
