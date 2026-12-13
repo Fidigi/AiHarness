@@ -719,13 +719,18 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       const olderRow = sidebar.locator(`.sidebar-nav a.session-main[href="/chat/${older.id}?cwd=${encodeURIComponent(linked)}"]`);
       await expect(sidebar.locator('.sidebar-nav a.session-main[aria-current="page"]')).toContainText('Parallel B');
       await expect(olderRow).toHaveCount(0);
-      await sidebar.getByText('Organiser la navigation', { exact: true }).click();
+      const organise = sidebar.locator('.sidebar-organisation > summary');
+      await organise.click();
       const includeArchived = sidebar.getByLabel('Inclure les archives', { exact: true });
+      await expect(includeArchived).not.toBeChecked();
       await includeArchived.check();
+      await olderRow.scrollIntoViewIfNeeded();
+      await expect(olderRow).toBeInViewport({ ratio: 1 });
       await expect(olderRow.getByLabel('Archivée', { exact: true })).toBeVisible();
       await tab.screenshot({ path: testInfo.outputPath('parallel-b-archived-row.png'), animations: 'disabled', caret: 'hide' });
       await includeArchived.uncheck();
       await expect(olderRow).toHaveCount(0);
+      await organise.click();
       const reads: Array<Record<string, string>> = [], detourDispatches: string[] = [];
       tab.on('request', request => {
         const url = new URL(request.url());
