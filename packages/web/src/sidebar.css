@@ -60,7 +60,6 @@
 .workspace-file-manager:disabled { opacity: .55; cursor: wait; }
 .directory-footer-spacer { flex: 1; }
 .directory-truncated { margin: 0 1rem .5rem; color: var(--status-warning); font-size: .78rem; }
-:where(.sidebar) .modal-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgba(5, 8, 20, .75); }
 .directory-create-backdrop { z-index: 51; }
 .directory-create-dialog form label { display: grid; gap: .4rem; color: var(--text-secondary); }
 .directory-create-dialog input { width: 100%; margin-top: .3rem; padding: .65rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-input); }

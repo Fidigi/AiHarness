@@ -51,8 +51,10 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     const files = page.locator('.workspace-panel.panel-open');
     const tab = files.getByRole('tab', { name: 'notes.md', exact: true, selected: true });
     await expect(tab).toBeVisible();
+    const tabMark = desktop.mark();
     await desktop.clickContent(tab);
     await expect(tab).toBeFocused();
+    await desktop.spoken(tabMark, 'notes.md page tab');
     await desktop.capture('files-before-escape-200');
     const notice = page.locator('.pwa-status');
     await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
@@ -64,6 +66,7 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     await explorer.evaluate(button => button.addEventListener('focus', () => {
       button.dataset.expandedOnFocus = button.getAttribute('aria-expanded') ?? '';
     }, { once: true }));
+    await desktop.key('Control_L'); // End the previous tab utterance; the Escape output must be fresh.
     const closeMark = desktop.mark();
     await desktop.key('Escape');
     await expect(files).toHaveCount(0);

@@ -24,6 +24,9 @@
   }
 }
 
+/* Modal directory picker */
+.modal-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgba(5, 8, 20, .75); }
+
 /* Agent chat */
 .chat-toolbar { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem .75rem; border-bottom: 1px solid var(--border-subtle); background: var(--surface-panel); }
 @media (min-width: 960px) { .chat-toolbar { position: relative; container: conversation-toolbar / inline-size; } }

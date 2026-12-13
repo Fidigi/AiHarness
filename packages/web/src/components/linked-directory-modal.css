@@ -1,4 +1,4 @@
-.linked-directory-backdrop { position: fixed; z-index: 70; inset: 0; display: grid; place-items: center; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); background: rgba(5, 8, 20, .75); }
+.linked-directory-backdrop { z-index: 70; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
 .linked-directory-dialog { width: min(760px, 100%); max-height: calc(100dvh - 24px); min-width: 0; overflow: auto; padding: 1rem; border: 1px solid var(--border-control); border-radius: 9px; color: var(--text-primary); background: var(--surface-panel); box-shadow: 0 20px 60px #0008; }
 .linked-directory-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
 .linked-directory-dialog h2 { font-size: 1.1rem; }
