@@ -864,7 +864,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     };
 
     let progressRefresh:number|undefined;
-    const readTranscript=()=>getAgentState(id,80,true);
+    const readTranscript=()=>getAgentState(id,80,true,controller.signal);
     const applyTranscript=(data:AgentStateResponse,guard:RunRequestGuard)=>{
       const accepted=acceptInteractionSnapshot(data,guard);
       const synced=accepted||canSyncCanonicalSession(useSessionStore.getState(),id,data,guard,interactionWatermark.current.sequence);
@@ -872,9 +872,11 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       if(accepted)sequence=Math.max(sequence,data.lastSequence);
       return {accepted,synced};
     };
-    const syncCanonical = () => {
+    const syncCanonical = async (includePartial = false) => {
       const guard = captureCanonicalRunGuard(useSessionStore.getState(), id);
-      void readTranscript().then(state=>{if(state.success && state.data && ownsView())applyTranscript(state.data,guard);});
+      const state = await readTranscript();
+      if (!state.success || !state.data || !ownsView()) return;
+      if (applyTranscript(state.data, guard).accepted && includePartial) restorePartial(state.data.run);
     };
     const applyEvent = async (event: AgentEvent): Promise<void> => {
       const state = useSessionStore.getState();
@@ -955,7 +957,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
         setRun(id, { ...existing, ...changes, lastSequence: sessionEvent ? existing.lastSequence : event.sequence },
           { epoch: before.runEpoch, authority: getRunAuthority(before.runAuthorities, id), snapshotSequence: event.sequence });
       };
-      const eventData = (event.data && typeof event.data === 'object' ? event.data : {}) as { content?: unknown; messageId?: unknown };
+      const eventData = (event.data && typeof event.data === 'object' ? event.data : {}) as { content?: unknown; messageId?: unknown; followUp?: unknown };
       const messageId = typeof eventData.messageId === 'string'
         ? eventData.messageId
         : runId ? `stream:${runId}` : undefined;
@@ -967,6 +969,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
         streamContent.current.set(messageId, '');
         streamReasoning.current.set(messageId, '');
         patchRun({ phase: 'streaming', retry: undefined });
+        // Catch up the durable prompt before consuming this reply's live deltas.
+        if (eventData.followUp === true) { await syncCanonical(true); return; }
       }
       if (event.type === 'message.delta' && messageId) {
         const chunk = typeof eventData.content === 'string' ? eventData.content : '';

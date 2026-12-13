@@ -1204,6 +1204,7 @@ export class AgentRuntime {
         const preparedTools = await this.prepareRunTools(run, request);
         run.preparedTools=preparedTools;
         if (run.controller.signal.aborted) throw new AgentAbortError();
+        const followUp = queued.some(message => message.kind === 'follow-up' && !message.customType);
         if (initial) {
           const pending = this.hostControlSessions.get(run.snapshot.sessionId);
           if (pending && pending.session === this.sessionManager.get(run.snapshot.sessionId) && pending.cwd === run.snapshot.cwd) await this.persistQueued(run, request, pending.next.clear().ordered);
@@ -1215,7 +1216,7 @@ export class AgentRuntime {
           request = { ...request, trigger: triggering?.customType ? { kind: 'custom', type: triggering.customType } : { kind: 'user' } };
           queued = [];
         }
-        await this.executePrompt(run, request, provider, preparedTools);
+        await this.executePrompt(run, request, provider, preparedTools, followUp);
         if (run.controller.signal.aborted) throw new AgentAbortError();
         await this.flushQuietCustom(run, request);
         let batch = this.takeNextQueued(run);
@@ -1274,6 +1275,7 @@ export class AgentRuntime {
     request: StartAgentRunRequest,
     provider: AiProvider,
     preparedTools: PreparedRunTools,
+    followUp: boolean,
   ): Promise<void> {
     const registry=run.registry;
     let latestMessageId: string | undefined;
@@ -1444,7 +1446,9 @@ export class AgentRuntime {
             messageId = `stream:${run.snapshot.id}:${crypto.randomUUID()}`;
             latestMessageId = messageId;
             run.snapshot.partialMessage = { id: messageId, content: '' };
-            this.publish(run, 'message.start', { attempt: 1, model, messageId });
+            // Announce already persisted input, not a released queue item or another delivery on retry.
+            this.publish(run, 'message.start', { attempt: 1, model, messageId, ...(followUp ? { followUp: true } : {}) });
+            followUp = false;
           },
           onTextDelta: delta => {
             content += delta;

@@ -1635,6 +1635,12 @@ for (const [locale, theme, width, height, condition] of [
           expect(boundary.run.followUpQueue.map(message => message.content)).toEqual(followUps.slice(index + 1));
           expect(boundary.session.messages.filter(message => message.role === 'user').map(message => message.content)).toEqual(wireUsers());
           await expect(pane.getByRole('button', { name: content, exact: true })).toHaveCount(0);
+          await expect(log.locator('.message.user')).toHaveText(wireUsers().map(text => new RegExp(text)));
+          await expect(log.locator('.message.assistant').last()).toContainText('Live reading prefix.');
+          expect(boundary.run.partialMessage?.id).toBeTruthy();
+          await expect.poll(() => log.locator('article.message:is(.user, .assistant)').evaluateAll(rows => rows.map(row => row.id)))
+            .toEqual([...boundary.session.messages.map(message => message.id), boundary.run.partialMessage!.id]);
+          expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'streaming' });
           await expect(draft).toHaveValue(unsent);
           await expect(draft).toBeFocused();
           if (reduced) await assertReducedDraft();
