@@ -499,7 +499,9 @@ for (const scenario of [
       const refresh = explorer.getByRole('button', { name: fr ? 'Actualiser les fichiers' : 'Refresh files', exact: true });
       await refresh.press('Enter');
       const tree = explorer.locator('.file-tree');
-      await tree.getByRole('button', { name: 'catalogue', exact: true }).press('Enter');
+      const folder = tree.locator('.file-name[title="catalogue"]');
+      await expect(folder).toHaveAccessibleName('catalogue •');
+      await folder.press('Enter');
       await expect(tree.getByRole('button', { name: /^catalogue-item-\d{3}\.txt/ })).toHaveCount(140);
       const tail = tree.getByRole('button', { name: /^catalogue-item-139\.txt/ });
       await tail.focus();

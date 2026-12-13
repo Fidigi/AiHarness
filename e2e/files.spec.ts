@@ -119,7 +119,7 @@ test('nested disclosures refresh canonical rows and retire older expansion respo
       { path: `${folder}/removed.ts`, content: 'remove', language: 'typescript' },
     ],
   });
-  let limitRoot = true, limitNested = true;
+  let limitedListing = true;
   let holdNext = false;
   let oldAdmitted = false;
   let releaseOld!: () => void;
@@ -128,18 +128,16 @@ test('nested disclosures refresh canonical rows and retire older expansion respo
   const delivered = new Promise<void>(resolve => { deliveredOld = resolve; });
   await page.route('**/api/files?**', async route => {
     const path = new URL(route.request().url()).searchParams.get('path');
-    if (path === '.' && limitRoot) {
-      limitRoot = false;
+    if (path === '.' && limitedListing) {
       await route.fulfill({ json: { cwd: '/workspace', path, truncated: true,
         entries: [{ path: 'src', name: 'src', isDirectory: true, isSymbolicLink: false, hidden: false }] } });
       return;
     }
-    if (path !== folder || (!holdNext && !limitNested)) { await route.fallback(); return; }
+    if (path !== folder || (!holdNext && !limitedListing)) { await route.fallback(); return; }
     const entries = api.workspaceFiles.filter(file => file.path.startsWith(`${folder}/`)).map(file => ({
       path: file.path, name: file.path.split('/').at(-1), isDirectory: false, isSymbolicLink: false, hidden: false,
     }));
-    if (limitNested) {
-      limitNested = false;
+    if (limitedListing) {
       await route.fulfill({ json: { cwd: '/workspace', path, entries, truncated: true } });
       return;
     }
@@ -183,7 +181,7 @@ test('nested disclosures refresh canonical rows and retire older expansion respo
   const mention = panel.getByRole('button', { name: `Mention ${folder}/keep.ts`, exact: true });
   await expect(mention).toBeFocused(); await mention.press('Enter');
   await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toHaveValue(`@${folder}/keep.ts `);
-  holdNext = true;
+  limitedListing = false; holdNext = true;
   await panel.getByRole('button', { name: 'Refresh files', exact: true }).click();
   await expect.poll(() => oldAdmitted).toBe(true);
   await expect(panel.getByRole('button', { name: 'nested', exact: true })).toHaveAttribute('aria-busy', 'true');
