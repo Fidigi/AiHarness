@@ -2558,6 +2558,66 @@ test('a side pane reads inherited tool output and images without dispatching too
   expect(calls.get(id)).toBe(count); expect(sideState.run).toBeFalsy();
 });
 
+for (const [locale, theme, width] of [
+  ['en', 'light', 1440], ['fr', 'dark', 1440], ['fr', 'light', 320], ['en', 'dark', 390],
+] as const) test(`native side history anchor marker ${locale}/${width}`, async ({ page }, testInfo) => {
+  const fr = locale === 'fr';
+  await page.setViewportSize({ width, height: 844 });
+  await page.emulateMedia({ colorScheme: theme, forcedColors: 'active', reducedMotion: 'reduce' });
+  await page.addInitScript(({ locale, theme }) => {
+    localStorage.setItem('ai-harness-locale', locale);
+    localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
+  }, { locale, theme });
+  const parent = await create(page, 'Parent review');
+  const manager = await getSessionManager();
+  await manager.addMessage(parent.id, { role: 'user', content: 'Shared parent note.' });
+  const side = await namedSide(page, parent.id, 'Side review');
+  const target = fr ? 'Ancienne réponse — été' : 'Older answer — été';
+  const anchor = (await manager.addMessageWithId(side.id, { role: 'assistant', content: target }))!;
+  for (let i = 0; i < 80; i++) await manager.addMessage(side.id, { role: 'assistant', content: `Side entry ${i}` });
+  const reads: Record<string, string>[] = [], writes: string[] = [];
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.pathname === `/api/sessions/${side.id}/messages`) reads.push(Object.fromEntries(url.searchParams));
+    if (request.method() !== 'GET' && /^(?:\/api\/agent\/(?:runs|commands)|\/api\/sessions\/)/.test(url.pathname)
+      && url.pathname !== '/api/sessions/ui-state/read') writes.push(url.pathname);
+  });
+  const parentAddress = `${base}/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}`;
+  const parentDraft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+  await page.goto(parentAddress);
+  await parentDraft.fill('Parent draft — été');
+  const address = `${parentAddress}&side=${encodeURIComponent(side.id)}&sideMessage=${encodeURIComponent(anchor)}`;
+  await page.goto(address);
+  const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+  const log = pane.getByRole('log');
+  const current = log.locator('article[aria-current="location"]');
+  const neighbor = log.locator('article:not([aria-current])').filter({ has: page.getByText('Side entry 0', { exact: true }) });
+  const latest = pane.getByRole('button', { name: fr ? 'Messages récents' : 'Latest messages', exact: true });
+  const draft = pane.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message', exact: true });
+  await expect(current).toContainText(target);
+  await draft.fill('Side draft — été');
+  await latest.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(latest).toBeFocused();
+  await expect(latest).toHaveCSS('outline-style', 'solid');
+  await expect(current).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: testInfo.outputPath('side-anchor-forced.png'), animations: 'disabled', caret: 'hide' });
+  await expect(current).toHaveCSS('border-inline-start-width', '3px');
+  await expect(neighbor).toHaveCSS('border-inline-start-width', '0px');
+  await page.emulateMedia({ forcedColors: 'none' });
+  await expect(current).toHaveCSS('border-inline-start-width', '0px');
+  await page.screenshot({ path: testInfo.outputPath('side-anchor-ordinary.png'), animations: 'disabled', caret: 'hide' });
+  await latest.press('Enter');
+  await expect(current).toHaveCount(0);
+  await expect(log).toContainText('Side entry 79');
+  await expect(log).not.toContainText(target);
+  await expect(draft).toHaveValue('Side draft — été');
+  await expect(parentDraft).toHaveValue('Parent draft — été');
+  await expect(page).toHaveURL(address);
+  expect(reads).toEqual([{ limit: '80', around: anchor, expectedCwd: cwd, expectedSideParentId: parent.id }]);
+  expect(writes).toEqual([]);
+});
+
 for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 'dark', 1440, 900]] as const) {
   test.describe(`native late side history ${locale}/${width}`, () => {
     const phone = width === 320, fr = locale === 'fr';
