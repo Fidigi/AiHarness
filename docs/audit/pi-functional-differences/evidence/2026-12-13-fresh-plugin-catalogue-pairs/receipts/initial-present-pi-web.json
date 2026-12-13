@@ -1,0 +1,114 @@
+{
+  "platform": "pi-web",
+  "state": "present",
+  "profiles": [
+    {
+      "profile": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "status": "failed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject",
+        "?cwd=%2Faudit-fixture%2Fproject"
+      ],
+      "error": "TimeoutError: locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: '/audit-fixture/audit-catalogue-kit', exact: true }) to be visible\n"
+    },
+    {
+      "profile": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [
+        "get_tools",
+        "get_tools"
+      ],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject",
+        "?cwd=%2Faudit-fixture%2Fproject"
+      ],
+      "metrics": {
+        "state": {
+          "x": 187,
+          "y": 157,
+          "width": 227,
+          "height": 30
+        },
+        "text": "/audit-fixture/audit-catalogue-kit",
+        "font": "12px",
+        "overflow": false,
+        "theme": "dark"
+      }
+    },
+    {
+      "profile": "phone-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [
+        "get_tools",
+        "get_tools"
+      ],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject",
+        "?cwd=%2Faudit-fixture%2Fproject"
+      ],
+      "metrics": {
+        "state": {
+          "x": 6,
+          "y": 89,
+          "width": 378,
+          "height": 44
+        },
+        "text": "/audit-fixture/audit-catalogue-kit",
+        "font": "14px",
+        "overflow": false,
+        "theme": "light"
+      }
+    },
+    {
+      "profile": "phone-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [
+        "get_tools",
+        "get_tools"
+      ],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject",
+        "?cwd=%2Faudit-fixture%2Fproject"
+      ],
+      "metrics": {
+        "state": {
+          "x": 6,
+          "y": 89,
+          "width": 378,
+          "height": 44
+        },
+        "text": "/audit-fixture/audit-catalogue-kit",
+        "font": "14px",
+        "overflow": false,
+        "theme": "dark"
+      }
+    }
+  ],
+  "providerRequests": [],
+  "chromium": "156.0.8078.129"
+}
