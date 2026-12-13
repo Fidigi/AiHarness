@@ -15,7 +15,17 @@ for (const [locale, width, theme] of [
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
     }, { locale, theme });
     const title = fr ? 'Revue du checkout' : 'Checkout review';
-    const api = await installMockApi(page, { sessions: [mockSession('search-targets', title), mockSession('search-neighbor', 'Neighbor')] });
+    const hitTitle = fr ? 'Orchid en revue' : 'Orchid review notes';
+    const excerpt = fr ? 'Contexte Orchid — été' : 'Orchid details — été';
+    const api = await installMockApi(page, { sessions: [mockSession('search-targets', title), mockSession('search-neighbor', hitTitle)] });
+    await page.route('**/api/sessions/search?*', route => {
+      if (new URL(route.request().url()).searchParams.get('q') !== 'Orchid') return route.fallback();
+      const common = { sessionId: 'search-neighbor', title: hitTitle, cwd: '/workspace', updatedAt: '2026-10-01T10:00:00.000Z' };
+      return route.fulfill({ json: { query: 'Orchid', count: 2, results: [
+        { ...common, field: 'title', excerpt: hitTitle, matchStart: 0, matchLength: 6 },
+        { ...common, field: 'content', messageId: 'exact-entry', excerpt, matchStart: excerpt.indexOf('Orchid'), matchLength: 6 },
+      ] } });
+    });
     await page.goto('/chat/search-targets?cwd=%2Fworkspace');
     if (touch) await page.getByRole('button', { name: fr ? 'Afficher ou masquer la navigation' : 'Toggle navigation', exact: true }).tap();
     const row = page.locator('.session-search');
@@ -37,6 +47,31 @@ for (const [locale, width, theme] of [
     await refreshed;
     await expect(selected).toContainText(title);
     await expect(page).toHaveURL(/\/chat\/search-targets\?cwd=%2Fworkspace$/);
+    await search.fill('Orchid');
+    const hits = page.locator('.search-results').getByRole('link');
+    await expect(hits).toHaveCount(2);
+    const titleHit = hits.nth(0), contentHit = hits.nth(1);
+    await expect(titleHit).toHaveAttribute('href', '/chat/search-neighbor?cwd=%2Fworkspace');
+    await expect(contentHit).toHaveAttribute('href', '/chat/search-neighbor?cwd=%2Fworkspace#exact-entry');
+    await page.screenshot({ path: testInfo.outputPath('sidebar-search-results.png'), animations: 'disabled', caret: 'hide' });
+    await expect(titleHit.locator('strong')).toHaveText(hitTitle);
+    await expect(titleHit.locator('strong mark')).toHaveText('Orchid');
+    await expect(titleHit.locator(':scope > span')).toHaveCount(0);
+    await expect(contentHit.locator('strong')).toHaveText(hitTitle);
+    await expect(contentHit.locator(':scope > span')).toHaveText(excerpt);
+    await expect(contentHit.locator(':scope > span mark')).toHaveText('Orchid');
+    for (const hit of [titleHit, contentHit]) {
+      await expect(hit.locator('small')).toContainText('/workspace');
+      const date = hit.locator('small time');
+      await expect(date).toHaveAttribute('datetime', '2026-10-01T10:00:00.000Z');
+      await expect(date).toHaveText(fr ? 'il y a 2 heures' : '2 hours ago');
+      await expect(date).toHaveCSS('display', 'block');
+      await expect(hit.locator('small span')).toHaveCount(0);
+    }
+    await expect(search).toBeFocused();
+    await expect(page).toHaveURL(/\/chat\/search-targets\?cwd=%2Fworkspace$/);
+    await search.clear();
+    await expect(hits).toHaveCount(0);
     await page.emulateMedia({ forcedColors: 'active' });
     const link = selected.getByRole('link');
     await expect(link).toHaveAttribute('aria-current', 'page');
@@ -47,7 +82,7 @@ for (const [locale, width, theme] of [
     await expect(actions).toHaveCSS('outline-style', 'solid');
     await page.screenshot({ path: testInfo.outputPath('sidebar-current.png'), animations: 'disabled', caret: 'hide' });
     await expect(selected).toHaveCSS('border-inline-start-width', '3px');
-    await expect(page.locator('.sidebar-nav li').filter({ hasText: 'Neighbor' })).toHaveCSS('border-inline-start-width', '0px');
+    await expect(page.locator('.sidebar-nav li').filter({ hasText: hitTitle })).toHaveCSS('border-inline-start-width', '0px');
     await expect(page).toHaveURL(/\/chat\/search-targets\?cwd=%2Fworkspace$/);
     expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
   });

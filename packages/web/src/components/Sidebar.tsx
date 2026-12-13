@@ -527,11 +527,10 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
                   target={dirty && result.cwd && result.cwd !== workspace?.cwd ? '_blank' : undefined}
                   rel={dirty && result.cwd && result.cwd !== workspace?.cwd ? 'noopener noreferrer' : undefined}
                   onClick={closeOnPlainLink} onSessionContextMenu={result.parentSessionId ? undefined : onSessionContextMenu}>
-                  <strong>{result.title || t('sidebar.untitled')}</strong>
-                  <span>{highlightExcerpt(result, search.trim())}</span>
+                  <strong>{result.field === 'title' ? highlightExcerpt(result, search.trim()) : result.title || t('sidebar.untitled')}</strong>
+                  {result.field === 'content' && <span>{highlightExcerpt(result, search.trim())}</span>}
                   <small>
                     {result.cwd}
-                    <span aria-hidden="true"> · </span>
                     <time dateTime={result.updatedAt}>{relativeDate(new Date(result.updatedAt), locale)}</time>
                   </small>
                 </SessionLink>

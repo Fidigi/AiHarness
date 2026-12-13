@@ -20,7 +20,7 @@
 .search-results ul { list-style: none; }
 .search-results button { width: 100%; padding: .55rem; border: 0; border-radius: 4px; color: var(--text-primary); background: transparent; text-align: left; cursor: pointer; }
 .search-results button:hover { background: var(--surface-hover); }
-.search-results strong, .search-results span, .search-results small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-results :is(strong, span, small, time) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .search-results span { margin: .2rem 0; font-size: .78rem; }
 .search-results small { color: var(--text-secondary); }
 .search-results mark { color: var(--text-primary); background: var(--surface-selected); }
