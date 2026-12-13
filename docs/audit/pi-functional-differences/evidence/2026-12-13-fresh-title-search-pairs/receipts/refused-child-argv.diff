@@ -1,0 +1,5 @@
+--- a/search-pair.mjs
++++ b/search-pair.mjs
+@@ -50 +50 @@
+-  const next = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '-H', '127.0.0.1', '-p', '3088'], {
++  const next = spawn(process.execPath, ['--no-maglev', '--no-turbofan', 'node_modules/next/dist/bin/next', 'dev', '-H', '127.0.0.1', '-p', '3088'], {

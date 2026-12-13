@@ -1,0 +1,221 @@
+{
+  "platform": "native",
+  "startId": "6860530d-e60e-4cc2-80c3-87f9b7627ed0",
+  "targetId": "75928af7-7980-4741-9b01-77735642679d",
+  "profiles": [
+    {
+      "name": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "status": "failed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [
+        {
+          "path": "/api/workspaces/validate",
+          "method": "POST"
+        },
+        {
+          "path": "/api/agent/sessions/6860530d-e60e-4cc2-80c3-87f9b7627ed0/lease",
+          "method": "POST"
+        },
+        {
+          "path": "/api/agent/sessions/75928af7-7980-4741-9b01-77735642679d/lease",
+          "method": "POST"
+        }
+      ],
+      "rpcReads": [],
+      "readReceipts": [
+        "/api/sessions/ui-state/read",
+        "/api/sessions/ui-state/read"
+      ],
+      "search": "?q=Orchid&syntax=terms&cwd=%2Faudit-fixture%2Fproject&scope=project",
+      "metrics": {
+        "input": {
+          "x": 8,
+          "y": 163.140625,
+          "width": 206.203125,
+          "height": 33
+        },
+        "result": {
+          "x": 8,
+          "y": 238.140625,
+          "width": 243,
+          "height": 97.34375
+        },
+        "sidebar": {
+          "x": 0,
+          "y": 0,
+          "width": 260,
+          "height": 900
+        },
+        "theme": "light",
+        "overflow": false
+      },
+      "opened": "http://127.0.0.1:3088/chat/75928af7-7980-4741-9b01-77735642679d?cwd=%2Faudit-fixture%2Fproject",
+      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   {\n+     method: 'POST',\n+     path: '/api/workspaces/validate'\n+   },\n+   {\n+     method: 'POST',\n+     path: '/api/agent/sessions/6860530d-e60e-4cc2-80c3-87f9b7627ed0/lease'\n+   },\n+   {\n+     method: 'POST',\n+     path: '/api/agent/sessions/75928af7-7980-4741-9b01-77735642679d/lease'\n+   }\n+ ]\n- []\n"
+    },
+    {
+      "name": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "status": "failed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [
+        {
+          "path": "/api/workspaces/validate",
+          "method": "POST"
+        },
+        {
+          "path": "/api/agent/sessions/6860530d-e60e-4cc2-80c3-87f9b7627ed0/lease",
+          "method": "POST"
+        },
+        {
+          "path": "/api/agent/sessions/75928af7-7980-4741-9b01-77735642679d/lease",
+          "method": "POST"
+        }
+      ],
+      "rpcReads": [],
+      "readReceipts": [
+        "/api/sessions/ui-state/read",
+        "/api/sessions/ui-state/read"
+      ],
+      "search": "?q=Orchid&syntax=terms&cwd=%2Faudit-fixture%2Fproject&scope=project",
+      "metrics": {
+        "input": {
+          "x": 8,
+          "y": 163.140625,
+          "width": 206.203125,
+          "height": 33
+        },
+        "result": {
+          "x": 8,
+          "y": 238.140625,
+          "width": 243,
+          "height": 97.34375
+        },
+        "sidebar": {
+          "x": 0,
+          "y": 0,
+          "width": 260,
+          "height": 900
+        },
+        "theme": "dark",
+        "overflow": false
+      },
+      "opened": "http://127.0.0.1:3088/chat/75928af7-7980-4741-9b01-77735642679d?cwd=%2Faudit-fixture%2Fproject",
+      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   {\n+     method: 'POST',\n+     path: '/api/workspaces/validate'\n+   },\n+   {\n+     method: 'POST',\n+     path: '/api/agent/sessions/6860530d-e60e-4cc2-80c3-87f9b7627ed0/lease'\n+   },\n+   {\n+     method: 'POST',\n+     path: '/api/agent/sessions/75928af7-7980-4741-9b01-77735642679d/lease'\n+   }\n+ ]\n- []\n"
+    },
+    {
+      "name": "phone-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "status": "failed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [
+        {
+          "path": "/api/workspaces/validate",
+          "method": "POST"
+        },
+        {
+          "path": "/api/agent/sessions/6860530d-e60e-4cc2-80c3-87f9b7627ed0/lease",
+          "method": "POST"
+        },
+        {
+          "path": "/api/agent/sessions/75928af7-7980-4741-9b01-77735642679d/lease",
+          "method": "POST"
+        }
+      ],
+      "rpcReads": [],
+      "readReceipts": [
+        "/api/sessions/ui-state/read",
+        "/api/sessions/ui-state/read"
+      ],
+      "search": "?q=Orchid&syntax=terms&cwd=%2Faudit-fixture%2Fproject&scope=project",
+      "metrics": {
+        "input": {
+          "x": 8,
+          "y": 196.140625,
+          "width": 274.203125,
+          "height": 44
+        },
+        "result": {
+          "x": 8,
+          "y": 282.140625,
+          "width": 323,
+          "height": 97.34375
+        },
+        "sidebar": {
+          "x": 0,
+          "y": 0,
+          "width": 340,
+          "height": 844
+        },
+        "theme": "light",
+        "overflow": false
+      },
+      "opened": "http://127.0.0.1:3088/chat/75928af7-7980-4741-9b01-77735642679d?cwd=%2Faudit-fixture%2Fproject",
+      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   {\n+     method: 'POST',\n+     path: '/api/workspaces/validate'\n+   },\n+   {\n+     method: 'POST',\n+     path: '/api/agent/sessions/6860530d-e60e-4cc2-80c3-87f9b7627ed0/lease'\n+   },\n+   {\n+     method: 'POST',\n+     path: '/api/agent/sessions/75928af7-7980-4741-9b01-77735642679d/lease'\n+   }\n+ ]\n- []\n"
+    },
+    {
+      "name": "phone-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "status": "failed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [
+        {
+          "path": "/api/workspaces/validate",
+          "method": "POST"
+        },
+        {
+          "path": "/api/agent/sessions/6860530d-e60e-4cc2-80c3-87f9b7627ed0/lease",
+          "method": "POST"
+        },
+        {
+          "path": "/api/agent/sessions/75928af7-7980-4741-9b01-77735642679d/lease",
+          "method": "POST"
+        }
+      ],
+      "rpcReads": [],
+      "readReceipts": [
+        "/api/sessions/ui-state/read",
+        "/api/sessions/ui-state/read"
+      ],
+      "search": "?q=Orchid&syntax=terms&cwd=%2Faudit-fixture%2Fproject&scope=project",
+      "metrics": {
+        "input": {
+          "x": 8,
+          "y": 196.140625,
+          "width": 274.203125,
+          "height": 44
+        },
+        "result": {
+          "x": 8,
+          "y": 282.140625,
+          "width": 323,
+          "height": 97.34375
+        },
+        "sidebar": {
+          "x": 0,
+          "y": 0,
+          "width": 340,
+          "height": 844
+        },
+        "theme": "dark",
+        "overflow": false
+      },
+      "opened": "http://127.0.0.1:3088/chat/75928af7-7980-4741-9b01-77735642679d?cwd=%2Faudit-fixture%2Fproject",
+      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   {\n+     method: 'POST',\n+     path: '/api/workspaces/validate'\n+   },\n+   {\n+     method: 'POST',\n+     path: '/api/agent/sessions/6860530d-e60e-4cc2-80c3-87f9b7627ed0/lease'\n+   },\n+   {\n+     method: 'POST',\n+     path: '/api/agent/sessions/75928af7-7980-4741-9b01-77735642679d/lease'\n+   }\n+ ]\n- []\n"
+    }
+  ],
+  "providerRequests": [],
+  "chromium": "156.0.8078.129"
+}

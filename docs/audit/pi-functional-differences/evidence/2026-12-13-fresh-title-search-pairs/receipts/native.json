@@ -1,0 +1,241 @@
+{
+  "platform": "native",
+  "startId": "ae5e1b73-2acb-433f-bae4-4ceb495c59ed",
+  "targetId": "22e5701d-2181-49ef-ad5d-02d706ef093f",
+  "profiles": [
+    {
+      "name": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate",
+          "cwd": "/audit-fixture/project"
+        },
+        {
+          "kind": "lease",
+          "id": "ae5e1b73-2acb-433f-bae4-4ceb495c59ed"
+        },
+        {
+          "kind": "native-read-receipt",
+          "id": "ae5e1b73-2acb-433f-bae4-4ceb495c59ed"
+        },
+        {
+          "kind": "lease",
+          "id": "22e5701d-2181-49ef-ad5d-02d706ef093f"
+        },
+        {
+          "kind": "native-read-receipt",
+          "id": "22e5701d-2181-49ef-ad5d-02d706ef093f"
+        }
+      ],
+      "orderSeeds": [],
+      "search": "?q=Orchid&syntax=terms&cwd=%2Faudit-fixture%2Fproject&scope=project",
+      "metrics": {
+        "input": {
+          "x": 8,
+          "y": 163.140625,
+          "width": 206.203125,
+          "height": 33
+        },
+        "result": {
+          "x": 8,
+          "y": 238.140625,
+          "width": 243,
+          "height": 97.34375
+        },
+        "sidebar": {
+          "x": 0,
+          "y": 0,
+          "width": 260,
+          "height": 900
+        },
+        "theme": "light",
+        "overflow": false
+      },
+      "opened": "http://127.0.0.1:3088/chat/22e5701d-2181-49ef-ad5d-02d706ef093f?cwd=%2Faudit-fixture%2Fproject"
+    },
+    {
+      "name": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate",
+          "cwd": "/audit-fixture/project"
+        },
+        {
+          "kind": "lease",
+          "id": "ae5e1b73-2acb-433f-bae4-4ceb495c59ed"
+        },
+        {
+          "kind": "native-read-receipt",
+          "id": "ae5e1b73-2acb-433f-bae4-4ceb495c59ed"
+        },
+        {
+          "kind": "lease",
+          "id": "22e5701d-2181-49ef-ad5d-02d706ef093f"
+        },
+        {
+          "kind": "native-read-receipt",
+          "id": "22e5701d-2181-49ef-ad5d-02d706ef093f"
+        }
+      ],
+      "orderSeeds": [],
+      "search": "?q=Orchid&syntax=terms&cwd=%2Faudit-fixture%2Fproject&scope=project",
+      "metrics": {
+        "input": {
+          "x": 8,
+          "y": 163.140625,
+          "width": 206.203125,
+          "height": 33
+        },
+        "result": {
+          "x": 8,
+          "y": 238.140625,
+          "width": 243,
+          "height": 97.34375
+        },
+        "sidebar": {
+          "x": 0,
+          "y": 0,
+          "width": 260,
+          "height": 900
+        },
+        "theme": "dark",
+        "overflow": false
+      },
+      "opened": "http://127.0.0.1:3088/chat/22e5701d-2181-49ef-ad5d-02d706ef093f?cwd=%2Faudit-fixture%2Fproject"
+    },
+    {
+      "name": "phone-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate",
+          "cwd": "/audit-fixture/project"
+        },
+        {
+          "kind": "lease",
+          "id": "ae5e1b73-2acb-433f-bae4-4ceb495c59ed"
+        },
+        {
+          "kind": "native-read-receipt",
+          "id": "ae5e1b73-2acb-433f-bae4-4ceb495c59ed"
+        },
+        {
+          "kind": "lease",
+          "id": "22e5701d-2181-49ef-ad5d-02d706ef093f"
+        },
+        {
+          "kind": "native-read-receipt",
+          "id": "22e5701d-2181-49ef-ad5d-02d706ef093f"
+        }
+      ],
+      "orderSeeds": [],
+      "search": "?q=Orchid&syntax=terms&cwd=%2Faudit-fixture%2Fproject&scope=project",
+      "metrics": {
+        "input": {
+          "x": 8,
+          "y": 196.140625,
+          "width": 274.203125,
+          "height": 44
+        },
+        "result": {
+          "x": 8,
+          "y": 282.140625,
+          "width": 323,
+          "height": 97.34375
+        },
+        "sidebar": {
+          "x": 0,
+          "y": 0,
+          "width": 340,
+          "height": 844
+        },
+        "theme": "light",
+        "overflow": false
+      },
+      "opened": "http://127.0.0.1:3088/chat/22e5701d-2181-49ef-ad5d-02d706ef093f?cwd=%2Faudit-fixture%2Fproject"
+    },
+    {
+      "name": "phone-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate",
+          "cwd": "/audit-fixture/project"
+        },
+        {
+          "kind": "lease",
+          "id": "ae5e1b73-2acb-433f-bae4-4ceb495c59ed"
+        },
+        {
+          "kind": "native-read-receipt",
+          "id": "ae5e1b73-2acb-433f-bae4-4ceb495c59ed"
+        },
+        {
+          "kind": "lease",
+          "id": "22e5701d-2181-49ef-ad5d-02d706ef093f"
+        },
+        {
+          "kind": "native-read-receipt",
+          "id": "22e5701d-2181-49ef-ad5d-02d706ef093f"
+        }
+      ],
+      "orderSeeds": [],
+      "search": "?q=Orchid&syntax=terms&cwd=%2Faudit-fixture%2Fproject&scope=project",
+      "metrics": {
+        "input": {
+          "x": 8,
+          "y": 196.140625,
+          "width": 274.203125,
+          "height": 44
+        },
+        "result": {
+          "x": 8,
+          "y": 282.140625,
+          "width": 323,
+          "height": 97.34375
+        },
+        "sidebar": {
+          "x": 0,
+          "y": 0,
+          "width": 340,
+          "height": 844
+        },
+        "theme": "dark",
+        "overflow": false
+      },
+      "opened": "http://127.0.0.1:3088/chat/22e5701d-2181-49ef-ad5d-02d706ef093f?cwd=%2Faudit-fixture%2Fproject"
+    }
+  ],
+  "providerRequests": [],
+  "chromium": "156.0.8078.129"
+}
