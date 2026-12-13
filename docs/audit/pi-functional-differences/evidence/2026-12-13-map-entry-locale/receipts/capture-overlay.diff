@@ -1,0 +1,16 @@
+--- e2e/sessions.spec.ts
++++ e2e/sessions.spec.ts
+@@ -204,0 +205,13 @@
++    const call = map.locator('.minimap-entry').nth(3), result = map.locator('.minimap-entry').nth(4);
++    const list = map.locator('nav');
++    const priorTop = await list.evaluate(node => node.scrollTop);
++    await call.evaluate(node => {
++      const nav = node.closest('nav')!;
++      nav.scrollTop += node.getBoundingClientRect().top - nav.getBoundingClientRect().top - 4;
++    });
++    for (const tool of [call, result]) {
++      await expect(tool).toBeInViewport({ ratio: 1 });
++      expect(await tool.locator('small').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
++    }
++    await page.screenshot({ path: testInfo.outputPath('map-labels.png'), animations: 'disabled', caret: 'hide' });
++    await list.evaluate((node, top) => { node.scrollTop = top; }, priorTop);
