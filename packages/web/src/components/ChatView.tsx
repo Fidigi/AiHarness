@@ -872,11 +872,11 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       if(accepted)sequence=Math.max(sequence,data.lastSequence);
       return {accepted,synced};
     };
-    const syncCanonical = async (includePartial = false) => {
+    const syncCanonical = () => {
       const guard = captureCanonicalRunGuard(useSessionStore.getState(), id);
-      const state = await readTranscript();
-      if (!state.success || !state.data || !ownsView()) return;
-      if (applyTranscript(state.data, guard).accepted && includePartial) restorePartial(state.data.run);
+      return readTranscript().then(state=>{
+        if(state.success && state.data && ownsView() && applyTranscript(state.data,guard).accepted)restorePartial(state.data.run);
+      });
     };
     const applyEvent = async (event: AgentEvent): Promise<void> => {
       const state = useSessionStore.getState();
@@ -970,7 +970,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
         streamReasoning.current.set(messageId, '');
         patchRun({ phase: 'streaming', retry: undefined });
         // Catch up the durable prompt before consuming this reply's live deltas.
-        if (eventData.followUp === true) { await syncCanonical(true); return; }
+        if (eventData.followUp === true) return syncCanonical();
       }
       if (event.type === 'message.delta' && messageId) {
         const chunk = typeof eventData.content === 'string' ? eventData.content : '';
