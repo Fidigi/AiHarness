@@ -15,7 +15,7 @@ for (const [locale, width, theme] of [
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
     }, { locale, theme });
     const title = fr ? 'Revue du checkout' : 'Checkout review';
-    const api = await installMockApi(page, { sessions: [mockSession('search-targets', title)] });
+    const api = await installMockApi(page, { sessions: [mockSession('search-targets', title), mockSession('search-neighbor', 'Neighbor')] });
     await page.goto('/chat/search-targets?cwd=%2Fworkspace');
     if (touch) await page.getByRole('button', { name: fr ? 'Afficher ou masquer la navigation' : 'Toggle navigation', exact: true }).tap();
     const row = page.locator('.session-search');
@@ -36,6 +36,18 @@ for (const [locale, width, theme] of [
     if (touch) await refresh.tap(); else await refresh.press('Enter');
     await refreshed;
     await expect(selected).toContainText(title);
+    await expect(page).toHaveURL(/\/chat\/search-targets\?cwd=%2Fworkspace$/);
+    await page.emulateMedia({ forcedColors: 'active' });
+    const link = selected.getByRole('link');
+    await expect(link).toHaveAttribute('aria-current', 'page');
+    await link.focus();
+    await page.keyboard.press('Tab');
+    const actions = selected.getByRole('button', { name: fr ? 'Actions de conversation' : 'Conversation actions', exact: true });
+    await expect(actions).toBeFocused();
+    await expect(actions).toHaveCSS('outline-style', 'solid');
+    await page.screenshot({ path: testInfo.outputPath('sidebar-current.png'), animations: 'disabled', caret: 'hide' });
+    await expect(selected).toHaveCSS('border-inline-start-width', '3px');
+    await expect(page.locator('.sidebar-nav li').filter({ hasText: 'Neighbor' })).toHaveCSS('border-inline-start-width', '0px');
     await expect(page).toHaveURL(/\/chat\/search-targets\?cwd=%2Fworkspace$/);
     expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
   });
