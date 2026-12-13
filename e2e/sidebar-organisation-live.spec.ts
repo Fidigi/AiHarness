@@ -200,6 +200,95 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
   });
 }
 
+for (const [locale, theme, width, height] of [['en', 'dark', 1440, 900], ['fr', 'light', 390, 844]] as const) {
+  test(`stale family Undo preserves the peer archive ${locale}`, async ({ page, browser }, testInfo) => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'aih-sidebar-undo-'));
+    const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
+    const peer = await browser.newContext();
+    const fr = locale === 'fr';
+    const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR'] as const;
+    const previous = names.map(name => process.env[name]);
+    const token = 'sidebar-undo-user';
+    process.env.AI_HARNESS_AUTH_TOKEN = token;
+    process.env.AI_HARNESS_ADMIN_TOKEN = 'sidebar-undo-admin';
+    process.env.AI_HARNESS_AGENT_DIR = path.join(root, 'agent');
+    try {
+      await mkdir(cwd);
+      const server = await start({ port: 0, host: '127.0.0.1', defaultCwd: cwd, dataDir, allowedRoots: [root],
+        webRoot: path.resolve('packages/web/dist'), proxy: new AiProxyServer({ enableMockProvider: true }) });
+      const base = `http://127.0.0.1:${server.port}`, statePath = '/api/sessions/ui-state';
+      const other = await peer.newPage();
+      for (const tab of [page, other]) {
+        expect((await tab.request.post(`${base}/api/auth/login`, { data: { token } })).status()).toBe(200);
+        await tab.setViewportSize({ width, height });
+        await tab.addInitScript(({ locale, theme }) => {
+          localStorage.setItem('ai-harness-locale', locale);
+          localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+        }, { locale, theme });
+      }
+      const create = async (title: string) => {
+        const reply = await page.request.post(`${base}/api/sessions`, { data: { cwd, title } });
+        expect(reply.status()).toBe(201);
+        return (await reply.json()).id as string;
+      };
+      const keeper = await create('Current review'), first = await create('Family alpha'), second = await create('Family beta');
+      const address = `${base}/chat/${keeper}?cwd=${encodeURIComponent(cwd)}`;
+      const journal = (id: string) => readFile(path.join(dataDir, 'sessions', `${id}.jsonl`));
+      const original = await Promise.all([keeper, first, second].map(journal));
+      const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+      const open = async (tab: Page) => {
+        const sidebar = tab.locator('.sidebar');
+        if (fr) await tab.getByRole('button', { name: 'Afficher ou masquer la navigation', exact: true }).click();
+        await sidebar.getByText(fr ? 'Organiser la navigation' : 'Organise navigation', { exact: true }).click();
+        await sidebar.getByLabel(fr ? 'Sélectionner les familles' : 'Select families', { exact: true }).check();
+        return sidebar;
+      };
+      const posted = (tab: Page) => tab.waitForResponse(reply => new URL(reply.url()).pathname === statePath && reply.request().method() === 'POST');
+      const archive = async (tab: Page, sidebar: ReturnType<Page['locator']>, title: string, id: string) => {
+        await sidebar.getByLabel(`${fr ? 'Sélectionner la famille' : 'Select family'}: ${title}`, { exact: true }).check();
+        const response = posted(tab);
+        await sidebar.getByRole('button', { name: fr ? 'Archiver' : 'Archive', exact: true }).press('Enter');
+        const reply = await response;
+        expect(reply.status(), await reply.text()).toBe(200);
+        expect(reply.request().postDataJSON().change).toEqual({ kind: 'families', ids: [id], archived: true });
+        return reply.json();
+      };
+      await page.goto(address);
+      await draft.fill('Keep this draft — été');
+      const sidebar = await open(page);
+      const firstWrite = await archive(page, sidebar, 'Family alpha', first);
+      const undo = sidebar.getByRole('button', { name: fr ? 'Annuler l’organisation' : 'Undo organisation', exact: true });
+      await expect(undo).toBeEnabled();
+      await other.goto(address);
+      const secondWrite = await archive(other, await open(other), 'Family beta', second);
+      const response = posted(page);
+      await undo.press('Enter');
+      const rejected = await response;
+      expect(rejected.status()).toBe(409);
+      expect(await rejected.json()).toMatchObject({ code: 'sidebar-state-conflict' });
+      expect(rejected.request().postDataJSON()).toEqual({ revision: firstWrite.state.revision, undoToken: firstWrite.undoToken });
+      const alert = sidebar.getByRole('alert');
+      await expect(alert).toContainText(fr ? 'L’organisation a changé' : 'Organisation changed');
+      await expect(undo).toHaveCount(0);
+      await expect(sidebar.locator('.sidebar-nav a.session-main[aria-current="page"]')).toContainText('Current review');
+      await expect(sidebar.locator('.sidebar-nav li')).toHaveCount(1);
+      await alert.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: testInfo.outputPath('stale-undo.png'), animations: 'disabled', caret: 'hide' });
+      if (fr) await page.keyboard.press('Escape');
+      await expect(draft).toHaveValue('Keep this draft — été');
+      await expect(page).toHaveURL(address);
+      const canonical = await (await peer.request.get(`${base}${statePath}`)).json();
+      expect(canonical.revision).toBe(secondWrite.state.revision);
+      expect(canonical.families).toEqual([{ id: first, pinned: false, archived: true }, { id: second, pinned: false, archived: true }]);
+      expect(await Promise.all([keeper, first, second].map(journal))).toEqual(original);
+    } finally {
+      await page.goto('about:blank').catch(() => undefined); await peer.close(); await stop();
+      names.forEach((name, index) => { if (previous[index] === undefined) delete process.env[name]; else process.env[name] = previous[index]; });
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+}
+
 test('visible transcript reads clear an older badge in a second browser, never a newer reply', async ({ page, browser }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-sidebar-read-'));
   const cwd = path.join(root, 'work');
