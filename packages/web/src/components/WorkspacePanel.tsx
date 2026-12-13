@@ -629,7 +629,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
                         <small><i>+{change.additions ?? 0}</i> <em>−{change.deletions ?? 0}</em></small>
                       )}
                     </button>
-                    <button onClick={() => mention(change.path)}>@</button>
+                    <button onClick={() => mention(change.path)} aria-label={`${t('files.mention')} ${change.path}`}>@</button>
                   </li>)}</ul>
                 </section>)}
               </>

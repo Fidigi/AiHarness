@@ -68,7 +68,8 @@ for (const [locale, theme, width] of [
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: true, theme }));
     }, { locale, theme });
     const api = await installMockApi(page, { sessions: [mockSession('forced-file-tabs', 'File tabs')], workspaceFiles: [
-      { path: 'first.txt', content: 'First source — été' }, { path: 'second.txt', content: 'Second source — été' },
+      { path: 'first.txt', content: 'First source — été', gitStatus: 'modified', diff: '@@ -1 +1 @@\n-old\n+First change' },
+      { path: 'second.txt', content: 'Second source — été', gitStatus: 'modified', diff: '@@ -1 +1 @@\n-old\n+Second change' },
     ] });
     await page.goto('/chat/forced-file-tabs?cwd=%2Fworkspace');
     const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
@@ -126,7 +127,7 @@ for (const [locale, theme, width] of [
     const source = panel.getByRole('button', { name: 'Source', exact: true });
     const preview = panel.getByRole('button', { name: fr ? 'Aperçu' : 'Preview', exact: true });
     const files = explorer.getByRole('button', { name: fr ? 'Fichiers' : 'Files', exact: true });
-    const changes = explorer.getByRole('button', { name: fr ? 'Modifications' : 'Changes', exact: true });
+    const changes = explorer.getByRole('button', { name: fr ? 'Modifications (2)' : 'Changes (2)', exact: true });
     for (const [active, next] of [[source, preview], [files, changes]]) {
       await active.focus();
       await page.keyboard.press('Tab');
@@ -141,11 +142,35 @@ for (const [locale, theme, width] of [
       await expect(next).toHaveCSS('border-bottom-width', '2px');
       await expect(active).toHaveCSS('border-bottom-width', '0px');
     }
+    const firstChange = explorer.locator('.change-row > button:first-child').filter({ hasText: 'first.txt' });
+    const secondChange = explorer.locator('.change-row > button:first-child').filter({ hasText: 'second.txt' });
+    const diffs: string[] = [];
+    await page.route('**/api/files/git/diff?*', route => {
+      diffs.push(new URL(route.request().url()).searchParams.get('path') ?? '');
+      return route.fallback();
+    });
+    await secondChange.press('Enter');
+    await expect(panel.locator('.diff-view .added')).toHaveText('+Second change');
+    await expect(secondChange).toHaveAttribute('aria-current', 'true');
+    await expect(secondChange).toHaveCSS('border-inline-start-width', '3px');
+    await firstChange.focus();
+    await expect(firstChange).toBeFocused();
+    await expect(firstChange).not.toHaveAttribute('aria-current');
+    await expect(firstChange).toHaveCSS('outline-style', 'solid');
+    await expect(secondChange).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: testInfo.outputPath('current-change-row.png'), animations: 'disabled', caret: 'hide' });
+    await page.keyboard.press('Tab');
+    const mention = explorer.getByRole('button', { name: `${fr ? 'Mentionner' : 'Mention'} first.txt`, exact: true });
+    await expect(mention).toBeFocused();
+    await expect(secondChange).toHaveAttribute('aria-current', 'true');
+    await expect(panel.locator('.diff-view .added')).toHaveText('+Second change');
+    expect(diffs).toEqual(['second.txt']);
     await source.press('Enter');
     await expect(panel.locator('.source-view')).toContainText('Second source — été');
     await expect(draft).toHaveValue('Draft — été');
     await expect(page).toHaveURL(/\/chat\/forced-file-tabs\?cwd=%2Fworkspace$/);
-    expect(api.requests.filter(request => request.method === 'DELETE' || request.path === '/api/agent/runs')).toEqual([]);
+    expect(api.requests.filter(request => request.path === '/api/agent/runs'
+      || (request.path.startsWith('/api/files') && request.method !== 'GET'))).toEqual([]);
   });
 
 for (const scene of [
