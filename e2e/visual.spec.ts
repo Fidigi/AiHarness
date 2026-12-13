@@ -1055,10 +1055,15 @@ test.describe('Régression visuelle des métadonnées de message', () => {
 });
 
 test.describe('Régression visuelle du processus et des interactions d’extension', () => {
-  for (const scenario of scenarios) {
-    test(`${scenario.name} garde processus, ANSI et formulaire déclaratif lisibles`, async ({ page }) => {
+  for (const scenario of [...scenarios,
+    { name: 'fr-desktop-dark', width: 1440, height: 900, theme: 'dark' },
+    { name: 'fr-mobile-light', width: 320, height: 844, theme: 'light' },
+  ] as const) {
+    test(`${scenario.name} garde processus, ANSI et formulaire déclaratif lisibles`, async ({ page }, testInfo) => {
+      const fr = scenario.name.startsWith('fr-');
       await page.setViewportSize({ width: scenario.width, height: scenario.height });
-      await page.addInitScript(({ theme }) => {
+      await page.addInitScript(({ theme, fr }) => {
+        localStorage.setItem('ai-harness-locale', fr ? 'fr' : 'en');
         localStorage.setItem('ai-harness-preferences-v3', JSON.stringify({
           version: 3, theme, contentWidth: 1000, fontSize: 16, reasoningOpen: true,
           sound: false, soundVolume: .25, soundEvents: { completion: true, attention: true },
@@ -1066,7 +1071,7 @@ test.describe('Régression visuelle du processus et des interactions d’extensi
           notificationEvents: { completion: true, attention: true }, pushEvents: { completion: true, attention: true },
           selectionActions: true, filesOpen: true, sidebarVisible: true, lastSettingsSection: 'appearance', keybindings: {},
         }));
-      }, { theme: scenario.theme });
+      }, { theme: scenario.theme, fr });
       const session = mockSession('visual-extension', 'Extension approval');
       session.messages.push({
         id: 'visual-process', role: 'assistant', content: 'The checks are ready.', timestamp: '2025-01-01T12:00:00.000Z',
@@ -1093,15 +1098,24 @@ test.describe('Régression visuelle du processus et des interactions d’extensi
       });
 
       await page.goto('/chat/visual-extension');
-      await page.getByPlaceholder(/Type your message/).fill('Request deployment approval');
-      await page.getByRole('button', { name: 'Send', exact: true }).click();
-      await expect(page.getByRole('dialog', { name: 'Approve deployment' })).toBeVisible();
+      await page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true }).fill('Request deployment approval');
+      await page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Approve deployment', exact: true });
+      const target = dialog.getByRole('combobox', { name: 'Target', exact: true });
+      await expect(target).toHaveValue('staging');
+      await expect(target).toBeFocused();
+      await expect(dialog.getByRole('textbox', { name: 'Approval note', exact: true })).toHaveValue('');
+      await expect(dialog.locator('.ansi-output .ansi-yellow')).toHaveText('Human approval required');
+      for (const name of fr ? ['Annuler', 'Valider'] : ['Cancel', 'Submit']) {
+        await expect(dialog.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
       await page.evaluate(() => document.fonts.ready);
-      await expect(page).toHaveScreenshot(`extension-interaction-${scenario.name}.png`, {
+      if (!fr) await expect(page).toHaveScreenshot(`extension-interaction-${scenario.name}.png`, {
         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
       });
+      await page.screenshot({ path: testInfo.outputPath(`extension-interaction-${scenario.name}.png`), animations: 'disabled', caret: 'hide' });
     });
   }
 });
