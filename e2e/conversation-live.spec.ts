@@ -970,36 +970,27 @@ test('removed checkout retains read-only history without rebinding the session',
   expect(calls.get(id)).toBe(1); expect(calls.has(copyId!)).toBe(false); await expect(access(removed)).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
-test('side draft survives visiting another conversation and returning to the parent', async ({ page }) => {
-  const otherCwd = await mkdtemp(path.join(root, 'side-view-project-'));
-  expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: otherCwd, confirm: true } })).ok()).toBe(true);
-  const parent = await create(page), other = await create(page, 'Other parent', otherCwd);
-  expect((await page.request.post(`${base}/api/sessions/${other.id}/messages`, { data: { role: 'user', content: 'Other parent entry' } })).status()).toBe(201);
-  const otherCreated = await page.request.post(`${base}/api/sessions/${other.id}/side-chats`, { data: {} });
-  expect(otherCreated.status()).toBe(201); const otherSide = await otherCreated.json();
-  await gate(`${parent.id}-finish`);
-  expect((await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: parent.id, cwd,
-    provider: 'reading-upstream', model: 'reading-model', input: `history:${parent.id}` } })).status()).toBe(202);
-  await expect.poll(async () => (await state(page, parent.id)).run.phase).toBe('completed');
-  const created = await page.request.post(`${base}/api/sessions/${parent.id}/side-chats`, { data: {} });
+async function namedSide(page: Page, parent: string, title: string) {
+  const created = await page.request.post(`${base}/api/sessions/${parent}/side-chats`, { data: {} });
   expect(created.status(), await created.text()).toBe(201);
-  const first = await created.json();
-  const next = await page.request.post(`${base}/api/sessions/${parent.id}/side-chats`, { data: {} });
-  expect(next.status()).toBe(201); const second = await next.json();
-  for (const [id, title] of [[first.id, 'First detour'], [second.id, 'Second detour']]) {
-    expect((await page.request.patch(`${base}/api/sessions/${id}`, { data: { title } })).ok()).toBe(true);
-  }
+  const side = await created.json();
+  expect((await page.request.patch(`${base}/api/sessions/${side.id}`, { data: { title } })).ok()).toBe(true);
+  return side;
+}
+
+// Keep the two-tab journey separate from cross-checkout navigation: full
+// document reloads consume the shared authenticated GET budget.
+test('side draft survives a second tab closing and restoring its own side tabs', async ({ page }) => {
+  const parent = await create(page);
+  expect((await page.request.post(`${base}/api/sessions/${parent.id}/messages`, { data: { role: 'user', content: 'Parent entry' } })).status()).toBe(201);
+  const first = await namedSide(page, parent.id, 'First detour');
+  const second = await namedSide(page, parent.id, 'Second detour');
   const address = `${base}/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}`;
   await page.goto(address);
-  const toggle = page.getByRole('button', { name: 'Side chats', exact: true });
-  await toggle.click();
+  await page.getByRole('button', { name: 'Side chats', exact: true }).click();
+  await page.getByRole('button', { name: 'Second detour', exact: true }).click();
   const side = page.getByRole('textbox', { name: 'Side chat message' });
-  const selected = page.getByRole('button', { name: 'Second detour', exact: true });
-  await selected.click();
   await side.fill('Unsent side note');
-  await page.getByRole('button', { name: 'First detour', exact: true }).click();
-  await expect(side).toHaveValue('');
-  await selected.click(); await expect(side).toHaveValue('Unsent side note');
   const peer = await page.context().newPage();
   try {
     await peer.goto(address);
@@ -1029,6 +1020,32 @@ test('side draft survives visiting another conversation and returning to the par
     await expect(peer.getByRole('textbox', { name: 'Side chat message' })).toHaveCount(0);
     await expect(side).toHaveValue('Unsent side note');
   } finally { await peer.close(); }
+});
+
+test('side draft survives visiting another conversation and returning to the parent', async ({ page }, testInfo) => {
+  const otherCwd = await mkdtemp(path.join(root, 'side-view-project-'));
+  expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: otherCwd, confirm: true } })).ok()).toBe(true);
+  const parent = await create(page), other = await create(page, 'Other parent', otherCwd);
+  expect((await page.request.post(`${base}/api/sessions/${other.id}/messages`, { data: { role: 'user', content: 'Other parent entry' } })).status()).toBe(201);
+  const otherCreated = await page.request.post(`${base}/api/sessions/${other.id}/side-chats`, { data: {} });
+  expect(otherCreated.status()).toBe(201); const otherSide = await otherCreated.json();
+  await gate(`${parent.id}-finish`);
+  expect((await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: parent.id, cwd,
+    provider: 'reading-upstream', model: 'reading-model', input: `history:${parent.id}` } })).status()).toBe(202);
+  await expect.poll(async () => (await state(page, parent.id)).run.phase).toBe('completed');
+  const first = await namedSide(page, parent.id, 'First detour');
+  const second = await namedSide(page, parent.id, 'Second detour');
+  const address = `${base}/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}`;
+  await page.goto(address);
+  const toggle = page.getByRole('button', { name: 'Side chats', exact: true });
+  await toggle.click();
+  const side = page.getByRole('textbox', { name: 'Side chat message' });
+  const selected = page.getByRole('button', { name: 'Second detour', exact: true });
+  await selected.click();
+  await side.fill('Unsent side note');
+  await page.getByRole('button', { name: 'First detour', exact: true }).click();
+  await expect(side).toHaveValue('');
+  await selected.click(); await expect(side).toHaveValue('Unsent side note');
   await page.goto(`${base}/chat/${other.id}?cwd=${encodeURIComponent(otherCwd)}`);
   await expect(page.getByRole('textbox', { name: 'Message composer' })).toHaveValue('');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false'); await toggle.click();
@@ -1067,9 +1084,13 @@ test('side draft survives visiting another conversation and returning to the par
   expect(writes).toEqual([]);
   const foreignReads: string[] = [];
   page.on('request', r => { if (new URL(r.url()).pathname === `/api/agent/sessions/${otherSide.id}/state`) foreignReads.push(r.url()); });
+  const listed = page.waitForResponse(response => response.request().method() === 'GET'
+    && new URL(response.url()).pathname === `/api/sessions/${parent.id}/side-chats`);
   await page.goto(`${address}&side=${otherSide.id}`); // A real side in another checkout is not this parent's member.
+  expect((await listed).status()).toBe(200);
   const pane = page.getByRole('complementary', { name: 'Side chats', exact: true });
   await expect(pane).toContainText('This side conversation is no longer available.');
+  await page.screenshot({ path: testInfo.outputPath('foreign-side-refused.png'), animations: 'disabled', caret: 'hide' });
   await expect(side).toHaveCount(0);
   await pane.getByRole('button', { name: 'First detour' }).click();
   await expect(page).toHaveURL(`${address}&side=${first.id}`); await expect(side).toHaveValue(''); expect(foreignReads).toEqual([]);
