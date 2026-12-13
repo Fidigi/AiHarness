@@ -930,7 +930,9 @@ test('removed checkout retains read-only history without rebinding the session',
   await page.getByRole('button', { name: 'Latest messages' }).click();
   await expect(page.locator('main')).toContainText('Canonical reading complete.');
   await page.goto(`${address}#removed-entry-1`);
-  await expect(page.locator('article[aria-current="location"]')).toContainText('Removed history entry #1.');
+  const anchored = page.locator('.checkout-history article[aria-current="location"]');
+  await expect(anchored).toContainText('Removed history entry #1.');
+  await expect(anchored).toHaveCSS('border-inline-start-width', '3px');
   await expect(page.getByRole('textbox', { name: 'Message composer' })).toHaveCount(0);
   await expect(page).toHaveURL(`${address}#removed-entry-1`);
   await page.goto(`${address}#unavailable-entry`);

@@ -55,6 +55,61 @@ for (const [locale, width, theme] of [
 
 for (const [locale, width, theme] of [
   ['en', 1440, 'light'], ['fr', 1440, 'dark'], ['fr', 320, 'light'], ['en', 390, 'dark'],
+] as const) test(`removed-checkout anchor marker ${locale}/${width}`, async ({ page }, testInfo) => {
+  const fr = locale === 'fr', cwd = '/checkout/removed';
+  await page.setViewportSize({ width, height: 844 });
+  await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+  await page.addInitScript(({ locale, theme }) => {
+    localStorage.setItem('ai-harness-locale', locale);
+    localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
+  }, { locale, theme });
+  const source = mockSession('removed-anchor', fr ? 'Revue enregistrée' : 'Saved review', [
+    { role: 'user', content: fr ? 'Entrée voisine' : 'Neighbor entry' },
+    { role: 'assistant', content: fr ? 'Entrée ciblée — été' : 'Target entry — été' },
+  ]);
+  const api = await installMockApi(page, { sessions: [] });
+  const reads: string[] = [];
+  await page.route('**/api/workspaces/validate', route => route.fulfill({ status: 404, json: { code: 'not-found' } }));
+  await page.route('**/api/sessions/removed-anchor/messages?*', route => {
+    reads.push(new URL(route.request().url()).search);
+    return route.fulfill({ json: { source: { id: source.id, title: source.title, cwd }, messages: source.messages } });
+  });
+  const anchorId = source.messages[1]!.id;
+  const address = '/chat/removed-anchor?cwd=%2Fcheckout%2Fremoved';
+  await page.goto(`${address}#${anchorId}`);
+  const history = page.locator('.checkout-history');
+  const current = history.locator('article[aria-current="location"]');
+  const neighbor = history.locator('article:not([aria-current])');
+  const latest = history.getByRole('button', { name: fr ? 'Messages récents' : 'Latest messages', exact: true });
+  await expect(current).toContainText(source.messages[1]!.content);
+  await expect(neighbor).toContainText(source.messages[0]!.content);
+  const query = new URLSearchParams(reads[0]);
+  expect([query.get('around'), query.get('expectedCwd'), query.get('limit')]).toEqual([anchorId, cwd, '80']);
+  for (const forcedColors of ['active', 'none'] as const) {
+    await page.emulateMedia({ forcedColors });
+    await latest.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(latest).toBeFocused();
+    await expect(latest).toHaveCSS('outline-style', 'solid');
+    await expect(current).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`anchor-${forcedColors}.png`), animations: 'disabled', caret: 'hide' });
+    await expect(current).toHaveCSS('border-inline-start-width', '3px');
+    await expect(neighbor).toHaveCSS('border-inline-start-width', '0px');
+  }
+  await latest.press('Enter');
+  await expect(page).toHaveURL(address);
+  await expect(current).toHaveCount(0);
+  await expect(neighbor).toHaveCount(2);
+  expect(reads).toHaveLength(2);
+  const tail = new URLSearchParams(reads[1]);
+  expect([tail.get('around'), tail.get('expectedCwd'), tail.get('limit')]).toEqual([null, cwd, '80']);
+  await expect(page.locator('form.input-container')).toHaveCount(0);
+  expect(api.requests.some(request => request.method === 'POST' && /(?:\/agent\/runs|\/recover)$/.test(request.path))).toBe(false);
+});
+
+for (const [locale, width, theme] of [
+  ['en', 1440, 'light'], ['fr', 1440, 'dark'], ['fr', 320, 'light'], ['en', 390, 'dark'],
   ['en', 820, 'dark'], ['fr', 820, 'light'],
 ] as const) test.describe(`Conversation map targets ${locale} ${width} ${theme}`, () => {
   const phone = width < 400, touch = width <= 820, fr = locale === 'fr';
