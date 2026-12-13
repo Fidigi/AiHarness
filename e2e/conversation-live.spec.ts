@@ -2236,6 +2236,112 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
   });
 }
 
+for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]] as const) {
+  test.describe(`native shared workspace tabs ${locale}/${width}`, () => {
+    test.use({ viewport: { width, height: 844 }, hasTouch: width < 960, isMobile: width < 960, colorScheme: theme });
+    test('selects file and real PTYs from one strip without changing the model run', async ({ page }, testInfo) => {
+      const { id, key } = await begin(page, 'plain');
+      const terminals: string[] = [];
+      try {
+        const fr = locale === 'fr';
+        if (fr) {
+          await page.locator('.mobile-menu').tap();
+          await page.locator('.language-selector select').selectOption(locale);
+          await page.locator('.mobile-menu').tap();
+        }
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+        const address = page.url();
+        const original = (await state(page, id)).run;
+        expect(original.phase).toBe('streaming');
+        const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+        await draft.fill('Unsent shared workspace — été');
+        await page.keyboard.press('Control+Shift+F');
+        const explorer = page.getByRole('region', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+        await explorer.getByRole('button', { name: 'side-read-fixture.txt', exact: true }).click();
+        const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
+        const source = reader.locator('.source-view');
+        await expect(source).toContainText('Disposable side read marker.');
+        const sharedOpen = async () => {
+          await explorer.locator('.panel-header-actions button:last-child').click();
+          await explorer.getByRole('button', { name: fr ? 'Ouvrir le terminal dans les onglets' : 'Open terminal in workspace tabs', exact: true }).click();
+        };
+        const created = async (action: () => Promise<void>) => {
+          const response = page.waitForResponse(item => new URL(item.url()).pathname === '/api/terminals' && item.request().method() === 'POST');
+          await action();
+          const result = await response;
+          expect(result.status()).toBe(201);
+          terminals.push((await result.json() as { id: string }).id);
+        };
+        await created(sharedOpen);
+        const dock = page.getByRole('region', { name: 'Terminal', exact: true });
+        const output = dock.locator('.xterm-rows');
+        const fixtureInput = async (terminal: string, data: string) => {
+          expect((await page.request.post(`${base}/api/terminals/${terminal}/input`, { data: { data } })).status()).toBe(200);
+        };
+        await expect(output).toContainText(/[$#]/);
+        await fixtureInput(terminals[0]!, "owned=original; printf 'SHARED_%s\\n' ONE\r");
+        await expect(output).toContainText('SHARED_ONE');
+        await created(() => dock.getByRole('button', { name: fr ? 'Nouveau terminal' : 'New terminal', exact: true }).click());
+        await expect(output).toContainText(/[$#]/);
+        await fixtureInput(terminals[1]!, "printf 'SHARED_%s\\n' TWO\r");
+        await expect(output).toContainText('SHARED_TWO');
+        const strip = reader.getByRole('tablist', { name: fr ? 'Onglets du workspace' : 'Workspace tabs', exact: true });
+        const file = strip.getByRole('tab', { name: 'side-read-fixture.txt', exact: true });
+        const first = strip.getByRole('tab', { name: 'Terminal 1', exact: true });
+        const second = strip.getByRole('tab', { name: 'Terminal 2', exact: true });
+        await expect(strip.getByRole('tab')).toHaveCount(3);
+        await expect(second).toHaveAttribute('aria-selected', 'true');
+        const mutations: string[] = [];
+        page.on('request', request => {
+          const path = new URL(request.url()).pathname;
+          if (request.method() !== 'GET' && (/^\/api\/agent\/(runs|commands)(\/|$)/.test(path)
+            || (path.startsWith('/api/terminals') && !terminals.some(terminal => path === `/api/terminals/${terminal}/resize`)))) mutations.push(`${request.method()} ${path}`);
+        });
+        await file.press('ArrowRight');
+        await expect(first).toBeFocused();
+        await expect(first).toHaveAttribute('aria-selected', 'true');
+        await expect(file).toHaveAttribute('aria-selected', 'true');
+        await expect(output).toContainText('SHARED_ONE');
+        const xterm = await dock.locator('.xterm').elementHandle();
+        await first.press('ArrowLeft');
+        await expect(file).toBeFocused();
+        await expect(source).toContainText('Disposable side read marker.');
+        expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+        await page.setViewportSize(fr ? { width: 320, height: 844 } : { width: 844, height: 420 });
+        await file.press('End');
+        await expect(second).toBeFocused();
+        await expect(second).toBeInViewport({ ratio: 1 });
+        await expect(output).toContainText('SHARED_TWO');
+        await second.press('ArrowLeft');
+        await expect(first).toBeFocused();
+        await expect(output).toContainText('SHARED_ONE');
+        await page.screenshot({ path: testInfo.outputPath('workspace-tabs.png'), animations: 'disabled', caret: 'hide' });
+        await dock.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true }).press('Enter');
+        await expect(dock).toHaveCount(0);
+        await expect(file).toBeFocused();
+        await expect(source).toContainText('Disposable side read marker.');
+        await sharedOpen();
+        await expect(first).toHaveAttribute('aria-selected', 'true');
+        await fixtureInput(terminals[0]!, "printf 'SHARED_%s\\n' \"$owned\"\r");
+        await expect(output).toContainText('SHARED_original');
+        const list = await page.request.get(`${base}/api/terminals?cwd=${encodeURIComponent(cwd)}`).then(response => response.json());
+        expect(list).toHaveLength(2);
+        expect(list).toEqual(expect.arrayContaining(terminals.map(terminal => expect.objectContaining({ id: terminal, cwd, status: 'running' }))));
+        await expect(file).toHaveAttribute('aria-selected', 'true');
+        await expect(draft).toHaveValue('Unsent shared workspace — été');
+        await expect(page).toHaveURL(address);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        expect((await state(page, id)).run).toMatchObject({ id: original.id, phase: 'streaming' });
+        expect(mutations).toEqual([]);
+      } finally {
+        await gate(key + '-finish');
+        for (const terminal of terminals) await page.request.delete(`${base}/api/terminals/${terminal}`);
+      }
+    });
+  });
+}
+
 for (const [locale, theme, width] of [['fr', 'light', 1060], ['en', 'dark', 1440]] as const) {
   test(`native model Stop with Files and live dock ${locale}/${width}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });

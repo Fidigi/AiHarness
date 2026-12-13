@@ -5,7 +5,7 @@ import { workspacePanelMessages } from './workspace-panel-messages';
 import './workspace-panel-boundary.css';
 import { Icon } from './Icon';
 
-type PanelProps = { isOpen?: boolean; onRequestClose?: () => void; explorerHost?: HTMLElement | null };
+type PanelProps = { isOpen?: boolean; onRequestClose?: () => void; explorerHost?: HTMLElement | null; terminalTabsRef?: (host: HTMLElement | null) => void };
 let load: Promise<ComponentType<PanelProps>> | undefined;
 function loadPanel() {
   // Preserve failures too: Vite's preload bookkeeping alone is not proof that
@@ -14,7 +14,7 @@ function loadPanel() {
     .then(([module]) => module.default);
 }
 
-export default function WorkspacePanelBoundary({ onRequestClose, explorerHost, placementReady }: { onRequestClose: () => void; explorerHost?: HTMLElement | null; placementReady: boolean }) {
+export default function WorkspacePanelBoundary({ onRequestClose, explorerHost, placementReady, terminalTabsRef }: PanelProps & { onRequestClose: () => void; placementReady: boolean }) {
   const { t, locale } = useI18n();
   const [Panel, setPanel] = useState<ComponentType<PanelProps>>();
   const [failed, setFailed] = useState(false);
@@ -73,7 +73,7 @@ export default function WorkspacePanelBoundary({ onRequestClose, explorerHost, p
     return () => { current = false; };
   }, [placementReady]);
 
-  if (Panel) return <Panel isOpen onRequestClose={onRequestClose} explorerHost={explorerHost} />;
+  if (Panel) return <Panel isOpen onRequestClose={onRequestClose} explorerHost={explorerHost} terminalTabsRef={terminalTabsRef} />;
   const copy = workspacePanelMessages(locale);
   // This is deliberately non-modal: no Suspense of the app, focus trap, DOM
   // state mutation or prompt/Stop/palette replacement during a network wait.

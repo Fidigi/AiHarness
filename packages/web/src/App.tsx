@@ -41,6 +41,7 @@ function App() {
   const [settingsModal, setSettingsModal] = useState<HTMLElement | null>(null);
   const [terminalWorkspaceId, setTerminalWorkspaceId] = useState<string>();
   const [terminalLauncherHost, setTerminalLauncherHost] = useState<HTMLSpanElement | null>(null);
+  const [terminalTabsHost, setTerminalTabsHost] = useState<HTMLElement | null>(null);
   const mobileFiles = useRef<HTMLButtonElement>(null);
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [basicAuthAvailable, setBasicAuthAvailable] = useState(false);
@@ -189,9 +190,9 @@ function App() {
   }, [setRun, workspace?.cwd, workspace?.id, activeSessionId, location.pathname, location.search, location.hash, location.key, authenticated, runPollView]);
 
   useEffect(() => {
-    const requestTerminal = () => {
+    const requestTerminal = (event: Event) => {
       if (workspace) {
-        if (window.matchMedia?.('(max-width: 959px)').matches) setFilesOpen(false);
+        if (!(event as CustomEvent).detail?.workspaceTabs && window.matchMedia?.('(max-width: 959px)').matches) setFilesOpen(false);
         setTerminalWorkspaceId(workspace.id);
       }
     };
@@ -337,12 +338,12 @@ function App() {
         </Routes>
       </main>
       {/* Keep intent capture live; mount the interactive pane only in its final destination. */}
-      {!location.pathname.startsWith('/settings') && workspace && filesMounted && <WorkspacePanelBoundary key={filesView} placementReady={isNarrow || !sidebarVisible || explorerHost !== null} explorerHost={isNarrow ? null : explorerHost} onRequestClose={() => {
+      {!location.pathname.startsWith('/settings') && workspace && filesMounted && <WorkspacePanelBoundary key={filesView} placementReady={isNarrow || !sidebarVisible || explorerHost !== null} explorerHost={isNarrow ? null : explorerHost} terminalTabsRef={setTerminalTabsHost} onRequestClose={() => {
         setFilesOpen(false);
         setPreferences({ filesOpen: false });
       }} />}
       {!location.pathname.startsWith('/settings') && workspace && terminalWorkspaceId === workspace.id
-        && <Suspense fallback={null}><TerminalPanel key={workspace.id} initialOpen launcherHost={terminalLauncherHost}
+        && <Suspense fallback={null}><TerminalPanel key={workspace.id} initialOpen launcherHost={terminalLauncherHost} tabsHost={terminalTabsHost}
           hideFocusTarget={isNarrow && filesMounted ? mobileFiles : undefined} /></Suspense>}
       {paletteOpen && <CommandPaletteBoundary onClose={() => setPaletteOpen(false)} onModalChange={setPaletteModal}
         leaveRef={settingsDiscard} />}

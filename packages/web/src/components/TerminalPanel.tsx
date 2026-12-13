@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Terminal as XtermTerminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
@@ -54,8 +54,9 @@ function writeState(workspaceId: string, state: StoredTerminalState): void {
   try { window.sessionStorage.setItem(storageKey(workspaceId), JSON.stringify(state)); } catch { /* Optional storage. */ }
 }
 
-function TerminalSurface({ snapshot, onSnapshot, onError }: {
+function TerminalSurface({ snapshot, onSnapshot, onError, focusOnMount }: {
   snapshot: TerminalSnapshot;
+  focusOnMount: boolean;
   onSnapshot: (snapshot: TerminalSnapshot) => void;
   onError: (message: string) => void;
 }) {
@@ -101,7 +102,7 @@ function TerminalSurface({ snapshot, onSnapshot, onError }: {
     });
     terminalRef.current = terminal;
     terminal.open(container);
-    terminal.focus();
+    if (focusOnMount) terminal.focus();
     let disposed = false;
     let latestSnapshot = snapshot;
     let resizeTimer = 0;
@@ -287,9 +288,12 @@ function TerminalSurface({ snapshot, onSnapshot, onError }: {
   </>;
 }
 
-export default function TerminalPanel({ initialOpen = false, launcherHost, hideFocusTarget }: {
+export default function TerminalPanel({ initialOpen = false, launcherHost, hideFocusTarget, tabsHost }: {
   initialOpen?: boolean; launcherHost: HTMLElement | null; hideFocusTarget?: RefObject<HTMLButtonElement | null>;
+  tabsHost?: HTMLElement | null;
 }) {
+  const panelId = useId();
+  const sharedTabs = tabsHost?.isConnected ? tabsHost : undefined;
   const workspace = useSessionStore(state => state.workspace);
   const workspaceOperationTrusted = Boolean(workspace
     && (workspace.operationTrusted ?? workspace.trusted));
@@ -320,8 +324,11 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
   useLayoutEffect(() => {
     if (!returnToLauncher.current) return;
     returnToLauncher.current = false;
-    if (!open && document.activeElement === document.body) (hideFocusTarget?.current ?? launcher.current)?.focus();
-  }, [open, hideFocusTarget]);
+    if (!open && document.activeElement === document.body) {
+      const file = sharedTabs?.parentElement?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]');
+      (file ?? hideFocusTarget?.current ?? launcher.current)?.focus();
+    }
+  }, [open, hideFocusTarget, sharedTabs]);
   useLayoutEffect(() => {
     const controller = returnToAdd.current;
     returnToAdd.current = undefined;
@@ -342,7 +349,7 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
     const observer = new ResizeObserver(reveal);
     observer.observe(strip);
     return () => observer.disconnect();
-  }, [open, active?.id, workspaceOperationTrusted]);
+  }, [open, active?.id, workspaceOperationTrusted, sharedTabs]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -448,10 +455,19 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
   }
 
   return (
-    <section className="terminal-panel" aria-label={t('terminal.title')}>
+    <section id={panelId} className="terminal-panel" aria-label={t('terminal.title')}>
+      {sharedTabs && createPortal(terminals.map(terminal => (
+        <button key={terminal.id} type="button" role="tab" tabIndex={-1} aria-controls={panelId}
+          aria-selected={terminal.id === active?.id} aria-description={lifecycleMessages.status[terminal.status] + exitDetail(terminal)}
+          onClick={() => setActiveId(terminal.id)}>
+          <Icon name="terminal" /> {terminal.name}
+        </button>
+      )), sharedTabs)}
       <header>
         <div className="terminal-switcher">
-          <nav ref={tabStrip} aria-label={t('terminal.tabs')}>
+          {sharedTabs ? active && <button onClick={event => void close(active, event.currentTarget)}
+            aria-label={t('terminal.close', { name: active.name })}><Icon name="close" /></button>
+          : <nav ref={tabStrip} aria-label={t('terminal.tabs')}>
             {terminals.map(terminal => (
               <div className={terminal.id === active?.id ? 'active' : ''} key={terminal.id}>
                 <button aria-current={terminal.id === active?.id || undefined} aria-description={lifecycleMessages.status[terminal.status] + exitDetail(terminal)}
@@ -462,7 +478,7 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
                 <button onClick={event => void close(terminal, event.currentTarget)} aria-label={t('terminal.close', { name: terminal.name })}><Icon name="close" /></button>
               </div>
             ))}
-          </nav>
+          </nav>}
           <button ref={addButton} className="terminal-add" disabled={loading || creating} onClick={() => void add()} aria-label={t('terminal.new')}><Icon name="plus" /></button>
         </div>
         <div>
@@ -478,7 +494,7 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
         </div>
       </header>
       {error && <p className="terminal-error" role="alert">{error}</p>}
-      {active ? <TerminalSurface key={active.id} snapshot={active}
+      {active ? <TerminalSurface key={active.id} snapshot={active} focusOnMount={!sharedTabs}
         onSnapshot={next => setTerminals(items => items.map(item => item.id !== next.id ? item
           : item.status !== 'running' && next.status === 'running' ? item : { ...next, lastOffset: Math.max(item.lastOffset, next.lastOffset) }))}
         onError={setError} />

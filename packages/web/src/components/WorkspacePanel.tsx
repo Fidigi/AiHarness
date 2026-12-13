@@ -95,7 +95,9 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
   );
 }
 
-function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpen?: boolean; onRequestClose?: () => void; explorerHost?: HTMLElement | null }) {
+function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, terminalTabsRef }: {
+  isOpen?: boolean; onRequestClose?: () => void; explorerHost?: HTMLElement | null; terminalTabsRef?: (host: HTMLElement | null) => void;
+}) {
   const workspace = useSessionStore(state => state.workspace);
   const activeSessionId = useSessionStore(state => state.activeSessionId);
   const draft = useSessionStore(state => activeSessionId ? getSessionRecord(state.drafts, activeSessionId) ?? '' : '');
@@ -151,6 +153,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
   const [activePath, setActivePath] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
   const fileTabList = useRef<HTMLDivElement>(null);
+  const [sharedTabs, setSharedTabs] = useState(false);
   const explorerRef = useRef<HTMLElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
   const focusAfterExpand = useRef(false);
@@ -218,6 +221,26 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
     observer.observe(list);
     return () => observer.disconnect();
   }, [activePath, collapsed, workspaceOperationTrusted]);
+  useLayoutEffect(() => {
+    const list = fileTabList.current;
+    if (!sharedTabs || !list) return;
+    const navigate = (event: KeyboardEvent) => {
+      const tabs = Array.from(list.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+      const current = tabs.indexOf(event.target as HTMLButtonElement);
+      if (current < 0) return;
+      const next = event.key === 'ArrowRight' ? (current + 1) % tabs.length
+        : event.key === 'ArrowLeft' ? (current + tabs.length - 1) % tabs.length
+        : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : undefined;
+      if (next === undefined) return;
+      event.preventDefault();
+      event.stopPropagation();
+      tabs[next]!.focus();
+      if (next !== current) tabs[next]!.click();
+    };
+    // Native capture includes the terminal buttons portalled from their own owner.
+    list.addEventListener('keydown', navigate, true);
+    return () => list.removeEventListener('keydown', navigate, true);
+  }, [sharedTabs, collapsed, openedFiles.length]);
   useEscapeLayer(Boolean(popup), 'menu', () => {
     (popup === 'upload' ? uploadButton : optionsButton).current?.focus({ preventScroll: true });
     setPopup(undefined);
@@ -557,6 +580,11 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
             optionsButton.current?.focus({ preventScroll: true }); setPopup(undefined); openLinkedDirectory('.');
           }}>{linkedDirectoryMessages(locale).title}</button>
           <button onClick={() => { setPopup(undefined); window.dispatchEvent(new Event('aih-open-terminal')); }}>{t('terminal.openFromFiles')}</button>
+          {terminalTabsRef && workspaceOperationTrusted && openedFiles.length > 0 && <button className="open-workspace-tabs" onClick={() => {
+            optionsButton.current?.focus({ preventScroll: true });
+            setPopup(undefined); setSharedTabs(true);
+            window.dispatchEvent(new CustomEvent('aih-open-terminal', { detail: { workspaceTabs: true } }));
+          }}>{locale.startsWith('fr') ? 'Ouvrir le terminal dans les onglets' : 'Open terminal in workspace tabs'}</button>}
           <button onClick={() => { setPopup(undefined); setLinkedDirectoryRequest(undefined); setCollapsed(true); }}>{t('files.collapse')}</button>
           {onRequestClose && <button className="workspace-panel-close" onClick={onRequestClose}>{t('common.close')}</button>}
         </div>}
@@ -659,7 +687,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
         }} />}
       {expanded && error && <p className="panel-error" role="alert">{error}</p>}
       {openedFiles.length > 0 && <div className="open-file-tabs">
-        <div ref={fileTabList} role="tablist" aria-label={copy.tabs}>
+        <div ref={fileTabList} role="tablist" aria-multiselectable={sharedTabs && !expanded || undefined}
+          aria-label={sharedTabs && !expanded ? locale.startsWith('fr') ? 'Onglets du workspace' : 'Workspace tabs' : copy.tabs}>
         {openedFiles.map((file, index) => <button key={file.path} role="tab" id={`${tabId}-${index}`} aria-selected={activePath === file.path}
             aria-controls={`${tabId}-panel`} tabIndex={activePath === file.path ? 0 : -1}
             title={file.path} onClick={() => void openFile(file.path)} onKeyDown={event => {
@@ -671,6 +700,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
               event.preventDefault(); document.getElementById(`${tabId}-${next}`)?.focus();
               void openFile(openedFiles[next].path);
             }}>{file.path}</button>)}
+        {sharedTabs && !expanded && <span className="workspace-terminal-tabs" ref={terminalTabsRef} />}
         </div>
         <button ref={maximizeButton} data-autofocus onClick={() => setViewerExpanded(value => !value)} aria-pressed={expanded}
           disabled={!selected && !expanded} aria-label={expanded ? t('files.restore') : t('files.maximize')}><Icon name={expanded ? 'minimize' : 'maximize'} /></button>

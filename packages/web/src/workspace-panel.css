@@ -73,6 +73,10 @@
 .file-viewer { position: relative; z-index: 10; display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; color: var(--text-primary); background: var(--surface-panel); }
 .open-file-tabs { display: flex; flex: 0 0 auto; border-block: 1px solid var(--border-subtle); }
 .open-file-tabs [role="tablist"] { display: flex; flex: 1; min-width: 0; overflow-x: auto; padding-inline-end: 1px; }
+.workspace-terminal-tabs { display: contents; }
+@media (max-width: 799px) and (height < 550px), (max-width: 959px) and (height < 390px), (min-width: 960px) and (height < 600px) {
+  .file-tools-popup .open-workspace-tabs { display: none; }
+}
 .open-file-tabs button { min-height: 36px; border: 0; color: var(--text-primary); background: transparent; cursor: pointer; }
 .open-file-tabs [role="tab"] { flex: 0 0 auto; max-width: min(320px, 100%); overflow: hidden; padding: .4rem .55rem; text-overflow: ellipsis; white-space: nowrap; }
 .open-file-tabs [aria-selected="true"] { color: var(--text-primary); background: var(--surface-selected); box-shadow: inset 0 -3px var(--text-link); }
