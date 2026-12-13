@@ -22,12 +22,15 @@ export function createSideChatRouter(servicesPromise: Promise<RuntimeServices>, 
     if (!main(parent)) { res.status(404).json({ error: 'Parent session is unavailable.' }); return; }
     const { cwd, workspaceId } = parent;
     let reads: Map<string, SidebarReadReceipt> | undefined;
+    let runWorkspaceId = workspaceId;
     if (req.query.activity === 'true') {
       const receipts = await readReceipts();
-      if (await workspaceManager.resolve(cwd, { kind: 'directory' }) !== cwd || !await trustManager.isTrusted(cwd)
+      const workspace = await workspaceManager.describe(cwd, false);
+      if (workspace.cwd !== cwd || (workspaceId !== undefined && workspaceId !== workspace.id) || !await trustManager.isTrusted(cwd)
         || manager.get(parent.id) !== parent || parent.cwd !== cwd || parent.workspaceId !== workspaceId || !main(parent)) {
         res.status(409).json({ error: 'Parent session is unavailable.' }); return;
       }
+      runWorkspaceId = workspace.id;
       reads = new Map(receipts.map(row => [row.sessionId, row]));
     }
     const rows = manager.list().filter(session => session.parentId === parent.id && session.cwd === cwd
@@ -37,7 +40,7 @@ export function createSideChatRouter(servicesPromise: Promise<RuntimeServices>, 
       const row = { id, title, updatedAt };
       if (!reads) return row;
       const run = agentRuntime.getSessionRun(id);
-      if (!run || run.sessionId !== id || run.cwd !== cwd || (run.workspaceId !== undefined && run.workspaceId !== workspaceId)) return row;
+      if (!run || run.sessionId !== id || run.cwd !== cwd || (run.workspaceId !== undefined && run.workspaceId !== runWorkspaceId)) return row;
       if (!['completed', 'stopped', 'failed'].includes(run.phase)) return { ...row, activity: 'running' };
       const read = reads.get(id);
       if (read?.epoch === readEpoch && read.sequence >= run.lastSequence && read.messageId === session.messages.at(-1)?.id) return row;
