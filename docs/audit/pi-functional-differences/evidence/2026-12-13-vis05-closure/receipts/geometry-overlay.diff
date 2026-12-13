@@ -1,0 +1,19 @@
+diff --git a/e2e/subagent-lifecycle-live.spec.ts b/app/projects/AiHarness-worktrees/feature-v0.1.3/test-results/vis05-family-tabs-YJKlCK/probe/subagent-lifecycle-live.spec.ts
+index 1747cc68..e2bee03a 100644
+--- a/e2e/subagent-lifecycle-live.spec.ts
++++ b/app/projects/AiHarness-worktrees/feature-v0.1.3/test-results/vis05-family-tabs-YJKlCK/probe/subagent-lifecycle-live.spec.ts
+@@ -204,6 +204,14 @@ for (const [locale, theme, width, files, height, shared] of [
+         const beta = strip.getByRole('tab', { name: 'Side beta', exact: true });
+         await expect(strip.getByRole('tab')).toHaveCount(5);
+         await expect(childTab).toHaveAttribute('aria-selected', 'true');
++        console.log('TAB GEOMETRY', await childTab.evaluate(button => {
++          const list = button.closest('[role="tablist"]') as HTMLElement;
++          const box = (el: Element | null) => el?.getBoundingClientRect().toJSON();
++          const before = { offset: list.scrollLeft, scrollWidth: list.scrollWidth, clientWidth: list.clientWidth,
++            active: document.activeElement?.outerHTML.slice(0, 180), tab: box(button), list: box(list) };
++          list.scrollLeft = list.scrollWidth;
++          return { before, max: list.scrollLeft, after: box(button), css: getComputedStyle(list).overflowX };
++        }));
+         await expect(childTab).toBeInViewport({ ratio: 1 });
+         const resize = reader.getByRole('separator');
+         const initialWidth = Number(await resize.getAttribute('aria-valuenow'));
