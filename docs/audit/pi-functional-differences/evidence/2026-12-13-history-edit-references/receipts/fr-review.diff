@@ -1,0 +1,40 @@
+--- e2e/sessions.spec.ts
++++ e2e/sessions.spec.ts
+@@ -317,4 +317,2 @@
+-  { name: 'desktop-dark', width: 1440, theme: 'dark' },
+-  { name: 'desktop-light', width: 1440, theme: 'light' },
+-  { name: 'mobile-dark', width: 390, theme: 'dark' },
+-  { name: 'mobile-light', width: 390, theme: 'light' },
++  { name: 'fr-desktop-dark', width: 1440, theme: 'dark' },
++  { name: 'fr-mobile-light', width: 390, theme: 'light' },
+@@ -322 +320 @@
+-  test(`${scenario.name} stages history edits without side effects and restores composer focus on cancel`, async ({ page }) => {
++  test(`${scenario.name} stages history edits without side effects and restores composer focus on cancel`, async ({ page }, testInfo) => {
+@@ -324 +322,4 @@
+-    await page.addInitScript(theme => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme })), scenario.theme);
++    await page.addInitScript(theme => {
++      localStorage.setItem('ai-harness-locale', 'fr');
++      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme }));
++    }, scenario.theme);
+@@ -329 +330 @@
+-    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
++    const composer = page.getByRole('textbox', { name: 'Zone de rédaction', exact: true });
+@@ -331 +332 @@
+-    await page.getByRole('button', { name: 'Edit from here', exact: true }).click();
++    await page.getByRole('button', { name: 'Modifier depuis ici', exact: true }).click();
+@@ -341,4 +342,2 @@
+-    await expect(page.locator('.input-container')).toHaveScreenshot(`history-edit-${scenario.name}.png`, {
+-      animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+-    });
+-    await page.getByRole('button', { name: 'Cancel history edit' }).click();
++    await page.locator('.input-container').screenshot({ path: testInfo.outputPath(`${scenario.name}.png`), animations: 'disabled', caret: 'hide' });
++    await page.getByRole('button', { name: 'Annuler la modification', exact: true }).click();
+@@ -348,4 +347,4 @@
+-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+-    await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
+-    if (scenario.width <= 390) await page.getByRole('button', { name: 'More controls' }).click();
+-    await page.getByLabel('Thinking level').selectOption('high');
++    await page.getByRole('button', { name: 'Envoyer', exact: true }).click();
++    await expect(page.getByRole('button', { name: 'Arrêter le modèle', exact: true })).toBeVisible();
++    if (scenario.width <= 390) await page.getByRole('button', { name: 'Plus de réglages' }).click();
++    await page.getByLabel('Niveau de réflexion').selectOption('high');
