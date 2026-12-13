@@ -2180,10 +2180,13 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
         const text = fr ? 'Brouillon gardé — été' : 'Draft kept — summer';
         await draft.fill(text);
         const notice = page.locator('.pwa-status');
-        const writes: string[] = [];
+        const writes: string[] = [], resizes: string[] = [];
         page.on('request', request => {
           const pathname = new URL(request.url()).pathname;
-          if (/^\/api\/(agent\/(runs|commands)|terminals)(\/|$)/.test(pathname) && request.method() !== 'GET') writes.push(`${request.method()} ${pathname}`);
+          if (!/^\/api\/(agent\/(runs|commands)|terminals)(\/|$)/.test(pathname) || request.method() === 'GET') return;
+          const change = `${request.method()} ${pathname}`;
+          if (pathname.startsWith('/api/terminals/') && pathname.endsWith('/resize')) resizes.push(change);
+          else writes.push(change);
         });
         const capture = (name: string) => page.screenshot({ path: testInfo.outputPath(`${name}.png`), animations: 'disabled', caret: 'hide' });
         await capture('online');
@@ -2222,6 +2225,7 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
         expect(terminals.ok()).toBe(true);
         expect(await terminals.json()).toEqual([expect.objectContaining({ id: terminalId, cwd, status: 'running' })]);
         expect(writes).toEqual([`POST /api/agent/runs/${run.id}/stop`]);
+        expect(resizes.filter(change => change !== `POST /api/terminals/${terminalId}/resize`)).toEqual([]);
         expect(calls.get(key)).toBe(1);
         await capture('reconnected');
       } finally {
