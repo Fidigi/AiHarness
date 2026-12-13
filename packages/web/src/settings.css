@@ -112,6 +112,9 @@
   .custom-model-context { grid-template-columns: minmax(0, 1fr); }
   .custom-model-context > nav { max-height: none; }
 }
+.model-capabilities { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem; }
+.model-capabilities small { padding: .12rem .3rem; border: 1px solid var(--border-subtle); border-radius: 999px; color: var(--text-link); font-size: .62rem; }
+.model-capabilities small.unavailable { color: var(--status-warning); border-color: var(--status-warning); }
 .model-catalog { margin-top: 1rem; border-top: 1px solid var(--border-subtle); padding-top: .8rem; }
 .model-catalog > summary { color: var(--text-primary); font-weight: 600; cursor: pointer; }
 .model-catalog-toolbar { display: grid; gap: .65rem; margin: .8rem 0; }
