@@ -1,0 +1,285 @@
+{
+  "checkpoint": 181,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "run": {
+    "id": 49112723530,
+    "attempt": 1,
+    "event": "pull_request",
+    "conclusion": "failure",
+    "started": "2026-12-13T13:01:08Z",
+    "terminal": "2026-12-13T13:42:15Z"
+  },
+  "checkout": {
+    "sha": "c216f3ca418e6f09aa8deea62944312ebbe9935a",
+    "tree": "9094784b89f010e11e21d324428db769b14c7820",
+    "parents": [
+      "b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba",
+      "867ea7edab8d995ca091c9099c75724d6d583a68"
+    ],
+    "head": "867ea7edab8d995ca091c9099c75724d6d583a68",
+    "authority": "GitHub Git commit endpoint"
+  },
+  "checkoutLogs": 12,
+  "canonicalBuildGateLogs": 10,
+  "artifacts": [
+    {
+      "id": 16677755179,
+      "name": "playwright-report-partition-4-attempt-1",
+      "sha256": "sha256:d01f29bb780ee904498f3a546180a5ee0a9c41351fc827a60aa0e8b663cc7ef6",
+      "bytes": 11484146
+    },
+    {
+      "id": 16677560002,
+      "name": "unit-results-partition-2-attempt-1",
+      "sha256": "sha256:dfc1e3773f9d4f115d139c339841a86de69e7fbb90b12e9ac2ce121d208dc16a",
+      "bytes": 6789158
+    },
+    {
+      "id": 16677525378,
+      "name": "playwright-report-partition-1-attempt-1",
+      "sha256": "sha256:004ce3554d431925af72fe06dfe9599d45a9c3fe6e4725c1041e6a42a22ae37f",
+      "bytes": 5539199
+    },
+    {
+      "id": 16676997215,
+      "name": "playwright-report-partition-3-attempt-1",
+      "sha256": "sha256:58ee892a6e0906e93d09806c99fb64b0b9cf76dc3405b1a0c3fc29bdf4b3c43d",
+      "bytes": 18011170
+    },
+    {
+      "id": 16676923120,
+      "name": "unit-coverage-attempt-1",
+      "sha256": "sha256:b996b7fcbf70696c2635b6395c0acbf01c8439b86e5c85dbd40b0e4ae0ea9402",
+      "bytes": 10437296
+    },
+    {
+      "id": 16676462379,
+      "name": "unit-results-partition-3-attempt-1",
+      "sha256": "sha256:3e50b6683550d0b8b0bde0c526901e74d544fd79936a1e6f85736494f9f32182",
+      "bytes": 6842569
+    },
+    {
+      "id": 16676327763,
+      "name": "unit-results-partition-1-attempt-1",
+      "sha256": "sha256:f4deacaacba20c5a0f1c5def670a868ec768fc5429ff34bf69eb000641c67dd4",
+      "bytes": 6781733
+    },
+    {
+      "id": 16676297656,
+      "name": "unit-results-partition-4-attempt-1",
+      "sha256": "sha256:c320efcfafffd4030cbbedf6545b6718ce7b930c723e7e71f38e0e8028155eb7",
+      "bytes": 6638902
+    },
+    {
+      "id": 16676239827,
+      "name": "playwright-report-partition-2-attempt-1",
+      "sha256": "sha256:e4617fed003cae6cbc765ca9b20d25f96dc75045a5894079f44c45b92d886d84",
+      "bytes": 18698606
+    }
+  ],
+  "logArchiveSha256": "38c5fd8a4f21dcc9118d459ce1aac6bb7645d7e94e0d2905b0c346afe9e56ce4",
+  "unit": {
+    "passed": 12373,
+    "files": 703,
+    "catalogSha256": "7ef8c7d7dd27e2e7b405f71181ebb8e17687a703421748adeb4751408afa0b89",
+    "exactPriorCatalogMatch": true,
+    "installedOwnerCases": 459,
+    "forks": [
+      {
+        "partition": 2,
+        "file": "/app/tests/functional-parity/installed-executable.test.ts",
+        "id": "989839312_0_379",
+        "name": "CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (regular)",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 1268.312675000052,
+          "startTime": 1797167952286,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      {
+        "partition": 2,
+        "file": "/app/tests/functional-parity/installed-executable.test.ts",
+        "id": "989839312_0_380",
+        "name": "CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (fullscreen)",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 2496.5227530000266,
+          "startTime": 1797167953555,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      }
+    ]
+  },
+  "coverage": {
+    "qualified": true,
+    "diagnostic": false,
+    "sources": 546,
+    "nativeExit": 0,
+    "finalExit": 0,
+    "totals": {
+      "lines": {
+        "total": 55684,
+        "covered": 41945,
+        "skipped": 0,
+        "pct": 75.32
+      },
+      "statements": {
+        "total": 76039,
+        "covered": 54252,
+        "skipped": 0,
+        "pct": 71.34
+      },
+      "functions": {
+        "total": 14146,
+        "covered": 9909,
+        "skipped": 0,
+        "pct": 70.04
+      },
+      "branches": {
+        "total": 74444,
+        "covered": 50241,
+        "skipped": 0,
+        "pct": 67.48
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "integrityIssues": 0
+  },
+  "browser": {
+    "passed": 915,
+    "failed": 1,
+    "reportFiles": 12,
+    "guardedEdit": {
+      "partition": 1,
+      "owner": "standard",
+      "id": "da745c8282536a1c80ed-e69c841572de505ea667",
+      "file": "conversation-live.spec.ts",
+      "title": "native history edit retires its late navigation response after leaving the view",
+      "line": 640,
+      "project": "chromium",
+      "timeoutMs": 60000,
+      "status": "expected",
+      "expected": "passed",
+      "attempts": [
+        {
+          "status": "passed",
+          "retry": 0,
+          "durationMs": 1435,
+          "started": "2026-12-13T13:15:57.217Z",
+          "errorClass": null,
+          "locationLine": null,
+          "traceRetained": false
+        }
+      ]
+    },
+    "partition": 2,
+    "owner": "standard",
+    "artifactId": 16676239827,
+    "caseId": "1bf6a7ba1e83f855f302-7fc38cd9f81c6f6f7b6d",
+    "file": "e2e/model-cache-live.spec.ts",
+    "title": "en/light: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+    "failureLocation": "e2e/model-cache-live.spec.ts:189:43",
+    "project": "chromium",
+    "nativeStatus": "failed",
+    "retry": 0,
+    "durationMs": 13773,
+    "timeoutMs": 30000,
+    "usageExpected": {
+      "requests": 2,
+      "cacheReadTokens": 1000
+    },
+    "usageObserved": {
+      "requests": 3,
+      "cacheReadTokens": 2000
+    },
+    "traceSha256": "2238b4ee6210fe7dc7d0352f5c3445e09cf70baf20925c8b6f5fdf00c9dd323d",
+    "traceBytes": 2989064,
+    "cacheStateAtFirstReceipt": {
+      "cacheCalls": [
+        null,
+        1
+      ],
+      "status": {
+        "state": "scheduled",
+        "nextWarmAt": 1797167564426,
+        "decision": {
+          "phase": "streaming",
+          "warmCost": 0.00003485,
+          "missCost": 3.10622515,
+          "continuationProbability": 1,
+          "expectedSavings": 3.1061903,
+          "economicsAvailable": true,
+          "action": "warm"
+        }
+      },
+      "model": "mock-model",
+      "messages": [
+        {
+          "role": "user"
+        }
+      ]
+    },
+    "timing": {
+      "clock": {
+        "wallTime": 1797167551155,
+        "monotonicTime": 341922.411
+      },
+      "receiptAttachmentEndMs": 354923.391,
+      "callsLengthAssertionEndMs": 354923.745,
+      "preReleaseBrowserAssertionEndMs": 354930.955,
+      "projectedNextWarmAtMonoMs": 355193.411,
+      "postRunWaitBrowserAssertionStartMs": 355215.183,
+      "billingAssertionStartMs": 355251.571
+    },
+    "interpretation": "The synthetic 11 s TTL schedules the next streaming warm after about 1 s from the prior warm. Projected deadline falls between the browser assertion before mock foreground release and the next browser assertion after the awaited run. The report retains the third billed request and extra 1,000 cache-read tokens, but not the exact second dispatch, foreground release or warmer cancellation timestamps."
+  },
+  "failedJobs": [
+    {
+      "id": 151076051476,
+      "name": "E2E tests (partition 2/4)",
+      "conclusion": "failure",
+      "started": "2026-12-13T13:01:23Z",
+      "finished": "2026-12-13T13:41:03Z",
+      "profileStep": "skipped",
+      "elapsedSeconds": 2380
+    },
+    {
+      "id": 151089000927,
+      "name": "CI success",
+      "conclusion": "failure",
+      "started": "2026-12-13T13:42:09Z",
+      "finished": "2026-12-13T13:42:14Z",
+      "profileStep": null,
+      "elapsedSeconds": 5
+    }
+  ],
+  "cost": {
+    "seconds": 2467,
+    "rawElapsedJobSeconds": 15294,
+    "rawRunnerMinutes": 254.9
+  },
+  "observer": {
+    "batches": 8,
+    "minUtcSeconds": 300.006,
+    "minMonotonicSeconds": 300.006,
+    "liveSamples": 164,
+    "finalNonliveSampleRecorded": true,
+    "observerExit": 0,
+    "samplerExit": 0,
+    "metadataReaderExit": 0,
+    "qualificationExit": 1
+  },
+  "interpretation": "Fork fixture and required coverage verified independently. Ordinary admission failed; no numeric arm, retry, new execution, deadline change or hosted root-cause claim.",
+  "rawLocalRoot": "/tmp/ci01-e2e-push-867ea7ed-6AMZbt"
+}
