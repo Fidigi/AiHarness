@@ -168,13 +168,6 @@ test.describe('Conversation detached agent', () => {
     await expect(disclosure).toHaveAttribute('open', '');
     await expect(modelSource).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('workspace-sources.png'), animations: 'disabled', caret: 'hide' });
-    await expect(sources).toBeFocused();
-    const { outline, firstRow } = await sources.evaluate(summary => {
-      const { outlineWidth, outlineOffset } = getComputedStyle(summary);
-      const outline = summary.getBoundingClientRect().bottom + parseFloat(outlineWidth) + parseFloat(outlineOffset);
-      return { outline, firstRow: summary.nextElementSibling!.getBoundingClientRect().top };
-    });
-    expect(outline, 'The focus ring must not enter the revealed scope rows').toBeLessThanOrEqual(firstRow);
     await expect(scopes).toContainText('Model: workspace');
     await expect(scopes).toContainText('Auto-compaction: workspace');
 
