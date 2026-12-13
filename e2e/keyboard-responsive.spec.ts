@@ -675,6 +675,42 @@ for (const [locale, theme, width, height] of [
   });
 });
 
+test('narrow Files Escape hands off focus before retirement and preserves an immediate reopen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const api = await installMockApi(page, { holdAgentRun: true, sessions: [mockSession('files-handoff', 'Reader focus', [
+    { role: 'assistant', content: '[Read fixture](file:notes.md)' },
+  ])], workspaceFiles: [{ path: 'notes.md', content: '# Reader fixture', language: 'markdown' }] });
+  await page.goto('/chat/files-handoff?cwd=%2Fworkspace');
+  const address = page.url();
+  const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await draft.fill('Hold this run');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  const stop = page.getByRole('button', { name: 'Stop model', exact: true });
+  await expect(stop).toBeVisible();
+  await draft.fill('Park this draft — été');
+  await page.getByRole('link', { name: 'Read fixture', exact: true }).click();
+  const files = page.locator('.workspace-panel.panel-open');
+  const tab = files.getByRole('tab', { name: 'notes.md', selected: true, exact: true });
+  await expect(tab).toBeVisible();
+  const trigger = page.getByRole('button', { name: 'Workspace explorer', exact: true });
+  await trigger.evaluate(button => button.addEventListener('focus', () => {
+    button.dataset.handoff = `${button.getAttribute('aria-expanded')}:${!!document.querySelector('.workspace-panel.panel-open')}`;
+    (button as HTMLButtonElement).click(); // A newer explicit reopen before the close frame.
+  }, { once: true }));
+  await tab.press('Escape');
+  await expect(trigger).toHaveAttribute('data-handoff', 'false:true');
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))));
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await expect(tab).toBeVisible();
+  await tab.press('Escape');
+  await expect(files).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(stop).toBeVisible();
+  await expect(draft).toHaveValue('Park this draft — été');
+  await expect(page).toHaveURL(address);
+  expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+});
+
 test('keeps chat controls reachable when the desktop file reader narrows the conversation', async ({ page }) => {
   await page.setViewportSize({ width: 1060, height: 720 });
   const api = await installMockApi(page, { holdAgentRun: true, sessions: [mockSession('reader-narrow', 'Reader width', [

@@ -34,7 +34,8 @@ function App() {
   const [checkoutFocusAt, setCheckoutFocusAt] = useState<string>();
   const [explorerHost, setExplorerHost] = useState<HTMLDivElement | null>(null);
   const [sidebarVisible, setSidebarVisible] = useState(() => readPreferences().sidebarVisible);
-  const [filesOpen, setFilesOpen] = useState(() => !window.matchMedia?.('(max-width: 959px)').matches && readPreferences().filesOpen);
+  const [files, setFilesOpen] = useState<boolean | { view: string }>(() => !window.matchMedia?.('(max-width: 959px)').matches && readPreferences().filesOpen);
+  const filesOpen = files === true;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteModal, setPaletteModal] = useState(false);
   const [settingsModal, setSettingsModal] = useState<HTMLElement | null>(null);
@@ -54,6 +55,8 @@ function App() {
   const workspace = useSessionStore(state => state.workspace);
   const workspaceUnavailable = useSessionStore(state => state.workspaceUnavailable);
   const missingCheckout = useSessionStore(state => state.missingCheckout);
+  const filesView = JSON.stringify([workspace?.id, workspace?.cwd, activeSessionId, location.key, location.pathname, location.search, location.hash]);
+  const closingFiles = isNarrow && typeof files === 'object' && files.view === filesView;
   const setRun = useSessionStore(state => state.setRun);
   const { t } = useI18n();
   const [preferences, setPreferences] = usePreferences();
@@ -260,14 +263,26 @@ function App() {
     setPaletteOpen(false);
   }, [location.pathname]);
 
+  useLayoutEffect(() => {
+    if (typeof files !== 'object') return;
+    const retire = () => setFilesOpen(current => current === files ? false : current);
+    if (!closingFiles || document.hidden) { retire(); return; }
+    // Let the browser publish focus in a frame before removing its old AX subtree.
+    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(retire); });
+    document.addEventListener('visibilitychange', retire);
+    return () => { cancelAnimationFrame(frame); document.removeEventListener('visibilitychange', retire); };
+  }, [files, closingFiles]);
+
   useEscapeLayer(true, 'navigation', () => {
     // The real modal owns Escape once loaded; pending imports still cancel here.
     if (paletteOpen) setPaletteOpen(false);
     else if (sidebarOpen) setSidebarOpen(false);
+    else if (closingFiles) return true;
     else if (filesOpen && isNarrow) {
-      if (document.activeElement?.closest('.workspace-panel, .workspace-panel-loading')) {
-        // Publish the collapsed state before AT observes focus on the trigger.
-        flushSync(() => setFilesOpen(false));
+      const owner = document.activeElement?.closest('.workspace-panel, .workspace-panel-loading');
+      if (owner) {
+        // Reflect collapse and return focus now; retire only this mounted reader after paint.
+        flushSync(() => setFilesOpen(owner.matches('.workspace-panel') ? { view: filesView } : false));
         mobileFiles.current?.focus();
       } else setFilesOpen(false);
     }
@@ -321,7 +336,7 @@ function App() {
         </Routes>
       </main>
       {/* Keep intent capture live; mount the interactive pane only in its final destination. */}
-      {!location.pathname.startsWith('/settings') && workspace && filesOpen && <WorkspacePanelBoundary key={JSON.stringify([workspace?.id, workspace?.cwd, activeSessionId, location.key, location.pathname, location.search, location.hash])} placementReady={isNarrow || !sidebarVisible || explorerHost !== null} explorerHost={isNarrow ? null : explorerHost} onRequestClose={() => {
+      {!location.pathname.startsWith('/settings') && workspace && (filesOpen || closingFiles) && <WorkspacePanelBoundary key={filesView} placementReady={isNarrow || !sidebarVisible || explorerHost !== null} explorerHost={isNarrow ? null : explorerHost} onRequestClose={() => {
         setFilesOpen(false);
         setPreferences({ filesOpen: false });
       }} />}

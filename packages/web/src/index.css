@@ -193,37 +193,6 @@ body {
   margin-bottom: 1rem;
 }
 
-/* Settings View */
-.settings-view {
-  width: 100%;
-  min-height: 0;
-  flex: 1;
-  padding: 1.25rem;
-  overflow-y: auto;
-}
-
-.settings-section {
-  background-color: var(--surface-panel);
-  border-radius: 8px;
-  padding: 1.5rem;
-  margin-bottom: 1rem;
-}
-
-.settings-section h3 {
-  color: var(--text-primary);
-  margin-bottom: 1rem;
-}
-
-.settings-section select,
-.settings-section button {
-  padding: 0.5rem 1rem;
-  background-color: var(--surface-input);
-  border: 1px solid var(--border-control);
-  color: var(--text-primary);
-  border-radius: 4px;
-  cursor: pointer;
-}
-
 .theme-toggle {
   display: flex;
   gap: 0.5rem;
