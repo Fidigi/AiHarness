@@ -1,0 +1,222 @@
+{
+  "checkpoint": 199,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-14T15:33:35.172Z",
+    "source": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "tree": "9a404798331ed5e9d960e6086ad2ebc62716df95",
+    "image": "sha256:c7b58ba6bca60d26f1c465543afdc69e1251a58a797e02ebdcd50798ceff0a3e",
+    "tag": "ai-harness:ci01-sparse-full-83b4cc3e-zwx9ee",
+    "context": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338:199:1",
+    "planBytesSha256": "c1b91987c2d83a6161af2264fc7a79db4de2228bef0a835474c9b9fd49d2b8f8",
+    "layoutSha256": "0df4d21cdd6dc3c19d299fc235c685eaa9fae757e6a091b4890219c34ec63116",
+    "sourceDigest": "3711a1e4958b19497e29f764885b8e4cf0637830046e5f8138be8049d0b11c60",
+    "priorRoots": {
+      "receiving1": "/tmp/ci01-sparse-local-83b4cc3e-Xscr6H",
+      "receiving3": "/tmp/ci01-sparse-lane3-83b4cc3e-sDW6La"
+    },
+    "priorContexts": [
+      "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338:197:1",
+      "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338:198:1"
+    ],
+    "expected": {
+      "files": 703,
+      "cases": 12373,
+      "coverageSources": 546,
+      "thresholds": {
+        "statements": 68,
+        "branches": 55,
+        "functions": 70,
+        "lines": 70
+      },
+      "installedOwnerCases": 459
+    },
+    "scope": "One separately approved full local sparse four-producer qualification on the immutable verified image, exact staged two-file plan, serial lanes 1,2,3,4 in one new private context, then one required Istanbul merge only if all four qualify. All native assertions/case deadlines unchanged. Historical receiving lane passes are not mixed with these artifacts. No stock A/B, GitHub activity, or rollout.",
+    "limits": {
+      "totalControllerSeconds": 10200,
+      "parallelProductContainers": 1,
+      "laneAttachSeconds": {
+        "1": 1800,
+        "2": 3600,
+        "3": 1800,
+        "4": 1800
+      },
+      "mergeAttachSeconds": 360,
+      "metadataSeconds": 65,
+      "cpus": 2,
+      "memoryGiB": 8,
+      "pids": 768,
+      "network": "none",
+      "worker": 1,
+      "retry": 0
+    },
+    "stop": "First unexpected setup, admission, native, collector, metadata, runtime limit or merge failure; preserve all available original reports. No rerun, thresholds changes, or promotion."
+  },
+  "preflight": {
+    "hostAccountingExit": 0,
+    "verifiedImageInputs": 1381,
+    "runtimeVersions": [
+      "v24.15.0",
+      "12.1.0"
+    ],
+    "priorLane1OriginalReportHashesRechecked": true
+  },
+  "firstFailure": {
+    "phase": "after native weighted plan; before any retained collection or terminal event",
+    "shellDiagnostic": "Segmentation fault (core dumped)",
+    "nativeExit": 139,
+    "finalExit": 139,
+    "containerElapsedSeconds": 15.946,
+    "container": {
+      "imageId": "sha256:c7b58ba6bca60d26f1c465543afdc69e1251a58a797e02ebdcd50798ceff0a3e",
+      "status": "exited",
+      "exitCode": 139,
+      "oomKilled": false,
+      "startedAt": "2026-12-14T15:35:02.138772296Z",
+      "finishedAt": "2026-12-14T15:35:18.084192774Z"
+    },
+    "runtime": {
+      "imageId": "sha256:c7b58ba6bca60d26f1c465543afdc69e1251a58a797e02ebdcd50798ceff0a3e",
+      "cpuNano": 2000000000,
+      "cpuPeriod": 0,
+      "cpuQuota": 0,
+      "cpuset": "",
+      "memoryBytes": 8589934592,
+      "pidsLimit": 768,
+      "shmBytes": 67108864,
+      "networkMode": "none",
+      "init": true
+    },
+    "collector": {
+      "runnerExitCode": 139,
+      "finalExitCode": 139,
+      "report": "unavailable",
+      "outcomes": "unavailable",
+      "progress": "copied",
+      "accounting": "copied",
+      "accountingFailed": true,
+      "exportFailed": true,
+      "coverage": "incomplete"
+    },
+    "watchdog": false,
+    "exactChildAndCause": "unknown"
+  },
+  "lane1": {
+    "expectedHistoricalCases": 3061,
+    "selectedFiles": 177,
+    "discoveredFiles": 703,
+    "selectedFilesSha256": "28320082eae727ed9e33d61833c6578d9829de39ad9f1e749a58d0b8628a0ea1",
+    "invocation": "06ce410f-5ed7-42cc-aace-907458aecc64",
+    "observedEvents": {
+      "plan": 1,
+      "collected": 0,
+      "moduleEnd": 0,
+      "runEnd": 0
+    },
+    "nativePasses": null,
+    "nativeFailedCases": null,
+    "pairedTerminal": null,
+    "bodyExecutions": null,
+    "complete": false,
+    "partialCoverage": {
+      "manifestFinished": false,
+      "coverageBlobRetained": false,
+      "validCounters": null
+    },
+    "artifacts": [
+      {
+        "file": "container.json",
+        "bytes": 228,
+        "sha256": "ccbe5901f86e90e6007eebfa3166c1e49a5ff4a62868bb245b60c26b2782f51a"
+      },
+      {
+        "file": "runtime-container.json",
+        "bytes": 240,
+        "sha256": "2ec0dc74b2b5f9ec3208c353a4c5fa1e0767f7a080a9355ce80f829fe1d273d3"
+      },
+      {
+        "file": "export.json",
+        "bytes": 201,
+        "sha256": "405ef4d3a5ce71aaca7408657caff641b788fb4e129e4c80fd0bf9f1088990df"
+      },
+      {
+        "file": "progress.jsonl",
+        "bytes": 52489,
+        "sha256": "51ec67f6116f288dc2300524180cb2591791c7353e2bbb0ffa7d01bc67986069"
+      },
+      {
+        "file": "accounting.json",
+        "bytes": 23456,
+        "sha256": "6345875b71b3ef7a5a6e8a60f2dd025d3f6af361db237bad1b7cbcf3571c495c"
+      },
+      {
+        "file": "transport.jsonl",
+        "bytes": 734,
+        "sha256": "c8f723f2f449e58c0c3cb9a890c986e35af85b0baf4fdb0418ba9fdb2ef9f952"
+      },
+      {
+        "file": "coverage/shard.json",
+        "bytes": 38454,
+        "sha256": "3515cca066aabbf1281d55e4926d9631c761d8bde7e88533fa975da3fa0d8c5a"
+      }
+    ]
+  },
+  "stopped": {
+    "remainingLanes": [
+      {
+        "lane": 2,
+        "admitted": false,
+        "expectedHistoricalCases": 3326
+      },
+      {
+        "lane": 3,
+        "admitted": false,
+        "expectedHistoricalCases": 3617
+      },
+      {
+        "lane": 4,
+        "admitted": false,
+        "expectedHistoricalCases": 2369
+      }
+    ],
+    "merged": false,
+    "campaignExit": 1,
+    "controllerExit": 1
+  },
+  "priorEvidence": {
+    "lane1": {
+      "native": 0,
+      "final": 1,
+      "sha256": "3a239694f7ba1d5cfe6872c2d65d1cc7adb4ddc6201894abc6b2c72c48f20f35"
+    },
+    "lane3": {
+      "native": 0,
+      "final": 0,
+      "sha256": "a761e71d4fefbdd1c2deba069cf56799b16ada7967da9f19ba3fae0a8a490b10"
+    },
+    "notSubstituted": true
+  },
+  "sampler": {
+    "exit": 0,
+    "liveSamples": 0,
+    "onlyPostExitSample": {
+      "sample": 1,
+      "utc": "2026-12-14T15:35:27.915Z",
+      "monoMs": 1794778,
+      "pid": 5892,
+      "supervisor": null,
+      "live": false,
+      "stage": "2026-12-14T15:35:18Z campaign-exit 1",
+      "logs": {
+        "lane-1": {
+          "size": 730,
+          "state": null
+        }
+      }
+    },
+    "limitation": "Sampler started after the first native loss. No live sample, negative body proof, or precise crashing-child evidence."
+  },
+  "disposition": "Full qualification stopped at lane 1. No retry, score of zero tests, mixed merge, hosted execution, scope change, or rollout. Do not attribute the signal to the layout from this observation.",
+  "rawLocalRoot": "/tmp/ci01-sparse-full-83b4cc3e-zWx9eE"
+}
