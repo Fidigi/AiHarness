@@ -160,9 +160,20 @@ test('actual outer watchdog interrupts a stubborn synthetic CLI preflight and ad
   const f = await fixture(t), bin = path.join(f.root, 'bin');
   await mkdir(bin);
   const ready = path.join(f.root, 'git-ready'), watchdog = path.join(f.root, 'watchdog-pid');
+  const duplicate = path.join(f.root, 'duplicate-term-sent');
   await writeFile(path.join(bin, 'git'), `#!/usr/bin/env node
-process.on('SIGTERM', () => {});
-require('node:fs').writeFileSync(${JSON.stringify(ready)}, String(process.pid));
+const { writeFileSync } = require('node:fs');
+const controller = process.ppid;
+let sent = false;
+process.on('SIGTERM', () => {
+  // The controller has forwarded its first TERM. Exercise a second delivery
+  // without depending on whether GNU timeout's direct and group signals coalesce.
+  if (sent || controller <= 1 || process.ppid !== controller) return;
+  sent = true;
+  process.kill(controller, 'SIGTERM');
+  writeFileSync(${JSON.stringify(duplicate)}, 'sent');
+});
+writeFileSync(${JSON.stringify(ready)}, String(process.pid));
 setInterval(() => {}, 1000);
 `, { mode: 0o755 });
   const prior = process.env.PATH;
@@ -196,6 +207,7 @@ setInterval(() => {}, 1000);
   assert.equal(receipt.complete, false); assert.equal(receipt.commands.length, 1);
   assert.equal(receipt.commands[0].status, 124); assert.equal(receipt.commands[0].timedOut, true);
   assert.equal(receipt.commands[0].signal, 'SIGKILL');
+  assert.equal(await readFile(duplicate, 'utf8'), 'sent');
   assert.throws(() => process.kill(gitPid, 0), { code: 'ESRCH' });
   assert(receipt.passes.every(row => row.disposition === 'not-run' && row.nativeExitCode === null));
 });

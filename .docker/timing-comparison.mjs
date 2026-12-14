@@ -16,7 +16,13 @@ export const owners = [
 ];
 const cli = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
 let stopping = false, interrupt = () => {};
-if (cli) process.once('SIGTERM', () => { stopping = true; interrupt(); });
+// The outer watchdog can signal both this PID and its process group. Keep
+// handling TERM until retirement and the final receipt are complete.
+if (cli) process.on('SIGTERM', () => {
+  if (stopping) return;
+  stopping = true;
+  interrupt();
+});
 const digest = value => createHash('sha256').update(JSON.stringify(value) ?? 'undefined').digest('hex');
 const json = async file => JSON.parse(await readFile(file, 'utf8'));
 const save = (file, value) => writeFile(file, JSON.stringify(value, null, 2) + '\n');

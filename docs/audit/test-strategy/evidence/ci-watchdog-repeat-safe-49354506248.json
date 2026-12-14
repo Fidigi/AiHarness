@@ -1,0 +1,67 @@
+{
+  "kind": "post-closure-ci-maintenance",
+  "date": "2026-12-14",
+  "plan": {
+    "declaredAt": "2026-12-14T19:00:20.528Z",
+    "revision": "888715bd1e6416bcdaa22cd121501f3096e5e05f",
+    "executableBase": "a30d22a325f8d154f8d3aa1d2d09e02397a31bd6",
+    "image": "sha256:5e23858b396840e0bf9319b0a4efd8578f933668cc45c4cf2a90ab0a9a56e481",
+    "sourceEvidence": "docs/audit/test-strategy/evidence/ci-watchdog-cli-diagnosis-49354506248.json",
+    "scope": "Add a controlled duplicate TERM to the existing genuine GNU watchdog control, then preserve idempotent controller shutdown in production. Old controller with new test executes once first; then one focused candidate and full owner file, then one frozen canonical test-image build with original controls. Nothing from CLI trust test or unrelated timeouts changes. No CI replay, dispatch or push.",
+    "limits": {
+      "focusedSeconds": 30,
+      "ownerSeconds": 55,
+      "freshBuildSeconds": 600,
+      "cpus": 2,
+      "memoryGiB": 4,
+      "network": "none",
+      "retry": 0
+    }
+  },
+  "previousHostedFailure": {
+    "run": 49354506248,
+    "job": "E2E tests (partition 1/4)",
+    "line": 196,
+    "expectedCommands": 1,
+    "actualCommands": 0,
+    "deliveryCountUnknown": true,
+    "independentCliTrustTimeoutUnchanged": true
+  },
+  "changes": {
+    "controller": {
+      "file": ".docker/timing-comparison.mjs",
+      "sha256": "d8575e09a4bc2a1dc7487cae595704b453ac40a26f7fe93489cf3ef18bba4400",
+      "behavior": "Install a persistent SIGTERM handler only in the controller CLI. The first TERM initiates cancellation; later TERMs do not interrupt retirement or restart a timer. The outer hard-kill deadline is unchanged."
+    },
+    "regression": {
+      "file": ".docker/timing-comparison.test.mjs",
+      "sha256": "dc11223b606c0428bfb82cc0ed9c1b015edfb946582afb543347739bf3c04c9c",
+      "behavior": "After genuine GNU watchdog expiry and first TERM forwarded to the synthetic Git child, that child sends a distinct second TERM to its original still-owning controller. Assert marker, one timeout/kill receipt, Git retirement and zero admitted cases."
+    }
+  },
+  "localContrast": {
+    "unchangedControllerPlusNewTest": {
+      "exit": 1,
+      "expectedCommands": 1,
+      "actualCommands": 0
+    },
+    "correctedControllerPlusSameTest": {
+      "exit": 0,
+      "focusedPasses": 1,
+      "wholeOwnerPasses": 9
+    }
+  },
+  "fresh": {
+    "command": "PLANTUML_OFFLINE=1 make build-test",
+    "archiveSha256": "ce792ac6f5fc0eccbdb642b79b9457bf124fd5ce5057d245bad142983d2e4306",
+    "image": "sha256:aae2359196c03ca772d0e8c7dc745c83c3fb865c3ba1844aef9beaaf818962b8",
+    "exit": 0,
+    "packagingPasses": 10,
+    "nodeControlPasses": 130,
+    "verifiedInputs": 1382,
+    "metadataNote": "The historical list contains the test but not the controller. An initial list-count assertion stopped before inspection; the corrected verification adds the exact controller hash without a rebuild.",
+    "scope": "One frozen canonical image with the same two source bytes, normal dependency cache reuse; no product unit/E2E or hosted run."
+  },
+  "disposition": "Ready for normal maintainer push to verify hosted integration, not a claim that the separate CLI timeout is fixed. No timeout, coverage, CLI trust fixture, rollout, historical outcome rewrite or assistant dispatch change.",
+  "rawLocalRoot": "/tmp/ci-watchdog-repeat-safe-A1NXJB"
+}
