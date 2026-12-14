@@ -57,14 +57,15 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
       const summary = sidebar.locator('.sidebar-organisation > summary'); await summary.click();
       const orgWrites: unknown[] = [];
       page.on('request', request => { if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/sessions/ui-state') orgWrites.push(request.postDataJSON()); });
-      const organiseFork = async () => {
+      const organiseFork = async (archivedOnly = false) => {
         const fork = sidebar.getByRole('link', { name: /Related fork/ }).first();
         await fork.focus(); await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
         const organise = sidebar.getByRole('menuitem', { name: 'Organise this family', exact: true });
         await expect(organise).toBeVisible(); await organise.click();
         await expect(summary).toBeFocused(); await expect(rootSelector).toBeChecked();
         await expect(sidebar.getByLabel('Select family: Related fork', { exact: true })).toBeChecked();
-        await expect(cloneSelector).not.toBeChecked();
+        if (archivedOnly) await expect(cloneSelector).toHaveCount(0);
+        else await expect(cloneSelector).not.toBeChecked();
         await expect(sidebar.locator('.sidebar-organisation [aria-live]')).toContainText('Root conversation');
       };
       await organiseFork(); expect(orgWrites).toEqual([]);
@@ -92,7 +93,7 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
       await expect(sidebar.locator('.sidebar-nav li')).toHaveCount(1);
       await sidebar.getByRole('button',{name:'Archived',exact:true}).click();
       await expect(sidebar.getByLabel('Archived', { exact: true })).toHaveCount(2);
-      await organiseFork(); await sidebar.getByRole('button', { name: 'Unarchive', exact: true }).click();
+      await organiseFork(true); await sidebar.getByRole('button', { name: 'Unarchive', exact: true }).click();
       await expect(sidebar.getByLabel('Archived', { exact: true })).toHaveCount(0);
       expect(orgWrites.at(-1)).toMatchObject({ change: { kind: 'families', ids: [source.id], archived: false } });
       expect((await (await peer.request.get(`${base}/api/sessions/ui-state`)).json()).families).toEqual([]);
@@ -136,6 +137,8 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
         await open();
         await sidebar.getByText('Organise navigation', { exact: true }).click();
         await sidebar.getByLabel('Select families', { exact: true }).check();
+        await rootSelector.check(); await pin.click();
+        await expect(sidebar.getByLabel('Pinned', { exact: true })).toHaveCount(2);
         await rootSelector.check();
         let release!: () => void, committed!: () => void;
         const held = new Promise<void>(resolve => { release = resolve; });
@@ -160,7 +163,9 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
       if (!mobile && theme === 'light') {
         await sidebar.getByText('Organise navigation', { exact: true }).click();
         await sidebar.getByLabel('Select families', { exact: true }).check();
-        await sidebar.getByLabel('Select family: Root conversation', { exact: true }).check();
+        await rootSelector.check(); await pin.click();
+        await expect(sidebar.getByLabel('Pinned', { exact: true })).toHaveCount(2);
+        await rootSelector.check();
         let writes = 0;
         await page.route('**/api/sessions/ui-state', async route => {
           if (route.request().method() !== 'POST') { await route.continue(); return; }
@@ -192,6 +197,10 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
         const running = await peer.request.get(`${base}/api/agent/runs/${run.id}`);
         expect(running.status()).toBe(200);
         expect(['completed', 'failed', 'stopped']).not.toContain((await running.json()).phase);
+        const liveFlags = await peer.request.get(`${base}/api/sessions/ui-state`).then(response=>response.json());
+        const refused = await peer.request.post(`${base}/api/sessions/ui-state`,{data:{revision:liveFlags.revision,change:{kind:'families',ids:[source.id],archived:true}}});
+        expect(refused.status()).toBe(409);
+        expect(await refused.json()).toMatchObject({code:'sidebar-family-running'});
         expect((await peer.request.post(`${base}/api/agent/runs/${run.id}/stop`)).status()).toBe(202);
       }
     } finally {
@@ -338,7 +347,7 @@ for (const [locale, theme, width, height] of [['en', 'dark', 1440, 900], ['fr', 
       const recent = sidebar.getByRole('button',{name:fr?'Récentes':'Recent',exact:true});
       await recent.click();
       const pins = sidebar.locator('.library-section').filter({hasText:fr?'Conversations épinglées':'Pinned conversations'});
-      await expect(pins.locator(`a[href^="/chat/${first}"]`)).toBeVisible();
+      await expect(pins.locator(`a.session-main[href^="/chat/${first}"]`)).toBeVisible();
       await expect(row(keeper)).toBeVisible();
       await page.screenshot({path:testInfo.outputPath('recent-pinned.png'),animations:'disabled',caret:'hide'});
       const rearchived = await archive(page,sidebar,'Family alpha',first);
