@@ -1,0 +1,205 @@
+{
+  "checkpoint": 198,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-14T13:23:54.014Z",
+    "priorRawRoot": "/tmp/ci01-sparse-local-83b4cc3e-Xscr6H",
+    "priorContext": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338:197:1",
+    "scope": "Maintainer-approved continuation: execute only previously unstarted sparse receiving lane 3/4. Use the same verified immutable local image and plan. Preflight exact host accounting dependency bundle against copies of retained lane-1 metadata before any new test. Canonical lane command only, no retries, lane-1 replay, missing-lane replay, global merge, CI, or rollout.",
+    "source": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "tree": "9a404798331ed5e9d960e6086ad2ebc62716df95",
+    "image": "sha256:c7b58ba6bca60d26f1c465543afdc69e1251a58a797e02ebdcd50798ceff0a3e",
+    "tag": "ai-harness:ci01-sparse-lane3-83b4cc3e-sdw6la",
+    "context": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338:198:1",
+    "planBytesSha256": "c1b91987c2d83a6161af2264fc7a79db4de2228bef0a835474c9b9fd49d2b8f8",
+    "layoutSha256": "0df4d21cdd6dc3c19d299fc235c685eaa9fae757e6a091b4890219c34ec63116",
+    "sourceDigest": "3711a1e4958b19497e29f764885b8e4cf0637830046e5f8138be8049d0b11c60",
+    "expected": {
+      "lane": 3,
+      "files": 177,
+      "cases": 3617,
+      "movedOwnerCases": 27
+    },
+    "limits": {
+      "laneAttachSeconds": 1800,
+      "parallelProductContainers": 1,
+      "cpus": 2,
+      "memoryGiB": 8,
+      "pids": 768,
+      "network": "none",
+      "worker": 1,
+      "retry": 0,
+      "metadataWatchdogSeconds": 65
+    },
+    "stop": "First preflight/ownership/native/collector/reader failure. Preserve actual exits, no retry. Distinct local context deliberately bars combining retained lane-1 and new lane-3 inputs."
+  },
+  "hostPreflight": {
+    "exit": 0,
+    "accountingSha256": "28f513271ca21ab3975728ed6c25908dba31550b6e041596dbd5059951133f58",
+    "metadataOnly": true,
+    "lane1Replayed": false
+  },
+  "lane3": {
+    "admitted": true,
+    "expected": {
+      "cases": 3617,
+      "files": 177,
+      "identitySha256": "6fadc922820f9ca75ef05b7969f59f76a1c11c157c9205d2dc3268dbd9782dba"
+    },
+    "qualified": true,
+    "attachExit": 0,
+    "collectorExit": 0,
+    "watchdog": false,
+    "container": {
+      "imageId": "sha256:c7b58ba6bca60d26f1c465543afdc69e1251a58a797e02ebdcd50798ceff0a3e",
+      "status": "exited",
+      "exitCode": 0,
+      "oomKilled": false,
+      "startedAt": "2026-12-14T13:24:24.634652294Z",
+      "finishedAt": "2026-12-14T13:39:52.486069735Z"
+    },
+    "nativeDisposition": {
+      "passed": 3617
+    },
+    "failures": [],
+    "unhandledErrors": 0,
+    "pairedTerminalCases": 3617,
+    "containerElapsedSeconds": 927.852,
+    "collector": {
+      "runnerExitCode": 0,
+      "finalExitCode": 0,
+      "report": "copied",
+      "outcomes": "copied",
+      "progress": "copied",
+      "accounting": "copied",
+      "accountingFailed": false,
+      "exportFailed": false,
+      "coverage": "partial"
+    },
+    "reader": {
+      "exit": 0,
+      "receipt": {
+        "index": 3,
+        "passed": 3617,
+        "files": 177,
+        "identitySha256": "6fadc922820f9ca75ef05b7969f59f76a1c11c157c9205d2dc3268dbd9782dba",
+        "coverageSources": 546,
+        "integrity": {
+          "valid": true,
+          "issueCount": 0,
+          "samples": [],
+          "truncated": false
+        },
+        "nativeAndFinalExits": [
+          0,
+          0
+        ],
+        "container": {
+          "imageId": "sha256:c7b58ba6bca60d26f1c465543afdc69e1251a58a797e02ebdcd50798ceff0a3e",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-14T13:24:24.634652294Z",
+          "finishedAt": "2026-12-14T13:39:52.486069735Z"
+        },
+        "resources": {
+          "imageId": "sha256:c7b58ba6bca60d26f1c465543afdc69e1251a58a797e02ebdcd50798ceff0a3e",
+          "cpuNano": 2000000000,
+          "cpuPeriod": 0,
+          "cpuQuota": 0,
+          "cpuset": "",
+          "memoryBytes": 8589934592,
+          "pidsLimit": 768,
+          "shmBytes": 67108864,
+          "networkMode": "none",
+          "init": true
+        },
+        "sizes": {
+          "export.json": 186,
+          "container.json": 226,
+          "accounting.json": 12180,
+          "runtime-container.json": 240,
+          "vitest.json": 18996187,
+          "outcomes.json": 1449161,
+          "progress.jsonl": 802520,
+          "coverage/blob.json": 27575334,
+          "coverage/shard.json": 48129
+        },
+        "blobDigest": "e4b44fed6594843fdc10d23f5d6715a4839ef9c1d37e1e049ddffc265f085c53",
+        "layoutDigest": "c1b91987c2d83a6161af2264fc7a79db4de2228bef0a835474c9b9fd49d2b8f8",
+        "sourceDigest": "3711a1e4958b19497e29f764885b8e4cf0637830046e5f8138be8049d0b11c60",
+        "movedOwner": "/app/packages/cli/src/cli/codex-process.test.ts",
+        "movedOwnerCases": 27,
+        "formerFailure": []
+      }
+    },
+    "artifacts": [
+      {
+        "file": "container.json",
+        "bytes": 226,
+        "sha256": "726ffc60df8685c19bac153405cb64ca06bb650e67cf6c925e670cf376b60c18"
+      },
+      {
+        "file": "runtime-container.json",
+        "bytes": 240,
+        "sha256": "2ec0dc74b2b5f9ec3208c353a4c5fa1e0767f7a080a9355ce80f829fe1d273d3"
+      },
+      {
+        "file": "export.json",
+        "bytes": 186,
+        "sha256": "89369b2fba48dcfe483574ed8bfedcd98456696545237e38f08c06a809cf36a9"
+      },
+      {
+        "file": "vitest.json",
+        "bytes": 18996187,
+        "sha256": "9f6354d5e5df706d44af6a070bd90735fa6f87e58d3630c46cbeaa0ef95bae9f"
+      },
+      {
+        "file": "outcomes.json",
+        "bytes": 1449161,
+        "sha256": "b71459d91e85dd4fd514606798dce7ed0e61631c1d4b7bc39214f3930277ca76"
+      },
+      {
+        "file": "progress.jsonl",
+        "bytes": 802520,
+        "sha256": "a120f7c1c5a6f876aea474e2545dc11609827d77bc17913a4739892251ecb504"
+      },
+      {
+        "file": "accounting.json",
+        "bytes": 12180,
+        "sha256": "3fe070b9a16f405317d5f6e875a321f06607ddbce12d9744dd3b70e400452666"
+      },
+      {
+        "file": "transport.jsonl",
+        "bytes": 731,
+        "sha256": "15b98f339887db64cf164bbd37c7549917d98ea5c3718d9c4d2c71aa7738a882"
+      },
+      {
+        "file": "coverage/blob.json",
+        "bytes": 27575334,
+        "sha256": "e4b44fed6594843fdc10d23f5d6715a4839ef9c1d37e1e049ddffc265f085c53"
+      },
+      {
+        "file": "coverage/shard.json",
+        "bytes": 48129,
+        "sha256": "80463598b3fd5c5a37758ba79f6cec3d7d354e9002c03607046375eaca7795f9"
+      }
+    ]
+  },
+  "originalLane1": {
+    "nativeExit": 0,
+    "collectorExit": 1,
+    "historicalReceiptSha256": "3a239694f7ba1d5cfe6872c2d65d1cc7adb4ddc6201894abc6b2c72c48f20f35",
+    "preservedAndNotReplayed": true
+  },
+  "sampler": {
+    "exit": 0,
+    "liveSamples": 15,
+    "finalNonliveSampleRecorded": true,
+    "evidenceLimit": "Discrete local process/byte samples only."
+  },
+  "campaignExit": 0,
+  "disposition": "Lane 3 native and collector receipt qualify in a distinct local context. Both receiving lanes now have native evidence, but lane 1 collector final 1 is preserved. No all-four producer execution, mixed-input merge, global coverage, measured workflow improvement, hosted dispatch or rollout.",
+  "rawLocalRoot": "/tmp/ci01-sparse-lane3-83b4cc3e-sDW6La"
+}
