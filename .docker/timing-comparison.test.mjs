@@ -3,6 +3,7 @@ import test from 'node:test';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { owners, catalogIdentity, transportSpans, compare, execute } from './timing-comparison.mjs';
 
 const source = 'a'.repeat(40), tree = 'b'.repeat(40), image = 'sha256:' + 'c'.repeat(64);
@@ -158,17 +159,44 @@ test('actual controller command timeout kills and joins its SIGTERM-refusing syn
 test('actual outer watchdog interrupts a stubborn synthetic CLI preflight and admits no case', async t => {
   const f = await fixture(t), bin = path.join(f.root, 'bin');
   await mkdir(bin);
-  await writeFile(path.join(bin, 'git'), '#!/usr/bin/env node\nprocess.on("SIGTERM",()=>{});setInterval(()=>{},1000);\n', { mode: 0o755 });
+  const ready = path.join(f.root, 'git-ready'), watchdog = path.join(f.root, 'watchdog-pid');
+  await writeFile(path.join(bin, 'git'), `#!/usr/bin/env node
+process.on('SIGTERM', () => {});
+require('node:fs').writeFileSync(${JSON.stringify(ready)}, String(process.pid));
+setInterval(() => {}, 1000);
+`, { mode: 0o755 });
   const prior = process.env.PATH;
   process.env.PATH = `${bin}:${prior}`;
-  let result;
-  try { result = await execute('timeout', ['--signal=TERM', '--kill-after=5s', '1s', process.execPath,
-    path.resolve('.docker/timing-comparison.mjs'), 'synthetic-image', f.baseline, f.output], path.join(f.root, 'outer.log'), 8000); }
-  finally { process.env.PATH = prior; }
+  let result, gitPid = 0;
+  try {
+    // Drive GNU timeout's expiry signal only after the stubborn preflight is
+    // ready. Startup speed must not determine which cancellation path is tested.
+    const running = execute('sh', ['-c', 'echo "$$" > "$1"; shift; exec timeout --signal=TERM --kill-after=5s 0s "$@"',
+      'watchdog', watchdog, process.execPath, path.resolve('.docker/timing-comparison.mjs'),
+      'synthetic-image', f.baseline, f.output], path.join(f.root, 'outer.log'), 8000);
+    let closed = false;
+    const finished = () => { closed = true; };
+    running.then(finished, finished);
+    try {
+      while (!closed && !gitPid) {
+        gitPid = Number(await readFile(ready, 'utf8').catch(error => {
+          if (error.code !== 'ENOENT') throw error;
+          return '';
+        }));
+        if (!gitPid) await sleep(10);
+      }
+      assert.ok(Number.isInteger(gitPid) && gitPid > 1, 'Synthetic git did not signal readiness.');
+      const watchdogPid = Number(await readFile(watchdog, 'utf8'));
+      assert.ok(Number.isInteger(watchdogPid) && watchdogPid > 1);
+      process.kill(watchdogPid, 'SIGALRM');
+    } finally { result = await running; }
+  } finally { process.env.PATH = prior; }
   assert.equal(result.status, 124); assert.equal(result.timedOut, false); // GNU parent,not this control's fallback timer.
   const receipt = JSON.parse(await readFile(path.join(f.output, 'comparison.json')));
-  assert.equal(receipt.complete, false); assert.equal(receipt.commands[0].status, 124);
-  assert.equal(receipt.commands[0].timedOut, true); assert.equal(receipt.commands.length, 1);
+  assert.equal(receipt.complete, false); assert.equal(receipt.commands.length, 1);
+  assert.equal(receipt.commands[0].status, 124); assert.equal(receipt.commands[0].timedOut, true);
+  assert.equal(receipt.commands[0].signal, 'SIGKILL');
+  assert.throws(() => process.kill(gitPid, 0), { code: 'ESRCH' });
   assert(receipt.passes.every(row => row.disposition === 'not-run' && row.nativeExitCode === null));
 });
 
