@@ -88,11 +88,12 @@ export default function ProjectLibrary({ workspace, selected, inactive, refresh,
     located.set(checkout.cwd, checkout === here ? local.map(session => ({
       id:session.id, familyId:sidebarFamilyId(session), checkout, local:session,
       running:runningLocal.has(session.id), createdAt:session.createdAt.getTime(),
-      activityAt:session.messages.findLast(row => row.role === 'user' || row.role === 'assistant')?.timestamp.getTime()
-        ?? latest.get(session.id) ?? session.createdAt.getTime(),
+      activityAt:session.messages.reduce((at,row) => row.role === 'user' || row.role === 'assistant'
+        ? Math.max(at, row.timestamp.getTime()) : at, latest.get(session.id) ?? session.createdAt.getTime()),
     })) : checkout.sessions.map(row => ({...row,checkout})));
   }
   const all = [...located.values()].flat();
+  const runningFamilies = new Set(all.filter(row => row.running).map(row => row.familyId));
   const actionable = new Set(all.filter(row => row.running || row.id === selected || row.local?.draft || row.local?.attention).map(row => row.familyId));
   const archived = (row: LocatedRow) => families.get(row.familyId)?.archived === true;
   const pinned = (row: LocatedRow) => !archived(row) && families.get(row.familyId)?.pinned === true;
@@ -111,7 +112,7 @@ export default function ProjectLibrary({ workspace, selected, inactive, refresh,
     && members.some(item => item.cwd === project.cwd))?.name ?? members[0]!.projectName;
   const archiveTime = (row: LocatedRow) => families.get(row.familyId)?.archivedAt ?? 0;
   const archiveGroups = view === 'archive' ? [...groups].flatMap(([key,members]) => {
-    const rows = members.flatMap(checkout => located.get(checkout.cwd) ?? []).filter(row => archived(row) && !row.running)
+    const rows = members.flatMap(checkout => located.get(checkout.cwd) ?? []).filter(row => archived(row) && !runningFamilies.has(row.familyId))
       .sort((a,b) => archiveTime(b)-archiveTime(a));
     return rows.length ? [{key,label:projectName(members),rows}] : [];
   }).sort((a,b) => archiveTime(b.rows[0]!)-archiveTime(a.rows[0]!)) : [];

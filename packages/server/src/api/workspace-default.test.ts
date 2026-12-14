@@ -26,7 +26,7 @@ async function fixture(kind: 'relative' | 'missing' | 'file' | 'escape' = 'relat
   const app = express(); app.use(express.json()); app.use(authenticationMiddleware());
   const sessions: Session[] = [];
   const services = Object.assign({ workspaceManager, trustManager } as RuntimeServices,
-    { sessionManager: { list: () => sessions }, agentRuntime: { listRunning: () => [] } });
+    { sessionManager: { list: () => sessions, lastConversationMessageAt: () => undefined }, agentRuntime: { listRunning: () => [] } });
   app.use('/api/workspaces', requireCapability('workspace:read'), createWorkspaceRouter(Promise.resolve(services), {}, projectPaths));
   return { app, cwd, home, root, trustManager, sessions };
 }

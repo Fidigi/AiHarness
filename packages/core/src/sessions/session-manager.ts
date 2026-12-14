@@ -3040,8 +3040,12 @@ export class SessionManager {
 
   /** Sidebar activity is a committed conversational message, not rename, compaction or storage mtime. */
   lastConversationMessageAt(sessionId: string): number | undefined {
-    const entries = this.committedEntries.get(sessionId) ?? this.volatileEntries.get(sessionId);
-    return entries?.findLast(entry => entry.type === 'message' && (entry.role === 'user' || entry.role === 'assistant'))?.timestamp;
+    const entries = this.committedEntries.get(sessionId) ?? this.volatileEntries.get(sessionId) ?? [];
+    for (let index = entries.length - 1; index >= 0; index--) {
+      const entry = entries[index]!;
+      if (entry.type === 'message' && (entry.role === 'user' || entry.role === 'assistant')) return entry.timestamp;
+    }
+    return undefined;
   }
 
   /** Lifetime subtotal for diagnostics, using the admitted in-memory journal, never a new file read. */
