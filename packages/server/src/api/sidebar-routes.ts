@@ -26,7 +26,7 @@ export function createSidebarRouter(services: Promise<RuntimeServices>, file: st
   }
   const runningFamilies = ({sessionManager,agentRuntime}: RuntimeServices) => new Set(agentRuntime.listRunning().map(run => {
     const session = sessionManager.get(run.sessionId);
-    const parentId = session && (readSideChat(session)?.parentSessionId ?? (session.metadata?.subagent === true ? session.parentId : undefined));
+    const parentId = session && (readSideChat(session) || session.metadata?.subagent === true ? session.parentId : undefined);
     const owner = (parentId ? sessionManager.get(parentId) : undefined) ?? session;
     return owner?.branchId || owner?.id || run.sessionId;
   }));
