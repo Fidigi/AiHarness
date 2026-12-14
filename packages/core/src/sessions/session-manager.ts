@@ -3038,6 +3038,12 @@ export class SessionManager {
     return !!entry || replay;
   }
 
+  /** Sidebar activity is a committed conversational message, not rename, compaction or storage mtime. */
+  lastConversationMessageAt(sessionId: string): number | undefined {
+    const entries = this.committedEntries.get(sessionId) ?? this.volatileEntries.get(sessionId);
+    return entries?.findLast(entry => entry.type === 'message' && (entry.role === 'user' || entry.role === 'assistant'))?.timestamp;
+  }
+
   /** Lifetime subtotal for diagnostics, using the admitted in-memory journal, never a new file read. */
   getRecordedExternalUsage(sessionId: string): Session['usage'] {
     const entries = this.committedEntries.get(sessionId) ?? this.volatileEntries.get(sessionId);

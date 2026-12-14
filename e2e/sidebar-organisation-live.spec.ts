@@ -90,14 +90,15 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
       await refresh.click();
       await rootSelector.check(); await sidebar.getByRole('button', { name: 'Archive', exact: true }).click();
       await expect(sidebar.locator('.sidebar-nav li')).toHaveCount(1);
-      await sidebar.getByLabel('Include archived', { exact: true }).check();
+      await sidebar.getByRole('button',{name:'Archived',exact:true}).click();
       await expect(sidebar.getByLabel('Archived', { exact: true })).toHaveCount(2);
       await organiseFork(); await sidebar.getByRole('button', { name: 'Unarchive', exact: true }).click();
       await expect(sidebar.getByLabel('Archived', { exact: true })).toHaveCount(0);
       expect(orgWrites.at(-1)).toMatchObject({ change: { kind: 'families', ids: [source.id], archived: false } });
-      expect((await (await peer.request.get(`${base}/api/sessions/ui-state`)).json()).families).toEqual([{ id: source.id, pinned: true, archived: false }]);
+      expect((await (await peer.request.get(`${base}/api/sessions/ui-state`)).json()).families).toEqual([]);
       await sidebar.getByRole('button', { name: 'Undo organisation', exact: true }).click();
       await expect(sidebar.getByLabel('Archived', { exact: true })).toHaveCount(2);
+      await sidebar.getByRole('button',{name:'Projects',exact:true}).click();
       await sidebar.getByText('Organise projects', { exact: true }).click();
       await sidebar.getByRole('button', { name: 'Project display name: Shared project', exact: true }).click();
       await sidebar.getByRole('textbox', { name: 'Project display name', exact: true }).fill('Team workspace');
@@ -107,13 +108,13 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
       await expect(sidebar.locator('.sidebar-projects li').first()).toContainText('Other workspace');
       const groups = sidebar.locator('.library-project > header button[aria-expanded]');
       await expect(groups).toHaveText(['Other workspace', 'Team workspace']);
-      await expect(sidebar.locator('.library-project').last().getByLabel('Pinned', { exact: true })).toHaveCount(2);
+      await expect(sidebar.getByLabel('Pinned', { exact: true })).toHaveCount(0);
       await expect(sidebar.locator('.sidebar-nav [aria-current="page"]')).toContainText('Independent clone');
       const second = await peer.newPage();
       await second.goto(`${base}/?cwd=${encodeURIComponent(cwd)}`);
       await expect(second.locator('.workspace-button')).toContainText('Team workspace');
       await expect(second.locator('.library-project > header button[aria-expanded]')).toHaveText(['Other workspace', 'Team workspace']);
-      expect((await (await peer.request.get(`${base}/api/sessions/ui-state`)).json()).families).toEqual([{ id: source.id, pinned: true, archived: true }]);
+      expect((await (await peer.request.get(`${base}/api/sessions/ui-state`)).json()).families).toEqual([{ id: source.id, pinned: false, archived: true, archivedAt:expect.any(Number) }]);
       for (const [file, bytes] of journals) expect(await readFile(path.join(dataDir, 'sessions', file), 'utf8')).toBe(bytes);
       await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
       // Leave the reordered button's hover; show the current row in the scrollable library.
@@ -123,6 +124,7 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
       await expect(sidebar).toHaveScreenshot(`sidebar-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { maxDiffPixelRatio: 0.02,
         mask: [sidebar.locator('.workspace-button small')] });
       // Native session anchor navigation preserves archives and closes the mobile modal.
+      await sidebar.getByRole('button',{name:'Archived',exact:true}).click();
       await sidebar.locator('.sidebar-nav').getByRole('link', { name: /Root conversation/ }).first().click();
       await expect(page).toHaveURL(new RegExp(`/chat/${source.id}`));
       if (mobile) await expect(page.getByRole('button', { name: 'Toggle navigation', exact: true })).toHaveAttribute('aria-expanded', 'false');
@@ -281,7 +283,7 @@ for (const [locale, theme, width, height] of [['en', 'dark', 1440, 900], ['fr', 
       };
       const canonical = await readBack();
       expect(canonical.revision).toBe(secondWrite.state.revision);
-      expect(canonical.families).toEqual([{ id: first, pinned: false, archived: true }, { id: second, pinned: false, archived: true }]);
+      expect(canonical.families).toEqual([{ id: first, pinned: false, archived: true, archivedAt:expect.any(Number) }, { id: second, pinned: false, archived: true, archivedAt:expect.any(Number) }]);
 
       const refreshed = page.waitForResponse(reply => new URL(reply.url()).pathname === statePath && reply.request().method() === 'GET');
       await sidebar.getByRole('button', { name: fr ? 'Actualiser l’organisation' : 'Refresh organisation', exact: true }).press('Enter');
@@ -289,8 +291,7 @@ for (const [locale, theme, width, height] of [['en', 'dark', 1440, 900], ['fr', 
       expect(refreshedState.status()).toBe(200);
       expect((await refreshedState.json()).revision).toBe(canonical.revision);
       await expect(alert).toHaveCount(0);
-      const includeArchived = sidebar.getByLabel(fr ? 'Inclure les archives' : 'Include archived', { exact: true });
-      await includeArchived.check();
+      await sidebar.getByRole('button',{name:fr?'Archives':'Archived',exact:true}).click();
       await sidebar.getByLabel(`${fr ? 'Sélectionner la famille' : 'Select family'}: Family alpha`, { exact: true }).check();
       const restore = sidebar.getByRole('button', { name: fr ? 'Désarchiver' : 'Unarchive', exact: true });
       await expect(restore).toBeEnabled();
@@ -303,8 +304,8 @@ for (const [locale, theme, width, height] of [['en', 'dark', 1440, 900], ['fr', 
       expect(restoreWrite.undoToken).toEqual(expect.any(String));
       expect(restoreWrite.undoToken).not.toBe(firstWrite.undoToken);
       expect(await readBack()).toEqual(restoreWrite.state);
-      expect(restoreWrite.state.families).toEqual([{ id: second, pinned: false, archived: true }]);
-      await includeArchived.uncheck();
+      expect(restoreWrite.state.families).toEqual([canonical.families[1]]);
+      await sidebar.getByRole('button',{name:fr?'Projets':'Projects',exact:true}).click();
       const row = (id: string) => sidebar.locator(`.sidebar-nav a.session-main[href="/chat/${id}?cwd=${encodeURIComponent(cwd)}"]`);
       await expect(row(first)).toBeVisible();
       await expect(row(second)).toHaveCount(0);
@@ -324,10 +325,57 @@ for (const [locale, theme, width, height] of [['en', 'dark', 1440, 900], ['fr', 
       await expect(row(second)).toHaveCount(0);
       await expect(undo).toHaveCount(0);
       await page.screenshot({ path: testInfo.outputPath('fresh-undo.png'), animations: 'disabled', caret: 'hide' });
+      expect(await Promise.all([keeper, first, second].map(journal))).toEqual(original);
+
+      // Pi Web: Pin is an explicit restore. Re-archive removes the pin; only newer root conversation messages auto-reveal.
+      const archives = sidebar.getByRole('button',{name:fr?'Archives':'Archived',exact:true});
+      await archives.click();
+      await sidebar.getByLabel(`${fr ? 'Sélectionner la famille' : 'Select family'}: Family alpha`,{exact:true}).check();
+      const pinResponse = posted(page);
+      await sidebar.getByRole('button',{name:fr?'Épingler':'Pin',exact:true}).click();
+      expect((await (await pinResponse).json()).state.families).toContainEqual({id:first,pinned:true,archived:false,pinnedAt:expect.any(Number)});
+      await expect(row(first)).toHaveCount(0);
+      const recent = sidebar.getByRole('button',{name:fr?'Récentes':'Recent',exact:true});
+      await recent.click();
+      const pins = sidebar.locator('.library-section').filter({hasText:fr?'Conversations épinglées':'Pinned conversations'});
+      await expect(pins.locator(`a[href^="/chat/${first}"]`)).toBeVisible();
+      await expect(row(keeper)).toBeVisible();
+      await page.screenshot({path:testInfo.outputPath('recent-pinned.png'),animations:'disabled',caret:'hide'});
+      const rearchived = await archive(page,sidebar,'Family alpha',first);
+      expect(rearchived.state.families.find((item:{id:string})=>item.id===first)).toEqual({id:first,pinned:false,archived:true,archivedAt:expect.any(Number)});
+      const fork = await page.request.post(`${base}/api/sessions/${first}/fork`,{data:{title:'Related activity'}});
+      expect(fork.status()).toBe(201);
+      const {id:related} = await fork.json();
+      expect((await page.request.post(`${base}/api/workspaces/trust`,{
+        headers:{Authorization:'Bearer sidebar-undo-admin'},data:{cwd,confirm:true},
+      })).status()).toBe(200);
+      const send = async (sessionId:string,input:string) => {
+        const reply = await peer.request.post(`${base}/api/agent/runs`,{data:{sessionId,cwd,provider:'mock',input,toolPreset:'chat-only'}});
+        expect(reply.status(),await reply.text()).toBe(202);
+        const {run} = await reply.json();
+        await expect.poll(async ()=>(await peer.request.get(`${base}/api/agent/runs/${run.id}`).then(response=>response.json())).phase).toBe('completed');
+      };
+      expect((await peer.request.patch(`${base}/api/sessions/${first}`,{data:{title:'Renamed archive'}})).status()).toBe(200);
+      await send(related,'Fork activity does not restore the root');
+      expect((await readBack()).families).toEqual(rearchived.state.families);
+      await archives.click();
+      await expect(row(first)).toBeVisible();
+      await page.screenshot({path:testInfo.outputPath('archive.png'),animations:'disabled',caret:'hide'});
+      await send(first,'New root message restores this family');
+      const afterRoot = await readBack();
+      expect(afterRoot.revision).toBe(rearchived.state.revision);
+      expect(afterRoot.families.map((item:{id:string})=>item.id)).toEqual([second]);
+      await sidebar.getByRole('button',{name:fr?'Actualiser les conversations':'Refresh conversations',exact:true}).click();
+      await expect(row(first)).toHaveCount(0);
+      await recent.click();
+      await expect(row(first)).toBeVisible();
+      await expect(row(second)).toHaveCount(0);
+      await expect(pins).toHaveCount(0);
       if (fr) await page.keyboard.press('Escape');
       await expect(draft).toHaveValue('Keep this draft — été');
       await expect(page).toHaveURL(address);
-      expect(await Promise.all([keeper, first, second].map(journal))).toEqual(original);
+      expect(await journal(keeper)).toEqual(original[0]);
+      expect(await journal(second)).toEqual(original[2]);
     } finally {
       await page.goto('about:blank').catch(() => undefined); await peer.close(); await stop();
       names.forEach((name, index) => { if (previous[index] === undefined) delete process.env[name]; else process.env[name] = previous[index]; });

@@ -36,8 +36,7 @@ import { sessionLinkMessages } from './session-link-messages';
 
 import SessionRowCopyMenu from './SessionRowCopyMenu';
 import SessionRowStatus from './SessionRowStatus';
-import ProjectLibrary from './ProjectLibrary';
-import CheckoutRows from './CheckoutRows';
+import ProjectLibrary, { type LibraryView } from './ProjectLibrary';
 import WorktreeForm from './WorktreeForm';
 
 interface SidebarProps {
@@ -158,13 +157,15 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
   const organisationCopy = organisationMessages(locale);
   const organisationPanel = useRef<HTMLDetailsElement>(null);
   const [manageFamilies, setManageFamilies] = useState(false);
-  const [includeArchived, setIncludeArchived] = useState(false);
+  const [libraryView, setLibraryView] = useState<LibraryView>('project');
   const [libraryRefresh, setLibraryRefresh] = useState(0);
   const [selectedFamilies, setSelectedFamilies] = useState<string[]>([]);
   useEffect(() => { setSelectedFamilies([]); }, [workspace?.cwd, organisation.state?.revision]);
   const singleFamily = selectedFamilies.length === 1 && (sessions.find(row => row.id === selectedFamilies[0])
     ?? sessions.find(row => sidebarFamilyId(row) === selectedFamilies[0]));
-  const visibleSessions = organisedSessions(sessions, runs, organisation.state, includeArchived, selectedSessionId ?? undefined);
+  const runningLocal = useMemo(() => new Set(Object.keys(runs).filter(id => !['completed','failed','stopped'].includes(runs[id]!.phase))), [runs]);
+  const selectedRunning = sessions.some(session => selectedFamilies.includes(sidebarFamilyId(session)) && (runningLocal.has(session.id) || session.attention));
+  const localRows = organisedSessions(sessions, runs, organisation.state, libraryView === 'archive', selectedSessionId ?? undefined);
   const familyState = new Map(organisation.state?.families.map(item => [item.id, item]));
   const projects = [...new Set([
     ...(organisation.state?.projects.map(item => item.cwd) ?? []),
@@ -506,7 +507,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       <div className="session-search">
         <input type="search" value={search} onChange={event => setSearch(event.target.value)}
           placeholder={t('session.search')} aria-label={t('session.search')} title={searchHint} />
-        <button onClick={() => { void hydrateSessions(); setLibraryRefresh(n => n + 1); }} aria-label={locale.startsWith('fr') ? 'Actualiser les conversations' : 'Refresh conversations'}><Icon name="refresh" /></button>
+        <button onClick={() => { void hydrateSessions(); void organisation.refresh(); setLibraryRefresh(n => n + 1); }} aria-label={locale.startsWith('fr') ? 'Actualiser les conversations' : 'Refresh conversations'}><Icon name="refresh" /></button>
       </div>
       {search.trim().length >= 2 && (
         <div className="search-results" aria-live="polite">
@@ -542,11 +543,16 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
 
       <details className="sidebar-organisation" ref={organisationPanel}>
         <summary>{organisationCopy.title}</summary>
+        <div className="session-library-views">
+          {(['project','recent','archive'] as const).map((view,index) => <button type="button" key={view}
+            aria-pressed={libraryView===view} onClick={() => { setLibraryView(view); setSelectedFamilies([]); setRenaming(undefined); }}>
+            {[organisationCopy.projectsView, organisationCopy.recentView, organisationCopy.archiveView][index]}
+          </button>)}
+        </div>
         <label><input type="checkbox" checked={manageFamilies} onChange={event => { setManageFamilies(event.target.checked); setSelectedFamilies([]); }} />{organisationCopy.manage}</label>
-        <label><input type="checkbox" checked={includeArchived} onChange={event => setIncludeArchived(event.target.checked)} />{organisationCopy.show}</label>
         <div className="organisation-actions">
           {(['pin', 'unpin', 'archive', 'restore'] as const).map(action => <button key={action}
-            disabled={!organisation.state || organisation.busy || !selectedFamilies.length || !!organisation.error}
+            disabled={!organisation.state || organisation.busy || !selectedFamilies.length || !!organisation.error || action === 'archive' && selectedRunning}
             onClick={() => void organisation.mutate({ kind: 'families', ids: selectedFamilies,
               ...(['pin', 'unpin'].includes(action) ? { pinned: action === 'pin' } : { archived: action === 'archive' }) })}>
             {organisationCopy[action]}</button>)}
@@ -563,9 +569,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       <nav className="sidebar-nav" aria-label={t('sidebar.sessions')}>
         <ProjectLibrary key={JSON.stringify([workspace?.id, workspace?.cwd, workspace?.operationTrusted])} workspace={workspace} selected={selectedSessionId}
           inactive={inactive || (!workspace && !workspaceUnavailable)} refresh={libraryRefresh} organisation={organisation.state}
-          archived={includeArchived} dirty={dirty} create={handleCreate}>
-        <CheckoutRows rows={visibleSessions} cwd={workspace?.cwd ?? ''} selected={selectedSessionId} inactive={inactive}>
-          {session => {
+          view={libraryView} local={localRows} runningLocal={runningLocal} dirty={dirty} create={handleCreate} renderLocal={session => {
             const run = runs[session.id];
             const active = session.id === selectedSessionId;
             const contents = <>
@@ -623,9 +627,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
                 )}
               </li>
             );
-          }}
-        </CheckoutRows>
-        </ProjectLibrary>
+          }} />
       </nav>
 
       <div className="sidebar-files-slot" ref={explorerHostRef} />

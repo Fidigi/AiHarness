@@ -37,7 +37,8 @@ export async function sessionLibraryPage(services: RuntimeServices, start: numbe
       checkouts.set(cwd, await libraryCheckout(services, cwd));
     }
     if (session) checkouts.get(cwd)?.sessions.push({ id: session.id, familyId: session.branchId || session.id,
-      title: session.title?.slice(0, 500), running: running.has(session.id) });
+      title: session.title?.slice(0, 500), running: running.has(session.id), createdAt: session.createdAt.getTime(),
+      activityAt: services.sessionManager.lastConversationMessageAt(session.id) ?? session.createdAt.getTime() });
   }
   // A saved name isn't authority, and a missing directory without journal hits has no history to recover.
   return { checkouts: [...checkouts.values()].filter((row): row is SessionLibraryCheckout => !!row && (!row.missing || !!row.sessions.length)),

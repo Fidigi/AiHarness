@@ -1,5 +1,5 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
-import type { SidebarReadReceipt } from '@ai-harness/core';
+import { readSideChat, type SidebarReadReceipt, type SidebarState } from '@ai-harness/core';
 import type { RuntimeServices } from '../runtime/services.js';
 import { parseSidebarChange, sidebarError, SidebarStateStore } from '../runtime/sidebar-state.js';
 import { requireCapability } from '../security/request-security.js';
@@ -24,9 +24,25 @@ export function createSidebarRouter(services: Promise<RuntimeServices>, file: st
     void work.then(() => pending.delete(work), () => pending.delete(work));
     return work;
   }
+  const runningFamilies = ({sessionManager,agentRuntime}: RuntimeServices) => new Set(agentRuntime.listRunning().map(run => {
+    const session = sessionManager.get(run.sessionId);
+    const parentId = session && (readSideChat(session)?.parentSessionId ?? (session.metadata?.subagent === true ? session.parentId : undefined));
+    const owner = (parentId ? sessionManager.get(parentId) : undefined) ?? session;
+    return owner?.branchId || owner?.id || run.sessionId;
+  }));
+  const project = (state: SidebarState, runtime: RuntimeServices): SidebarState => {
+    if (!state.families.some(row => row.archived)) return state;
+    const running = runningFamilies(runtime);
+    return {...state, families:state.families.flatMap(row => {
+      if (!row.archived) return [row];
+      const messageAt = runtime.sessionManager.lastConversationMessageAt(row.id);
+      if (running.has(row.id) || row.archivedAt !== undefined && messageAt !== undefined && messageAt > row.archivedAt) return [];
+      return [{id:row.id,pinned:false,archived:true,...(row.archivedAt !== undefined ? {archivedAt:row.archivedAt} : {})}];
+    })};
+  };
   router.use(requireCapability('sessions'), (_request, response, next) => { response.setHeader('Cache-Control', 'no-store'); next(); });
   router.get('/', async (_request, response, next) => {
-    try { response.json(await store.read()); } catch (error) { next(error); }
+    try { response.json(project(await store.read(), await services)); } catch (error) { next(error); }
   });
   router.post('/read', async (request, response, next) => {
     const lifetime = sessionCopyRequest(request, response);
@@ -63,8 +79,8 @@ export function createSidebarRouter(services: Promise<RuntimeServices>, file: st
         throw sidebarError(400, 'invalid-sidebar-change');
       }
       const change = body.undoToken === undefined ? parseSidebarChange(body.change) : undefined;
+      const runtime = await services;
       if (change) {
-        const runtime = await services;
         if (change.kind === 'families') {
           const known = new Set(runtime.sessionManager.list().map(session => session.branchId || session.id));
           if (change.ids.some(id => !known.has(id))) throw sidebarError(404, 'sidebar-family-not-found');
@@ -73,7 +89,12 @@ export function createSidebarRouter(services: Promise<RuntimeServices>, file: st
           if (change.kind === 'move-project' && change.before) change.before = await runtime.workspaceManager.resolve(change.before, { kind: 'directory' });
         }
       }
-      response.json(await write(() => store.mutate(body.revision, change, body.undoToken)));
+      const authorize = change?.kind === 'families' && change.archived === true ? () => {
+        const running = runningFamilies(runtime);
+        if (change.ids.some(id => running.has(id))) throw sidebarError(409, 'sidebar-family-running');
+      } : undefined;
+      const result = await write(() => store.mutate(body.revision, change, body.undoToken, authorize));
+      response.json({...result,state:project(result.state,runtime)});
     } catch (error) { next(error); }
   });
   router.use((error: unknown, _request: Request, response: Response, next: NextFunction) => {
