@@ -1,0 +1,2565 @@
+{
+  "checkpoint": 195,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "run": {
+    "id": 49229705359,
+    "attempt": 1,
+    "event": "workflow_dispatch",
+    "conclusion": "success",
+    "started": "2026-12-14T06:46:30Z",
+    "terminal": "2026-12-14T07:37:26Z"
+  },
+  "referenceRun": {
+    "id": 49161606008,
+    "attempt": 1,
+    "event": "workflow_dispatch",
+    "conclusion": "success",
+    "started": "2026-12-13T20:45:20Z",
+    "terminal": "2026-12-13T21:33:47Z"
+  },
+  "checkout": {
+    "sha": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "tree": "9a404798331ed5e9d960e6086ad2ebc62716df95",
+    "parents": [
+      "266dd89e258f41b426ac307a0bfcbae4fded7a4b"
+    ],
+    "head": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "authority": "local Git commit object",
+    "cacheSpecSha256": "20918beb8ccbe89d27a5d0642107d8b6e53a59b4fba06d358dd4d80e14389cef",
+    "extensionSpecSha256": "054f32269e58476a0a230febbfb0386034415ab201c76b4363e17d3290b8c4de",
+    "mcpSpecSha256": "f6d200e3cbc569850772300403522e244b1bc3f20d36bbb040cac966589cb0a7"
+  },
+  "sourceQualification": {
+    "head": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "tree": "9a404798331ed5e9d960e6086ad2ebc62716df95",
+    "cacheSpecSha256": "20918beb8ccbe89d27a5d0642107d8b6e53a59b4fba06d358dd4d80e14389cef",
+    "extensionSpecSha256": "054f32269e58476a0a230febbfb0386034415ab201c76b4363e17d3290b8c4de",
+    "mcpSpecSha256": "f6d200e3cbc569850772300403522e244b1bc3f20d36bbb040cac966589cb0a7",
+    "previousScopeDigest": "6d1151e23bb24c18347eff177350bc96c7161b34e5fe8ea78baa490a95b4f50f",
+    "scopeDigest": "5f15f39fce9ac4159ad195749fe1d2353efb29b5bd24beafa33f8b6e8798e13d",
+    "sources": 546,
+    "tests": 703
+  },
+  "checkoutLogs": {
+    "1_CI-01 coverage merge.txt": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "4_CI-01 unit tests (partition 2_4).txt": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "6_CI-01 unit tests (partition 3_4).txt": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "7_CI-01 E2E tests (partition 4_6).txt": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "8_CI-01 E2E tests (partition 5_6).txt": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "9_CI-01 unit tests (partition 1_4).txt": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "10_CI-01 E2E tests (partition 2_6).txt": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "11_CI-01 unit tests (partition 4_4).txt": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "12_CI-01 E2E tests (partition 3_6).txt": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "13_CI-01 E2E tests (partition 1_6).txt": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "14_CI-01 E2E tests (partition 6_6).txt": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "15_CI-01 Typecheck.txt": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "16_CI-01 production build.txt": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "17_CI-01 pinned PlantUML input.txt": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338"
+  },
+  "artifacts": [
+    {
+      "id": 16728060968,
+      "name": "unit-coverage-attempt-1",
+      "sha256": "sha256:c9c5f040f65883665fd6830a3afd1a16f14be411fc586eb808e20a0da248470d",
+      "bytes": 10437896
+    },
+    {
+      "id": 16726537680,
+      "name": "unit-results-partition-2-attempt-1",
+      "sha256": "sha256:f9a6557b280e6f9b34e75b6da64b78c4572403606b7bb6c2168f66fbdbb3217a",
+      "bytes": 6821390
+    },
+    {
+      "id": 16726342195,
+      "name": "playwright-report-partition-3-attempt-1",
+      "sha256": "sha256:20f9b20cfb3b699a0874afb0c982991e39d8b567007e59d3d3a979d2e8d5e3c2",
+      "bytes": 8486683
+    },
+    {
+      "id": 16726146800,
+      "name": "playwright-report-partition-6-attempt-1",
+      "sha256": "sha256:6248e97c8ea919c7cc2ecd4bc3d4dfd9a666522a8ad1e4366a74da1c3c2eb95f",
+      "bytes": 479983
+    },
+    {
+      "id": 16726071080,
+      "name": "unit-results-partition-4-attempt-1",
+      "sha256": "sha256:ba73523a4efb0f9700bd88042f14a882cecfe2037888215e380e3c3b8caaacb7",
+      "bytes": 6639838
+    },
+    {
+      "id": 16725863899,
+      "name": "playwright-report-partition-1-attempt-1",
+      "sha256": "sha256:a2acfff7d2e78dc8a9b9080f01dfd2abfa364c88ec5d27331304dac92d28e73d",
+      "bytes": 4551488
+    },
+    {
+      "id": 16725851604,
+      "name": "playwright-report-partition-5-attempt-1",
+      "sha256": "sha256:e504881b21a0bdd4f822519771203168a86d7e4e3f879d8ca577fd9127a1a91e",
+      "bytes": 11151741
+    },
+    {
+      "id": 16725502739,
+      "name": "unit-results-partition-3-attempt-1",
+      "sha256": "sha256:0f1dd2fed47d206d4be18a8e8fb046da44b935dc5fddfa1e94b5eda37a2e6578",
+      "bytes": 6841997
+    },
+    {
+      "id": 16725318612,
+      "name": "playwright-report-partition-2-attempt-1",
+      "sha256": "sha256:7efe9092f2e7b190d6f80ac0a184f122ad4fb601455ee87bce495bec6097e0ae",
+      "bytes": 6946842
+    },
+    {
+      "id": 16725067965,
+      "name": "playwright-report-partition-4-attempt-1",
+      "sha256": "sha256:abd6cc4586e8af7c2209032a65cc52173de3c270eba809f265302688a535af78",
+      "bytes": 16618251
+    },
+    {
+      "id": 16724518870,
+      "name": "unit-results-partition-1-attempt-1",
+      "sha256": "sha256:80d9bd771465978db468c0643ec15f2fc8c7295a5c0bf53a311ebb6e1a0625ca",
+      "bytes": 6787014
+    }
+  ],
+  "logArchiveSha256": "aa8c439154d23f12423731721fbbdb75eb61036ea6940fb0860290e8279786da",
+  "buildGateLogs": [
+    "1_CI-01 coverage merge.txt",
+    "4_CI-01 unit tests (partition 2_4).txt",
+    "6_CI-01 unit tests (partition 3_4).txt",
+    "7_CI-01 E2E tests (partition 4_6).txt",
+    "8_CI-01 E2E tests (partition 5_6).txt",
+    "9_CI-01 unit tests (partition 1_4).txt",
+    "10_CI-01 E2E tests (partition 2_6).txt",
+    "11_CI-01 unit tests (partition 4_4).txt",
+    "12_CI-01 E2E tests (partition 3_6).txt",
+    "13_CI-01 E2E tests (partition 1_6).txt",
+    "14_CI-01 E2E tests (partition 6_6).txt",
+    "15_CI-01 Typecheck.txt"
+  ],
+  "native": {
+    "cases": {
+      "unit": 12373,
+      "browser": 916
+    },
+    "unitFiles": 703,
+    "installedOwnerCases": 459,
+    "stockUnitCatalogSha256": "7ef8c7d7dd27e2e7b405f71181ebb8e17687a703421748adeb4751408afa0b89",
+    "exactBrowserUnion": {
+      "reference": {
+        "cases": 916,
+        "digest": "fb22132872595d6009eeb2e88a906dadf7f2e7ba8569027a2bd0c058b962d87c",
+        "reports": [
+          {
+            "partition": 1,
+            "owner": "standard",
+            "cases": 180,
+            "digest": "d0d604cddf0aa4d7edc200d8d4e3b29f6054df9d6ee127c8f34865a402c044f8"
+          },
+          {
+            "partition": 1,
+            "owner": "interactions",
+            "cases": 70,
+            "digest": "a4bf5b81a42108c5e8aba62ed2eadbe00d9fb81f8d8e42f3e3fad2602ccf2c7b"
+          },
+          {
+            "partition": 2,
+            "owner": "standard",
+            "cases": 174,
+            "digest": "4e35000bdc4a2eab7869b6976c752588ab1d1322120e78cd7aae9460f88abb0c"
+          },
+          {
+            "partition": 2,
+            "owner": "pane",
+            "cases": 19,
+            "digest": "88c5ee447fa21c7aadf617061f951de7c3bcd4f68c09510437628481bdf9dc7d"
+          },
+          {
+            "partition": 2,
+            "owner": "linked",
+            "cases": 45,
+            "digest": "19f4f1026ab07907d501f6409cf8b1c6d3d88208a725cbea4614c6a82216149b"
+          },
+          {
+            "partition": 3,
+            "owner": "standard",
+            "cases": 177,
+            "digest": "f426303a80c1a0bfc43d7815ef5cc2d3e2af432e11188aea26211ddaa8e4d37c"
+          },
+          {
+            "partition": 3,
+            "owner": "locale",
+            "cases": 11,
+            "digest": "6b8abd21ccc25087e6fbd244ecfea22d78476beb76f81c13bd4d5a39a72d9b7e"
+          },
+          {
+            "partition": 3,
+            "owner": "workspace",
+            "cases": 17,
+            "digest": "f48ef04191f773ae45d22f453b1b2decf3aa33791def2f89ebb760c5f0e6c750"
+          },
+          {
+            "partition": 3,
+            "owner": "title",
+            "cases": 2,
+            "digest": "0af6e1bd8364f0c6f6d4a98e5ccdf4611fabd0c24f600d37a694d869462e7775"
+          },
+          {
+            "partition": 4,
+            "owner": "standard",
+            "cases": 176,
+            "digest": "7a1abf0f84d53861eaebf5883839631dbdb1f8f926d94d3567e2aa14cdd22692"
+          },
+          {
+            "partition": 4,
+            "owner": "progress",
+            "cases": 37,
+            "digest": "9df5711cfa755d301b2bfbb6a6d2a4cbac242e954072b0eb59df12476aa7698a"
+          },
+          {
+            "partition": 4,
+            "owner": "demo",
+            "cases": 8,
+            "digest": "d1760c1a376c8c48b98be48f78f0a97b23a42715095ae27360e1ecab1de21bca"
+          }
+        ]
+      },
+      "comparison": {
+        "cases": 916,
+        "digest": "fb22132872595d6009eeb2e88a906dadf7f2e7ba8569027a2bd0c058b962d87c",
+        "reports": [
+          {
+            "partition": 1,
+            "owner": "standard",
+            "cases": 142,
+            "digest": "92517897986d884d27c8f8d0b90fb441dde35be5b5ff3cca0a28357f21c42f29"
+          },
+          {
+            "partition": 2,
+            "owner": "standard",
+            "cases": 142,
+            "digest": "4164387689997fef2e26effd406d16b256feb50cc7058c12e15e85f96354d5af"
+          },
+          {
+            "partition": 2,
+            "owner": "title",
+            "cases": 2,
+            "digest": "0af6e1bd8364f0c6f6d4a98e5ccdf4611fabd0c24f600d37a694d869462e7775"
+          },
+          {
+            "partition": 2,
+            "owner": "demo",
+            "cases": 8,
+            "digest": "d1760c1a376c8c48b98be48f78f0a97b23a42715095ae27360e1ecab1de21bca"
+          },
+          {
+            "partition": 3,
+            "owner": "standard",
+            "cases": 141,
+            "digest": "5ad70928da825f104c006611c9205b48d7374371f68ca1ec2a19f534af91c328"
+          },
+          {
+            "partition": 4,
+            "owner": "standard",
+            "cases": 141,
+            "digest": "29eed6761f3cc184d395368c85314b9b8e03276989b1bb1463261fb99b233e13"
+          },
+          {
+            "partition": 4,
+            "owner": "locale",
+            "cases": 11,
+            "digest": "6b8abd21ccc25087e6fbd244ecfea22d78476beb76f81c13bd4d5a39a72d9b7e"
+          },
+          {
+            "partition": 4,
+            "owner": "pane",
+            "cases": 19,
+            "digest": "88c5ee447fa21c7aadf617061f951de7c3bcd4f68c09510437628481bdf9dc7d"
+          },
+          {
+            "partition": 5,
+            "owner": "standard",
+            "cases": 141,
+            "digest": "945ea37aca95a13b07bd31ba623fb6395e97736651399f14dc1a701d0a48aaf4"
+          },
+          {
+            "partition": 5,
+            "owner": "interactions",
+            "cases": 70,
+            "digest": "a4bf5b81a42108c5e8aba62ed2eadbe00d9fb81f8d8e42f3e3fad2602ccf2c7b"
+          },
+          {
+            "partition": 5,
+            "owner": "workspace",
+            "cases": 17,
+            "digest": "f48ef04191f773ae45d22f453b1b2decf3aa33791def2f89ebb760c5f0e6c750"
+          },
+          {
+            "partition": 5,
+            "owner": "linked",
+            "cases": 45,
+            "digest": "19f4f1026ab07907d501f6409cf8b1c6d3d88208a725cbea4614c6a82216149b"
+          },
+          {
+            "partition": 6,
+            "owner": "progress",
+            "cases": 37,
+            "digest": "9df5711cfa755d301b2bfbb6a6d2a4cbac242e954072b0eb59df12476aa7698a"
+          }
+        ]
+      },
+      "sameUnion": true
+    },
+    "guardedEdit": {
+      "partition": 1,
+      "owner": "standard",
+      "id": "da745c8282536a1c80ed-e69c841572de505ea667",
+      "file": "conversation-live.spec.ts",
+      "title": "native history edit retires its late navigation response after leaving the view",
+      "line": 640,
+      "project": "chromium",
+      "timeoutMs": 60000,
+      "status": "expected",
+      "expected": "passed",
+      "attempts": [
+        {
+          "status": "passed",
+          "retry": 0,
+          "durationMs": 1819,
+          "started": "2026-12-14T07:04:07.127Z",
+          "errorClass": null,
+          "locationLine": null,
+          "traceRetained": false
+        }
+      ]
+    },
+    "cache": [
+      {
+        "partition": 2,
+        "owner": "standard",
+        "id": "1bf6a7ba1e83f855f302-7fc38cd9f81c6f6f7b6d",
+        "file": "model-cache-live.spec.ts",
+        "title": "en/light: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+        "line": 11,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 14608,
+            "started": "2026-12-14T07:04:56.208Z",
+            "errorLine": null,
+            "traceRetained": false,
+            "firstWarm": {
+              "calls": [
+                null,
+                1
+              ],
+              "model": "mock-model",
+              "decision": "warm"
+            }
+          }
+        ]
+      },
+      {
+        "partition": 2,
+        "owner": "standard",
+        "id": "1bf6a7ba1e83f855f302-eef490ce41150f061cfe",
+        "file": "model-cache-live.spec.ts",
+        "title": "fr/dark: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+        "line": 11,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 14334,
+            "started": "2026-12-14T07:05:10.844Z",
+            "errorLine": null,
+            "traceRetained": false,
+            "firstWarm": {
+              "calls": [
+                null,
+                1
+              ],
+              "model": "mock-model",
+              "decision": "warm"
+            }
+          }
+        ]
+      }
+    ],
+    "extension": [
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-08a68bfba1399fee6156",
+        "file": "extension-execution-live.spec.ts",
+        "title": "owned Web command reloads only the addressed session executable",
+        "line": 575,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 6756,
+            "started": "2026-12-14T07:17:49.147Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-26c6b49bcc7f6843bc6f",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings host-control actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 11098,
+            "started": "2026-12-14T07:13:34.521Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-66c5bf2a1cf073581cc2",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings bulk-global actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 13206,
+            "started": "2026-12-14T07:10:40.688Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-7a49ebf12366b5415644",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings update-remove actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 11330,
+            "started": "2026-12-14T07:07:39.961Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-8d854b6d800f9be746ea",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings configured actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 11514,
+            "started": "2026-12-14T07:08:35.549Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-95b4b3adb2c5ce6ee08e",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings scope-mask actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 14468,
+            "started": "2026-12-14T07:09:36.731Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-b029869625035b39e996",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings markdown actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 15930,
+            "started": "2026-12-14T07:16:40.127Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-b408864ddfa0644c4746",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings disable actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 12165,
+            "started": "2026-12-14T07:07:27.776Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-c2949cea9986d1097077",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings wire-compact actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 7912,
+            "started": "2026-12-14T07:15:38.464Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-c52c2a95dc1ae3ac2741",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings release-notes actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 5302,
+            "started": "2026-12-14T07:12:41.541Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-e84453c0fe75ed07da50",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings bulk-global-recovery actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 13325,
+            "started": "2026-12-14T07:11:40.420Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      },
+      {
+        "partition": 1,
+        "owner": "standard",
+        "id": "24fd12ea794a289a8ef1-f8fe4c83af1615625195",
+        "file": "extension-execution-live.spec.ts",
+        "title": "native package Settings wire actions reach real output hooks and withdraw only after reload",
+        "line": 12,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 7249,
+            "started": "2026-12-14T07:14:41.315Z",
+            "errorClass": null,
+            "locationLine": null,
+            "traceRetained": false
+          }
+        ]
+      }
+    ],
+    "mcp": [
+      {
+        "partition": 2,
+        "file": "/app/packages/core/src/mcp/server-test.test.ts",
+        "id": "385994885_0_0",
+        "name": "MCP server connection tests > reads a fresh target, lists stdio capabilities, masks output, and retains status only for the matching entry",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 87.76101599999998,
+          "startTime": 1797232862010,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      {
+        "partition": 2,
+        "file": "/app/packages/core/src/mcp/server-test.test.ts",
+        "id": "385994885_0_1",
+        "name": "MCP server connection tests > redacts substituted host fragments and refuses reserved child environment names",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 43.04231299999998,
+          "startTime": 1797232862098,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      {
+        "partition": 2,
+        "file": "/app/packages/core/src/mcp/server-test.test.ts",
+        "id": "385994885_0_2",
+        "name": "MCP server connection tests > requires persisted trust for a selected global cwd and every project working directory",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 34.567049,
+          "startTime": 1797232862141,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      {
+        "partition": 2,
+        "file": "/app/packages/core/src/mcp/server-test.test.ts",
+        "id": "385994885_0_3",
+        "name": "MCP server connection tests > reports an HTTP authentication challenge without resolving OAuth values or starting OAuth",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 43.20181100000002,
+          "startTime": 1797232862176,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      {
+        "partition": 2,
+        "file": "/app/packages/core/src/mcp/server-test.test.ts",
+        "id": "385994885_0_4",
+        "name": "MCP server connection tests > retains a bounded status when a command-backed test times out in the queue",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 44.260850000000005,
+          "startTime": 1797232862219,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      {
+        "partition": 2,
+        "file": "/app/packages/core/src/mcp/server-test.test.ts",
+        "id": "385994885_0_5",
+        "name": "MCP server connection tests > serializes command-backed tests, joins identical runs, and bounds an uncooperative connector",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 750.7174879999999,
+          "startTime": 1797232862263,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      }
+    ],
+    "installedFork": [
+      {
+        "partition": 2,
+        "file": "/app/tests/functional-parity/installed-executable.test.ts",
+        "id": "989839312_0_379",
+        "name": "CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (regular)",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 1717.7377169998363,
+          "startTime": 1797232229806,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      {
+        "partition": 2,
+        "file": "/app/tests/functional-parity/installed-executable.test.ts",
+        "id": "989839312_0_380",
+        "name": "CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (fullscreen)",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 3329.034806000069,
+          "startTime": 1797232231524,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      }
+    ],
+    "retries": 0
+  },
+  "activation": {
+    "requestedUnitBrowser": [
+      [
+        [
+          "default"
+        ],
+        [
+          "6"
+        ]
+      ]
+    ],
+    "comparisonVerified": true,
+    "additionalOptionalCampaigns": false
+  },
+  "provenance": {
+    "observedMatchesReference": true,
+    "unitContainerResourceSettingsMatch": true,
+    "profiles": {
+      "1_CI-01 coverage merge.txt": {
+        "profile": [],
+        "baseNodeImageRefs": [
+          "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+        ],
+        "npmInstallTarget": [
+          "12.1.0"
+        ],
+        "requestedUnit": [],
+        "requestedBrowser": [],
+        "chromiumPackage": [
+          "156.0.8078.149-1~deb12u1"
+        ],
+        "runnerImageVersions": [
+          {
+            "image": "ubuntu-26.04",
+            "version": "20261129.15.1"
+          }
+        ],
+        "buildkitCachedSteps": []
+      },
+      "4_CI-01 unit tests (partition 2_4).txt": {
+        "profile": [
+          {
+            "docker": "29.4.2",
+            "os": "Ubuntu 26.04.1 LTS",
+            "arch": "x86_64",
+            "cpus": 4,
+            "memoryBytes": 16758386688
+          }
+        ],
+        "baseNodeImageRefs": [
+          "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+        ],
+        "npmInstallTarget": [
+          "12.1.0"
+        ],
+        "requestedUnit": [],
+        "requestedBrowser": [],
+        "chromiumPackage": [
+          "156.0.8078.149-1~deb12u1"
+        ],
+        "runnerImageVersions": [
+          {
+            "image": "ubuntu-26.04",
+            "version": "20261129.15.1"
+          }
+        ],
+        "buildkitCachedSteps": []
+      },
+      "6_CI-01 unit tests (partition 3_4).txt": {
+        "profile": [
+          {
+            "docker": "29.4.2",
+            "os": "Ubuntu 26.04.1 LTS",
+            "arch": "x86_64",
+            "cpus": 4,
+            "memoryBytes": 16758394880
+          }
+        ],
+        "baseNodeImageRefs": [
+          "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+        ],
+        "npmInstallTarget": [
+          "12.1.0"
+        ],
+        "requestedUnit": [],
+        "requestedBrowser": [],
+        "chromiumPackage": [
+          "156.0.8078.149-1~deb12u1"
+        ],
+        "runnerImageVersions": [
+          {
+            "image": "ubuntu-26.04",
+            "version": "20261129.15.1"
+          }
+        ],
+        "buildkitCachedSteps": []
+      },
+      "7_CI-01 E2E tests (partition 4_6).txt": {
+        "profile": [
+          {
+            "docker": "29.4.2",
+            "os": "Ubuntu 26.04.1 LTS",
+            "arch": "x86_64",
+            "cpus": 4,
+            "memoryBytes": 16759431168
+          }
+        ],
+        "baseNodeImageRefs": [
+          "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+        ],
+        "npmInstallTarget": [
+          "12.1.0"
+        ],
+        "requestedUnit": [],
+        "requestedBrowser": [],
+        "chromiumPackage": [
+          "156.0.8078.149-1~deb12u1"
+        ],
+        "runnerImageVersions": [
+          {
+            "image": "ubuntu-26.04",
+            "version": "20261129.15.1"
+          }
+        ],
+        "buildkitCachedSteps": []
+      },
+      "8_CI-01 E2E tests (partition 5_6).txt": {
+        "profile": [
+          {
+            "docker": "29.4.2",
+            "os": "Ubuntu 26.04.1 LTS",
+            "arch": "x86_64",
+            "cpus": 4,
+            "memoryBytes": 16759431168
+          }
+        ],
+        "baseNodeImageRefs": [
+          "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+        ],
+        "npmInstallTarget": [
+          "12.1.0"
+        ],
+        "requestedUnit": [],
+        "requestedBrowser": [],
+        "chromiumPackage": [
+          "156.0.8078.149-1~deb12u1"
+        ],
+        "runnerImageVersions": [
+          {
+            "image": "ubuntu-26.04",
+            "version": "20261129.15.1"
+          }
+        ],
+        "buildkitCachedSteps": []
+      },
+      "9_CI-01 unit tests (partition 1_4).txt": {
+        "profile": [
+          {
+            "docker": "29.4.2",
+            "os": "Ubuntu 26.04.1 LTS",
+            "arch": "x86_64",
+            "cpus": 4,
+            "memoryBytes": 16758390784
+          }
+        ],
+        "baseNodeImageRefs": [
+          "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+        ],
+        "npmInstallTarget": [
+          "12.1.0"
+        ],
+        "requestedUnit": [],
+        "requestedBrowser": [],
+        "chromiumPackage": [
+          "156.0.8078.149-1~deb12u1"
+        ],
+        "runnerImageVersions": [
+          {
+            "image": "ubuntu-26.04",
+            "version": "20261129.15.1"
+          }
+        ],
+        "buildkitCachedSteps": []
+      },
+      "10_CI-01 E2E tests (partition 2_6).txt": {
+        "profile": [
+          {
+            "docker": "29.4.2",
+            "os": "Ubuntu 26.04.1 LTS",
+            "arch": "x86_64",
+            "cpus": 4,
+            "memoryBytes": 16758390784
+          }
+        ],
+        "baseNodeImageRefs": [
+          "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+        ],
+        "npmInstallTarget": [
+          "12.1.0"
+        ],
+        "requestedUnit": [],
+        "requestedBrowser": [],
+        "chromiumPackage": [
+          "156.0.8078.149-1~deb12u1"
+        ],
+        "runnerImageVersions": [
+          {
+            "image": "ubuntu-26.04",
+            "version": "20261129.15.1"
+          }
+        ],
+        "buildkitCachedSteps": []
+      },
+      "11_CI-01 unit tests (partition 4_4).txt": {
+        "profile": [
+          {
+            "docker": "29.4.2",
+            "os": "Ubuntu 26.04.1 LTS",
+            "arch": "x86_64",
+            "cpus": 4,
+            "memoryBytes": 16463388672
+          }
+        ],
+        "baseNodeImageRefs": [
+          "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+        ],
+        "npmInstallTarget": [
+          "12.1.0"
+        ],
+        "requestedUnit": [],
+        "requestedBrowser": [],
+        "chromiumPackage": [
+          "156.0.8078.149-1~deb12u1"
+        ],
+        "runnerImageVersions": [
+          {
+            "image": "ubuntu-26.04",
+            "version": "20261129.15.1"
+          }
+        ],
+        "buildkitCachedSteps": []
+      },
+      "12_CI-01 E2E tests (partition 3_6).txt": {
+        "profile": [
+          {
+            "docker": "29.4.2",
+            "os": "Ubuntu 26.04.1 LTS",
+            "arch": "x86_64",
+            "cpus": 4,
+            "memoryBytes": 16759431168
+          }
+        ],
+        "baseNodeImageRefs": [
+          "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+        ],
+        "npmInstallTarget": [
+          "12.1.0"
+        ],
+        "requestedUnit": [],
+        "requestedBrowser": [],
+        "chromiumPackage": [
+          "156.0.8078.149-1~deb12u1"
+        ],
+        "runnerImageVersions": [
+          {
+            "image": "ubuntu-26.04",
+            "version": "20261129.15.1"
+          }
+        ],
+        "buildkitCachedSteps": []
+      },
+      "13_CI-01 E2E tests (partition 1_6).txt": {
+        "profile": [
+          {
+            "docker": "29.4.2",
+            "os": "Ubuntu 26.04.1 LTS",
+            "arch": "x86_64",
+            "cpus": 4,
+            "memoryBytes": 16759431168
+          }
+        ],
+        "baseNodeImageRefs": [
+          "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+        ],
+        "npmInstallTarget": [
+          "12.1.0"
+        ],
+        "requestedUnit": [],
+        "requestedBrowser": [],
+        "chromiumPackage": [
+          "156.0.8078.149-1~deb12u1"
+        ],
+        "runnerImageVersions": [
+          {
+            "image": "ubuntu-26.04",
+            "version": "20261129.15.1"
+          }
+        ],
+        "buildkitCachedSteps": []
+      },
+      "14_CI-01 E2E tests (partition 6_6).txt": {
+        "profile": [
+          {
+            "docker": "29.4.2",
+            "os": "Ubuntu 26.04.1 LTS",
+            "arch": "x86_64",
+            "cpus": 4,
+            "memoryBytes": 16759431168
+          }
+        ],
+        "baseNodeImageRefs": [
+          "docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d"
+        ],
+        "npmInstallTarget": [
+          "12.1.0"
+        ],
+        "requestedUnit": [],
+        "requestedBrowser": [],
+        "chromiumPackage": [
+          "156.0.8078.149-1~deb12u1"
+        ],
+        "runnerImageVersions": [
+          {
+            "image": "ubuntu-26.04",
+            "version": "20261129.15.1"
+          }
+        ],
+        "buildkitCachedSteps": []
+      },
+      "17_CI-01 pinned PlantUML input.txt": {
+        "profile": [],
+        "baseNodeImageRefs": [],
+        "npmInstallTarget": [],
+        "requestedUnit": [
+          "default"
+        ],
+        "requestedBrowser": [
+          "6"
+        ],
+        "chromiumPackage": [],
+        "runnerImageVersions": [
+          {
+            "image": "ubuntu-26.04",
+            "version": "20261129.15.1"
+          }
+        ],
+        "buildkitCachedSteps": []
+      }
+    },
+    "note": "Matched recorded runner class, Docker, architecture, CPU count, base Node, npm and Chromium values; not identical physical runners, free capacity or memory bytes."
+  },
+  "coverage": {
+    "qualified": true,
+    "diagnostic": false,
+    "sources": 546,
+    "integrityIssues": 0,
+    "nativeExit": 0,
+    "finalExit": 0,
+    "thresholds": {
+      "statements": 68,
+      "branches": 55,
+      "functions": 70,
+      "lines": 70
+    },
+    "referenceTotals": {
+      "lines": {
+        "total": 55684,
+        "covered": 41945,
+        "skipped": 0,
+        "pct": 75.32
+      },
+      "statements": {
+        "total": 76039,
+        "covered": 54250,
+        "skipped": 0,
+        "pct": 71.34
+      },
+      "functions": {
+        "total": 14146,
+        "covered": 9908,
+        "skipped": 0,
+        "pct": 70.04
+      },
+      "branches": {
+        "total": 74444,
+        "covered": 50239,
+        "skipped": 0,
+        "pct": 67.48
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "comparisonTotals": {
+      "lines": {
+        "total": 55684,
+        "covered": 41945,
+        "skipped": 0,
+        "pct": 75.32
+      },
+      "statements": {
+        "total": 76039,
+        "covered": 54250,
+        "skipped": 0,
+        "pct": 71.34
+      },
+      "functions": {
+        "total": 14146,
+        "covered": 9908,
+        "skipped": 0,
+        "pct": 70.04
+      },
+      "branches": {
+        "total": 74444,
+        "covered": 50238,
+        "skipped": 0,
+        "pct": 67.48
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "counterComparison": {
+      "sourceCount": 546,
+      "counterLocationsEqual": true,
+      "mergeZipSha256": {
+        "4": "ee7887f12fb088745dae8b852cb9bd0a0588a17f3cc01ffc7ceb4e362550c7af",
+        "6": "c9c5f040f65883665fd6830a3afd1a16f14be411fc586eb808e20a0da248470d"
+      },
+      "changes": {
+        "s": {
+          "same": 74631,
+          "changed": 1408,
+          "coveredGains": 0,
+          "coveredLosses": 0,
+          "firstCoverageTransitions": []
+        },
+        "f": {
+          "same": 13846,
+          "changed": 300,
+          "coveredGains": 0,
+          "coveredLosses": 0,
+          "firstCoverageTransitions": []
+        },
+        "b": {
+          "same": 73333,
+          "changed": 1111,
+          "coveredGains": 1,
+          "coveredLosses": 2,
+          "firstCoverageTransitions": [
+            {
+              "source": "/app/packages/core/src/mcp/session-host.ts",
+              "entry": "35",
+              "arm": 0,
+              "reference": 1,
+              "comparison": 0,
+              "location": {
+                "loc": {
+                  "start": {
+                    "line": 429,
+                    "column": 23
+                  },
+                  "end": {
+                    "line": 429,
+                    "column": null
+                  }
+                },
+                "type": "cond-expr",
+                "locations": [
+                  {
+                    "start": {
+                      "line": 429,
+                      "column": 39
+                    },
+                    "end": {
+                      "line": 429,
+                      "column": 90
+                    }
+                  },
+                  {
+                    "start": {
+                      "line": 429,
+                      "column": 90
+                    },
+                    "end": {
+                      "line": 429,
+                      "column": null
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "source": "/app/packages/core/src/mcp/session-host.ts",
+              "entry": "37",
+              "arm": 0,
+              "reference": 1,
+              "comparison": 0,
+              "location": {
+                "loc": {
+                  "start": {
+                    "line": 432,
+                    "column": 27
+                  },
+                  "end": {
+                    "line": 432,
+                    "column": null
+                  }
+                },
+                "type": "cond-expr",
+                "locations": [
+                  {
+                    "start": {
+                      "line": 432,
+                      "column": 40
+                    },
+                    "end": {
+                      "line": 432,
+                      "column": 60
+                    }
+                  },
+                  {
+                    "start": {
+                      "line": 432,
+                      "column": 60
+                    },
+                    "end": {
+                      "line": 432,
+                      "column": null
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "source": "/app/packages/core/src/security/project-trust.ts",
+              "entry": "178",
+              "arm": 1,
+              "reference": 0,
+              "comparison": 6,
+              "location": {
+                "loc": {
+                  "start": {
+                    "line": 1138,
+                    "column": 4
+                  },
+                  "end": {
+                    "line": 1142,
+                    "column": null
+                  }
+                },
+                "type": "if",
+                "locations": [
+                  {
+                    "start": {
+                      "line": 1138,
+                      "column": 4
+                    },
+                    "end": {
+                      "line": 1142,
+                      "column": null
+                    }
+                  },
+                  {
+                    "start": {},
+                    "end": {}
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "timing": {
+    "reference": {
+      "runId": 49161606008,
+      "cost": {
+        "seconds": 2907,
+        "rawElapsedJobSeconds": 16843,
+        "rawRunnerMinutes": 280.71666666666664,
+        "peakRecordedJobOverlap": 10,
+        "budgetWithWidth6Reserve": 598.7166666666667
+      },
+      "browserWindowSeconds": 2538,
+      "browserRawJobSeconds": 8740,
+      "unitRawJobSeconds": 7284,
+      "lastUnit": 2,
+      "lastBrowser": 2,
+      "lastUnitMinusLastBrowserSeconds": 41,
+      "mergeFinishMinusLastBrowserSeconds": 347,
+      "mergeStartMinusLastUnitSeconds": 2,
+      "merge": {
+        "id": 151246363534,
+        "name": "CI-01 coverage merge",
+        "conclusion": "success",
+        "started": "2026-12-13T21:28:38Z",
+        "finished": "2026-12-13T21:33:42Z",
+        "profileStep": null,
+        "elapsedSeconds": 304
+      },
+      "mergeMainStep": {
+        "name": "Validate and merge every native partition, retaining diagnostic failures (Docker)",
+        "conclusion": "success",
+        "elapsedSeconds": 289
+      },
+      "mergeCollectorSpans": {
+        "secondsByPhase": {
+          "input-validation": [
+            0.01
+          ],
+          "create": [
+            7.61
+          ],
+          "input-copy": [
+            0.16
+          ],
+          "runner": [
+            13.68
+          ],
+          "inspect": [
+            0.02
+          ],
+          "report-copy": [
+            0.3
+          ],
+          "report-validation": [
+            0.02
+          ],
+          "retirement": [
+            0.26
+          ]
+        },
+        "unclosedPhases": []
+      },
+      "finalGate": {
+        "id": 151248112157,
+        "name": "CI-01 comparison result",
+        "conclusion": "success",
+        "started": "2026-12-13T21:33:44Z",
+        "finished": "2026-12-13T21:33:46Z",
+        "profileStep": null,
+        "elapsedSeconds": 2
+      },
+      "gateStartMinusLastPrerequisiteSeconds": 2
+    },
+    "comparison": {
+      "runId": 49229705359,
+      "cost": {
+        "seconds": 3056,
+        "rawElapsedJobSeconds": 17068,
+        "rawRunnerMinutes": 284.46666666666664,
+        "peakRecordedJobOverlap": 12,
+        "cumulativeRawRunnerSeconds": 33911,
+        "cumulativeRawRunnerMinutes": 565.1833333333333,
+        "deltaElapsedSecondsVsReference": 149,
+        "deltaRawElapsedJobSecondsVsReference": 225
+      },
+      "browserWindowSeconds": 2003,
+      "browserRawJobSeconds": 9563,
+      "unitRawJobSeconds": 6579,
+      "lastUnit": 2,
+      "lastBrowser": 1,
+      "lastUnitMinusLastBrowserSeconds": 689,
+      "mergeFinishMinusLastBrowserSeconds": 1021,
+      "mergeStartMinusLastUnitSeconds": 2,
+      "merge": {
+        "id": 151470832595,
+        "name": "CI-01 coverage merge",
+        "conclusion": "success",
+        "started": "2026-12-14T07:31:51Z",
+        "finished": "2026-12-14T07:37:21Z",
+        "profileStep": null,
+        "elapsedSeconds": 330
+      },
+      "mergeMainStep": {
+        "name": "Validate and merge every native partition, retaining diagnostic failures (Docker)",
+        "conclusion": "success",
+        "elapsedSeconds": 318
+      },
+      "mergeCollectorSpans": {
+        "secondsByPhase": {
+          "input-validation": [
+            0.01
+          ],
+          "create": [
+            3.25
+          ],
+          "input-copy": [
+            0.2
+          ],
+          "runner": [
+            15.43
+          ],
+          "inspect": [
+            0.02
+          ],
+          "report-copy": [
+            0.47
+          ],
+          "report-validation": [
+            0.02
+          ],
+          "retirement": [
+            0.15
+          ]
+        },
+        "unclosedPhases": []
+      },
+      "finalGate": {
+        "id": 151473412587,
+        "name": "CI-01 comparison result",
+        "conclusion": "success",
+        "started": "2026-12-14T07:37:23Z",
+        "finished": "2026-12-14T07:37:26Z",
+        "profileStep": null,
+        "elapsedSeconds": 3
+      },
+      "gateStartMinusLastPrerequisiteSeconds": 2
+    },
+    "delta": {
+      "workflowWallSeconds": 149,
+      "rawJobSeconds": 225,
+      "browserWindowSeconds": -535,
+      "browserRawJobSeconds": 823,
+      "unitRawJobSeconds": -705
+    },
+    "comparisonMatrix": {
+      "unit": [
+        {
+          "index": 1,
+          "conclusion": "success",
+          "started": "2026-12-14T06:46:58Z",
+          "finished": "2026-12-14T07:07:10Z",
+          "jobSeconds": 1212,
+          "workStep": {
+            "name": "Run isolated Vitest partition (Docker)",
+            "conclusion": "success",
+            "elapsedSeconds": 1202
+          },
+          "uploadStep": {
+            "name": "Upload available unit results and container disposition",
+            "conclusion": "success",
+            "elapsedSeconds": 2
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "create": [
+                8.56
+              ],
+              "runner": [
+                882.06
+              ],
+              "inspect": [
+                0.03
+              ],
+              "report-transport": [
+                0.15
+              ],
+              "accounting": [
+                0.48
+              ],
+              "retirement": [
+                0.03
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "nativePhases": null
+        },
+        {
+          "index": 2,
+          "conclusion": "success",
+          "started": "2026-12-14T06:46:58Z",
+          "finished": "2026-12-14T07:31:49Z",
+          "jobSeconds": 2691,
+          "workStep": {
+            "name": "Run isolated Vitest partition (Docker)",
+            "conclusion": "success",
+            "elapsedSeconds": 2679
+          },
+          "uploadStep": {
+            "name": "Upload available unit results and container disposition",
+            "conclusion": "success",
+            "elapsedSeconds": 2
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "create": [
+                8.26
+              ],
+              "runner": [
+                2364.12
+              ],
+              "inspect": [
+                0.37
+              ],
+              "report-transport": [
+                0.14
+              ],
+              "accounting": [
+                0.51
+              ],
+              "retirement": [
+                0.06
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "nativePhases": null
+        },
+        {
+          "index": 3,
+          "conclusion": "success",
+          "started": "2026-12-14T06:46:58Z",
+          "finished": "2026-12-14T07:09:21Z",
+          "jobSeconds": 1343,
+          "workStep": {
+            "name": "Run isolated Vitest partition (Docker)",
+            "conclusion": "success",
+            "elapsedSeconds": 1329
+          },
+          "uploadStep": {
+            "name": "Upload available unit results and container disposition",
+            "conclusion": "success",
+            "elapsedSeconds": 2
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "create": [
+                7.47
+              ],
+              "runner": [
+                1045.57
+              ],
+              "inspect": [
+                0.02
+              ],
+              "report-transport": [
+                0.15
+              ],
+              "accounting": [
+                2.78
+              ],
+              "retirement": [
+                0.05
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "nativePhases": null
+        },
+        {
+          "index": 4,
+          "conclusion": "success",
+          "started": "2026-12-14T06:46:58Z",
+          "finished": "2026-12-14T07:09:11Z",
+          "jobSeconds": 1333,
+          "workStep": {
+            "name": "Run isolated Vitest partition (Docker)",
+            "conclusion": "success",
+            "elapsedSeconds": 1317
+          },
+          "uploadStep": {
+            "name": "Upload available unit results and container disposition",
+            "conclusion": "success",
+            "elapsedSeconds": 2
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "create": [
+                6.06
+              ],
+              "runner": [
+                1097.26
+              ],
+              "inspect": [
+                0.02
+              ],
+              "report-transport": [
+                0.07
+              ],
+              "accounting": [
+                1.79
+              ],
+              "retirement": [
+                0.02
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "nativePhases": null
+        }
+      ],
+      "browser": [
+        {
+          "index": 1,
+          "conclusion": "success",
+          "started": "2026-12-14T06:46:58Z",
+          "finished": "2026-12-14T07:20:20Z",
+          "jobSeconds": 2002,
+          "workStep": {
+            "name": "Run isolated Playwright partition (Docker)",
+            "conclusion": "success",
+            "elapsedSeconds": 1990
+          },
+          "uploadStep": {
+            "name": "Upload Playwright report",
+            "conclusion": "success",
+            "elapsedSeconds": 2
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "inspection": [
+                0.016974
+              ],
+              "source-archive-validate": [
+                0.023228
+              ],
+              "archive-validate-publish:playwright-report": [
+                0.193666
+              ],
+              "archive-validate-publish:test-results": [
+                0.101934
+              ],
+              "archive-validate-publish:.e2e-updated-baselines": [
+                0.024874
+              ],
+              "accounting-and-required-evidence": [
+                0.007229
+              ],
+              "retirement": [
+                0.284104
+              ],
+              "collector-before-receipt": [
+                0.653684
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "nativePhases": [
+            {
+              "kind": "build",
+              "owner": null,
+              "state": "finished",
+              "startedAt": "2026-12-14T06:51:40.087Z",
+              "finishedAt": "2026-12-14T06:52:23.564Z",
+              "controllerWaitDurationMs": 43475.275004999996,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "standard",
+              "state": "finished",
+              "startedAt": "2026-12-14T06:52:23.566Z",
+              "finishedAt": "2026-12-14T07:20:08.222Z",
+              "controllerWaitDurationMs": 1664655.974541,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "conclusion": "success",
+          "started": "2026-12-14T06:46:58Z",
+          "finished": "2026-12-14T07:17:38Z",
+          "jobSeconds": 1840,
+          "workStep": {
+            "name": "Run isolated Playwright partition (Docker)",
+            "conclusion": "success",
+            "elapsedSeconds": 1824
+          },
+          "uploadStep": {
+            "name": "Upload Playwright report",
+            "conclusion": "success",
+            "elapsedSeconds": 2
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "inspection": [
+                0.031251
+              ],
+              "source-archive-validate": [
+                0.030647
+              ],
+              "archive-validate-publish:playwright-report": [
+                0.043953
+              ],
+              "archive-validate-publish:test-results": [
+                0.208276
+              ],
+              "archive-validate-publish:.e2e-updated-baselines": [
+                0.024662
+              ],
+              "accounting-and-required-evidence": [
+                0.017673
+              ],
+              "retirement": [
+                0.154924
+              ],
+              "collector-before-receipt": [
+                0.513462
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "nativePhases": [
+            {
+              "kind": "build",
+              "owner": null,
+              "state": "finished",
+              "startedAt": "2026-12-14T06:52:01.015Z",
+              "finishedAt": "2026-12-14T06:52:58.145Z",
+              "controllerWaitDurationMs": 57128.572918,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "standard",
+              "state": "finished",
+              "startedAt": "2026-12-14T06:52:58.148Z",
+              "finishedAt": "2026-12-14T07:16:06.486Z",
+              "controllerWaitDurationMs": 1388336.559391,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "title",
+              "state": "finished",
+              "startedAt": "2026-12-14T07:16:06.486Z",
+              "finishedAt": "2026-12-14T07:16:11.043Z",
+              "controllerWaitDurationMs": 4555.762492000125,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "policy",
+              "owner": "demo",
+              "state": "finished",
+              "startedAt": "2026-12-14T07:16:11.044Z",
+              "finishedAt": "2026-12-14T07:16:15.020Z",
+              "controllerWaitDurationMs": 3975.556899000192,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "fonts",
+              "owner": "demo",
+              "state": "finished",
+              "startedAt": "2026-12-14T07:16:15.021Z",
+              "finishedAt": "2026-12-14T07:16:15.149Z",
+              "controllerWaitDurationMs": 127.96728700003587,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "types",
+              "owner": "demo",
+              "state": "finished",
+              "startedAt": "2026-12-14T07:16:15.150Z",
+              "finishedAt": "2026-12-14T07:16:33.254Z",
+              "controllerWaitDurationMs": 18103.54330400005,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "demo-build",
+              "owner": "demo",
+              "state": "finished",
+              "startedAt": "2026-12-14T07:16:33.255Z",
+              "finishedAt": "2026-12-14T07:16:34.712Z",
+              "controllerWaitDurationMs": 1456.6428219999652,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "demo",
+              "state": "finished",
+              "startedAt": "2026-12-14T07:16:34.713Z",
+              "finishedAt": "2026-12-14T07:17:30.685Z",
+              "controllerWaitDurationMs": 55970.887768999906,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "conclusion": "success",
+          "started": "2026-12-14T06:46:58Z",
+          "finished": "2026-12-14T07:17:43Z",
+          "jobSeconds": 1845,
+          "workStep": {
+            "name": "Run isolated Playwright partition (Docker)",
+            "conclusion": "success",
+            "elapsedSeconds": 1828
+          },
+          "uploadStep": {
+            "name": "Upload Playwright report",
+            "conclusion": "success",
+            "elapsedSeconds": 3
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "inspection": [
+                0.020793
+              ],
+              "source-archive-validate": [
+                0.040003
+              ],
+              "archive-validate-publish:playwright-report": [
+                0.08546
+              ],
+              "archive-validate-publish:test-results": [
+                0.159648
+              ],
+              "archive-validate-publish:.e2e-updated-baselines": [
+                0.027106
+              ],
+              "accounting-and-required-evidence": [
+                0.007443
+              ],
+              "retirement": [
+                0.213572
+              ],
+              "collector-before-receipt": [
+                0.556235
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "nativePhases": [
+            {
+              "kind": "build",
+              "owner": null,
+              "state": "finished",
+              "startedAt": "2026-12-14T06:52:15.345Z",
+              "finishedAt": "2026-12-14T06:53:14.580Z",
+              "controllerWaitDurationMs": 59233.492651,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "standard",
+              "state": "finished",
+              "startedAt": "2026-12-14T06:53:14.583Z",
+              "finishedAt": "2026-12-14T07:17:33.164Z",
+              "controllerWaitDurationMs": 1458580.249184,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "conclusion": "success",
+          "started": "2026-12-14T06:46:57Z",
+          "finished": "2026-12-14T07:07:46Z",
+          "jobSeconds": 1249,
+          "workStep": {
+            "name": "Run isolated Playwright partition (Docker)",
+            "conclusion": "success",
+            "elapsedSeconds": 1239
+          },
+          "uploadStep": {
+            "name": "Upload Playwright report",
+            "conclusion": "success",
+            "elapsedSeconds": 2
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "inspection": [
+                0.013592
+              ],
+              "source-archive-validate": [
+                0.022253
+              ],
+              "archive-validate-publish:playwright-report": [
+                0.078573
+              ],
+              "archive-validate-publish:test-results": [
+                0.132971
+              ],
+              "archive-validate-publish:.e2e-updated-baselines": [
+                0.019372
+              ],
+              "accounting-and-required-evidence": [
+                0.031691
+              ],
+              "retirement": [
+                0.280572
+              ],
+              "collector-before-receipt": [
+                0.580408
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "nativePhases": [
+            {
+              "kind": "build",
+              "owner": null,
+              "state": "finished",
+              "startedAt": "2026-12-14T06:50:36.472Z",
+              "finishedAt": "2026-12-14T06:51:07.121Z",
+              "controllerWaitDurationMs": 30647.641431,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "standard",
+              "state": "finished",
+              "startedAt": "2026-12-14T06:51:07.123Z",
+              "finishedAt": "2026-12-14T07:06:27.098Z",
+              "controllerWaitDurationMs": 919974.5126270001,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "locale",
+              "state": "finished",
+              "startedAt": "2026-12-14T07:06:27.098Z",
+              "finishedAt": "2026-12-14T07:07:03.940Z",
+              "controllerWaitDurationMs": 36840.82150199998,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "pane",
+              "state": "finished",
+              "startedAt": "2026-12-14T07:07:03.940Z",
+              "finishedAt": "2026-12-14T07:07:36.655Z",
+              "controllerWaitDurationMs": 32714.354162999894,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "conclusion": "success",
+          "started": "2026-12-14T06:46:58Z",
+          "finished": "2026-12-14T07:07:42Z",
+          "jobSeconds": 1244,
+          "workStep": {
+            "name": "Run isolated Playwright partition (Docker)",
+            "conclusion": "success",
+            "elapsedSeconds": 1234
+          },
+          "uploadStep": {
+            "name": "Upload Playwright report",
+            "conclusion": "success",
+            "elapsedSeconds": 1
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "inspection": [
+                0.025144
+              ],
+              "source-archive-validate": [
+                0.030771
+              ],
+              "archive-validate-publish:playwright-report": [
+                0.084202
+              ],
+              "archive-validate-publish:test-results": [
+                0.175667
+              ],
+              "archive-validate-publish:.e2e-updated-baselines": [
+                0.028141
+              ],
+              "accounting-and-required-evidence": [
+                0.026835
+              ],
+              "retirement": [
+                0.222919
+              ],
+              "collector-before-receipt": [
+                0.596267
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "nativePhases": [
+            {
+              "kind": "build",
+              "owner": null,
+              "state": "finished",
+              "startedAt": "2026-12-14T06:52:04.509Z",
+              "finishedAt": "2026-12-14T06:53:04.771Z",
+              "controllerWaitDurationMs": 60260.719275999996,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "standard",
+              "state": "finished",
+              "startedAt": "2026-12-14T06:53:04.773Z",
+              "finishedAt": "2026-12-14T07:02:33.023Z",
+              "controllerWaitDurationMs": 568248.759688,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "interactions",
+              "state": "finished",
+              "startedAt": "2026-12-14T07:02:33.024Z",
+              "finishedAt": "2026-12-14T07:04:02.311Z",
+              "controllerWaitDurationMs": 89286.90772200003,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "workspace",
+              "state": "finished",
+              "startedAt": "2026-12-14T07:04:02.312Z",
+              "finishedAt": "2026-12-14T07:04:40.284Z",
+              "controllerWaitDurationMs": 37970.72774200002,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "linked",
+              "state": "finished",
+              "startedAt": "2026-12-14T07:04:40.286Z",
+              "finishedAt": "2026-12-14T07:07:34.209Z",
+              "controllerWaitDurationMs": 173921.45010000002,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "conclusion": "success",
+          "started": "2026-12-14T06:46:57Z",
+          "finished": "2026-12-14T07:10:00Z",
+          "jobSeconds": 1383,
+          "workStep": {
+            "name": "Run isolated Playwright partition (Docker)",
+            "conclusion": "success",
+            "elapsedSeconds": 1374
+          },
+          "uploadStep": {
+            "name": "Upload Playwright report",
+            "conclusion": "success",
+            "elapsedSeconds": 1
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "inspection": [
+                0.015475
+              ],
+              "source-archive-validate": [
+                0.023736
+              ],
+              "archive-validate-publish:playwright-report": [
+                0.025869
+              ],
+              "archive-validate-publish:test-results": [
+                0.030666
+              ],
+              "archive-validate-publish:.e2e-updated-baselines": [
+                0.019337
+              ],
+              "accounting-and-required-evidence": [
+                0.012757
+              ],
+              "retirement": [
+                0.205739
+              ],
+              "collector-before-receipt": [
+                0.335104
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "nativePhases": [
+            {
+              "kind": "build",
+              "owner": null,
+              "state": "finished",
+              "startedAt": "2026-12-14T06:51:30.856Z",
+              "finishedAt": "2026-12-14T06:52:14.113Z",
+              "controllerWaitDurationMs": 43255.454075999995,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            },
+            {
+              "kind": "browser",
+              "owner": "progress",
+              "state": "finished",
+              "startedAt": "2026-12-14T06:52:14.115Z",
+              "finishedAt": "2026-12-14T07:09:51.596Z",
+              "controllerWaitDurationMs": 1057480.2170850001,
+              "status": 0,
+              "code": 0,
+              "signal": null
+            }
+          ]
+        }
+      ]
+    },
+    "note": "UTC job and step intervals are not native/collector clocks. Nested spans are not additive. Raw seconds are not billing."
+  },
+  "budget": {
+    "ceilingSeconds": 36000,
+    "consumedSeconds": 33911,
+    "unspentSeconds": 2089,
+    "maxConcurrentJobs": 12,
+    "withinCeiling": true,
+    "admissionExhausted": true
+  },
+  "observer": {
+    "batches": [
+      {
+        "r": 1,
+        "start": {
+          "wall": 1797231156761,
+          "mono": 162561256,
+          "utc": "2026-12-14T06:52:36.761Z"
+        },
+        "end": {
+          "wall": 1797231157948,
+          "mono": 162562443,
+          "utc": "2026-12-14T06:52:37.948Z"
+        },
+        "since": {
+          "utc": 300.007,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-01-run.json",
+            "bytes": 12062
+          },
+          {
+            "file": "poll-01-jobs.json",
+            "bytes": 28282
+          }
+        ],
+        "witnessedSamples": 21,
+        "independentByteSamples": 1
+      },
+      {
+        "r": 2,
+        "start": {
+          "wall": 1797231457954,
+          "mono": 162862450,
+          "utc": "2026-12-14T06:57:37.954Z"
+        },
+        "end": {
+          "wall": 1797231459124,
+          "mono": 162863620,
+          "utc": "2026-12-14T06:57:39.124Z"
+        },
+        "since": {
+          "utc": 300.006,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-02-run.json",
+            "bytes": 12062
+          },
+          {
+            "file": "poll-02-jobs.json",
+            "bytes": 28521
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 3,
+        "start": {
+          "wall": 1797231759132,
+          "mono": 163163627,
+          "utc": "2026-12-14T07:02:39.132Z"
+        },
+        "end": {
+          "wall": 1797231760308,
+          "mono": 163164803,
+          "utc": "2026-12-14T07:02:40.308Z"
+        },
+        "since": {
+          "utc": 300.008,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-03-run.json",
+            "bytes": 12062
+          },
+          {
+            "file": "poll-03-jobs.json",
+            "bytes": 28521
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 4,
+        "start": {
+          "wall": 1797232060315,
+          "mono": 163464810,
+          "utc": "2026-12-14T07:07:40.315Z"
+        },
+        "end": {
+          "wall": 1797232061582,
+          "mono": 163466078,
+          "utc": "2026-12-14T07:07:41.582Z"
+        },
+        "since": {
+          "utc": 300.007,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-04-run.json",
+            "bytes": 12062
+          },
+          {
+            "file": "poll-04-jobs.json",
+            "bytes": 28889
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 5,
+        "start": {
+          "wall": 1797232361590,
+          "mono": 163766085,
+          "utc": "2026-12-14T07:12:41.590Z"
+        },
+        "end": {
+          "wall": 1797232362798,
+          "mono": 163767293,
+          "utc": "2026-12-14T07:12:42.798Z"
+        },
+        "since": {
+          "utc": 300.008,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-05-run.json",
+            "bytes": 12062
+          },
+          {
+            "file": "poll-05-jobs.json",
+            "bytes": 30213
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 6,
+        "start": {
+          "wall": 1797232662804,
+          "mono": 164067300,
+          "utc": "2026-12-14T07:17:42.804Z"
+        },
+        "end": {
+          "wall": 1797232663969,
+          "mono": 164068464,
+          "utc": "2026-12-14T07:17:43.969Z"
+        },
+        "since": {
+          "utc": 300.006,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-06-run.json",
+            "bytes": 12062
+          },
+          {
+            "file": "poll-06-jobs.json",
+            "bytes": 30756
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 7,
+        "start": {
+          "wall": 1797232963976,
+          "mono": 164368471,
+          "utc": "2026-12-14T07:22:43.976Z"
+        },
+        "end": {
+          "wall": 1797232965142,
+          "mono": 164369637,
+          "utc": "2026-12-14T07:22:45.142Z"
+        },
+        "since": {
+          "utc": 300.007,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-07-run.json",
+            "bytes": 12062
+          },
+          {
+            "file": "poll-07-jobs.json",
+            "bytes": 31059
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 8,
+        "start": {
+          "wall": 1797233265149,
+          "mono": 164669644,
+          "utc": "2026-12-14T07:27:45.149Z"
+        },
+        "end": {
+          "wall": 1797233266273,
+          "mono": 164670769,
+          "utc": "2026-12-14T07:27:46.273Z"
+        },
+        "since": {
+          "utc": 300.007,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-08-run.json",
+            "bytes": 12062
+          },
+          {
+            "file": "poll-08-jobs.json",
+            "bytes": 31059
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 9,
+        "start": {
+          "wall": 1797233566280,
+          "mono": 164970776,
+          "utc": "2026-12-14T07:32:46.280Z"
+        },
+        "end": {
+          "wall": 1797233567588,
+          "mono": 164972083,
+          "utc": "2026-12-14T07:32:47.588Z"
+        },
+        "since": {
+          "utc": 300.007,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-09-run.json",
+            "bytes": 12062
+          },
+          {
+            "file": "poll-09-jobs.json",
+            "bytes": 33459
+          }
+        ],
+        "witnessedSamples": 20,
+        "independentByteSamples": 0
+      },
+      {
+        "r": 10,
+        "start": {
+          "wall": 1797233867595,
+          "mono": 165272090,
+          "utc": "2026-12-14T07:37:47.595Z"
+        },
+        "end": {
+          "wall": 1797233868913,
+          "mono": 165273408,
+          "utc": "2026-12-14T07:37:48.913Z"
+        },
+        "since": {
+          "utc": 300.007,
+          "monotonic": 300.007
+        },
+        "reads": [
+          {
+            "file": "poll-10-run.json",
+            "bytes": 12065
+          },
+          {
+            "file": "poll-10-jobs.json",
+            "bytes": 35137
+          }
+        ],
+        "witnessedSamples": 22,
+        "independentByteSamples": 2
+      }
+    ],
+    "matchedLiveSamples": 203,
+    "finalNonliveSampleRecorded": true,
+    "exits": {
+      "watch": 0,
+      "sample": 0,
+      "verify": 0,
+      "compare-offline": 0,
+      "identity-control": 0,
+      "coverage-compare": 0
+    },
+    "recheck": {
+      "initialOfflineReceiptExit": 1,
+      "reason": "Verifier read 203 live samples before the sampler appended its final nonlive row. Offline byte equality rejected the extra row; every other field is unchanged.",
+      "samplesAtVerification": 203,
+      "samplesAtRecheck": 204
+    },
+    "evidenceLimit": "Sampled process identity and clock intervals; no claim of uninterrupted observation."
+  },
+  "disposition": "The authorized 4+4 and 4+6 runs are measured. The browser window shrinks; the full workflow takes longer with greater raw job cost. No causal inference, width 8, repeat, rollout, or new dispatch. Keep ordinary 4+4; original controlled 4/6/8 and reduced critical path acceptance remain open.",
+  "rawLocalRoot": "/tmp/ci01-browser6-49229705359-RsTHI3"
+}
