@@ -87,7 +87,8 @@ export class McpProtocolClient extends Client {
     this.#stateless = true;
     transport.setProtocolVersion?.(MCP_STATELESS_VERSION);
     const result = await this.request({ method: 'server/discover' }, ResultSchema, options);
-    if (!Array.isArray(result.supportedVersions) || !result.supportedVersions.every(version => typeof version === 'string')
+    if (!Array.isArray(result.supportedVersions) || result.supportedVersions.length > 32
+      || !result.supportedVersions.every(version => typeof version === 'string' && version.length <= 64)
       || !result.supportedVersions.includes(MCP_STATELESS_VERSION)) throw new Error('MCP discovery did not offer the stateless revision.');
     this.#capabilities = ServerCapabilitiesSchema.parse(result.capabilities);
     this.#server = ImplementationSchema.safeParse(result._meta?.[`${META}serverInfo`]).data;
@@ -107,10 +108,11 @@ export class McpProtocolClient extends Client {
     let acknowledge!: () => void;
     const ready = new Promise<void>(resolve => { acknowledge = resolve; });
     const controller = new AbortController();
-    const subscription = this.#subscription = { acknowledged: false, ready: () => {
-      subscription.acknowledged = true;
-      acknowledge();
-    }, changed, ended: () => controller.abort('mcp-subscription-ended') };
+    const subscription: { acknowledged: boolean; ready(): void; changed(): void; ended(): void } = {
+      acknowledged: false, ready: () => { subscription.acknowledged = true; acknowledge(); },
+      changed, ended: () => controller.abort('mcp-subscription-ended'),
+    };
+    this.#subscription = subscription;
     const timer = setTimeout(subscription.ended, timeout);
     timer.unref();
     const ended = this.request({ method: 'subscriptions/listen', params: { notifications: { toolsListChanged: true } } },

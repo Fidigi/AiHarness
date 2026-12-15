@@ -2,6 +2,9 @@ import readline from 'node:readline';
 import { appendFileSync } from 'node:fs';
 
 const secret = process.env.MCP_TEST_SECRET || '';
+const stateless = process.argv.includes('--stateless');
+const version = '2026-07-28';
+const meta = 'io.modelcontextprotocol/';
 const reportedSecret = secret.startsWith('prefix:') && secret.endsWith(':suffix')
   ? secret.slice('prefix:'.length, -':suffix'.length)
   : secret;
@@ -17,15 +20,28 @@ lines.on('line', line => {
   } catch {
     return;
   }
+  if (stateless && process.env.MCP_TEST_WIRE_LOG) appendFileSync(process.env.MCP_TEST_WIRE_LOG, `${JSON.stringify(request)}\n`);
   if (request.id === undefined) return;
+  if (stateless && request.params?._meta?.[`${meta}protocolVersion`] !== version && request.method !== 'initialize') {
+    send({ jsonrpc: '2.0', id: request.id, error: { code: -32022, message: 'Fixture requires stateless metadata' } });
+    return;
+  }
   let result;
   switch (request.method) {
     case 'initialize':
+      if (stateless) {
+        send({ jsonrpc: '2.0', id: request.id, error: { code: -32601, message: 'Fixture does not initialize' } });
+        return;
+      }
       result = {
         protocolVersion: request.params?.protocolVersion || '2024-11-05',
         capabilities: { tools: {}, resources: {}, prompts: {} },
         serverInfo: { name: 'ai-harness-test-server', version: '1.0.0', title: reportedSecret || 'Fixture' },
       };
+      break;
+    case 'server/discover':
+      result = { supportedVersions: [version], capabilities: { tools: {}, resources: {}, prompts: {} },
+        _meta: { [`${meta}serverInfo`]: { name: 'stateless-stdio', version: '1.0.0' } } };
       break;
     case 'tools/list':
       result = {

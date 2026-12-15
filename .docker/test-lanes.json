@@ -618,6 +618,7 @@
         "packages/cli/src/cli/mcp-management-process.test.ts",
         "packages/cli/src/cli/mcp-oauth-command.test.ts",
         "packages/cli/src/cli/mcp-pattern-process.test.ts",
+        "packages/cli/src/cli/mcp-protocol-process.test.ts",
         "packages/cli/src/cli/mcp-resources-process.test.ts",
         "packages/cli/src/cli/meta-oauth-process.test.ts",
         "packages/cli/src/cli/meta-process.test.ts",

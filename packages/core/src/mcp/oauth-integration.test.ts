@@ -68,7 +68,7 @@ afterEach(async () => {
 });
 
 describe('MCP OAuth end-to-end', () => {
-  it.each([false, true])('keeps runtime auth passive, completes login and refreshes tokens (configured vocabulary: %s)', async configured => {
+  it.each([[false, false], [true, false], [true, true]])('keeps runtime auth passive, completes login and refreshes tokens (configured: %s, stateless: %s)', async (configured, stateless) => {
     let baseUrl = '';
     let acceptedAccess = 'access-1';
     let registrationCalls = 0;
@@ -135,6 +135,7 @@ describe('MCP OAuth end-to-end', () => {
         return;
       }
       if (url.pathname === '/token' && request.method === 'POST') {
+        expect(request.headers['mcp-method']).toBeUndefined();
         const values = new URLSearchParams(await body(request));
         if (values.get('grant_type') === 'authorization_code') {
           const verifier = values.get('code_verifier');
@@ -197,6 +198,15 @@ describe('MCP OAuth end-to-end', () => {
           response.writeHead(202).end();
           return;
         }
+        if (stateless) {
+          expect(request.headers['mcp-protocol-version']).toBe('2026-07-28');
+          expect(request.headers['mcp-method']).toBe(message.method);
+          expect(message.method).not.toBe('initialize');
+          if (message.method === 'server/discover') {
+            json(response, 200, { jsonrpc: '2.0', id: message.id, result: { supportedVersions: ['2026-07-28'], capabilities: { tools: {} } } });
+            return;
+          }
+        }
         if (message.method === 'initialize') {
           json(response, 200, {
             jsonrpc: '2.0',
@@ -250,7 +260,8 @@ describe('MCP OAuth end-to-end', () => {
     const project = path.join(root, 'project');
     await Promise.all([mkdir(agentDir), mkdir(project)]);
     cleanups.push(() => rm(root, { recursive: true, force: true }));
-    const config = { url: `${baseUrl}/mcp`, exposure: 'direct' as const, ...(configured ? { oauth: {
+    const config = { url: `${baseUrl}/mcp`, exposure: 'direct' as const,
+      ...(stateless ? { protocolVersion: '2026-07-28' as const } : {}), ...(configured ? { oauth: {
       clientName: 'Native test operator', scope: 'tools.read', callbackUrl: 'http://127.0.0.1/native/callback',
       authServerMetadataUrl: `${baseUrl}/.well-known/oauth-authorization-server`,
     } } : {}) };

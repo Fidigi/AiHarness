@@ -47,6 +47,31 @@ afterEach(async () => {
 });
 
 describe('MCP server connection tests', () => {
+  it.each([undefined, '2026-07-28', '2025-11-25'] as const)('handles explicit and refused stdio handshake with protocol %s', async protocolVersion => {
+    const { root, project, agentDir } = await workspace();
+    const log = path.join(root, 'wire.jsonl');
+    await writeConfig(agentDir, { peer: { command: process.execPath, args: [fixturePath, '--stateless'],
+      ...(protocolVersion ? { protocolVersion } : {}), env: { MCP_TEST_WIRE_LOG: log } } });
+    const target = await readMcpServerTestTarget({ agentDir, scope: 'global', name: 'peer', defaultCwd: project });
+    const result = await connectMcpServerForTest(target, new AbortController().signal, { requestTimeoutMs: 2_000, closeWaitMs: 500 });
+    const requests = (await readFile(log, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+    if (protocolVersion === '2025-11-25') {
+      expect(requests.map(item => item.method)).toEqual(['initialize']);
+      expect(result.state).toBe('failed');
+      return;
+    }
+    expect(result).toMatchObject({ state: 'connected', toolCount: 2, resources: 1, resourceTemplates: 1, prompts: 1,
+      serverInfo: { name: 'stateless-stdio' } });
+    expect(requests.map(item => item.method)).toEqual([
+      ...(protocolVersion ? [] : ['initialize']), 'server/discover', 'tools/list', 'resources/list', 'resources/templates/list', 'prompts/list',
+    ]);
+    for (const request of requests.filter(item => item.method !== 'initialize')) expect(request.params._meta).toEqual({
+      'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+      'io.modelcontextprotocol/clientInfo': { name: 'ai-harness-mcp-test', version: '1.0.0' },
+      'io.modelcontextprotocol/clientCapabilities': {},
+    });
+  });
+
   it('reads a fresh target, lists stdio capabilities, masks output, and retains status only for the matching entry', async () => {
     const secret = 'xy';
     const { agentDir, project, trust } = await workspace(`project-${secret}`);
