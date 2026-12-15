@@ -1263,7 +1263,10 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
   useLayoutEffect(() => cancelCompletion, [interactionView, input, completionId]);
   useEscapeLayer(completing || suggestionCount > 0 || quoteOpen, 'menu', () => {
     if (completion.current && !completion.current.controller.signal.aborted) cancelCompletion();
-    else setDismissedSuggestions(input);
+    else {
+      setDismissedSuggestions(input);
+      if (quoteOpen && document.activeElement?.closest('.session-quote-picker')) textareaRef.current?.focus();
+    }
   }, textareaRef);
   const sideQuery = new URLSearchParams(location.search);
   const sideTarget = sideQuery.get('side') ?? undefined;

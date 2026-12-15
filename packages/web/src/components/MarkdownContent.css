@@ -6,6 +6,10 @@
 .markdown-content ul, .markdown-content ol { margin: .4rem 0; padding-left: 1.5rem; }
 .markdown-content input[type="checkbox"] { margin-right: .35rem; accent-color: var(--text-link); }
 .message .markdown-content h2 { font-size: 1.05em; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
+.markdown-content table { border-collapse: collapse; margin: .5rem 0; }
+.markdown-content th, .markdown-content td { padding: .4rem .55rem; border: 1px solid var(--border-subtle); }
+.markdown-content th { background: var(--surface-raised); }
 .code-container { margin: .5rem 0; border: 1px solid var(--border-subtle); border-radius: 6px; overflow: hidden; color: var(--text-primary); background: var(--surface-panel); }
 .code-container header, .mermaid-block header { display: flex; gap: .5rem; justify-content: flex-end; padding: .3rem .5rem; color: var(--text-secondary); background: var(--surface-raised); font-size: .72rem; }
 .code-container header span, .mermaid-block header span { margin-right: auto; }

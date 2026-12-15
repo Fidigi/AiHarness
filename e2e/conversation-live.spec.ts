@@ -277,6 +277,12 @@ for (const fr of [false, true]) test.describe(`native conversation quotes ${fr ?
     const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
     const picker = page.getByRole('region', { name: fr ? 'Citer une conversation' : 'Quote a conversation' });
     const send = page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true });
+    await composer.fill('Nothing selected #');
+    await expect(picker).toBeVisible();
+    await picker.getByRole('searchbox').press('Escape');
+    await expect(picker).toHaveCount(0);
+    await expect(composer).toHaveValue('Nothing selected #');
+    await expect(composer).toBeFocused();
     const choose = async () => {
       await composer.fill('Draft #');
       await expect(picker).toBeVisible();
