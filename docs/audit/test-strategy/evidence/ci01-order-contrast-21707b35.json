@@ -1,0 +1,290 @@
+{
+  "checkpoint": 166,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-12T09:28:08.410Z",
+    "source": "21707b356e6d03ad575104c83c7725e55b2347ec",
+    "tree": "282b54900b395a607861ca9bde35d1c8239345c4",
+    "image": "sha256:32e3e78a3986c3c04613c8f55858f08958bd8fb3bef51051cad64b1f971216cc",
+    "reviewHead": "93e9617bd5799df883b019e1c3b06c15bd0e5adf",
+    "scope": "CI-01 exact five previously failed native cases, once in each of two fresh serial containers, the reported weighted module order and its intentional reverse. Tests unchanged. This alters relative order among the chosen owners only, not recreation of the full 234-file context or earlier GitHub stock schedule. Preserve first native outcomes; no replacements.",
+    "arms": {
+      "forward": [
+        {
+          "file": "/app/packages/cli/src/cli/typescript-extensions-process.test.ts",
+          "id": "-1358452736_0_9",
+          "name": "emitted TypeScript extension startup and ownership > print: package TypeScript with contributed startup"
+        },
+        {
+          "file": "/app/packages/cli/src/cli/package-command.test.ts",
+          "id": "-10933574_0_6",
+          "name": "package command arguments > fails closed at the real CLI settings boundary: global empty array"
+        },
+        {
+          "file": "/app/packages/cli/src/cli/startup-display-process.test.ts",
+          "id": "-766538390_0_7",
+          "name": "actual CLI startup display > regular: project display precedence only when trusted (false)"
+        },
+        {
+          "file": "/app/packages/cli/src/cli/session-navigation-process.test.ts",
+          "id": "1343437211_0_2",
+          "name": "actual CLI/local-provider tree navigation > abort preserves context, framing and explicit provider authority"
+        },
+        {
+          "file": "/app/packages/cli/src/cli/run-contract-process.test.ts",
+          "id": "1935085138_24",
+          "name": "regular delivers steering=all, follow-up=all through the actual host"
+        }
+      ],
+      "reverse": [
+        {
+          "file": "/app/packages/cli/src/cli/run-contract-process.test.ts",
+          "id": "1935085138_24",
+          "name": "regular delivers steering=all, follow-up=all through the actual host"
+        },
+        {
+          "file": "/app/packages/cli/src/cli/session-navigation-process.test.ts",
+          "id": "1343437211_0_2",
+          "name": "actual CLI/local-provider tree navigation > abort preserves context, framing and explicit provider authority"
+        },
+        {
+          "file": "/app/packages/cli/src/cli/startup-display-process.test.ts",
+          "id": "-766538390_0_7",
+          "name": "actual CLI startup display > regular: project display precedence only when trusted (false)"
+        },
+        {
+          "file": "/app/packages/cli/src/cli/package-command.test.ts",
+          "id": "-10933574_0_6",
+          "name": "package command arguments > fails closed at the real CLI settings boundary: global empty array"
+        },
+        {
+          "file": "/app/packages/cli/src/cli/typescript-extensions-process.test.ts",
+          "id": "-1358452736_0_9",
+          "name": "emitted TypeScript extension startup and ownership > print: package TypeScript with contributed startup"
+        }
+      ]
+    },
+    "phases": "Coverage mode matches the partial Istanbul provider/instrumentation without an official shard/merge; the targeted filter does not provide complete coverage or workflow timing.",
+    "resources": {
+      "cpus": 2,
+      "memGiB": 8,
+      "extraSwap": false,
+      "pids": 1024,
+      "network": "bridge without published ports, existing synthetic and loopback fixtures",
+      "workers": 1,
+      "retries": 0,
+      "perArmSeconds": 170,
+      "campaignSeconds": 390
+    },
+    "stop": "First unexpected setup/identity/ordering/shape/native loss or watchdog prevents remaining arm. A paired terminal assertion failure is an experimental outcome, remains failed, and does not trigger a retry or alter the predeclared second arm.",
+    "limits": "One sample per order; no estimate of flake rate, no reconstruction of full weighted lane or load distribution, no new CI/run/push."
+  },
+  "diagnosticControllerExit": 0,
+  "observations": {
+    "version": "5.0.3",
+    "flatted": "3.4.4",
+    "rows": {
+      "forward": {
+        "child": {
+          "code": 0,
+          "signal": null,
+          "error": null,
+          "durationMs": 18324.862258
+        },
+        "container": {
+          "image": "sha256:32e3e78a3986c3c04613c8f55858f08958bd8fb3bef51051cad64b1f971216cc",
+          "state": {
+            "Dead": false,
+            "Error": "",
+            "ExitCode": 0,
+            "FinishedAt": "2026-12-12T09:28:27.254242946Z",
+            "OOMKilled": false,
+            "Paused": false,
+            "Pid": 0,
+            "Restarting": false,
+            "Running": false,
+            "StartedAt": "2026-12-12T09:28:08.716074937Z",
+            "Status": "exited"
+          },
+          "cpus": 2000000000,
+          "memory": 8589934592,
+          "swap": 8589934592,
+          "pids": 1024,
+          "network": "bridge",
+          "init": true
+        },
+        "filteredRegistrations": 136,
+        "cases": [
+          {
+            "file": "/app/packages/cli/src/cli/typescript-extensions-process.test.ts",
+            "id": "-1358452736_0_9",
+            "name": "emitted TypeScript extension startup and ownership > print: package TypeScript with contributed startup",
+            "state": "passed",
+            "startTime": 1797067695572,
+            "durationMs": 1725.336856,
+            "faults": []
+          },
+          {
+            "file": "/app/packages/cli/src/cli/package-command.test.ts",
+            "id": "-10933574_0_6",
+            "name": "package command arguments > fails closed at the real CLI settings boundary: global empty array",
+            "state": "passed",
+            "startTime": 1797067698147,
+            "durationMs": 1754.845954,
+            "faults": []
+          },
+          {
+            "file": "/app/packages/cli/src/cli/startup-display-process.test.ts",
+            "id": "-766538390_0_7",
+            "name": "actual CLI startup display > regular: project display precedence only when trusted (false)",
+            "state": "passed",
+            "startTime": 1797067700051,
+            "durationMs": 662.365008,
+            "faults": []
+          },
+          {
+            "file": "/app/packages/cli/src/cli/session-navigation-process.test.ts",
+            "id": "1343437211_0_2",
+            "name": "actual CLI/local-provider tree navigation > abort preserves context, framing and explicit provider authority",
+            "state": "passed",
+            "startTime": 1797067700780,
+            "durationMs": 585.231214,
+            "faults": []
+          },
+          {
+            "file": "/app/packages/cli/src/cli/run-contract-process.test.ts",
+            "id": "1935085138_24",
+            "name": "regular delivers steering=all, follow-up=all through the actual host",
+            "state": "passed",
+            "startTime": 1797067701431,
+            "durationMs": 801.742639,
+            "faults": []
+          }
+        ],
+        "unhandledErrors": 0,
+        "hashes": {
+          "vitest.json": "bba09b233075557a8aed52e8706e2a457df7bf8fa99475661b41a28bd1baf223",
+          "blob.json": "72d3bc35c90704fa7772f258c9dc080428eeb44e321b0c6420e50785fcd3e8e2",
+          "progress.jsonl": "cfe958adc0d5b09786f520d0ff505e5a86c7c69896a0aef64bae3a86ec05e3df",
+          "outcomes.json": "a7b416df2adcb852364953625102750db880e62b43a0d7f924f5a0382e0a30d5",
+          "sort.json": "e707238cfb315ba0d608049b578ee29089c67f26af0dd181e646417286ba0061"
+        },
+        "containerId": "c85ba5dc9975391ec76e6cf63e147985e04905b6fd31b4b42c186cb0808001a2",
+        "logSha256": "fbcef02cbc2fd8e85ade2320d2a86371b969ca840ef828360693d4ddf3d2bc30"
+      },
+      "reverse": {
+        "child": {
+          "code": 0,
+          "signal": null,
+          "error": null,
+          "durationMs": 18285.754726
+        },
+        "container": {
+          "image": "sha256:32e3e78a3986c3c04613c8f55858f08958bd8fb3bef51051cad64b1f971216cc",
+          "state": {
+            "Dead": false,
+            "Error": "",
+            "ExitCode": 0,
+            "FinishedAt": "2026-12-12T09:28:47.86863038Z",
+            "OOMKilled": false,
+            "Paused": false,
+            "Pid": 0,
+            "Restarting": false,
+            "Running": false,
+            "StartedAt": "2026-12-12T09:28:29.441643842Z",
+            "Status": "exited"
+          },
+          "cpus": 2000000000,
+          "memory": 8589934592,
+          "swap": 8589934592,
+          "pids": 1024,
+          "network": "bridge",
+          "init": true
+        },
+        "filteredRegistrations": 136,
+        "cases": [
+          {
+            "file": "/app/packages/cli/src/cli/run-contract-process.test.ts",
+            "id": "1935085138_24",
+            "name": "regular delivers steering=all, follow-up=all through the actual host",
+            "state": "passed",
+            "startTime": 1797067710030,
+            "durationMs": 838.22516,
+            "faults": []
+          },
+          {
+            "file": "/app/packages/cli/src/cli/session-navigation-process.test.ts",
+            "id": "1343437211_0_2",
+            "name": "actual CLI/local-provider tree navigation > abort preserves context, framing and explicit provider authority",
+            "state": "passed",
+            "startTime": 1797067710938,
+            "durationMs": 609.086767,
+            "faults": []
+          },
+          {
+            "file": "/app/packages/cli/src/cli/startup-display-process.test.ts",
+            "id": "-766538390_0_7",
+            "name": "actual CLI startup display > regular: project display precedence only when trusted (false)",
+            "state": "passed",
+            "startTime": 1797067711623,
+            "durationMs": 664.8102110000001,
+            "faults": []
+          },
+          {
+            "file": "/app/packages/cli/src/cli/package-command.test.ts",
+            "id": "-10933574_0_6",
+            "name": "package command arguments > fails closed at the real CLI settings boundary: global empty array",
+            "state": "passed",
+            "startTime": 1797067718226,
+            "durationMs": 1809.371322,
+            "faults": []
+          },
+          {
+            "file": "/app/packages/cli/src/cli/typescript-extensions-process.test.ts",
+            "id": "-1358452736_0_9",
+            "name": "emitted TypeScript extension startup and ownership > print: package TypeScript with contributed startup",
+            "state": "passed",
+            "startTime": 1797067720858,
+            "durationMs": 1692.083174,
+            "faults": []
+          }
+        ],
+        "unhandledErrors": 0,
+        "hashes": {
+          "vitest.json": "3bb7adcbae148b512f240ddd59b7b41d05770fbb4288566e1ec8a65e383fce96",
+          "blob.json": "3ec7d2b9813d0fbdab9d2be4c9e75423650431e1b0ac251e48be242797beb7f8",
+          "progress.jsonl": "ebd7cfaae2016bc7924b91b27236538f97623c8b9dd8e3c623045e148b9f1de5",
+          "outcomes.json": "a560d434377f564499afde6b85ae09cb0405c87387a67961712b666252dc40e2",
+          "sort.json": "2a29c93f974136ce141546fc8da53cc81d5f037cd55076f502117d2f666b26d0"
+        },
+        "containerId": "a3ebd206584732745fde12af0487a12884119e3569368d3647a3c4f5e976c773",
+        "logSha256": "fb97d74aaaf901bf90d2f7a9dea6b5c422cf5dcb6df3507c5770b6b417be120b"
+      }
+    }
+  },
+  "thresholds": "Same partial Istanbul provider configuration and unchanged body deadlines. No coverage shard admission or merge in these focused profiles.",
+  "totals": {
+    "uniqueSelected": 5,
+    "selectedExecutions": 10,
+    "passed": 10,
+    "failed": 0,
+    "filteredRegistrationsPerArm": 136,
+    "originalDenseLaneExitStill": 1
+  },
+  "verification": {
+    "priorFiveFailuresReconciled": true,
+    "sourceInputs": 11,
+    "metadataReader": {
+      "id": "d8a26671a0d8a5f16fa921b1f61e3764180ee66d803896f98d6396353caca6c9",
+      "image": "sha256:32e3e78a3986c3c04613c8f55858f08958bd8fb3bef51051cad64b1f971216cc",
+      "network": "none",
+      "exit": 0,
+      "sourceSha256": "e8fd9e44edf5b6a0032649c0624cfce5ced57c8fba483414cf99069bf845748c",
+      "receiptSha256": "979083dee87eb938353cddedbcb833abbc8d22f3a5d2cc84c44ae62c5f219bc9"
+    },
+    "initialReaderFailure": "First reader input lacked sort.json; corrected only the artifact copy. Native contrast and dense lane were not replayed."
+  },
+  "decision": "No reproduced failure in either short arm. This does not isolate a cause or clear the weighted dense-lane failure; only relative order among five filtered cases differs. Keep ordinary stock CI unchanged. A measured hosted topology comparison still needs an independently agreed runner/elapsed-cost budget and a qualified candidate.",
+  "rawRoot": "/tmp/ci01-order-contrast-4eAtFr/"
+}

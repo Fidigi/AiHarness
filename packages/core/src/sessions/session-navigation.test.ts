@@ -97,6 +97,26 @@ for (const durable of [false, true, 'borrowed'] as const) describe(`${durable ==
     }
   });
 
+  it('labels only the selected entry or the new summary without adding model text', async () => {
+    const { manager, session, branchPoint, abandonedLeaf, root, store } = await setup(durable);
+    manager.onBeforeBranch(event => event.operation === 'navigate' ? { label: event.entryId === branchPoint ? 'Reviewed' : 'Return' } : undefined);
+    const first = await manager.navigateTree(session.id, branchPoint, { summarize: true,
+      summarizer: async () => ({ summary: 'Useful outcome.' }) });
+    expect(first).toMatchObject({ status: 'navigated', label: 'Reviewed' });
+    expect(manager.getNavigationLabel(session.id, first.entryId!)).toBe('Reviewed');
+    expect(manager.getNavigationLabel(session.id, branchPoint)).toBeUndefined();
+    expect(text(manager, session.id).join('\n')).not.toContain('Reviewed');
+    const second = await manager.navigateTree(session.id, abandonedLeaf);
+    expect(second).toMatchObject({ status: 'navigated', entryId: abandonedLeaf, label: 'Return' });
+    expect(manager.getNavigationLabel(session.id, abandonedLeaf)).toBe('Return');
+    if (store) {
+      const reopened = new SessionManager({ store: new JsonlSessionStore(root) });
+      await reopened.loadFromStore(session.id);
+      expect(reopened.getNavigationLabel(session.id, first.entryId!)).toBe('Reviewed');
+      expect(reopened.getNavigationLabel(session.id, abandonedLeaf)).toBe('Return');
+    }
+  });
+
   it('does not call an available summarizer unless explicitly requested', async () => {
     const { manager, session, branchPoint } = await setup(durable);
     const summarizer = vi.fn(async () => ({ summary: 'Must not be called' }));

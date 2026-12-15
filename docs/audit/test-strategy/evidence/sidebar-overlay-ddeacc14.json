@@ -1,0 +1,634 @@
+{
+  "date": "2026-12-08",
+  "scope": "Userauthorizedretainedimage+exact3sourceoverlayonly:8ownercases/workspace/parity/privatestrict;no Web/imagebuild/browser/CI/push/productsourcechange",
+  "source": {
+    "head": "ddeacc1450cb235bf1a21cb3685b27416dfee833",
+    "image": "sha256:3edcfee470804ecd2150e36fbc4f2d20e8928e68b62d6680aa37e4df1241ba6c",
+    "files": [
+      {
+        "file": "packages/server/src/index.ts",
+        "beforeSHA256": "375ab7acd522c61d5fd4ac42a1ea0c7ebcf57caf76e61a89342e1a375a9f5146",
+        "afterSHA256": "785fb4287383f98c61ec5219e725368073dd249bbe49329c7f21f879cd454f09",
+        "bytes": 85600
+      },
+      {
+        "file": "packages/server/src/api/sidebar-routes.ts",
+        "beforeSHA256": "e427ba7d80ebbcf6a9573ccede0303c1b781fd1b3327f17e21d548cbb21aec3f",
+        "afterSHA256": "7caac96f04c0a9cb9fc75f70134a4f39a6bedc937fa90efd3acc5ea7cc2aeee1",
+        "bytes": 4979
+      },
+      {
+        "file": "packages/server/src/api/sidebar-http.test.ts",
+        "beforeSHA256": "b824b4ee71ba0b544043af63734db65aaadd7ac4d41737a66646c9e9e6b9dfd6",
+        "afterSHA256": "9341d3b90c04fd4f0076bb3bca39e18b80c4458cc4b595e95705a606337fc325",
+        "bytes": 17957
+      }
+    ],
+    "physicalBaseChecks": 2077,
+    "physicalCandidateChecks": 2077,
+    "unchangedInputs": 2074,
+    "sourceVerifiedBeforeEachProfile": true,
+    "freshCandidateImage": false,
+    "allSourceUnchangedFromFailedFreshCandidate": true
+  },
+  "resources": {
+    "cpu": 2,
+    "memoryGiB": 8,
+    "pids": 256,
+    "init": true,
+    "network": "none",
+    "ports": []
+  },
+  "profiles": {
+    "owning": {
+      "native": 0,
+      "modules": 2,
+      "pairedTerminalCases": 8,
+      "passed": 8,
+      "failed": 0,
+      "unreported": 0,
+      "retryRepeat": 0,
+      "unhandledErrors": 0,
+      "attempt": {
+        "invocationId": "1e7a43a3-abe4-40a2-8500-d2ccffa4cc6b",
+        "contextValid": true,
+        "context": {
+          "source": "ddeacc1450cb235bf1a21cb3685b27416dfee833",
+          "runId": "1",
+          "runAttempt": "1"
+        }
+      },
+      "caseNames": [
+        "createRuntimeCloser is idempotent and attempts every runtime-owned cleanup branch",
+        "createRuntimeCloser finishes at the deadline when a runtime dependency never settles",
+        "real HTTP sidebar state, distinct from session journals supports user-role bulk families, two-client conflicts, undo, readback and restart without advancing a leaf",
+        "real HTTP sidebar state, distinct from session journals rejects anonymous/foreign-origin, malformed, unknown family and outside-root mutations atomically",
+        "real HTTP sidebar state, distinct from session journals persists only the exact active tail as read, independently of organisation undo and the session journal",
+        "real HTTP sidebar state, distinct from session journals recovers only after a separate kernel lock owner exits and serializes competing writers",
+        "real HTTP sidebar state, distinct from session journals joins an admitted read publication after client disconnect before concurrent stops resolve",
+        "real HTTP sidebar state, distinct from session journals rejects a shutdown that exhausts its sidebar join bound without cancelling the admitted publication"
+      ],
+      "completeNativeAccounting": true,
+      "authority": "ActualsourceHTTP6includingnewjoin/concurrentstop+deadline-preserved-publication,pluscloser2. NotcompiledServer/browser/hostedintegration/orglobalcasecredit."
+    },
+    "workspace": {
+      "native": 0,
+      "originalRootScript": true,
+      "coreBuildThenAllWorkspaceTypesAndOriginalParity": true,
+      "WebViteBuild": false
+    },
+    "firstCombinedInvocation": {
+      "native": 2,
+      "container": 2,
+      "oomKilled": false,
+      "reason": "Private3-rootstrictconfigurationlocatedunder/diagfailedTS2688fornodeandvitest/globals BEFORErootanalysis;earlier8/workspace0remainseparatepassingphases,notinvocation0."
+    },
+    "strictSetup": {
+      "native": 2,
+      "diagnostics": [
+        "TS2688 node",
+        "TS2688 vitest/globals"
+      ],
+      "configuration": "/diag/strict.json",
+      "notProductTypeAnalysis": true
+    },
+    "strictRelocated": {
+      "native": 2,
+      "container": 2,
+      "oomKilled": false,
+      "configuration": "Identicalstrict.jsonbytesat/app/tsconfig.sidebar-owner.json",
+      "roots": [
+        "packages/server/src/index.ts",
+        "packages/server/src/api/sidebar-routes.ts",
+        "packages/server/src/api/sidebar-http.test.ts"
+      ],
+      "diagnostics": {
+        "total": 53,
+        "onChangedLines": 7,
+        "onUnchangedLines": 46,
+        "diagnostics": [
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 40,
+            "column": 48,
+            "code": "TS18046",
+            "message": "'session' is of type 'unknown'.",
+            "onChangedLine": true
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 41,
+            "column": 66,
+            "code": "TS18046",
+            "message": "'session' is of type 'unknown'.",
+            "onChangedLine": true
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 42,
+            "column": 32,
+            "code": "TS18046",
+            "message": "'session' is of type 'unknown'.",
+            "onChangedLine": true
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 42,
+            "column": 55,
+            "code": "TS18046",
+            "message": "'message' is of type 'unknown'.",
+            "onChangedLine": true
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 42,
+            "column": 79,
+            "code": "TS18046",
+            "message": "'state' is of type 'unknown'.",
+            "onChangedLine": true
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 49,
+            "column": 42,
+            "code": "TS7006",
+            "message": "Parameter 'event' implicitly has an 'any' type.",
+            "onChangedLine": true
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 49,
+            "column": 49,
+            "code": "TS7019",
+            "message": "Rest parameter 'args' implicitly has an 'any[]' type.",
+            "onChangedLine": true
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 90,
+            "column": 42,
+            "code": "TS18046",
+            "message": "'source' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 91,
+            "column": 42,
+            "code": "TS18046",
+            "message": "'source' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 92,
+            "column": 12,
+            "code": "TS18046",
+            "message": "'fork' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 92,
+            "column": 32,
+            "code": "TS18046",
+            "message": "'source' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 92,
+            "column": 51,
+            "code": "TS18046",
+            "message": "'clone' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 92,
+            "column": 76,
+            "code": "TS18046",
+            "message": "'source' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 97,
+            "column": 70,
+            "code": "TS18046",
+            "message": "'clientA' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 97,
+            "column": 93,
+            "code": "TS18046",
+            "message": "'clientB' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 98,
+            "column": 44,
+            "code": "TS18046",
+            "message": "'clientA' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 98,
+            "column": 96,
+            "code": "TS18046",
+            "message": "'source' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 98,
+            "column": 107,
+            "code": "TS18046",
+            "message": "'clone' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 100,
+            "column": 12,
+            "code": "TS18046",
+            "message": "'saved' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 101,
+            "column": 45,
+            "code": "TS18046",
+            "message": "'clientB' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 101,
+            "column": 97,
+            "code": "TS18046",
+            "message": "'source' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 102,
+            "column": 47,
+            "code": "TS2571",
+            "message": "Object is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 103,
+            "column": 48,
+            "code": "TS18046",
+            "message": "'saved' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 104,
+            "column": 41,
+            "code": "TS18046",
+            "message": "'saved' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 104,
+            "column": 74,
+            "code": "TS18046",
+            "message": "'saved' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 105,
+            "column": 46,
+            "code": "TS18046",
+            "message": "'undone' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 106,
+            "column": 44,
+            "code": "TS18046",
+            "message": "'undone' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 107,
+            "column": 22,
+            "code": "TS2571",
+            "message": "Object is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 115,
+            "column": 30,
+            "code": "TS18046",
+            "message": "'before' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 117,
+            "column": 36,
+            "code": "TS18046",
+            "message": "'before' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 118,
+            "column": 36,
+            "code": "TS18046",
+            "message": "'before' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 126,
+            "column": 50,
+            "code": "TS18046",
+            "message": "'session' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 127,
+            "column": 12,
+            "code": "TS18046",
+            "message": "'sibling' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 127,
+            "column": 35,
+            "code": "TS18046",
+            "message": "'session' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 129,
+            "column": 46,
+            "code": "TS18046",
+            "message": "'session' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 131,
+            "column": 14,
+            "code": "TS2571",
+            "message": "Object is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 133,
+            "column": 61,
+            "code": "TS18046",
+            "message": "'session' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 137,
+            "column": 43,
+            "code": "TS18046",
+            "message": "'before' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 137,
+            "column": 94,
+            "code": "TS18046",
+            "message": "'session' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 141,
+            "column": 19,
+            "code": "TS2571",
+            "message": "Object is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 142,
+            "column": 35,
+            "code": "TS18046",
+            "message": "'session' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 147,
+            "column": 50,
+            "code": "TS18046",
+            "message": "'sibling' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 148,
+            "column": 59,
+            "code": "TS18046",
+            "message": "'session' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 153,
+            "column": 12,
+            "code": "TS2571",
+            "message": "Object is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 157,
+            "column": 42,
+            "code": "TS18046",
+            "message": "'session' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 160,
+            "column": 41,
+            "code": "TS18046",
+            "message": "'organisation' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 160,
+            "column": 81,
+            "code": "TS18046",
+            "message": "'organisation' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 162,
+            "column": 12,
+            "code": "TS2571",
+            "message": "Object is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 162,
+            "column": 65,
+            "code": "TS18046",
+            "message": "'before' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 164,
+            "column": 12,
+            "code": "TS2571",
+            "message": "Object is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 172,
+            "column": 43,
+            "code": "TS18046",
+            "message": "'initial' is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 174,
+            "column": 20,
+            "code": "TS2571",
+            "message": "Object is of type 'unknown'.",
+            "onChangedLine": false
+          },
+          {
+            "file": "packages/server/src/api/sidebar-http.test.ts",
+            "line": 225,
+            "column": 33,
+            "code": "TS18046",
+            "message": "'httpResult' is of type 'unknown'.",
+            "onChangedLine": false
+          }
+        ],
+        "changedRanges": [
+          {
+            "start": 3,
+            "length": 3
+          },
+          {
+            "start": 10,
+            "length": 1
+          },
+          {
+            "start": 12,
+            "length": 2
+          },
+          {
+            "start": 21,
+            "length": 8
+          },
+          {
+            "start": 31,
+            "length": 46
+          },
+          {
+            "start": 239,
+            "length": 38
+          }
+        ],
+        "authority": "Locationmappingtosourcechangesonly;noold-sourceprivate-strictbaselineexecuted,notarepairorbaselinePASS."
+      },
+      "codeAnalysisReached": true,
+      "wholeStrictPass": false,
+      "newHelperDiagnostics": {
+        "count": 7,
+        "JSONunknown": 5,
+        "eventAndRestImplicitAny": 2
+      },
+      "unchangedTestLineDiagnostics": {
+        "count": 46,
+        "authority": "Source-locationmappingonly;noactualold-sourceprivate-strictbaselineexecuted. Notpermittedtorelabelaspassed/excludeunchangedtestdebt."
+      },
+      "otherRootDiagnosticsObserved": 0
+    }
+  },
+  "failures": {
+    "strictSetup": {
+      "originalStrictNative": 2,
+      "diagnostics": [
+        "TS2688 Cannot find type definition file for node",
+        "TS2688 Cannot find type definition file for vitest/globals"
+      ],
+      "cause": "Private strict.json was located under /diag, outside /app/node_modules resolution ancestry. Compiler failed before checking the three owning roots. This is not a successful strict check or a product type diagnostic.",
+      "scope": "Understood source-distinct private configuration placement correction only;no repository source edit,root exclusion,compiler-option/diagnostic/JIT relaxation or test/workspace rerun.",
+      "correction": "Copy the identical strict.json bytes to /app/tsconfig.sidebar-owner.json and invoke the original compiler wrapper once against that path. Verify2077basebytes then3overlays/2077candidatebytes before type admission.",
+      "profile": {
+        "freshContainer": true,
+        "image": "sha256:3edcfee470804ecd2150e36fbc4f2d20e8928e68b62d6680aa37e4df1241ba6c",
+        "cpu": 2,
+        "memoryGiB": 8,
+        "pids": 256,
+        "network": "none",
+        "init": true,
+        "strictSeconds": 120
+      },
+      "stopping": "One corrected-location strict profile only. First unexpected setup/native/type failure stops;no further correction/retry in this addendum. Original strict2 remains retained;not a passing union/full-fresh-source qualification."
+    },
+    "actualStrictTypeFailure": "Afterunderstoodconfigurationplacementcorrection,53test-filediagnosticsstopallfurtheradmissions. Noproduct/testpatchorretype/nativeassertionrerun.",
+    "priorFreshBuild": "§129WebViteSIGSEGV/Make2stillFAIL/no candidateimage;notrebuiltorwaivedbyoverlayresults.",
+    "priorBaselineChronology": "§129ENOBUFS/privatefailure-to-stop/latebaselinebuild0remainfailedchronology;notretroactivelyrepaired.",
+    "olderStrictDebt": "Historicaleight-rootstrict2andotherstrictfailuresnotreplayed/waived/unionedwiththisdifferentthree-rootfailure."
+  },
+  "decision": {
+    "runtimeSourceOwnerBoundary": "QUALIFIED_RETAINED_OVERLAY_ONLY",
+    "workspaceTypes": "PASS",
+    "changedThreeRootStrict": "FAIL",
+    "overallQualification": "PARTIAL_NOT_COMPLETE",
+    "codeEditThisTurn": false,
+    "newlyIntroducedTypingDefectsNeedCorrection": true,
+    "noGlobalStrictOrFreshCandidatePASS": true,
+    "hostedENOTEMPTYCause": "UNKNOWN",
+    "next": "Separatefocusedtypingcorrectionfornewhelper7diagnostics;doNOTopportunisticallyrepair46unchanged-lineissues/relaxstrict/excludetest. Anynewsourcequalification/source-distinctprofilemustretainoldfailures;no automaticCI/push/Webrebuild."
+  },
+  "statusCounts": {
+    "done": 30,
+    "partial": 5,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 85.7
+  },
+  "verification": {
+    "metadataOnly": true,
+    "frozenInputs": 42,
+    "inputManifestSHA256": "77882d0d927cf61cd6ed71271bd434eb1f00e28286d0e4bfd2187ebcfc2896b9",
+    "executedReaderSHA256": "bfc12b68e17fd0e0eeaf0154b5fe699fc66bbae979b4dacf826b12a8d8a0c7ee",
+    "accountingSourceSHA256": "554fec77813771c64e83297fcca0ac07b6283ae9df98a09234f3ece0bdad6697",
+    "productBodyReplaysByMetadataReader": 0,
+    "metadataNative": 0,
+    "metadataNonOOM": true,
+    "metadataImage": "sha256:3edcfee470804ecd2150e36fbc4f2d20e8928e68b62d6680aa37e4df1241ba6c",
+    "all42FrozenInputsUnchanged": true
+  }
+}

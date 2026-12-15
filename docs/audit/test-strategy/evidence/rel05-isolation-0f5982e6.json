@@ -1,0 +1,507 @@
+{
+  "version": 1,
+  "criterion": "REL-05",
+  "status": "DONE",
+  "date": "2026-12-07",
+  "baseline": "0f5982e63a7088c837b23dea9ea1e8c596ab725d",
+  "original": {
+    "commit": "4d7d3655474c39f9bcd1708128a861258e76db1e",
+    "criterion": "| REL-05 | PARTIAL | P1 | Test Node/npm are pinned, but Chromium/system packages come from apt without a fixed snapshot; production uses a floating Node26 image. Fresh ephemeral resources exist, but one CI worker versus host-default workers changes contention. Record exact image/browser/CPU/memory/runtime provenance and review env/global/timer/port/cleanup isolation only in implicated owners. Do not prescribe global JIT flags or claim runtime variance is the proven cause (§8 E3–E6). |",
+    "interpretation": "RecordexactprovenanceandreviewimplicatedE3-E6isolation. Originaldoesnotrequireglobalapt/browser/Node26freeze,allfixtures/allplatforms,always-onnewCIcollectorornativecauseproof."
+  },
+  "source": {
+    "changed": [
+      {
+        "file": "tests/functional-parity/functional-parity.test.ts",
+        "bytes": 8119,
+        "sha256": "516ebccbaf1dffcf16f30928e442772d35b8dbde0672916fdc89b62741bb4b4c"
+      },
+      {
+        "file": "tests/functional-parity/harness.ts",
+        "bytes": 16270,
+        "sha256": "70d0619859e3c8738b6c76b11bc4625f0e6993840d7e82388c27b0b42ed9884e"
+      }
+    ],
+    "includedFiles": 2075,
+    "includedManifestSHA256": "6fd158f46894f3d4d5a22501cea9755ffb093f499c7f03b7753b5dbbc3f33105",
+    "allImageSourcesMatch": true,
+    "other2073InputsUnchanged": true,
+    "includedDocumentation": [
+      {
+        "file": ".docker/accessibility/README.md",
+        "bytes": 6683,
+        "sha256": "b3126e922dd0357fc54c7228d520540c73075ec8fcb4a95f73249583dad3ba28"
+      },
+      {
+        "file": "packages/core/src/sdk/README.md",
+        "bytes": 51625,
+        "sha256": "0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60"
+      }
+    ],
+    "pinnedJar": {
+      "file": "build-inputs/plantuml.jar",
+      "bytes": 28037129,
+      "sha256": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e"
+    },
+    "original29ParityCasesAndAssertionsUnchanged": true
+  },
+  "environments": [
+    {
+      "name": "test-ci",
+      "image": "sha256:b26876b8abb8cecba300e786ee21f6d306c61c95408781d72ebbe965cdc8bd22",
+      "nativeExit": 0,
+      "oomKilled": false,
+      "containerLimits": {
+        "cpu": 2,
+        "memory": 8589934592,
+        "pids": 256,
+        "network": "none",
+        "init": true,
+        "hostPorts": {}
+      },
+      "observedAt": "2026-12-07T15:12:17.776Z",
+      "role": "test",
+      "runtime": {
+        "node": "v24.15.0",
+        "npm": "12.1.0",
+        "v8": "13.6.233.17-node.48",
+        "uv": "1.51.0",
+        "openssl": "3.5.5",
+        "icu": "78.2",
+        "platform": "linux",
+        "arch": "x64",
+        "uid": 0,
+        "gid": 0,
+        "kernel": "6.18.33.2-microsoft-standard-WSL2",
+        "distro": {
+          "VERSION_ID": "12",
+          "VERSION_CODENAME": "bookworm",
+          "ID": "debian"
+        }
+      },
+      "browser": {
+        "version": "Chromium 156.0.8078.114 built on Debian GNU/Linux 12 (bookworm)",
+        "probeCode": 0,
+        "probeSignal": null,
+        "errorCode": null,
+        "authority": "DefaultsystemChromiumversiononly;productionmaynotinstallbrowser. Notabrowserbody/screenshotprofile."
+      },
+      "packages": {
+        "sha256": "8835627bebc635411eca35ef4041e37817acc28166142c8c55bd855ecd908c78",
+        "count": 360,
+        "inventoryFile": "test-ci/out/system-packages.tsv"
+      },
+      "dependencies": {
+        "vitest": "5.0.3",
+        "playwright": "1.63.0",
+        "typescript": "5.9.3"
+      },
+      "resources": {
+        "availableParallelism": 2,
+        "visibleLogicalCPUs": 28,
+        "cpuModel": "Intel(R) Core(TM) i7-14700KF",
+        "osTotalMemoryBytes": 33540456448,
+        "cgroup": {
+          "cpuMax": "200000 100000",
+          "memoryMax": "8589934592",
+          "pidsMax": "256",
+          "cpusetEffective": "0-27"
+        },
+        "authority": "OSvisibility andcgroupfilesseparatefromDockerHostConfig limits;notload/CPUcostsamples."
+      },
+      "policy": {
+        "ci": true,
+        "compilerJitScope": "Existingper-commandcompiler/Playwrighthostflagsunchanged;nometadataNODE_OPTIONS/argv/envdump."
+      },
+      "nativeVitest": {
+        "maxWorkers": 1,
+        "pool": "forks",
+        "isolate": true,
+        "testTimeout": 5000,
+        "hookTimeout": 10000,
+        "files": 701,
+        "filePlanSHA256": "888f6aaef76e964774b31f8b1e28e704de2b8dab8f83a042870a25a449d1ec71",
+        "authority": "Publicresolvedconfig+nativefileplanonly;no dynamiccasecollection/hooks/bodies."
+      },
+      "bodyExecutions": 0,
+      "executionScope": "Retainedtestimage/publicconfig-and-fileplan-only,notdynamiccasecollection/bodies"
+    },
+    {
+      "name": "test-local",
+      "image": "sha256:b26876b8abb8cecba300e786ee21f6d306c61c95408781d72ebbe965cdc8bd22",
+      "nativeExit": 0,
+      "oomKilled": false,
+      "containerLimits": {
+        "cpu": 2,
+        "memory": 8589934592,
+        "pids": 256,
+        "network": "none",
+        "init": true,
+        "hostPorts": {}
+      },
+      "observedAt": "2026-12-07T15:12:18.415Z",
+      "role": "test",
+      "runtime": {
+        "node": "v24.15.0",
+        "npm": "12.1.0",
+        "v8": "13.6.233.17-node.48",
+        "uv": "1.51.0",
+        "openssl": "3.5.5",
+        "icu": "78.2",
+        "platform": "linux",
+        "arch": "x64",
+        "uid": 0,
+        "gid": 0,
+        "kernel": "6.18.33.2-microsoft-standard-WSL2",
+        "distro": {
+          "VERSION_ID": "12",
+          "VERSION_CODENAME": "bookworm",
+          "ID": "debian"
+        }
+      },
+      "browser": {
+        "version": "Chromium 156.0.8078.114 built on Debian GNU/Linux 12 (bookworm)",
+        "probeCode": 0,
+        "probeSignal": null,
+        "errorCode": null,
+        "authority": "DefaultsystemChromiumversiononly;productionmaynotinstallbrowser. Notabrowserbody/screenshotprofile."
+      },
+      "packages": {
+        "sha256": "8835627bebc635411eca35ef4041e37817acc28166142c8c55bd855ecd908c78",
+        "count": 360,
+        "inventoryFile": "test-local/out/system-packages.tsv"
+      },
+      "dependencies": {
+        "vitest": "5.0.3",
+        "playwright": "1.63.0",
+        "typescript": "5.9.3"
+      },
+      "resources": {
+        "availableParallelism": 2,
+        "visibleLogicalCPUs": 28,
+        "cpuModel": "Intel(R) Core(TM) i7-14700KF",
+        "osTotalMemoryBytes": 33540456448,
+        "cgroup": {
+          "cpuMax": "200000 100000",
+          "memoryMax": "8589934592",
+          "pidsMax": "256",
+          "cpusetEffective": "0-27"
+        },
+        "authority": "OSvisibility andcgroupfilesseparatefromDockerHostConfig limits;notload/CPUcostsamples."
+      },
+      "policy": {
+        "ci": false,
+        "compilerJitScope": "Existingper-commandcompiler/Playwrighthostflagsunchanged;nometadataNODE_OPTIONS/argv/envdump."
+      },
+      "nativeVitest": {
+        "maxWorkers": null,
+        "pool": "forks",
+        "isolate": true,
+        "testTimeout": 5000,
+        "hookTimeout": 10000,
+        "files": 701,
+        "filePlanSHA256": "888f6aaef76e964774b31f8b1e28e704de2b8dab8f83a042870a25a449d1ec71",
+        "authority": "Publicresolvedconfig+nativefileplanonly;no dynamiccasecollection/hooks/bodies."
+      },
+      "bodyExecutions": 0,
+      "executionScope": "Retainedtestimage/publicconfig-and-fileplan-only,notdynamiccasecollection/bodies"
+    },
+    {
+      "name": "production",
+      "image": "sha256:a5c24abb4ea6e49c96763489e37d0bdb6adaf308b5264aac23439bd5aa91123a",
+      "nativeExit": 0,
+      "oomKilled": false,
+      "containerLimits": {
+        "cpu": 2,
+        "memory": 8589934592,
+        "pids": 256,
+        "network": "none",
+        "init": true,
+        "hostPorts": {}
+      },
+      "observedAt": "2026-12-07T15:12:19.135Z",
+      "role": "production",
+      "runtime": {
+        "node": "v26.14.0",
+        "npm": "12.1.0",
+        "v8": "14.6.202.34-node.58",
+        "uv": "1.52.1",
+        "openssl": "3.5.9",
+        "icu": "78.3",
+        "platform": "linux",
+        "arch": "x64",
+        "uid": 999,
+        "gid": 999,
+        "kernel": "6.18.33.2-microsoft-standard-WSL2",
+        "distro": {
+          "VERSION_ID": "12",
+          "VERSION_CODENAME": "bookworm",
+          "ID": "debian"
+        }
+      },
+      "browser": {
+        "version": null,
+        "probeCode": null,
+        "probeSignal": null,
+        "errorCode": "ENOENT",
+        "authority": "DefaultsystemChromiumversiononly;productionmaynotinstallbrowser. Notabrowserbody/screenshotprofile."
+      },
+      "packages": {
+        "sha256": "050c8d25d48f9d84829334fd8aac33c27cc6662534f5ae1e377ddd137745b092",
+        "count": 178,
+        "inventoryFile": "production/out/system-packages.tsv"
+      },
+      "dependencies": {
+        "vitest": null,
+        "playwright": null,
+        "typescript": null
+      },
+      "resources": {
+        "availableParallelism": 2,
+        "visibleLogicalCPUs": 28,
+        "cpuModel": "Intel(R) Core(TM) i7-14700KF",
+        "osTotalMemoryBytes": 33540456448,
+        "cgroup": {
+          "cpuMax": "200000 100000",
+          "memoryMax": "8589934592",
+          "pidsMax": "256",
+          "cpusetEffective": "0-27"
+        },
+        "authority": "OSvisibility andcgroupfilesseparatefromDockerHostConfig limits;notload/CPUcostsamples."
+      },
+      "policy": {
+        "ci": false,
+        "compilerJitScope": "Existingper-commandcompiler/Playwrighthostflagsunchanged;nometadataNODE_OPTIONS/argv/envdump."
+      },
+      "nativeVitest": null,
+      "bodyExecutions": 0,
+      "executionScope": "Retainedproductionimage/metadatascript-onlyoverlay,notfreshcurrentproductionbody"
+    }
+  ],
+  "freshEnvironment": {
+    "image": "sha256:fd30cd35e40527111ca8c44a378d61d0a43bb462f4cf90ad60a3c6969f9e12fe",
+    "nativeExit": 0,
+    "observedAt": "2026-12-07T15:18:02.260Z",
+    "role": "test",
+    "runtime": {
+      "node": "v24.15.0",
+      "npm": "12.1.0",
+      "v8": "13.6.233.17-node.48",
+      "uv": "1.51.0",
+      "openssl": "3.5.5",
+      "icu": "78.2",
+      "platform": "linux",
+      "arch": "x64",
+      "uid": 0,
+      "gid": 0,
+      "kernel": "6.18.33.2-microsoft-standard-WSL2",
+      "distro": {
+        "VERSION_ID": "12",
+        "VERSION_CODENAME": "bookworm",
+        "ID": "debian"
+      }
+    },
+    "browser": {
+      "version": "Chromium 156.0.8078.114 built on Debian GNU/Linux 12 (bookworm)",
+      "probeCode": 0,
+      "probeSignal": null,
+      "errorCode": null,
+      "authority": "DefaultsystemChromiumversiononly;productionmaynotinstallbrowser. Notabrowserbody/screenshotprofile."
+    },
+    "packages": {
+      "sha256": "8835627bebc635411eca35ef4041e37817acc28166142c8c55bd855ecd908c78",
+      "count": 360
+    },
+    "dependencies": {
+      "vitest": "5.0.3",
+      "playwright": "1.63.0",
+      "typescript": "5.9.3"
+    },
+    "resources": {
+      "availableParallelism": 2,
+      "visibleLogicalCPUs": 28,
+      "cpuModel": "Intel(R) Core(TM) i7-14700KF",
+      "osTotalMemoryBytes": 33540456448,
+      "cgroup": {
+        "cpuMax": "200000 100000",
+        "memoryMax": "8589934592",
+        "pidsMax": "256",
+        "cpusetEffective": "0-27"
+      },
+      "authority": "OSvisibility andcgroupfilesseparatefromDockerHostConfig limits;notload/CPUcostsamples."
+    },
+    "policy": {
+      "ci": true,
+      "compilerJitScope": "Existingper-commandcompiler/Playwrighthostflagsunchanged;nometadataNODE_OPTIONS/argv/envdump."
+    },
+    "nativeVitest": {
+      "maxWorkers": 1,
+      "pool": "forks",
+      "isolate": true,
+      "testTimeout": 5000,
+      "hookTimeout": 10000,
+      "files": 701,
+      "filePlanSHA256": "888f6aaef76e964774b31f8b1e28e704de2b8dab8f83a042870a25a449d1ec71",
+      "authority": "Publicresolvedconfig+nativefileplanonly;no dynamiccasecollection/hooks/bodies."
+    },
+    "bodyExecutions": 0
+  },
+  "dockerHost": {
+    "serverVersion": "29.4.1",
+    "kernel": "6.18.33.2-microsoft-standard-WSL2",
+    "os": "Ubuntu 24.04.4 LTS",
+    "architecture": "x86_64",
+    "cpus": 28,
+    "memoryBytes": 33540456448
+  },
+  "profiles": [
+    {
+      "name": "old",
+      "nativeExit": 1,
+      "finalExit": 1,
+      "knownCases": 30,
+      "paired": 30,
+      "nativeDispositions": {
+        "skipped": 29,
+        "failed": 1
+      },
+      "complete": true,
+      "oomKilled": false,
+      "containerImage": "sha256:271c639fcd4c14fe5482f1a5a4756d21572d1528e9e9ea01c0218d606ae0038d",
+      "filteredNotRun": 29,
+      "resourceAuthority": "ConfiguredprivateDockerCLIadapter2CPU8GiBnetworknone/init1;canonicalreceiptretainsimage/native/oom,butnofullbody-containerHostConfig/cgroupcapture,notmeasuredresourceequivalence."
+    },
+    {
+      "name": "candidate",
+      "nativeExit": 0,
+      "finalExit": 0,
+      "knownCases": 48,
+      "paired": 48,
+      "nativeDispositions": {
+        "passed": 48
+      },
+      "complete": true,
+      "oomKilled": false,
+      "containerImage": "sha256:855e65192c48f1b5aeaf5a165dd72e3cbb5c9a4a46c33b1b33642da37d3b7fc2",
+      "filteredNotRun": 0,
+      "resourceAuthority": "ConfiguredprivateDockerCLIadapter2CPU8GiBnetworknone/init1;canonicalreceiptretainsimage/native/oom,butnofullbody-containerHostConfig/cgroupcapture,notmeasuredresourceequivalence."
+    }
+  ],
+  "review": [
+    {
+      "owner": "E3Docker/build/runtime",
+      "files": [
+        ".docker/Dockerfile.test",
+        ".docker/Dockerfile.prod",
+        ".docker/test-build.test.mjs",
+        "scripts/run-typescript.mjs",
+        "vitest.config.ts"
+      ],
+      "conclusion": "Actualtest24.15.0/npm12.1.0/Chromium156 andproduction26.14.0/UID999 recordedwithimmutableimageIDs/dpkginventory/OS/cgroups. TestNodeversionandnpmpinned;aptandNode26tagremainfloatingasdisclosed. CI1andCIemptyunsetmaxWorkers distinct;no localbody-defaultworkercountobservedorcontext-equivalence claim. Existingcompilerhost-onlyflags/nativefailure/no-retrycontrols unchanged."
+    },
+    {
+      "owner": "E4suite/globalenv/ports",
+      "files": [
+        ".docker/e2e-suites.mjs",
+        "playwright.config.ts",
+        "demo/playwright.config.ts",
+        "e2e/tool-progress.config.ts",
+        "e2e/linked-modal-boundary.config.ts"
+      ],
+      "conclusion": "FreshNodechildperowner/mergedchildenv,notparentmutation;oneworker/retry0. Nineconfigs useowningserver/readiness/data roots. Fixed3080/3099ports are scopedtofreshcontainers/defaultbridge/nohostpublishedports,notparallelMakeinsharedcheckout. Metadata networknoneprofiles areNOTscreenshot-equivalentbrowserqualification. OriginalcurrentCI916cases/all9owners isseparateunchanged-sourceproof.",
+      "limit": "LinkedconfiguseslegacyreuseExisting:false,notrecognizedreuseExistingServer;defaultrecognizedvalueisunset/false so noenabledreuseclaim. No standalonefault-injectednativeportconflict or allfailure-tree proof."
+    },
+    {
+      "owner": "E5paritysetup/childenv/global/tmp/timers",
+      "files": [
+        "tests/functional-parity/harness.ts",
+        "tests/functional-parity/functional-parity.test.ts",
+        "tests/functional-parity/installed-process.ts",
+        "tests/functional-parity/installed-executable.test.ts",
+        "packages/cli/src/cli/anthropic-tool-history-process.test.ts"
+      ],
+      "conclusion": "Oneactualmissing-copysetupfailure leaksnewparityworkspace beforecleanupinstallation. Oldnative1/candidate48 proveown-directoryretirement/siblingpreservation/originalENOENT;scopedos.tmpdirmockrestoredinfinally. Other29parity/assertions/goldens unchanged;17kernelowner/1realAnthropicloopback cases PASS. Per-childHOME/agent/offlineinstalledprivatecache/no installscripts/boundedtimers/treejoin/workspacerm remain scoped/source-boundREL02/03proofs.",
+      "limit": "Notallunexpectedfilesystemsetupphases arefault-injected. Anthropicmkdir/TLS/listenprecedebodytry;ordinarybody/treecleanupqualified,arbitrarysetupfailurecleanupnotproved. ThisstaticreviewriskstaysbroaderREL01qualification,not a promiseofuniversalfixturehardening orsilentrepair."
+    },
+    {
+      "owner": "E6quota/globalclock/latecalls/temporal",
+      "files": [
+        "e2e/fixtures/api-budget.ts",
+        "e2e/fixtures/test-budget.ts",
+        "e2e/linked-directories.spec.ts",
+        "e2e/tool-progress.spec.ts",
+        ".docker/api-budget.test.mjs"
+      ],
+      "conclusion": "Weakownerlifetimes/closedadmission/abortbackoff/joinpendingreads preventfresh63sbudgetundernewtest;nativeGETtimeouts/disposal/private-reasonchecks andtest-scopedclockmock controls remain. Genuineheaders/reset/95sparent/1600mstemporalassertions andbothlinkedhosts preserved. CurrentCI905timingattachments916PASS areexistingauthority,notnewbrowserexecutions."
+    },
+    {
+      "owner": "ObservedHTTPsharedglobalcleanupboundary",
+      "files": [
+        "packages/server/src/api/configuration-defaults.test.ts"
+      ],
+      "conclusion": "ExistingonTestFinished-bodyretirementbarrier bindsfetch-spy/config/files/mockrestorationbeforefollowingcase,withprioractualfailedtimeout/nextcaseproof in§53. No universalnewrestoreMocks/fakeTimers/envreset introduced."
+    }
+  ],
+  "freshBuild": {
+    "nativeMake": 0,
+    "launcherPass": 112,
+    "packagingPass": 10,
+    "scope": "CleanHEADarchive+twofileoverlay+verifiedpinnedJAR;notretainedoverlayqualification."
+  },
+  "types": {
+    "workspace": 0,
+    "parity": 0,
+    "eightStrictRoots": 0,
+    "nativeExit": 0
+  },
+  "retainedSetupFailure": {
+    "native": 1,
+    "phase": "BuildKitFROMmetadata beforeproductadmission",
+    "reason": "Localsha256referenceparsedasDockerHubrepository/tag,pullauthorizationfailed.",
+    "correction": "Source-distinctDockerfileusesverifiedlocalbase-tag/exactIDbefore-after;sameoldhelper/newtest;nooriginalbodyreplay."
+  },
+  "closureMatrix": [
+    {
+      "requirement": "Exactimage/browser/CPU/memory/runtimeprovenance",
+      "evidence": "Threeimmutableimage-boundmetadata profilesplusfreshcandidatecapture;Node24/npm12.1/Chromium156/Vitest5/PW1.63/Node26UID999/OS/kernel/dpkginventory/cgroupCPU200000:100000/memory8GiB/visible28vsavailable2;hostEnginecapsretained. Productionbrowserabsent/null,notzeroorunknownPASS."
+    },
+    {
+      "requirement": "ReviewCIworker/localdefaultdifferenceswithoutcontext-equivalence",
+      "evidence": "Same701nativefileplan,CImaxWorkers1,CIemptymaxWorkersnull/unset withforks/isolate;noactualdefaultlocalbodypoolcountinvented. CanonicalbodyCI=true/worker1;dedicatedbrowserworker1/retry0."
+    },
+    {
+      "requirement": "Reviewonlyimplicatedenv/global/timer/port/cleanupowners",
+      "evidence": "ExplicitE3-E6/sourcehashreviewmatrixandpriorREL02/03/117receipts;actualparitysetup-copyFAIL/corrective48PASS,exactowneddirectorycleanup/rethrow/siblingpreservation,existingmockrestoration. Unqualifiedsetup/tree/platformrisks arelabelled,notconvertedtoallfixtureguarantees."
+    },
+    {
+      "requirement": "No globalJITprescriptionorvariance-as-proven-nativecause",
+      "evidence": "Onlyharness.ts/owningtestfileexecutabledelta;all2073otherDockerinputs identical. No pin/dependency/JIT/parent/assertion/PNG/permissions/CIworkflow changes,loadexperiment ornativecauseclaim."
+    }
+  ],
+  "scopeLimits": [
+    "FiniteLinuxDockerqualification,notuniversalallfixture/setupfault/platform/nativecause/sustainedload/flake-rate/billing",
+    "No newversionfreeze orsecuritysnapshotpolicy;futurefloatingimage/aptbuildsneedtheirownactualprovenance",
+    "Metadata-onlyCIemptyprofileisnotdefaultlocalbodyexecution/speedup/equivalence",
+    "RetainedNode26productionmetadataprobeisnotafreshcurrentproductionbuild/body",
+    "No newbrowser/installed459/fullRoot/coverage/manual/CIcampaign;latesthosted11712348unit916browserprecedesnewtest/harnesspatch",
+    "EarlierexplicitlocalWebcompilerSIGSEGVandhostedquotaFAILremainfailed;newtypes0doesnotretroactivelypass/diagnosethem"
+  ],
+  "validation": {
+    "metadataExit": 0,
+    "inputs": 114,
+    "inputManifestSHA256": "91fd2746d68649d976d65af13acb7085a79c376f009f45c6d0e4142a1bf39f27",
+    "productBodiesExecuted": 0,
+    "validatorSHA256": "46d808bdf4eb4b91c0320c2132f9e831eba3b2a4128d695d5f25ce5c57710126",
+    "localEvidenceDirectory": "/tmp/aih-close-fix/rel05-isolation-0f5982e6-OA3s2J",
+    "metadataImage": "sha256:fd30cd35e40527111ca8c44a378d61d0a43bb462f4cf90ad60a3c6969f9e12fe",
+    "immutableInputsStillMatch": true
+  },
+  "statusCounts": {
+    "done": 30,
+    "partial": 5,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 85.7
+  },
+  "next": "Usermanualpushofcoherentfunctionalcleanupfixforordinaryintegrationifdesired;noassistantpush/dispatch/newcampaign. ConcurrentAUDIT2workpreserved/excluded."
+}

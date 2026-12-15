@@ -1,0 +1,213 @@
+{
+  "recordedOn": "2026-12-04",
+  "sourceStart": "91097fc3ec6f6db80109e721ec5013301b25be47",
+  "scope": "Fixture-only modeling of existing makeprepare call. MainCIsuccess and separate standaloneDemofailure/localworkerSIGSEGV retain independent outcomes.",
+  "file": "demo/tests/export.test.mjs",
+  "sourceBeforeSha256": "efbbfaa2a27be28ec599fca33b50afdc4d8e034527ef22748d311d51a675198b",
+  "sourceAfterSha256": "98696e837ca8554ba671f5ee177479c6dd283f75a85e878700b9fd924f4889f1",
+  "assertions": {
+    "beforeSha256": "45ed5694cac77032577915eb3a0bb1dae05b240c638e9dda8fa51c73da19b8e9",
+    "afterSha256": "45ed5694cac77032577915eb3a0bb1dae05b240c638e9dda8fa51c73da19b8e9",
+    "identical": true,
+    "lineCount": 14
+  },
+  "change": "Existing fakeDocker wrapper harness gains strict mockmake accepting only prepare-plantuml. Existing failure-code/old-dist loop additionally injects preparationfailure37. No named test added,assertion removed,artifact/symlink/security/publication rule bypassed,or real acquisition permitted.",
+  "plan": {
+    "sourceStart": "91097fc3",
+    "scope": "Fix only synthetic export-wrapper harness for newly required makeprepare;no product/wrapper/buildpolicy/assertion/snapshot changes",
+    "existingGap": "Four wrapper tests fake Docker but lack new Make prerequisite;CI14policycases10pass4fail,standalonebrowser8notrun. Reuse those four cases,add preparation-failure vector inside existing exact-code/old-dist scenario,no new named cases/framework.",
+    "order": [
+      "Read-only completed mainCI artifacts/sidecars/producer/nativeidentity review",
+      "RetainedMake52431260image plus exact current demo source:known4wrapperfailures before change",
+      "Freeze fixture-only correction and repeat4expected-ownercases once",
+      "One normal Demo validate.sh (14policy,fonts,strict demo types,build,8zero-retrybrowserjourneys) on explicitly retainedimage+currentdemo overlay",
+      "Data-only artifacts/status/docs verification and local explicit-file commit"
+    ],
+    "profile": "Docker networknone for selected mockwrappercontrols;normal defaultbridge/shm2g/CItrue/DEMO_BASE=/preview/AiHarness/ for nativeDemovalidation,retainedMakeimage plus declared overlay;not a wholecandidateimage or standalonehostedexportqualification.",
+    "stop": "Stop at unexpected setup/assertion/native/OOM/watchdog;remaining validationnotrun,no unchangedretry. Metadata/docs maycontinue after stop.",
+    "counts": {
+      "beforeSelectedCases": 4,
+      "afterSelectedCases": 4,
+      "completePolicyCases": 14,
+      "browserCases": 8,
+      "namedTestsAdded": 0,
+      "newHostedRuns": 0
+    },
+    "limits": "Keep mainCIgreen/standaloneDemored distinct;previous native/build failures unchanged. No Mavenprobe,push,dispatch,retry,cost expansion,flags/deadlines/pins/security/quota/screenshot change. Cachehit restore stillnot remotelyqualified by first coldacquisitionrun."
+  },
+  "baseImage": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+  "overlay": "Exact currentdemo directory plus fixture correction on retainedMakeimage;app packages/normal runtime profiles unchanged. Not wholecandidatebuild or hostedwrapper/exportvalidation.",
+  "regression": {
+    "expectedNamedFailures": 4,
+    "runnerExit": 1,
+    "actual": "4originalwrappercases fail expected0/44-or37/1/0withactual2beforeintendedDockerfault;matchesremote14policy10PASS4FAIL."
+  },
+  "selectedCandidate": {
+    "namedPassed": 4,
+    "runnerExit": 0,
+    "container": {
+      "imageId": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+      "exitCode": 0,
+      "oomKilled": false
+    }
+  },
+  "normalValidation": {
+    "command": "bash demo/scripts/validate.sh",
+    "base": "/preview/AiHarness/",
+    "shm": "2GiB",
+    "network": "DefaultDockerbridge,normalDemo profile",
+    "runnerExit": 1,
+    "container": {
+      "imageId": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+      "exitCode": 1,
+      "oomKilled": false
+    },
+    "policy": {
+      "passed": 14,
+      "failed": 0,
+      "total": 14
+    },
+    "fonts": {
+      "passed": 2,
+      "failed": 0
+    },
+    "strictDemoTypes": "Command completes before nativebuild/browser,under originalset-e script;no typesflag/deadlinechange.",
+    "build": "OriginalDemo build succeeds before browser.",
+    "browser": {
+      "stats": {
+        "startTime": "2026-12-04T19:56:00.174Z",
+        "duration": 26189.38,
+        "expected": 7,
+        "skipped": 0,
+        "unexpected": 1,
+        "flaky": 0
+      },
+      "caseCount": 8,
+      "cases": [
+        {
+          "title": "demo.spec.ts > nested-base smoke: static assets only, models/tools/sessions, file preview, Git edit and terminal refusal",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "retry": 0,
+              "duration": 3896,
+              "error": null
+            }
+          ]
+        },
+        {
+          "title": "demo.spec.ts > offline reload preserves public shell, lazy Markdown and all exploratory views without a backend",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "retry": 0,
+              "duration": 1869,
+              "error": null
+            }
+          ]
+        },
+        {
+          "title": "demo.spec.ts > stop, reset modal keyboard/focus and deep-link restoration are local and safe",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "retry": 0,
+              "duration": 1312,
+              "error": null
+            }
+          ]
+        },
+        {
+          "title": "demo.spec.ts > pending replay targets its original session, retains newer drafts and reset cancels all effects",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "retry": 0,
+              "duration": 2461,
+              "error": null
+            }
+          ]
+        },
+        {
+          "title": "demo.spec.ts > desktop-light responsive Chat/Files/Git/Terminal/Models/Tools visual, axe and overflow matrix",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "retry": 0,
+              "duration": 3509,
+              "error": null
+            }
+          ]
+        },
+        {
+          "title": "demo.spec.ts > desktop-dark responsive Chat/Files/Git/Terminal/Models/Tools visual, axe and overflow matrix",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "retry": 0,
+              "duration": 3478,
+              "error": null
+            }
+          ]
+        },
+        {
+          "title": "demo.spec.ts > mobile-light responsive Chat/Files/Git/Terminal/Models/Tools visual, axe and overflow matrix",
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "retry": 0,
+              "duration": 3228,
+              "error": null
+            }
+          ]
+        },
+        {
+          "title": "demo.spec.ts > mobile-dark responsive Chat/Files/Git/Terminal/Models/Tools visual, axe and overflow matrix",
+          "status": "unexpected",
+          "results": [
+            {
+              "status": "failed",
+              "retry": 0,
+              "duration": 0,
+              "error": "Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)"
+            }
+          ]
+        }
+      ],
+      "reportedNativeWorkerSignal": "SIGSEGV",
+      "limit": "Failed mobile-darkcase has resultduration0/workerexit;not actual body-entry/nonexecution or Chromiumcause proof. Retained rawJSONandnativeexit1;no rerun/skipwaiver."
+    },
+    "copyArtifactsExit": 0,
+    "nativeJsonOrigin": "Parsed verbatim originalconsole JSON,not downloaded nativeartifact claim.",
+    "consoleSha256": "a1c694c5bb44be3c2cba5d54c77601e4dd9e2e1bfb382bb12af9d82ff523330c",
+    "stopped": {
+      "stoppedAt": "normalDemoValidation",
+      "exit": 1,
+      "retry": false
+    }
+  },
+  "limits": [
+    "Focused4 and all14policycontrols pass;complete normalDemo8command remainsfailed7PASS1workerSIGSEGV.",
+    "No freshimage/production/globalroot/remote run,unchangedrepeat or nativecause diagnosis.",
+    "StandaloneDemobrowser8were notrun in CI47400582179;currentlocal8is separate profile,not replacement passes.",
+    "PriorstandaloneoptionalHTML/nativeJSONartifact gap is not repaired by fixturemock.",
+    "MainCI47400582106 remainsgreen12326unit/912browser and sharedJARcoldmissverified,not universalavailability/cachehit/nativecure."
+  ],
+  "status": {
+    "done": 22,
+    "partial": 11,
+    "absent": 2,
+    "total": 35,
+    "closurePercent": 62.9,
+    "changed": false
+  },
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/demo-preparation-fixture-caSzfU",
+  "next": "Userpush required for standaloneDemo freshimage/policy/nativebrowser/exportintegration after fixture correction;no assistantpush/dispatch/CIretry."
+}

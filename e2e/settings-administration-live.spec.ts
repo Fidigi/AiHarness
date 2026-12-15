@@ -179,7 +179,11 @@ for (const scenario of [
     await selectPluginPackage(page, 'global', 'visible-two');
     await expect(globalPackages.locator('.plugin-card').filter({ hasText: 'visible-two' }).getByRole('checkbox')).toBeChecked();
     await selectPluginPackage(page, 'global', 'visible-one');
-    await page.route('**/api/plugins', async route => {
+    const enabledKey = (await pluginBatch).request().postDataJSON().changes[0].key;
+    await page.route('**/api/plugins/enabled', async route => {
+      expect(route.request().method()).toBe('PATCH');
+      expect(route.request().postDataJSON()).toEqual({ cwd, projectId: workspace.id,
+        changes: [{ key: enabledKey, scope: 'global', enabled: true }] });
       expect((await route.fetch()).status()).toBe(200); await route.abort('failed');
     }, { times: 1 });
     await globalPackages.locator('.plugin-card').filter({ hasText: 'visible-one' }).getByRole('checkbox').check();

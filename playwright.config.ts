@@ -16,6 +16,7 @@ const liveDataDir = path.join(os.tmpdir(), `aiharness-playwright-${process.pid}`
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
+  metadata: { liveDataDir },
   testDir: './e2e',
   // npm test:e2e runs these files in their owning preview/static configurations.
   testIgnore: dedicatedSpecs.map(file => `**/${file}`),
@@ -23,19 +24,19 @@ export default defineConfig({
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
+  /* Direct and canonical runs both preserve the first failed attempt. */
+  retries: 0,
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'html',
+  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }], ['json']] : 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL: 'http://localhost:3080',
 
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on-first-retry',
+    /* Canonical runs use zero retries: keep the trace of the original failure. */
+    trace: 'retain-on-failure',
   },
 
   /* Configure projects for major browsers */
@@ -76,7 +77,7 @@ export default defineConfig({
     {
       command: 'npm run build --workspace @ai-harness/core && npm run start --workspace @ai-harness/server -- --port 3099',
       url: 'http://127.0.0.1:3099/health',
-      reuseExisting: false,
+      reuseExistingServer: false,
       timeout: 120 * 1000,
       env: {
         AI_HARNESS_DATA_DIR: liveDataDir,
@@ -89,7 +90,7 @@ export default defineConfig({
       command: 'node --no-maglev ../../node_modules/vite/bin/vite.js',
       cwd: path.join(import.meta.dirname, 'packages/web'),
       url: 'http://localhost:3080',
-      reuseExisting: false,
+      reuseExistingServer: false,
       timeout: 120 * 1000,
     },
   ],

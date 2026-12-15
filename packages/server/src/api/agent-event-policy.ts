@@ -4,6 +4,11 @@ import type { SseRebuildPolicy } from './sse-channel.js';
 /** The detached protocol alone grants replacement semantics. Legacy chat,
  * nested call lifecycle and arbitrary producer events stay non-rebuildable. */
 export function agentEventPolicy(event: AgentEvent): SseRebuildPolicy {
+  if (event.type === 'extension.component' && event.data && typeof event.data === 'object') {
+    const data = event.data as { action?: unknown; request?: { id?: unknown }; id?: unknown };
+    const id = data.action === 'request' ? data.request?.id : data.action === 'resolved' ? data.id : undefined;
+    if (typeof id === 'string' && id.length > 0 && id.length <= 512) return { coalesceKey: JSON.stringify([event.sessionId, 'terminal-component', id]) };
+  }
   if (!event.runId || !event.data || typeof event.data !== 'object') return {};
   const data = event.data as Record<string, unknown>;
   const id = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 512;

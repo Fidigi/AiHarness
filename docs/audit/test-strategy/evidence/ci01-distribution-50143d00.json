@@ -1,0 +1,1235 @@
+{
+  "checkpoint": 160,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-12T06:20:01.992Z",
+    "source": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+    "tree": "e6a537ac0f64b5a7cb971a004a68c65a123b6111",
+    "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+    "reviewHead": "d7b584811b45f585994959032b8fae0071a76013",
+    "sourceInputs": 123,
+    "admission": "CI-01 offline native discovery and retained artifacts only. No test bodies, hosted downloads, cache/build, workflow edit or push.",
+    "slots": [
+      {
+        "kind": "native-file-discovery",
+        "unitTotals": [
+          4,
+          6,
+          8
+        ],
+        "browserNativeStandardTotals": [
+          4,
+          5,
+          7
+        ],
+        "reason": "Current browser layout has four Standard shards; six/eight candidate isolated jobs reserve a whole progress owner and use five/seven Standard shards."
+      },
+      {
+        "kind": "native-report-review",
+        "runs": [
+          48779614369,
+          48832475965
+        ],
+        "artifactCap": 17,
+        "reason": "Ordinary Istanbul governs current DAG; opt-in is sensitivity only, never pooled or subtracted. Cases align §156."
+      }
+    ],
+    "limits": {
+      "net": "none",
+      "cpus": 2,
+      "gib": 4,
+      "pids": 256,
+      "nativePhaseMaxSeconds": 170,
+      "reviewMaxSeconds": 75,
+      "workers": 1,
+      "retries": 0
+    },
+    "stop": "First unexpected native miss, failure, source or ownership mismatch; no replacement profile. No treating lists or modeled allocation as body executions, or choosing a hosted budget for the maintainer."
+  },
+  "archiveCount": 17,
+  "ordinary": {
+    "run": {
+      "id": 48779614369,
+      "attempt": 1,
+      "event": "pull_request",
+      "head": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+      "checkout": "7f9c14e65a01e6fc4d666c06894b4f52ceca52f4",
+      "conclusion": "success",
+      "start": "2026-12-11T12:08:50Z",
+      "updated": "2026-12-11T12:54:46Z"
+    },
+    "jobElapsedSeconds": 15585,
+    "wallSeconds": 2756,
+    "unitPartitions": {
+      "1": {
+        "files": 176,
+        "cases": 3030,
+        "jobSeconds": 923,
+        "moduleSeconds": 525.6088077689999,
+        "residualSeconds": 397.3911922310001,
+        "filesSHA256": "23fb8241214c5af0490c4f30e8311312134f360603de85dc64718991c631678a"
+      },
+      "2": {
+        "files": 176,
+        "cases": 3384,
+        "jobSeconds": 2406,
+        "moduleSeconds": 1927.067771652999,
+        "residualSeconds": 478.932228347001,
+        "filesSHA256": "542d02d4d0dfdad45c0a8493ee8315e6b69dbb2c92f1fd52dd8fcf55e8739421"
+      },
+      "3": {
+        "files": 176,
+        "cases": 3590,
+        "jobSeconds": 1116,
+        "moduleSeconds": 762.6840253830003,
+        "residualSeconds": 353.3159746169997,
+        "filesSHA256": "e3ba8ddf67c4799fb8979a37249584f92516e7cea7aa31206b9d94c924157655"
+      },
+      "4": {
+        "files": 175,
+        "cases": 2369,
+        "jobSeconds": 1805,
+        "moduleSeconds": 1294.9695099419982,
+        "residualSeconds": 510.03049005800176,
+        "filesSHA256": "dee82932177c37727cdf2ffdccad1fd7dc37780ef9121b64b2f0e2cefbc492c1"
+      }
+    },
+    "browserPartitions": {
+      "1": {
+        "jobSeconds": 2513,
+        "owners": {
+          "standard": {
+            "cases": 180,
+            "chargedSeconds": 907.175,
+            "controllerWaitSeconds": 2053.318268154,
+            "residualSeconds": 1146.1432681540002
+          },
+          "interactions": {
+            "cases": 70,
+            "chargedSeconds": 65.929,
+            "controllerWaitSeconds": 78.97953370300029,
+            "residualSeconds": 13.050533703000283
+          }
+        },
+        "outsideOwnerWaitResidualSeconds": 380.70219814299935
+      },
+      "2": {
+        "jobSeconds": 2290,
+        "owners": {
+          "standard": {
+            "cases": 174,
+            "chargedSeconds": 713.7580000000002,
+            "controllerWaitSeconds": 1751.832361051,
+            "residualSeconds": 1038.0743610509999
+          },
+          "pane": {
+            "cases": 19,
+            "chargedSeconds": 29.212000000000003,
+            "controllerWaitSeconds": 38.883975608000064,
+            "residualSeconds": 9.67197560800006
+          },
+          "linked": {
+            "cases": 45,
+            "chargedSeconds": 54.659,
+            "controllerWaitSeconds": 160.24983134000004,
+            "residualSeconds": 105.59083134000005
+          }
+        },
+        "outsideOwnerWaitResidualSeconds": 339.03383200099984
+      },
+      "3": {
+        "jobSeconds": 1457,
+        "owners": {
+          "standard": {
+            "cases": 177,
+            "chargedSeconds": 883.117,
+            "controllerWaitSeconds": 1046.519189142,
+            "residualSeconds": 163.402189142
+          },
+          "locale": {
+            "cases": 11,
+            "chargedSeconds": 33.333,
+            "controllerWaitSeconds": 41.79908972199983,
+            "residualSeconds": 8.466089721999829
+          },
+          "workspace": {
+            "cases": 17,
+            "chargedSeconds": 21.450999999999997,
+            "controllerWaitSeconds": 30.18759588899999,
+            "residualSeconds": 8.736595888999993
+          },
+          "title": {
+            "cases": 2,
+            "chargedSeconds": 1.9460000000000002,
+            "controllerWaitSeconds": 4.078505507000023,
+            "residualSeconds": 2.132505507000023
+          }
+        },
+        "outsideOwnerWaitResidualSeconds": 334.41561974000024
+      },
+      "4": {
+        "jobSeconds": 2143,
+        "owners": {
+          "standard": {
+            "cases": 176,
+            "chargedSeconds": 501.0519999999996,
+            "controllerWaitSeconds": 806.785466707,
+            "residualSeconds": 305.73346670700033
+          },
+          "progress": {
+            "cases": 37,
+            "chargedSeconds": 108.70900000000005,
+            "controllerWaitSeconds": 987.9285973520001,
+            "residualSeconds": 879.219597352
+          },
+          "demo": {
+            "cases": 8,
+            "chargedSeconds": 40.734,
+            "controllerWaitSeconds": 42.12529959800001,
+            "residualSeconds": 1.3912995980000105
+          }
+        },
+        "outsideOwnerWaitResidualSeconds": 306.16063634299985
+      }
+    },
+    "dedicatedOwners": {
+      "pane": {
+        "cases": 19,
+        "chargedSeconds": 29.212000000000003,
+        "controllerWaitSeconds": 38.883975608000064,
+        "residualSeconds": 9.67197560800006
+      },
+      "linked": {
+        "cases": 45,
+        "chargedSeconds": 54.659,
+        "controllerWaitSeconds": 160.24983134000004,
+        "residualSeconds": 105.59083134000005
+      },
+      "interactions": {
+        "cases": 70,
+        "chargedSeconds": 65.929,
+        "controllerWaitSeconds": 78.97953370300029,
+        "residualSeconds": 13.050533703000283
+      },
+      "progress": {
+        "cases": 37,
+        "chargedSeconds": 108.70900000000005,
+        "controllerWaitSeconds": 987.9285973520001,
+        "residualSeconds": 879.219597352
+      },
+      "demo": {
+        "cases": 8,
+        "chargedSeconds": 40.734,
+        "controllerWaitSeconds": 42.12529959800001,
+        "residualSeconds": 1.3912995980000105
+      },
+      "locale": {
+        "cases": 11,
+        "chargedSeconds": 33.333,
+        "controllerWaitSeconds": 41.79908972199983,
+        "residualSeconds": 8.466089721999829
+      },
+      "workspace": {
+        "cases": 17,
+        "chargedSeconds": 21.450999999999997,
+        "controllerWaitSeconds": 30.18759588899999,
+        "residualSeconds": 8.736595888999993
+      },
+      "title": {
+        "cases": 2,
+        "chargedSeconds": 1.9460000000000002,
+        "controllerWaitSeconds": 4.078505507000023,
+        "residualSeconds": 2.132505507000023
+      }
+    },
+    "lastBeforeGate": "Merge unit coverage",
+    "largestModules": [
+      {
+        "file": "tests/functional-parity/installed-executable.test.ts",
+        "partition": 2,
+        "cases": 459,
+        "weightSeconds": 1203.0830038130002
+      },
+      {
+        "file": "packages/cli/src/cli/anthropic-thinking-process.test.ts",
+        "partition": 4,
+        "cases": 118,
+        "weightSeconds": 215.291479833
+      },
+      {
+        "file": "packages/cli/src/cli/stream-error-process.test.ts",
+        "partition": 4,
+        "cases": 22,
+        "weightSeconds": 118.46789493899999
+      },
+      {
+        "file": "packages/cli/src/cli/bedrock-profile-role-process.test.ts",
+        "partition": 3,
+        "cases": 7,
+        "weightSeconds": 117.47527570899999
+      },
+      {
+        "file": "packages/cli/src/cli/typescript-extensions-process.test.ts",
+        "partition": 4,
+        "cases": 49,
+        "weightSeconds": 99.95627653700001
+      },
+      {
+        "file": "packages/cli/src/cli/module-entry-process.test.ts",
+        "partition": 1,
+        "cases": 86,
+        "weightSeconds": 82.63049800600001
+      },
+      {
+        "file": "packages/cli/src/cli/package-command.test.ts",
+        "partition": 2,
+        "cases": 31,
+        "weightSeconds": 81.905094209
+      },
+      {
+        "file": "packages/cli/src/cli/codex-process.test.ts",
+        "partition": 2,
+        "cases": 27,
+        "weightSeconds": 75.804499193
+      }
+    ]
+  },
+  "optIn": {
+    "run": {
+      "id": 48832475965,
+      "attempt": 1,
+      "event": "workflow_dispatch",
+      "head": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+      "checkout": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+      "conclusion": "success",
+      "start": "2026-12-11T17:06:17Z",
+      "updated": "2026-12-11T17:45:13Z"
+    },
+    "jobElapsedSeconds": 14574,
+    "wallSeconds": 2336,
+    "unitPartitions": {
+      "1": {
+        "files": 176,
+        "cases": 3030,
+        "jobSeconds": 1074,
+        "moduleSeconds": 625.554156478,
+        "residualSeconds": 448.445843522,
+        "filesSHA256": "23fb8241214c5af0490c4f30e8311312134f360603de85dc64718991c631678a"
+      },
+      "2": {
+        "files": 176,
+        "cases": 3384,
+        "jobSeconds": 1867,
+        "moduleSeconds": 1564.266698948001,
+        "residualSeconds": 302.733301051999,
+        "filesSHA256": "542d02d4d0dfdad45c0a8493ee8315e6b69dbb2c92f1fd52dd8fcf55e8739421"
+      },
+      "3": {
+        "files": 176,
+        "cases": 3590,
+        "jobSeconds": 1429,
+        "moduleSeconds": 1045.3837475039995,
+        "residualSeconds": 383.61625249600047,
+        "filesSHA256": "e3ba8ddf67c4799fb8979a37249584f92516e7cea7aa31206b9d94c924157655"
+      },
+      "4": {
+        "files": 175,
+        "cases": 2369,
+        "jobSeconds": 1557,
+        "moduleSeconds": 1169.8191120100003,
+        "residualSeconds": 387.18088798999975,
+        "filesSHA256": "dee82932177c37727cdf2ffdccad1fd7dc37780ef9121b64b2f0e2cefbc492c1"
+      }
+    },
+    "browserPartitions": {
+      "1": {
+        "jobSeconds": 2305,
+        "owners": {
+          "standard": {
+            "cases": 180,
+            "chargedSeconds": 801.074,
+            "controllerWaitSeconds": 1890.285277216,
+            "residualSeconds": 1089.2112772159999
+          },
+          "interactions": {
+            "cases": 70,
+            "chargedSeconds": 58.274,
+            "controllerWaitSeconds": 77.68927165800007,
+            "residualSeconds": 19.415271658000066
+          }
+        },
+        "outsideOwnerWaitResidualSeconds": 337.025451126
+      },
+      "2": {
+        "jobSeconds": 2150,
+        "owners": {
+          "standard": {
+            "cases": 174,
+            "chargedSeconds": 649.1569999999998,
+            "controllerWaitSeconds": 1675.5891663,
+            "residualSeconds": 1026.4321663
+          },
+          "pane": {
+            "cases": 19,
+            "chargedSeconds": 27.442999999999998,
+            "controllerWaitSeconds": 35.37564646099997,
+            "residualSeconds": 7.932646460999969
+          },
+          "linked": {
+            "cases": 45,
+            "chargedSeconds": 49.354000000000006,
+            "controllerWaitSeconds": 156.40148390400014,
+            "residualSeconds": 107.04748390400013
+          }
+        },
+        "outsideOwnerWaitResidualSeconds": 282.63370333500006
+      },
+      "3": {
+        "jobSeconds": 1394,
+        "owners": {
+          "standard": {
+            "cases": 177,
+            "chargedSeconds": 786.7999999999995,
+            "controllerWaitSeconds": 1037.44634649,
+            "residualSeconds": 250.6463464900005
+          },
+          "locale": {
+            "cases": 11,
+            "chargedSeconds": 32.818,
+            "controllerWaitSeconds": 40.17469251600001,
+            "residualSeconds": 7.35669251600001
+          },
+          "workspace": {
+            "cases": 17,
+            "chargedSeconds": 20.608,
+            "controllerWaitSeconds": 27.680823830000126,
+            "residualSeconds": 7.072823830000125
+          },
+          "title": {
+            "cases": 2,
+            "chargedSeconds": 1.863,
+            "controllerWaitSeconds": 3.839242838999955,
+            "residualSeconds": 1.976242838999955
+          }
+        },
+        "outsideOwnerWaitResidualSeconds": 284.8588943249997
+      },
+      "4": {
+        "jobSeconds": 2141,
+        "owners": {
+          "standard": {
+            "cases": 176,
+            "chargedSeconds": 493.90399999999954,
+            "controllerWaitSeconds": 801.187553328,
+            "residualSeconds": 307.2835533280005
+          },
+          "progress": {
+            "cases": 37,
+            "chargedSeconds": 96.82000000000001,
+            "controllerWaitSeconds": 988.1174933360002,
+            "residualSeconds": 891.2974933360001
+          },
+          "demo": {
+            "cases": 8,
+            "chargedSeconds": 42.191,
+            "controllerWaitSeconds": 43.60091430199984,
+            "residualSeconds": 1.4099143019998408
+          }
+        },
+        "outsideOwnerWaitResidualSeconds": 308.09403903399993
+      }
+    },
+    "dedicatedOwners": {
+      "progress": {
+        "cases": 37,
+        "chargedSeconds": 96.82000000000001,
+        "controllerWaitSeconds": 988.1174933360002,
+        "residualSeconds": 891.2974933360001
+      },
+      "demo": {
+        "cases": 8,
+        "chargedSeconds": 42.191,
+        "controllerWaitSeconds": 43.60091430199984,
+        "residualSeconds": 1.4099143019998408
+      },
+      "interactions": {
+        "cases": 70,
+        "chargedSeconds": 58.274,
+        "controllerWaitSeconds": 77.68927165800007,
+        "residualSeconds": 19.415271658000066
+      },
+      "pane": {
+        "cases": 19,
+        "chargedSeconds": 27.442999999999998,
+        "controllerWaitSeconds": 35.37564646099997,
+        "residualSeconds": 7.932646460999969
+      },
+      "linked": {
+        "cases": 45,
+        "chargedSeconds": 49.354000000000006,
+        "controllerWaitSeconds": 156.40148390400014,
+        "residualSeconds": 107.04748390400013
+      },
+      "locale": {
+        "cases": 11,
+        "chargedSeconds": 32.818,
+        "controllerWaitSeconds": 40.17469251600001,
+        "residualSeconds": 7.35669251600001
+      },
+      "workspace": {
+        "cases": 17,
+        "chargedSeconds": 20.608,
+        "controllerWaitSeconds": 27.680823830000126,
+        "residualSeconds": 7.072823830000125
+      },
+      "title": {
+        "cases": 2,
+        "chargedSeconds": 1.863,
+        "controllerWaitSeconds": 3.839242838999955,
+        "residualSeconds": 1.976242838999955
+      }
+    },
+    "lastBeforeGate": "E2E tests (partition 1/4)",
+    "largestModules": [
+      {
+        "file": "tests/functional-parity/installed-executable.test.ts",
+        "partition": 2,
+        "cases": 459,
+        "weightSeconds": 977.544660898
+      },
+      {
+        "file": "packages/cli/src/cli/anthropic-thinking-process.test.ts",
+        "partition": 4,
+        "cases": 118,
+        "weightSeconds": 187.796001762
+      },
+      {
+        "file": "packages/cli/src/cli/bedrock-profile-role-process.test.ts",
+        "partition": 3,
+        "cases": 7,
+        "weightSeconds": 130.505774479
+      },
+      {
+        "file": "packages/cli/src/cli/stream-error-process.test.ts",
+        "partition": 4,
+        "cases": 22,
+        "weightSeconds": 114.97175837500001
+      },
+      {
+        "file": "packages/core/src/providers/openrouter-completions.test.ts",
+        "partition": 3,
+        "cases": 386,
+        "weightSeconds": 94.729029493
+      },
+      {
+        "file": "packages/cli/src/cli/module-entry-process.test.ts",
+        "partition": 1,
+        "cases": 86,
+        "weightSeconds": 94.18118011
+      },
+      {
+        "file": "packages/cli/src/cli/typescript-extensions-process.test.ts",
+        "partition": 4,
+        "cases": 49,
+        "weightSeconds": 90.00501021899998
+      },
+      {
+        "file": "packages/cli/src/cli/copilot-interactive-process.test.ts",
+        "partition": 3,
+        "cases": 11,
+        "weightSeconds": 73.87442330200001
+      }
+    ]
+  },
+  "authority": {
+    "unitTerminalIdentities": 12373,
+    "unitWholeFiles": 703,
+    "browserNativeCases": 916,
+    "standardNativeCases": 707,
+    "unitCountComparisons": [
+      4,
+      6,
+      8
+    ],
+    "standardCountComparisons": [
+      4,
+      5,
+      7
+    ],
+    "sameExecutionMembership": true,
+    "browserCrossOwnerDuplicateIds": 11,
+    "executedByThisReview": 0
+  },
+  "unitPlans": {
+    "4": [
+      {
+        "partition": 1,
+        "files": 176,
+        "cases": 3030,
+        "moduleSeconds": 525.6088077689998,
+        "filesSHA256": "23fb8241214c5af0490c4f30e8311312134f360603de85dc64718991c631678a",
+        "hasInstalled": false
+      },
+      {
+        "partition": 2,
+        "files": 176,
+        "cases": 3384,
+        "moduleSeconds": 1927.0677716530004,
+        "filesSHA256": "542d02d4d0dfdad45c0a8493ee8315e6b69dbb2c92f1fd52dd8fcf55e8739421",
+        "hasInstalled": true
+      },
+      {
+        "partition": 3,
+        "files": 176,
+        "cases": 3590,
+        "moduleSeconds": 762.6840253830003,
+        "filesSHA256": "e3ba8ddf67c4799fb8979a37249584f92516e7cea7aa31206b9d94c924157655",
+        "hasInstalled": false
+      },
+      {
+        "partition": 4,
+        "files": 175,
+        "cases": 2369,
+        "moduleSeconds": 1294.9695099419982,
+        "filesSHA256": "dee82932177c37727cdf2ffdccad1fd7dc37780ef9121b64b2f0e2cefbc492c1",
+        "hasInstalled": false
+      }
+    ],
+    "6": [
+      {
+        "partition": 1,
+        "files": 118,
+        "cases": 2126,
+        "moduleSeconds": 434.3647693969999,
+        "filesSHA256": "4fe338a3ef6e569748479fe4b5ae6fc7f8b5846b5a32ceaf6fc3f196987fb09c",
+        "hasInstalled": false
+      },
+      {
+        "partition": 2,
+        "files": 117,
+        "cases": 1719,
+        "moduleSeconds": 300.33483560699995,
+        "filesSHA256": "50bb9ac7919a3269b3f7c6d9e83353e62c94432c37b099dc95540e15d8f4d905",
+        "hasInstalled": false
+      },
+      {
+        "partition": 3,
+        "files": 117,
+        "cases": 2569,
+        "moduleSeconds": 1717.9769744180003,
+        "filesSHA256": "212c9f46d51660e1bdb974248e89d676c9327f38c4d6e8b8fe879157b7e1ed65",
+        "hasInstalled": true
+      },
+      {
+        "partition": 4,
+        "files": 117,
+        "cases": 2741,
+        "moduleSeconds": 628.174263236,
+        "filesSHA256": "5767203ac60b1e70ad4f7ed5e442e2179da3fdfe3a8b0928d7dff675d53eb545",
+        "hasInstalled": false
+      },
+      {
+        "partition": 5,
+        "files": 117,
+        "cases": 1614,
+        "moduleSeconds": 361.4094747259999,
+        "filesSHA256": "54bb7b7c321c803747aceb331ef510662181aa2416ff0224e20c2bcb399d426a",
+        "hasInstalled": false
+      },
+      {
+        "partition": 6,
+        "files": 117,
+        "cases": 1604,
+        "moduleSeconds": 1068.069797363,
+        "filesSHA256": "7434312b4aca46f2fb87dc164787a689ddd46e0cea261fde0a4e3767f39c80d9",
+        "hasInstalled": false
+      }
+    ],
+    "8": [
+      {
+        "partition": 1,
+        "files": 88,
+        "cases": 1676,
+        "moduleSeconds": 375.75888131099987,
+        "filesSHA256": "75a450aa6e6eff457288b32508c01066962fc17a1f9ee2e6c4fc815a6cd54ef4",
+        "hasInstalled": false
+      },
+      {
+        "partition": 2,
+        "files": 88,
+        "cases": 1354,
+        "moduleSeconds": 149.849926458,
+        "filesSHA256": "a4c5d0deae5878e9cf09d5eb4a7316f1845f4264f95a41f74d6124eae90b4af0",
+        "hasInstalled": false
+      },
+      {
+        "partition": 3,
+        "files": 88,
+        "cases": 2046,
+        "moduleSeconds": 1540.691017129,
+        "filesSHA256": "8f3a5df484cd3b78692a1f0227e536c8d77cb9d134f0e6ea64a8d85bcca2748e",
+        "hasInstalled": true
+      },
+      {
+        "partition": 4,
+        "files": 88,
+        "cases": 1338,
+        "moduleSeconds": 386.37675452400015,
+        "filesSHA256": "4292e9b5e96b26670b44c4163dc93c8b5e60210425ff2517cff537541bfeb495",
+        "hasInstalled": false
+      },
+      {
+        "partition": 5,
+        "files": 88,
+        "cases": 2413,
+        "moduleSeconds": 553.406047437,
+        "filesSHA256": "7482c16c9ee6f4146b36d7cf3417f1ebf40cd89987eb7422fe28adaa24dcf392",
+        "hasInstalled": false
+      },
+      {
+        "partition": 6,
+        "files": 88,
+        "cases": 1177,
+        "moduleSeconds": 209.277977946,
+        "filesSHA256": "890926ccd370e855793f5689de2e10578b1dd8808b34a56e66faa9c3b593b55f",
+        "hasInstalled": false
+      },
+      {
+        "partition": 7,
+        "files": 88,
+        "cases": 1216,
+        "moduleSeconds": 533.9053042429996,
+        "filesSHA256": "79e9db6a740736f56bcb6a875023a2a5052de9635f67e112bc57e26ae5149150",
+        "hasInstalled": false
+      },
+      {
+        "partition": 8,
+        "files": 87,
+        "cases": 1153,
+        "moduleSeconds": 761.0642056990001,
+        "filesSHA256": "f58c3db311879cc10d63e889042a5a7130bde1e0d114e10a37aab1cc66814469",
+        "hasInstalled": false
+      }
+    ]
+  },
+  "standardNativeLists": {
+    "4": [
+      {
+        "shard": "1/4",
+        "cases": 180,
+        "chargedSeconds": 907.1749999999998,
+        "ownerIdsSHA256": "d0d604cddf0aa4d7edc200d8d4e3b29f6054df9d6ee127c8f34865a402c044f8",
+        "nativeListReportSHA256": "20f4fd3056dc19e3337ebbd0f3712071a024bfc0ff7470397af9ba293bb82d58"
+      },
+      {
+        "shard": "2/4",
+        "cases": 174,
+        "chargedSeconds": 713.7580000000004,
+        "ownerIdsSHA256": "4e35000bdc4a2eab7869b6976c752588ab1d1322120e78cd7aae9460f88abb0c",
+        "nativeListReportSHA256": "02df049401a10ea6069259aa259e52d12d5da632283ed1286ececb8c934664de"
+      },
+      {
+        "shard": "3/4",
+        "cases": 177,
+        "chargedSeconds": 883.1170000000002,
+        "ownerIdsSHA256": "f426303a80c1a0bfc43d7815ef5cc2d3e2af432e11188aea26211ddaa8e4d37c",
+        "nativeListReportSHA256": "929cbb00a4567b9ca1c5233fa0377e2add95cf4842be87aa90aa001cdf311fcb"
+      },
+      {
+        "shard": "4/4",
+        "cases": 176,
+        "chargedSeconds": 501.0519999999998,
+        "ownerIdsSHA256": "7a1abf0f84d53861eaebf5883839631dbdb1f8f926d94d3567e2aa14cdd22692",
+        "nativeListReportSHA256": "8b1f49cc6ab42bce8ec5f394a1d3b512888860453992b1f284993675638245c0"
+      }
+    ],
+    "5": [
+      {
+        "shard": "1/5",
+        "cases": 142,
+        "chargedSeconds": 763.7069999999999,
+        "ownerIdsSHA256": "92517897986d884d27c8f8d0b90fb441dde35be5b5ff3cca0a28357f21c42f29",
+        "nativeListReportSHA256": "5adf9d68a446edc9d94c42cd81d734fdb9d8b41d1699fa05268e4d3ba48bdbc0"
+      },
+      {
+        "shard": "2/5",
+        "cases": 142,
+        "chargedSeconds": 499.06899999999996,
+        "ownerIdsSHA256": "4164387689997fef2e26effd406d16b256feb50cc7058c12e15e85f96354d5af",
+        "nativeListReportSHA256": "78264ae07b8c4a97361de8b954050e4594aa56d90a0649c0cce19cb5e5dafda4"
+      },
+      {
+        "shard": "3/5",
+        "cases": 141,
+        "chargedSeconds": 734.485,
+        "ownerIdsSHA256": "5ad70928da825f104c006611c9205b48d7374371f68ca1ec2a19f534af91c328",
+        "nativeListReportSHA256": "e7dc835406cdc6defc4f8f346f56a8cc0f4d3a7326917f3cdf434fae2d6635e5"
+      },
+      {
+        "shard": "4/5",
+        "cases": 141,
+        "chargedSeconds": 634.7089999999997,
+        "ownerIdsSHA256": "29eed6761f3cc184d395368c85314b9b8e03276989b1bb1463261fb99b233e13",
+        "nativeListReportSHA256": "55ba72faff936381a38a9970c638eac29b165459bde7ff2a0f5e95fba782b03a"
+      },
+      {
+        "shard": "5/5",
+        "cases": 141,
+        "chargedSeconds": 373.1319999999999,
+        "ownerIdsSHA256": "945ea37aca95a13b07bd31ba623fb6395e97736651399f14dc1a701d0a48aaf4",
+        "nativeListReportSHA256": "d56a3d02b0cd49e6312ce60f4c8fa9a7e79e06f1ac5147fef6c5b7ddf11f056d"
+      }
+    ],
+    "7": [
+      {
+        "shard": "1/7",
+        "cases": 102,
+        "chargedSeconds": 399.1130000000001,
+        "ownerIdsSHA256": "023e3455b23d11a158fafb8933948a15ec8bed21eb0b66e19f42d73e3f475f21",
+        "nativeListReportSHA256": "24a6bc30618dd253d56c073ca4db5089d0299eddd7927c67c6dd0407f936955f"
+      },
+      {
+        "shard": "2/7",
+        "cases": 100,
+        "chargedSeconds": 567.988,
+        "ownerIdsSHA256": "9ec3ebea0ab5d3b91b29d6f12d153bdf33d8eefdb524164e5fac1a185c1b8b06",
+        "nativeListReportSHA256": "dfd578569062b0fdf379df944568756ce5dc03f410a18880129c6a525af79e2b"
+      },
+      {
+        "shard": "3/7",
+        "cases": 101,
+        "chargedSeconds": 377.6769999999999,
+        "ownerIdsSHA256": "4454a750f50a769b2bd352e0e98ade78ef837e67b3687c0a5afa097ad5ad9301",
+        "nativeListReportSHA256": "43d03384e9d956b6b3ebf7c786a89b6093cb62235da40ccabeeed7b6c43a7d06"
+      },
+      {
+        "shard": "4/7",
+        "cases": 101,
+        "chargedSeconds": 476.59099999999995,
+        "ownerIdsSHA256": "27dae0cae56d28187189bb55253442e20a7355a2e1ada086cb6e0afe243288ff",
+        "nativeListReportSHA256": "d5c13490a2e352b56fb3d5af991011f6f6e77736de2c46140cde68369c78c99d"
+      },
+      {
+        "shard": "5/7",
+        "cases": 101,
+        "chargedSeconds": 583.6189999999998,
+        "ownerIdsSHA256": "4476b2d332c23c7a8f0b4fad3f97f47a7c3d629396767b8259ab43400ec8fe08",
+        "nativeListReportSHA256": "666fa022e0604bb2815ef936160515a562ca67ac7e420d32d9bb2478780048bd"
+      },
+      {
+        "shard": "6/7",
+        "cases": 101,
+        "chargedSeconds": 321.267,
+        "ownerIdsSHA256": "12b06bb909ce1421b99df7a514df8aef6ed2d761d4eca9b8953644f5bd4b5a92",
+        "nativeListReportSHA256": "439309d2578c6517d80ffc76682f48cee04406c378e920b1ae6bf4c0c037aff4"
+      },
+      {
+        "shard": "7/7",
+        "cases": 101,
+        "chargedSeconds": 278.84700000000004,
+        "ownerIdsSHA256": "86e337c1b46defd8722f64a75ff2336e46937a4944e0c3f3adba0661cb04a274",
+        "nativeListReportSHA256": "71dd2a72f7a1a8ea04d3027a99dfec40024de7e1f0594e51072ac44eb2386f90"
+      }
+    ]
+  },
+  "candidateBrowserPlans": {
+    "6": [
+      {
+        "shard": "1/5",
+        "cases": 142,
+        "chargedSeconds": 763.7069999999999,
+        "ownerIdsSHA256": "92517897986d884d27c8f8d0b90fb441dde35be5b5ff3cca0a28357f21c42f29",
+        "nativeListReportSHA256": "5adf9d68a446edc9d94c42cd81d734fdb9d8b41d1699fa05268e4d3ba48bdbc0",
+        "dedicated": [],
+        "weight": 763.7069999999999
+      },
+      {
+        "shard": "2/5",
+        "cases": 142,
+        "chargedSeconds": 499.06899999999996,
+        "ownerIdsSHA256": "4164387689997fef2e26effd406d16b256feb50cc7058c12e15e85f96354d5af",
+        "nativeListReportSHA256": "78264ae07b8c4a97361de8b954050e4594aa56d90a0649c0cce19cb5e5dafda4",
+        "dedicated": [
+          "interactions",
+          "pane",
+          "workspace"
+        ],
+        "weight": 647.1201052000002
+      },
+      {
+        "shard": "3/5",
+        "cases": 141,
+        "chargedSeconds": 734.485,
+        "ownerIdsSHA256": "5ad70928da825f104c006611c9205b48d7374371f68ca1ec2a19f534af91c328",
+        "nativeListReportSHA256": "e7dc835406cdc6defc4f8f346f56a8cc0f4d3a7326917f3cdf434fae2d6635e5",
+        "dedicated": [],
+        "weight": 734.485
+      },
+      {
+        "shard": "4/5",
+        "cases": 141,
+        "chargedSeconds": 634.7089999999997,
+        "ownerIdsSHA256": "29eed6761f3cc184d395368c85314b9b8e03276989b1bb1463261fb99b233e13",
+        "nativeListReportSHA256": "55ba72faff936381a38a9970c638eac29b165459bde7ff2a0f5e95fba782b03a",
+        "dedicated": [],
+        "weight": 634.7089999999997
+      },
+      {
+        "shard": "5/5",
+        "cases": 141,
+        "chargedSeconds": 373.1319999999999,
+        "ownerIdsSHA256": "945ea37aca95a13b07bd31ba623fb6395e97736651399f14dc1a701d0a48aaf4",
+        "nativeListReportSHA256": "d56a3d02b0cd49e6312ce60f4c8fa9a7e79e06f1ac5147fef6c5b7ddf11f056d",
+        "dedicated": [
+          "linked",
+          "demo",
+          "locale",
+          "title"
+        ],
+        "weight": 621.3847261669998
+      },
+      {
+        "shard": null,
+        "cases": 0,
+        "chargedSeconds": 0,
+        "dedicated": [
+          "progress"
+        ],
+        "weight": 987.9285973520001
+      }
+    ],
+    "8": [
+      {
+        "shard": "1/7",
+        "cases": 102,
+        "chargedSeconds": 399.1130000000001,
+        "ownerIdsSHA256": "023e3455b23d11a158fafb8933948a15ec8bed21eb0b66e19f42d73e3f475f21",
+        "nativeListReportSHA256": "24a6bc30618dd253d56c073ca4db5089d0299eddd7927c67c6dd0407f936955f",
+        "dedicated": [
+          "locale"
+        ],
+        "weight": 440.91208972199996
+      },
+      {
+        "shard": "2/7",
+        "cases": 100,
+        "chargedSeconds": 567.988,
+        "ownerIdsSHA256": "9ec3ebea0ab5d3b91b29d6f12d153bdf33d8eefdb524164e5fac1a185c1b8b06",
+        "nativeListReportSHA256": "dfd578569062b0fdf379df944568756ce5dc03f410a18880129c6a525af79e2b",
+        "dedicated": [],
+        "weight": 567.988
+      },
+      {
+        "shard": "3/7",
+        "cases": 101,
+        "chargedSeconds": 377.6769999999999,
+        "ownerIdsSHA256": "4454a750f50a769b2bd352e0e98ade78ef837e67b3687c0a5afa097ad5ad9301",
+        "nativeListReportSHA256": "43d03384e9d956b6b3ebf7c786a89b6093cb62235da40ccabeeed7b6c43a7d06",
+        "dedicated": [
+          "demo",
+          "workspace"
+        ],
+        "weight": 449.9898954869999
+      },
+      {
+        "shard": "4/7",
+        "cases": 101,
+        "chargedSeconds": 476.59099999999995,
+        "ownerIdsSHA256": "27dae0cae56d28187189bb55253442e20a7355a2e1ada086cb6e0afe243288ff",
+        "nativeListReportSHA256": "d5c13490a2e352b56fb3d5af991011f6f6e77736de2c46140cde68369c78c99d",
+        "dedicated": [],
+        "weight": 476.59099999999995
+      },
+      {
+        "shard": "5/7",
+        "cases": 101,
+        "chargedSeconds": 583.6189999999998,
+        "ownerIdsSHA256": "4476b2d332c23c7a8f0b4fad3f97f47a7c3d629396767b8259ab43400ec8fe08",
+        "nativeListReportSHA256": "666fa022e0604bb2815ef936160515a562ca67ac7e420d32d9bb2478780048bd",
+        "dedicated": [],
+        "weight": 583.6189999999998
+      },
+      {
+        "shard": "6/7",
+        "cases": 101,
+        "chargedSeconds": 321.267,
+        "ownerIdsSHA256": "12b06bb909ce1421b99df7a514df8aef6ed2d761d4eca9b8953644f5bd4b5a92",
+        "nativeListReportSHA256": "439309d2578c6517d80ffc76682f48cee04406c378e920b1ae6bf4c0c037aff4",
+        "dedicated": [
+          "interactions",
+          "pane"
+        ],
+        "weight": 439.13050931100037
+      },
+      {
+        "shard": "7/7",
+        "cases": 101,
+        "chargedSeconds": 278.84700000000004,
+        "ownerIdsSHA256": "86e337c1b46defd8722f64a75ff2336e46937a4944e0c3f3adba0661cb04a274",
+        "nativeListReportSHA256": "71dd2a72f7a1a8ea04d3027a99dfec40024de7e1f0594e51072ac44eb2386f90",
+        "dedicated": [
+          "linked",
+          "title"
+        ],
+        "weight": 443.17533684700015
+      },
+      {
+        "shard": null,
+        "cases": 0,
+        "chargedSeconds": 0,
+        "dedicated": [
+          "progress"
+        ],
+        "weight": 987.9285973520001
+      }
+    ]
+  },
+  "model": {
+    "profiles": {
+      "4+4": {
+        "low": {
+          "workflowSeconds": 2756,
+          "successfulJobElapsedSeconds": 15585,
+          "unitAndMergeFinishFromFanoutSeconds": 2733,
+          "browserFinishFromFanoutSeconds": 2513,
+          "laterBranch": "unit+merge"
+        },
+        "median": {
+          "workflowSeconds": 2756,
+          "successfulJobElapsedSeconds": 15585,
+          "unitAndMergeFinishFromFanoutSeconds": 2733,
+          "browserFinishFromFanoutSeconds": 2513,
+          "laterBranch": "unit+merge"
+        },
+        "high": {
+          "workflowSeconds": 2756,
+          "successfulJobElapsedSeconds": 15585,
+          "unitAndMergeFinishFromFanoutSeconds": 2733,
+          "browserFinishFromFanoutSeconds": 2513,
+          "laterBranch": "unit+merge"
+        }
+      },
+      "4+6": {
+        "low": {
+          "workflowSeconds": 2756,
+          "successfulJobElapsedSeconds": 14225.309192486999,
+          "unitAndMergeFinishFromFanoutSeconds": 2733,
+          "browserFinishFromFanoutSeconds": 1294.089233695,
+          "laterBranch": "unit+merge"
+        },
+        "median": {
+          "workflowSeconds": 2756,
+          "successfulJobElapsedSeconds": 16951.202353337,
+          "unitAndMergeFinishFromFanoutSeconds": 2733,
+          "browserFinishFromFanoutSeconds": 1772.3356397495002,
+          "laterBranch": "unit+merge"
+        },
+        "high": {
+          "workflowSeconds": 2756,
+          "successfulJobElapsedSeconds": 19586.263958346994,
+          "unitAndMergeFinishFromFanoutSeconds": 2733,
+          "browserFinishFromFanoutSeconds": 2290.5524662969992,
+          "laterBranch": "unit+merge"
+        }
+      },
+      "4+8": {
+        "low": {
+          "workflowSeconds": 2756,
+          "successfulJobElapsedSeconds": 15164.434843456998,
+          "unitAndMergeFinishFromFanoutSeconds": 2733,
+          "browserFinishFromFanoutSeconds": 1294.089233695,
+          "laterBranch": "unit+merge"
+        },
+        "median": {
+          "workflowSeconds": 2756,
+          "successfulJobElapsedSeconds": 18968.459632836002,
+          "unitAndMergeFinishFromFanoutSeconds": 2733,
+          "browserFinishFromFanoutSeconds": 1592.2476397495,
+          "laterBranch": "unit+merge"
+        },
+        "high": {
+          "workflowSeconds": 2756,
+          "successfulJobElapsedSeconds": 22639.954890940997,
+          "unitAndMergeFinishFromFanoutSeconds": 2733,
+          "browserFinishFromFanoutSeconds": 2110.4644662969995,
+          "laterBranch": "unit+merge"
+        }
+      },
+      "6+4": {
+        "low": {
+          "workflowSeconds": 2536,
+          "successfulJobElapsedSeconds": 15965.225962448998,
+          "unitAndMergeFinishFromFanoutSeconds": 2398.2929490349998,
+          "browserFinishFromFanoutSeconds": 2513,
+          "laterBranch": "browser"
+        },
+        "median": {
+          "workflowSeconds": 2536,
+          "successfulJobElapsedSeconds": 16474.300376481006,
+          "unitAndMergeFinishFromFanoutSeconds": 2483.1386847070007,
+          "browserFinishFromFanoutSeconds": 2513,
+          "laterBranch": "browser"
+        },
+        "high": {
+          "workflowSeconds": 2578.007464476002,
+          "successfulJobElapsedSeconds": 16905.513055095013,
+          "unitAndMergeFinishFromFanoutSeconds": 2555.007464476002,
+          "browserFinishFromFanoutSeconds": 2513,
+          "laterBranch": "unit+merge"
+        }
+      },
+      "6+6": {
+        "low": {
+          "workflowSeconds": 2421.2929490349998,
+          "successfulJobElapsedSeconds": 14605.535154935997,
+          "unitAndMergeFinishFromFanoutSeconds": 2398.2929490349998,
+          "browserFinishFromFanoutSeconds": 1294.089233695,
+          "laterBranch": "unit+merge"
+        },
+        "median": {
+          "workflowSeconds": 2506.1386847070007,
+          "successfulJobElapsedSeconds": 17840.502729818007,
+          "unitAndMergeFinishFromFanoutSeconds": 2483.1386847070007,
+          "browserFinishFromFanoutSeconds": 1772.3356397495002,
+          "laterBranch": "unit+merge"
+        },
+        "high": {
+          "workflowSeconds": 2578.007464476002,
+          "successfulJobElapsedSeconds": 20906.777013442006,
+          "unitAndMergeFinishFromFanoutSeconds": 2555.007464476002,
+          "browserFinishFromFanoutSeconds": 2290.5524662969992,
+          "laterBranch": "unit+merge"
+        }
+      },
+      "8+4": {
+        "low": {
+          "workflowSeconds": 2536,
+          "successfulJobElapsedSeconds": 16671.857911682997,
+          "unitAndMergeFinishFromFanoutSeconds": 2221.0069917459996,
+          "browserFinishFromFanoutSeconds": 2513,
+          "laterBranch": "browser"
+        },
+        "median": {
+          "workflowSeconds": 2536,
+          "successfulJobElapsedSeconds": 17350.623797059005,
+          "unitAndMergeFinishFromFanoutSeconds": 2305.8527274180005,
+          "browserFinishFromFanoutSeconds": 2513,
+          "laterBranch": "browser"
+        },
+        "high": {
+          "workflowSeconds": 2536,
+          "successfulJobElapsedSeconds": 17925.574035211015,
+          "unitAndMergeFinishFromFanoutSeconds": 2377.721507187002,
+          "browserFinishFromFanoutSeconds": 2513,
+          "laterBranch": "browser"
+        }
+      },
+      "8+8": {
+        "low": {
+          "workflowSeconds": 2244.0069917459996,
+          "successfulJobElapsedSeconds": 16251.292755139995,
+          "unitAndMergeFinishFromFanoutSeconds": 2221.0069917459996,
+          "browserFinishFromFanoutSeconds": 1294.089233695,
+          "laterBranch": "unit+merge"
+        },
+        "median": {
+          "workflowSeconds": 2328.8527274180005,
+          "successfulJobElapsedSeconds": 20734.083429895007,
+          "unitAndMergeFinishFromFanoutSeconds": 2305.8527274180005,
+          "browserFinishFromFanoutSeconds": 1592.2476397495,
+          "laterBranch": "unit+merge"
+        },
+        "high": {
+          "workflowSeconds": 2400.721507187002,
+          "successfulJobElapsedSeconds": 24980.52892615201,
+          "unitAndMergeFinishFromFanoutSeconds": 2377.721507187002,
+          "browserFinishFromFanoutSeconds": 2110.4644662969995,
+          "laterBranch": "unit+merge"
+        }
+      }
+    },
+    "residualInputsSeconds": {
+      "unit": [
+        478.932228347001,
+        510.03049005800176,
+        353.3159746169997,
+        397.3911922310001
+      ],
+      "standard": [
+        1038.0743610509999,
+        1146.1432681540002,
+        305.73346670700033,
+        163.402189142
+      ],
+      "outsideBrowserOwnerWait": [
+        339.03383200099984,
+        380.70219814299935,
+        306.16063634299985,
+        334.41561974000024
+      ]
+    },
+    "leadSeconds": 16,
+    "tailSeconds": 7,
+    "fixedCoverageChainTailSeconds": 327,
+    "ordinaryBrowserSlackBeforeMergeSeconds": 220,
+    "meaning": "Observed 4+4 anchors; others counterfactual, per-job low/median/high current residual allocation, no queue or runner contention; unchanged merge duration/dependency lag assumption. Not measured elapsed time, cost prediction, or approved budget. Native list membership only."
+  },
+  "limits": [
+    "archives only, no re-download or bodies",
+    "both hosted modes remain separate; compare straggler ranks, not subtract runtime",
+    "whole installed owner not split; candidate native file selection does not qualify current four-way merge protocol",
+    "no E2E or unit layout has been installed nor activated in CI"
+  ],
+  "receipts": {
+    "discovery": {
+      "id": "bb54808ee64109c418a1799cbe770c28c542104614d042c32db32758ed430bae",
+      "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+      "network": "none",
+      "exit": 0,
+      "oomKilled": false,
+      "startedAt": "2026-12-12T06:20:02.130893256Z",
+      "finishedAt": "2026-12-12T06:20:47.010942275Z",
+      "unitFilesSha256": "75ba546056f60319261454acea50ac30da0a3c36b98d8b55235040bee5bc5dff",
+      "sourceCheckSha256": "2185eef6598eb0e0c379bc7cda6a83878bfda687bb686d822c023564222896a9",
+      "node": "24.15.0",
+      "vitest": "5.0.3",
+      "playwright": "1.63.0"
+    },
+    "review": {
+      "id": "5a10c1df2de5a3a523c75feacd410d899a95fb353a15f3ac2646b6d0152d8fa0",
+      "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+      "network": "none",
+      "exit": 0,
+      "oomKilled": false,
+      "startedAt": "2026-12-12T06:22:32.048859991Z",
+      "finishedAt": "2026-12-12T06:22:33.849763796Z",
+      "ingressOutputSha256": "bf4bd3aa95c509180b4298592768170dfb17ae2c922c8265376a75116b7e7913",
+      "scriptSha256": "c8544a107961b43360329ce045bd60b0eec7a6e39c814a600f0815e4292fc763"
+    },
+    "initialReview": {
+      "id": "5b75f8400c08e5a1dee7be20652a87ec70933d00892044d59617c39ec0b2cf95",
+      "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+      "network": "none",
+      "exit": 1,
+      "oomKilled": false,
+      "startedAt": "2026-12-12T06:22:03.751556487Z",
+      "finishedAt": "2026-12-12T06:22:04.337868212Z",
+      "errorSha256": "c98d355bd8497dd46bb20e3a6f22740b32733262ecb47e23075bccf222206f07",
+      "correction": "Browser identity is (owning configuration, native id/project/file/title/status), not globally unique native ID. 11 repeat registrations across owners retained. Retry only the metadata reader; no native listing/body replay."
+    },
+    "offReceiptSha256": "5b9ffe67b192703acbab06f2dcc28c952b9bd409fb25e8bc2809d8acf7122d55",
+    "onReceiptSha256": "d1a02d4d90aac94ddc5b8df2f8a6ba513d1facabd2e3a02b1deafce715daf8ae"
+  },
+  "unitModuleFloor": {
+    "infimumSeconds": 1203.0830038130002,
+    "modelOnly": true,
+    "reason": "Sum of weights divided by four and maximum indivisible file bound any four-lane whole-file policy; neither ensures a realizable assignment or lower wall time."
+  },
+  "decision": {
+    "keep": "4+4 current default with required four-way coverage; no push",
+    "notFirstPilot": "4+6 or 4+8 alone: unchanged ordinary unit+merge branch fixes modeled wall. 8+4 adds two jobs relative to 6+4 for the same median ca. 42m16.",
+    "next": "Review a same-fanout weighted whole-file proposal or a bounded 6-unit/4-E2E comparison against the same required-coverage baseline. Obtain elapsed-cost target/concurrency cap first. Change launcher, reporter, merge, aggregate and ownership guards together if changing unit admission. Do not mix with PERF-02 archive or fixture changes."
+  },
+  "rawRoot": "/tmp/ci01-distribution-SnhDzV/"
+}

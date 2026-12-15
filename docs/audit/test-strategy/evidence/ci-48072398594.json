@@ -1,0 +1,4301 @@
+{
+  "date": "2026-12-08",
+  "criterion": "PERF-01",
+  "status": "PARTIAL",
+  "scope": "User-pushed12062ab6ordinaryCI+separateStaticDemoREAD-ONLYreview;no dispatch/rerun/push/productbodybuildtype replay/repair orperformanceactivation.",
+  "source": {
+    "head": "12062ab6e7d944c802fde861d721dd8d20a97cb1",
+    "tree": "ef1a28dc4a81170b31cca2fd6b942eec4a16cdb4",
+    "checkout": "b23d8b71af9635ffe9786111d997231e4103f468",
+    "checkoutTree": "ef1a28dc4a81170b31cca2fd6b942eec4a16cdb4",
+    "actualCheckouts": [
+      {
+        "run": 48072398594,
+        "job": 147498404364,
+        "checkout": "b23d8b71af9635ffe9786111d997231e4103f468"
+      },
+      {
+        "run": 48072398594,
+        "job": 147498581928,
+        "checkout": "b23d8b71af9635ffe9786111d997231e4103f468"
+      },
+      {
+        "run": 48072398594,
+        "job": 147498581986,
+        "checkout": "b23d8b71af9635ffe9786111d997231e4103f468"
+      },
+      {
+        "run": 48072398594,
+        "job": 147498582020,
+        "checkout": "b23d8b71af9635ffe9786111d997231e4103f468"
+      },
+      {
+        "run": 48072398594,
+        "job": 147498582053,
+        "checkout": "b23d8b71af9635ffe9786111d997231e4103f468"
+      },
+      {
+        "run": 48072398594,
+        "job": 147498582066,
+        "checkout": "b23d8b71af9635ffe9786111d997231e4103f468"
+      },
+      {
+        "run": 48072398594,
+        "job": 147498582082,
+        "checkout": "b23d8b71af9635ffe9786111d997231e4103f468"
+      },
+      {
+        "run": 48072398594,
+        "job": 147498582085,
+        "checkout": "b23d8b71af9635ffe9786111d997231e4103f468"
+      },
+      {
+        "run": 48072398594,
+        "job": 147498582113,
+        "checkout": "b23d8b71af9635ffe9786111d997231e4103f468"
+      },
+      {
+        "run": 48072398594,
+        "job": 147498582158,
+        "checkout": "b23d8b71af9635ffe9786111d997231e4103f468"
+      },
+      {
+        "run": 48072398594,
+        "job": 147498582313,
+        "checkout": "b23d8b71af9635ffe9786111d997231e4103f468"
+      },
+      {
+        "run": 48072398581,
+        "job": 147498403894,
+        "checkout": "b23d8b71af9635ffe9786111d997231e4103f468"
+      }
+    ],
+    "files": [
+      {
+        "file": ".docker/run-unit.sh",
+        "bytes": 6392,
+        "sha256": "b5b7be4668a4c854148669d1ef79ded26c49d056c18bfd3c2292557ed9b6fb36"
+      },
+      {
+        "file": ".docker/run-unit.test.mjs",
+        "bytes": 25134,
+        "sha256": "1192431ab23910ca247192424b561d53a77601ab3f59701b611f46c10c9863df"
+      },
+      {
+        "file": "tests/functional-parity/installed-process.ts",
+        "bytes": 4634,
+        "sha256": "1856f059f36fc74e2c1ff2d99910dc9eed5a7781f98474636349a09704dd4749"
+      },
+      {
+        "file": "tests/functional-parity/installed-process.test.ts",
+        "bytes": 18586,
+        "sha256": "100c98c2470449042d3de9b1dd45baf28a40778cfe4367f1630ec2ede21272cb"
+      },
+      {
+        "file": ".docker/test-accounting.mjs",
+        "bytes": 8217,
+        "sha256": "554fec77813771c64e83297fcca0ac07b6283ae9df98a09234f3ece0bdad6697"
+      },
+      {
+        "file": ".docker/unit-inventory.mjs",
+        "bytes": 7052,
+        "sha256": "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb"
+      },
+      {
+        "file": ".docker/unit-outcomes.mjs",
+        "bytes": 3911,
+        "sha256": "e917e0fa825647ca958adc039e998a69a73775b9a13ab40dc3b625d73c12426a"
+      },
+      {
+        "file": ".docker/e2e-suites.mjs",
+        "bytes": 8923,
+        "sha256": "334e12779d7372811bc2e9d4e30988b06c31693e0583f372b05382f7728c6eae"
+      },
+      {
+        "file": ".docker/e2e-artifacts.mjs",
+        "bytes": 17297,
+        "sha256": "ee38952773471f1eadd4864273f5ac8f696d49b44ade0e8eb1942da2b6ab4eff"
+      },
+      {
+        "file": ".docker/timing-comparison.mjs",
+        "bytes": 16596,
+        "sha256": "682e814bd927828bc1ab0da162eef636174f9254eee11d50c01de320a9e98c7a"
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "bytes": 13857,
+        "sha256": "a8496fde800e96627dd16532a8a928aec5e0b849ed8f1470a2286fe2528a1494"
+      },
+      {
+        "file": ".github/workflows/demo-pages.yml",
+        "bytes": 3860,
+        "sha256": "7e23be3e7f5f70036d69d473269cf2f1617ee578d8beffd1eab03b5d0bb75e51"
+      },
+      {
+        "file": "playwright.config.ts",
+        "bytes": 3162,
+        "sha256": "5d8cc6dbb2418e03c1462c002530629f28bd39012f98f4ae7ffbf559ec9fc83e"
+      },
+      {
+        "file": "demo/playwright.config.ts",
+        "bytes": 1160,
+        "sha256": "cf2254aed9538857eaa47454dc79a21ab79867d12abeb7350591d75668d1d779"
+      },
+      {
+        "file": "demo/run-docker.sh",
+        "bytes": 2604,
+        "sha256": "d887b4c1b6500a90e9332255d087e190a3f39b13c1e0bdc31773c1f5cdbc9de4"
+      },
+      {
+        "file": "vitest.config.ts",
+        "bytes": 1849,
+        "sha256": "55ea645fb3f87f792b3198d910550302c21414cadf42a39e43cb68aba8ea0f8f"
+      },
+      {
+        "file": "tests/functional-parity/installed-executable.test.ts",
+        "bytes": 648717,
+        "sha256": "6f21e1686689e133c838a0064a6b2d3b20a354aed3fc1c212a19c50b9f8f56a1"
+      },
+      {
+        "file": "tests/fixtures/owned-process.mjs",
+        "bytes": 3076,
+        "sha256": "b98fc623ab2d5bcb48df6b929ffd51cee8e5241732380497d8e484d7fa6ce643"
+      },
+      {
+        "file": "tests/fixtures/owned-process.py",
+        "bytes": 3521,
+        "sha256": "a8b6ac14bb94929f32fc72cdb75353e4f1dae63f2baace4e01a195639d20d8a6"
+      },
+      {
+        "file": "tests/fixtures/owned-process.d.mts",
+        "bytes": 659,
+        "sha256": "e5f3004f3d30da8c16fab8f1089c58964f22a9e78df074c8f09b2fb408e43fe2"
+      }
+    ],
+    "includedInputCount": 2077,
+    "includedInputManifestSHA256": "d2fc07327d4568e73ff98faefd5f0526ef8f10739f8bedff3421e67303c67268",
+    "nestedMarkdown": [
+      {
+        "file": ".docker/accessibility/README.md",
+        "bytes": 6683,
+        "sha256": "b3126e922dd0357fc54c7228d520540c73075ec8fcb4a95f73249583dad3ba28"
+      },
+      {
+        "file": "packages/core/src/sdk/README.md",
+        "bytes": 51625,
+        "sha256": "0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60"
+      }
+    ],
+    "allAgreeWithRetainedFreshC087": true
+  },
+  "runs": [
+    {
+      "id": 48072398594,
+      "event": "pull_request",
+      "head": "12062ab6e7d944c802fde861d721dd8d20a97cb1",
+      "attempt": 1,
+      "conclusion": "failure",
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/48072398594",
+      "createdAt": "2026-12-08T13:38:43Z",
+      "updatedAt": "2026-12-08T14:22:27Z",
+      "wallSeconds": 2624,
+      "jobs": [
+        {
+          "id": 147498404364,
+          "name": "Prepare pinned PlantUML input",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T13:38:44Z",
+          "startedAt": "2026-12-08T13:38:46Z",
+          "completedAt": "2026-12-08T13:39:01Z",
+          "runnerId": 1000000609,
+          "runnerName": "GitHub Actions 1000000609",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 2,
+          "elapsedSeconds": 15,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:38:47Z",
+              "completedAt": "2026-12-08T13:38:48Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Reject combined optional campaigns",
+              "conclusion": "skipped",
+              "startedAt": "2026-12-08T13:38:48Z",
+              "completedAt": "2026-12-08T13:38:48Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Run actions/checkout@v5",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:38:48Z",
+              "completedAt": "2026-12-08T13:38:53Z",
+              "elapsedSeconds": 5
+            },
+            {
+              "name": "Restore exact pinned input",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:38:53Z",
+              "completedAt": "2026-12-08T13:38:55Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Verify cache or acquire once from canonical source",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:38:55Z",
+              "completedAt": "2026-12-08T13:38:55Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Save verified pinned input",
+              "conclusion": "skipped",
+              "startedAt": "2026-12-08T13:38:55Z",
+              "completedAt": "2026-12-08T13:38:55Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Publish verified workflow input",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:38:55Z",
+              "completedAt": "2026-12-08T13:38:58Z",
+              "elapsedSeconds": 3
+            },
+            {
+              "name": "Post Run actions/checkout@v5",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:38:58Z",
+              "completedAt": "2026-12-08T13:38:59Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:38:59Z",
+              "completedAt": "2026-12-08T13:38:59Z",
+              "elapsedSeconds": 0
+            }
+          ]
+        },
+        {
+          "id": 147498581928,
+          "name": "Typecheck",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T13:39:01Z",
+          "startedAt": "2026-12-08T13:39:03Z",
+          "completedAt": "2026-12-08T13:43:52Z",
+          "runnerId": 1000000615,
+          "runnerName": "GitHub Actions 1000000615",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 2,
+          "elapsedSeconds": 289,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:04Z",
+              "completedAt": "2026-12-08T13:39:05Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:05Z",
+              "completedAt": "2026-12-08T13:39:07Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:07Z",
+              "completedAt": "2026-12-08T13:39:09Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Run TypeScript checks (Docker)",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:09Z",
+              "completedAt": "2026-12-08T13:43:20Z",
+              "elapsedSeconds": 251
+            },
+            {
+              "name": "Check architecture policy and negative controls (Docker)",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:43:20Z",
+              "completedAt": "2026-12-08T13:43:50Z",
+              "elapsedSeconds": 30
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:43:50Z",
+              "completedAt": "2026-12-08T13:43:51Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:43:51Z",
+              "completedAt": "2026-12-08T13:43:51Z",
+              "elapsedSeconds": 0
+            }
+          ]
+        },
+        {
+          "id": 147498581986,
+          "name": "E2E tests (partition 1/4)",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T13:39:01Z",
+          "startedAt": "2026-12-08T13:39:03Z",
+          "completedAt": "2026-12-08T14:18:40Z",
+          "runnerId": 1000000610,
+          "runnerName": "GitHub Actions 1000000610",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 2,
+          "elapsedSeconds": 2377,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:04Z",
+              "completedAt": "2026-12-08T13:39:05Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:05Z",
+              "completedAt": "2026-12-08T13:39:13Z",
+              "elapsedSeconds": 8
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:13Z",
+              "completedAt": "2026-12-08T13:39:15Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Run isolated Playwright partition (Docker)",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:15Z",
+              "completedAt": "2026-12-08T14:18:34Z",
+              "elapsedSeconds": 2359
+            },
+            {
+              "name": "Upload Playwright report",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:18:34Z",
+              "completedAt": "2026-12-08T14:18:37Z",
+              "elapsedSeconds": 3
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:18:37Z",
+              "completedAt": "2026-12-08T14:18:37Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:18:37Z",
+              "completedAt": "2026-12-08T14:18:37Z",
+              "elapsedSeconds": 0
+            }
+          ]
+        },
+        {
+          "id": 147498582020,
+          "name": "Unit tests (partition 3/4)",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T13:39:01Z",
+          "startedAt": "2026-12-08T13:39:04Z",
+          "completedAt": "2026-12-08T13:56:50Z",
+          "runnerId": 1000000618,
+          "runnerName": "GitHub Actions 1000000618",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 3,
+          "elapsedSeconds": 1066,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:05Z",
+              "completedAt": "2026-12-08T13:39:07Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:07Z",
+              "completedAt": "2026-12-08T13:39:15Z",
+              "elapsedSeconds": 8
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:15Z",
+              "completedAt": "2026-12-08T13:39:19Z",
+              "elapsedSeconds": 4
+            },
+            {
+              "name": "Run isolated Vitest partition (Docker)",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:19Z",
+              "completedAt": "2026-12-08T13:56:45Z",
+              "elapsedSeconds": 1046
+            },
+            {
+              "name": "Upload available unit results and container disposition",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:56:45Z",
+              "completedAt": "2026-12-08T13:56:47Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:56:47Z",
+              "completedAt": "2026-12-08T13:56:47Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:56:47Z",
+              "completedAt": "2026-12-08T13:56:47Z",
+              "elapsedSeconds": 0
+            }
+          ]
+        },
+        {
+          "id": 147498582053,
+          "name": "Unit tests (partition 2/4)",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T13:39:01Z",
+          "startedAt": "2026-12-08T13:39:03Z",
+          "completedAt": "2026-12-08T14:16:10Z",
+          "runnerId": 1000000614,
+          "runnerName": "GitHub Actions 1000000614",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 2,
+          "elapsedSeconds": 2227,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:03Z",
+              "completedAt": "2026-12-08T13:39:04Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:04Z",
+              "completedAt": "2026-12-08T13:39:06Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:06Z",
+              "completedAt": "2026-12-08T13:39:07Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Run isolated Vitest partition (Docker)",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:07Z",
+              "completedAt": "2026-12-08T14:16:07Z",
+              "elapsedSeconds": 2220
+            },
+            {
+              "name": "Upload available unit results and container disposition",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:16:07Z",
+              "completedAt": "2026-12-08T14:16:08Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:16:08Z",
+              "completedAt": "2026-12-08T14:16:08Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:16:08Z",
+              "completedAt": "2026-12-08T14:16:08Z",
+              "elapsedSeconds": 0
+            }
+          ]
+        },
+        {
+          "id": 147498582066,
+          "name": "Unit tests (partition 4/4)",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T13:39:01Z",
+          "startedAt": "2026-12-08T13:39:04Z",
+          "completedAt": "2026-12-08T13:59:51Z",
+          "runnerId": 1000000619,
+          "runnerName": "GitHub Actions 1000000619",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 3,
+          "elapsedSeconds": 1247,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:05Z",
+              "completedAt": "2026-12-08T13:39:08Z",
+              "elapsedSeconds": 3
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:08Z",
+              "completedAt": "2026-12-08T13:39:18Z",
+              "elapsedSeconds": 10
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:18Z",
+              "completedAt": "2026-12-08T13:39:22Z",
+              "elapsedSeconds": 4
+            },
+            {
+              "name": "Run isolated Vitest partition (Docker)",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:22Z",
+              "completedAt": "2026-12-08T13:59:46Z",
+              "elapsedSeconds": 1224
+            },
+            {
+              "name": "Upload available unit results and container disposition",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:59:46Z",
+              "completedAt": "2026-12-08T13:59:48Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:59:48Z",
+              "completedAt": "2026-12-08T13:59:48Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:59:48Z",
+              "completedAt": "2026-12-08T13:59:48Z",
+              "elapsedSeconds": 0
+            }
+          ]
+        },
+        {
+          "id": 147498582082,
+          "name": "E2E tests (partition 3/4)",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T13:39:01Z",
+          "startedAt": "2026-12-08T13:39:03Z",
+          "completedAt": "2026-12-08T14:08:38Z",
+          "runnerId": 1000000617,
+          "runnerName": "GitHub Actions 1000000617",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 2,
+          "elapsedSeconds": 1775,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:04Z",
+              "completedAt": "2026-12-08T13:39:05Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:05Z",
+              "completedAt": "2026-12-08T13:39:07Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:07Z",
+              "completedAt": "2026-12-08T13:39:08Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Run isolated Playwright partition (Docker)",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:08Z",
+              "completedAt": "2026-12-08T14:08:35Z",
+              "elapsedSeconds": 1767
+            },
+            {
+              "name": "Upload Playwright report",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:08:35Z",
+              "completedAt": "2026-12-08T14:08:37Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:08:37Z",
+              "completedAt": "2026-12-08T14:08:37Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:08:37Z",
+              "completedAt": "2026-12-08T14:08:37Z",
+              "elapsedSeconds": 0
+            }
+          ]
+        },
+        {
+          "id": 147498582085,
+          "name": "E2E tests (partition 2/4)",
+          "conclusion": "failure",
+          "createdAt": "2026-12-08T13:39:01Z",
+          "startedAt": "2026-12-08T13:39:03Z",
+          "completedAt": "2026-12-08T14:22:21Z",
+          "runnerId": 1000000613,
+          "runnerName": "GitHub Actions 1000000613",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 2,
+          "elapsedSeconds": 2598,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:04Z",
+              "completedAt": "2026-12-08T13:39:04Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:04Z",
+              "completedAt": "2026-12-08T13:39:07Z",
+              "elapsedSeconds": 3
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:07Z",
+              "completedAt": "2026-12-08T13:39:08Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Run isolated Playwright partition (Docker)",
+              "conclusion": "failure",
+              "startedAt": "2026-12-08T13:39:08Z",
+              "completedAt": "2026-12-08T14:22:17Z",
+              "elapsedSeconds": 2589
+            },
+            {
+              "name": "Upload Playwright report",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:22:17Z",
+              "completedAt": "2026-12-08T14:22:19Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:22:19Z",
+              "completedAt": "2026-12-08T14:22:19Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:22:19Z",
+              "completedAt": "2026-12-08T14:22:19Z",
+              "elapsedSeconds": 0
+            }
+          ]
+        },
+        {
+          "id": 147498582113,
+          "name": "Unit tests (partition 1/4)",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T13:39:01Z",
+          "startedAt": "2026-12-08T13:39:03Z",
+          "completedAt": "2026-12-08T13:52:38Z",
+          "runnerId": 1000000612,
+          "runnerName": "GitHub Actions 1000000612",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 2,
+          "elapsedSeconds": 815,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:04Z",
+              "completedAt": "2026-12-08T13:39:05Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:05Z",
+              "completedAt": "2026-12-08T13:39:07Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:07Z",
+              "completedAt": "2026-12-08T13:39:08Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Run isolated Vitest partition (Docker)",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:08Z",
+              "completedAt": "2026-12-08T13:52:35Z",
+              "elapsedSeconds": 807
+            },
+            {
+              "name": "Upload available unit results and container disposition",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:52:35Z",
+              "completedAt": "2026-12-08T13:52:37Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:52:37Z",
+              "completedAt": "2026-12-08T13:52:37Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:52:37Z",
+              "completedAt": "2026-12-08T13:52:37Z",
+              "elapsedSeconds": 0
+            }
+          ]
+        },
+        {
+          "id": 147498582158,
+          "name": "E2E tests (partition 4/4)",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T13:39:01Z",
+          "startedAt": "2026-12-08T13:39:03Z",
+          "completedAt": "2026-12-08T14:19:29Z",
+          "runnerId": 1000000611,
+          "runnerName": "GitHub Actions 1000000611",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 2,
+          "elapsedSeconds": 2426,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:04Z",
+              "completedAt": "2026-12-08T13:39:05Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:05Z",
+              "completedAt": "2026-12-08T13:39:07Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:07Z",
+              "completedAt": "2026-12-08T13:39:08Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Run isolated Playwright partition (Docker)",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:08Z",
+              "completedAt": "2026-12-08T14:19:26Z",
+              "elapsedSeconds": 2418
+            },
+            {
+              "name": "Upload Playwright report",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:19:26Z",
+              "completedAt": "2026-12-08T14:19:27Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:19:27Z",
+              "completedAt": "2026-12-08T14:19:27Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:19:27Z",
+              "completedAt": "2026-12-08T14:19:27Z",
+              "elapsedSeconds": 0
+            }
+          ]
+        },
+        {
+          "id": 147498582313,
+          "name": "Production image build",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T13:39:01Z",
+          "startedAt": "2026-12-08T13:39:03Z",
+          "completedAt": "2026-12-08T13:41:31Z",
+          "runnerId": 1000000616,
+          "runnerName": "GitHub Actions 1000000616",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 2,
+          "elapsedSeconds": 148,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:04Z",
+              "completedAt": "2026-12-08T13:39:05Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:05Z",
+              "completedAt": "2026-12-08T13:39:07Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Run actions/download-artifact@v6",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:07Z",
+              "completedAt": "2026-12-08T13:39:08Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Build production Docker image",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:39:08Z",
+              "completedAt": "2026-12-08T13:41:29Z",
+              "elapsedSeconds": 141
+            },
+            {
+              "name": "Post Checkout",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:41:29Z",
+              "completedAt": "2026-12-08T13:41:29Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:41:29Z",
+              "completedAt": "2026-12-08T13:41:29Z",
+              "elapsedSeconds": 0
+            }
+          ]
+        },
+        {
+          "id": 147498585327,
+          "name": "Freeze reproducibility image",
+          "conclusion": "skipped",
+          "createdAt": "2026-12-08T13:39:02Z",
+          "startedAt": "2026-12-08T13:39:02Z",
+          "completedAt": "2026-12-08T13:39:01Z",
+          "runnerId": null,
+          "runnerName": null,
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 0,
+          "elapsedSeconds": -1,
+          "steps": []
+        },
+        {
+          "id": 147498589712,
+          "name": "Reproducibility campaign result",
+          "conclusion": "skipped",
+          "createdAt": "2026-12-08T13:39:02Z",
+          "startedAt": "2026-12-08T13:39:02Z",
+          "completedAt": "2026-12-08T13:39:02Z",
+          "runnerId": null,
+          "runnerName": null,
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 0,
+          "elapsedSeconds": 0,
+          "steps": []
+        },
+        {
+          "id": 147498591377,
+          "name": "Repro ${{ matrix.kind }} partition ${{ matrix.partition }}/4",
+          "conclusion": "skipped",
+          "createdAt": "2026-12-08T13:39:02Z",
+          "startedAt": "2026-12-08T13:39:02Z",
+          "completedAt": "2026-12-08T13:39:01Z",
+          "runnerId": null,
+          "runnerName": null,
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 0,
+          "elapsedSeconds": -1,
+          "steps": []
+        },
+        {
+          "id": 147523022779,
+          "name": "Merge opt-in unit coverage",
+          "conclusion": "skipped",
+          "createdAt": "2026-12-08T14:16:10Z",
+          "startedAt": "2026-12-08T14:16:10Z",
+          "completedAt": "2026-12-08T14:16:10Z",
+          "runnerId": null,
+          "runnerName": null,
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 0,
+          "elapsedSeconds": 0,
+          "steps": []
+        },
+        {
+          "id": 147527343598,
+          "name": "CI success",
+          "conclusion": "failure",
+          "createdAt": "2026-12-08T14:22:22Z",
+          "startedAt": "2026-12-08T14:22:23Z",
+          "completedAt": "2026-12-08T14:22:27Z",
+          "runnerId": 1000000620,
+          "runnerName": "GitHub Actions 1000000620",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 1,
+          "elapsedSeconds": 4,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:22:24Z",
+              "completedAt": "2026-12-08T14:22:24Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Check required jobs",
+              "conclusion": "failure",
+              "startedAt": "2026-12-08T14:22:24Z",
+              "completedAt": "2026-12-08T14:22:24Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T14:22:24Z",
+              "completedAt": "2026-12-08T14:22:24Z",
+              "elapsedSeconds": 0
+            }
+          ]
+        }
+      ],
+      "completedJobElapsedSeconds": 14987,
+      "artifacts": [
+        {
+          "id": 16176766012,
+          "name": "playwright-report-partition-1-attempt-1",
+          "bytes": 5550606,
+          "expired": false
+        },
+        {
+          "id": 16176361085,
+          "name": "playwright-report-partition-3-attempt-1",
+          "bytes": 18010742,
+          "expired": false
+        },
+        {
+          "id": 16176337935,
+          "name": "playwright-report-partition-4-attempt-1",
+          "bytes": 11484323,
+          "expired": false
+        },
+        {
+          "id": 16175707859,
+          "name": "playwright-report-partition-2-attempt-1",
+          "bytes": 18831836,
+          "expired": false
+        },
+        {
+          "id": 16175281589,
+          "name": "unit-results-partition-4-attempt-1",
+          "bytes": 271936,
+          "expired": false
+        },
+        {
+          "id": 16174769142,
+          "name": "unit-results-partition-2-attempt-1",
+          "bytes": 342013,
+          "expired": false
+        },
+        {
+          "id": 16173607820,
+          "name": "unit-results-partition-3-attempt-1",
+          "bytes": 361703,
+          "expired": false
+        },
+        {
+          "id": 16172903049,
+          "name": "unit-results-partition-1-attempt-1",
+          "bytes": 328891,
+          "expired": false
+        },
+        {
+          "id": 16172198464,
+          "name": "plantuml-input-attempt-1",
+          "bytes": 26582963,
+          "expired": false
+        }
+      ]
+    },
+    {
+      "id": 48072398581,
+      "event": "pull_request",
+      "head": "12062ab6e7d944c802fde861d721dd8d20a97cb1",
+      "attempt": 1,
+      "conclusion": "success",
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/48072398581",
+      "createdAt": "2026-12-08T13:38:43Z",
+      "updatedAt": "2026-12-08T13:44:46Z",
+      "wallSeconds": 363,
+      "jobs": [
+        {
+          "id": 147498403894,
+          "name": "build",
+          "conclusion": "success",
+          "createdAt": "2026-12-08T13:38:44Z",
+          "startedAt": "2026-12-08T13:38:46Z",
+          "completedAt": "2026-12-08T13:44:45Z",
+          "runnerId": 1000000608,
+          "runnerName": "GitHub Actions 1000000608",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 2,
+          "elapsedSeconds": 359,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:38:47Z",
+              "completedAt": "2026-12-08T13:38:48Z",
+              "elapsedSeconds": 1
+            },
+            {
+              "name": "Run actions/checkout@v5",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:38:49Z",
+              "completedAt": "2026-12-08T13:38:53Z",
+              "elapsedSeconds": 4
+            },
+            {
+              "name": "Validate repository-derived Pages base, build and test in Docker",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:38:53Z",
+              "completedAt": "2026-12-08T13:44:39Z",
+              "elapsedSeconds": 346
+            },
+            {
+              "name": "Upload test evidence",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:44:39Z",
+              "completedAt": "2026-12-08T13:44:41Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Upload validated static Pages artifact",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:44:41Z",
+              "completedAt": "2026-12-08T13:44:43Z",
+              "elapsedSeconds": 2
+            },
+            {
+              "name": "Post Run actions/checkout@v5",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:44:43Z",
+              "completedAt": "2026-12-08T13:44:43Z",
+              "elapsedSeconds": 0
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success",
+              "startedAt": "2026-12-08T13:44:43Z",
+              "completedAt": "2026-12-08T13:44:43Z",
+              "elapsedSeconds": 0
+            }
+          ]
+        },
+        {
+          "id": 147502248152,
+          "name": "deploy",
+          "conclusion": "skipped",
+          "createdAt": "2026-12-08T13:44:46Z",
+          "startedAt": "2026-12-08T13:44:46Z",
+          "completedAt": "2026-12-08T13:44:45Z",
+          "runnerId": null,
+          "runnerName": null,
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "schedulingSeconds": 0,
+          "elapsedSeconds": -1,
+          "steps": []
+        }
+      ],
+      "completedJobElapsedSeconds": 359,
+      "artifacts": [
+        {
+          "id": 16172263611,
+          "name": "demo-test-evidence",
+          "bytes": 2105534,
+          "expired": false
+        },
+        {
+          "id": 16172258487,
+          "name": "github-pages",
+          "bytes": 1581444,
+          "expired": false
+        }
+      ]
+    }
+  ],
+  "logs": [
+    {
+      "run": 48072398594,
+      "id": 147498404364,
+      "name": "Prepare pinned PlantUML input",
+      "conclusion": "success",
+      "checkout": "b23d8b71af9635ffe9786111d997231e4103f468",
+      "node123Observed": false,
+      "packaging10Observed": false,
+      "optinCollectorControlObserved": false,
+      "explicitSIGSEGV": false,
+      "uninterceptedInstalledPhaseRows": 0,
+      "sha256": "356c44274742fc851c3602cf43e448a86ce4f5d8577c1ca144a0f235c851b1d0"
+    },
+    {
+      "run": 48072398594,
+      "id": 147498581928,
+      "name": "Typecheck",
+      "conclusion": "success",
+      "checkout": "b23d8b71af9635ffe9786111d997231e4103f468",
+      "node123Observed": true,
+      "packaging10Observed": true,
+      "optinCollectorControlObserved": true,
+      "explicitSIGSEGV": false,
+      "uninterceptedInstalledPhaseRows": 0,
+      "sha256": "ab005be342c3ed3ad6933314f9b1b3310384451c34e1847b0732b43b080e3631"
+    },
+    {
+      "run": 48072398594,
+      "id": 147498581986,
+      "name": "E2E tests (partition 1/4)",
+      "conclusion": "success",
+      "checkout": "b23d8b71af9635ffe9786111d997231e4103f468",
+      "node123Observed": true,
+      "packaging10Observed": true,
+      "optinCollectorControlObserved": true,
+      "explicitSIGSEGV": false,
+      "uninterceptedInstalledPhaseRows": 0,
+      "sha256": "0dd5d68eab2e45177456f67ab122278f5931b8c023afdc1b2840fca7c821f6cb"
+    },
+    {
+      "run": 48072398594,
+      "id": 147498582020,
+      "name": "Unit tests (partition 3/4)",
+      "conclusion": "success",
+      "checkout": "b23d8b71af9635ffe9786111d997231e4103f468",
+      "node123Observed": true,
+      "packaging10Observed": true,
+      "optinCollectorControlObserved": true,
+      "explicitSIGSEGV": false,
+      "uninterceptedInstalledPhaseRows": 0,
+      "sha256": "6bb6af9bfb83ca7d158dc00655167c0dfe6af4db007aa3c05a2c7078edfefc00"
+    },
+    {
+      "run": 48072398594,
+      "id": 147498582053,
+      "name": "Unit tests (partition 2/4)",
+      "conclusion": "success",
+      "checkout": "b23d8b71af9635ffe9786111d997231e4103f468",
+      "node123Observed": true,
+      "packaging10Observed": true,
+      "optinCollectorControlObserved": true,
+      "explicitSIGSEGV": false,
+      "uninterceptedInstalledPhaseRows": 0,
+      "sha256": "f96268d8fdc27987e43959a293b92d2760d9beff83b6e86eb1a0a26c5f4500ab"
+    },
+    {
+      "run": 48072398594,
+      "id": 147498582066,
+      "name": "Unit tests (partition 4/4)",
+      "conclusion": "success",
+      "checkout": "b23d8b71af9635ffe9786111d997231e4103f468",
+      "node123Observed": true,
+      "packaging10Observed": true,
+      "optinCollectorControlObserved": true,
+      "explicitSIGSEGV": false,
+      "uninterceptedInstalledPhaseRows": 0,
+      "sha256": "209a103dd6320f0b2202b0483cdb4cb7247d7ea3e0abc3be9182d9a19959f079"
+    },
+    {
+      "run": 48072398594,
+      "id": 147498582082,
+      "name": "E2E tests (partition 3/4)",
+      "conclusion": "success",
+      "checkout": "b23d8b71af9635ffe9786111d997231e4103f468",
+      "node123Observed": true,
+      "packaging10Observed": true,
+      "optinCollectorControlObserved": true,
+      "explicitSIGSEGV": false,
+      "uninterceptedInstalledPhaseRows": 0,
+      "sha256": "212ccb90c81627a23d92a4ebd5089dccdb8c2c4060c82de75c689ec6ca360c39"
+    },
+    {
+      "run": 48072398594,
+      "id": 147498582085,
+      "name": "E2E tests (partition 2/4)",
+      "conclusion": "failure",
+      "checkout": "b23d8b71af9635ffe9786111d997231e4103f468",
+      "node123Observed": true,
+      "packaging10Observed": true,
+      "optinCollectorControlObserved": true,
+      "explicitSIGSEGV": false,
+      "uninterceptedInstalledPhaseRows": 0,
+      "sha256": "cbce424bded346e01084e90a846a2ebabb0accde77655311e4ffe0d424f09568"
+    },
+    {
+      "run": 48072398594,
+      "id": 147498582113,
+      "name": "Unit tests (partition 1/4)",
+      "conclusion": "success",
+      "checkout": "b23d8b71af9635ffe9786111d997231e4103f468",
+      "node123Observed": true,
+      "packaging10Observed": true,
+      "optinCollectorControlObserved": true,
+      "explicitSIGSEGV": false,
+      "uninterceptedInstalledPhaseRows": 0,
+      "sha256": "7854fcfa4e44ad378c4faa19b10bc8b11388e0a08ea8707a26a215ad4a2dfef6"
+    },
+    {
+      "run": 48072398594,
+      "id": 147498582158,
+      "name": "E2E tests (partition 4/4)",
+      "conclusion": "success",
+      "checkout": "b23d8b71af9635ffe9786111d997231e4103f468",
+      "node123Observed": true,
+      "packaging10Observed": true,
+      "optinCollectorControlObserved": true,
+      "explicitSIGSEGV": false,
+      "uninterceptedInstalledPhaseRows": 0,
+      "sha256": "12e25a6ed384f3fe4a807be63df31353a10065d3e0bccad0a48a330f0ecc57a7"
+    },
+    {
+      "run": 48072398594,
+      "id": 147498582313,
+      "name": "Production image build",
+      "conclusion": "success",
+      "checkout": "b23d8b71af9635ffe9786111d997231e4103f468",
+      "node123Observed": false,
+      "packaging10Observed": false,
+      "optinCollectorControlObserved": false,
+      "explicitSIGSEGV": false,
+      "uninterceptedInstalledPhaseRows": 0,
+      "sha256": "1df9e24996ae71f2fb9f1407499259211d873070f0ff244948d4e983a3731662"
+    },
+    {
+      "run": 48072398594,
+      "id": 147527343598,
+      "name": "CI success",
+      "conclusion": "failure",
+      "checkout": null,
+      "node123Observed": false,
+      "packaging10Observed": false,
+      "optinCollectorControlObserved": false,
+      "explicitSIGSEGV": false,
+      "uninterceptedInstalledPhaseRows": 0,
+      "sha256": "ac43f433ff7333c874cc0d33ec59f7a83e1df4f6fa414c1e33575e902300257d"
+    },
+    {
+      "run": 48072398581,
+      "id": 147498403894,
+      "name": "build",
+      "conclusion": "success",
+      "checkout": "b23d8b71af9635ffe9786111d997231e4103f468",
+      "node123Observed": true,
+      "packaging10Observed": true,
+      "optinCollectorControlObserved": true,
+      "explicitSIGSEGV": false,
+      "uninterceptedInstalledPhaseRows": 0,
+      "sha256": "821ff7a8b7df5cb50e3cbfd71348ade82df561106e0eba2d7d8889cf0579b96d"
+    }
+  ],
+  "units": [
+    {
+      "partition": 1,
+      "file": "run-48072398594/artifacts/unit-results-partition-1-attempt-1/1796737148576537074",
+      "attempt": {
+        "invocationId": "48bd78d6-fa77-449f-8a8d-54d79e7c9e62",
+        "contextValid": true,
+        "context": {
+          "source": "b23d8b71af9635ffe9786111d997231e4103f468",
+          "runId": "48072398594",
+          "runAttempt": "1"
+        }
+      },
+      "nativeExit": 0,
+      "finalExit": 0,
+      "complete": true,
+      "hasFailures": false,
+      "timingsComplete": true,
+      "files": [
+        "/app/packages/core/src/providers/cloudflare-system-one.test.ts",
+        "/app/packages/cli/src/commands/session-compaction-lifecycle.test.ts",
+        "/app/packages/cli/src/cli/length-stop-process.test.ts",
+        "/app/packages/core/src/providers/github-copilot.test.ts",
+        "/app/packages/cli/src/cli/run-contract-process.test.ts",
+        "/app/packages/core/src/agent/prestart-process.test.ts",
+        "/app/packages/core/src/sessions/provider-config-redaction.test.ts",
+        "/app/packages/core/src/agent/runtime-settlement.test.ts",
+        "/app/packages/core/src/mcp/config-lock-race.test.ts",
+        "/app/packages/core/src/providers/google-profiles.test.ts",
+        "/app/packages/web/src/components/markdown-list-continuation.test.ts",
+        "/app/packages/server/src/api/provider-credential-recovery-http.test.ts",
+        "/app/packages/cli/src/cli/openai-process.test.ts",
+        "/app/packages/web/src/components/reply-messages.test.ts",
+        "/app/packages/server/src/api/proxy.test.ts",
+        "/app/packages/cli/src/tui/fullscreen-input.test.ts",
+        "/app/packages/server/src/application-lifecycle.test.ts",
+        "/app/packages/core/src/providers/openrouter-user-models.test.ts",
+        "/app/packages/cli/src/cli/virtual-model-process.test.ts",
+        "/app/packages/core/src/agent/runtime-host-control.test.ts",
+        "/app/packages/core/src/providers/minimax.test.ts",
+        "/app/packages/cli/src/cli/together-process.test.ts",
+        "/app/packages/core/src/sessions/session-branch-admission.test.ts",
+        "/app/packages/cli/src/rpc/run-lifetime.test.ts",
+        "/app/packages/cli/src/utils/keybinding-config.test.ts",
+        "/app/packages/cli/src/tui/status-prompt-refresh.test.ts",
+        "/app/packages/core/src/providers/vertex-adc.test.ts",
+        "/app/packages/cli/src/tui/fullscreen-ui.test.ts",
+        "/app/packages/cli/src/rpc/context-settings-reload.test.ts",
+        "/app/packages/core/src/themes/theme-color-ownership.test.ts",
+        "/app/packages/core/src/providers/cerebras.test.ts",
+        "/app/packages/core/src/providers/xiaomi.test.ts",
+        "/app/packages/server/src/runtime/provider-oauth.test.ts",
+        "/app/packages/web/src/store/terminal-theme.test.ts",
+        "/app/packages/cli/src/cli/editor-theme-validation-process.test.ts",
+        "/app/packages/core/src/sdk/prestart-lifetime.test.ts",
+        "/app/packages/core/src/providers/meta.test.ts",
+        "/app/packages/web/src/test-support/native-frontend-relay.test.ts",
+        "/app/packages/cli/src/cli/module-entry-process.test.ts",
+        "/app/packages/server/src/api/mcp-content-http.test.ts",
+        "/app/packages/core/src/providers/cache-warmer.test.ts",
+        "/app/packages/core/src/agent/provider-request-budget.test.ts",
+        "/app/packages/server/src/api/github-copilot-http.test.ts",
+        "/app/packages/core/src/sessions/session-summary-hooks.test.ts",
+        "/app/packages/core/src/providers/mixed-delta-order.test.ts",
+        "/app/packages/web/src/store/workspace-refresh-unavailable.test.ts",
+        "/app/packages/server/src/api/bedrock-profile-role-http.test.ts",
+        "/app/packages/core/src/providers/together.test.ts",
+        "/app/packages/core/src/tools/process-execution.test.ts",
+        "/app/packages/web/src/components/skill-content-messages.test.ts",
+        "/app/packages/server/src/api/moonshot-http.test.ts",
+        "/app/packages/cli/src/cli/nvidia-process.test.ts",
+        "/app/packages/cli/src/utils/terminal-actions.test.ts",
+        "/app/packages/cli/src/cli/mcp-management-process.test.ts",
+        "/app/packages/web/src/components/pwa-controller-lifetime.test.ts",
+        "/app/packages/core/src/sessions/compaction-context.test.ts",
+        "/app/packages/cli/src/cli/extension-execution-process.test.ts",
+        "/app/packages/core/src/sdk/session-branch-hooks.test.ts",
+        "/app/packages/cli/src/cli/opencode-process.test.ts",
+        "/app/packages/core/src/providers/bedrock-profile-process.test.ts",
+        "/app/packages/core/src/mcp/entry-diagnostics.test.ts",
+        "/app/packages/core/src/mcp/config-import.test.ts",
+        "/app/packages/core/src/sessions/summary-branch-public-text.test.ts",
+        "/app/packages/cli/src/cli/mixed-delta-process.test.ts",
+        "/app/packages/server/src/api/virtual-model-http.test.ts",
+        "/app/packages/core/src/providers/ai-gateways.test.ts",
+        "/app/packages/cli/src/cli/session-row-copy-process.test.ts",
+        "/app/packages/core/src/resources/resource-scoped-selectors.test.ts",
+        "/app/packages/web/src/components/codemode-state.test.ts",
+        "/app/packages/web/src/services/sidebar-state.test.ts",
+        "/app/packages/cli/src/security/privacy-warnings.test.ts",
+        "/app/packages/server/src/runtime/provider-oauth-native.test.ts",
+        "/app/packages/web/src/services/push.test.ts",
+        "/app/packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+        "/app/packages/core/src/extensions/session-branch-hooks.test.ts",
+        "/app/packages/web/src/components/delimited-preview.test.ts",
+        "/app/packages/server/src/runtime/resource-batches.test.ts",
+        "/app/packages/server/src/api/workspace-routes-linked-disabled.test.ts",
+        "/app/packages/web/src/services/escape-stack.test.ts",
+        "/app/packages/server/src/api/tool-settings.test.ts",
+        "/app/packages/server/src/api/plantuml-http.test.ts",
+        "/app/packages/web/src/components/tool-progress-card.test.ts",
+        "/app/packages/cli/src/rpc/session-compaction-lifecycle.test.ts",
+        "/app/tests/functional-parity/provider-coverage.test.mjs",
+        "/app/packages/cli/src/providers/vertex-adc.test.ts",
+        "/app/packages/web/src/components/sidebar-organisation.test.ts",
+        "/app/packages/cli/src/cli/extension-session-state-process.test.ts",
+        "/app/packages/cli/src/tui/terminal-settings.test.ts",
+        "/app/packages/cli/src/providers/anthropic-oauth.test.ts",
+        "/app/packages/cli/src/cli/kimi-oauth-process.test.ts",
+        "/app/packages/server/src/api/linked-directories-routes.test.ts",
+        "/app/packages/cli/src/tui/mode.test.ts",
+        "/app/packages/core/src/providers/anthropic-tool-history.test.ts",
+        "/app/packages/core/src/security/stable-lock.test.ts",
+        "/app/packages/web/src/services/interaction-queue.test.ts",
+        "/app/packages/core/src/mcp/session-host.test.ts",
+        "/app/packages/server/src/security/credential-store.test.ts",
+        "/app/tests/functional-parity/installed-process.test.ts",
+        "/app/packages/cli/src/cli/mcp-inheritance-process.test.ts",
+        "/app/packages/cli/src/cli/terminal-mermaid-pty.test.ts",
+        "/app/packages/cli/src/security/oauth-device.test.ts",
+        "/app/packages/web/src/components/session-links.test.ts",
+        "/app/packages/core/src/sessions/session-navigation-legacy.test.ts",
+        "/app/packages/server/src/runtime/provider-meta-oauth.test.ts",
+        "/app/packages/cli/src/cli/session-statistics-process.test.ts",
+        "/app/packages/server/src/api/anthropic-oauth-http.test.ts",
+        "/app/packages/core/src/providers/opencode.test.ts",
+        "/app/packages/cli/src/tui/terminal-scroll.test.ts",
+        "/app/packages/web/src/store/settings-trust-reload.test.ts",
+        "/app/packages/server/src/web-cli-process.test.ts",
+        "/app/packages/cli/src/cli/model-list.test.ts",
+        "/app/packages/server/src/api/basic-web-auth-http.test.ts",
+        "/app/packages/core/src/config/agent-settings.test.ts",
+        "/app/packages/cli/src/utils/theme-schema.test.ts",
+        "/app/packages/core/src/providers/provider-network.test.ts",
+        "/app/packages/cli/src/cli/cloudflare-process.test.ts",
+        "/app/packages/core/src/sessions/session-compaction-admission.test.ts",
+        "/app/packages/cli/src/cli/session-branch-trace.test.ts",
+        "/app/packages/cli/src/cli/json-output.test.ts",
+        "/app/packages/core/src/mcp/oauth-integration.test.ts",
+        "/app/packages/core/src/providers/provider-websocket.integration.test.ts",
+        "/app/packages/server/src/runtime/skill-content-reference.test.ts",
+        "/app/packages/cli/src/commands/session-navigation.test.ts",
+        "/app/packages/core/src/providers/anthropic-oauth-provider.test.ts",
+        "/app/packages/core/src/providers/cache-warming-native.test.ts",
+        "/app/packages/server/src/api/file-preview-http.test.ts",
+        "/app/packages/core/src/sessions/session-manager.test.ts",
+        "/app/packages/web/src/services/api.test.ts",
+        "/app/packages/server/src/api/subagent-lifecycle-http.test.ts",
+        "/app/packages/core/src/providers/cloudflare-completions.test.ts",
+        "/app/packages/cli/src/cli/virtual-model-resume-process.test.ts",
+        "/app/packages/cli/src/rpc/context-settings-lifecycle.test.ts",
+        "/app/packages/core/src/agent/runtime-progress.test.ts",
+        "/app/packages/core/src/security/linked-directory-consent.test.ts",
+        "/app/packages/core/src/agent/tool-loop-progress.test.ts",
+        "/app/packages/core/src/extensions/extension-catalogue.test.ts",
+        "/app/packages/core/src/providers/specialized-models.test.ts",
+        "/app/packages/server/src/api/deepseek-http.test.ts",
+        "/app/packages/cli/src/cli/azure-responses-process.test.ts",
+        "/app/packages/core/src/extensions/execution-hooks.test.ts",
+        "/app/packages/core/src/providers/mistral-continuation.test.ts",
+        "/app/packages/core/src/agent/tool-results.test.ts",
+        "/app/packages/core/src/providers/typesafe-system-one.test.ts",
+        "/app/packages/core/src/security/stable-directory.test.ts",
+        "/app/packages/server/src/api/anthropic-wif-http.test.ts",
+        "/app/packages/web/src/components/linked-directory-messages.test.ts",
+        "/app/packages/web/src/components/tool-progress-state.test.ts",
+        "/app/packages/core/src/providers/kimi-coding.test.ts",
+        "/app/packages/cli/src/cli/anthropic-wif-process.test.ts",
+        "/app/packages/web/src/components/scroll-restoration.test.ts",
+        "/app/packages/core/src/providers/bedrock-profile-login.test.ts",
+        "/app/packages/cli/src/providers/vertex-auth.test.ts",
+        "/app/packages/core/src/sdk/session-compaction-lifecycle.test.ts",
+        "/app/packages/server/src/runtime/skill-content.test.ts",
+        "/app/packages/server/src/runtime/model-editor-schema.test.ts",
+        "/app/packages/core/src/extensions/native-module-alias-process.test.ts",
+        "/app/packages/core/src/providers/baseten.test.ts",
+        "/app/packages/cli/src/rpc/rpc-host-control.test.ts",
+        "/app/packages/core/src/agent/work-retention-process.test.ts",
+        "/app/packages/cli/src/tui/terminal-interactions.test.ts",
+        "/app/packages/cli/src/security/anthropic-login.test.ts",
+        "/app/packages/server/src/api/provider-lifecycle-routes.test.ts",
+        "/app/packages/cli/src/cli/minimax-process.test.ts",
+        "/app/packages/cli/src/cli/resource-discovery-process.test.ts",
+        "/app/packages/core/src/providers/anthropic-oauth.test.ts",
+        "/app/packages/core/src/sessions/compaction-cut.test.ts",
+        "/app/packages/server/src/api/openrouter-http.test.ts",
+        "/app/packages/core/src/system/open-external.test.ts",
+        "/app/packages/core/src/sessions/session-clone-prefix.test.ts",
+        "/app/packages/cli/src/tui/fullscreen-selection.test.ts",
+        "/app/packages/cli/src/cli/startup-options-public.test.ts",
+        "/app/packages/server/src/api/bedrock-ecs-http.test.ts",
+        "/app/packages/core/src/agent/context-recovery.test.ts",
+        "/app/packages/core/src/config/agent-settings-editor-schema.test.ts",
+        "/app/packages/server/src/runtime/configured-plugin-service.test.ts",
+        "/app/packages/cli/src/cli/startup-display.test.ts"
+      ],
+      "knownCases": 3024,
+      "paired": 3024,
+      "dispositions": {
+        "passed": 3024
+      },
+      "unreportedCases": [],
+      "unreportedFiles": [],
+      "unhandledErrors": 0,
+      "failedModules": 0,
+      "container": {
+        "imageId": "sha256:e2b6d15e95bd1189afede85bb93e706f1889475b4e2fb8348dd401e9c9d39333",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-08T13:42:57.490033548Z",
+        "finishedAt": "2026-12-08T13:52:35.21786731Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false
+      },
+      "sha256": "e4fbf4ee706e15488f357bef2baef3812ba0d7cc7d2a349e7325ebe3e1b3a752"
+    },
+    {
+      "partition": 2,
+      "file": "run-48072398594/artifacts/unit-results-partition-2-attempt-1/1796737147740924336",
+      "attempt": {
+        "invocationId": "bea5e8fd-4590-4869-be2b-17ae44af3894",
+        "contextValid": true,
+        "context": {
+          "source": "b23d8b71af9635ffe9786111d997231e4103f468",
+          "runId": "48072398594",
+          "runAttempt": "1"
+        }
+      },
+      "nativeExit": 0,
+      "finalExit": 0,
+      "complete": true,
+      "hasFailures": false,
+      "timingsComplete": true,
+      "files": [
+        "/app/packages/core/src/agent/message-queue.test.ts",
+        "/app/packages/web/src/hooks/mobileKeyboardStyles.test.ts",
+        "/app/packages/cli/src/cli/baseten-process.test.ts",
+        "/app/packages/core/src/providers/openai-codex.test.ts",
+        "/app/packages/core/src/security/stable-file.test.ts",
+        "/app/packages/cli/src/rpc/rpc-input.test.ts",
+        "/app/packages/core/src/mcp/config-mutation.test.ts",
+        "/app/packages/core/src/providers/openai.test.ts",
+        "/app/packages/cli/src/cli/responses-tool-history-process.test.ts",
+        "/app/packages/core/src/sdk/configured-session-process.test.ts",
+        "/app/packages/server/src/api/bedrock-profile-environment-http.test.ts",
+        "/app/packages/core/src/extensions/typescript-modules.test.ts",
+        "/app/packages/web/src/services/provider-lifecycle.test.ts",
+        "/app/packages/server/src/api/agent-event-backpressure.test.ts",
+        "/app/packages/server/src/api/mcp-entry-diagnostics.test.ts",
+        "/app/packages/core/src/plugins/npm-argv-admission.test.ts",
+        "/app/packages/cli/src/cli/mcp-oauth-command.test.ts",
+        "/app/packages/core/src/extensions/host-selection.test.ts",
+        "/app/packages/cli/src/tui/terminal-ui.test.ts",
+        "/app/packages/cli/src/cli/fullscreen-pty.test.ts",
+        "/app/packages/server/src/api/nvidia-http.test.ts",
+        "/app/packages/cli/src/cli/xiaomi-process.test.ts",
+        "/app/packages/core/src/mcp/resources.test.ts",
+        "/app/packages/server/src/api/workspace-file-manager.test.ts",
+        "/app/packages/core/src/providers/virtual-model-admission.test.ts",
+        "/app/packages/cli/src/cli/tool-progress-child.test.ts",
+        "/app/packages/core/src/extensions/input-hooks.test.ts",
+        "/app/packages/cli/src/cli/extension-selectors-process.test.ts",
+        "/app/packages/server/src/runtime/skill-registry.test.ts",
+        "/app/packages/core/src/providers/vertex-auth.test.ts",
+        "/app/packages/core/src/plugins/package-command.test.ts",
+        "/app/packages/core/src/providers/meta-oauth-provider.test.ts",
+        "/app/packages/core/src/agent/runtime-interaction-queue.test.ts",
+        "/app/packages/cli/src/cli/thinking-budgets-process.test.ts",
+        "/app/packages/core/src/sessions/session-navigation-ordering.test.ts",
+        "/app/packages/core/src/plugins/plugin-service.test.ts",
+        "/app/packages/core/src/providers/offline-policy.test.ts",
+        "/app/packages/core/src/extensions/provider-host.test.ts",
+        "/app/packages/cli/src/cli/codemode-intrinsics-process.test.ts",
+        "/app/packages/cli/src/cli/xai-oauth-process.test.ts",
+        "/app/packages/core/src/providers/anthropic-fallback.test.ts",
+        "/app/packages/core/src/sessions/session-compaction-manual-admission.test.ts",
+        "/app/packages/core/src/providers/bedrock-profile-ecs.test.ts",
+        "/app/packages/cli/src/cli/terminal-graphics-pty.test.ts",
+        "/app/packages/core/src/sessions/session-navigation-budgets.test.ts",
+        "/app/packages/cli/src/cli/tool-progress-public.test.ts",
+        "/app/packages/core/src/providers/bedrock-cache.test.ts",
+        "/app/packages/core/src/providers/anthropic-deferred-tools.test.ts",
+        "/app/packages/server/src/runtime/subagent-runtime.test.ts",
+        "/app/packages/cli/src/cli/keybindings-escape-process.test.ts",
+        "/app/packages/web/src/services/keyboard.test.ts",
+        "/app/packages/cli/src/cli/offline-mode-process.test.ts",
+        "/app/packages/core/src/providers/bedrock-tools.test.ts",
+        "/app/packages/core/src/mcp/server-test.test.ts",
+        "/app/packages/core/src/extensions/host-editor.test.ts",
+        "/app/packages/cli/src/cli/typesafe-process.test.ts",
+        "/app/packages/core/src/providers/bedrock-ecs.test.ts",
+        "/app/packages/core/src/providers/zai.test.ts",
+        "/app/packages/web/src/components/history-reading.test.ts",
+        "/app/packages/server/src/api/sse-channel.test.ts",
+        "/app/packages/cli/src/providers/provider-runtime.test.ts",
+        "/app/packages/core/src/extensions/host-control.test.ts",
+        "/app/packages/web/src/store/server-client-normalization.test.ts",
+        "/app/packages/server/src/runtime/sidebar-state.test.ts",
+        "/app/packages/cli/src/providers/bedrock-profile.test.ts",
+        "/app/packages/server/src/api/provider-usage-http.test.ts",
+        "/app/packages/core/src/extensions/session-summary-hooks.test.ts",
+        "/app/packages/core/src/agent/runtime-prestart.test.ts",
+        "/app/packages/core/src/providers/token-plans.test.ts",
+        "/app/packages/server/src/api/anthropic-credentials-http.test.ts",
+        "/app/packages/core/src/agent/terminal-component-host.test.ts",
+        "/app/packages/core/src/plugins/npm-source-override.test.ts",
+        "/app/packages/cli/src/tui/terminal-presentation.test.ts",
+        "/app/packages/core/src/providers/openai-responses.test.ts",
+        "/app/packages/server/src/runtime/provider-oauth-copilot.test.ts",
+        "/app/packages/cli/src/cli/resource-scoped-selectors-process.test.ts",
+        "/app/packages/core/src/plugins/package-release-notes.test.ts",
+        "/app/tests/functional-parity/installed-executable.test.ts",
+        "/app/packages/core/src/providers/deepseek.test.ts",
+        "/app/packages/core/src/mcp/config-inventory.test.ts",
+        "/app/packages/cli/src/cli/session-context-state-process.test.ts",
+        "/app/packages/core/src/sessions/session-navigation-contracts.test.ts",
+        "/app/packages/server/src/api/websocket.test.ts",
+        "/app/packages/server/src/runtime/provider-oauth-codex.test.ts",
+        "/app/packages/core/src/providers/azure-completions-tools.test.ts",
+        "/app/packages/web/src/store/workspace-hydration.test.ts",
+        "/app/packages/cli/src/cli/image-preparation-process.test.ts",
+        "/app/packages/cli/src/rpc/session-clone-position.test.ts",
+        "/app/packages/server/src/api/anthropic-overflow-http.test.ts",
+        "/app/packages/web/src/components/process-turns.test.ts",
+        "/app/packages/cli/src/tui/cache-notices.test.ts",
+        "/app/packages/core/src/providers/responses-system-history.test.ts",
+        "/app/packages/core/src/providers/tool-arguments.test.ts",
+        "/app/packages/core/src/agent/runtime-queue-delivery.test.ts",
+        "/app/packages/server/src/runtime/provider-lifecycle.test.ts",
+        "/app/packages/core/src/extensions/extension-selectors.test.ts",
+        "/app/packages/core/src/sessions/session-compaction-store-admission.test.ts",
+        "/app/packages/server/src/api/zai-http.test.ts",
+        "/app/packages/core/src/sessions/session-active-entries.test.ts",
+        "/app/packages/core/src/types/index.test.ts",
+        "/app/packages/core/src/mcp/config-vocabulary.test.ts",
+        "/app/packages/core/src/sessions/session-compaction-generation.test.ts",
+        "/app/packages/web/src/store/session-store.test.ts",
+        "/app/packages/core/src/providers/xai.test.ts",
+        "/app/packages/core/src/extensions/provider-transport-hooks.test.ts",
+        "/app/packages/core/src/security/workspace-default.test.ts",
+        "/app/packages/web/src/components/source-highlighting.test.ts",
+        "/app/packages/cli/src/cli/openrouter-process.test.ts",
+        "/app/packages/core/src/sessions/compaction-preparation.test.ts",
+        "/app/packages/server/src/api/session-notice-process.test.ts",
+        "/app/packages/web/src/services/resource-batches.test.ts",
+        "/app/packages/core/src/providers/openai-codex-oauth.test.ts",
+        "/app/packages/server/src/runtime/provider-administration.test.ts",
+        "/app/packages/cli/src/cli/bedrock-profile-process.test.ts",
+        "/app/packages/server/src/config/config-store.test.ts",
+        "/app/packages/core/src/providers/responses-tool-history.test.ts",
+        "/app/packages/core/src/agent/image-append.test.ts",
+        "/app/packages/server/src/api/run-admission-http.test.ts",
+        "/app/packages/server/src/api/resource-batches.test.ts",
+        "/app/packages/server/src/runtime/llama-hub.test.ts",
+        "/app/packages/core/src/providers/bedrock-web-identity.test.ts",
+        "/app/packages/server/src/api/xai-oauth-http.test.ts",
+        "/app/packages/core/src/providers/cloudflare.test.ts",
+        "/app/packages/cli/src/rpc/session-navigation.test.ts",
+        "/app/packages/server/src/runtime/command-runtime.test.ts",
+        "/app/packages/server/src/api/http-compaction-lifecycle.test.ts",
+        "/app/packages/cli/src/providers/anthropic-federation.test.ts",
+        "/app/packages/cli/src/cli/openai-native-process.test.ts",
+        "/app/packages/cli/src/commands/native-issuer-login.test.ts",
+        "/app/packages/core/src/sessions/session-startup-copy.test.ts",
+        "/app/packages/cli/src/cli/session-branch-terminal-process.test.ts",
+        "/app/packages/core/src/sessions/session-compaction-generation-preparation.test.ts",
+        "/app/packages/cli/src/cli/terminal-keyboard-pty.test.ts",
+        "/app/packages/web/src/components/settings-locale.test.ts",
+        "/app/packages/cli/src/cli/compaction-generation-process.test.ts",
+        "/app/packages/server/src/api/llama-router-http.test.ts",
+        "/app/packages/core/src/providers/vertex-adc-universe.test.ts",
+        "/app/packages/core/src/providers/anthropic-profiles.test.ts",
+        "/app/packages/server/src/api/proxy-compaction-generation.test.ts",
+        "/app/packages/core/src/tools/shell-command-runtime.test.ts",
+        "/app/packages/core/src/providers/anthropic-fable-fallback.test.ts",
+        "/app/packages/core/src/providers/xai-oauth.test.ts",
+        "/app/packages/server/src/runtime/provider-usage.test.ts",
+        "/app/packages/cli/src/commands/codex-login.test.ts",
+        "/app/packages/cli/src/utils/keybinding-schema.test.ts",
+        "/app/packages/server/src/api/skill-content-http.test.ts",
+        "/app/packages/core/src/prompts/instruction-context.test.ts",
+        "/app/packages/cli/src/cli/theme-sources.test.ts",
+        "/app/packages/server/src/api/native-dialects-http.test.ts",
+        "/app/packages/cli/src/cli/rpc-input-process.test.ts",
+        "/app/packages/core/src/providers/github-copilot-oauth.test.ts",
+        "/app/packages/server/src/api/queue-reconciliation-http.test.ts",
+        "/app/packages/core/src/providers/opencode-go.test.ts",
+        "/app/packages/core/src/providers/credential-lifecycle.test.ts",
+        "/app/packages/cli/src/cli/lifecycle.test.ts",
+        "/app/packages/cli/src/providers/xai-oauth.test.ts",
+        "/app/packages/server/src/api/cloudflare-http.test.ts",
+        "/app/packages/cli/src/tui/theme-manager.test.ts",
+        "/app/packages/core/src/providers/fireworks.test.ts",
+        "/app/packages/web/src/components/composer-submit.test.ts",
+        "/app/packages/cli/src/cli/tool-selection.test.ts",
+        "/app/packages/cli/src/cli/package-command.test.ts",
+        "/app/packages/core/src/sessions/compaction-model-messages.test.ts",
+        "/app/packages/core/src/config/codemode-limits.test.ts",
+        "/app/packages/core/src/extensions/terminal-component.test.ts",
+        "/app/packages/cli/src/rpc/compaction-context-boundary.test.ts",
+        "/app/packages/cli/src/security/openrouter-login.test.ts",
+        "/app/packages/cli/src/cli/codex-process.test.ts",
+        "/app/packages/core/src/media/image-preparation.test.ts",
+        "/app/packages/server/src/api/meta-oauth-http.test.ts",
+        "/app/packages/cli/src/cli/mistral-conversations-process.test.ts",
+        "/app/packages/core/src/extensions/host-activity.test.ts",
+        "/app/packages/core/src/providers/openai-codex-replay.test.ts",
+        "/app/packages/core/src/agent/prestart-admission.test.ts",
+        "/app/packages/server/src/runtime/provider-xai-oauth.test.ts"
+      ],
+      "knownCases": 3370,
+      "paired": 3370,
+      "dispositions": {
+        "passed": 3370
+      },
+      "unreportedCases": [],
+      "unreportedFiles": [],
+      "unhandledErrors": 0,
+      "failedModules": 0,
+      "container": {
+        "imageId": "sha256:dc81c60c18888efb7fb4da6838743d358e26f616cef5884c5d801c65a9642b65",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-08T13:43:29.088376482Z",
+        "finishedAt": "2026-12-08T14:16:07.175130378Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false
+      },
+      "sha256": "8cea395ef97c3c81f671f6126d0ef73f4bd09c9d9141ddaaf109c37567f9b1d6"
+    },
+    {
+      "partition": 3,
+      "file": "run-48072398594/artifacts/unit-results-partition-3-attempt-1/1796737159612876377",
+      "attempt": {
+        "invocationId": "132501c6-71f2-4cba-ab92-6860e7ca743d",
+        "contextValid": true,
+        "context": {
+          "source": "b23d8b71af9635ffe9786111d997231e4103f468",
+          "runId": "48072398594",
+          "runAttempt": "1"
+        }
+      },
+      "nativeExit": 0,
+      "finalExit": 0,
+      "complete": true,
+      "hasFailures": false,
+      "timingsComplete": true,
+      "files": [
+        "/app/packages/core/src/mcp/resource-content.test.ts",
+        "/app/packages/cli/src/cli/package-release-notes.test.ts",
+        "/app/packages/server/src/runtime/app-update.test.ts",
+        "/app/packages/cli/src/cli/invocation.test.ts",
+        "/app/packages/web/src/components/mcp-entry-messages.test.ts",
+        "/app/packages/server/src/api/session-pagination.test.ts",
+        "/app/packages/core/src/providers/vertex-adc-aws.test.ts",
+        "/app/packages/server/src/api/credential-privacy-http.test.ts",
+        "/app/packages/server/src/runtime/push-service.test.ts",
+        "/app/packages/core/src/mcp/tool-exposure-patterns.test.ts",
+        "/app/packages/cli/src/cli/bedrock-web-identity-process.test.ts",
+        "/app/packages/core/src/providers/thinking-budgets.test.ts",
+        "/app/packages/core/src/providers/openrouter-oauth.test.ts",
+        "/app/packages/web/src/services/document-preview.test.ts",
+        "/app/packages/cli/src/cli/terminal-output.test.ts",
+        "/app/packages/cli/src/rpc/rpc-extension-ui.test.ts",
+        "/app/packages/web/src/store/run-retirement-filter.test.ts",
+        "/app/packages/cli/src/cli/startup-display-process.test.ts",
+        "/app/packages/core/src/mcp/oauth.test.ts",
+        "/app/packages/core/src/providers/openrouter-classifiers.test.ts",
+        "/app/packages/core/src/security/stable-file-receipt.test.ts",
+        "/app/packages/core/src/providers/bedrock-profile-web-identity.test.ts",
+        "/app/packages/cli/src/agent/tool-loop.test.ts",
+        "/app/packages/core/src/providers/kimi-coding-oauth-provider.test.ts",
+        "/app/packages/server/src/runtime/skill-markdown.test.ts",
+        "/app/packages/core/src/extensions/session-compaction-hooks.test.ts",
+        "/app/packages/server/src/api/configuration-defaults.test.ts",
+        "/app/packages/cli/src/cli/anthropic-oauth-process.test.ts",
+        "/app/packages/core/src/agent/runtime-interaction-process.test.ts",
+        "/app/packages/cli/src/cli/context-settings-process.test.ts",
+        "/app/packages/cli/src/cli/copilot-interactive-process.test.ts",
+        "/app/packages/server/src/api/vertex-adc-http.test.ts",
+        "/app/packages/core/src/agent/events.test.ts",
+        "/app/packages/cli/src/cli/bedrock-profile-role-process.test.ts",
+        "/app/packages/server/src/api/npm-settings-http.test.ts",
+        "/app/packages/core/src/sessions/compaction.test.ts",
+        "/app/packages/cli/src/rpc/session-branch-lifecycle.test.ts",
+        "/app/packages/web/src/services/session-row-copy.test.ts",
+        "/app/packages/cli/src/cli/keybindings-scroll-process.test.ts",
+        "/app/packages/core/src/tools/tool-selection.test.ts",
+        "/app/packages/core/src/sessions/session-branch-hooks.test.ts",
+        "/app/packages/server/src/api/model-batches.test.ts",
+        "/app/packages/core/src/providers/bedrock-converse-stream.test.ts",
+        "/app/packages/core/src/prompts/prompt-input.test.ts",
+        "/app/packages/core/src/sessions/session-compaction-policy-settings.test.ts",
+        "/app/packages/core/src/agent/provider-loadout.test.ts",
+        "/app/packages/core/src/providers/provider-output-budget.test.ts",
+        "/app/packages/core/src/providers/huggingface.test.ts",
+        "/app/packages/core/src/providers/credentials.test.ts",
+        "/app/packages/server/src/api/session-copy-request.test.ts",
+        "/app/packages/cli/src/cli/resource-selector-boundaries-process.test.ts",
+        "/app/packages/server/src/api/openai-http.test.ts",
+        "/app/packages/core/src/agent/runtime.test.ts",
+        "/app/packages/core/src/agent/provider-request-payload.test.ts",
+        "/app/packages/core/src/extensions/oauth-provider.test.ts",
+        "/app/packages/cli/src/cli/native-module-alias-process.test.ts",
+        "/app/packages/core/src/providers/anthropic-system-updates.test.ts",
+        "/app/packages/server/src/security/request-security.test.ts",
+        "/app/packages/cli/src/cli/headless-signal-process.test.ts",
+        "/app/packages/core/src/extensions/module-manifest.test.ts",
+        "/app/packages/server/src/api/provider-host-integration.test.ts",
+        "/app/packages/web/src/components/terminal-extra-keys.test.ts",
+        "/app/packages/cli/src/providers/meta-oauth.test.ts",
+        "/app/packages/cli/src/rpc/rpc-server.test.ts",
+        "/app/packages/server/src/api/module-entry-process.test.ts",
+        "/app/packages/core/src/providers/openrouter-completions.test.ts",
+        "/app/packages/core/src/providers/bedrock-profile-sso.test.ts",
+        "/app/packages/web/src/services/navigation-root.test.ts",
+        "/app/packages/core/src/providers/cache-notices.test.ts",
+        "/app/packages/core/src/providers/bedrock-arn.test.ts",
+        "/app/packages/cli/src/utils/keybinding-source.test.ts",
+        "/app/packages/cli/src/cli/startup-credential-arity-process.test.ts",
+        "/app/packages/core/src/extensions/terminal-component-ownership.test.ts",
+        "/app/packages/cli/src/cli/zai-process.test.ts",
+        "/app/packages/cli/src/commands/handler.test.ts",
+        "/app/packages/cli/src/tui/status.test.ts",
+        "/app/packages/cli/src/cli/shell-controller.test.ts",
+        "/app/packages/web/src/store/mcp-selection.test.ts",
+        "/app/packages/core/src/extensions/host-control-ownership.test.ts",
+        "/app/packages/web/src/i18n/registry.test.ts",
+        "/app/packages/core/src/providers/provider-endpoints.test.ts",
+        "/app/packages/core/src/providers/openrouter-images.test.ts",
+        "/app/packages/web/src/store/session-store.queue-reconciliation.test.ts",
+        "/app/packages/web/src/services/interaction-scope.test.ts",
+        "/app/packages/core/src/sdk/execution-hooks.test.ts",
+        "/app/packages/cli/src/cli/anthropic-warning-pty.test.ts",
+        "/app/packages/core/src/providers/groq.test.ts",
+        "/app/packages/core/src/providers/bedrock-profile-environment.test.ts",
+        "/app/packages/core/src/providers/vertex-adc-certificate.test.ts",
+        "/app/packages/server/src/runtime/provider-kimi-oauth.test.ts",
+        "/app/packages/cli/src/cli/model-resolution-process.test.ts",
+        "/app/packages/web/src/services/skill-content-api.test.ts",
+        "/app/packages/web/src/components/markdown-semantics.test.ts",
+        "/app/packages/server/src/api/queue-generation-process.test.ts",
+        "/app/packages/core/src/providers/bedrock-profile.test.ts",
+        "/app/packages/server/src/api/mcp-oauth-routes.test.ts",
+        "/app/packages/core/src/providers/native-owner-intent.test.ts",
+        "/app/packages/core/src/resources/resource-discovery-policy.test.ts",
+        "/app/packages/cli/src/commands/bugreport-public-description.test.ts",
+        "/app/packages/core/src/providers/classification-questions.test.ts",
+        "/app/packages/cli/src/rpc/rpc-extension-ui-public.test.ts",
+        "/app/packages/cli/src/cli/keybindings-process.test.ts",
+        "/app/packages/cli/src/providers/bedrock-web-identity.test.ts",
+        "/app/packages/server/src/api/session-row-copy-http.test.ts",
+        "/app/packages/core/src/extensions/module-entry-resolution.test.ts",
+        "/app/packages/core/src/providers/vertex-adc-iam.test.ts",
+        "/app/packages/web/src/components/sidebar-native-links.test.ts",
+        "/app/packages/core/src/agent/tool-progress.test.ts",
+        "/app/packages/server/src/start-readiness.test.ts",
+        "/app/packages/cli/src/cli/offline-mode.test.ts",
+        "/app/packages/cli/src/cli/token-plan-process.test.ts",
+        "/app/packages/server/src/api/docx-preview.test.ts",
+        "/app/packages/cli/src/cli/builtin-extensions-process.test.ts",
+        "/app/packages/server/src/api/kimi-oauth-http.test.ts",
+        "/app/packages/cli/src/tui/terminal-text.test.ts",
+        "/app/packages/web/src/components/provider-rename-panel.test.ts",
+        "/app/packages/server/src/api/typesafe-http.test.ts",
+        "/app/packages/server/src/api/bedrock-web-identity-http.test.ts",
+        "/app/packages/core/src/tools/workspace-tools.test.ts",
+        "/app/packages/server/src/api/vertex-auth-http.test.ts",
+        "/app/packages/core/src/resources/resource-template-arguments.test.ts",
+        "/app/packages/core/src/utils/index.test.ts",
+        "/app/packages/server/src/api/image-preparation-http.test.ts",
+        "/app/packages/core/src/sessions/compaction-generation-response.test.ts",
+        "/app/packages/web/src/components/extension-interaction-dialog.test.ts",
+        "/app/packages/cli/src/rpc/rpc-extension-ui-process.test.ts",
+        "/app/packages/core/src/providers/stream-error-frames.test.ts",
+        "/app/packages/web/src/components/workspace-panel-boundary.test.ts",
+        "/app/packages/web/src/components/workspace-file-intent.test.ts",
+        "/app/packages/server/src/web-server.test.ts",
+        "/app/packages/server/src/api/typescript-extensions-process.test.ts",
+        "/app/packages/server/src/api/openai-codex-http.test.ts",
+        "/app/packages/core/src/mcp/tool-exposure-runtime.test.ts",
+        "/app/packages/cli/src/cli/deepseek-process.test.ts",
+        "/app/packages/core/src/providers/moonshot.test.ts",
+        "/app/packages/core/src/providers/model-metadata.test.ts",
+        "/app/packages/cli/src/cli/mcp-resources-process.test.ts",
+        "/app/packages/core/src/providers/bedrock-profile-role.test.ts",
+        "/app/packages/cli/src/utils/keypress-gate.test.ts",
+        "/app/packages/server/src/api/queue-generation-http.test.ts",
+        "/app/packages/server/src/runtime/terminal-runtime.test.ts",
+        "/app/packages/core/src/resources/resource-home-selectors.test.ts",
+        "/app/packages/core/src/providers/mistral-conversations.test.ts",
+        "/app/tests/functional-parity/functional-parity.test.ts",
+        "/app/packages/server/src/api/html-preview.test.ts",
+        "/app/packages/cli/src/cli/huggingface-process.test.ts",
+        "/app/packages/cli/src/cli/theme-sources-process.test.ts",
+        "/app/packages/cli/src/cli/args.test.ts",
+        "/app/packages/web/src/store/canonical-session-sync.test.ts",
+        "/app/packages/server/src/web-cli.test.ts",
+        "/app/packages/core/src/providers/nvidia.test.ts",
+        "/app/packages/server/src/api/terminal-lifecycle-http.test.ts",
+        "/app/packages/web/src/components/mcp-tool-exposure.test.ts",
+        "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+        "/app/packages/core/src/sessions/summary-model-messages.test.ts",
+        "/app/packages/cli/src/cli/openrouter-oauth-process.test.ts",
+        "/app/packages/cli/src/cli/tool-progress-adapter.test.ts",
+        "/app/packages/core/src/mcp/config-import-mutation.test.ts",
+        "/app/packages/server/src/runtime/runtime-lifecycle.test.ts",
+        "/app/packages/core/src/sdk/public-review.test.ts",
+        "/app/packages/cli/src/rpc/session-summary-hooks.test.ts",
+        "/app/packages/core/src/resources/resource-absolute-selectors.test.ts",
+        "/app/packages/core/src/providers/anthropic-thinking.test.ts",
+        "/app/packages/cli/src/cli/mcp-command.test.ts",
+        "/app/packages/cli/src/cli/editor-schema-process.test.ts",
+        "/app/packages/server/src/api/bedrock-profile-http.test.ts",
+        "/app/packages/server/src/config/provider-reference-transaction.test.ts",
+        "/app/packages/cli/src/sessions/startup-fork-state.test.ts",
+        "/app/packages/core/src/sessions/session-navigation.test.ts",
+        "/app/packages/cli/src/commands/compaction-public-transcript.test.ts",
+        "/app/packages/core/src/extensions/startup-options.test.ts",
+        "/app/packages/cli/src/utils/session-export.test.ts",
+        "/app/packages/core/src/providers/azure-responses.test.ts",
+        "/app/packages/cli/src/cli/ant-ling-process.test.ts",
+        "/app/packages/cli/src/cli/opencode-go-process.test.ts"
+      ],
+      "knownCases": 3588,
+      "paired": 3588,
+      "dispositions": {
+        "passed": 3588
+      },
+      "unreportedCases": [],
+      "unreportedFiles": [],
+      "unhandledErrors": 0,
+      "failedModules": 0,
+      "container": {
+        "imageId": "sha256:11dc8da781180fc2a5800a74a70bb0f8ad7d7ff02d3415b0bf6f571b4e5a5e5a",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-08T13:42:54.885253709Z",
+        "finishedAt": "2026-12-08T13:56:42.090648329Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false
+      },
+      "sha256": "895a9ab80e12fdeceabd1304ee16ec1858d04e57995d3cc339e1e0c061b28e9c"
+    },
+    {
+      "partition": 4,
+      "file": "run-48072398594/artifacts/unit-results-partition-4-attempt-1/1796737163039301790",
+      "attempt": {
+        "invocationId": "4fe5e6b4-031e-45e2-a642-976cbfcafcdc",
+        "contextValid": true,
+        "context": {
+          "source": "b23d8b71af9635ffe9786111d997231e4103f468",
+          "runId": "48072398594",
+          "runAttempt": "1"
+        }
+      },
+      "nativeExit": 0,
+      "finalExit": 0,
+      "complete": true,
+      "hasFailures": false,
+      "timingsComplete": true,
+      "files": [
+        "/app/packages/cli/src/tui/theme-input-filter.test.ts",
+        "/app/packages/core/src/providers/bedrock-profile-web-leaf.test.ts",
+        "/app/packages/server/src/api/interaction-queue-http.test.ts",
+        "/app/packages/web/src/components/oauth-paste-panel.test.ts",
+        "/app/packages/core/src/sessions/compaction-generation-inherited.test.ts",
+        "/app/packages/server/src/runtime/model-catalog.test.ts",
+        "/app/packages/server/src/api/cache-notices-http.test.ts",
+        "/app/packages/core/src/agent/provider-request-options.test.ts",
+        "/app/packages/core/src/themes/theme-sources.test.ts",
+        "/app/packages/cli/src/rpc/session-statistics.test.ts",
+        "/app/packages/core/src/mcp/oauth-flow.test.ts",
+        "/app/packages/core/src/extensions/host-context.test.ts",
+        "/app/packages/core/src/providers/vertex-adc-executable.test.ts",
+        "/app/packages/web/src/services/notices.test.ts",
+        "/app/packages/web/src/services/pwa.test.ts",
+        "/app/packages/cli/src/cli/session-clone-position-process.test.ts",
+        "/app/packages/core/src/sessions/compaction-generation-output.test.ts",
+        "/app/packages/server/src/runtime/provider-anthropic-oauth.test.ts",
+        "/app/packages/cli/src/cli/vertex-adc-certificate-process.test.ts",
+        "/app/packages/core/src/mcp/oauth-fetch.test.ts",
+        "/app/packages/core/src/providers/meta-oauth.test.ts",
+        "/app/packages/server/src/api/mistral-conversations-http.test.ts",
+        "/app/packages/cli/src/cli/moonshot-process.test.ts",
+        "/app/packages/cli/src/utils/system-integration.test.ts",
+        "/app/packages/cli/src/rpc/session-branch-ui.test.ts",
+        "/app/packages/core/src/providers/github-copilot-transport.test.ts",
+        "/app/packages/core/src/extensions/startup-no-mcp-option.test.ts",
+        "/app/packages/core/src/extensions/builtin-extensions.test.ts",
+        "/app/packages/core/src/extensions/extension-registry.test.ts",
+        "/app/packages/web/src/components/session-row-copy-target.test.ts",
+        "/app/packages/core/src/providers/responses-service-tier.test.ts",
+        "/app/packages/cli/src/cli/terminal-interactions-process.test.ts",
+        "/app/packages/core/src/mcp/registered-servers.test.ts",
+        "/app/packages/server/src/api/extension-execution-http.test.ts",
+        "/app/packages/server/src/api/session-provider-redaction-process.test.ts",
+        "/app/packages/cli/src/security/project-trust.test.ts",
+        "/app/packages/cli/src/resources/resource-manager.test.ts",
+        "/app/packages/core/src/sessions/session-compaction-model-boundary.test.ts",
+        "/app/packages/cli/src/agent/provider-turn.test.ts",
+        "/app/packages/web/src/components/markdown-snapshot.test.ts",
+        "/app/packages/core/src/providers/virtual-models.test.ts",
+        "/app/packages/core/src/agent/reply-checkpoints.test.ts",
+        "/app/packages/core/src/tools/tool-search.test.ts",
+        "/app/packages/web/src/components/linked-directory-boundary-messages.test.ts",
+        "/app/packages/core/src/providers/azure-completions.test.ts",
+        "/app/packages/cli/src/cli/no-mcp-args.test.ts",
+        "/app/packages/web/src/store/use-settings-scope.test.ts",
+        "/app/packages/core/src/providers/openrouter-messages.test.ts",
+        "/app/packages/core/src/sessions/session-row-copy.test.ts",
+        "/app/packages/cli/src/commands/session-management.test.ts",
+        "/app/packages/cli/src/extensions/extension-loader.test.ts",
+        "/app/packages/server/src/runtime/subagent-service.test.ts",
+        "/app/packages/cli/src/cli/kimi-coding-process.test.ts",
+        "/app/packages/core/src/extensions/markdown-renderer.test.ts",
+        "/app/packages/web/src/store/settings-navigation.test.ts",
+        "/app/packages/core/src/sdk/agent-session.test.ts",
+        "/app/packages/cli/src/providers/openrouter-user-models.test.ts",
+        "/app/packages/cli/src/cli/stream-error-process.test.ts",
+        "/app/packages/core/src/providers/openai-decisions.test.ts",
+        "/app/packages/core/src/resources/resource-selector-boundaries.test.ts",
+        "/app/packages/web/src/store/preferences.test.ts",
+        "/app/packages/core/src/extensions/shortcuts.test.ts",
+        "/app/packages/server/src/api/cerebras-http.test.ts",
+        "/app/packages/core/src/providers/index.test.ts",
+        "/app/packages/server/src/api/sidebar-http.test.ts",
+        "/app/packages/core/src/sessions/session-clone-summaries.test.ts",
+        "/app/packages/web/src/hooks/useFocusTrap.test.ts",
+        "/app/packages/core/src/sessions/side-chat.test.ts",
+        "/app/packages/cli/src/cli/bedrock-arn-process.test.ts",
+        "/app/packages/server/src/api/workspace-default-process.test.ts",
+        "/app/packages/cli/src/utils/hotkey-view.test.ts",
+        "/app/packages/cli/src/tui/terminal-escape.test.ts",
+        "/app/packages/core/src/providers/tool-arguments-admission.test.ts",
+        "/app/packages/cli/src/commands/copilot-login.test.ts",
+        "/app/packages/server/src/api/azure-responses-http.test.ts",
+        "/app/packages/web/src/store/session-store.integration.test.ts",
+        "/app/packages/web/src/components/markdown-paste.test.ts",
+        "/app/packages/cli/src/providers/startup-model-resolution.test.ts",
+        "/app/packages/core/src/providers/length-stop.test.ts",
+        "/app/packages/core/src/providers/bedrock-opus46-adaptive.test.ts",
+        "/app/packages/cli/src/cli/anthropic-thinking-process.test.ts",
+        "/app/packages/cli/src/cli/session-navigation-process.test.ts",
+        "/app/packages/cli/src/utils/keybinding-manager.test.ts",
+        "/app/packages/web/src/services/terminal-replay.test.ts",
+        "/app/packages/core/src/sessions/compaction-generation-coercion.test.ts",
+        "/app/packages/cli/src/cli/vertex-adc-process.test.ts",
+        "/app/packages/server/src/api/bedrock-converse-stream-http.test.ts",
+        "/app/packages/server/src/api/openrouter-oauth-http.test.ts",
+        "/app/packages/cli/src/providers/bedrock-ecs.test.ts",
+        "/app/packages/server/src/api/mcp-inheritance-http.test.ts",
+        "/app/packages/web/src/store/preferences-bootstrap.test.ts",
+        "/app/packages/cli/src/cli/groq-process.test.ts",
+        "/app/packages/server/src/api/summary-public-http.test.ts",
+        "/app/packages/core/src/providers/vertex-adc-aws-metadata.test.ts",
+        "/app/packages/cli/src/cli/cache-notices-process.test.ts",
+        "/app/packages/server/src/api/file-transfer-http.test.ts",
+        "/app/packages/cli/src/cli/trust-revocation-process.test.ts",
+        "/app/packages/core/src/extensions/host-session.test.ts",
+        "/app/packages/web/src/i18n/format.test.ts",
+        "/app/packages/server/src/api/session-retention-http.test.ts",
+        "/app/packages/cli/src/cli/bedrock-ecs-process.test.ts",
+        "/app/packages/core/src/security/project-trust.test.ts",
+        "/app/packages/core/src/prompts/prompt-input-stability.test.ts",
+        "/app/packages/core/src/providers/xai-oauth-provider.test.ts",
+        "/app/packages/cli/src/cli/provider-auth-command.test.ts",
+        "/app/packages/server/src/api/session-live-mutations.test.ts",
+        "/app/packages/core/src/security/workspace-manager.test.ts",
+        "/app/packages/cli/src/cli/startup-fork-state-process.test.ts",
+        "/app/packages/web/src/components/markdown-reference-rendering.test.ts",
+        "/app/packages/server/src/api/model-editor-http.test.ts",
+        "/app/packages/web/src/services/linked-directories.test.ts",
+        "/app/packages/core/src/sessions/compaction-generation.test.ts",
+        "/app/packages/cli/src/cli/summary-transcript-process.test.ts",
+        "/app/packages/cli/src/utils/settings-schema.test.ts",
+        "/app/packages/core/src/security/linked-directory-helpers.test.ts",
+        "/app/packages/core/src/sessions/serialization.test.ts",
+        "/app/packages/core/src/agent/provider-request-options-flow.test.ts",
+        "/app/packages/cli/src/cli/bedrock-converse-stream-process.test.ts",
+        "/app/packages/server/src/api/native-module-alias-process.test.ts",
+        "/app/packages/cli/src/rpc/rpc-extension-ui-state.test.ts",
+        "/app/packages/server/src/runtime/linked-directories-service.test.ts",
+        "/app/packages/cli/src/cli/extension-args.test.ts",
+        "/app/packages/core/src/providers/model-resolution-ambiguity.test.ts",
+        "/app/packages/core/src/providers/openrouter.test.ts",
+        "/app/packages/server/src/runtime/skill-catalog.test.ts",
+        "/app/packages/cli/src/cli/vertex-auth-process.test.ts",
+        "/app/packages/core/src/providers/kimi-coding-oauth.test.ts",
+        "/app/packages/cli/src/cli/export-command.test.ts",
+        "/app/packages/core/src/providers/bedrock-profile-imds.test.ts",
+        "/app/packages/core/src/providers/ant-ling.test.ts",
+        "/app/packages/core/src/tools/codemode-intrinsics.test.ts",
+        "/app/packages/core/src/utils/event-emitter.test.ts",
+        "/app/packages/core/src/sdk/public-consumer.test.ts",
+        "/app/packages/cli/src/cli/resource-absolute-selectors-process.test.ts",
+        "/app/packages/cli/src/sessions/startup-session.test.ts",
+        "/app/packages/core/src/tools/codemode.test.ts",
+        "/app/packages/cli/src/cli/xai-process.test.ts",
+        "/app/packages/cli/src/cli/mcp-pattern-process.test.ts",
+        "/app/packages/core/src/agent/provider-request-estimate.test.ts",
+        "/app/packages/cli/src/cli/session-navigation-pty.test.ts",
+        "/app/packages/core/src/security/credential-store.test.ts",
+        "/app/packages/web/src/hooks/useMobileKeyboard.test.ts",
+        "/app/packages/server/src/api/workspace-default.test.ts",
+        "/app/packages/cli/src/cli/interactive-settlement-process.test.ts",
+        "/app/packages/core/src/providers/context-overflow.test.ts",
+        "/app/packages/cli/src/tui/editor-state.test.ts",
+        "/app/packages/cli/src/cli/extension-manifests-process.test.ts",
+        "/app/packages/core/src/providers/vertex-adc-workforce.test.ts",
+        "/app/packages/cli/src/cli/typescript-extensions-process.test.ts",
+        "/app/packages/core/src/mcp/config-inheritance.test.ts",
+        "/app/packages/server/src/runtime/provider-registry.test.ts",
+        "/app/packages/cli/src/cli/resource-home-process.test.ts",
+        "/app/packages/core/src/sessions/session-context-state.test.ts",
+        "/app/packages/cli/src/cli/tool-json-process.test.ts",
+        "/app/packages/cli/src/cli/meta-process.test.ts",
+        "/app/packages/core/src/sessions/session-accounting.test.ts",
+        "/app/packages/web/src/store/session-store.remote.test.ts",
+        "/app/packages/server/src/runtime/provider-openrouter-oauth.test.ts",
+        "/app/packages/core/src/providers/vertex-adc-url.test.ts",
+        "/app/packages/core/src/providers/anthropic-federation.test.ts",
+        "/app/packages/cli/src/cli/meta-oauth-process.test.ts",
+        "/app/packages/server/src/runtime/mcp-inventory-service.test.ts",
+        "/app/packages/core/src/providers/model-catalog.test.ts",
+        "/app/packages/web/src/services/navigation-base.test.ts",
+        "/app/packages/server/src/api/side-chat-http.test.ts",
+        "/app/packages/cli/src/cli/no-mcp-process.test.ts",
+        "/app/packages/cli/src/providers/configured-providers.test.ts",
+        "/app/packages/cli/src/rpc/rpc-controller.test.ts",
+        "/app/packages/cli/src/cli/fireworks-process.test.ts",
+        "/app/packages/cli/src/cli/cerebras-process.test.ts",
+        "/app/packages/web/src/components/terminal-controls.test.ts",
+        "/app/packages/cli/src/tui/terminal-mermaid.test.ts",
+        "/app/packages/cli/src/cli/ai-gateways-process.test.ts",
+        "/app/packages/core/src/providers/vertex-adc-external.test.ts",
+        "/app/packages/server/src/api/groq-http.test.ts"
+      ],
+      "knownCases": 2367,
+      "paired": 2367,
+      "dispositions": {
+        "passed": 2367
+      },
+      "unreportedCases": [],
+      "unreportedFiles": [],
+      "unhandledErrors": 0,
+      "failedModules": 0,
+      "container": {
+        "imageId": "sha256:8233520a002c82631864107b3653e4ae11dc8b12479b4c403646fde2a5c8ac80",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-08T13:43:01.808380944Z",
+        "finishedAt": "2026-12-08T13:59:43.881988062Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false
+      },
+      "sha256": "eeff8b9d140989b333ef2dd810c589dbd3995b588279966b091e15acbfe0dab9"
+    }
+  ],
+  "integration": [
+    {
+      "file": "/app/tests/functional-parity/installed-process.test.ts",
+      "partition": 1,
+      "status": "passed",
+      "cases": 17,
+      "passed": 17,
+      "failed": 0,
+      "subsetNotAdditionalCredit": true,
+      "nativeRunnerExit": 0
+    },
+    {
+      "file": "/app/packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+      "partition": 1,
+      "status": "passed",
+      "cases": 1,
+      "passed": 1,
+      "failed": 0,
+      "subsetNotAdditionalCredit": true,
+      "nativeRunnerExit": 0
+    },
+    {
+      "file": "/app/tests/functional-parity/installed-executable.test.ts",
+      "partition": 2,
+      "status": "passed",
+      "cases": 459,
+      "passed": 459,
+      "failed": 0,
+      "subsetNotAdditionalCredit": true,
+      "nativeRunnerExit": 0
+    },
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "partition": 3,
+      "status": "passed",
+      "cases": 30,
+      "passed": 30,
+      "failed": 0,
+      "subsetNotAdditionalCredit": true,
+      "nativeRunnerExit": 0
+    }
+  ],
+  "browsers": [
+    {
+      "run": 48072398594,
+      "partition": 1,
+      "owner": "interactions",
+      "file": "run-48072398594/artifacts/playwright-report-partition-1-attempt-1/test-results/partition-1/interactions/report.json",
+      "complete": true,
+      "hasFailures": false,
+      "plannedCases": 70,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 70,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "nativeReportDurationMs": 75941.84300000001,
+      "nativeChargedDurationSumMs": 60381,
+      "durationAuthority": "Playwright1.63default+after-hookslotchargedelapsed,NOTcompleteworker-wallattemptlifetime/purebodyCPU;HTMLhookgroupsseparate.",
+      "quota": {
+        "attachments": 70,
+        "quotaMs": {
+          "count": 70,
+          "min": 6.275039000000106,
+          "max": 5594.982641000002
+        },
+        "quotaSumMs": 6246.446250000027,
+        "cleanupMs": {
+          "count": 70,
+          "min": 0.04527799999777926,
+          "max": 0.166520999999193
+        }
+      },
+      "failedCases": [],
+      "sha256": "91fe74ce13dfc55788792c0662dafa171498829c2bc0946cf7daaf2e03cdbdb9"
+    },
+    {
+      "run": 48072398594,
+      "partition": 1,
+      "owner": "standard",
+      "file": "run-48072398594/artifacts/playwright-report-partition-1-attempt-1/test-results/partition-1/standard/report.json",
+      "complete": true,
+      "hasFailures": false,
+      "plannedCases": 180,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 180,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "nativeReportDurationMs": 1964413.887,
+      "nativeChargedDurationSumMs": 859820,
+      "durationAuthority": "Playwright1.63default+after-hookslotchargedelapsed,NOTcompleteworker-wallattemptlifetime/purebodyCPU;HTMLhookgroupsseparate.",
+      "quota": {
+        "attachments": 179,
+        "quotaMs": {
+          "count": 179,
+          "min": 5.842219999991357,
+          "max": 59259.545548000024
+        },
+        "quotaSumMs": 703436.1489110005,
+        "cleanupMs": {
+          "count": 179,
+          "min": 0.031086999995750375,
+          "max": 0.3036380000412464
+        }
+      },
+      "failedCases": [],
+      "sha256": "70192643b5b3d584bca95d2a8db5054d1bda57876e04f4690466238b1e519cf3"
+    },
+    {
+      "run": 48072398594,
+      "partition": 2,
+      "owner": "linked",
+      "file": "run-48072398594/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/linked/report.json",
+      "complete": true,
+      "hasFailures": false,
+      "plannedCases": 45,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 45,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "nativeReportDurationMs": 174396.38,
+      "nativeChargedDurationSumMs": 73212,
+      "durationAuthority": "Playwright1.63default+after-hookslotchargedelapsed,NOTcompleteworker-wallattemptlifetime/purebodyCPU;HTMLhookgroupsseparate.",
+      "quota": {
+        "attachments": 45,
+        "quotaMs": {
+          "count": 45,
+          "min": 5.753658999979962,
+          "max": 49330.77870400001
+        },
+        "quotaSumMs": 97897.18498199999,
+        "cleanupMs": {
+          "count": 45,
+          "min": 0.05415099998936057,
+          "max": 0.5008380000072066
+        }
+      },
+      "failedCases": [],
+      "sha256": "b36968c759aaca2801bcca132b45702d65e4dd149cbaf301926ef83178ee0a6c"
+    },
+    {
+      "run": 48072398594,
+      "partition": 2,
+      "owner": "pane",
+      "file": "run-48072398594/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/pane/report.json",
+      "complete": true,
+      "hasFailures": false,
+      "plannedCases": 19,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 19,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "nativeReportDurationMs": 49285.878,
+      "nativeChargedDurationSumMs": 37728,
+      "durationAuthority": "Playwright1.63default+after-hookslotchargedelapsed,NOTcompleteworker-wallattemptlifetime/purebodyCPU;HTMLhookgroupsseparate.",
+      "quota": {
+        "attachments": 19,
+        "quotaMs": {
+          "count": 19,
+          "min": 8.435825000000477,
+          "max": 42.79831899999999
+        },
+        "quotaSumMs": 244.2844140000002,
+        "cleanupMs": {
+          "count": 19,
+          "min": 0.04916199999934179,
+          "max": 0.3118749999994179
+        }
+      },
+      "failedCases": [],
+      "sha256": "248f10aca9a7faa5be72912dd54a443f22f10cb1f6a4ed3a0b46f5ea2717f93c"
+    },
+    {
+      "run": 48072398594,
+      "partition": 2,
+      "owner": "standard",
+      "file": "run-48072398594/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/standard/report.json",
+      "complete": true,
+      "hasFailures": true,
+      "plannedCases": 174,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 173,
+        "unexpected": 1,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "nativeReportDurationMs": 1999637.467,
+      "nativeChargedDurationSumMs": 960463,
+      "durationAuthority": "Playwright1.63default+after-hookslotchargedelapsed,NOTcompleteworker-wallattemptlifetime/purebodyCPU;HTMLhookgroupsseparate.",
+      "quota": {
+        "attachments": 174,
+        "quotaMs": {
+          "count": 174,
+          "min": 7.4432509999896865,
+          "max": 54963.64613000001
+        },
+        "quotaSumMs": 992048.0150539996,
+        "cleanupMs": {
+          "count": 174,
+          "min": 0.04422300000442192,
+          "max": 0.4337740000046324
+        }
+      },
+      "failedCases": [
+        {
+          "id": "0bec89a762a01f767ea7-8bec45689956c2e3b621",
+          "name": "explicit OpenAI R/D Settings retains the native dialect, static import and private R history for the shared ID",
+          "status": "unexpected",
+          "expectedStatus": "passed",
+          "attempts": [
+            {
+              "status": "failed",
+              "retry": 0,
+              "durationMs": 9708
+            }
+          ]
+        }
+      ],
+      "sha256": "4e7d7c3e09201720f9bda28895ae8de1b249c0cc7b9674692a6541322f995fe8"
+    },
+    {
+      "run": 48072398594,
+      "partition": 3,
+      "owner": "locale",
+      "file": "run-48072398594/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/locale/report.json",
+      "complete": true,
+      "hasFailures": false,
+      "plannedCases": 11,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 11,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "nativeReportDurationMs": 46998.41,
+      "nativeChargedDurationSumMs": 35778,
+      "durationAuthority": "Playwright1.63default+after-hookslotchargedelapsed,NOTcompleteworker-wallattemptlifetime/purebodyCPU;HTMLhookgroupsseparate.",
+      "quota": {
+        "attachments": 11,
+        "quotaMs": {
+          "count": 11,
+          "min": 8.38517299999512,
+          "max": 41.61003800000003
+        },
+        "quotaSumMs": 148.5994859999912,
+        "cleanupMs": {
+          "count": 11,
+          "min": 0.07310700000016368,
+          "max": 0.17455600000539562
+        }
+      },
+      "failedCases": [],
+      "sha256": "222e13c1e4af77562eee7db394a8bb3e6ffa1cabd4638c1f0feb86c4f0de9ccf"
+    },
+    {
+      "run": 48072398594,
+      "partition": 3,
+      "owner": "standard",
+      "file": "run-48072398594/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/standard/report.json",
+      "complete": true,
+      "hasFailures": false,
+      "plannedCases": 177,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 177,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "nativeReportDurationMs": 1316090.8890000002,
+      "nativeChargedDurationSumMs": 1037359,
+      "durationAuthority": "Playwright1.63default+after-hookslotchargedelapsed,NOTcompleteworker-wallattemptlifetime/purebodyCPU;HTMLhookgroupsseparate.",
+      "quota": {
+        "attachments": 177,
+        "quotaMs": {
+          "count": 177,
+          "min": 7.0253540000121575,
+          "max": 51827.87909900001
+        },
+        "quotaSumMs": 233696.4627550011,
+        "cleanupMs": {
+          "count": 177,
+          "min": 0.05052400007843971,
+          "max": 0.3579059999992751
+        }
+      },
+      "failedCases": [],
+      "sha256": "47a62748f9d8c154153c805aae6e3f2078d26b016ae8996d0b3056b434bd0632"
+    },
+    {
+      "run": 48072398594,
+      "partition": 3,
+      "owner": "title",
+      "file": "run-48072398594/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/title/report.json",
+      "complete": true,
+      "hasFailures": false,
+      "plannedCases": 2,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 2,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "nativeReportDurationMs": 4051.888,
+      "nativeChargedDurationSumMs": 2272,
+      "durationAuthority": "Playwright1.63default+after-hookslotchargedelapsed,NOTcompleteworker-wallattemptlifetime/purebodyCPU;HTMLhookgroupsseparate.",
+      "quota": {
+        "attachments": 0,
+        "quotaMs": {
+          "count": 0,
+          "min": null,
+          "max": null
+        },
+        "quotaSumMs": null,
+        "cleanupMs": {
+          "count": 0,
+          "min": null,
+          "max": null
+        }
+      },
+      "failedCases": [],
+      "sha256": "0d63a7d9f1e99880623c0dfc42a4fabdb2d22770670ff9ebb9e29150e45710c2"
+    },
+    {
+      "run": 48072398594,
+      "partition": 3,
+      "owner": "workspace",
+      "file": "run-48072398594/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/workspace/report.json",
+      "complete": true,
+      "hasFailures": false,
+      "plannedCases": 17,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 17,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "nativeReportDurationMs": 35481.542,
+      "nativeChargedDurationSumMs": 25001,
+      "durationAuthority": "Playwright1.63default+after-hookslotchargedelapsed,NOTcompleteworker-wallattemptlifetime/purebodyCPU;HTMLhookgroupsseparate.",
+      "quota": {
+        "attachments": 17,
+        "quotaMs": {
+          "count": 17,
+          "min": 7.959000000000742,
+          "max": 40.83988499999998
+        },
+        "quotaSumMs": 195.8577749999978,
+        "cleanupMs": {
+          "count": 17,
+          "min": 0.04936199999792734,
+          "max": 0.2607950000001438
+        }
+      },
+      "failedCases": [],
+      "sha256": "a9705d060f3a586b278c3de2ce270436cb739a19e8d11babc45396a263edfd22"
+    },
+    {
+      "run": 48072398594,
+      "partition": 4,
+      "owner": "demo",
+      "file": "run-48072398594/artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/demo/report.json",
+      "complete": true,
+      "hasFailures": false,
+      "plannedCases": 8,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 8,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "nativeReportDurationMs": 56854.425,
+      "nativeChargedDurationSumMs": 55536,
+      "durationAuthority": "Playwright1.63default+after-hookslotchargedelapsed,NOTcompleteworker-wallattemptlifetime/purebodyCPU;HTMLhookgroupsseparate.",
+      "quota": {
+        "attachments": 0,
+        "quotaMs": {
+          "count": 0,
+          "min": null,
+          "max": null
+        },
+        "quotaSumMs": null,
+        "cleanupMs": {
+          "count": 0,
+          "min": null,
+          "max": null
+        }
+      },
+      "failedCases": [],
+      "sha256": "568b9a966a888686b6542131505416bf34137af8cdaab49266f07ff43798852f"
+    },
+    {
+      "run": 48072398594,
+      "partition": 4,
+      "owner": "progress",
+      "file": "run-48072398594/artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/progress/report.json",
+      "complete": true,
+      "hasFailures": false,
+      "plannedCases": 37,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 37,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "nativeReportDurationMs": 993153.887,
+      "nativeChargedDurationSumMs": 135621,
+      "durationAuthority": "Playwright1.63default+after-hookslotchargedelapsed,NOTcompleteworker-wallattemptlifetime/purebodyCPU;HTMLhookgroupsseparate.",
+      "quota": {
+        "attachments": 37,
+        "quotaMs": {
+          "count": 37,
+          "min": 7.3433319999603555,
+          "max": 55682.335693
+        },
+        "quotaSumMs": 844298.4845169998,
+        "cleanupMs": {
+          "count": 37,
+          "min": 0.04618599999230355,
+          "max": 0.29809600000044156
+        }
+      },
+      "failedCases": [],
+      "sha256": "59404dda0e5ce2c6eeb475fe45e3fc39eac7e8af41a37841253a0f3bc0e55eee"
+    },
+    {
+      "run": 48072398594,
+      "partition": 4,
+      "owner": "standard",
+      "file": "run-48072398594/artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/standard/report.json",
+      "complete": true,
+      "hasFailures": false,
+      "plannedCases": 176,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 176,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "nativeReportDurationMs": 983407.592,
+      "nativeChargedDurationSumMs": 670268,
+      "durationAuthority": "Playwright1.63default+after-hookslotchargedelapsed,NOTcompleteworker-wallattemptlifetime/purebodyCPU;HTMLhookgroupsseparate.",
+      "quota": {
+        "attachments": 176,
+        "quotaMs": {
+          "count": 176,
+          "min": 7.107552999979816,
+          "max": 57083.71084200003
+        },
+        "quotaSumMs": 269267.92984299967,
+        "cleanupMs": {
+          "count": 176,
+          "min": 0.04567500000121072,
+          "max": 0.3371189999998023
+        }
+      },
+      "failedCases": [],
+      "sha256": "97910dce35d39fb40f61dc9886f61637e483369af74240d34be065d72d9ad77e"
+    },
+    {
+      "run": 48072398581,
+      "partition": null,
+      "owner": "test-results",
+      "file": "run-48072398581/artifacts/demo-test-evidence/test-results/report.json",
+      "complete": true,
+      "hasFailures": false,
+      "plannedCases": 8,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 8,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "htmlAvailable": false,
+      "htmlPolicy": "standalone-optional-not-canonical-required",
+      "retry": 0,
+      "nativeReportDurationMs": 41347.976,
+      "nativeChargedDurationSumMs": 40166,
+      "durationAuthority": "Playwright1.63default+after-hookslotchargedelapsed,NOTcompleteworker-wallattemptlifetime/purebodyCPU;HTMLhookgroupsseparate.",
+      "quota": {
+        "attachments": 0,
+        "quotaMs": {
+          "count": 0,
+          "min": null,
+          "max": null
+        },
+        "quotaSumMs": null,
+        "cleanupMs": {
+          "count": 0,
+          "min": null,
+          "max": null
+        }
+      },
+      "failedCases": [],
+      "sha256": "f2c86f387db8935de5d3b4060dfe1a2403ee586ea42e1a55d179eed4aa8e4a8c"
+    }
+  ],
+  "exports": [
+    {
+      "partition": 1,
+      "file": "run-48072398594/artifacts/playwright-report-partition-1-attempt-1/test-results",
+      "receipt": {
+        "version": 1,
+        "runnerExitCode": 0,
+        "browserExitCode": 0,
+        "trees": {
+          "playwright-report": {
+            "disposition": "copied",
+            "entries": 36,
+            "bytes": 4209871
+          },
+          "test-results": {
+            "disposition": "copied",
+            "entries": 293,
+            "bytes": 3320976
+          },
+          ".e2e-updated-baselines": {
+            "disposition": "copied",
+            "entries": 0,
+            "bytes": 0
+          }
+        },
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 0,
+          "unavailable": 0
+        },
+        "exportFailed": false,
+        "finalExitCode": 0
+      },
+      "container": {
+        "imageId": "sha256:387fb3d1c79bffd4c3a517e6c7d5412e7a2fc09b9477af4cb8b60604e3b6e85d",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-08T13:43:39.47604479Z",
+        "finishedAt": "2026-12-08T14:18:27.115374866Z"
+      },
+      "accounting": {
+        "attempt": {
+          "invocationId": "a4ac7756-1704-4a3a-b71f-460564287898",
+          "contextValid": true,
+          "context": {
+            "source": "b23d8b71af9635ffe9786111d997231e4103f468",
+            "runId": "48072398594",
+            "runAttempt": "1"
+          }
+        },
+        "complete": true,
+        "plannedCases": 250,
+        "unreportedCases": 0,
+        "uninvokedSuites": [],
+        "unaccountedSuites": []
+      },
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-08T13:43:39.816Z",
+          "finishedAt": "2026-12-08T13:44:24.457Z",
+          "controllerWaitDurationMs": 44639.950418,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "standard",
+          "state": "finished",
+          "startedAt": "2026-12-08T13:44:24.459Z",
+          "finishedAt": "2026-12-08T14:17:10.427Z",
+          "controllerWaitDurationMs": 1965966.8591119999,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "interactions",
+          "state": "finished",
+          "startedAt": "2026-12-08T14:17:10.428Z",
+          "finishedAt": "2026-12-08T14:18:27.009Z",
+          "controllerWaitDurationMs": 76580.29439499998,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        }
+      ]
+    },
+    {
+      "partition": 2,
+      "file": "run-48072398594/artifacts/playwright-report-partition-2-attempt-1/test-results",
+      "receipt": {
+        "version": 1,
+        "runnerExitCode": 1,
+        "browserExitCode": 1,
+        "trees": {
+          "playwright-report": {
+            "disposition": "copied",
+            "entries": 86,
+            "bytes": 16708934
+          },
+          "test-results": {
+            "disposition": "copied",
+            "entries": 339,
+            "bytes": 22324150
+          },
+          ".e2e-updated-baselines": {
+            "disposition": "copied",
+            "entries": 0,
+            "bytes": 0
+          }
+        },
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 1,
+          "unavailable": 0
+        },
+        "exportFailed": false,
+        "finalExitCode": 1
+      },
+      "container": {
+        "imageId": "sha256:d31843f3c89f1306e5ad9a6e7ee13db7c304b33351a63aa7f2103405e7f797de",
+        "status": "exited",
+        "exitCode": 1,
+        "oomKilled": false,
+        "startedAt": "2026-12-08T13:44:04.202843913Z",
+        "finishedAt": "2026-12-08T14:22:12.529634273Z"
+      },
+      "accounting": {
+        "attempt": {
+          "invocationId": "b2a28c5f-88be-4ee6-a126-5d259fbb5309",
+          "contextValid": true,
+          "context": {
+            "source": "b23d8b71af9635ffe9786111d997231e4103f468",
+            "runId": "48072398594",
+            "runAttempt": "1"
+          }
+        },
+        "complete": true,
+        "plannedCases": 238,
+        "unreportedCases": 0,
+        "uninvokedSuites": [],
+        "unaccountedSuites": []
+      },
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-08T13:44:04.637Z",
+          "finishedAt": "2026-12-08T13:45:05.319Z",
+          "controllerWaitDurationMs": 60680.325721,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "standard",
+          "state": "finished",
+          "startedAt": "2026-12-08T13:45:05.321Z",
+          "finishedAt": "2026-12-08T14:18:27.070Z",
+          "controllerWaitDurationMs": 2001747.688416,
+          "status": 1,
+          "code": 1,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "pane",
+          "state": "finished",
+          "startedAt": "2026-12-08T14:18:27.071Z",
+          "finishedAt": "2026-12-08T14:19:17.128Z",
+          "controllerWaitDurationMs": 50057.047352999914,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "linked",
+          "state": "finished",
+          "startedAt": "2026-12-08T14:19:17.129Z",
+          "finishedAt": "2026-12-08T14:22:12.362Z",
+          "controllerWaitDurationMs": 175231.40213100007,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        }
+      ]
+    },
+    {
+      "partition": 3,
+      "file": "run-48072398594/artifacts/playwright-report-partition-3-attempt-1/test-results",
+      "receipt": {
+        "version": 1,
+        "runnerExitCode": 0,
+        "browserExitCode": 0,
+        "trees": {
+          "playwright-report": {
+            "disposition": "copied",
+            "entries": 105,
+            "bytes": 9216332
+          },
+          "test-results": {
+            "disposition": "copied",
+            "entries": 412,
+            "bytes": 12429974
+          },
+          ".e2e-updated-baselines": {
+            "disposition": "copied",
+            "entries": 0,
+            "bytes": 0
+          }
+        },
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 0,
+          "unavailable": 0
+        },
+        "exportFailed": false,
+        "finalExitCode": 0
+      },
+      "container": {
+        "imageId": "sha256:d5fd72820b068ef72fdf0709671e9cf41a9f294db2106c1a9e2d76237eb36cc6",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-08T13:44:01.806638152Z",
+        "finishedAt": "2026-12-08T14:08:30.168659264Z"
+      },
+      "accounting": {
+        "attempt": {
+          "invocationId": "051e9d97-f173-4909-b389-34cb9b01213c",
+          "contextValid": true,
+          "context": {
+            "source": "b23d8b71af9635ffe9786111d997231e4103f468",
+            "runId": "48072398594",
+            "runAttempt": "1"
+          }
+        },
+        "complete": true,
+        "plannedCases": 207,
+        "unreportedCases": 0,
+        "uninvokedSuites": [],
+        "unaccountedSuites": []
+      },
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-08T13:44:02.237Z",
+          "finishedAt": "2026-12-08T13:45:03.385Z",
+          "controllerWaitDurationMs": 61146.868338,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "standard",
+          "state": "finished",
+          "startedAt": "2026-12-08T13:45:03.388Z",
+          "finishedAt": "2026-12-08T14:07:01.432Z",
+          "controllerWaitDurationMs": 1318043.4890039999,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "locale",
+          "state": "finished",
+          "startedAt": "2026-12-08T14:07:01.433Z",
+          "finishedAt": "2026-12-08T14:07:49.125Z",
+          "controllerWaitDurationMs": 47690.72068600007,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "workspace",
+          "state": "finished",
+          "startedAt": "2026-12-08T14:07:49.125Z",
+          "finishedAt": "2026-12-08T14:08:25.299Z",
+          "controllerWaitDurationMs": 36172.562799999956,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "title",
+          "state": "finished",
+          "startedAt": "2026-12-08T14:08:25.300Z",
+          "finishedAt": "2026-12-08T14:08:30.013Z",
+          "controllerWaitDurationMs": 4711.988537000027,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        }
+      ]
+    },
+    {
+      "partition": 4,
+      "file": "run-48072398594/artifacts/playwright-report-partition-4-attempt-1/test-results",
+      "receipt": {
+        "version": 1,
+        "runnerExitCode": 0,
+        "browserExitCode": 0,
+        "trees": {
+          "playwright-report": {
+            "disposition": "copied",
+            "entries": 46,
+            "bytes": 5539564
+          },
+          "test-results": {
+            "disposition": "copied",
+            "entries": 318,
+            "bytes": 9092441
+          },
+          ".e2e-updated-baselines": {
+            "disposition": "copied",
+            "entries": 0,
+            "bytes": 0
+          }
+        },
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 0,
+          "unavailable": 0
+        },
+        "exportFailed": false,
+        "finalExitCode": 0
+      },
+      "container": {
+        "imageId": "sha256:d75faa9c9cf51907975845bee7610ef2b9d16824191fd18b957e5ca9c198279e",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-08T13:43:59.477019583Z",
+        "finishedAt": "2026-12-08T14:19:21.003198976Z"
+      },
+      "accounting": {
+        "attempt": {
+          "invocationId": "567e2bcc-be9c-4869-8662-1eee389e298e",
+          "contextValid": true,
+          "context": {
+            "source": "b23d8b71af9635ffe9786111d997231e4103f468",
+            "runId": "48072398594",
+            "runAttempt": "1"
+          }
+        },
+        "complete": true,
+        "plannedCases": 221,
+        "unreportedCases": 0,
+        "uninvokedSuites": [],
+        "unaccountedSuites": []
+      },
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-08T13:43:59.909Z",
+          "finishedAt": "2026-12-08T13:44:59.759Z",
+          "controllerWaitDurationMs": 59848.472444,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "standard",
+          "state": "finished",
+          "startedAt": "2026-12-08T13:44:59.765Z",
+          "finishedAt": "2026-12-08T14:01:24.616Z",
+          "controllerWaitDurationMs": 984850.555452,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "progress",
+          "state": "finished",
+          "startedAt": "2026-12-08T14:01:24.617Z",
+          "finishedAt": "2026-12-08T14:17:58.795Z",
+          "controllerWaitDurationMs": 994177.4448459999,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "policy",
+          "owner": "demo",
+          "state": "finished",
+          "startedAt": "2026-12-08T14:17:58.796Z",
+          "finishedAt": "2026-12-08T14:18:02.426Z",
+          "controllerWaitDurationMs": 3628.7435699999332,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "fonts",
+          "owner": "demo",
+          "state": "finished",
+          "startedAt": "2026-12-08T14:18:02.427Z",
+          "finishedAt": "2026-12-08T14:18:02.570Z",
+          "controllerWaitDurationMs": 142.23414300009608,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "types",
+          "owner": "demo",
+          "state": "finished",
+          "startedAt": "2026-12-08T14:18:02.570Z",
+          "finishedAt": "2026-12-08T14:18:22.027Z",
+          "controllerWaitDurationMs": 19456.257831000024,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "demo-build",
+          "owner": "demo",
+          "state": "finished",
+          "startedAt": "2026-12-08T14:18:22.028Z",
+          "finishedAt": "2026-12-08T14:18:23.271Z",
+          "controllerWaitDurationMs": 1241.7209030000959,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "demo",
+          "state": "finished",
+          "startedAt": "2026-12-08T14:18:23.271Z",
+          "finishedAt": "2026-12-08T14:19:20.838Z",
+          "controllerWaitDurationMs": 57565.786650999915,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "unitKnown": 12349,
+    "unitPaired": 12349,
+    "unitPassedKnownSubset": 12349,
+    "unitFailedKnownSubset": 0,
+    "unitFileCount": 701,
+    "browserKnown": 916,
+    "browserExpectedKnownSubset": 915,
+    "browserUnexpectedKnownSubset": 1,
+    "browserReports": 12,
+    "browserOwners": 9,
+    "standaloneDemoExpected": 8,
+    "missingUnitPartitions": [],
+    "missingBrowserPartitions": [],
+    "unknown": "Missingcurrentcatalogcountsremainnull,not0oroldpassingcatalog. Filtered/not-runnotexecutedskips."
+  },
+  "issues": [],
+  "defaultOff": {
+    "event": "pull_request",
+    "comparisonArtifactFiles": 0,
+    "optionalTransportSidecars": 0,
+    "optionalE2eTimingsPresent": false,
+    "uninterceptedInstalledTimingRows": 0,
+    "authority": "Controlledowner0/7/signal/spawncasesinternallyenablemarkerandspy/assertwhitelistedpublication;theirPASSiscontrolqualification,NOTglobalPERF_TIMINGenable/459timingpublication or144benchmark."
+  },
+  "cost": {
+    "wallSeconds": 2624,
+    "rawCompletedJobElapsedSeconds": 14987,
+    "rawRunnerMinutes": 249.78333333333333,
+    "criticalLastConsumer": {
+      "id": 147498582085,
+      "name": "E2E tests (partition 2/4)",
+      "conclusion": "failure",
+      "createdAt": "2026-12-08T13:39:01Z",
+      "startedAt": "2026-12-08T13:39:03Z",
+      "completedAt": "2026-12-08T14:22:21Z",
+      "runnerId": 1000000613,
+      "runnerName": "GitHub Actions 1000000613",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "schedulingSeconds": 2,
+      "elapsedSeconds": 2598,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "startedAt": "2026-12-08T13:39:04Z",
+          "completedAt": "2026-12-08T13:39:04Z",
+          "elapsedSeconds": 0
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success",
+          "startedAt": "2026-12-08T13:39:04Z",
+          "completedAt": "2026-12-08T13:39:07Z",
+          "elapsedSeconds": 3
+        },
+        {
+          "name": "Run actions/download-artifact@v6",
+          "conclusion": "success",
+          "startedAt": "2026-12-08T13:39:07Z",
+          "completedAt": "2026-12-08T13:39:08Z",
+          "elapsedSeconds": 1
+        },
+        {
+          "name": "Run isolated Playwright partition (Docker)",
+          "conclusion": "failure",
+          "startedAt": "2026-12-08T13:39:08Z",
+          "completedAt": "2026-12-08T14:22:17Z",
+          "elapsedSeconds": 2589
+        },
+        {
+          "name": "Upload Playwright report",
+          "conclusion": "success",
+          "startedAt": "2026-12-08T14:22:17Z",
+          "completedAt": "2026-12-08T14:22:19Z",
+          "elapsedSeconds": 2
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success",
+          "startedAt": "2026-12-08T14:22:19Z",
+          "completedAt": "2026-12-08T14:22:19Z",
+          "elapsedSeconds": 0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "startedAt": "2026-12-08T14:22:19Z",
+          "completedAt": "2026-12-08T14:22:19Z",
+          "elapsedSeconds": 0
+        }
+      ]
+    },
+    "criticalPath": {
+      "branch": "E2E tests (partition 2/4)",
+      "workflowCreationToPlantCreationSeconds": 1,
+      "plantSchedulingSeconds": 2,
+      "plantJobSeconds": 15,
+      "dependencyCompletionToConsumerCreationSeconds": 0,
+      "consumerSchedulingSeconds": 2,
+      "consumerJobSeconds": 2598,
+      "consumerCompletionToGateCreationSeconds": 1,
+      "gateSchedulingSeconds": 1,
+      "gateJobSeconds": 4,
+      "gateCompletionToWorkflowUpdatedSeconds": 0,
+      "sumSeconds": 2624
+    },
+    "unselectedComparisonCost": null,
+    "unselectedMergeCost": null,
+    "exclusiveUnobservedHookBodyCost": null,
+    "authority": "Serverworkflowwall/rawcompletedjobelapsedsum,notbilling/CPU/controlledgain/counterfactual. NativePWdurationischargedelapsednotfullattemptwall;oldsource/pilot/nativereportsstayseparate."
+  },
+  "monitoring": {
+    "protocolCompliant": true,
+    "observer": {
+      "pid": 351585,
+      "startTicks": "33203095",
+      "cmdline": [
+        "/usr/local/bin/node",
+        "/tmp/aih-close-fix/authorized-ci-12062ab6-6Ety6F/watch.mjs"
+      ],
+      "at": "2026-12-08T13:41:37.296Z",
+      "startWallMs": 1796737297296,
+      "startMonotonicMs": 13.554665
+    },
+    "independentIdentities": {
+      "health": {
+        "pid": 351594,
+        "startTicks": "33203106",
+        "cmdline": [
+          "/usr/local/bin/node",
+          "/tmp/aih-close-fix/authorized-ci-12062ab6-6Ety6F/monitor.mjs",
+          "health"
+        ],
+        "at": "2026-12-08T13:41:37.400Z"
+      },
+      "follow": {
+        "pid": 351595,
+        "startTicks": "33203106",
+        "cmdline": [
+          "/usr/local/bin/node",
+          "/tmp/aih-close-fix/authorized-ci-12062ab6-6Ety6F/monitor.mjs",
+          "follow"
+        ],
+        "at": "2026-12-08T13:41:37.399Z"
+      }
+    },
+    "initialWait": {
+      "startWallMs": 1796737297296,
+      "endWallMs": 1796737597422,
+      "wallElapsedMs": 300126,
+      "monotonicElapsedMs": 319097.323007
+    },
+    "capturedDiscoveryToFirstPollWallSeconds": 342.844,
+    "polls": [
+      {
+        "round": 0,
+        "wallMs": 1796737597422,
+        "monotonicMs": 319111.812484,
+        "configuredMinimumIntervalSeconds": 300,
+        "policy": "BOTHUTCandmonotonicwaitafterpreviousbatchEND",
+        "batchFinishedAt": "2026-12-08T13:46:40.720Z"
+      },
+      {
+        "round": 1,
+        "wallMs": 1796737901016,
+        "monotonicMs": 641775.997378,
+        "configuredMinimumIntervalSeconds": 300,
+        "policy": "BOTHUTCandmonotonicwaitafterpreviousbatchEND",
+        "batchFinishedAt": "2026-12-08T13:51:43.278Z"
+      },
+      {
+        "round": 2,
+        "wallMs": 1796738203858,
+        "monotonicMs": 963621.275666,
+        "configuredMinimumIntervalSeconds": 300,
+        "policy": "BOTHUTCandmonotonicwaitafterpreviousbatchEND",
+        "batchFinishedAt": "2026-12-08T13:56:46.068Z"
+      },
+      {
+        "round": 3,
+        "wallMs": 1796738506297,
+        "monotonicMs": 1285099.737697,
+        "configuredMinimumIntervalSeconds": 300,
+        "policy": "BOTHUTCandmonotonicwaitafterpreviousbatchEND",
+        "batchFinishedAt": "2026-12-08T14:01:48.584Z"
+      },
+      {
+        "round": 4,
+        "wallMs": 1796738809546,
+        "monotonicMs": 1607398.141092,
+        "configuredMinimumIntervalSeconds": 300,
+        "policy": "BOTHUTCandmonotonicwaitafterpreviousbatchEND",
+        "batchFinishedAt": "2026-12-08T14:06:51.762Z"
+      },
+      {
+        "round": 5,
+        "wallMs": 1796739112114,
+        "monotonicMs": 1929139.53091,
+        "configuredMinimumIntervalSeconds": 300,
+        "policy": "BOTHUTCandmonotonicwaitafterpreviousbatchEND",
+        "batchFinishedAt": "2026-12-08T14:11:54.522Z"
+      },
+      {
+        "round": 6,
+        "wallMs": 1796739415067,
+        "monotonicMs": 2251204.897878,
+        "configuredMinimumIntervalSeconds": 300,
+        "policy": "BOTHUTCandmonotonicwaitafterpreviousbatchEND",
+        "batchFinishedAt": "2026-12-08T14:16:57.365Z"
+      },
+      {
+        "round": 7,
+        "wallMs": 1796739717409,
+        "monotonicMs": 2572657.339881,
+        "configuredMinimumIntervalSeconds": 300,
+        "policy": "BOTHUTCandmonotonicwaitafterpreviousbatchEND",
+        "batchFinishedAt": "2026-12-08T14:21:59.635Z"
+      },
+      {
+        "round": 8,
+        "wallMs": 1796740020553,
+        "monotonicMs": 2895027.406069,
+        "configuredMinimumIntervalSeconds": 300,
+        "policy": "BOTHUTCandmonotonicwaitafterpreviousbatchEND",
+        "batchFinishedAt": "2026-12-08T14:27:03.037Z"
+      }
+    ],
+    "actualWallIntervalsSeconds": [
+      303.594,
+      302.842,
+      302.439,
+      303.249,
+      302.568,
+      302.953,
+      302.342,
+      303.144
+    ],
+    "actualMonotonicIntervalsSeconds": [
+      322.66418489399996,
+      321.84527828800003,
+      321.47846203099994,
+      322.29840339500015,
+      321.7413898179999,
+      322.0653669680001,
+      321.45244200300004,
+      322.37006618799967
+    ],
+    "actualAfterBatchEndSeconds": [
+      300.296,
+      300.58,
+      300.229,
+      300.962,
+      300.352,
+      300.545,
+      300.044,
+      300.918
+    ],
+    "healthChecks": 315,
+    "followChecks": 314,
+    "foregroundChecks": 84,
+    "collectionStartedAt": "2026-12-08T14:27:03.038Z",
+    "collectorComplete": "2026-12-08T14:27:53.139Z",
+    "collectionSpanSeconds": 50.101,
+    "independentWithinCollection": {
+      "health": 24,
+      "follow": 23,
+      "healthDuringCommands": 23,
+      "followDuringCommands": 22,
+      "foreground": 8,
+      "foregroundDuringCommands": 8
+    },
+    "sampling": "Actualsamplesnotbetween-samplecontinuity;handshakeisreadinessnotI/Oprogress;aftercollectionZnotactivehealth. Initialdiscoveryandpost-primarycheckoutprojectionseparate. ZeroSIGSTOPclockgate/restart."
+  },
+  "priorFailures": {
+    "localSupplementalEightRootStrictNative": 2,
+    "priorNotRerunOrWaived": true,
+    "originalPollingBootstrapFailuresRetained": true,
+    "earlierExpectedNegativeControlsRetained": true
+  },
+  "decision": {
+    "PERF01": "PARTIAL:overallordinaryCIremainsFAILUREononeOpenAIbrowserfilesystemteardown;separatescopedpushedsource/defaultoff/controlledunitoptinpublicationintegrationqualified;wholeoptin459metrics/currentchanged-sourceboundedrepeat/generalcallback-hooks-FS-provider-worker-servercleanupcostevidencenotnewlyqualified.",
+    "ordinaryConclusion": "failure",
+    "standaloneDemoConclusion": "success",
+    "performanceLaunched": false,
+    "next": "Noautomaticnewpilot/push/campaign;anyperformance=trueactivationrequiresseparateexplicitfiniteapproval.",
+    "notClaimed": [
+      "new144comparison",
+      "all459childtimingspublished",
+      "exclusivephasecompletecost/saving/billing",
+      "nativecause/flake-ratecure",
+      "standaloneoptionalHTMLpresentunlessactuallyobserved",
+      "oldobserverfailurewaived"
+    ]
+  },
+  "statusCounts": {
+    "done": 30,
+    "partial": 5,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 85.7
+  },
+  "verification": {
+    "metadataOnly": true,
+    "inputs": 993,
+    "inputManifestSHA256": "65661c527b92ff59010c181261c1364cddb4e10feed2b60af9c1266a79c46cff",
+    "executedReaderSHA256": "b55c1abbf874c738144b5a5838b9af84a46af097228aeb3dca613648c086f641",
+    "newProductBodyReplaysByAuditor": 0,
+    "checkoutProjectionProcess": {
+      "startWallMs": 1796740105390,
+      "endWallMs": 1796740107504,
+      "startMonotonicMs": 25.468594,
+      "endMonotonicMs": 2139.184935,
+      "native": 0,
+      "signal": null,
+      "errorCode": null
+    },
+    "metadataNative": 0,
+    "metadataDriverNative": 0,
+    "metadataImage": "sha256:c08726dda521da2633e8ee2958558a7e7336f7b42acc36d54c4e2d5875353306",
+    "allFrozenInputsUnchanged": true,
+    "metadataResourceProfile": {
+      "network": "none",
+      "cpuNano": 2000000000,
+      "memoryBytes": 8589934592,
+      "pidsLimit": 256,
+      "init": true,
+      "publishedPorts": {}
+    },
+    "resourceInterpretation": "Localmetadata2CPU8GiBnetworknone/pids256/init,NOTindependentlyobservedGitHubbody/BuildKitresource,cache/loadorNode26runtime equivalence."
+  },
+  "failureReview": {
+    "inputs": 8,
+    "manifestSHA256": "5f0d7173326811f8a891637153be71b6d170b5c5bb54da627d7ee0440bd7c250",
+    "readerSHA256": "895cf61d48f30d72a211577fab720800d28b21a009d3c58abe95a73ce25fc1b0",
+    "ordinaryCI": "FAILURE",
+    "newControlledUnitIntegrationQualified": true,
+    "allFourUnitNativeFinal0Complete": true,
+    "node123Packaging10Gates": {
+      "main": 9,
+      "standaloneDemo": 1
+    },
+    "totals": {
+      "unitKnown": 12349,
+      "unitPaired": 12349,
+      "unitPassedKnownSubset": 12349,
+      "unitFailedKnownSubset": 0,
+      "unitFileCount": 701,
+      "browserKnown": 916,
+      "browserExpectedKnownSubset": 915,
+      "browserUnexpectedKnownSubset": 1,
+      "browserReports": 12,
+      "browserOwners": 9,
+      "standaloneDemoExpected": 8,
+      "missingUnitPartitions": [],
+      "missingBrowserPartitions": [],
+      "unknown": "Missingcurrentcatalogcountsremainnull,not0oroldpassingcatalog. Filtered/not-runnotexecutedskips."
+    },
+    "failure": {
+      "suite": "openai-live.spec.ts",
+      "file": "openai-live.spec.ts",
+      "line": 10,
+      "column": 1,
+      "id": "0bec89a762a01f767ea7-8bec45689956c2e3b621",
+      "title": "explicit OpenAI R/D Settings retains the native dialect, static import and private R history for the shared ID",
+      "test": {
+        "timeout": 30000,
+        "annotations": [],
+        "expectedStatus": "passed",
+        "projectId": "chromium",
+        "projectName": "chromium",
+        "results": [
+          {
+            "workerIndex": 0,
+            "parallelIndex": 0,
+            "status": "failed",
+            "duration": 9708,
+            "error": {
+              "message": "Error: ENOTEMPTY: directory not empty, rmdir '/tmp/aih-oa-web-2Jicl5'",
+              "stack": "Error: ENOTEMPTY: directory not empty, rmdir '/tmp/aih-oa-web-2Jicl5'"
+            },
+            "errors": [
+              {
+                "message": "Error: ENOTEMPTY: directory not empty, rmdir '/tmp/aih-oa-web-2Jicl5'"
+              }
+            ],
+            "stdout": [
+              {
+                "text": "[Server] AiHarness application configured for http://127.0.0.1:0\n"
+              },
+              {
+                "text": "[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓\n"
+              }
+            ],
+            "stderr": [],
+            "retry": 0,
+            "startTime": "2026-12-08T14:10:29.841Z",
+            "annotations": [],
+            "attachments": [
+              {
+                "name": "quota-admission-timing",
+                "contentType": "application/json",
+                "body": "eyJxdW90YU1zIjo4Ljc5MjM2ODk5OTkxNTE5NywiY2xlYW51cE1zIjowLjE3NTQyODk5OTgyMDcyNDEzLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+              },
+              {
+                "name": "error-context",
+                "contentType": "text/markdown",
+                "path": "/app/test-results/partition-2/standard/openai-live-explicit-OpenA-77c16-R-history-for-the-shared-ID-chromium/error-context.md"
+              },
+              {
+                "name": "trace",
+                "contentType": "application/zip",
+                "path": "/app/test-results/partition-2/standard/openai-live-explicit-OpenA-77c16-R-history-for-the-shared-ID-chromium/trace.zip"
+              }
+            ]
+          }
+        ],
+        "status": "unexpected"
+      }
+    },
+    "failureEvidence": {
+      "available": 1,
+      "unavailable": 0
+    },
+    "zip": {
+      "bytes": 2742215,
+      "sha256": "257aa22f4422f86b6dfafc0bea6957144de3641e8f4bf3dc225d19a30ef7b07e",
+      "entries": 214,
+      "advertisedInflatedBytes": 6301199,
+      "boundedReadOnlyNoFilesystemExtractionOrBrowserExecution": true
+    },
+    "traceLastBeforeAfter": [
+      {
+        "member": "1-trace.trace",
+        "type": "after",
+        "callId": "call@22748",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1532439.849,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "before",
+        "callId": "call@22750",
+        "class": "Frame",
+        "method": "expect",
+        "apiName": null,
+        "title": "Expect \"toHaveCount\"",
+        "stepId": "expect@120",
+        "parentId": null,
+        "startTime": 1532492.151,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "after",
+        "callId": "call@22750",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1532598.821,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "before",
+        "callId": "call@22752",
+        "class": "Frame",
+        "method": "expect",
+        "apiName": null,
+        "title": "Expect \"toContainText\"",
+        "stepId": "expect@121",
+        "parentId": null,
+        "startTime": 1532625.983,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "after",
+        "callId": "call@22752",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1532706.951,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "before",
+        "callId": "call@22754",
+        "class": "Page",
+        "method": "__waitInfo__",
+        "apiName": null,
+        "title": "Wait for event \"response\"",
+        "stepId": "pw:api@123",
+        "parentId": null,
+        "startTime": 1532727.142,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "before",
+        "callId": "call@22757",
+        "class": "Frame",
+        "method": "fill",
+        "apiName": null,
+        "title": null,
+        "stepId": "pw:api@124",
+        "parentId": null,
+        "startTime": 1532727.341,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "after",
+        "callId": "call@22757",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1532812.266,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "before",
+        "callId": "call@22759",
+        "class": "Frame",
+        "method": "expect",
+        "apiName": null,
+        "title": "Expect \"toContainText\"",
+        "stepId": "expect@125",
+        "parentId": null,
+        "startTime": 1532823.997,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "after",
+        "callId": "call@22759",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1532842.656,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "before",
+        "callId": "call@22761",
+        "class": "Frame",
+        "method": "click",
+        "apiName": null,
+        "title": null,
+        "stepId": "pw:api@126",
+        "parentId": null,
+        "startTime": 1532856.48,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "after",
+        "callId": "call@22761",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1532929.022,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "after",
+        "callId": "call@22754",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1532965.744,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "before",
+        "callId": "call@22766",
+        "class": "Response",
+        "method": "body",
+        "apiName": null,
+        "title": null,
+        "stepId": "pw:api@128",
+        "parentId": null,
+        "startTime": 1532965.971,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "after",
+        "callId": "call@22766",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1532967.693,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "before",
+        "callId": "call@22768",
+        "class": "Frame",
+        "method": "expect",
+        "apiName": null,
+        "title": "Expect \"toHaveCount\"",
+        "stepId": "expect@130",
+        "parentId": null,
+        "startTime": 1532970.704,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "after",
+        "callId": "call@22768",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1533158.31,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "before",
+        "callId": "call@22770",
+        "class": "Page",
+        "method": "reload",
+        "apiName": null,
+        "title": null,
+        "stepId": "pw:api@140",
+        "parentId": null,
+        "startTime": 1533168.42,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "after",
+        "callId": "call@22770",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1533241.832,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "before",
+        "callId": "call@22772",
+        "class": "Frame",
+        "method": "expect",
+        "apiName": null,
+        "title": "Expect \"toHaveCount\"",
+        "stepId": "expect@141",
+        "parentId": null,
+        "startTime": 1533268.129,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "after",
+        "callId": "call@22772",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1533404.651,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "before",
+        "callId": "call@22774",
+        "class": "Frame",
+        "method": "evaluateExpression",
+        "apiName": null,
+        "title": null,
+        "stepId": "pw:api@146",
+        "parentId": null,
+        "startTime": 1533528.988,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "after",
+        "callId": "call@22774",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1533562.378,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "before",
+        "callId": "call@22776",
+        "class": "Frame",
+        "method": "goto",
+        "apiName": null,
+        "title": null,
+        "stepId": "pw:api@148",
+        "parentId": null,
+        "startTime": 1533585.426,
+        "endTime": null,
+        "error": null,
+        "navigationURL": "about:blank"
+      },
+      {
+        "member": "1-trace.trace",
+        "type": "after",
+        "callId": "call@22776",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1533657.926,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "0-trace.trace",
+        "type": "before",
+        "callId": "call@22610",
+        "class": "APIRequestContext",
+        "method": "fetch",
+        "apiName": null,
+        "title": null,
+        "stepId": "pw:api@35",
+        "parentId": null,
+        "startTime": 1524881.099,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "0-trace.trace",
+        "type": "after",
+        "callId": "call@22610",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1524893.388,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "0-trace.trace",
+        "type": "before",
+        "callId": "call@22612",
+        "class": "APIRequestContext",
+        "method": "fetch",
+        "apiName": null,
+        "title": null,
+        "stepId": "pw:api@37",
+        "parentId": null,
+        "startTime": 1524896.817,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "0-trace.trace",
+        "type": "after",
+        "callId": "call@22612",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1524934.152,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "0-trace.trace",
+        "type": "before",
+        "callId": "call@22718",
+        "class": "APIRequestContext",
+        "method": "fetch",
+        "apiName": null,
+        "title": null,
+        "stepId": "pw:api@95",
+        "parentId": null,
+        "startTime": 1530569.393,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "0-trace.trace",
+        "type": "after",
+        "callId": "call@22718",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1530577.181,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "0-trace.trace",
+        "type": "before",
+        "callId": "call@22720",
+        "class": "APIRequestContext",
+        "method": "fetch",
+        "apiName": null,
+        "title": null,
+        "stepId": "pw:api@97",
+        "parentId": null,
+        "startTime": 1530578.525,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "0-trace.trace",
+        "type": "after",
+        "callId": "call@22720",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1530584.969,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "0-trace.trace",
+        "type": "before",
+        "callId": "call@22722",
+        "class": "APIRequestContext",
+        "method": "fetch",
+        "apiName": null,
+        "title": null,
+        "stepId": "pw:api@99",
+        "parentId": null,
+        "startTime": 1530586.609,
+        "endTime": null,
+        "error": null,
+        "navigationURL": null
+      },
+      {
+        "member": "0-trace.trace",
+        "type": "after",
+        "callId": "call@22722",
+        "class": null,
+        "method": null,
+        "apiName": null,
+        "title": null,
+        "stepId": null,
+        "parentId": null,
+        "startTime": null,
+        "endTime": 1530939.437,
+        "error": null,
+        "navigationURL": null
+      }
+    ],
+    "traceErrorEvents": [],
+    "sourceFiles": [
+      {
+        "file": "source/e2e/openai-live.spec.ts",
+        "bytes": 11598,
+        "sha256": "8e56465d1251cdb1626888d967e639332d4414271300cfac52de6be4fab595a4"
+      },
+      {
+        "file": "source/packages/server/src/index.ts",
+        "bytes": 84927,
+        "sha256": "375ab7acd522c61d5fd4ac42a1ea0c7ebcf57caf76e61a89342e1a375a9f5146"
+      },
+      {
+        "file": "source/packages/server/src/runtime/services.ts",
+        "bytes": 52372,
+        "sha256": "e474b7e48f4fd570dadf85a8eb8894c2ae920d6f053ee0d9fa390bce80288345"
+      }
+    ],
+    "interpretation": "One surfaced filesystem teardown ENOTEMPTY in the exact source finally rm(root),not native signal/assertion/30s-parent timeout. Awaited stop()/wire close precede removal in source; neither JSON nor trace identifies a late writer or proves all descendant/background work retired. Native failure remains;do not add retries/ignore error/increase parent or assume product/native root cause. Last trace steps are observations,not a replacement casePASS.",
+    "unchangedStatuses": {
+      "done": 30,
+      "partial": 5,
+      "absent": 0,
+      "total": 35,
+      "closurePercent": 85.7
+    },
+    "noProductReplayRepairOrNewCampaign": true,
+    "native": 0,
+    "nonOOM": true,
+    "traceProjectionAuthority": "Selectedbefore/after/errorprojections,notlosslesstrace/allerrorpayloadcoverage orgloballyorderedcross-membertimeline;noerrorsinselectedrowsdoesnotprovebodyPASS."
+  },
+  "acceptance": {
+    "wholeOrdinaryCIPassed": false,
+    "ordinarySourceAndDefaultOffControlledUnitIntegration": true,
+    "optinPublicationControlsExecutedOnGitHub": true,
+    "all459HelperMetricsPublished": false,
+    "newPerformancePilotExecuted": false,
+    "new144Executions": false,
+    "priorSource144Preserved": true,
+    "performanceActivationRequiresSeparateApproval": true,
+    "actualStandaloneOptionalHTML": [
+      false
+    ]
+  }
+}

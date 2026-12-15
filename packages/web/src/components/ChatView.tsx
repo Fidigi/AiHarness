@@ -1,8 +1,8 @@
-import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import type { CSSProperties, FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { parseShellCommandInput } from '@ai-harness/core/shell-input';
-import type { AgentEvent, AgentRunSnapshot, EffectiveConfiguration, Message, ModelCatalog, ProviderType, Session } from '@ai-harness/core';
+import type { AgentEvent, AgentRunSnapshot, AgentStateSnapshot, TerminalComponentSnapshot, EffectiveConfiguration, Message, ModelCatalog, ProviderType, Session } from '@ai-harness/core';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { AgentCapabilities, CommandSnapshot, ExtensionWidget, PaletteItem, SessionInfo } from '../services/api';
 import type { DraftAttachment, StoredSession } from '../store/session-store';
@@ -21,7 +21,6 @@ import { applyCodemodeProgress, codemodeDetails } from './codemode-state';
 import { applyToolProgress } from './tool-progress-state';
 import ToolProgressBoundary from './ToolProgressBoundary';
 import ProcessBlock from './ProcessBlockBoundary';
-import AnsiOutput from './AnsiOutput';
 import { Icon } from './Icon';
 import { processTurns, type ProcessTurn } from './process-turns';
 import { composerKeySubmits } from './composer-submit';
@@ -39,19 +38,20 @@ import {
   cloneSession,
   createSession as createApiSession,
   enqueueAgentMessage,
-  forkSession,
   getAgentCapabilities,
   getAgentPalette,
   getAgentState,
+  getModelCatalog,
   getEffectiveConfiguration,
-  getExtensionWidgets,
   getPaletteResource,
   getSession,
   getSessionInfo,
+  type AgentStateResponse,
   getSessionMessages,
   getSessionTree,
   reloadAgentResources,
   respondToExtensionInteraction,
+  sendTerminalComponentInput,
   orderedExtensionRequests,
   reconcileInteractionSnapshot,
   extensionInteractionChanges,
@@ -69,8 +69,8 @@ import {
 
 // Presentation-only copy uses the accepted synchronous bounded fill-only registry.
 registerFeatureLocaleMessages({
-  en: { 'chat.extensionInteraction.waiting': '{count} waiting' },
-  fr: { 'chat.extensionInteraction.waiting': '{count} en attente' },
+  en: { 'chat.extensionInteraction.waiting': '{count} waiting', 'side.title': 'Side chats', 'side.unavailable': 'Use a saved chat without attachments.' },
+  fr: { 'chat.extensionInteraction.waiting': '{count} en attente', 'side.title': 'Chats latéraux', 'side.unavailable': 'Utilisez un chat enregistré sans pièce jointe.' },
 });
 
 interface ChatViewProps {
@@ -84,6 +84,15 @@ function SubagentUnavailable() {
 }
 const SubagentPanel = lazy(() => import('./SubagentPanel').then(module => ({ default: module.SubagentPanel }))
   .catch(() => ({ default: SubagentUnavailable })));
+const PromptInspection = lazy(() => import('./PromptInspection').catch(() => ({ default: () => {
+  const { t } = useI18n();
+  return <p>{t('chat.capabilitiesFailed')}</p>;
+} })));
+const SessionRead = lazy(() => import('./SessionRead').catch(() => ({ default: () => null })));
+const SideChatPanel = lazy(() => import('./SideChatPanel'));
+const SessionInfoPanel = lazy(() => import('./SessionInfoPanel'));
+const SessionHistory = lazy(() => import('./SessionHistory'));
+const ConversationMinimap = lazy(() => import('./ConversationMinimap'));
 const CacheNotices = lazy(() => import('./CacheNotices'));
 const MessageUsage = lazy(() => import('./CacheNotices').then(module => ({ default: module.MessageUsage })));
 const CodemodeCard = lazy(() => import('./CodemodeCard').then(module => ({ default: module.CodemodeCard })));
@@ -227,6 +236,14 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   const workspace = useSessionStore(state => state.workspace);
   const mobileKeyboard = useMobileKeyboard(mobileKeyboardViewKey(workspace?.id, workspace?.cwd, id, location.key));
   const selectedProviderType = useSessionStore(state => state.providers.active);
+  const [hostProvider,setHostProvider]=useState<{sessionId:string;provider:string}>();
+  const providerIntent=useRef(selectedProviderType);
+  useEffect(()=>{
+    if(providerIntent.current!==selectedProviderType){providerIntent.current=selectedProviderType;setHostProvider(undefined);}
+  },[selectedProviderType]);
+  useEffect(()=>{
+    setHostProvider(currentSession?.providerConfig?.type?{sessionId:currentSession.id,provider:currentSession.providerConfig.type}:undefined);
+  },[currentSession?.id,currentSession?.providerConfig?.type]);
   const [effectiveConfiguration, setEffectiveConfiguration] = useState<EffectiveConfiguration>();
   const configurationKey = `${workspace?.id ?? ''}:${currentSession?.id ?? ''}`;
   const [configurationReadyFor, setConfigurationReadyFor] = useState<string>();
@@ -239,9 +256,11 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     ? savedVirtualSelection.provider as ProviderType : undefined;
   const activeProviderType = (effectiveConfiguration?.provenance.provider?.scope === 'environment'
     ? effectiveConfiguration.values.provider
-    : currentSession?.draft ? effectiveConfiguration?.values.provider : savedVirtualProvider) as ProviderType | undefined ?? selectedProviderType;
+    : currentSession?.draft ? effectiveConfiguration?.values.provider : savedVirtualProvider ?? (hostProvider?.sessionId===currentSession?.id?hostProvider?.provider:undefined)) as ProviderType | undefined ?? selectedProviderType;
   const providerConfig = useSessionStore(state => state.providers.available[activeProviderType]);
-  const modelCatalog = useSessionStore(state => state.providers.catalog);
+  const sharedModelCatalog = useSessionStore(state => state.providers.catalog);
+  const [modelFrame,setModelFrame]=useState<{view:string;data?:ModelCatalog}>();
+  const modelRequest=useRef(0);
   const currentRun = useSessionStore(state => id ? getStoredRun(state.runs, id) : undefined);
   const input = useSessionStore(state => id ? getSessionRecord(state.drafts, id) ?? '' : '');
   const attachments = useSessionStore(state => id ? getSessionRecord(state.attachments, id) ?? EMPTY_ATTACHMENTS : EMPTY_ATTACHMENTS);
@@ -262,7 +281,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   const { t, locale } = useI18n();
   const [preferences] = usePreferences();
   const [starting, setStarting] = useState(false);
-  const [stagedEdit, setStagedEdit] = useState<{ sessionId: string; messageId: string; previousDraft: string }>();
+  const [stagedEdit, setStagedEdit] = useState<{ sessionId: string; messageId: string; previousDraft: string; previousAttachments: DraftAttachment[] }>();
   useEffect(() => { setStagedEdit(undefined); }, [id, workspace?.cwd]);
   const [queueMode, setQueueMode] = useState<QueueMode>('steer');
   const setNotice = (message?: string, level: NoticeLevel = 'error', options: { id?: string; progress?: number; timeoutMs?: number } = {}) => {
@@ -281,8 +300,11 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   const [branches, setBranches] = useState<Array<{ id: string; title?: string; parentId?: string; depth: number }>>([]);
   const [info, setInfo] = useState<SessionInfo>();
   const [infoOpen, setInfoOpen] = useState(false);
+  const [sidePanel, setSidePanel] = useState<{ view: string; open: boolean; id?: string; seed?: string }>();
+  const openingSide = useRef<AbortController | undefined>(undefined);
   const [commandRun, setCommandRun] = useState<CommandSnapshot>();
-  const [palette, setPalette] = useState<PaletteItem[]>([]);
+  const [paletteFrame, setPaletteFrame] = useState<{view:string;items:PaletteItem[]}>();
+  const paletteRequest=useRef(0);
   const [paletteIndex, setPaletteIndex] = useState(0);
   const [dismissedSuggestions, setDismissedSuggestions] = useState<string>();
   useEffect(() => { setDismissedSuggestions(undefined); }, [input, currentSession?.id]);
@@ -291,7 +313,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   const [nearBottom, setNearBottom] = useState(true);
   const [unseenMessages, setUnseenMessages] = useState(0);
   const [capabilities, setCapabilities] = useState<AgentCapabilities>();
-  const [extensionWidgets, setExtensionWidgets] = useState<ExtensionWidget[]>([]);
+  const [widgetFrame,setWidgetFrame]=useState<{view:string;rows:ExtensionWidget[]}>();
   const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
   const [compacting, setCompacting] = useState(false);
   const [automaticCompacting, setAutomaticCompacting] = useState(false);
@@ -314,24 +336,70 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     return () => { if (interactionMount.current === mount) interactionMount.current = undefined; };
   }, []);
   const interactionEpoch = interactionEpochKey(interactionView, currentRun?.id);
-  const forkAdmission = useRef<{ token: string; sessionId: string; workspaceId: string; cwd: string; pathname: string; search: string; originView: string; view?: string; retired?: boolean } | undefined>(undefined);
-  const pendingFork = forkAdmission.current;
-  if (pendingFork && pendingFork.view && pendingFork.view !== interactionView) pendingFork.retired = true;
-  if (pendingFork && !pendingFork.retired && !pendingFork.view && (location.state as { interactionFork?: string } | null)?.interactionFork === pendingFork.token
-    && workspace?.id === pendingFork.workspaceId && workspace.cwd === pendingFork.cwd && id === pendingFork.sessionId
-    && location.pathname === pendingFork.pathname && location.search === pendingFork.search && location.hash === '') pendingFork.view = interactionView;
-  else if (pendingFork && !pendingFork.view && pendingFork.originView !== interactionView) pendingFork.retired = true;
+  const historyMutation = useRef<AbortController | undefined>(undefined);
   useLayoutEffect(() => {
-    if (!pendingFork || pendingFork.retired || pendingFork.view !== interactionView) setStarting(false);
+    setStarting(false);
+    return () => { historyMutation.current?.abort(); historyMutation.current = undefined; };
   }, [interactionView]);
   const interactionScopeRef = useRef({ workspaceId: workspace?.id, cwd: workspace?.cwd, sessionId: id, runId: currentRun?.id });
   interactionScopeRef.current = { workspaceId: workspace?.id, cwd: workspace?.cwd, sessionId: id, runId: currentRun?.id };
+  const palette=paletteFrame?.view===interactionView?paletteFrame.items:[];
+  const paletteSession=currentSession?.draft?undefined:currentSession?.id;
+  const modelCatalog=modelFrame?.view===interactionView?modelFrame.data:paletteSession?undefined:sharedModelCatalog;
   const interactionAddressRef = useRef(interactionView);
   interactionAddressRef.current = interactionView;
   const interactionEpochRef = useRef(interactionEpoch);
   interactionEpochRef.current = interactionEpoch;
   const interactionWatermark = useRef({ view: interactionView, sequence: 0 });
   if (interactionWatermark.current.view !== interactionView) interactionWatermark.current = { view: interactionView, sequence: 0 };
+  const [componentFrames, setComponentFrames] = useState<{ view: string; requests: TerminalComponentSnapshot[] }>({ view: interactionView, requests: [] });
+  const componentAuthority = useRef({ view: interactionView, sequence: -1, requests: [] as TerminalComponentSnapshot[] });
+  if (componentAuthority.current.view !== interactionView) componentAuthority.current = { view: interactionView, sequence: -1, requests: [] };
+  const ownsPresentation=(snapshot:AgentStateSnapshot,sequence:number)=>interactionMount.current && interactionAddressRef.current===interactionView && snapshot.sessionId===id
+    && Number.isSafeInteger(snapshot.lastSequence) && snapshot.lastSequence>=Math.max(sequence,interactionWatermark.current.sequence)
+    && !getRunAuthority(useSessionStore.getState().runAuthorities,snapshot.sessionId)?.deleted;
+  const acceptComponents = (snapshot: AgentStateSnapshot) => {
+    if (!Array.isArray(snapshot.components) || !ownsPresentation(snapshot,componentAuthority.current.sequence)) return;
+    const requests = (snapshot.components ?? []).filter(frame => typeof frame.id === 'string' && typeof frame.output === 'string'
+      && Number.isSafeInteger(frame.revision) && frame.revision >= 0 && frame.cwd === workspace?.cwd).slice(0, 16);
+    componentAuthority.current = { view: interactionView, sequence: snapshot.lastSequence, requests };
+    setComponentFrames({ view: interactionView, requests });
+  };
+  const [markdownFrames,setMarkdownFrames]=useState<{view:string;items:ReadonlyMap<string,string>;calls:ReadonlyMap<string,{text:string;sequence?:number}>}>({view:interactionView,items:new Map(),calls:new Map()});
+  const [customRows,setCustomRows]=useState<{view:string;items:Array<{id:string;text:string}>}>();
+  const syncTranscript=(state:AgentStateResponse,sequence:number)=>{
+    syncSession(state.session);
+    const rows=state.visibleCustom;
+    if(!ownsPresentation(state,-1))return;
+    if(state.lastSequence>=sequence)setWidgetFrame({view:interactionView,rows:state.session.cwd===workspace?.cwd && Array.isArray(state.widgets)?state.widgets:[]});
+    setCustomRows({view:interactionView,items:rows?.cwd===workspace?.cwd && Array.isArray(rows?.items) && rows.items.length<=256
+      ?rows.items.filter(row=>row && typeof row.id==='string' && typeof row.text==='string'):[]});
+  };
+  const markdownAuthority=useRef({view:interactionView,sequence:-1});
+  if(markdownAuthority.current.view!==interactionView)markdownAuthority.current={view:interactionView,sequence:-1};
+  const acceptMarkdown=(snapshot:AgentStateSnapshot)=>{
+    if(!ownsPresentation(snapshot,markdownAuthority.current.sequence))return;
+    const owner=markdownAuthority.current={view:interactionView,sequence:snapshot.lastSequence};
+    if(!snapshot.markdown){setMarkdownFrames({view:interactionView,items:new Map(),calls:new Map()});return;}
+    void import('./markdown-snapshot').then(({readMarkdownSnapshot})=>{
+      if(markdownAuthority.current!==owner || !ownsPresentation(snapshot,owner.sequence))return;
+      const value=readMarkdownSnapshot(snapshot.markdown,workspace?.cwd);
+      if(value)setMarkdownFrames({view:interactionView,items:value.items,calls:value.calls});
+    }).catch(()=>{});
+  };
+  const componentAction = async (componentId: string, input: { keys?: string[]; cancelled?: boolean }, signal?: AbortSignal) => {
+    const authority = componentAuthority.current;
+    const frame = authority.requests.find(item => item.id === componentId);
+    if (!id || authority.view !== interactionView || interactionAddressRef.current !== interactionView || !frame) return;
+    const response = await sendTerminalComponentInput(id, componentId, { revision: frame.revision, ...input }, signal);
+    if (interactionAddressRef.current !== interactionView || !interactionMount.current || signal?.aborted) return;
+    if (response.success && response.data) acceptComponents(response.data);
+    else {
+      const canonical = await getAgentState(id);
+      if (canonical.success && canonical.data) acceptComponents(canonical.data);
+      throw new Error(t('chat.extensionInteractionFailed'));
+    }
+  };
   const interactionLedger = useRef(new InteractionPresentationLedger());
   const ledgerFor = (runId: string) => interactionLedger.current.forRun(runId);
   // Observe the accepted store, not just Chat's own GET/SSE path. App polling can
@@ -348,7 +416,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     observe();
     return useSessionStore.subscribe(observe);
   }, [interactionView]);
-  const acceptInteractionSnapshot = (snapshot: { sessionId: string; lastSequence: number; run?: AgentRunSnapshot }, captured?: RunRequestGuard): boolean => {
+  const acceptInteractionSnapshot = (snapshot: AgentStateSnapshot, captured?: RunRequestGuard): boolean => {
+    acceptComponents(snapshot);acceptMarkdown(snapshot);
     if (!interactionMount.current || !id || interactionWatermark.current.view !== interactionView || snapshot.sessionId !== id
       || (snapshot.run && workspace && snapshot.run.cwd !== workspace.cwd)) return false;
     const current = useSessionStore.getState();
@@ -383,7 +452,9 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   };
   const interactions = currentRun && currentRun.sessionId === id && (!workspace || currentRun.cwd === workspace.cwd)
     ? orderedExtensionRequests(currentRun).filter(request => !ledgerFor(currentRun.id).closed.has(request.id)) : [];
-  const displayedInteraction = interactions[0];
+  const nativeComponents = componentFrames.view === interactionView ? componentFrames.requests : [];
+  const displayedComponent = nativeComponents[0] && (!interactions[0] || nativeComponents[0].createdAt < interactions[0].createdAt) ? nativeComponents[0] : undefined;
+  const displayedInteraction = displayedComponent ? undefined : interactions[0];
   useEffect(() => {
     if (!displayedInteraction || !currentRun) return;
     const ledger = ledgerFor(currentRun.id);
@@ -459,23 +530,17 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     if (currentSession) setActiveSession(currentSession.id);
   }, [id, currentSession?.id, setActiveSession]);
 
-  useEffect(() => {
-    void getAgentPalette(workspace?.cwd, workspace?.id).then(result => {
-      if (result.success && result.data) setPalette(result.data);
-    });
-  }, [workspace?.cwd, workspace?.id]);
+  const refreshPalette=useCallback(async()=>{
+    if(interactionAddressRef.current!==interactionView)return;
+    const mount=interactionMount.current, ticket=++paletteRequest.current;
+    const result=await getAgentPalette(workspace?.cwd,workspace?.id,paletteSession);
+    if(interactionMount.current!==mount || interactionAddressRef.current!==interactionView || ticket!==paletteRequest.current)return;
+    if(result.success && result.data)setPaletteFrame({view:interactionView,items:result.data});
+    return result;
+  },[workspace?.cwd,workspace?.id,paletteSession,interactionView]);
 
-  useEffect(() => {
-    if (!currentSession || currentSession.draft) {
-      setExtensionWidgets([]);
-      return;
-    }
-    let current = true;
-    void getExtensionWidgets(currentSession.id).then(result => {
-      if (current && result.success && result.data) setExtensionWidgets(result.data);
-    });
-    return () => { current = false; };
-  }, [currentSession?.draft, currentSession?.id]);
+  const paletteReady=!!currentSession && !!workspace?.cwd;
+  useEffect(() => { if(paletteReady) void refreshPalette(); }, [paletteReady,refreshPalette]);
 
   useEffect(() => {
     let current = true;
@@ -776,17 +841,18 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       });
     };
 
+    let progressRefresh:number|undefined;
+    const readTranscript=()=>getAgentState(id,80,true);
+    const applyTranscript=(data:AgentStateResponse,guard:RunRequestGuard)=>{
+      const accepted=acceptInteractionSnapshot(data,guard);
+      const synced=accepted||canSyncCanonicalSession(useSessionStore.getState(),id,data,guard,interactionWatermark.current.sequence);
+      if(synced)syncTranscript(data,sequence);
+      if(accepted)sequence=Math.max(sequence,data.lastSequence);
+      return {accepted,synced};
+    };
     const syncCanonical = () => {
       const guard = captureCanonicalRunGuard(useSessionStore.getState(), id);
-      void getAgentState(id).then(state => {
-        if (state.success && state.data && ownsView()) {
-          const accepted = acceptInteractionSnapshot(state.data, guard);
-          if (accepted) sequence = Math.max(sequence, state.data.lastSequence);
-          if (accepted || canSyncCanonicalSession(useSessionStore.getState(), id, state.data, guard, interactionWatermark.current.sequence)) {
-            syncSession(state.data.session);
-          }
-        }
-      });
+      void readTranscript().then(state=>{if(state.success && state.data && ownsView())applyTranscript(state.data,guard);});
     };
     const applyEvent = async (event: AgentEvent): Promise<void> => {
       const state = useSessionStore.getState();
@@ -803,7 +869,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       const authority = getRunAuthority(state.runAuthorities, id);
       // Event correlation must be admitted before consuming sequence/presentation state.
       // Discovery/connection.ready, not an arbitrary foreign event, admits a new run.
-      const sessionEvent = event.type === 'notice' || event.type.startsWith('compaction.') || event.type.startsWith('subagent.');
+      const sessionEvent = event.type === 'extension.widgets' || event.type === 'session.tree' || event.type === 'notice' || event.type === 'extension.selection' || event.type === 'extension.presentation' || event.type === 'extension.component' || event.type.startsWith('compaction.') || event.type.startsWith('subagent.');
       // Core publishes terminal run.phase before its corresponding settlement
       // event. Admit that exact final event, not late tool/UI/notice callbacks.
       if (authority?.deleted) return;
@@ -814,14 +880,10 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         // to independently name that exact run before admitting anything.
         if (event.type === 'run.started' && !authority?.retired.includes(event.runId)) {
           const discoveryGuard = captureCanonicalRunGuard(state, id);
-          const discovered = await getAgentState(id);
+          const discovered = await readTranscript();
           if (!ownsView()) return;
           if (discovered.success && discovered.data?.run?.id === event.runId) {
-            const accepted = acceptInteractionSnapshot(discovered.data, discoveryGuard);
-            if (accepted) sequence = Math.max(sequence, discovered.data.lastSequence);
-            if (accepted || canSyncCanonicalSession(useSessionStore.getState(), id, discovered.data, discoveryGuard, interactionWatermark.current.sequence)) {
-              syncSession(discovered.data.session);
-            }
+            applyTranscript(discovered.data,discoveryGuard);
           }
         }
         return;
@@ -830,6 +892,37 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         || authority?.retired.includes(event.runId)))) return;
       if (lateTerminal) { terminalSequence = event.sequence; syncCanonical(); return; }
       sequence = event.sequence;
+      if(event.type==='extension.widgets'){setWidgetFrame(undefined);return;}
+      if(event.type==='session.tree'){latestCommand.current++;setWidgetFrame(undefined);syncCanonical();return;}
+      if(event.type==='extension.presentation'){
+        // Many coalesced native text updates can land in a burst. Read latest state, never poll.
+        if(event.data && typeof event.data==='object' && 'progress' in event.data && event.data.progress===true){progressRefresh??=window.setTimeout(()=>{progressRefresh=undefined;if(ownsView())syncCanonical();},1000);}
+        else syncCanonical();return;
+      }
+      if (event.type === 'extension.selection') {
+        const revision=++effectiveRefreshVersion.current;
+        const intent=()=>['model','thinking','toolPreset','autoCompaction'].map(key=>settingMutationVersions.current.get(`${id}:${key}`)??0).join(',');
+        const mutation=intent();
+        const guard=captureCanonicalRunGuard(useSessionStore.getState(),id);
+        const [canonical,configuration]=await Promise.all([readTranscript(),getEffectiveConfiguration(workspace.id,id)]);
+        if(!ownsView()||revision!==effectiveRefreshVersion.current||mutation!==intent())return;
+        if(canonical.success&&canonical.data&&canonical.data.lastSequence>=event.sequence){
+          if(applyTranscript(canonical.data,guard).synced){
+            const provider=canonical.data.session?.providerConfig?.type;
+            setHostProvider(provider?{sessionId:id,provider}:undefined);
+            if(configuration.success&&configuration.data)setEffectiveConfiguration(configuration.data);
+          }
+        }
+        return;
+      }
+      if (event.type === 'extension.component') {
+        const data = event.data as { action?: string; request?: TerminalComponentSnapshot; id?: string };
+        let requests = componentAuthority.current.requests;
+        if (data.action === 'request' && data.request) requests = requests.some(frame => frame.id === data.request!.id)
+          ? requests.map(frame => frame.id === data.request!.id ? data.request! : frame) : [...requests, data.request];
+        else if (data.action === 'resolved') requests = requests.filter(frame => frame.id !== data.id);
+        acceptComponents({ sessionId: id, lastSequence: event.sequence, components: requests });
+      }
       if (terminalEvent) terminalSequence = sequence;
       interactionWatermark.current.sequence = sequence;
       const runId = event.runId;
@@ -995,7 +1088,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         try {
           const before = useSessionStore.getState();
           const guard = captureCanonicalRunGuard(before, id);
-          const state = await getAgentState(id);
+          const state = await readTranscript();
           if (!ownsView()) break;
           if (!state.success || !state.data) {
             if (/\b404\b|not found|introuvable/i.test(state.error ?? '')) {
@@ -1006,11 +1099,9 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
             throw new Error(state.error || t('chat.unexpectedError'));
           }
           setSessionUnavailable(undefined);
-          const accepted = acceptInteractionSnapshot(state.data, guard);
+          const {accepted,synced}=applyTranscript(state.data,guard);
           sequence = Math.max(sequence, interactionWatermark.current.sequence, getStoredRun(useSessionStore.getState().runs, id)?.lastSequence ?? 0);
-          const transcriptAccepted = accepted || canSyncCanonicalSession(useSessionStore.getState(), id, state.data, guard, interactionWatermark.current.sequence);
-          if (transcriptAccepted) syncSession(state.data.session);
-          const canonicalSequence = transcriptAccepted ? state.data.lastSequence : -1;
+          const canonicalSequence = synced ? state.data.lastSequence : -1;
           if (accepted) restorePartial(state.data.run);
           const beforeStream = useSessionStore.getState();
           const streamGuard = captureCanonicalRunGuard(beforeStream, id);
@@ -1024,17 +1115,10 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               // is skipped, so catch up durable messages with a fresh owned GET.
               if (record.reset || record.snapshot.lastSequence > canonicalSequence) {
                 const resumedGuard = captureCanonicalRunGuard(useSessionStore.getState(), id);
-                const resumed = await getAgentState(id);
+                const resumed = await readTranscript();
                 if (!ownsView()) break;
                 if (!resumed.success || !resumed.data) throw new Error(resumed.error || t('chat.unexpectedError'));
-                const resumedAccepted = acceptInteractionSnapshot(resumed.data, resumedGuard);
-                if (resumedAccepted) {
-                  sequence = Math.max(sequence, resumed.data.lastSequence);
-                  snapshot = resumed.data;
-                }
-                if (resumedAccepted || canSyncCanonicalSession(useSessionStore.getState(), id, resumed.data, resumedGuard, interactionWatermark.current.sequence)) {
-                  syncSession(resumed.data.session);
-                }
+                if(applyTranscript(resumed.data,resumedGuard).accepted)snapshot=resumed.data;
               }
               restorePartial(snapshot?.run);
             } else await applyEvent(record.event);
@@ -1056,12 +1140,13 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     })();
 
     return () => {
-      controller.abort();
+      controller.abort();window.clearTimeout(progressRefresh);
       window.cancelAnimationFrame(frame);
     };
   }, [connectionEpoch, id, interactionView, navigate, onStreamingUpdate, preferences.notificationEvents, preferences.notifications, preferences.sound, preferences.soundEvents, preferences.soundVolume, removeSession, setRun, syncSession, t, upsertAssistantMessage, workspace?.cwd]);
 
   const active = isActivePhase(currentRun?.phase);
+
   const modelLocked = effectiveConfiguration?.provenance.model?.scope === 'environment';
   const thinkingLocked = effectiveConfiguration?.provenance.thinking?.scope === 'environment';
   const toolPresetLocked = effectiveConfiguration?.provenance.toolPreset?.scope === 'environment';
@@ -1070,9 +1155,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     ?? effectiveConfiguration?.values.model
     ?? providerConfig?.model
     ?? '';
-  const modelSupportsTools = modelCatalog?.providers
-    .find(group => group.provider === activeProviderType)?.models
-    .find(entry => entry.id === model)?.capabilities.toolCalls !== false;
+  const models=modelCatalog?.providers.find(group => group.provider === activeProviderType)?.models;
+  const modelSupportsTools = models?.find(entry => entry.id === model)?.capabilities.toolCalls !== false;
   const thinking = (thinkingLocked ? effectiveConfiguration?.values.thinking : currentSession?.thinking)
     ?? effectiveConfiguration?.values.thinking
     ?? 'off';
@@ -1124,8 +1208,17 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   const busyCompacting = compacting || automaticCompacting || currentRun?.phase === 'compacting';
   const workspaceOperationTrusted = Boolean(workspace
     && (workspace.operationTrusted ?? workspace.trusted));
-  const canSend = Boolean((input.trim() || attachments.length) && currentSession && workspaceOperationTrusted
-    && !starting && !busyCompacting && (!currentSession.draft || configurationReadyFor === configurationKey));
+  const sideQuery = new URLSearchParams(location.search);
+  const sideTarget = sideQuery.get('side') ?? undefined;
+  const openedSide = sidePanel?.view === interactionView ? sidePanel : sideTarget ? { open: true, id: sideTarget } : undefined;
+  const canOpenSide = !!currentSession && !currentSession.draft && !currentSession.sideChat && currentSession.metadata?.subagent !== true && workspaceOperationTrusted;
+  useEffect(() => () => { openingSide.current?.abort(); openingSide.current = undefined; }, [interactionView]);
+  useEffect(() => {
+    const side = currentSession?.sideChat;
+    if (side && id === currentSession.id) navigate(`/chat/${encodeURIComponent(side.parentSessionId)}?side=${encodeURIComponent(id)}`, { replace: true });
+  }, [id, currentSession, navigate]);
+  const canSend = Boolean((input.trim() || attachments.length) && currentSession && !currentSession.sideChat && workspaceOperationTrusted
+    && !starting && !busyCompacting && (!stagedEdit || !active) && (!currentSession.draft || configurationReadyFor === configurationKey));
   const status = busyCompacting
     ? t('chat.status.compacting')
     : starting
@@ -1152,7 +1245,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
           : t('chat.stop');
 
   const attachImages = async (files: File[]) => {
-    if (!currentSession) return;
+    if (!currentSession || starting) return;
+    const before = getSessionRecord(useSessionStore.getState().attachments, currentSession.id);
     const images = files.filter(file => file.type.startsWith('image/'));
     if (images.length !== files.length) setNotice(t('chat.imagesOnly'), 'warning');
     if (attachments.length + images.length > 8) {
@@ -1162,6 +1256,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     try {
       const { prepareImage } = await import('./prepare-image');
       const prepared = await Promise.all(images.map(prepareImage));
+      if (interactionAddressRef.current !== interactionView || historyMutation.current
+        || getSessionRecord(useSessionStore.getState().attachments, currentSession.id) !== before) return;
       const totalSize = [...attachments, ...prepared].reduce((sum, image) => sum + image.size, 0);
       if (totalSize > 6 * 1024 * 1024) throw new Error(t('chat.imageTotalLimit'));
       addAttachments(currentSession.id, prepared);
@@ -1173,23 +1269,83 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     }
   };
 
+  const pasteDraft=(sessionId:string,text:string,limit?:number)=>{
+    const target=textareaRef.current,store=useSessionStore.getState();
+    if(!text || !target || store.activeSessionId!==sessionId || target.value!==(getSessionRecord(store.drafts,sessionId)??''))return;
+    const start=target.selectionStart,original=target.value;
+    const next=original.slice(0,start)+text+original.slice(target.selectionEnd);
+    if(limit!==undefined && (next.length>limit || new TextEncoder().encode(next).length>limit))return;
+    setDraft(sessionId,next);
+    const drafts=useSessionStore.getState().drafts;
+    requestAnimationFrame(()=>{if(target.isConnected && textareaRef.current===target && target.value===next && interactionAddressRef.current===interactionView && useSessionStore.getState().drafts===drafts)target.setSelectionRange(start+text.length,start+text.length);});
+  };
+  const latestCommand=useRef(0);
+  const [tabTitle,setTabTitle]=useState<{view:string;text:string}>();
+  useLayoutEffect(()=>{
+    if(tabTitle?.view!==interactionView)return;
+    const previous=document.title;
+    document.title=tabTitle.text;
+    return ()=>{if(document.title===tabTitle.text)document.title=previous;};
+  },[tabTitle,interactionView]);
+
   const executeSlashCommand = async (raw: string): Promise<boolean> => {
     if (!currentSession || !workspace || !raw.startsWith('/')) return false;
     const [name, ...parts] = raw.slice(1).trim().split(/\s+/);
     const argument = parts.join(' ');
+    const mount = interactionMount.current, drafts = useSessionStore.getState().drafts, ticket=++latestCommand.current;
+    const runOwnedCommand = async (command:string) => {
+      const result = await runExtensionCommand(currentSession.id, command, argument, true);
+      const intent = result.data?.draftIntent, viewSwitch=result.data?.viewSwitch;
+      const ownsView=()=>{
+        const state=useSessionStore.getState();
+        return ticket===latestCommand.current && mount && mount===interactionMount.current && interactionEpochRef.current===interactionEpoch
+          && drafts===state.drafts && !getRunAuthority(state.runAuthorities,currentSession.id)?.deleted;
+      };
+      const safeDraft=(text:unknown):text is string=>typeof text==='string' && text.length<=65_536
+        && new TextEncoder().encode(text).length<=65_536 && !/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(text);
+      if(result.success && viewSwitch){
+        if(viewSwitch.sessionId!==currentSession.id || viewSwitch.cwd!==workspace.cwd || !ownsView())return;
+        const target=viewSwitch.targetId;
+        if(typeof target==='string' && target.length>0 && target.length<=256 && target!=='.' && target!=='..' && target!==currentSession.id && !/[\\/\x00-\x1f\x7f]/.test(target)){
+          const loaded=await getSession(target);
+          if(loaded.success && loaded.data?.id===target && loaded.data.cwd===workspace.cwd && (!loaded.data.workspaceId||loaded.data.workspaceId===workspace.id) && ownsView() && !getRunAuthority(useSessionStore.getState().runAuthorities,target)?.deleted){
+            syncSession(loaded.data);
+            if(safeDraft(viewSwitch.text) && getSessionRecord(useSessionStore.getState().drafts,target)===undefined)setDraft(target,viewSwitch.text);
+            navigate(`/chat/${encodeURIComponent(target)}?cwd=${encodeURIComponent(workspace.cwd)}`);
+          }
+        }
+        return;
+      }
+      if(result.data?.extensionsReloaded && interactionAddressRef.current===interactionView){
+        modelRequest.current++;setModelFrame(undefined);void refreshPalette();
+      }
+      const title=result.data?.titleIntent;
+      if(result.success && title?.sessionId===currentSession.id && title.cwd===workspace.cwd && ownsView()
+        && typeof title.text==='string' && title.text.trim() && title.text.length<=1024 && new TextEncoder().encode(title.text).length<=1024
+        && !/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(title.text))setTabTitle({view:interactionView,text:title.text});
+      // Draft map identity also rejects text ABA, without persisting a capability or revision.
+      if (result.success && intent?.sessionId === currentSession.id && intent.cwd === workspace.cwd
+        && ownsView()
+        && safeDraft(intent.text)) {
+        if(intent.kind==='paste')pasteDraft(currentSession.id,intent.text,65_536);
+        else if(intent.kind===undefined)setDraft(currentSession.id,intent.text);
+      }
+      return result;
+    };
     // Resolve ownership afresh: a reload can change who owns /mcp while a run streams.
     if (name.toLocaleLowerCase() === 'mcp') {
-      const latest = await getAgentPalette(workspace.cwd, workspace.id);
+      const latest = await refreshPalette();
+      if (!latest) return true;
       if (!latest.success || !latest.data) {
         setNotice(latest.error || t('chat.extensionCommandFailed'));
         return true;
       }
-      setPalette(latest.data);
       const owner = latest.data.find(item => item.name === 'mcp' && item.source === 'extension');
       if (owner) {
         if (currentSession.draft) setNotice(t('chat.extensionCommandFailed'), 'warning');
         else {
-          const result = await runExtensionCommand(currentSession.id, 'mcp', argument);
+          const result = await runOwnedCommand('mcp');
+          if (!result) return true;
           if (!result.success) setNotice(result.error || t('chat.extensionCommandFailed'));
           else if (result.data?.output) setNotice(result.data.output, 'info');
         }
@@ -1298,17 +1454,15 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
           setNotice(reload.error || t('chat.resourceReloadFailed'));
           return true;
         }
-        const [nextPalette, nextCapabilities, nextWidgets] = await Promise.all([
-          getAgentPalette(workspace.cwd, workspace.id),
+        const [, nextCapabilities] = await Promise.all([
+          refreshPalette(),
           currentSession.draft ? Promise.resolve(undefined) : getAgentCapabilities(currentSession.id),
-          currentSession.draft ? Promise.resolve(undefined) : getExtensionWidgets(currentSession.id),
         ]);
-        if (nextPalette.success && nextPalette.data) setPalette(nextPalette.data);
         if (nextCapabilities?.success && nextCapabilities.data) setCapabilities(nextCapabilities.data);
-        if (nextWidgets?.success && nextWidgets.data) setExtensionWidgets(nextWidgets.data);
-        setNotice(reload.data.errors.length
-          ? reload.data.errors.map(error => `${error.path}: ${error.message}`).join('\n')
-          : t('chat.resourcesReloaded'), reload.data.errors.length ? 'warning' : 'success');
+        if(interactionAddressRef.current===interactionView)setWidgetFrame(undefined);
+        const reloadProblems=[...reload.data.errors.map(error=>`${error.path}: ${error.message}`),
+          ...(reload.data.packageWarnings??[]).map(warning=>`${warning.source}: ${warning.reason}`)];
+        setNotice(reloadProblems.length?reloadProblems.join('\n'):t('chat.resourcesReloaded'),reloadProblems.length?'warning':'success');
         return true;
       }
       default: {
@@ -1328,7 +1482,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         }
         const extension = palette.find(item => item.name === name && item.source === 'extension');
         if (extension && !currentSession.draft) {
-          const result = await runExtensionCommand(currentSession.id, name, argument);
+          const result = await runOwnedCommand(name);
+          if (!result) return true;
           if (!result.success) setNotice(result.error || t('chat.extensionCommandFailed'));
           else if (result.data?.output) setNotice(result.data.output, 'info', { timeoutMs: 10_000 });
           return true;
@@ -1395,10 +1550,36 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     }
   };
 
+  const moveHistory = async (entryId: string, beforeUser: boolean, signal: AbortSignal) => {
+    const { navigateSessionHistory } = await import('../services/history-edit');
+    const moved = await navigateSessionHistory(currentSession!, entryId, beforeUser, signal);
+    if (signal.aborted || interactionAddressRef.current !== interactionView
+      || getRunAuthority(useSessionStore.getState().runAuthorities, moved.session.id)?.deleted) return;
+    syncSession(moved.session);
+    return moved;
+  };
+
   const sendMessage = async () => {
     if (!canSend || !currentSession || !workspace) return;
     const content = input.trim() || (attachments.length ? '[Image attachment]' : '');
-    setDraft(currentSession.id, '');
+    const sideCommand = !stagedEdit ? /^\/side(?:\s+([\s\S]*))?$/u.exec(content) : null;
+    if (sideCommand) {
+      if (!canOpenSide || attachments.length) { setNotice(t('side.unavailable')); return; }
+      if (openingSide.current) return;
+      const controller = new AbortController(); openingSide.current = controller; setNotice(undefined);
+      try {
+        const { createSideChat } = await import('../services/side-chat');
+        const side = await createSideChat(currentSession.id, controller.signal);
+        const state = useSessionStore.getState();
+        if (controller.signal.aborted || interactionAddressRef.current !== interactionView || state.activeSessionId !== currentSession.id) return;
+        setSidePanel({ view: interactionView, open: true, id: side.id, seed: sideCommand[1] });
+        if (state.drafts[currentSession.id] === input) setDraft(currentSession.id, '');
+      } catch (error) { if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : t('side.unavailable')); }
+      finally { if (openingSide.current === controller) openingSide.current = undefined; }
+      return;
+    }
+    if (historyMutation.current) return;
+    if (!stagedEdit) setDraft(currentSession.id, '');
     setHistory(previous => [content, ...previous.filter(item => item !== content)].slice(0, 100));
     setHistoryIndex(-1);
     setNotice(undefined);
@@ -1436,39 +1617,26 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     }
 
     setStarting(true);
-    let localId = currentSession.id;
-    const originEpoch = interactionEpoch;
+    const localId = currentSession.id;
     const originMount = interactionMount.current;
-    const ownsStart = () => {
-      if (!originMount || interactionMount.current !== originMount) return false;
-      if (interactionEpochRef.current === originEpoch) return true;
-      const admission = forkAdmission.current;
-      const current = interactionScopeRef.current;
-      return Boolean(admission && !admission.retired && admission.sessionId === localId
-        && admission.view === interactionAddressRef.current && current.sessionId === localId
-        && current.workspaceId === workspace.id && current.cwd === workspace.cwd);
-    };
+    const ownsView = () => originMount && interactionMount.current === originMount && interactionAddressRef.current === interactionView
+      && !getRunAuthority(useSessionStore.getState().runAuthorities, localId)?.deleted;
+    const ownsStart = () => ownsView() && (stagedEdit || interactionEpochRef.current === interactionEpoch);
+    const controller = stagedEdit ? new AbortController() : undefined;
+    if (controller) historyMutation.current = controller;
     const beforeStart = useSessionStore.getState();
     let completedView: string | undefined;
     try {
-      if (stagedEdit?.sessionId === currentSession.id) {
-        const forked = await forkSession(currentSession.id, { messageId: stagedEdit.messageId, before: true,
-          title: `${currentSession.title || t('sidebar.untitled')} (branch)` });
-        if (!forked.success || !forked.data) throw new Error(forked.error || t('session.branchFailed'));
-        if (!ownsStart()) return;
-        localId = forked.data.id;
+      let historyPosition: { expectedActiveLeafId: string | null; expectedTreeRevision: string } | undefined;
+      if (controller && stagedEdit?.sessionId === localId) {
+        const moved = await moveHistory(stagedEdit.messageId, true, controller.signal);
+        if (!moved || !ownsView()) return;
         setStagedEdit(undefined);
-        const loaded = await getSession(localId);
-        if (!ownsStart()) return;
-        if (loaded.success && loaded.data) syncSession(loaded.data);
-        const pathname = `/chat/${encodeURIComponent(localId)}`;
-        const search = `?cwd=${encodeURIComponent(workspace.cwd)}`;
-        const token = crypto.randomUUID();
-        forkAdmission.current = { token, sessionId: localId, workspaceId: workspace.id, cwd: workspace.cwd, pathname, search, originView: interactionView };
-        navigate(pathname + search, { state: { interactionFork: token } });
+        historyPosition = { expectedActiveLeafId: moved.session.activeLeafId ?? null, expectedTreeRevision: moved.treeRevision };
       }
       const result = await startAgentRun({
         ...(currentSession.draft ? {} : { sessionId: localId }),
+        ...historyPosition,
         cwd: workspace.cwd,
         provider: activeProviderType,
         input: content,
@@ -1489,23 +1657,20 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         toolPreset: currentSession.toolPreset ?? toolPreset,
         autoCompaction: currentSession.autoCompaction ?? autoCompaction,
         settingOverrides,
-      });
+      }, controller?.signal);
       if (!ownsStart()) return;
       completedView = interactionAddressRef.current;
       if (!result.success || !result.data) throw new Error(result.error || t('chat.unexpectedError'));
       replaceSession(localId, result.data.session);
       clearAttachments(result.data.session.id);
       if (localId !== result.data.session.id) clearAttachments(localId);
+      if (result.data.handled) {
+        if (localId !== result.data.session.id) navigate(`/chat/${encodeURIComponent(result.data.session.id)}?cwd=${encodeURIComponent(workspace.cwd)}`, {replace:true});
+        return;
+      }
       const started = result.data.run;
       const live = getStoredRun(useSessionStore.getState().runs, result.data.session.id);
-      const scope = interactionScopeRef.current;
-      const admission = forkAdmission.current;
-      const pendingForkView = localId !== currentSession.id && admission?.sessionId === localId && !admission.retired
-        && admission.view === interactionAddressRef.current
-        && scope.workspaceId === workspace.id && scope.cwd === workspace.cwd && scope.sessionId === localId
-        && (scope.runId === undefined || scope.runId === started.id);
-      if ((interactionEpochRef.current === interactionEpoch || pendingForkView)
-        && isFreshInteractionSnapshot({ sessionId: result.data.session.id, lastSequence: started.lastSequence, run: started }, live,
+      if (isFreshInteractionSnapshot({ sessionId: result.data.session.id, lastSequence: started.lastSequence, run: started }, live,
           result.data.session.id === id ? interactionWatermark.current.sequence : 0)) {
         setRun(result.data.session.id, reconcileInteractionSnapshot(started, ledgerFor(started.id).closed),
           captureCanonicalRunGuard(beforeStart, result.data.session.id, false));
@@ -1515,9 +1680,10 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       }
     } catch (error) {
       if (!ownsStart()) return;
-      setDraft(localId, content);
+      if (!stagedEdit) setDraft(localId, content);
       setNotice(error instanceof Error ? error.message : t('chat.unexpectedError'));
     } finally {
+      if (controller && historyMutation.current === controller) historyMutation.current = undefined;
       // Readiness may admit the run before HTTP settles. Release this view's
       // local busy state even when the reply no longer owns the run epoch.
       if (originMount && interactionMount.current === originMount
@@ -1648,11 +1814,19 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     }
   }
 
-  const stageHistoryEdit = (messageId: string, content: string) => {
-    if (!currentSession || currentSession.draft || active || starting) return;
-    setStagedEdit({ sessionId: currentSession.id, messageId,
-      previousDraft: stagedEdit?.previousDraft ?? input });
-    setDraft(currentSession.id, content);
+  const stageHistoryEdit = (message: Message) => {
+    if (!currentSession || currentSession.draft || active || starting || busyCompacting) return;
+    setStagedEdit({ sessionId: currentSession.id, messageId: message.id,
+      previousDraft: stagedEdit?.previousDraft ?? input, previousAttachments: stagedEdit?.previousAttachments ?? attachments });
+    clearAttachments(currentSession.id);
+    addAttachments(currentSession.id, (message.blocks ?? []).flatMap((block, index) => {
+      if (block.type !== 'image') return [];
+      const prefix = `data:${block.mediaType};base64,`;
+      if (!block.url.startsWith(prefix)) return [];
+      const size = (block.url.length - prefix.length) * 3 / 4 - (block.url.endsWith('==') ? 2 : Number(block.url.endsWith('=')));
+      return [{ id: `${message.id}:${index}`, url: block.url, mediaType: block.mediaType, name: block.name ?? 'image', size }];
+    }));
+    setDraft(currentSession.id, message.content);
     window.setTimeout(() => textareaRef.current?.focus(), 0);
   };
 
@@ -1668,6 +1842,31 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     navigate(`/chat/${encodeURIComponent(result.data.id)}?cwd=${encodeURIComponent(workspace!.cwd)}`);
   };
 
+  const cancelHistoryEdit = () => {
+    if (!currentSession || !stagedEdit) return;
+    setDraft(currentSession.id, stagedEdit.previousDraft);
+    clearAttachments(currentSession.id);
+    addAttachments(currentSession.id, stagedEdit.previousAttachments);
+    setStagedEdit(undefined);
+    textareaRef.current?.focus();
+  };
+
+  const selectHistoryEntry = async (entryId: string) => {
+    if (!currentSession || historyMutation.current || starting) return;
+    const controller = new AbortController();
+    historyMutation.current = controller;
+    setStarting(true);
+    try {
+      if (!await moveHistory(entryId, false, controller.signal)) return;
+      cancelHistoryEdit();
+      setBranchesOpen(false);
+    } catch (error) {
+      if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : t('chat.unexpectedError'));
+    } finally {
+      if (historyMutation.current === controller) { historyMutation.current = undefined; setStarting(false); }
+    }
+  };
+
   const toggleBranches = async () => {
     const next = !branchesOpen;
     setBranchesOpen(next);
@@ -1680,7 +1879,10 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     const next = !capabilitiesOpen;
     setCapabilitiesOpen(next);
     if (!next || !currentSession || currentSession.draft) return;
+    const view = interactionView;
+    setCapabilities(undefined);
     const result = await getAgentCapabilities(currentSession.id);
+    if (interactionAddressRef.current !== view) return;
     if (result.success && result.data) setCapabilities(result.data);
     else setNotice(result.error || t('chat.capabilitiesFailed'));
   };
@@ -1848,7 +2050,9 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
             : <><Icon name="bot" /> {t('chat.role.assistant')}</>}
     </div>
     <div className="message-content">{renderMessage(message, preferences.reasoningOpen, t,
-      message.toolCallId ? toolInputs.get(message.toolCallId) : undefined, process, currentSession?.id)}</div>
+      message.toolCallId ? toolInputs.get(message.toolCallId) : undefined, process, currentSession?.id,
+       markdownFrames.view===interactionView&&(message.role==='assistant'||message.role==='tool')?markdownFrames.items.get(message.id):undefined,
+       message.role === 'assistant' || message.role === 'user' ? interactionView : undefined)}</div>
     {message.role === 'assistant' && message.metadata?.stopReason === 'length' && <aside className="notice warning reply-evidence" role="note">
       <span>{replyMessages(locale).truncated}</span>
       {message.id === lastMessageId && <button type="button" disabled={active || busyCompacting || !workspaceOperationTrusted}
@@ -1862,7 +2066,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       </button>
       {!currentSession.draft && message.role === 'user' && (
         <>
-          {!active && <button onClick={() => stageHistoryEdit(message.id, message.content)}>{t('session.editFromHere')}</button>}
+          {!active && <button onClick={() => stageHistoryEdit(message)}>{t('session.editFromHere')}</button>}
           <button onClick={() => void cloneFrom(message.id)}>{t('session.newFromHere')}</button>
         </>
       )}
@@ -1882,7 +2086,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     </div>
   );
 
-  return (
+  return (<>
     <div className="chat-view" data-mobile-keyboard={mobileKeyboard.keyboardOpen}
       style={mobileKeyboard.keyboardOpen ? {
         '--mobile-keyboard-height': `${mobileKeyboard.viewportHeight}px`,
@@ -1892,6 +2096,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         <div>
           <strong>{currentSession.title || t('sidebar.untitled')}</strong>
           <small>{workspace?.cwd}</small>
+          {currentSession.activeNavigationLabel && <small>{currentSession.activeNavigationLabel}</small>}
         </div>
         <div className="chat-toolbar-actions">
           {!currentSession.draft && sessions.length > 1 && <div className="session-navigation" role="group" aria-label={t('session.navigation')}>
@@ -1906,6 +2111,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               ? currentSession.parentId
               : currentSession.id}
             parentLinkId={currentSession.metadata?.subagent === true ? currentSession.parentId : undefined} /></Suspense>}
+          {canOpenSide && <button className="toolbar-button" aria-expanded={openedSide?.open === true}
+            onClick={() => setSidePanel({ view: interactionView, open: !openedSide?.open })}>{t('side.title')}</button>}
           {!currentSession.draft && <button className="toolbar-button" onClick={() => void toggleBranches()}>{t('session.branches')}</button>}
           {!currentSession.draft && <button className="toolbar-button" onClick={() => void toggleCapabilities()}>{t('chat.context')}</button>}
           {!currentSession.draft && <button className="toolbar-button" onClick={() => void toggleInfo()}>{t('session.info')}</button>}
@@ -1924,11 +2131,19 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         </section>
       )}
 
-      {extensionWidgets.length > 0 && <aside className="extension-widgets" aria-label={t('chat.extensionWidgets')}>
-        {extensionWidgets.map(widget => <details key={`${widget.extensionId}:${widget.name}`}>
+      {widgetFrame?.view===interactionView && widgetFrame.rows.length > 0 && <aside className="extension-widgets" aria-label={t('chat.extensionWidgets')}>
+        {widgetFrame.rows.map(widget => <details key={`${widget.extensionId}:${widget.name}`}>
           <summary>{widget.name}</summary><pre>{widget.content}</pre>
         </details>)}
       </aside>}
+
+      {displayedComponent && <ExtensionInteractionBoundary key={`${interactionView}:${displayedComponent.id}`}
+        request={{ id: displayedComponent.id, kind: 'custom', title: displayedComponent.title, output: displayedComponent.output, createdAt: displayedComponent.createdAt }}
+        waitingCount={Math.max(0, nativeComponents.length + interactions.length - 1)} locale={locale}
+        restoreFocusRef={textareaRef} canRestoreFocus={() => Boolean(interactionMount.current) && interactionAddressRef.current === interactionView}
+        componentPending={displayedComponent.revision === 0}
+        componentInput={keys => componentAction(displayedComponent.id, { keys })}
+        onResolve={async (_result, signal) => { try { await componentAction(displayedComponent.id, { cancelled: true }, signal); } catch { setNotice(t('chat.extensionInteractionFailed')); } }} t={t} />}
 
       {displayedInteraction && currentRun && <ExtensionInteractionBoundary
         key={interactionViewKey}
@@ -1938,7 +2153,6 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         restoreFocusRef={textareaRef}
         canRestoreFocus={() => Boolean(interactionMount.current) && interactionViewRef.current === interactionViewKey}
         canFocusInitially={() => Boolean(interactionMount.current) && interactionViewRef.current === interactionViewKey && interactionFocusAdmission.current.allowed}
-        renderOutput={content => <AnsiOutput content={content} />}
         onResolve={async (result, signal) => {
           const epoch = interactionEpoch;
           const mount = interactionMount.current;
@@ -1968,6 +2182,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               <span>{t('session.next')}</span>
             </button>
           </>}
+          {canOpenSide && <button aria-expanded={openedSide?.open === true}
+            onClick={() => setSidePanel({ view: interactionView, open: !openedSide?.open })}><span>{t('side.title')}</span></button>}
           <button onClick={() => void toggleBranches()}><span>{t('session.branches')}</span></button>
           <button onClick={() => void toggleCapabilities()}><span>{t('chat.context')}</span></button>
           <button onClick={() => void toggleInfo()}><span>{t('session.info')}</span></button>
@@ -1979,6 +2195,11 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
 
       {branchesOpen && (
         <nav className="branch-panel" aria-label={t('session.branches')}>
+          {!currentSession.draft && !currentSession.sideChat && currentSession.metadata?.subagent !== true && (
+            <Suspense fallback={null}><SessionHistory key={interactionView} id={currentSession.id}
+              leaf={currentSession.activeLeafId} disabled={active || starting || busyCompacting || !workspaceOperationTrusted}
+              onSelect={selectHistoryEntry} locale={locale} /></Suspense>
+          )}
           {branches.map(branch => (
             <button key={branch.id} style={{ paddingLeft: `${.6 + branch.depth * .8}rem` }}
               className={branch.id === currentSession.id ? 'active' : ''}
@@ -1989,85 +2210,19 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         </nav>
       )}
 
-      {capabilitiesOpen && capabilities && (
-        <section className="capabilities-panel">
-          <details open>
-            <summary>{t('chat.systemPrompt')}</summary>
-            <pre>{capabilities.systemPrompt || t('chat.systemPromptEmpty')}</pre>
-          </details>
-          <details open>
-            <summary>{t('chat.activeTools', { count: capabilities.tools.length })}</summary>
-            {capabilities.tools.map(tool => (
-              <details key={tool.name} className="tool-definition">
-                <summary>{displayToolName(tool.name)}</summary>
-                <p>{tool.description}</p>
-                <pre>{JSON.stringify(tool.parameters, null, 2)}</pre>
-              </details>
-            ))}
-          </details>
-        </section>
+      {capabilitiesOpen && capabilities && (!capabilities.promptInspection || capabilities.promptInspection.sessionId === currentSession.id) && (
+        <Suspense fallback={null}><PromptInspection capabilities={capabilities} displayToolName={displayToolName} /></Suspense>
       )}
 
-      {infoOpen && info && (
-        <aside className="session-info" aria-label={t('session.info')}>
-          <button className="info-close" onClick={() => setInfoOpen(false)} aria-label={t('common.close')}><Icon name="close" /></button>
-          <dl>
-            <dt>ID</dt><dd>{info.id} <button onClick={() => void navigator.clipboard?.writeText(info.id)}>{t('chat.copy')}</button></dd>
-            <dt>{t('session.file')}</dt><dd>{info.file} <button onClick={() => void navigator.clipboard?.writeText(info.file)}>{t('chat.copy')}</button></dd>
-            <dt>{t('workspace.label')}</dt><dd>{info.cwd || '—'} {info.cwd && <button onClick={() => void navigator.clipboard?.writeText(info.cwd!)}>{t('chat.copy')}</button>}</dd>
-            <dt>{t('session.gitBranch')}</dt><dd>{info.gitBranch || workspace?.git?.branch || '—'}</dd>
-            <dt>{t('session.model')}</dt><dd>{[info.provider, info.model].filter(Boolean).join(' / ') || '—'}</dd>
-            <dt>{t('session.duration')}</dt><dd>{formatDuration(info.durationMs)}</dd>
-            <dt>{t('session.messages')}</dt><dd>{info.counts.total} ({info.counts.user} {t('session.users')} / {info.counts.assistant} {t('session.assistants')})</dd>
-            <dt>{t('session.tools')}</dt><dd>{info.counts.toolCalls} / {info.counts.toolResults} {t('session.callsAndResults')}</dd>
-            <dt>{t('session.tokens')}</dt><dd>{info.usage?.totalTokens ?? '—'} ({info.usage?.inputTokens ?? 0} / {info.usage?.outputTokens ?? 0})</dd>
-            <dt>{t('session.contextWindow')}</dt><dd>{info.contextUsedTokens ?? '—'} / {info.contextWindowTokens ?? '—'}{info.contextUtilization === undefined ? '' : ` (${(info.contextUtilization * 100).toFixed(1)}%)`}</dd>
-            <dt>{t('session.cache')}</dt><dd>{info.usage?.cacheReadTokens ?? 0} / {info.usage?.cacheWriteTokens ?? 0}{info.cacheHitRate === undefined ? '' : ` · ${(info.cacheHitRate * 100).toFixed(1)}%`}</dd>
-            <dt>{t('session.cost')}</dt><dd>{info.usage?.costUsd === undefined ? '—' : `$${info.usage.costUsd.toFixed(6)}`}</dd>
-          </dl>
-          <a href={`/api/sessions/${encodeURIComponent(info.id)}/export?format=json`} download>{t('session.export')}</a>
-        </aside>
-      )}
+      {infoOpen && info && <Suspense fallback={null}><SessionInfoPanel info={info} branch={workspace?.git?.branch}
+        close={() => setInfoOpen(false)} t={t} /></Suspense>}
 
       <div className="messages-region">
-      {minimapOpen && (
-        <aside className="conversation-minimap" aria-label={t('chat.minimap')}>
-          <header>
-            <strong>{t('chat.minimap')}</strong>
-            <span>{t('chat.historyLoaded', {
-              loaded: currentSession.messages.length,
-              total: historyPage?.total ?? currentSession.messages.length,
-            })}</span>
-            <button onClick={() => setMinimapOpen(false)} aria-label={t('common.close')}><Icon name="close" /></button>
-          </header>
-          <nav>
-            {currentSession.messages.map(message => {
-              const tool = message.blocks?.find(block => block.type === 'tool_call' || block.type === 'tool_result');
-              const kind = tool ? 'tool' : message.role;
-              const preview = tool && 'name' in tool
-                ? `${tool.type === 'tool_call' ? 'Tool' : 'Result'}: ${displayToolName(tool.name || message.name || 'tool')}`
-                : message.content.replace(/\s+/g, ' ').slice(0, 44) || message.role;
-              return (
-                <Fragment key={`minimap:${message.id}`}>
-                  {historyGaps.has(message.id) && <span className="minimap-gap" aria-label={t('chat.historyGap')}>⋯</span>}
-                  <button className={`minimap-entry ${kind}`} onClick={() => scrollToMessage(message.id)}
-                    aria-label={tool ? `${kind}: ${preview}` : undefined} title={tool ? preview : undefined}>
-                    <span aria-hidden="true" />
-                    {!tool && <span className="sr-only">{kind}: </span>}
-                    <small>{!tool && ['user', 'assistant'].includes(message.role)
-                      ? <MarkdownContent content={message.content} compact keepLineBreaks={message.role === 'user'} />
-                      : preview}</small>
-                  </button>
-                </Fragment>
-              );
-            })}
-          </nav>
-          <footer>
-            <button onClick={scrollToBottom}>{t('chat.latestMessages')}</button>
-            <a href={`/api/sessions/${encodeURIComponent(currentSession.id)}/export?format=json`} download>{t('session.export')}</a>
-          </footer>
-        </aside>
-      )}
+      {minimapOpen && <Suspense fallback={null}>
+        <ConversationMinimap id={currentSession.id} messages={currentSession.messages}
+          total={historyPage?.total ?? currentSession.messages.length} gaps={historyGaps}
+          close={() => setMinimapOpen(false)} bottom={scrollToBottom} select={scrollToMessage} displayToolName={displayToolName} />
+      </Suspense>}
 
       <div ref={messagesContainerRef} className="messages-container" role="log" aria-label={t('chat.conversation')}
         aria-live="polite" aria-relevant="additions" aria-busy={active} data-virtualized={virtualized}
@@ -2091,6 +2246,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         setSelection({ text: text.slice(0, 10_000), range: selected.getRangeAt(0).cloneRange(),
           view: interactionView, scope: interactionScopeRef.current });
       }}>
+        {customRows?.view===interactionView && customRows.items.map(row=><div key={row.id} className="extension-custom-message">{row.text}</div>)}
         {historyPage?.hasMoreBefore && currentSession.messages[0] && (
           <div className="history-page-control">
             <button disabled={loadingHistory}
@@ -2133,6 +2289,9 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       </div>
       </div>
 
+      {!currentSession.draft && <Suspense fallback={null}><SessionRead view={interactionView} containerRef={messagesContainerRef}
+        session={currentSession} cwd={workspace?.cwd} enabled={!!historyPage?.readEpoch && !active && nearBottom} runId={currentRun?.id} /></Suspense>}
+
       {selection && <Suspense fallback={null}><SelectionActions capture={selection} view={interactionView}
         setCapture={setSelection} onQuote={quoteSelection} /></Suspense>}
 
@@ -2170,6 +2329,11 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         </div>
       )}
 
+      {currentRun?.phase==='tool' && markdownFrames.view===interactionView && runTools(currentRun).map(tool=>{
+        const row=tool.presentationId?markdownFrames.calls.get(tool.presentationId):undefined;
+        return row && (row.sequence===undefined||row.sequence===tool.progress?.sequence)
+          ? <pre className={row.sequence===undefined?'tool-call-display':'tool-progress-display'} key={tool.presentationId}>{row.text}</pre> : null;
+      })}
       {runTools(currentRun).map(tool => tool.name !== 'codemode'
         ? <ToolProgressBoundary key={`${currentRun!.id}:${tool.id}`} value={tool.progress} toolCallId={tool.id} toolName={tool.name} />
         : <Suspense key={`${currentRun!.id}:${tool.id}`} fallback={null}><CodemodeCard running input={tool.input} calls={tool.nestedCalls} /></Suspense>)}
@@ -2218,18 +2382,14 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               <figure key={attachment.id}>
                 <img src={attachment.url} alt={attachment.name} />
                 <figcaption>{attachment.name}</figcaption>
-                <button type="button" onClick={() => removeAttachment(currentSession.id, attachment.id)} aria-label={t('chat.removeAttachment', { name: attachment.name })}><Icon name="close" /></button>
+                <button type="button" disabled={starting} onClick={() => removeAttachment(currentSession.id, attachment.id)} aria-label={t('chat.removeAttachment', { name: attachment.name })}><Icon name="close" /></button>
               </figure>
             ))}
           </div>
         )}
         {stagedEdit?.sessionId === currentSession.id && <div className="staged-history-edit" role="status">
           <span>{t('session.editStaged')}</span>
-          <button type="button" disabled={starting} onClick={() => {
-            setDraft(currentSession.id, stagedEdit.previousDraft);
-            setStagedEdit(undefined);
-            textareaRef.current?.focus();
-          }}>{t('session.cancelEdit')}</button>
+          <button type="button" disabled={starting} onClick={cancelHistoryEdit}>{t('session.cancelEdit')}</button>
         </div>}
         <textarea
           ref={textareaRef}
@@ -2251,15 +2411,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               const markdown = clipboardTextToMarkdown(event.clipboardData.getData('text/plain'), html);
               if (!markdown) return;
               event.preventDefault();
-              const start = event.currentTarget.selectionStart;
-              const end = event.currentTarget.selectionEnd;
-              const target = event.currentTarget;
-              const nextDraft = `${input.slice(0, start)}${markdown}${input.slice(end)}`;
-              setDraft(currentSession.id, nextDraft);
-              requestAnimationFrame(() => {
-                if (target.isConnected && textareaRef.current === target && target.value === nextDraft
-                  && useSessionStore.getState().activeSessionId === currentSession.id) target.setSelectionRange(start + markdown.length, start + markdown.length);
-              });
+              pasteDraft(currentSession.id,markdown);
             }
           }}
           onCompositionStart={() => { composingRef.current = true; }}
@@ -2269,7 +2421,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
           }}
           placeholder={t('chat.inputPlaceholder', { provider: activeProviderType })}
           aria-label={t('chat.inputLabel')}
-          autoFocus={!displayedInteraction && !window.matchMedia?.('(pointer: coarse)').matches}
+          autoFocus={!displayedInteraction && !displayedComponent && !window.matchMedia?.('(pointer: coarse)').matches}
           rows={1}
           disabled={starting || busyCompacting}
         />
@@ -2282,7 +2434,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               if (files.length) void attachImages(files);
               event.target.value = '';
             }} />
-          <button type="button" className="attach-button" onClick={() => imageInputRef.current?.click()} aria-label={t('chat.addImage')}><Icon name="image" /></button>
+          <button type="button" disabled={starting} className="attach-button" onClick={() => imageInputRef.current?.click()} aria-label={t('chat.addImage')}><Icon name="image" /></button>
           <label>
             <span className="visually-hidden">{t('settings.model')}</span>
             <input
@@ -2291,10 +2443,16 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               placeholder={`${t('chat.setting.auto')} · ${model}`}
               title={t('chat.settingScope', { scope: t(`chat.scope.${modelScope}`) })}
               aria-label={t('settings.selectModel')}
+              onFocus={async()=>{
+                const ticket=++modelRequest.current;
+                const {data}=await getModelCatalog(workspace?.id,false,paletteSession);
+                if(ticket===modelRequest.current && interactionMount.current && interactionAddressRef.current===interactionView)
+                  setModelFrame({view:interactionView,data});
+              }}
               disabled={modelLocked}
               onChange={event => void changeSetting('model', event.target.value || undefined)}
             />
-            <datalist id="model-suggestions">{modelSuggestions(activeProviderType, modelCatalog).map(item => <option key={item} value={item} />)}</datalist>
+            <datalist id="model-suggestions">{models?.filter(item=>item.enabled && item.available).map(item => <option key={item.id} value={item.id} />)}</datalist>
           </label>
           <select
             className="composer-setting"
@@ -2362,7 +2520,11 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         </div>
       </form>
     </div>
-  );
+    {canOpenSide && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} parentId={currentSession.id}
+      targetId={openedSide.id} targetMessageId={openedSide.id === sideTarget ? sideQuery.get('sideMessage') ?? undefined : undefined}
+      seed={'seed' in openedSide ? openedSide.seed : undefined}
+      close={() => { openingSide.current?.abort(); setSidePanel({ view: interactionView, open: false }); }} /></Suspense>}
+  </>);
 }
 
 function runTools(run?: AgentRunSnapshot) {
@@ -2372,7 +2534,7 @@ function toolPatch(tools: NonNullable<AgentRunSnapshot['activeTool']>[]) {
   return { activeTool: tools[0], activeTools: tools };
 }
 
-function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationFunction, callInput?: unknown, process?: ProcessTurn, sessionId?: string): ReactNode {
+function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationFunction, callInput?: unknown, process?: ProcessTurn, sessionId?: string, displayContent?:string, diagramScope?: string): ReactNode {
   const codeDetails = message.name === 'codemode' && message.toolCallId
     ? codemodeDetails(message.metadata?.codemode, message.toolCallId) : undefined;
   const reasoning = message.blocks?.filter(block => block.type === 'reasoning') ?? [];
@@ -2420,8 +2582,9 @@ function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationF
       {message.role === 'tool' && message.name && message.name !== 'codemode' && message.toolCallId && <ToolProgressBoundary
         key={`${message.id}:${message.toolCallId}`} terminal value={message.metadata?.toolProgress}
         toolCallId={message.toolCallId} toolName={message.name} />}
-      {((!codeDetails && message.content) || images.length > 0) && <section className="message-output" aria-label={message.role === 'assistant' ? t('chat.response') : undefined}>
-        {message.content && renderMessageContent(message.content, message.role === 'user')}
+      {(((!codeDetails||displayContent!==undefined) && (displayContent??message.content)) || images.length > 0) && <section className="message-output" aria-label={message.role === 'assistant' ? t('chat.response') : undefined}>
+        {(displayContent??message.content) && <MarkdownContent content={displayContent ?? message.content}
+          keepLineBreaks={message.role === 'user'} diagramScope={diagramScope} />}
         {images.map((block, index) => block.type === 'image' && (
           <a className="message-image" href={block.url} target="_blank" rel="noopener noreferrer" key={`image-${index}`}>
             <img src={block.url} alt={block.name || 'Attachment'} loading="lazy" />
@@ -2436,10 +2599,6 @@ function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationF
 function openWorkspaceFile(path: string, line?: number): void {
   window.dispatchEvent(new CustomEvent('aih-show-files'));
   window.setTimeout(() => window.dispatchEvent(new CustomEvent('aih-open-file', { detail: { path, line } })), 0);
-}
-
-function renderMessageContent(content: string, keepLineBreaks = false): ReactNode {
-  return <MarkdownContent content={content} keepLineBreaks={keepLineBreaks} />;
 }
 
 function playCompletionSound(volume = 0.25, attention = false): void {
@@ -2459,25 +2618,5 @@ function playCompletionSound(volume = 0.25, attention = false): void {
   } catch { /* Audio is best effort and may require a user gesture. */ }
 }
 
-function formatDuration(durationMs: number): string {
-  const seconds = Math.max(0, Math.round(durationMs / 1_000));
-  const hours = Math.floor(seconds / 3_600);
-  const minutes = Math.floor((seconds % 3_600) / 60);
-  return `${hours ? `${hours}h ` : ''}${minutes}m ${seconds % 60}s`;
-}
-
-function modelSuggestions(type: ProviderType, catalog?: ModelCatalog): string[] {
-  const group = catalog?.providers.find(provider => provider.provider === type);
-  if (group) return group.models.filter(model => model.enabled && model.available).map(model => model.id);
-  const models: Partial<Record<ProviderType, string[]>> = {
-    openai: ['gpt-4o', 'gpt-4.1', 'o3'],
-    anthropic: ['claude-3-7-sonnet-latest', 'claude-3-5-haiku-latest'],
-    google: ['gemini-2.5-pro', 'gemini-2.0-flash'],
-    vertex: ['gemini-2.5-pro', 'gemini-2.0-flash'],
-    local: ['local-model'],
-    mock: ['mock-model'],
-  };
-  return models[type] ?? [];
-}
 
 export default ChatView;

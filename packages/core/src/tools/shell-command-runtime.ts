@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import { AgentAbortError } from '../agent/agent-errors.js';
+import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 import type { SessionManager } from '../sessions/session-manager.js';
 import type { CredentialRedactionStream } from '../providers/credentials.js';
 import {
@@ -40,7 +42,21 @@ export interface StartShellCommandInput {
   excludedFromContext: boolean;
 }
 
+export interface ShellCommandReplacement {
+  readonly exitCode: number;
+  readonly output?: string;
+}
+
+export interface ShellCommandOperation extends Readonly<StartShellCommandInput> {
+  readonly signal: AbortSignal;
+  readonly timeoutMs: number;
+  /** The ordinary bounded/redacted native stream, not an independent output channel. */
+  readonly write: (chunk: string, stream?: ProcessOutputStream) => Promise<void>;
+}
+
 export interface ShellCommandRuntimeOptions {
+  /** Explicit native admission/replacement; undefined continues ordinary local execution. */
+  intercept?(operation: ShellCommandOperation): Promise<ShellCommandReplacement | undefined>;
   maxOutputBytes?: number;
   maxEvents?: number;
   maxCommands?: number;
@@ -119,6 +135,7 @@ export class ShellCommandRuntime {
   private readonly redactText: (value: string) => string;
   private readonly redactJson: <T>(value: T) => T;
   private readonly createTextRedactor?: () => CredentialRedactionStream;
+  private readonly intercept?: ShellCommandRuntimeOptions['intercept'];
 
   constructor(
     private readonly sessions: SessionManager,
@@ -136,6 +153,7 @@ export class ShellCommandRuntime {
     this.redactText = options.redactText ?? (value => value);
     this.redactJson = options.redactJson ?? (value => value);
     this.createTextRedactor = options.createTextRedactor;
+    this.intercept = options.intercept;
   }
 
   start(
@@ -175,6 +193,10 @@ export class ShellCommandRuntime {
     active.done = this.execute(active).finally(() => { active.settled = true; });
     void active.done.catch(() => undefined);
     return this.clone(active.snapshot);
+  }
+
+  hasPendingSessionCommand(sessionId:string):boolean {
+    return [...this.commands.values()].some(command=>!command.settled && command.snapshot.sessionId===sessionId);
   }
 
   get(id: string): ShellCommandSnapshot | undefined {
@@ -239,6 +261,9 @@ export class ShellCommandRuntime {
         await deliverOutput(outputRedactors[stream]?.flush() ?? '', stream);
       }
     };
+    let interceptionDeadline: AbortSignal | undefined, interceptionExpired = false;
+    const stream = (chunk: string, channel: ProcessOutputStream): Promise<void> => deliverOutput(
+      outputRedactors[channel]?.push(chunk) ?? this.redactText(chunk), channel);
     try {
       if (this.retainFullOutput) {
         completeOutput = await createTemporaryProcessOutput({
@@ -246,18 +271,45 @@ export class ShellCommandRuntime {
           retentionMs: this.fullOutputRetentionMs,
         });
       }
-      const result = await executeShellCommand({
+      let replacement: ShellCommandReplacement | undefined;
+      let timeoutMs = this.commandTimeoutMs;
+      if (this.intercept) {
+        const began = Date.now();
+        interceptionDeadline = AbortSignal.timeout(timeoutMs);
+        const signal = AbortSignal.any([active.controller.signal, interceptionDeadline]);
+        let writable = true;
+        let writes = Promise.resolve();
+        try {
+          replacement = await awaitAgentAdmission(() => this.intercept!(Object.freeze({
+            sessionId: active.snapshot.sessionId, cwd: active.executionCwd, command: active.executionCommand,
+            excludedFromContext: active.snapshot.excludedFromContext, signal, timeoutMs,
+            write: async (chunk: string, channel: ProcessOutputStream = 'stdout') => {
+              if (!writable || signal.aborted) throw new AgentAbortError();
+              if (typeof chunk !== 'string' || !['stdout', 'stderr'].includes(channel)) throw new Error('Invalid shell output.');
+              const pending = writes.then(() => signal.aborted ? undefined : stream(chunk, channel));
+              writes = pending.catch(() => undefined);
+              await pending;
+            },
+          })), signal);
+        } finally { writable = false; await writes; }
+        timeoutMs -= Date.now() - began;
+        interceptionExpired = timeoutMs <= 0;
+        if (signal.aborted || interceptionExpired) throw new AgentAbortError();
+      }
+      const result = replacement ? await (async () => {
+        if (!Number.isSafeInteger(replacement.exitCode) || replacement.exitCode < 0 || replacement.exitCode > 255
+          || replacement.output !== undefined && typeof replacement.output !== 'string') throw new Error('Invalid shell replacement.');
+        if (replacement.output) await stream(replacement.output, 'stdout');
+        return {exitCode: replacement.exitCode, durationMs: Date.now() - new Date(active.snapshot.startedAt).getTime(), captureTruncated: false, timedOut: false};
+      })() : await executeShellCommand({
         command: active.executionCommand,
         cwd: active.executionCwd,
         signal: active.controller.signal,
-        timeoutMs: this.commandTimeoutMs,
+        timeoutMs,
         maxCaptureBytes: this.maxOutputBytes,
         shellPath: typeof this.shellPath === 'function' ? this.shellPath() : this.shellPath,
         commandPrefix: typeof this.commandPrefix === 'function' ? this.commandPrefix() : this.commandPrefix,
-        onOutput: (chunk, stream) => deliverOutput(
-          outputRedactors[stream]?.push(chunk) ?? this.redactText(chunk),
-          stream,
-        ),
+        onOutput: stream,
       });
       active.snapshot.durationMs = result.durationMs;
       active.snapshot.exitCode = result.exitCode;
@@ -270,7 +322,11 @@ export class ShellCommandRuntime {
         ...(result.timedOut ? { timedOut: true } : {}),
       };
     } catch (error) {
-      if (error instanceof ProcessAbortedError || active.controller.signal.aborted) {
+      if ((interceptionExpired || interceptionDeadline?.aborted) && !active.controller.signal.aborted) {
+        active.snapshot.status = 'failed'; active.snapshot.exitCode = 124;
+        active.snapshot.durationMs = Date.now() - new Date(active.snapshot.startedAt).getTime();
+        terminalData = {exitCode: 124, timedOut: true};
+      } else if (error instanceof ProcessAbortedError || error instanceof AgentAbortError || active.controller.signal.aborted) {
         const result = error instanceof ProcessAbortedError ? error.result : undefined;
         active.snapshot.status = 'cancelled';
         active.snapshot.exitCode = 130;

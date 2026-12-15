@@ -1,0 +1,159 @@
+{
+  "checkpoint": 171,
+  "reviewDate": "2026-12-13",
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-13T05:40:19.051Z",
+    "purpose": "Discriminate stage no-op from retirement or stale submit in one instrumented local case; not a replay of the failed hosted suite or a fix.",
+    "source": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+    "tree": "533c4ec63b18f10fa4650da1453caa06415b1947",
+    "reference": {
+      "run": 49015681642,
+      "attempt": 1,
+      "caseId": "da745c8282536a1c80ed-e69c841572de505ea667"
+    },
+    "image": "sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+    "requiredBaseImageInputs": 1381,
+    "overlay": {
+      "path": "packages/web/src/components/ChatView.tsx",
+      "baseSha256": "d01fbb4fd88c10bf0da7804903b55e16580dd60483f3ff59b3d55c576bc01c39",
+      "instrumentedSha256": "6dadf0d5a322a1186349c63b0d6aa1c261cb035a91c888aa33d37fe36b99b3e4",
+      "maxBrowserLogEvents": 128,
+      "policy": "one file, passive diagnostic log boundaries; no extra awaits, non-observer control flow changes, budgets/dependencies/JIT changes. Repository remains untouched."
+    },
+    "browser": {
+      "project": "chromium",
+      "config": "playwright.config.ts",
+      "file": "e2e/conversation-live.spec.ts",
+      "title": "native history edit retires its late navigation response after leaving the view",
+      "listPasses": 1,
+      "selectedBodies": 1,
+      "retries": 0,
+      "workers": 1,
+      "trace": "keep success or failure; same assertions and budgets"
+    },
+    "resource": {
+      "cpus": 2,
+      "memoryBytes": 8589934592,
+      "shmBytes": 1073741824,
+      "pids": 384,
+      "network": "none",
+      "ports": [],
+      "mounts": [],
+      "innerSeconds": 330,
+      "outerDockerStartSeconds": 350
+    },
+    "stop": "Provenance/discovery/build/type/collection mismatch, first native assertion/signal or watchdog: record and stop; no fallback or body replay. No Github calls, push, dispatch or width admission."
+  },
+  "admittedContainer": {
+    "image": "sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+    "path": "docker-entrypoint.sh",
+    "args": [
+      "timeout",
+      "--signal=TERM",
+      "--kill-after=5s",
+      "330s",
+      "bash",
+      "/probe/inside.sh"
+    ],
+    "network": "none",
+    "cpusNano": 2000000000,
+    "memory": 8589934592,
+    "shm": 1073741824,
+    "pidsLimit": 384,
+    "init": true,
+    "mounts": []
+  },
+  "localContainersCreated": 1,
+  "runtimeTools": {
+    "node": "v24.15.0",
+    "npm": "12.1.0",
+    "playwright": "1.63.0",
+    "chromium": "156.0.8078.129-1~deb12u1"
+  },
+  "verifiedImageInputs": 1381,
+  "listedCases": 1,
+  "bodyAdmitted": false,
+  "executedBodies": 0,
+  "browserOutcome": null,
+  "observerEvents": null,
+  "attempt": {
+    "version": 1,
+    "attempt": {
+      "invocationId": "61d99297-72cc-4396-87d1-a349b4818dc6",
+      "contextValid": true,
+      "context": null
+    },
+    "status": 1,
+    "finished": true,
+    "plannedSuites": [
+      "focused"
+    ],
+    "results": [
+      {
+        "name": "build",
+        "status": 1,
+        "code": 1,
+        "signal": null
+      }
+    ],
+    "phases": [
+      {
+        "kind": "build",
+        "owner": null,
+        "state": "finished",
+        "startedAt": "2026-12-13T05:40:29.475Z",
+        "finishedAt": "2026-12-13T05:41:03.558Z",
+        "controllerWaitDurationMs": 33321.291477000006,
+        "status": 1,
+        "code": 1,
+        "signal": null
+      }
+    ],
+    "uninvokedSuites": [
+      "focused"
+    ]
+  },
+  "container": {
+    "Status": "exited",
+    "Running": false,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 0,
+    "ExitCode": 1,
+    "Error": "",
+    "StartedAt": "2026-12-13T05:40:19.19239718Z",
+    "FinishedAt": "2026-12-13T05:41:03.572304401Z"
+  },
+  "exits": {
+    "evidence/discovery": 0,
+    "evidence/native": 1,
+    "docker-start": 1,
+    "final": 1
+  },
+  "firstFailure": {
+    "phase": "unchanged Web bundle size gate",
+    "error": "Error: Bundle budget exceeded: eager assets are 184590 B gzip (limit 184320 B)",
+    "eagerAssetsGzipBytes": 184590,
+    "limitGzipBytes": 184320,
+    "overByBytes": 270
+  },
+  "scope": "Private overlay failed before the selected body. No baseline build performed in this attempt; not a new product failure, accepted runtime change, or causal check. No bypass, retry, or further launch.",
+  "rawInputsSha256": {
+    "plan.json": "dd7dc28f3f593d287010dc5d973b39ea51e5102b6ae4f441224322f50e24a42d",
+    "admission.sha": "1d8f930acf27a1b6d95e831ebc80877ae6275cdfa88075abe3cf04d685b489a3",
+    "observer.diff": "392a62d207481724532ee0ca25dfe6ab94bcc5367f5ff3d65b73c15e12b6dbd5",
+    "admission-container.json": "dc4ff10c055eb669d17e4a2aaef63f3c3d4d9f74130a2836ec1b7bc3e4d0d5d5",
+    "container-state.json": "6abce635c1e1406c15dc94ac0063395e1e7a272cbb6abc2f39359c594a2d5101",
+    "evidence/base-hash-check.log": "243553d12d3420b793b4d23855a702a6486e9765bf27199e63f9b7d06cd3c2b8",
+    "evidence/overlay-hash.log": "5a234a343867825666d34e672110345c79543b950c2e15ff4e123a378cb99d67",
+    "evidence/discovery.log": "97757b8af0e7b8c846652e0fc029b5f68edb092b972b093947b14e9b703eb791",
+    "evidence/native.log": "976515dd04e8cc99a61f4e8e6e428153b8b74271a65cd99cc57494e18c91b285",
+    "evidence/e2e-suites.json": "91fe678867fe84b53ed21c03ed6f10fda03a8fdc0152a62283a815cefe03eab5",
+    "preparation-note.txt": "f0122a23cb828e5775dbb53bc5d884e3a81a54d218327856495af257c926516d"
+  },
+  "rawLocalRoot": "/tmp/ci01-stage-observe-jiFzw0"
+}

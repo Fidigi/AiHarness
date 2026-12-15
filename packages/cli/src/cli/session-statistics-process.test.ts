@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stripVTControlCharacters } from 'node:util';
+import { stripVTControlCharacters } from './fixtures/terminal-output.mjs';
 import { spawn as spawnPty } from 'node-pty';
 import { describe, expect, it, vi } from 'vitest';
 import { JsonlSessionStore, SessionManager } from '@ai-harness/core';

@@ -1,0 +1,428 @@
+{
+  "checkpoint": 178,
+  "reviewDate": "2026-12-13",
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "disposition": "Approved two-arm browser-width pilot prepared and locally qualified. Requires maintainer push and ordinary integration before any numeric dispatch.",
+  "plan": {
+    "declaredAt": "2026-12-13T07:22:14.091Z",
+    "source": "fce172eb6d4f253b93a9b8f66731b2d9a6975dae",
+    "remoteExecutable": "d5e75e1390fbc37be9b8b813df5c09fdd7b59158",
+    "validatedImage": "sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+    "paths": {
+      ".docker/coverage-ci.test.mjs": "198a47c945b5b92670c995928f0bd54edf0fc0cc92804f34ce3a72b70e20810a",
+      ".docker/e2e-artifacts.mjs": "67f7290826386536e690dfc7b3124187b92c7e53fcb988efde09b98ba819b8a5",
+      ".docker/e2e-artifacts.test.mjs": "567cc5ca2a1a66adf0a59a819e04cf41a3506fd5c1bfdbf21599370f443e4098",
+      ".docker/e2e-suites.d.mts": "e89c0f72a538a3c7a080386cf78bd95733f462e0caf1d8a630cf102c965028c6",
+      ".docker/e2e-suites.mjs": "7717fe8bfaac1bef313f2287318b4aee4c5dbd3b3833b90d9431f5f372d124cc",
+      ".docker/e2e-suites.test.mjs": "280f29d99654053ad3b6acaa26a073f528296c55c7da99945f9cbbde5f6ebe96",
+      ".docker/timing-comparison.test.mjs": "6f3e41f3cb05f9d5f5fec5fc1cd8ae00d055e5078676d815013a79acf096b012",
+      ".github/workflows/ci.yml": "8dff0106679eb3d7228d7db048d4b82671d003a64255b38358571fe843106700"
+    },
+    "scope": "Prepare approved two-arm browser pilot. No activity on GitHub, no push, no full suite. One retained-image focused control overlay and actionlint; if clean, one canonical fresh image plus native list-only verification of the ten browser slots. Preserve first failures.",
+    "plannedHosted": {
+      "orderedArms": [
+        "four stock unit + four browser",
+        "four stock unit + six browser"
+      ],
+      "rawRunnerMinuteEnvelope": 600,
+      "maxSimultaneousJobs": 12,
+      "widths": 2,
+      "requiresFreshMaintainerPushAndOrdinaryIntegration": true
+    },
+    "localLimits": {
+      "focused": {
+        "cpus": 2,
+        "memoryGiB": 4,
+        "timeoutSeconds": 150
+      },
+      "actionlintSeconds": 30,
+      "freshBuildSeconds": 600,
+      "nativeDiscovery": {
+        "cpus": 2,
+        "memoryGiB": 4,
+        "oneWorker": true,
+        "retries": 0,
+        "expectedSuiteListings": 25,
+        "timeoutSeconds": 230,
+        "executedBodies": 0
+      }
+    },
+    "hostedTimingModel": "§177 baseline plus six-E2E median 537.98 raw runner minutes; high-residual reserve 318 raw runner minutes for width 6. Neither is a billing forecast."
+  },
+  "fresh": {
+    "declaredAt": "2026-12-13T07:23:36.481Z",
+    "tree": "c089a5d1c43b9a91c32499aef53c219b2d2892f2",
+    "archiveSha256": "c3971b011a1385dfea2134bd8cd863830a83b74516d2f315ca55ed91e78f13a4",
+    "pinnedJarSha256": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e",
+    "imageInputsSha256": "2e49713fb38c32b400e0e655e9b6b8cedeeb2c3ca85ebe1c526c5addf00a0e22",
+    "image": "ai-harness:ci01-e2e-pilot-9u0kfs",
+    "scopedTests": "One canonical staged build, 600s bound; retain failures, no rebuild to green. Product test bodies not selected.",
+    "imageId": "sha256:adc398bab2436828ba448adac61c7fd64a6865549d3268e2b28881c259f33b99",
+    "verifiedInputs": 1381,
+    "nodeControlPasses": 130,
+    "packagingPasses": 10
+  },
+  "focused": {
+    "passes": 74,
+    "state": "0 false sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714"
+  },
+  "actionlint": {
+    "version": "1.7.7",
+    "imageId": "sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9"
+  },
+  "native": {
+    "historicalRun": 49075664018,
+    "historicalArtifacts": [
+      {
+        "id": 16661845772,
+        "name": "playwright-report-partition-4-attempt-1",
+        "sha256": "sha256:7b53ac3c916765c94c53c7e7f3bbf913119334f69494a549307a7b72bdcfba88",
+        "bytes": 11482766
+      },
+      {
+        "id": 16661647425,
+        "name": "playwright-report-partition-1-attempt-1",
+        "sha256": "sha256:53862c78df40543bacc29cb4d4092691d84bd37eb7c280edc750c5305405896e",
+        "bytes": 5550074
+      },
+      {
+        "id": 16661432284,
+        "name": "playwright-report-partition-2-attempt-1",
+        "sha256": "sha256:7a80d3b6dfd2ea8a4493ea5b9d7895929eeeff7d3c46b43a440b5ed7bd5249ed",
+        "bytes": 12973871
+      },
+      {
+        "id": 16660384393,
+        "name": "playwright-report-partition-3-attempt-1",
+        "sha256": "sha256:2d457af7330571b79567230f2c366ee2d8842fa2dad46f74c744b4c6c808ab70",
+        "bytes": 18002764
+      }
+    ],
+    "verifiedSetupReceipts": 10,
+    "caseUnionExact": true,
+    "executedBodies": 0,
+    "provenance": "The dispatcher supplies real Playwright discovery commands; build and dedicated preparation are explicit placeholders for listing only. A separate canonical fresh build owns that evidence.",
+    "rollup": {
+      "4": {
+        "cases": 916,
+        "standardReports": 4,
+        "wholeDedicatedOwners": 8,
+        "nativeReports": 12
+      },
+      "6": {
+        "cases": 916,
+        "standardReports": 5,
+        "wholeDedicatedOwners": 8,
+        "nativeReports": 13
+      }
+    },
+    "layouts": {
+      "4": [
+        {
+          "index": 1,
+          "cases": 250,
+          "ownerReports": [
+            {
+              "owner": "standard",
+              "shard": "1/4",
+              "cases": 180,
+              "idsSha256": "d0d604cddf0aa4d7edc200d8d4e3b29f6054df9d6ee127c8f34865a402c044f8",
+              "nativeListReportSha256": "6d82a10bb189de72dd71fa966dfd3a4c0922618c7237c87ce415331f56d064f8"
+            },
+            {
+              "owner": "interactions",
+              "shard": null,
+              "cases": 70,
+              "idsSha256": "a4bf5b81a42108c5e8aba62ed2eadbe00d9fb81f8d8e42f3e3fad2602ccf2c7b",
+              "nativeListReportSha256": "9b00997e5a17249eaec349c40d4e3606bb6075b49d01bbb0be4018a8d9179dad"
+            }
+          ],
+          "placeholderPhases": [
+            "npm"
+          ]
+        },
+        {
+          "index": 2,
+          "cases": 238,
+          "ownerReports": [
+            {
+              "owner": "standard",
+              "shard": "2/4",
+              "cases": 174,
+              "idsSha256": "4e35000bdc4a2eab7869b6976c752588ab1d1322120e78cd7aae9460f88abb0c",
+              "nativeListReportSha256": "258475035e1eed8b9e8f88f1dc44c1764f8e98a71429cb4e3185f6be9758b811"
+            },
+            {
+              "owner": "pane",
+              "shard": null,
+              "cases": 19,
+              "idsSha256": "88c5ee447fa21c7aadf617061f951de7c3bcd4f68c09510437628481bdf9dc7d",
+              "nativeListReportSha256": "313988f010677b5a7a170c8e0db98bb944dad525ff726f4603a8d1215073eb00"
+            },
+            {
+              "owner": "linked",
+              "shard": null,
+              "cases": 45,
+              "idsSha256": "19f4f1026ab07907d501f6409cf8b1c6d3d88208a725cbea4614c6a82216149b",
+              "nativeListReportSha256": "09ca07fc4483fdc744d1c3502abcd91c7331818af278aff8dc8ae8fcbd4257b1"
+            }
+          ],
+          "placeholderPhases": [
+            "npm"
+          ]
+        },
+        {
+          "index": 3,
+          "cases": 207,
+          "ownerReports": [
+            {
+              "owner": "standard",
+              "shard": "3/4",
+              "cases": 177,
+              "idsSha256": "f426303a80c1a0bfc43d7815ef5cc2d3e2af432e11188aea26211ddaa8e4d37c",
+              "nativeListReportSha256": "7bad5b01c67077f95cb57271a1af77aff492e78eaf862cc22ffdb2b266eeca60"
+            },
+            {
+              "owner": "locale",
+              "shard": null,
+              "cases": 11,
+              "idsSha256": "6b8abd21ccc25087e6fbd244ecfea22d78476beb76f81c13bd4d5a39a72d9b7e",
+              "nativeListReportSha256": "69e19e1d168e7e9fc85e137b2765ab090c3931a23f590d63994949edfe0dcf3b"
+            },
+            {
+              "owner": "workspace",
+              "shard": null,
+              "cases": 17,
+              "idsSha256": "f48ef04191f773ae45d22f453b1b2decf3aa33791def2f89ebb760c5f0e6c750",
+              "nativeListReportSha256": "e4d7bde8c8b8520354147c4517d9c11ae94ee0eae045adb67a9fdcede848ab90"
+            },
+            {
+              "owner": "title",
+              "shard": null,
+              "cases": 2,
+              "idsSha256": "0af6e1bd8364f0c6f6d4a98e5ccdf4611fabd0c24f600d37a694d869462e7775",
+              "nativeListReportSha256": "ee18c659a23d03a47c339ff363a3dda8d4a06b8000be47a7fac1be1bd74e2cd7"
+            }
+          ],
+          "placeholderPhases": [
+            "npm"
+          ]
+        },
+        {
+          "index": 4,
+          "cases": 221,
+          "ownerReports": [
+            {
+              "owner": "standard",
+              "shard": "4/4",
+              "cases": 176,
+              "idsSha256": "7a1abf0f84d53861eaebf5883839631dbdb1f8f926d94d3567e2aa14cdd22692",
+              "nativeListReportSha256": "fb25de048ee1c0f5abbade90d02450cd3a881866be962efbde53c49bf4429baa"
+            },
+            {
+              "owner": "progress",
+              "shard": null,
+              "cases": 37,
+              "idsSha256": "9df5711cfa755d301b2bfbb6a6d2a4cbac242e954072b0eb59df12476aa7698a",
+              "nativeListReportSha256": "88004a29faad8591ad83e9bd0f48e3eb8992d31c5545bd124feb97600afa86d1"
+            },
+            {
+              "owner": "demo",
+              "shard": null,
+              "cases": 8,
+              "idsSha256": "d1760c1a376c8c48b98be48f78f0a97b23a42715095ae27360e1ecab1de21bca",
+              "nativeListReportSha256": "a36476d8558515c51e7d8eef0fb2da72c7a5a80af1932cda7e0d8dbfc69ad00f"
+            }
+          ],
+          "placeholderPhases": [
+            "npm",
+            "/usr/local/bin/node",
+            "/usr/local/bin/node",
+            "/usr/local/bin/node",
+            "/usr/local/bin/node"
+          ]
+        }
+      ],
+      "6": [
+        {
+          "index": 1,
+          "cases": 142,
+          "ownerReports": [
+            {
+              "owner": "standard",
+              "shard": "1/5",
+              "cases": 142,
+              "idsSha256": "92517897986d884d27c8f8d0b90fb441dde35be5b5ff3cca0a28357f21c42f29",
+              "nativeListReportSha256": "751f1604a383536324ee40844d55588c24f2f53b73c3dbe3f04e95d900efe861"
+            }
+          ],
+          "placeholderPhases": [
+            "npm"
+          ]
+        },
+        {
+          "index": 2,
+          "cases": 152,
+          "ownerReports": [
+            {
+              "owner": "standard",
+              "shard": "2/5",
+              "cases": 142,
+              "idsSha256": "4164387689997fef2e26effd406d16b256feb50cc7058c12e15e85f96354d5af",
+              "nativeListReportSha256": "588f3aa0ea0654f90ba2edf2748b779ef361348e1da58efb9801a3b304861cc2"
+            },
+            {
+              "owner": "title",
+              "shard": null,
+              "cases": 2,
+              "idsSha256": "0af6e1bd8364f0c6f6d4a98e5ccdf4611fabd0c24f600d37a694d869462e7775",
+              "nativeListReportSha256": "c004db038da085fd2fcbe2dbe5f665c7b2650010b931a21b9082d2059836de42"
+            },
+            {
+              "owner": "demo",
+              "shard": null,
+              "cases": 8,
+              "idsSha256": "d1760c1a376c8c48b98be48f78f0a97b23a42715095ae27360e1ecab1de21bca",
+              "nativeListReportSha256": "cabc8c482af56f5a86b1d97f9170673b1867b294f7ef78c950437b67b0d3e105"
+            }
+          ],
+          "placeholderPhases": [
+            "npm",
+            "/usr/local/bin/node",
+            "/usr/local/bin/node",
+            "/usr/local/bin/node",
+            "/usr/local/bin/node"
+          ]
+        },
+        {
+          "index": 3,
+          "cases": 141,
+          "ownerReports": [
+            {
+              "owner": "standard",
+              "shard": "3/5",
+              "cases": 141,
+              "idsSha256": "5ad70928da825f104c006611c9205b48d7374371f68ca1ec2a19f534af91c328",
+              "nativeListReportSha256": "407a08f61624ca5527480d4fd186acda4cb4e30ae7e67cdfaf6eb7fd56318379"
+            }
+          ],
+          "placeholderPhases": [
+            "npm"
+          ]
+        },
+        {
+          "index": 4,
+          "cases": 171,
+          "ownerReports": [
+            {
+              "owner": "standard",
+              "shard": "4/5",
+              "cases": 141,
+              "idsSha256": "29eed6761f3cc184d395368c85314b9b8e03276989b1bb1463261fb99b233e13",
+              "nativeListReportSha256": "d4244c10f9f8fe2c6980430c005eb72b616324b94c217aa4b517b48144342d4f"
+            },
+            {
+              "owner": "locale",
+              "shard": null,
+              "cases": 11,
+              "idsSha256": "6b8abd21ccc25087e6fbd244ecfea22d78476beb76f81c13bd4d5a39a72d9b7e",
+              "nativeListReportSha256": "b98d9a9c5cd1c071e0c71c80463d50b1ec37cfa306f002e98a410c180e543591"
+            },
+            {
+              "owner": "pane",
+              "shard": null,
+              "cases": 19,
+              "idsSha256": "88c5ee447fa21c7aadf617061f951de7c3bcd4f68c09510437628481bdf9dc7d",
+              "nativeListReportSha256": "a99871755969aa11924fba0fe3933c8d47582b994ed81c9cb41baf16491f7225"
+            }
+          ],
+          "placeholderPhases": [
+            "npm"
+          ]
+        },
+        {
+          "index": 5,
+          "cases": 273,
+          "ownerReports": [
+            {
+              "owner": "standard",
+              "shard": "5/5",
+              "cases": 141,
+              "idsSha256": "945ea37aca95a13b07bd31ba623fb6395e97736651399f14dc1a701d0a48aaf4",
+              "nativeListReportSha256": "4bff4596ebb8ec7b82e2dc4de4af5b7ee8a721531d56537d12782678f825cbc5"
+            },
+            {
+              "owner": "interactions",
+              "shard": null,
+              "cases": 70,
+              "idsSha256": "a4bf5b81a42108c5e8aba62ed2eadbe00d9fb81f8d8e42f3e3fad2602ccf2c7b",
+              "nativeListReportSha256": "27b8438c30185dc1efda01fe1f3eee1477125358dc3c7e3ed3f87433df98683c"
+            },
+            {
+              "owner": "workspace",
+              "shard": null,
+              "cases": 17,
+              "idsSha256": "f48ef04191f773ae45d22f453b1b2decf3aa33791def2f89ebb760c5f0e6c750",
+              "nativeListReportSha256": "57399c0f328e2e7bf4d0256f24a928745566fd7b259e9505122fe468a4ac8d10"
+            },
+            {
+              "owner": "linked",
+              "shard": null,
+              "cases": 45,
+              "idsSha256": "19f4f1026ab07907d501f6409cf8b1c6d3d88208a725cbea4614c6a82216149b",
+              "nativeListReportSha256": "9b54a4ea0eaadd4852898946dde71aa58ba79cc95ad38f4cc2c5743975ac85f7"
+            }
+          ],
+          "placeholderPhases": [
+            "npm"
+          ]
+        },
+        {
+          "index": 6,
+          "cases": 37,
+          "ownerReports": [
+            {
+              "owner": "progress",
+              "shard": null,
+              "cases": 37,
+              "idsSha256": "9df5711cfa755d301b2bfbb6a6d2a4cbac242e954072b0eb59df12476aa7698a",
+              "nativeListReportSha256": "8c4654c5d6624c01622616f8602a37d18210a8dc0520a4a2ab45de0015deb07f"
+            }
+          ],
+          "placeholderPhases": [
+            "npm"
+          ]
+        }
+      ]
+    },
+    "state": "0 false sha256:adc398bab2436828ba448adac61c7fd64a6865549d3268e2b28881c259f33b99"
+  },
+  "exits": {
+    "controls": 0,
+    "actionlint": 0,
+    "build": 0,
+    "native": 0
+  },
+  "boundaries": [
+    "No full browser or unit suite executed. The 25 real Playwright discovery commands prove exact ownership only; build and dedicated preparation are synthetic placeholders in the list-only driver, distinct from the fresh image.",
+    "Archive, thresholds, native producer paths, unit width, ordinary routing and original deadlines preserved. No push or hosted run dispatched here.",
+    "The 600 raw runner-minute envelope applies only to the two new sequential comparison arms, not routine PR integration. Width 8 remains unmeasured."
+  ],
+  "rawInputsSha256": {
+    "plan.json": "6a19369eaa788e35ead99aac25b122702f364a01356684a3b13bee8b2841bdbe",
+    "overlay.sha": "93e804ac5703f5021e3914aecb5cc2fe305748190791271fd172bff3e41d8420",
+    "fresh-plan.json": "91b14d134aaf0c12a19f8690a2f73e39e6db3ee8f96a2dbd9226f9ea2dde5b79",
+    "build.log": "a381915bf1c79e92a49ec4e7c571dbeef419bd7b8a004afd5561461b63f1d958",
+    "controls.log": "fc9d2eb8a2b019785996b80af33649c1eeef2fe537499270fe882e46458b80ee",
+    "actionlint.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "fresh-image-inputs.sha": "2e49713fb38c32b400e0e655e9b6b8cedeeb2c3ca85ebe1c526c5addf00a0e22",
+    "image-inputs.log": "243553d12d3420b793b4d23855a702a6486e9765bf27199e63f9b7d06cd3c2b8",
+    "native-admission.sha": "29c1af452f6555f9e52654f75b142fadcb5f93700e2ea02c8aea074fe5a6ff9c",
+    "listing.mjs": "555971229a8343e34be7249db48584c4197d7f9ff1d888d56eb02995c5a28614",
+    "reconcile.py": "885b0482cb2f4c2e5d7ced23df4225c086a764331ee36d379195304090a8b2ba",
+    "list-out/dispatch.json": "4c0801222146245ffa99731a2950578ac94aaa17182f63ed3df755556e0b6d0c",
+    "list-out/result.json": "6ca86ff3a54e8256df6b474118270d069ecce26d47d138fd941763655e839fd1"
+  },
+  "rawLocalRoot": "/tmp/ci01-e2e-pilot-9U0KfS"
+}

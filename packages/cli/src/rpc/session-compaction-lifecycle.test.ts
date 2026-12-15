@@ -34,7 +34,7 @@ async function fixture(mode: Mode, stage: 'provider' | 'prepare' | 'save' = 'pro
     }
     override deleteSession(id: string) { return disk.deleteSession(id); }
   }
-  const store = mode === 'native' ? disk : new BorrowedStore(), manager = new SessionManager(mode === 'memory' ? {} : { store }), session = await manager.create({ autoCompaction: false });
+  const store = mode === 'native' ? disk : new BorrowedStore(), manager = new SessionManager(mode === 'memory' ? {} : { store }), session = await manager.create({ autoCompaction: false, cwd: root });
   for (let index = 0; index < 6; index++) await manager.addMessage(session.id, { role: index % 2 ? 'assistant' : 'user', content: `Seed ${index}` });
   const target = session.messages[0]!.id, provider = new MockProvider({ type: 'mock', model: 'mock-model' });
   const chat = vi.spyOn(provider, 'chat').mockImplementation(async () => {
@@ -79,6 +79,19 @@ for (const mode of ['memory', 'native', 'structural'] as const) describe(`RPC ow
       expect(f.chat).toHaveBeenCalledTimes(1); if (before) expect(await f.bytes()).toEqual(before);
     } finally { await cleanup(f); }
   });
+});
+
+it('refuses a missing source cwd before summary provider work', async () => {
+  const f = await fixture('memory', 'provider', 'resolve', (event, controller) => {
+    if (event.type === 'summarization_retry_scheduled') void controller.handle({ type: 'abort_retry' });
+  });
+  const before = await f.manager.getRawEntries(f.session.id);
+  try {
+    f.session.cwd = undefined;
+    expect(await f.controller.handle({ type: 'compact' })).toMatchObject({ success: false });
+    expect(f.chat).not.toHaveBeenCalled(); expect(f.writes).not.toHaveBeenCalled();
+    expect(await f.manager.getRawEntries(f.session.id)).toEqual(before);
+  } finally { await cleanup(f); }
 });
 
 describe('RPC compaction captured structural preparation', () => {

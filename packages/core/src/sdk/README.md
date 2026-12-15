@@ -32,9 +32,17 @@ Do not copy the example's trust callback into an untrusted multi-workspace host.
 Compose Core `WorkspaceManager`/`ProjectTrustManager` or your independently owned
 approval policy. The SDK canonicalizes `cwd` within `allowedRoots` (default: cwd)
 and rechecks the injected decision before each run and explicit resource load.
-A saved refusal must remain a refusal; the SDK never grants or persists trust.
+In this explicit-options mode, a saved refusal remains a refusal and no trust is granted or persisted by the SDK.
 
-### Factory options
+### Configured startup
+
+`await createAgentSession()` **without options** uses the current canonical directory as a trusted workspace for this SDK group. It reads native user/project settings and configured credential sources, discovers Markdown and themes, loads configured executable extensions/packages and creates a persistent native session. **Use it only in an execution-trusted directory.** The implicit grant can override a saved project refusal in this SDK group, but it is never saved or used by the CLI or Server. Supplying explicit options continues to use the original default-denied contract.
+
+Configured sessions expose `models()`, `theme()` and `themes()`, and can change providers with `setModel({ provider, id })` or cycle scoped models. Catalogue reads do not contact a provider. Native stored subscriptions can refresh at selection or use, not at startup or in offline mode. `{ persist: true }` is required to write global defaults. The last handle releases group-owned resources.
+
+`newSession()`, `switchSession(id)`, `forkSession(entryId)` and `importSession(file)` return a replacement handle after settling the outgoing run and retiring its handle. A new/switch selection hook can veto without stopping the run. Resume uses the configured store and the same workspace; an unavailable restored model falls back to the configured default if available. Import copies only a native JSONL file from inside that workspace, under a new session ID. `fork()` and `clone()` still open independent handles without replacing the source. An idle `submit` handles a discovered slash command locally or expands configured prompt/skill resources before starting inference, as applicable.
+
+### Explicit factory options
 
 - **cwd / allowedRoots**: existing directory and canonical path boundary. No Git,
   shell or instruction discovery occurs at construction.
@@ -339,7 +347,7 @@ one runtime/manager/provider group.
 
 ### Native extension integration
 
-This SDK uses the [native host/import/event/result/UI/package map](../../../../docs/ai/topics/native-extension-contract.md), not foreign signatures or automatic configured persistence. Supply `extensionRegistry` explicitly; its shared-loop hooks include `before:message` (text only), `before:tool:result` (public top-level result only), `before:turn:end` and `before:agent:settle` (bounded custom continuation). Context transformation remains `before:provider`; private state uses the selected manager ancestry. Unknown foreign event names and retired registration APIs refuse.
+This SDK uses the [native host/import/event/result/UI/package map](../../../../docs/ai/topics/extensions/native-extension-contract.md), not foreign signatures or automatic configured persistence. Supply `extensionRegistry` explicitly; its shared-loop hooks include `before:message` (text only), `before:tool:result` (public top-level result only), `before:turn:end` and `before:agent:settle` (bounded custom continuation). Context transformation remains `before:provider`; private state uses the selected manager ancestry. Unknown foreign event names and retired registration APIs refuse.
 
 ```ts
 await session.promptAndWait('Scheduled review context', {
@@ -397,7 +405,11 @@ copies, store redaction, borrowed ownership, nested progress and durable stop.
 
 L'import public est l'entrée racine compilée de `@ai-harness/core`. Le contrat est **Core API 2**, indépendant de la version du paquet. La majeure 2 retire `fetchWithRetry`, `formatDate` et `deepClone` sans shim ; utilisez la politique réseau des providers, le formatage natif des dates et `structuredClone` selon le besoin. L’API d’extension 1 et le journal v2 restent inchangés ; aucune compatibilité directe avec le SDK amont n'est promise. L'exemple anglais ci-dessus utilise le fournisseur mock, sans réseau.
 
-`createAgentSession` exige `cwd` et un fournisseur : configuration Core intégrée
+Sans argument, `createAgentSession()` considère le dossier courant canonique comme approuvé **pour ce groupe SDK seulement**. Il lit les réglages et identifiants natifs configurés, découvre les ressources Markdown et thèmes, charge les extensions exécutables et crée une session persistante. **N’utilisez cette forme que dans un dossier dont vous accepteriez d’exécuter le code.** L’approbation implicite peut passer outre un refus enregistré dans ce groupe, mais ne l’efface pas et ne vaut ni pour le CLI ni pour le serveur. La sélection de fournisseur/modèle reste dans la conversation ; `{ persist: true }` demande en plus une écriture des défauts globaux. Le catalogue est passif ; les abonnements natifs stockés peuvent être rafraîchis à la sélection ou à l’usage, pas au démarrage ni en mode hors ligne.
+
+`newSession()`, `switchSession(id)`, `forkSession(entryId)` et `importSession(file)` renvoient un nouveau handle après règlement du run sortant et retrait de l’ancien handle. La reprise reste dans le magasin configuré et le même espace de travail. L’import copie un journal JSONL natif de cet espace de travail avec un nouvel identifiant ; `fork()` et `clone()` gardent la session source ouverte.
+
+Avec des options explicites, `createAgentSession` exige `cwd` et un fournisseur : configuration Core intégrée
 créée paresseusement au premier prompt, ou instance `AiProvider` prêtée par
 l'appelant. Les champs réseau/proxy/délais/retry restent ceux de Core. `allowedRoots`
 limite les chemins canoniques. Sans `isProjectTrusted`, toute exécution est
@@ -494,7 +506,7 @@ refusés jusqu'au règlement durable. Les erreurs d'exécution donnent un snapsh
 `failed` ; les erreurs de démarrage/confiance/stockage peuvent rejeter l'appel.
 `steer`, `followUp`, `clearQueue` et `respondToInteraction` reprennent Core.
 
-L’adaptation suit le [contrat natif par hôte](../../../../docs/ai/topics/native-extension-contract.md), pas des signatures étrangères. Un registre fourni explicitement peut utiliser `before:message` (texte seul), `before:tool:result` (résultat public externe), `before:turn:end` et `before:agent:settle`. Les deux derniers retournent éventuellement `{continuation:{type,content}}` ; dernière valeur définie retenue, null pour effacer, avec le même budget `maxToolRounds`. `promptAndWait(texte,{trigger:{kind:'custom',type:'automation:review'}})` accepte du texte seul et ajoute un `custom_message` visible au modèle, pas un faux message utilisateur. Par défaut le déclencheur reste utilisateur. Un veto/échec conserve l’usage fournisseur terminé sans lancer ses appels d’outils en attente ; les deltas déjà affichés ne sont pas effacés. Stop/dispose retire l’autorité des callbacks tardifs, sans sandbox Node. Les noms d’événements étrangers et API d’enregistrement retirées sont refusés ; aucune découverte exécutable/auth/MCP implicite n’est ajoutée.
+L’adaptation suit le [contrat natif par hôte](../../../../docs/ai/topics/extensions/native-extension-contract.md), pas des signatures étrangères. Un registre fourni explicitement peut utiliser `before:message` (texte seul), `before:tool:result` (résultat public externe), `before:turn:end` et `before:agent:settle`. Les deux derniers retournent éventuellement `{continuation:{type,content}}` ; dernière valeur définie retenue, null pour effacer, avec le même budget `maxToolRounds`. `promptAndWait(texte,{trigger:{kind:'custom',type:'automation:review'}})` accepte du texte seul et ajoute un `custom_message` visible au modèle, pas un faux message utilisateur. Par défaut le déclencheur reste utilisateur. Un veto/échec conserve l’usage fournisseur terminé sans lancer ses appels d’outils en attente ; les deltas déjà affichés ne sont pas effacés. Stop/dispose retire l’autorité des callbacks tardifs, sans sandbox Node. Les noms d’événements étrangers et API d’enregistrement retirées sont refusés ; aucune découverte exécutable/auth/MCP implicite n’est ajoutée.
 
 `subscribe` et `events(after)` exposent le journal séquencé Core v1, données
 `unknown`, replay borné et indicateur `reset`. Une erreur d'observateur ne casse

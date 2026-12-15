@@ -4,6 +4,7 @@ import path from 'node:path';
 import { start, stop } from '../packages/server/dist/index.js';
 import { AiProxyServer } from '../packages/server/dist/api/proxy.js';
 import { expect, test } from './fixtures/test-budget';
+import type { Page } from '@playwright/test';
 
 for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as const) {
   test(`durable sidebar families and projects, ${mobile ? 'mobile' : 'desktop'} ${theme}`, async ({ page, browser }) => {
@@ -169,3 +170,116 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
     }
   });
 }
+
+test('visible transcript reads clear an older badge in a second browser, never a newer reply', async ({ page, browser }) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-sidebar-read-'));
+  const cwd = path.join(root, 'work');
+  await mkdir(cwd);
+  const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR'] as const;
+  const previous = names.map(name => process.env[name]);
+  process.env.AI_HARNESS_AUTH_TOKEN = 'read-receipt-user';
+  process.env.AI_HARNESS_ADMIN_TOKEN = 'read-receipt-admin';
+  process.env.AI_HARNESS_AGENT_DIR = path.join(root, 'agent');
+  const peer = await browser.newContext();
+  const replies = new Map(['First visible reply', 'Second visible reply'].map(input => [input, Promise.withResolvers<void>()]));
+  const deliver = Promise.withResolvers<void>();
+  try {
+    const proxy = new AiProxyServer({ enableMockProvider: true });
+    const provider = proxy.getAgentProvider('mock')!, original = provider.streamChat.bind(provider);
+    provider.streamChat = async (...args) => {
+      const gate = replies.get(args[0].at(-1)?.content ?? '');
+      if (gate) await gate.promise;
+      return original(...args);
+    };
+    const server = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, 'data'), defaultCwd: cwd,
+      allowedRoots: [root], webRoot: path.resolve('packages/web/dist'), proxy });
+    const base = `http://127.0.0.1:${server.port}`;
+    for (const client of [page.request, peer.request]) {
+      expect((await client.post(`${base}/api/auth/login`, { data: { token: 'read-receipt-user' } })).status()).toBe(200);
+    }
+    expect((await page.request.post(`${base}/api/workspaces/trust`, { headers: { Authorization: 'Bearer read-receipt-admin' }, data: { cwd, confirm: true } })).status()).toBe(200);
+    const create = async (title: string) => {
+      const response = await page.request.post(`${base}/api/sessions`, { data: { cwd, title } });
+      expect(response.status()).toBe(201);
+      return (await response.json()).id as string;
+    };
+    const source = await create('Shared transcript');
+    const other = await create('Independent view');
+    const reader = await peer.newPage();
+    for (const tab of [page, reader]) {
+      await tab.setViewportSize({ width: 1280, height: 900 });
+      await tab.addInitScript(() => localStorage.setItem('ai-harness-locale', 'en'));
+    }
+    // Control Chromium's visibility input, not the application hook or API.
+    await reader.addInitScript(() => Object.defineProperty(document, 'hidden', { configurable: true, value: true }));
+    const setHidden = (hidden: boolean) => reader.evaluate(hidden => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+    const go = (tab: Page, id: string) => tab.goto(`${base}/chat/${id}?cwd=${encodeURIComponent(cwd)}`);
+    const readPath = '/api/sessions/ui-state/read';
+    const readResponse = () => reader.waitForResponse(response => new URL(response.url()).pathname === readPath);
+    const firstCommitted = Promise.withResolvers<{ sequence: number; messageId: string }>();
+    let readPosts = 0;
+    reader.on('request', request => { if (new URL(request.url()).pathname === readPath) readPosts++; });
+    await reader.route(`**${readPath}`, async route => {
+      const response = await route.fetch();
+      expect(response.status()).toBe(200);
+      firstCommitted.resolve(await response.json());
+      await deliver.promise;
+      await route.fulfill({ response }).catch(() => undefined);
+    }, { times: 1 });
+    await go(page, other);
+    await go(reader, source);
+    const log = reader.getByRole('log', { name: 'Conversation messages', exact: true });
+    await expect(log).toBeVisible();
+    const row = page.locator('.sidebar-nav li').filter({ hasText: 'Shared transcript' });
+    const unread = row.getByLabel('Unread activity', { exact: true });
+    const receipt = async () => (await (await page.request.get(`${base}/api/sessions/ui-state`)).json()).reads?.find((read: { sessionId: string }) => read.sessionId === source);
+    const syncOtherBrowser = async () => {
+      const refreshed = page.waitForResponse(response => new URL(response.url()).pathname === '/api/sessions/ui-state');
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      expect((await refreshed).status()).toBe(200);
+    };
+    const finish = async (input: string) => {
+      const started = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: source, cwd, provider: 'mock', input, toolPreset: 'chat-only' } });
+      expect(started.status()).toBe(202);
+      await expect(row.getByLabel('Agent running', { exact: true })).toBeVisible();
+      replies.get(input)!.resolve();
+      await expect(unread).toBeVisible();
+      await expect(log.locator('.message.assistant')).toHaveCount(input.startsWith('First') ? 1 : 2);
+    };
+
+    await finish('First visible reply');
+    expect(await receipt()).toBeUndefined();
+    expect(readPosts).toBe(0);
+    await setHidden(false);
+    const first = await firstCommitted.promise;
+    await syncOtherBrowser();
+    await expect(unread).toHaveCount(0);
+
+    await setHidden(true);
+    await finish('Second visible reply');
+    deliver.resolve(); // A late response for the older read must not clear the new mark.
+    await syncOtherBrowser();
+    await expect(unread).toBeVisible();
+    expect(await receipt()).toMatchObject(first);
+    expect(readPosts).toBe(1);
+    const secondRead = readResponse();
+    await setHidden(false);
+    const response = await secondRead;
+    expect(response.status()).toBe(200);
+    const second = await response.json();
+    expect(second.messageId).not.toBe(first.messageId);
+    expect(second.sequence).toBeGreaterThan(first.sequence);
+    await syncOtherBrowser();
+    await expect(unread).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/chat/${other}`));
+  } finally {
+    deliver.resolve();
+    for (const gate of replies.values()) gate.resolve();
+    await page.goto('about:blank').catch(() => undefined); await peer.close(); await stop();
+    names.forEach((name, index) => { if (previous[index] === undefined) delete process.env[name]; else process.env[name] = previous[index]; });
+    await rm(root, { recursive: true, force: true });
+  }
+});

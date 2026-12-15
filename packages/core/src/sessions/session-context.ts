@@ -159,7 +159,8 @@ export function contextEntryMessages(entry: SessionEntry): MessageEntry[] {
   if (entry.type === 'branch_summary') return [{ ...base, type: 'message', role: 'user',
     content: `[Branch Summary: ${entry.branchName}]\n${entry.summary}` }];
   if (entry.type === 'custom_message') return [{ ...base, type: 'message', role: 'user',
-    content: `[Custom Message: ${entry.customType}]\n${entry.content}` }];
+    content: `[Custom Message: ${entry.customType}]\n${entry.content}`,
+    ...(entry.blocks?.length ? { blocks: [{ type: 'text', text: `[Custom Message: ${entry.customType}]\n${entry.content}` }, ...structuredClone(entry.blocks)] } : {}) }];
   if (entry.type !== 'command' || entry.excludedFromContext
     || entry.status === 'queued' || entry.status === 'running') return [];
   const block: MessageContentBlock = {

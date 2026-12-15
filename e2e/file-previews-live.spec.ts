@@ -1,11 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, truncate, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { start, stop } from '../packages/server/dist/index.js';
-import { docxDocument, pdfDocument } from '../tests/fixtures/web04-documents';
+import { docxDocument, pdfDocument, richDocxDocument } from '../tests/fixtures/web04-documents';
 import { expect, test, reserveReadBudget } from './fixtures/test-budget';
 
 const exec = promisify(execFile);
@@ -31,6 +31,30 @@ for (const scenario of [
     await writeFile(path.join(cwd, 'report.docx'), docxDocument());
     await writeFile(path.join(cwd, 'report.pdf'), pdfDocument());
     await writeFile(path.join(cwd, 'bad.docx'), 'PRIVATE-DOCX-PARSER-DETAIL');
+    const unicodeHtml = '<script>window.fileEncodingExecuted=true</script>';
+    const unicodeText = `Journal Windows 😀\n${unicodeHtml}\n`
+      + '<h2 id="borrowed" style="color:red" onclick="window.fileEncodingExecuted=true">Document &amp; notes</h2>'
+      + '<p>Open <a href="https://external.invalid/html-link">literal link label</a></p>'
+      + '<ol><li>First<li>Second</ol><table><thead><tr><th>Count</th></tr></thead><tbody><tr><td>42</td></tr></tbody></table>'
+      + '<img src="https://external.invalid/html-image"><iframe src="https://external.invalid/html-frame"></iframe>'
+      + '<style>@import url(https://external.invalid/html-style);</style>'
+      + '<form action="https://external.invalid/html-form"><input><button>Send</button></form>';
+    const unicodeBytes = Buffer.from(`\uFEFF${unicodeText}`, 'utf16le').swap16();
+    const deepHtml = '<div>'.repeat(16) + 'deep literal' + '</div>'.repeat(16);
+    if (locale === 'en' && width === 1280) {
+      await writeFile(path.join(cwd, 'field-notes.docx'), richDocxDocument());
+      await writeFile(path.join(cwd, 'windows.html'), unicodeBytes);
+      await writeFile(path.join(cwd, 'deep-page.htm'), deepHtml);
+      await writeFile(path.join(cwd, 'broken-encoding.txt'), Buffer.concat([Buffer.from('damaged text '), Buffer.from([0xe2, 0x82])]));
+      const large = Buffer.alloc(2 * 1024 * 1024, 'log\n');
+      large.write('First large page\n');
+      large.write('Second large page\n', 256 * 1024);
+      large.write('Third large page\n', 512 * 1024);
+      await writeFile(path.join(cwd, 'large-source.ts'), Buffer.concat([large, Buffer.from('End of large source.\n')]));
+      await writeFile(path.join(cwd, 'highlight.yaml'), 'message: "a string"\n# note');
+      await writeFile(path.join(cwd, 'highlight.cpp'), '/* first line\nsecond line */\nint value = 42;');
+      await writeFile(path.join(cwd, 'fallback.cpp'), '/* unformatted comment */\nint no_worker = 42;');
+    }
     await writeFile(path.join(cwd, 'tracked.txt'), 'before\n');
     await exec('git', ['init', '-q', cwd]);
     await exec('git', ['-C', cwd, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'add', '.']);
@@ -51,7 +75,12 @@ for (const scenario of [
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme, filesOpen: true, sound: false }));
     }, { locale, theme });
     const external: string[] = [];
-    page.on('request', request => { if (request.url().startsWith('https://external.invalid/')) external.push(request.url()); });
+    const workerAsset = /\/assets\/source-highlight\.worker-[\w-]+\.js$/u;
+    const sourceWorkers: string[] = [];
+    page.on('request', request => {
+      if (request.url().startsWith('https://external.invalid/')) external.push(request.url());
+      if (workerAsset.test(new URL(request.url()).pathname)) sourceWorkers.push(request.url());
+    });
     await page.goto(`${base}/chat/${session.id}?cwd=${encodeURIComponent(cwd)}`);
     await expect(page.getByRole('textbox', { name: locale === 'fr' ? 'Zone de rédaction' : 'Message composer', exact: true })).toBeVisible();
     const explorer = page.getByRole('region', { name: copy.explorer });
@@ -97,13 +126,13 @@ for (const scenario of [
     await uploadButton.click();
     await expect(explorer.locator('.upload-options')).toContainText(cwd);
     await expect(explorer.locator('.upload-options select')).toHaveValue('reject');
-    const rejected = page.waitForResponse(response => response.url().endsWith('/api/files/upload'));
+    const rejected = page.waitForResponse(response => new URL(response.url()).pathname === '/api/files/upload');
     await upload.setInputFiles({ name: 'data.csv', mimeType: 'text/csv', buffer: Buffer.from('new,value\n') });
     expect((await rejected).status()).toBe(409); expect(await readFile(path.join(cwd, 'data.csv'), 'utf8')).toBe(fresh);
     await expect(upload).toBeEnabled();
     await uploadButton.click();
     await explorer.locator('.upload-options select').selectOption('rename');
-    const renamed = page.waitForResponse(response => response.url().endsWith('/api/files/upload'));
+    const renamed = page.waitForResponse(response => new URL(response.url()).pathname === '/api/files/upload');
     await upload.setInputFiles({ name: 'data.csv', mimeType: 'text/csv', buffer: Buffer.from('new,value\n') });
     expect((await renamed).status()).toBe(201);
     expect(await readFile(path.join(cwd, 'data (1).csv'), 'utf8')).toBe('new,value\n');
@@ -112,6 +141,157 @@ for (const scenario of [
     await expect(panel.locator('.diff-view .added')).toContainText('+after');
 
     if (locale === 'en' && width === 1280) {
+      await explorer.getByRole('button', { name: 'Files', exact: true }).click();
+      expect(sourceWorkers).toEqual([]);
+      let refusedWorker = false;
+      await page.context().route(workerAsset, async route => { refusedWorker = true; await route.abort(); });
+      try {
+        await explorer.getByRole('button', { name: 'fallback.cpp', exact: true }).click();
+        await expect.poll(() => refusedWorker).toBe(true);
+        await expect(panel.locator('#source-line-1 code')).toHaveText('/* unformatted comment */');
+        await expect(panel.locator('#source-line-2 code')).toHaveText('int no_worker = 42;');
+        await expect(panel.locator('.source-view .syntax-comment')).toHaveCount(0);
+        await panel.getByRole('button', { name: 'Close file fallback.cpp', exact: true }).click();
+      } finally { await page.context().unroute(workerAsset); }
+      await open('windows.html');
+      const html = panel.locator('.html-preview');
+      await expect(html).toContainText('Journal Windows 😀');
+      const heading = html.getByRole('heading', { level: 2, name: 'Document & notes' });
+      await expect(heading).toBeVisible();
+      expect(await heading.getAttribute('id')).toBeNull();
+      expect(await heading.getAttribute('style')).toBeNull();
+      expect(await heading.getAttribute('onclick')).toBeNull();
+      await expect(html.locator('ol > li')).toHaveText(['First', 'Second']);
+      await expect(html.getByRole('columnheader')).toHaveText('Count');
+      await expect(html.getByRole('cell')).toHaveText('42');
+      await expect(html).toContainText('literal link label');
+      await expect(html.locator('a, img, iframe, script, style, form, input, button, [src], [href]')).toHaveCount(0);
+      await expect(html).not.toContainText('fileEncodingExecuted');
+      await heading.click();
+      expect(await page.evaluate(() => 'fileEncodingExecuted' in globalThis)).toBe(false);
+      expect(external).toEqual([]);
+      await panel.getByRole('button', { name: 'Source', exact: true }).click();
+      await expect(panel.locator('#source-line-1 code')).toHaveText('Journal Windows 😀');
+      await expect(panel.locator('#source-line-2 .syntax-keyword').first()).toBeVisible();
+      expect(sourceWorkers.length).toBeGreaterThan(0);
+      await expect(panel.locator('.source-view script')).toHaveCount(0);
+      const delayedPreview = (url: URL) => url.pathname === '/api/files/preview' && url.searchParams.get('path') === 'windows.html';
+      const previewArrived = Promise.withResolvers<void>(), releasePreview = Promise.withResolvers<void>(), previewSettled = Promise.withResolvers<void>();
+      await page.route(delayedPreview, async route => {
+        const response = await route.fetch();
+        previewArrived.resolve();
+        await releasePreview.promise;
+        try { await route.fulfill({ response }); } catch { /* Source retired this request. */ }
+        finally { previewSettled.resolve(); }
+      }, { times: 1 });
+      try {
+        await panel.getByRole('button', { name: 'Preview', exact: true }).click();
+        await previewArrived.promise;
+        await panel.getByRole('button', { name: 'Source', exact: true }).click();
+        releasePreview.resolve();
+        await previewSettled.promise;
+        await expect(html).toHaveCount(0);
+        await expect(panel.locator('#source-line-1 code')).toHaveText('Journal Windows 😀');
+      } finally { releasePreview.resolve(); await page.unroute(delayedPreview); }
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+      await panel.getByRole('button', { name: 'Copy', exact: true }).click();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(unicodeText);
+      const unicodeDownload = page.waitForEvent('download');
+      await panel.getByRole('link', { name: copy.download, exact: true }).click();
+      expect(await readFile((await (await unicodeDownload).path())!)).toEqual(unicodeBytes);
+      await panel.getByRole('button', { name: 'Close file windows.html', exact: true }).click();
+      await open('deep-page.htm');
+      await expect(panel.locator('.html-literal pre')).toHaveText(deepHtml);
+      await expect(html).toHaveCount(0);
+      await panel.getByRole('button', { name: 'Close file deep-page.htm', exact: true }).click();
+      await open('broken-encoding.txt');
+      await expect(panel.locator('.text-preview')).toHaveText('damaged text �');
+      await panel.getByRole('button', { name: 'Close file broken-encoding.txt', exact: true }).click();
+      const workersBeforeLarge = sourceWorkers.length;
+      await explorer.locator('.file-name').filter({ hasText: 'large-source.ts' }).click();
+      const large = panel.locator('.paged-source');
+      const pages = large.getByRole('combobox', { name: 'Loaded source page' });
+      await expect(large.locator('.source-view')).toContainText('First large page');
+      expect(await large.locator('.source-view > span').count()).toBeLessThan(100);
+      await large.getByRole('button', { name: 'Load more', exact: true }).click();
+      await expect(large.locator('.source-view')).toContainText('Second large page');
+      await expect(pages).toHaveValue('1');
+      const paused = Promise.withResolvers<void>();
+      let fetched = false;
+      const continuation = /\/api\/files\/source\?.*after=524288$/u;
+      await page.route(continuation, async route => {
+        const result = await route.fetch();
+        fetched = true;
+        await paused.promise;
+        try { await route.fulfill({ response: result }); } catch { /* Actual reader is already cancelled. */ }
+      }, { times: 1 });
+      try {
+        await large.getByRole('button', { name: 'Load all', exact: true }).click();
+        await expect.poll(() => fetched).toBe(true);
+        await large.getByRole('button', { name: 'Cancel', exact: true }).click();
+        await expect(large.getByRole('button', { name: 'Load all', exact: true })).toBeEnabled();
+        await expect(pages.locator('option')).toHaveCount(2);
+      } finally { paused.resolve(); }
+      await large.getByRole('button', { name: 'Load all', exact: true }).click();
+      await expect(pages.locator('option')).toHaveCount(9);
+      await expect(large.getByRole('button', { name: 'Load all', exact: true })).toHaveCount(0);
+      await pages.selectOption('2');
+      await expect(large.locator('.source-view')).toContainText('Third large page');
+      await pages.selectOption('8');
+      await expect(large.locator('.source-view')).toContainText('End of large source.');
+      await expect(large.locator('[class^="syntax-"]')).toHaveCount(0);
+      await panel.locator('.file-viewer nav').getByRole('button', { name: copy.preview, exact: true }).click();
+      await expect(large).toHaveCount(0);
+      const largeDownload = page.waitForEvent('download');
+      await panel.getByRole('link', { name: copy.download, exact: true }).click();
+      expect(await readFile((await (await largeDownload).path())!)).toEqual(await readFile(path.join(cwd, 'large-source.ts')));
+      expect(sourceWorkers).toHaveLength(workersBeforeLarge);
+      await panel.getByRole('button', { name: 'Close file large-source.ts', exact: true }).click();
+      await explorer.getByRole('button', { name: 'highlight.yaml', exact: true }).click();
+      await expect(panel.locator('#source-line-1 .syntax-string')).toHaveText('"a string"');
+      await expect(panel.locator('#source-line-2 .syntax-comment')).toHaveText('# note');
+      await panel.getByRole('button', { name: 'Close file highlight.yaml', exact: true }).click();
+      await explorer.getByRole('button', { name: 'highlight.cpp', exact: true }).click();
+      await expect(panel.locator('#source-line-2 .syntax-comment')).toHaveText('second line */');
+      await panel.getByRole('button', { name: 'Close file highlight.cpp', exact: true }).click();
+      await open('field-notes.docx');
+      const docx = panel.locator('.docx-preview');
+      await expect(docx.getByRole('heading', { level: 2 })).toHaveText('Field report');
+      await expect(docx.locator('ol > li')).toHaveText(['First observation', 'Second observation']);
+      await expect(docx.locator('ul > li')).toHaveText(['Unordered note']);
+      await expect(docx.getByRole('cell')).toHaveText(['Count', '42']);
+      await expect(docx).toContainText('<script>literal</script>');
+      await expect(docx.locator('a, iframe, script, svg, object')).toHaveCount(0);
+      const image = docx.getByRole('img', { name: 'Embedded document image' });
+      await expect(image).toHaveCount(1);
+      await expect(image).toHaveAttribute('src', /^data:image\/png;base64,iVBORw0KGgo/u);
+      await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(2);
+      expect(external).toEqual([]);
+      const originalDocx = page.waitForEvent('download');
+      await panel.getByRole('link', { name: copy.download, exact: true }).click();
+      expect(await readFile((await (await originalDocx).path())!)).toEqual(richDocxDocument());
+
+      const largeUpload = path.join(root, 'browser-upload.bin');
+      const largeUploadSize = 65 * 1024 * 1024;
+      await writeFile(largeUpload, 'browser multipart payload');
+      await truncate(largeUpload, largeUploadSize);
+      await expect(uploadButton).toBeEnabled();
+      await uploadButton.click();
+      const transferred = page.waitForResponse(response => new URL(response.url()).pathname === '/api/files/upload');
+      await upload.setInputFiles(largeUpload);
+      const transfer = await transferred;
+      expect(transfer.status()).toBe(201);
+      expect(transfer.request().headers()['content-type']).toMatch(/^multipart\/form-data; boundary=/);
+      expect((await stat(path.join(cwd, 'browser-upload.bin'))).size).toBe(largeUploadSize);
+      const sourceRequests: string[] = [];
+      page.on('request', request => { if (new URL(request.url()).pathname === '/api/files/source') sourceRequests.push(request.url()); });
+      await explorer.locator('.file-name').filter({ hasText: 'browser-upload.bin' }).click();
+      await expect(panel.locator('.viewer-content')).toContainText('too large to preview');
+      expect(sourceRequests).toEqual([]);
+      const largeAttachment = page.waitForEvent('download');
+      await panel.getByRole('link', { name: copy.download, exact: true }).click();
+      expect((await stat((await (await largeAttachment).path())!)).size).toBe(largeUploadSize);
+
       // Genuine Sidebar -> Git worktree -> fresh trust -> rekeyed files, not mocked DTOs.
       const checkout = path.join(root, 'checkout');
       await page.getByRole('button', { name: 'Create a worktree', exact: true }).click();

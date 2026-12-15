@@ -4,7 +4,8 @@ Use these rules whenever you create, review, or modify documentation in `docs/ai
 
 ## 1. Keep Domains Isolated
 
-- Keep one conceptual domain per topic file.
+- Keep one conceptual domain per topic file in `topics/<theme>/<subject>.md`; do not add flat files under `topics/`.
+- Reuse the thematic folders listed in `index.md`. Keep a shared domain overview with focused reading links; split large references by contract or flow, not numbered chunks.
 - Keep topic files near 150 lines and below 200 lines unless splitting would harm navigation.
 - Put shared repository navigation and validation guidance in `project-map.md`; do not duplicate it in every topic.
 - Create a topic only when behavior does not fit an existing domain or an existing topic becomes difficult to navigate.
@@ -14,7 +15,7 @@ Use this topic structure where applicable:
 
 ```markdown
 # Domain Title
-> **Navigation:** See [`project-map.md`](../project-map.md) ...
+> **Navigation:** See [`project-map.md`](../../project-map.md) ...
 ## Overview
 ## Architecture
 ## Main Entry Points

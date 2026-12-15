@@ -16,6 +16,10 @@ Example local launch, after provisioning the environment:
 ai-harness-web --hostname 127.0.0.1 --port 3080 --no-open
 ```
 
+On Unix, use `ai-harness-web status`, `ai-harness-web open [--port <port>]`, and `ai-harness-web stop [--port <port>]` from the same OS account, temporary directory and network namespace as the launcher. `open` and `stop` refuse to guess when multiple instances match. The launcher uses an owner-only local receipt and an authenticated loopback control channel, not a public HTTP route or a signal sent to a recorded PID. A stale receipt is ignored, not deleted. `stop` waits for graceful shutdown confirmation; a timeout does not mean the operation was undone. Keep Docker or systemd responsible for the instances they supervise. On Windows or without a private runtime directory, ordinary launch still works but these local commands are unavailable.
+
+`ai-harness-web update --check` explicitly compares the installed launcher version with the latest stable AiHarness GitHub release. It sends no credentials and will not download or install packages. It honors `AI_HARNESS_DISABLE_UPDATE_CHECK=1` and `AI_HARNESS_OFFLINE=1`; the Web About endpoint override does not affect this command. Update through the original installation method.
+
 For source development, API3099 and Vite3080 are separate processes; the production launcher serves one port. See [launch modes](./user-guide.md#launching-from-sources), rather than proxying a development server as a production artifact.
 
 | Configuration | Operational boundary |
@@ -28,9 +32,14 @@ For source development, API3099 and Vite3080 are separate processes; the product
 | `AI_HARNESS_MASTER_KEY` | Durable encrypted provider/MCP credentials. Keep it separate from data backups and project files. |
 | `AI_HARNESS_ALLOWED_ORIGINS` | Additional accepted origins, not authentication or permission to bypass HTTPS. |
 | `AI_HARNESS_DEFAULT_PROVIDER`, `AI_HARNESS_DEFAULT_MODEL`, `AI_HARNESS_DEFAULT_THINKING`, `AI_HARNESS_DEFAULT_TOOL_PRESET`, `AI_HARNESS_AUTO_COMPACTION` | Server environment overrides; visible as locked effective values rather than editable browser defaults. |
+| `AI_HARNESS_WEB_SESSION_IDLE_TIMEOUT_MS` | Idle retention for session-owned Web MCP connections and isolated extension instances: 600,000 ms by default, 0 disables expiry. Positive values must be 1,000–2,147,483,647 ms. Read at server startup. |
 | `AI_HARNESS_OFFLINE` / CLI `--offline` | Suppresses automatic CLI discovery and credential work. **Not a network firewall**, not Web offline mode. |
 
 The exact grammar, defaults and additional controls remain in [configuration](./user-guide.md#agent-settings) and [network listening](./user-guide.md#network-listening). Provider-specific keys belong to the selected integration; do not put them in screenshots or issue reports.
+
+**Optional Basic Auth.** Leave `AI_HARNESS_WEB_BASIC_USER` and `AI_HARNESS_WEB_BASIC_PASSWORD` unset to keep current behavior. To enable it, set both in the server environment and restart. Use a strong, generated password (at least 16 bytes); invalid or incomplete settings prevent startup. On the HTTPS login screen, choose **Sign in with a username and password**. This creates a normal user session, never an admin session; administrators still sign in with their token. Basic credentials are not an API key. Sign-out revokes the session cookie, but the browser may remember the username and password for the next explicit sign-in.
+
+For the packaged HTTP server, put a TLS reverse proxy on the same host/network namespace in front of the loopback backend. Set `AI_HARNESS_TRUST_PROXY=1` and include the exact external `https://…` origin in `AI_HARNESS_ALLOWED_ORIGINS`. Preserve the public `Host`, overwrite `X-Forwarded-Proto` from the actual connection, do not log `Authorization`, and do not expose the backend port. This option does not read or share Pi/Pi Web credentials.
 
 ## 2. MCP: configure, test, authorize, then use
 
@@ -50,6 +59,8 @@ The exact grammar, defaults and additional controls remain in [configuration](./
 6. Run a prompt only after choosing least-privileged exposure and preset. Direct tools can be declared immediately; deferred tools require search before a later declaration; code-mode tools stay script-only. Hidden tools are unavailable to declaration, discovery and nested execution. Read-only hints come from the server and cannot make a dishonest tool safe.
 7. Disable/remove unused entries. Undo is bounded and temporary. Logout removes local credentials and retires local connections; use the issuer separately for remote revocation.
 
+A visible chat view keeps that session's already-open MCP connections alive. When no view renews them, idle connections expire after the configured delay. Active runs are not evicted. Opening a chat does not reconnect MCP; the next admitted run does. Expiry leaves the journal and in-tab draft alone, but retained MCP downloads can expire with their connection. An isolated extension instance is also released after the idle window. The next authorized prompt recreates it from its previously admitted factories, not from edited files; opening the chat does not reactivate it. The shared extension registry is not evicted.
+
 CLI administration and passive refresh use the same Core contracts:
 
 ```sh
@@ -64,6 +75,7 @@ Ordinary CLI/RPC/Web prompts may reuse or refresh existing OAuth state, but neve
 - Review **Tools and presets** for the selected project. The effective tool list intersects current registration, preset, scoped settings and active allowlists; finding a tool is not authority to call it.
 - Check the cached code-mode health result, choose the desired global/project policy and permit the helper plus intended nested tools. Chat-only disables it; read-only still applies to nested calls. An unavailable helper is not repaired by widening workspace roots.
 - The QuickJS guest has bounded memory, execution, calls and results, with no ambient Node/files/network. **Host tools, MCP processes and trusted extensions retain real OS/network privileges**. Use process/container isolation for those privileges.
+- If all eight Code Mode workers in the process are busy, up to eight prepared scripts wait in arrival order. Waiting counts toward the script's existing deadline, ten seconds by default. Stop or expiry prevents a waiting script from running; further requests are refused while the queue is full.
 - Script store changes publish only on success and follow the session branch. Already executed host calls or billed model helpers are not rolled back/refunded if later code fails. Never use the store as a secret vault.
 - Inspect Process/code-mode cards for nested status, truncation and incomplete cost. A known subtotal is not a complete total. Reconnect display does not make running progress crash-durable.
 

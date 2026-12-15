@@ -13,10 +13,12 @@ export * from './sdk/index.js';
 
 // Explicit model-owned media preparation (hosts choose prompt/tool persistence policy).
 export { prepareMessageImages, resolveRoutedImageTarget } from './media/message-images.js';
-export { prepareModelImage } from './media/image-preparation.js';
+export { ownMessageBlocks, type InputMessageBlock } from './sessions/message-blocks.js';
+export { prepareModelImage, prepareRasterPreview, type RasterPreview } from './media/image-preparation.js';
 export type { PreparedModelImage, ImageResizeLimits } from './media/image-preparation.js';
 
 // Providers
+export { configuredNativeAdapters } from './providers/configured-native.js';
 export { azureEnvironmentConfig } from './providers/azure-config.js';
 export { vertexEnvironmentConfig, resolveVertexAdcEnvironment } from './providers/vertex-config.js';
 export { beginXaiDeviceLogin, refreshXaiToken } from './providers/xai-oauth.js';
@@ -163,6 +165,7 @@ export {
   resetOpenAiResponsesTransportStats,
   AnthropicProvider,
   AnthropicOAuthProvider,
+  isNativeAnthropicOAuthProvider,
   GeminiProvider,
   VertexGeminiProvider,
   BedrockProvider,
@@ -226,7 +229,7 @@ export type {
 export { copyThinkingBudgets } from './providers/thinking-budgets.js';
 export { VirtualModelRegistry, VirtualModelRoutingError, resolveVirtualModelFallback } from './providers/virtual-models.js';
 export type { VirtualModelDefinition, VirtualModelRequest, VirtualModelContext, VirtualModelReason, PhysicalModelSelection } from './providers/virtual-models.js';
-export { CacheWarmer, getCacheWarmingDelayMs, evaluateCacheWarming, getSessionCacheWarmer, getSessionCacheWarmingStatus, disposeSessionCacheWarmers } from './providers/cache-warmer.js';
+export { CacheWarmer, DEFAULT_CACHE_WARMING_MODE, getCacheWarmingDelayMs, evaluateCacheWarming, getSessionCacheWarmer, getSessionCacheWarmingStatus, disposeSessionCacheWarmers } from './providers/cache-warmer.js';
 export type { CacheWarmingMode, CacheWarmingDecision, CacheWarmingStatus, CacheWarmRequest } from './providers/cache-warmer.js';
 export { getCacheWarmUsage, getCacheTranscriptNotices } from './providers/cache-notices.js';
 export type { CacheWarmUsage, CacheTranscriptNotice } from './providers/cache-notices.js';
@@ -242,7 +245,7 @@ export {
   inferModelCapabilities,
 } from './providers/model-metadata.js';
 export { getCustomModelEditorSchema } from './providers/model-editor-schema.js';
-export { getProviderPublishedModel, getProviderPublishedModels } from './providers/provider-model-metadata.js';
+export { getProviderPublishedModel, getProviderPublishedModels, getProviderPublication, readPublishedProviderApi } from './providers/provider-model-metadata.js';
 export type {
   PublishedModelMetadata,
   PublishedThinkingLevel,
@@ -308,7 +311,7 @@ export type {
 
 // Sessions
 export { SessionBranchCancelledError } from './sessions/session-branch-admission.js';
-export type { SessionBranchEvent, SessionBranchHook, SessionBranchOptions } from './sessions/session-branch-admission.js';
+export type { SessionBranchEvent, SessionBranchHook, SessionBranchOptions, SessionNavigationLabel } from './sessions/session-branch-admission.js';
 export {
   SessionManager,
   JsonlSessionStore,
@@ -338,14 +341,19 @@ export type {
   SessionCompactionSource,
   SessionCompactionEvent,
   SessionCompactionHook,
+  SessionCompactionPreparation,
+  SessionCompactionPreparationHook,
 } from './sessions/session-manager.js';
 export { createProviderBranchSummarizer } from './sessions/provider-branch-summarizer.js';
 export type {
   BranchNavigationOptions, BranchNavigationResult, BranchSummaryRequest, BranchSummaryOutput, BranchSummarizer,
-  BranchSummaryEvent, BranchSummaryHook,
+  BranchSummaryEvent, BranchSummaryHook, BranchSummaryInstructions,
 } from './sessions/branch-summarization.js';
 export type { SessionContextEdit, SessionLoadout, SessionFileOperations, SessionCompactionCheckpoint } from './sessions/session-context-state.js';
 export { getSessionAccounting } from './sessions/session-accounting.js';
+export { PROVIDER_USAGE_IDS } from './types/provider-usage.js';
+export type { ProviderUsageConnection, ProviderUsageId, ProviderUsageResult, AccountUsageCurrency, AccountUsageMetric, AccountUsageReport, AccountUsageWindow } from './types/provider-usage.js';
+export { readSideChat, readSideChatOwnEntries } from './sessions/side-chat.js';
 export type { SessionAccounting, SessionUsageAccounting } from './sessions/session-accounting.js';
 export {
   serializeSession,
@@ -400,7 +408,10 @@ export type {
   AgentRetrySnapshot,
   ActiveToolSnapshot,
   ExtensionInteractionSnapshot,
+  TerminalComponentSnapshot,
+  TerminalComponentInput,
   AgentStateSnapshot,
+  AgentMarkdownSnapshot,
   AgentEventReplay,
   QueuedAgentMessage,
 } from './agent/events.js';
@@ -466,7 +477,9 @@ export type {
   WorkspacePathKind,
 } from './security/index.js';
 
-export type { SidebarState, SidebarChange, SidebarMutationResult } from './types/sidebar-state.js';
+export type { SidebarState, SidebarChange, SidebarMutationResult, SidebarReadReceipt } from './types/sidebar-state.js';
+export type { DocxPreview, DocxPreviewBlock } from './types/document-preview.js';
+export type { HtmlPreview, HtmlPreviewNode, HtmlPreviewTag } from './types/html-preview.js';
 
 // Opt-in ownership receipts for guarded rollback; not an OS atomic compare-and-swap.
 export {

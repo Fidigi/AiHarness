@@ -1,0 +1,49 @@
+{
+  "scope": "Owner-scoped diagnosis and fixture correction after the fixed-artifact sample. Natural failed captures are preserved; later greens are not substituted for historical CI or suite reliability evidence.",
+  "before": {
+    "imageDigest": "6a0714a3d2c5c61b83389428179fe7f0f078966b532a869869e22a5888b1669f",
+    "planSha256": "59f04b24cbe39c515e312ff710640a15db7299be4318efea3e67c34f8b368ede",
+    "scope": "Exactly three diagnostic repetitions of the existing regular native help/pass-through case; enable only its existing finally raw/plain PTY export. No source overlay or runtime flag change.",
+    "selectedCasesPerSlot": 1,
+    "unselectedCasesPerSlot": 22,
+    "slots": [
+      { "slot": 1, "exitCode": 1, "status": "failed", "durationMs": 10827, "rawHasReply": false, "projectedHasReply": true, "busyRefusal": true, "capturedReplyFragment": " │ [Moc\u001b[<1uk AI Response]", "rawSha256": "a3204ed7deb5b6cd5bd21bbd6470f8beb8a6d4629e74383cf2042863def09d16", "reportSha256": "eaedb4b4a5840263ec6d373ee1b81df4aa6ecab0a36d127ca39250784c15e0f8", "logSha256": "7e109f433f41b726503de665c7ed1d60ff76d483fd23d62b0100abcb33304c06" },
+      { "slot": 2, "exitCode": 0, "status": "passed", "durationMs": 783, "rawHasReply": false, "projectedHasReply": true, "busyRefusal": false, "capturedReplyFragment": " │ [Mock\u001b[<1u AI Response]", "rawSha256": "4f73e7e4c1c467a9eeac39da873a8ad5b92d6959c6ca334f4b17d02b9404b992", "reportSha256": "5fd47171565edd137108fda55bcf95dca368fca19f7953f1d5fe0e889f105b70", "logSha256": "e31c843e5179b503992ea1a1da8919eeb53c8c44a1df4fc2a835aaa2b222042d" },
+      { "slot": 3, "exitCode": 0, "status": "passed", "durationMs": 884, "rawHasReply": false, "projectedHasReply": true, "busyRefusal": false, "capturedReplyFragment": " │ [Moc\u001b[<1uk AI Response]", "rawSha256": "b9f5aa09dfcc4029b555b5341d652e45e5069cb62c15f387c9bd482506fb234e", "reportSha256": "1fe6a5c4954f565eac699cdef43249ff053c7c228d208acd07f39cd36db530b0", "logSha256": "3484704bd162bd0bacfa3999a60744e30665b1a9e0ea47fa5ed8fcfe5db079b0" }
+    ]
+  },
+  "diagnosis": "A complete valid Kitty restoration CSI frame bisects the printable reply marker. The helper's raw original.includes check is false in all three actual captures, so it skips the existing next-tick and fresh-render readiness assertions. The same decoded text used by visible() contains the reply. The failed slot demonstrates /quit being sent before active-response admission permits it. This establishes the captured guard-bypass mechanism, not a cause for every earlier CLI incident.",
+  "correction": {
+    "files": ["packages/cli/src/cli/keybindings-process.test.ts", "packages/cli/src/cli/terminal-output.test.ts"],
+    "change": "Decode original with the existing terminal projection before deciding whether to execute the unchanged readiness wait. Add the exact observed [Moc ESC[<1u k...] byte vector to the existing decoder table.",
+    "unchanged": "Application code, refusal/security policy, marker/freshness assertions, child/test deadlines, Node/Chromium profiles, screenshots and tolerances.",
+    "keybindingInputSha256": "7577d1c5373ef4a2461e3164f2ff1bb2661703a8252b329b2b1265aff330c674",
+    "decoderTestInputSha256": "e72cb11e852731cf9f19f3deb29f03d5688f9a3bb3b867a3fa98a350e35aecb5",
+    "candidatePlanSha256": "7731db7eafae6344ad98a3295d32d96df5729d6fa0a08c9a01b6ec8ec016783f",
+    "makeBuiltImageDigest": "3213d6305978891e1d419c57e2556c55922c18cfcb1a086640e936f80299a40b",
+    "identicalBeforeAfterEmittedEntries": {
+      "packages/cli/dist/index.js": "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd",
+      "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+      "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb",
+      "packages/web/dist/index.html": "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c"
+    }
+  },
+  "initialQualification": {
+    "owningAndDecoder": { "passed": 29, "failed": 0, "durationSeconds": 26.63, "logSha256": "a74fa5e46ada04528fae4e717c9928b7d5163fe5d9f38a9f5e37b1d3a7a3f3c7" },
+    "workspaceParityTypecheck": { "exitCode": 0, "logSha256": "05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec" },
+    "bothModifiedStrictRoots": { "exitCode": 0, "output": "empty" }
+  },
+  "comparisonResources": { "cpuQuota": 2, "memoryBytes": 8589934592, "memoryAndSwapBytes": 8589934592, "sharedMemoryBytes": 1073741824, "network": "none", "workers": 1, "retries": 0 },
+  "after": {
+    "scope": "Exactly three predeclared49-case unit-owner slots, matching the original fixed-profile file/command/sequencer policy and metadata prelude. No finally raw-export environment in this matrix. Fresh container per slot; all outcomes and CPU/memory/I/O telemetry retained.",
+    "slots": [
+      { "slot": 1, "exitCode": 0, "passed": 49, "failed": 0, "oomKilled": false, "watchdogTriggered": false, "helpCaseDurationMs": 825, "logSha256": "66d9d0c64119be51e96913d61e1e80b5152dbfdc7cc1e9226e9b4b3533d4b68a", "reportSha256": "ec17f5b194cd0b9ae9b9c7dd780a989d24ffbe77b53451f8d011e837eee29425", "telemetrySha256": "beb1fd7fbcddc7f194824d52a5743b7b00e4b25a520eaa738597cd40229174cd" },
+      { "slot": 2, "exitCode": 0, "passed": 49, "failed": 0, "oomKilled": false, "watchdogTriggered": false, "helpCaseDurationMs": 821, "logSha256": "8954247fbf6e2a1a66236abfcd394a822683df4ad1744485c4dd6618bcc619ce", "reportSha256": "a6fb8b86a3510ab6ac426e94a42cc5354d3b53f653f4c79de59879ba8c9fe9e7", "telemetrySha256": "d89534dd6d3fa50deb9cf9250e9265136739f56f2866614697e86f272dfabb5c" },
+      { "slot": 3, "exitCode": 0, "passed": 49, "failed": 0, "oomKilled": false, "watchdogTriggered": false, "helpCaseDurationMs": 821, "logSha256": "ed0790cd29e43b01b794f8ded99db41b19815c007b9a77c16b5cb314a847ba46", "reportSha256": "1896b60e1dbbd66c9358088f7a8cd542053e54029282adfdb49f5b7ce16adb37", "telemetrySha256": "268a9801737e9f8dbe8a1b28ccad07460ba12755e4470b701a460c60f90e66bb" }
+    ],
+    "totals": { "passed": 147, "failed": 0, "reportedCases": 147, "unreported": 0 }
+  },
+  "separateAfterRawProbe": { "selectedPassed": 1, "failed": 0, "unselected": 22, "durationMs": 830, "rawHasReply": false, "projectedHasReply": true, "busyRefusal": false, "capturedReplyFragment": " │ [Mock\u001b[<1u AI Response]", "rawSha256": "dd941d0cc272c2cf132b099b6a46174e9c76132acf5883c75dc1a9112b3c5b33", "reportSha256": "843ee8705d70c35c8f40e1ad4464b8602e0fa1045005d3a5a642fd5f0fa667fa", "logSha256": "93ab0bdd4ec5736cf744565cb12cccaee6f603fd97e56ec8299420e9bb0a2e77" },
+  "measurementNotes": "An initial matrix launcher correctly refused to start before type gates completed; no case ran in that attempt. It was not counted as a matrix repetition. A metadata summarizer initially misclassified Vitest5 skipped rows as executed; corrected against the unchanged raw reports before validation. Every focused probe explicitly retains22 unselected cases, never passes them.",
+  "qualification": "Captured fixture defect corrected and bounded owning/profile checks pass. Earlier failed campaigns stay failed. No full-root/all-nine/fresh-CI success, global reliability rate, native cure, HTTP/cleanup/anchor diagnosis or FIX-09 closure is inferred."
+}

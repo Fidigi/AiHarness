@@ -117,6 +117,7 @@ describe('SubagentRuntime', () => {
       turn: 1,
     });
     expect(completed?.output).toContain('Mock AI Response');
+    expect(Object.values(completed!)).not.toContain(undefined);
     expect(resolver).toHaveBeenCalledWith({ cwd: parent.cwd, basePrompt: expect.stringContaining('Explore') });
     expect(provider.systemPrompt).toContain(`resolved for ${parent.cwd}`);
     const child = sessions.get(started.childSessionId);
@@ -139,6 +140,7 @@ describe('SubagentRuntime', () => {
       allowedExtensions: ['parent-extension'], codemode: { enabled: false, limits: { timeoutMs: 100 } } });
     const captured = f.agents.getSessionDelegationPolicy(f.parent.id)!;
     captured.allowedTools!.push('write');
+    // @ts-expect-error Untyped callers can mutate this readonly copy, never the owned policy.
     captured.thinkingBudgets!.low = 9999;
     thinkingBudgets.low = 8888;
     expect(f.agents.getSessionDelegationPolicy(f.parent.id)?.allowedTools).not.toContain('write');
@@ -154,6 +156,7 @@ describe('SubagentRuntime', () => {
         allowedSkills: [], allowedExtensions: [], toolPreset: 'read-only', model: 'owned-model', thinking: 'high',
         thinkingBudgets: { low: 2000, high: 4000 },
         codemode: { enabled: false, limits: { timeoutMs: 100 } } });
+      // @ts-expect-error The delegated readonly copy must not alias the child's owned policy.
       start.mock.calls[0]![0].thinkingBudgets!.high = 7777;
       expect(f.agents.getSessionDelegationPolicy(child.childSessionId)?.thinkingBudgets).toEqual({ low: 2000, high: 4000 });
       f.runtime.stop(child.id); await f.runtime.wait(child.id);

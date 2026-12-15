@@ -52,18 +52,24 @@ async function harness(root, env = {}) {
   await mkdir(path.join(root, 'fixture'), { recursive: true });
   for (const file of ['run-docker.sh', 'scripts/export.sh']) await cp(`demo/${file}`, path.join(root, 'demo', file));
   await writeFile(path.join(root, 'fixture/current.js'), 'validated-current');
+  await writeFile(path.join(root, 'report.json'), JSON.stringify({ synthetic: true, stats: { expected: env.FAIL_PHASE === 'start' ? 0 : 1, unexpected: env.FAIL_PHASE === 'start' ? 1 : 0 } }));
+  await writeFile(path.join(root, 'bin/make'), `#!/usr/bin/env bash
+[[ "$#" == 1 && "$1" == prepare-plantuml ]] || exit 46
+if [[ "$FAIL_PHASE" == prepare ]]; then exit "${'${FAIL_CODE:-37}'}"; fi
+`, { mode: 0o755 });
   await writeFile(path.join(root, 'bin/docker'), `#!/usr/bin/env bash
 if [[ "$1" == "$FAIL_PHASE" ]]; then exit "${'${FAIL_CODE:-37}'}"; fi
 if [[ "$1" == cp ]]; then
   case "$2" in
     *:/app/demo/dist/.) [[ "$FAIL_DIST" != yes ]] || exit 44; cp -a "$FIXTURE/." "$3" ;;
     *:/app/demo/.baseline-delta/.) cp -a "$DELTA/." "$3" ;;
+    *:/app/demo/test-results/.) [[ "$REPORTS" == yes ]] || exit 45; cp "$REPORT_FILE" "$3/report.json" ;;
     *) exit 45 ;;
   esac
 fi
 `, { mode: 0o755 });
   return () => spawnSync('bash', ['demo/run-docker.sh', ...(env.UPDATE ? ['--update-snapshots=all'] : [])], {
-    cwd: root, encoding: 'utf8', env: { ...process.env, PATH: `${root}/bin:${process.env.PATH}`, FIXTURE: `${root}/fixture`, ...env },
+    cwd: root, encoding: 'utf8', env: { ...process.env, PATH: `${root}/bin:${process.env.PATH}`, FIXTURE: `${root}/fixture`, REPORT_FILE: `${root}/report.json`, ...env },
   });
 }
 
@@ -76,8 +82,17 @@ test('wrapper clean publication removes stale chunks, optional report failures d
   assert.equal(await readFile(path.join(root, 'demo/dist/current.js'), 'utf8'), 'validated-current');
 }));
 
+test('wrapper retains JSON evidence after success and failure without replacing the native status', async () => {
+  for (const failed of [false, true]) await disposable(async root => {
+    const run = await harness(root, { REPORTS: 'yes', ...(failed ? { FAIL_PHASE: 'start', FAIL_CODE: '37' } : {}) });
+    assert.equal(run().status, failed ? 37 : 0);
+    const report = JSON.parse(await readFile(path.join(root, 'demo/test-results/report.json'), 'utf8'));
+    assert.deepEqual(report.stats, { expected: failed ? 0 : 1, unexpected: failed ? 1 : 0 });
+  });
+});
+
 test('wrapper required cp failures fail success; failed commands retain exact codes and old dist', async () => {
-  for (const env of [{ FAIL_DIST: 'yes' }, ...['build', 'create', 'start'].map(FAIL_PHASE => ({ FAIL_PHASE, FAIL_CODE: '37' }))]) {
+  for (const env of [{ FAIL_DIST: 'yes' }, ...['prepare', 'build', 'create', 'start'].map(FAIL_PHASE => ({ FAIL_PHASE, FAIL_CODE: '37' }))]) {
     await disposable(async root => {
       const run = await harness(root, env);
       await mkdir(path.join(root, 'demo/dist')); await writeFile(path.join(root, 'demo/dist/old.js'), 'old');

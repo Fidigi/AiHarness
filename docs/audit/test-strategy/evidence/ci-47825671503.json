@@ -1,0 +1,2258 @@
+{
+  "date": "2026-12-07",
+  "scope": "User-pushedordinary0947ba1fintegration/read-onlyobservation,notrepair/rerun/newcampaign/push",
+  "source": {
+    "head": "0947ba1f8c7222caefc05e3b93a18f6b6e4bb66a",
+    "tree": "53df5dff7147a99c877d0e5914166e2007a3b429",
+    "checkout": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+    "checkoutTree": "53df5dff7147a99c877d0e5914166e2007a3b429",
+    "files": [
+      {
+        "file": ".docker/Dockerfile.test",
+        "bytes": 3288,
+        "sha256": "5ba53d9fd206366a33fc3e222b77e5199bb35f1497500bc72ccf880b8a6972d5"
+      },
+      {
+        "file": ".docker/test-lanes.json",
+        "bytes": 53132,
+        "sha256": "fb17eac87233b5239c6ca91480329f9a35701018a1c8ed45ca5c1125598aa785"
+      },
+      {
+        "file": ".dockerignore",
+        "bytes": 2371,
+        "sha256": "7454e4eb6eec87de611f61466d7cfda4f57dc8b699c39bd9a5510cd3921f8b01"
+      },
+      {
+        "file": "e2e/fixtures/api-budget.ts",
+        "bytes": 2666,
+        "sha256": "b1875e6134c52f578707925af894a39c46d86a98f69cb94ea5f599158300dc4f"
+      },
+      {
+        "file": "e2e/fixtures/test-budget.ts",
+        "bytes": 2810,
+        "sha256": "067aef06375b7762f05cb659724a380c4d413e66bf01e7327b0b6e51ef3c9992"
+      },
+      {
+        "file": "e2e/linked-directories.spec.ts",
+        "bytes": 24300,
+        "sha256": "ff59a8b088b2b5ddc6af856e46ba7f23579c25046ed4452b60c3dbd90ed455b3"
+      },
+      {
+        "file": "packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+        "bytes": 9736,
+        "sha256": "477e3ff141cc62aa530977b21326adb4e3b4c26eb189ecd237794d5c83419e02"
+      },
+      {
+        "file": "tests/functional-parity/functional-parity.test.ts",
+        "bytes": 7222,
+        "sha256": "490d24886d1097835a2a6b0b587ca1ad504c822c963e05ae8a7a1fa9771b9bdf"
+      },
+      {
+        "file": "tests/functional-parity/harness.ts",
+        "bytes": 16144,
+        "sha256": "59231328c6ba997c29fff46db56f8dd22b92483bb8ff46051b4a68e6fbc47813"
+      },
+      {
+        "file": "tests/functional-parity/installed-executable.test.ts",
+        "bytes": 648717,
+        "sha256": "6f21e1686689e133c838a0064a6b2d3b20a354aed3fc1c212a19c50b9f8f56a1"
+      },
+      {
+        "file": "tests/functional-parity/installed-process.test.ts",
+        "bytes": 15456,
+        "sha256": "23c8009922aad70c89018692b62c12b8829ccacc02ac09bb53370805396880eb"
+      },
+      {
+        "file": "tests/functional-parity/installed-process.ts",
+        "bytes": 3341,
+        "sha256": "f9df1585a8ecf4bc456ec2fb9c0ed2f236fe85ea3fc530448e36cd600c7532d1"
+      },
+      {
+        "file": ".docker/api-budget.test.mjs",
+        "bytes": 5278,
+        "sha256": "e0f015311c692a4e69b73e018bbf91e50d7d595f14dc2eaa9f9a3720e8537b04"
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "bytes": 12445,
+        "sha256": "eabd8873df9f16995f8a5b5e21be451e476b99ba0e8122576e7fce9841c684b7"
+      },
+      {
+        "file": ".github/workflows/demo-pages.yml",
+        "bytes": 3860,
+        "sha256": "7e23be3e7f5f70036d69d473269cf2f1617ee578d8beffd1eab03b5d0bb75e51"
+      },
+      {
+        "file": ".docker/e2e-artifacts.mjs",
+        "bytes": 16442,
+        "sha256": "c751ac1790b5e3b2f549703df3d79fc41822c4dde3479cba31a280c0cda32520"
+      },
+      {
+        "file": ".docker/e2e-artifacts.test.mjs",
+        "bytes": 18094,
+        "sha256": "4ed993915d141e96462a75b8fd73923c289b085cfc9eb4c31b8bcefa4133704b"
+      },
+      {
+        "file": ".docker/e2e-suites.d.mts",
+        "bytes": 1181,
+        "sha256": "8e0e0e3472a040dd8a984923b978232c31236e1bbdde02654e6a26649fef2a9f"
+      },
+      {
+        "file": ".docker/e2e-suites.mjs",
+        "bytes": 8923,
+        "sha256": "334e12779d7372811bc2e9d4e30988b06c31693e0583f372b05382f7728c6eae"
+      },
+      {
+        "file": ".docker/e2e-suites.test.mjs",
+        "bytes": 18030,
+        "sha256": "72d14e4d02e83bc01659ff2baf10bf057d30faa80575dbb5bcbec2111e14706c"
+      },
+      {
+        "file": ".docker/run-repro.mjs",
+        "bytes": 13549,
+        "sha256": "fdeafbf57aa3dd79f190e84a00a79e391359c222e37f30b7d8f5b7006cefead9"
+      },
+      {
+        "file": ".docker/run-unit.sh",
+        "bytes": 4955,
+        "sha256": "fbe969ac414a12a4de123648834931739ed4a8aad9f8efcb99939bcc987ee012"
+      },
+      {
+        "file": ".docker/run-unit.test.mjs",
+        "bytes": 23790,
+        "sha256": "4c82c80d69585a52d335fd1b021db7e2cc1b5885c665a59f8b8cdba4fa56064e"
+      },
+      {
+        "file": ".docker/unit-inventory.test.mjs",
+        "bytes": 16023,
+        "sha256": "b7ed999c1042dd7967155c5f7a484a8da65f557aabdfd979f52497b35d31d0b1"
+      },
+      {
+        "file": ".docker/unit-outcomes.mjs",
+        "bytes": 3911,
+        "sha256": "e917e0fa825647ca958adc039e998a69a73775b9a13ab40dc3b625d73c12426a"
+      },
+      {
+        "file": "Makefile",
+        "bytes": 13541,
+        "sha256": "15a722fdb75e15e3da5349335f1bdcb6de8b43b95cc2c82462c84b0cfe21bacc"
+      },
+      {
+        "file": ".docker/test-accounting.mjs",
+        "bytes": 8217,
+        "sha256": "554fec77813771c64e83297fcca0ac07b6283ae9df98a09234f3ece0bdad6697"
+      },
+      {
+        "file": ".docker/test-accounting.test.mjs",
+        "bytes": 6801,
+        "sha256": "02f694dd1e4705ea89cf0e90e755f66f2e8bc2dc21425d59acfc4edac2a9513e"
+      },
+      {
+        "file": "playwright.config.ts",
+        "bytes": 3162,
+        "sha256": "5d8cc6dbb2418e03c1462c002530629f28bd39012f98f4ae7ffbf559ec9fc83e"
+      },
+      {
+        "file": "demo/playwright.config.ts",
+        "bytes": 1160,
+        "sha256": "cf2254aed9538857eaa47454dc79a21ab79867d12abeb7350591d75668d1d779"
+      },
+      {
+        "file": "vitest.config.ts",
+        "bytes": 1849,
+        "sha256": "55ea645fb3f87f792b3198d910550302c21414cadf42a39e43cb68aba8ea0f8f"
+      },
+      {
+        "file": ".docker/plantuml.sha256",
+        "bytes": 79,
+        "sha256": "eb2bac07cd61f38a6deeb3d2308f19b8c10f94d96eb723f2cd9584538e517c1e"
+      }
+    ]
+  },
+  "runs": [
+    {
+      "id": 47825671503,
+      "event": "pull_request",
+      "head": "0947ba1f8c7222caefc05e3b93a18f6b6e4bb66a",
+      "attempt": 1,
+      "conclusion": "failure",
+      "createdAt": "2026-12-07T12:59:16Z",
+      "updatedAt": "2026-12-07T13:38:55Z",
+      "wallSeconds": 2379,
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/47825671503",
+      "jobs": [
+        {
+          "id": 146651262230,
+          "name": "Prepare pinned PlantUML input",
+          "conclusion": "success"
+        },
+        {
+          "id": 146651370591,
+          "name": "Production image build",
+          "conclusion": "success"
+        },
+        {
+          "id": 146651370644,
+          "name": "Typecheck",
+          "conclusion": "success"
+        },
+        {
+          "id": 146651370761,
+          "name": "Unit tests (partition 3/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146651370779,
+          "name": "Unit tests (partition 2/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146651370846,
+          "name": "Unit tests (partition 4/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146651370851,
+          "name": "E2E tests (partition 3/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146651370948,
+          "name": "E2E tests (partition 2/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146651370994,
+          "name": "E2E tests (partition 4/4)",
+          "conclusion": "failure"
+        },
+        {
+          "id": 146651370998,
+          "name": "E2E tests (partition 1/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146651371065,
+          "name": "Unit tests (partition 1/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146651373564,
+          "name": "Freeze reproducibility image",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 146651373840,
+          "name": "Repro ${{ matrix.kind }} partition ${{ matrix.partition }}/4",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 146651374221,
+          "name": "Reproducibility campaign result",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 146671315648,
+          "name": "Merge opt-in unit coverage",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 146675874454,
+          "name": "CI success",
+          "conclusion": "failure"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "playwright-report-partition-1-attempt-1",
+          "bytes": 5547976
+        },
+        {
+          "name": "playwright-report-partition-3-attempt-1",
+          "bytes": 18010676
+        },
+        {
+          "name": "unit-results-partition-2-attempt-1",
+          "bytes": 341374
+        },
+        {
+          "name": "unit-results-partition-1-attempt-1",
+          "bytes": 329745
+        },
+        {
+          "name": "unit-results-partition-4-attempt-1",
+          "bytes": 272934
+        },
+        {
+          "name": "unit-results-partition-3-attempt-1",
+          "bytes": 361493
+        },
+        {
+          "name": "playwright-report-partition-2-attempt-1",
+          "bytes": 12978579
+        },
+        {
+          "name": "playwright-report-partition-4-attempt-1",
+          "bytes": 562
+        },
+        {
+          "name": "plantuml-input-attempt-1",
+          "bytes": 26582963
+        }
+      ],
+      "downloadExit": 0
+    },
+    {
+      "id": 47825671757,
+      "event": "pull_request",
+      "head": "0947ba1f8c7222caefc05e3b93a18f6b6e4bb66a",
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-07T12:59:16Z",
+      "updatedAt": "2026-12-07T13:04:41Z",
+      "wallSeconds": 325,
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/47825671757",
+      "jobs": [
+        {
+          "id": 146651262874,
+          "name": "build",
+          "conclusion": "success"
+        },
+        {
+          "id": 146654489282,
+          "name": "deploy",
+          "conclusion": "skipped"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "demo-test-evidence",
+          "bytes": 2105533
+        },
+        {
+          "name": "github-pages",
+          "bytes": 1581442
+        }
+      ],
+      "downloadExit": 0
+    }
+  ],
+  "logs": [
+    {
+      "run": "run-47825671503",
+      "id": 146651262230,
+      "name": "Prepare pinned PlantUML input",
+      "conclusion": "success",
+      "checkout": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+      "launcher111": false,
+      "launcher110fail1": false,
+      "packaging10": false,
+      "sha256": "371af3a71e383d36d7c7ecdb3185c52e69f3a97427cb71fd88b7341effbd4378"
+    },
+    {
+      "run": "run-47825671503",
+      "id": 146651370591,
+      "name": "Production image build",
+      "conclusion": "success",
+      "checkout": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+      "launcher111": false,
+      "launcher110fail1": false,
+      "packaging10": false,
+      "sha256": "1b4079e77da29cb0910fe040a7808a996af007495e52f642202f3299de5230f4"
+    },
+    {
+      "run": "run-47825671503",
+      "id": 146651370644,
+      "name": "Typecheck",
+      "conclusion": "success",
+      "checkout": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+      "launcher111": true,
+      "launcher110fail1": false,
+      "packaging10": true,
+      "sha256": "f9b5192f8756a95666d82c474d304ec1f948b82ab65afd88e26086b3c80bfd21"
+    },
+    {
+      "run": "run-47825671503",
+      "id": 146651370761,
+      "name": "Unit tests (partition 3/4)",
+      "conclusion": "success",
+      "checkout": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+      "launcher111": true,
+      "launcher110fail1": false,
+      "packaging10": true,
+      "sha256": "d897c66d635dcf8991672e32786040839d771a26c54c47a9710be8ab35a1de72"
+    },
+    {
+      "run": "run-47825671503",
+      "id": 146651370779,
+      "name": "Unit tests (partition 2/4)",
+      "conclusion": "success",
+      "checkout": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+      "launcher111": true,
+      "launcher110fail1": false,
+      "packaging10": true,
+      "sha256": "3a7d59c7e968b641633effb0631609e8ac4b0a6804777dedcde7163114b34713"
+    },
+    {
+      "run": "run-47825671503",
+      "id": 146651370846,
+      "name": "Unit tests (partition 4/4)",
+      "conclusion": "success",
+      "checkout": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+      "launcher111": true,
+      "launcher110fail1": false,
+      "packaging10": true,
+      "sha256": "80f3df8e75d7d986dcb9b1014e074a73a86dcb25c06626b219df1fc5dad5bf1e"
+    },
+    {
+      "run": "run-47825671503",
+      "id": 146651370851,
+      "name": "E2E tests (partition 3/4)",
+      "conclusion": "success",
+      "checkout": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+      "launcher111": true,
+      "launcher110fail1": false,
+      "packaging10": true,
+      "sha256": "7022ace0a1bb972ea9990dc78c0e56350cf5f824c6f3fca0680ba682bd052351"
+    },
+    {
+      "run": "run-47825671503",
+      "id": 146651370948,
+      "name": "E2E tests (partition 2/4)",
+      "conclusion": "success",
+      "checkout": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+      "launcher111": true,
+      "launcher110fail1": false,
+      "packaging10": true,
+      "sha256": "53c3a9196854df5ab5f923c88ad9096e1e40052088cf8ba0c43c81e30b9e7d7e"
+    },
+    {
+      "run": "run-47825671503",
+      "id": 146651370994,
+      "name": "E2E tests (partition 4/4)",
+      "conclusion": "failure",
+      "checkout": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+      "launcher111": false,
+      "launcher110fail1": true,
+      "packaging10": true,
+      "sha256": "2d879d8ea55a9ec62c3326ffdbf801f23a2f0fa6b93586cbf8a679ba4a937bae"
+    },
+    {
+      "run": "run-47825671503",
+      "id": 146651370998,
+      "name": "E2E tests (partition 1/4)",
+      "conclusion": "success",
+      "checkout": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+      "launcher111": true,
+      "launcher110fail1": false,
+      "packaging10": true,
+      "sha256": "552023846c71ed9db96121fca296b67e27ad51f5096840988fec7dcda887d995"
+    },
+    {
+      "run": "run-47825671503",
+      "id": 146651371065,
+      "name": "Unit tests (partition 1/4)",
+      "conclusion": "success",
+      "checkout": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+      "launcher111": true,
+      "launcher110fail1": false,
+      "packaging10": true,
+      "sha256": "6bb635e92626d9f8883f4e50e651cb3aa2d8cf2944b119235992afe91cf693f2"
+    },
+    {
+      "run": "run-47825671503",
+      "id": 146675874454,
+      "name": "CI success",
+      "conclusion": "failure",
+      "checkout": null,
+      "launcher111": false,
+      "launcher110fail1": false,
+      "packaging10": false,
+      "sha256": "6cafc9e6ebb943bd3c70c9206fb4d4c2cfe0feb0a2e060feedd12cab716dc1c2"
+    },
+    {
+      "run": "run-47825671757",
+      "id": 146651262874,
+      "name": "build",
+      "conclusion": "success",
+      "checkout": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+      "launcher111": true,
+      "launcher110fail1": false,
+      "packaging10": true,
+      "sha256": "0b2f7a2e74b38135cfd4580dfcb69510ab8313a4ba2686cd0558abce144b0102"
+    }
+  ],
+  "stepBounds": [
+    {
+      "run": "run-47825671503",
+      "job": "Prepare pinned PlantUML input",
+      "conclusion": "success",
+      "actualJobMinutes": 0.15,
+      "configuredJobMinutes": 15,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Run actions/checkout@v5",
+          "conclusion": "success",
+          "actualMinutes": 0.06666666666666667,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Restore exact pinned input",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Verify cache or acquire once from canonical source",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Publish verified workflow input",
+          "conclusion": "success",
+          "actualMinutes": 0.03333333333333333,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Post Run actions/checkout@v5",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        }
+      ],
+      "authority": "Healthy/failedcompletionbelowpublishedceilings;notforced70/90mintimeout/kill/uploadproof."
+    },
+    {
+      "run": "run-47825671503",
+      "job": "Production image build",
+      "conclusion": "success",
+      "actualJobMinutes": 3.6666666666666665,
+      "configuredJobMinutes": 90,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0.03333333333333333,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run actions/download-artifact@v6",
+          "conclusion": "success",
+          "actualMinutes": 0.03333333333333333,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Build production Docker image",
+          "conclusion": "success",
+          "actualMinutes": 3.5166666666666666,
+          "configuredMinutes": 70
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        }
+      ],
+      "authority": "Healthy/failedcompletionbelowpublishedceilings;notforced70/90mintimeout/kill/uploadproof."
+    },
+    {
+      "run": "run-47825671503",
+      "job": "Typecheck",
+      "conclusion": "success",
+      "actualJobMinutes": 7.066666666666666,
+      "configuredJobMinutes": 90,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0.08333333333333333,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run actions/download-artifact@v6",
+          "conclusion": "success",
+          "actualMinutes": 0.05,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run TypeScript checks (Docker)",
+          "conclusion": "success",
+          "actualMinutes": 5.916666666666667,
+          "configuredMinutes": 70
+        },
+        {
+          "name": "Check architecture policy and negative controls (Docker)",
+          "conclusion": "success",
+          "actualMinutes": 0.95,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        }
+      ],
+      "authority": "Healthy/failedcompletionbelowpublishedceilings;notforced70/90mintimeout/kill/uploadproof."
+    },
+    {
+      "run": "run-47825671503",
+      "job": "Unit tests (partition 3/4)",
+      "conclusion": "success",
+      "actualJobMinutes": 17.533333333333335,
+      "configuredJobMinutes": 90,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0.03333333333333333,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run actions/download-artifact@v6",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run isolated Vitest partition (Docker)",
+          "conclusion": "success",
+          "actualMinutes": 17.416666666666668,
+          "configuredMinutes": 70
+        },
+        {
+          "name": "Upload available unit results and container disposition",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        }
+      ],
+      "authority": "Healthy/failedcompletionbelowpublishedceilings;notforced70/90mintimeout/kill/uploadproof."
+    },
+    {
+      "run": "run-47825671503",
+      "job": "Unit tests (partition 2/4)",
+      "conclusion": "success",
+      "actualJobMinutes": 32.083333333333336,
+      "configuredJobMinutes": 90,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "actualMinutes": 0.03333333333333333,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0.08333333333333333,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run actions/download-artifact@v6",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run isolated Vitest partition (Docker)",
+          "conclusion": "success",
+          "actualMinutes": 31.9,
+          "configuredMinutes": 70
+        },
+        {
+          "name": "Upload available unit results and container disposition",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        }
+      ],
+      "authority": "Healthy/failedcompletionbelowpublishedceilings;notforced70/90mintimeout/kill/uploadproof."
+    },
+    {
+      "run": "run-47825671503",
+      "job": "Unit tests (partition 4/4)",
+      "conclusion": "success",
+      "actualJobMinutes": 27.916666666666668,
+      "configuredJobMinutes": 90,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0.08333333333333333,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run actions/download-artifact@v6",
+          "conclusion": "success",
+          "actualMinutes": 0.05,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run isolated Vitest partition (Docker)",
+          "conclusion": "success",
+          "actualMinutes": 27.666666666666668,
+          "configuredMinutes": 70
+        },
+        {
+          "name": "Upload available unit results and container disposition",
+          "conclusion": "success",
+          "actualMinutes": 0.03333333333333333,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        }
+      ],
+      "authority": "Healthy/failedcompletionbelowpublishedceilings;notforced70/90mintimeout/kill/uploadproof."
+    },
+    {
+      "run": "run-47825671503",
+      "job": "E2E tests (partition 3/4)",
+      "conclusion": "success",
+      "actualJobMinutes": 29.733333333333334,
+      "configuredJobMinutes": 90,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0.03333333333333333,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run actions/download-artifact@v6",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run isolated Playwright partition (Docker)",
+          "conclusion": "success",
+          "actualMinutes": 29.616666666666667,
+          "configuredMinutes": 70
+        },
+        {
+          "name": "Upload Playwright report",
+          "conclusion": "success",
+          "actualMinutes": 0.03333333333333333,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        }
+      ],
+      "authority": "Healthy/failedcompletionbelowpublishedceilings;notforced70/90mintimeout/kill/uploadproof."
+    },
+    {
+      "run": "run-47825671503",
+      "job": "E2E tests (partition 2/4)",
+      "conclusion": "success",
+      "actualJobMinutes": 35.733333333333334,
+      "configuredJobMinutes": 90,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "actualMinutes": 0.05,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0.11666666666666667,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run actions/download-artifact@v6",
+          "conclusion": "success",
+          "actualMinutes": 0.06666666666666667,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run isolated Playwright partition (Docker)",
+          "conclusion": "success",
+          "actualMinutes": 35.38333333333333,
+          "configuredMinutes": 70
+        },
+        {
+          "name": "Upload Playwright report",
+          "conclusion": "success",
+          "actualMinutes": 0.06666666666666667,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        }
+      ],
+      "authority": "Healthy/failedcompletionbelowpublishedceilings;notforced70/90mintimeout/kill/uploadproof."
+    },
+    {
+      "run": "run-47825671503",
+      "job": "E2E tests (partition 4/4)",
+      "conclusion": "failure",
+      "actualJobMinutes": 3.7666666666666666,
+      "configuredJobMinutes": 90,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0.05,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run actions/download-artifact@v6",
+          "conclusion": "success",
+          "actualMinutes": 0.05,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run isolated Playwright partition (Docker)",
+          "conclusion": "failure",
+          "actualMinutes": 3.566666666666667,
+          "configuredMinutes": 70
+        },
+        {
+          "name": "Upload Playwright report",
+          "conclusion": "success",
+          "actualMinutes": 0.03333333333333333,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        }
+      ],
+      "authority": "Healthy/failedcompletionbelowpublishedceilings;notforced70/90mintimeout/kill/uploadproof."
+    },
+    {
+      "run": "run-47825671503",
+      "job": "E2E tests (partition 1/4)",
+      "conclusion": "success",
+      "actualJobMinutes": 39.3,
+      "configuredJobMinutes": 90,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0.05,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run actions/download-artifact@v6",
+          "conclusion": "success",
+          "actualMinutes": 0.05,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run isolated Playwright partition (Docker)",
+          "conclusion": "success",
+          "actualMinutes": 39.083333333333336,
+          "configuredMinutes": 70
+        },
+        {
+          "name": "Upload Playwright report",
+          "conclusion": "success",
+          "actualMinutes": 0.05,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        }
+      ],
+      "authority": "Healthy/failedcompletionbelowpublishedceilings;notforced70/90mintimeout/kill/uploadproof."
+    },
+    {
+      "run": "run-47825671503",
+      "job": "Unit tests (partition 1/4)",
+      "conclusion": "success",
+      "actualJobMinutes": 18.233333333333334,
+      "configuredJobMinutes": 90,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0.06666666666666667,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run actions/download-artifact@v6",
+          "conclusion": "success",
+          "actualMinutes": 0.03333333333333333,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Run isolated Vitest partition (Docker)",
+          "conclusion": "success",
+          "actualMinutes": 18.033333333333335,
+          "configuredMinutes": 70
+        },
+        {
+          "name": "Upload available unit results and container disposition",
+          "conclusion": "success",
+          "actualMinutes": 0.03333333333333333,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": 5
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        }
+      ],
+      "authority": "Healthy/failedcompletionbelowpublishedceilings;notforced70/90mintimeout/kill/uploadproof."
+    },
+    {
+      "run": "run-47825671503",
+      "job": "CI success",
+      "conclusion": "failure",
+      "actualJobMinutes": 0.05,
+      "configuredJobMinutes": 5,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Check required jobs",
+          "conclusion": "failure",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        }
+      ],
+      "authority": "Healthy/failedcompletionbelowpublishedceilings;notforced70/90mintimeout/kill/uploadproof."
+    },
+    {
+      "run": "run-47825671757",
+      "job": "build",
+      "conclusion": "success",
+      "actualJobMinutes": 5.366666666666666,
+      "configuredJobMinutes": 25,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Run actions/checkout@v5",
+          "conclusion": "success",
+          "actualMinutes": 0.06666666666666667,
+          "configuredMinutes": 2
+        },
+        {
+          "name": "Validate repository-derived Pages base, build and test in Docker",
+          "conclusion": "success",
+          "actualMinutes": 5.2,
+          "configuredMinutes": 18
+        },
+        {
+          "name": "Upload test evidence",
+          "conclusion": "success",
+          "actualMinutes": 0.016666666666666666,
+          "configuredMinutes": 2
+        },
+        {
+          "name": "Upload validated static Pages artifact",
+          "conclusion": "success",
+          "actualMinutes": 0.03333333333333333,
+          "configuredMinutes": 2
+        },
+        {
+          "name": "Post Run actions/checkout@v5",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "actualMinutes": 0,
+          "configuredMinutes": null
+        }
+      ],
+      "authority": "Healthy/failedcompletionbelowpublishedceilings;notforced70/90mintimeout/kill/uploadproof."
+    }
+  ],
+  "units": [
+    {
+      "partition": 1,
+      "file": "run-47825671503/artifacts/unit-results-partition-1-attempt-1/1796648378232045059/vitest.json",
+      "attempt": {
+        "invocationId": "eeb433ad-49a1-4cc1-9580-a4c693bd0a02",
+        "contextValid": true,
+        "context": {
+          "source": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+          "runId": "47825671503",
+          "runAttempt": "1"
+        }
+      },
+      "complete": true,
+      "files": 176,
+      "knownCases": 3024,
+      "plannedCases": 3024,
+      "paired": 3024,
+      "dispositions": {
+        "passed": 3024
+      },
+      "unreportedCases": [],
+      "unreportedFiles": [],
+      "unhandledErrors": 0,
+      "failedModules": 0,
+      "timingsComplete": true,
+      "nativeExit": 0,
+      "finalExit": 0,
+      "export": {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false
+      },
+      "container": {
+        "imageId": "sha256:5eb164fb51910310313005600a706b804753ae71b3398c38cb51c80a2d740e1d",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-07T13:04:27.438267026Z",
+        "finishedAt": "2026-12-07T13:17:40.45015066Z"
+      },
+      "sha256": "e48fec9fcf760fffde87bdd60b3fa747835e72d7f0cd87c5a170a38bc94984ad"
+    },
+    {
+      "partition": 2,
+      "file": "run-47825671503/artifacts/unit-results-partition-2-attempt-1/1796648378460616155/vitest.json",
+      "attempt": {
+        "invocationId": "7f2861a5-0a4b-4385-a427-b8115a580ea7",
+        "contextValid": true,
+        "context": {
+          "source": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+          "runId": "47825671503",
+          "runAttempt": "1"
+        }
+      },
+      "complete": true,
+      "files": 175,
+      "knownCases": 3370,
+      "plannedCases": 3370,
+      "paired": 3370,
+      "dispositions": {
+        "passed": 3370
+      },
+      "unreportedCases": [],
+      "unreportedFiles": [],
+      "unhandledErrors": 0,
+      "failedModules": 0,
+      "timingsComplete": true,
+      "nativeExit": 0,
+      "finalExit": 0,
+      "export": {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false
+      },
+      "container": {
+        "imageId": "sha256:7f66591380c9693e7cafd51b2cf35518909848e6ec142ef153b33eee476ea812",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-07T13:03:13.421186751Z",
+        "finishedAt": "2026-12-07T13:31:30.832532221Z"
+      },
+      "sha256": "4089420a269ce95b60e03e3319e92172c82500c19263e9e770556018db909554"
+    },
+    {
+      "partition": 3,
+      "file": "run-47825671503/artifacts/unit-results-partition-3-attempt-1/1796648374980062934/vitest.json",
+      "attempt": {
+        "invocationId": "422cbbbe-15bf-4cc0-943a-cdbbf2939afd",
+        "contextValid": true,
+        "context": {
+          "source": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+          "runId": "47825671503",
+          "runAttempt": "1"
+        }
+      },
+      "complete": true,
+      "files": 175,
+      "knownCases": 3587,
+      "plannedCases": 3587,
+      "paired": 3587,
+      "dispositions": {
+        "passed": 3587
+      },
+      "unreportedCases": [],
+      "unreportedFiles": [],
+      "unhandledErrors": 0,
+      "failedModules": 0,
+      "timingsComplete": true,
+      "nativeExit": 0,
+      "finalExit": 0,
+      "export": {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false
+      },
+      "container": {
+        "imageId": "sha256:1247d5259c50f38c5e338f2a4829992b08c3196e88d79c55ba8bd4913534542f",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-07T13:03:04.655225137Z",
+        "finishedAt": "2026-12-07T13:16:58.825206941Z"
+      },
+      "sha256": "f2c223f4a5765259d164bf8bc03072de2bd6d4b98b9ec2c50ee8be01be136bf2"
+    },
+    {
+      "partition": 4,
+      "file": "run-47825671503/artifacts/unit-results-partition-4-attempt-1/1796648380176971075/vitest.json",
+      "attempt": {
+        "invocationId": "93a9ba88-aba4-49aa-9c39-fcd11717a8f0",
+        "contextValid": true,
+        "context": {
+          "source": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+          "runId": "47825671503",
+          "runAttempt": "1"
+        }
+      },
+      "complete": true,
+      "files": 175,
+      "knownCases": 2367,
+      "plannedCases": 2367,
+      "paired": 2367,
+      "dispositions": {
+        "passed": 2367
+      },
+      "unreportedCases": [],
+      "unreportedFiles": [],
+      "unhandledErrors": 0,
+      "failedModules": 0,
+      "timingsComplete": true,
+      "nativeExit": 0,
+      "finalExit": 0,
+      "export": {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false
+      },
+      "container": {
+        "imageId": "sha256:48c54ab14b03b129205ca425157c0cdfcd047e411d511ff70dcdcdbc89188766",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-07T13:04:30.756440654Z",
+        "finishedAt": "2026-12-07T13:27:17.95137598Z"
+      },
+      "sha256": "71ba2bdbf6b9ffc7b6c88845d3ba260570d8ce5368b6d37842891c6b106d0cd7"
+    }
+  ],
+  "integration": [
+    {
+      "file": "/app/tests/functional-parity/installed-process.test.ts",
+      "partition": 1,
+      "status": "passed",
+      "total": 17,
+      "passed": 17,
+      "failed": 0,
+      "nativeRunnerExit": 0,
+      "subsetNotAdditionalCredit": true
+    },
+    {
+      "file": "/app/packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+      "partition": 1,
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "nativeRunnerExit": 0,
+      "subsetNotAdditionalCredit": true
+    },
+    {
+      "file": "/app/tests/functional-parity/installed-executable.test.ts",
+      "partition": 2,
+      "status": "passed",
+      "total": 459,
+      "passed": 459,
+      "failed": 0,
+      "nativeRunnerExit": 0,
+      "subsetNotAdditionalCredit": true
+    },
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "partition": 3,
+      "status": "passed",
+      "total": 29,
+      "passed": 29,
+      "failed": 0,
+      "nativeRunnerExit": 0,
+      "subsetNotAdditionalCredit": true
+    }
+  ],
+  "browsers": [
+    {
+      "run": "run-47825671503",
+      "partition": 1,
+      "owner": "interactions",
+      "file": "run-47825671503/artifacts/playwright-report-partition-1-attempt-1/test-results/partition-1/interactions/report.json",
+      "sha256": "ce819076f35d875d12baf3528a558fb6d6ad173e76451cc4032cdf01549129e1",
+      "plannedCases": 70,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 70,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "complete": true,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "quotaTimingAttachments": 70,
+      "quotaMs": {
+        "count": 70,
+        "min": 8.001880000003439,
+        "max": 2598.4259840000013
+      },
+      "quotaCleanupMs": {
+        "count": 70,
+        "min": 0.05340999999316409,
+        "max": 0.4890259999999671
+      },
+      "bodyEntryProvenFromTiming": false
+    },
+    {
+      "run": "run-47825671503",
+      "partition": 1,
+      "owner": "standard",
+      "file": "run-47825671503/artifacts/playwright-report-partition-1-attempt-1/test-results/partition-1/standard/report.json",
+      "sha256": "7e05779285353d3de544d17876d2f38d7386e87bdf2a6f230ab8e060df03da3d",
+      "plannedCases": 180,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 180,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "complete": true,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "quotaTimingAttachments": 179,
+      "quotaMs": {
+        "count": 179,
+        "min": 7.063219000119716,
+        "max": 57918.38953100005
+      },
+      "quotaCleanupMs": {
+        "count": 179,
+        "min": 0.04796300000452902,
+        "max": 0.2998010000010254
+      },
+      "bodyEntryProvenFromTiming": false
+    },
+    {
+      "run": "run-47825671503",
+      "partition": 2,
+      "owner": "linked",
+      "file": "run-47825671503/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/linked/report.json",
+      "sha256": "73a81f0c25b55d8ae47cbcf4358c7f350723e1319164aba76bf2d1f8560bb7e7",
+      "plannedCases": 45,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 45,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "complete": true,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "quotaTimingAttachments": 45,
+      "quotaMs": {
+        "count": 45,
+        "min": 4.786064999992959,
+        "max": 54542.716019
+      },
+      "quotaCleanupMs": {
+        "count": 45,
+        "min": 0.04422700000577606,
+        "max": 0.1967680000002474
+      },
+      "bodyEntryProvenFromTiming": false
+    },
+    {
+      "run": "run-47825671503",
+      "partition": 2,
+      "owner": "pane",
+      "file": "run-47825671503/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/pane/report.json",
+      "sha256": "18083db27826e26b34338973527e5d4b240634e55069202ef590f4367cff53ae",
+      "plannedCases": 19,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 19,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "complete": true,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "quotaTimingAttachments": 19,
+      "quotaMs": {
+        "count": 19,
+        "min": 7.2946179999999,
+        "max": 41.74491899999998
+      },
+      "quotaCleanupMs": {
+        "count": 19,
+        "min": 0.04394099999990431,
+        "max": 0.23126099999990402
+      },
+      "bodyEntryProvenFromTiming": false
+    },
+    {
+      "run": "run-47825671503",
+      "partition": 2,
+      "owner": "standard",
+      "file": "run-47825671503/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/standard/report.json",
+      "sha256": "c4c6739587dbe4022f05a7df1bd5ad80f5bb7c6ed8fdd71b8e5796b08acd9718",
+      "plannedCases": 174,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 174,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "complete": true,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "quotaTimingAttachments": 174,
+      "quotaMs": {
+        "count": 174,
+        "min": 5.155795000027865,
+        "max": 56757.61916200002
+      },
+      "quotaCleanupMs": {
+        "count": 174,
+        "min": 0.039059000002453104,
+        "max": 0.24676499999986845
+      },
+      "bodyEntryProvenFromTiming": false
+    },
+    {
+      "run": "run-47825671503",
+      "partition": 3,
+      "owner": "locale",
+      "file": "run-47825671503/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/locale/report.json",
+      "sha256": "678e8f5ab5dff021aa2a1e7f9394b3929215204c27f4f90b8d9681a87b814b8f",
+      "plannedCases": 11,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 11,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "complete": true,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "quotaTimingAttachments": 11,
+      "quotaMs": {
+        "count": 11,
+        "min": 9.452263999999559,
+        "max": 44.29306399999996
+      },
+      "quotaCleanupMs": {
+        "count": 11,
+        "min": 0.07813699999678647,
+        "max": 0.17031000000133645
+      },
+      "bodyEntryProvenFromTiming": false
+    },
+    {
+      "run": "run-47825671503",
+      "partition": 3,
+      "owner": "standard",
+      "file": "run-47825671503/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/standard/report.json",
+      "sha256": "98c15532d54437c1e2006689f5cb499fddc16892d8b6f2801a1d281e2d9d1f6c",
+      "plannedCases": 177,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 177,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "complete": true,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "quotaTimingAttachments": 177,
+      "quotaMs": {
+        "count": 177,
+        "min": 7.530959999887273,
+        "max": 51597.91830300001
+      },
+      "quotaCleanupMs": {
+        "count": 177,
+        "min": 0.04607700021006167,
+        "max": 0.36335200001485646
+      },
+      "bodyEntryProvenFromTiming": false
+    },
+    {
+      "run": "run-47825671503",
+      "partition": 3,
+      "owner": "title",
+      "file": "run-47825671503/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/title/report.json",
+      "sha256": "157764e0f7526e472904bdb43846375317921fab54ddd9adfbb1443d4e9d4109",
+      "plannedCases": 2,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 2,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "complete": true,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "quotaTimingAttachments": 0,
+      "quotaMs": {
+        "count": 0,
+        "min": null,
+        "max": null
+      },
+      "quotaCleanupMs": {
+        "count": 0,
+        "min": null,
+        "max": null
+      },
+      "bodyEntryProvenFromTiming": false
+    },
+    {
+      "run": "run-47825671503",
+      "partition": 3,
+      "owner": "workspace",
+      "file": "run-47825671503/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/workspace/report.json",
+      "sha256": "7348007587df69dcfe7c5db25d51777ffad2c7b326c3ff4087df5da1f75d5762",
+      "plannedCases": 17,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 17,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "complete": true,
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "retry": 0,
+      "quotaTimingAttachments": 17,
+      "quotaMs": {
+        "count": 17,
+        "min": 8.186173999998573,
+        "max": 44.82149699999991
+      },
+      "quotaCleanupMs": {
+        "count": 17,
+        "min": 0.061784999998053536,
+        "max": 0.29334000000017113
+      },
+      "bodyEntryProvenFromTiming": false
+    },
+    {
+      "run": "run-47825671757",
+      "partition": null,
+      "owner": "test-results",
+      "file": "run-47825671757/artifacts/demo-test-evidence/test-results/report.json",
+      "sha256": "93d9f4243c8deb0716f7bbc33cb20b61fb7bc2ce3cdf3bf6fc40b0e4a54840c6",
+      "plannedCases": 8,
+      "unreportedCases": 0,
+      "dispositions": {
+        "expected": 8,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "complete": true,
+      "htmlAvailable": false,
+      "htmlPolicy": "standalone-optional-not-canonical-required",
+      "retry": 0,
+      "quotaTimingAttachments": 0,
+      "quotaMs": {
+        "count": 0,
+        "min": null,
+        "max": null
+      },
+      "quotaCleanupMs": {
+        "count": 0,
+        "min": null,
+        "max": null
+      },
+      "bodyEntryProvenFromTiming": false
+    }
+  ],
+  "exports": [
+    {
+      "partition": 1,
+      "file": "run-47825671503/artifacts/playwright-report-partition-1-attempt-1/test-results/e2e-export.json",
+      "receipt": {
+        "version": 1,
+        "runnerExitCode": 0,
+        "browserExitCode": 0,
+        "trees": {
+          "playwright-report": {
+            "disposition": "copied",
+            "entries": 36,
+            "bytes": 4208996
+          },
+          "test-results": {
+            "disposition": "copied",
+            "entries": 293,
+            "bytes": 3320922
+          },
+          ".e2e-updated-baselines": {
+            "disposition": "copied",
+            "entries": 0,
+            "bytes": 0
+          }
+        },
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 0,
+          "unavailable": 0
+        },
+        "exportFailed": false,
+        "finalExitCode": 0
+      },
+      "accounting": {
+        "attempt": {
+          "invocationId": "fc30a3c4-16c6-4f25-a25a-8ec58a0f439d",
+          "contextValid": true,
+          "context": {
+            "source": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+            "runId": "47825671503",
+            "runAttempt": "1"
+          }
+        },
+        "plannedSuites": [
+          "standard",
+          "interactions"
+        ],
+        "plannedCases": 250,
+        "unreportedCases": 0,
+        "uninvokedSuites": [],
+        "unaccountedSuites": [],
+        "complete": true
+      },
+      "container": {
+        "imageId": "sha256:54f991d13359f12cd5b11b3469e58c39a99afd8c96869177158d8f75be1f10d4",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-07T13:03:50.421054695Z",
+        "finishedAt": "2026-12-07T13:38:35.599452721Z"
+      },
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-07T13:03:50.755Z",
+          "finishedAt": "2026-12-07T13:04:30.408Z",
+          "controllerWaitDurationMs": 39651.936385999994,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "standard",
+          "state": "finished",
+          "startedAt": "2026-12-07T13:04:30.410Z",
+          "finishedAt": "2026-12-07T13:37:18.173Z",
+          "controllerWaitDurationMs": 1967762.1686669998,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "interactions",
+          "state": "finished",
+          "startedAt": "2026-12-07T13:37:18.174Z",
+          "finishedAt": "2026-12-07T13:38:35.486Z",
+          "controllerWaitDurationMs": 77311.05374999996,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        }
+      ],
+      "physicalReportCatalogAvailable": true
+    },
+    {
+      "partition": 2,
+      "file": "run-47825671503/artifacts/playwright-report-partition-2-attempt-1/test-results/e2e-export.json",
+      "receipt": {
+        "version": 1,
+        "runnerExitCode": 0,
+        "browserExitCode": 0,
+        "trees": {
+          "playwright-report": {
+            "disposition": "copied",
+            "entries": 67,
+            "bytes": 12067689
+          },
+          "test-results": {
+            "disposition": "copied",
+            "entries": 337,
+            "bytes": 18158358
+          },
+          ".e2e-updated-baselines": {
+            "disposition": "copied",
+            "entries": 0,
+            "bytes": 0
+          }
+        },
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 0,
+          "unavailable": 0
+        },
+        "exportFailed": false,
+        "finalExitCode": 0
+      },
+      "accounting": {
+        "attempt": {
+          "invocationId": "fc49a44b-bd6f-493c-b0b3-7f94db9578e4",
+          "contextValid": true,
+          "context": {
+            "source": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+            "runId": "47825671503",
+            "runAttempt": "1"
+          }
+        },
+        "plannedSuites": [
+          "standard",
+          "pane",
+          "linked"
+        ],
+        "plannedCases": 238,
+        "unreportedCases": 0,
+        "uninvokedSuites": [],
+        "unaccountedSuites": [],
+        "complete": true
+      },
+      "container": {
+        "imageId": "sha256:6874a1eb58efe3857e76f76c19463e9b1538673f525d5df957417bffbce360d0",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-07T13:03:24.388712692Z",
+        "finishedAt": "2026-12-07T13:35:08.833420218Z"
+      },
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-07T13:03:24.996Z",
+          "finishedAt": "2026-12-07T13:04:06.180Z",
+          "controllerWaitDurationMs": 41182.808175,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "standard",
+          "state": "finished",
+          "startedAt": "2026-12-07T13:04:06.182Z",
+          "finishedAt": "2026-12-07T13:31:56.898Z",
+          "controllerWaitDurationMs": 1670715.7678349998,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "pane",
+          "state": "finished",
+          "startedAt": "2026-12-07T13:31:56.899Z",
+          "finishedAt": "2026-12-07T13:32:31.422Z",
+          "controllerWaitDurationMs": 34523.0667849998,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "linked",
+          "state": "finished",
+          "startedAt": "2026-12-07T13:32:31.423Z",
+          "finishedAt": "2026-12-07T13:35:08.732Z",
+          "controllerWaitDurationMs": 157309.13755999994,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        }
+      ],
+      "physicalReportCatalogAvailable": true
+    },
+    {
+      "partition": 3,
+      "file": "run-47825671503/artifacts/playwright-report-partition-3-attempt-1/test-results/e2e-export.json",
+      "receipt": {
+        "version": 1,
+        "runnerExitCode": 0,
+        "browserExitCode": 0,
+        "trees": {
+          "playwright-report": {
+            "disposition": "copied",
+            "entries": 105,
+            "bytes": 9217080
+          },
+          "test-results": {
+            "disposition": "copied",
+            "entries": 412,
+            "bytes": 12430001
+          },
+          ".e2e-updated-baselines": {
+            "disposition": "copied",
+            "entries": 0,
+            "bytes": 0
+          }
+        },
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 0,
+          "unavailable": 0
+        },
+        "exportFailed": false,
+        "finalExitCode": 0
+      },
+      "accounting": {
+        "attempt": {
+          "invocationId": "e966ef5c-f820-4dd4-a8a4-6dea3f4b3d3c",
+          "contextValid": true,
+          "context": {
+            "source": "65dac2e9be9d622d3bd660e73191ad541166a31c",
+            "runId": "47825671503",
+            "runAttempt": "1"
+          }
+        },
+        "plannedSuites": [
+          "standard",
+          "locale",
+          "workspace",
+          "title"
+        ],
+        "plannedCases": 207,
+        "unreportedCases": 0,
+        "uninvokedSuites": [],
+        "unaccountedSuites": [],
+        "complete": true
+      },
+      "container": {
+        "imageId": "sha256:5c0490e89cbc6ad5947ccbffbbe089a7001d5bd6eaf22806908a47741fa294c2",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-07T13:04:25.450936633Z",
+        "finishedAt": "2026-12-07T13:29:06.317136203Z"
+      },
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-07T13:04:25.871Z",
+          "finishedAt": "2026-12-07T13:05:25.908Z",
+          "controllerWaitDurationMs": 60036.366085,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "standard",
+          "state": "finished",
+          "startedAt": "2026-12-07T13:05:25.911Z",
+          "finishedAt": "2026-12-07T13:27:33.606Z",
+          "controllerWaitDurationMs": 1327694.6643039999,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "locale",
+          "state": "finished",
+          "startedAt": "2026-12-07T13:27:33.607Z",
+          "finishedAt": "2026-12-07T13:28:22.526Z",
+          "controllerWaitDurationMs": 48917.820132999914,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "workspace",
+          "state": "finished",
+          "startedAt": "2026-12-07T13:28:22.527Z",
+          "finishedAt": "2026-12-07T13:29:01.322Z",
+          "controllerWaitDurationMs": 38794.95782400016,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "title",
+          "state": "finished",
+          "startedAt": "2026-12-07T13:29:01.324Z",
+          "finishedAt": "2026-12-07T13:29:06.153Z",
+          "controllerWaitDurationMs": 4827.575074000051,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        }
+      ],
+      "physicalReportCatalogAvailable": true
+    },
+    {
+      "partition": 4,
+      "file": "run-47825671503/artifacts/playwright-report-partition-4-attempt-1/test-results/e2e-export.json",
+      "receipt": {
+        "version": 1,
+        "runnerExitCode": 1,
+        "browserExitCode": null,
+        "trees": {},
+        "requiredReports": false,
+        "failureEvidence": {
+          "available": 0,
+          "unavailable": 0
+        },
+        "exportFailed": true,
+        "finalExitCode": 1
+      },
+      "accounting": {
+        "attempt": null,
+        "plannedSuites": null,
+        "plannedCases": null,
+        "unreportedCases": null,
+        "uninvokedSuites": null,
+        "unaccountedSuites": null,
+        "complete": false
+      },
+      "container": null,
+      "phases": null,
+      "physicalReportCatalogAvailable": false
+    }
+  ],
+  "totals": {
+    "unitKnownCases": 12348,
+    "unitPassed": 12348,
+    "unitFailed": 0,
+    "paired": 12348,
+    "unitFiles": 701,
+    "browserReportedCatalog": 695,
+    "browserPassed": 695,
+    "browserUnexpected": 0,
+    "browserReports": 9,
+    "browserOwners": 7,
+    "sourceExpectedButUninvoked": 221,
+    "missingCurrentBrowserCaseCatalog": [
+      4
+    ],
+    "missingCurrentCaseCounts": "null inactualunavailablecatalog;source/prior unchangedregistration count isseparate,notcurrentexecutedskips",
+    "standaloneDemoPassed": 8
+  },
+  "failure": {
+    "job": 146651370994,
+    "partition": 4,
+    "phase": "FreshimageNodecontrolgate before E2Elauncher/browseradmission",
+    "native": "Node111cases110PASS1assertionFAIL/build1/Make2,notSIGSEGV",
+    "test": "cancels a quota wait without its private reason and refuses a reset outside the budget",
+    "expected": "Quota admission deadline exhausted.",
+    "actual": "Quota admission wait failed.",
+    "sourceMechanism": "remaining() is evaluatedinside thewait try;its own deadlineerrorcanbe rewrappedasgenericwait failure. Observedassertion/sourceboundary gap;no deterministicnewbodyreproduction/correction performed inthisobservation.",
+    "originalDispositionRetained": true,
+    "earlyRead": {
+      "count": 1,
+      "exit": 0,
+      "sha256": "2d879d8ea55a9ec62c3326ffdbf801f23a2f0fa6b93586cbf8a679ba4a937bae",
+      "matchesFinalCollection": true
+    },
+    "notATimeoutCeilingFailure": true
+  },
+  "monitoring": {
+    "polls": [
+      {
+        "round": 0,
+        "wallMs": 1796648436613,
+        "monotonicMs": 14.589156,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 1,
+        "wallMs": 1796648736623,
+        "monotonicMs": 313316.303332,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 2,
+        "wallMs": 1796649036631,
+        "monotonicMs": 626703.187381,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 3,
+        "wallMs": 1796649336639,
+        "monotonicMs": 938834.817396,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 4,
+        "wallMs": 1796649636644,
+        "monotonicMs": 1252275.190193,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 5,
+        "wallMs": 1796649936673,
+        "monotonicMs": 1565821.804362,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 6,
+        "wallMs": 1796650236677,
+        "monotonicMs": 1879313.385485,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 7,
+        "wallMs": 1796650536681,
+        "monotonicMs": 2191398.67296,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 8,
+        "wallMs": 1796650836682,
+        "monotonicMs": 2504856.625364,
+        "configuredIntervalSeconds": 300
+      }
+    ],
+    "actualIntervalsSeconds": [
+      300.01,
+      300.008,
+      300.008,
+      300.005,
+      300.029,
+      300.004,
+      300.004,
+      300.001
+    ],
+    "actualMonotonicIntervalsSeconds": [
+      313.30171417599996,
+      313.38688404900006,
+      312.131630015,
+      313.440372797,
+      313.54661416899995,
+      313.491581123,
+      312.08528747500014,
+      313.45795240399985
+    ],
+    "healthChecks": 42,
+    "healthConfiguredSeconds": 60,
+    "actualHealthIntervalsSeconds": {
+      "count": 41,
+      "min": 60,
+      "max": 60.043
+    },
+    "foregroundChecks": 36,
+    "actualForegroundIntervalsSeconds": {
+      "count": 35,
+      "min": 1.005,
+      "max": 585.633
+    },
+    "identity": {
+      "pid": 262554,
+      "startTicks": "23850484",
+      "cmdline": [
+        "/usr/local/bin/node",
+        "/tmp/aih-close-fix/authorized-ci-0947ba1f-7P3wkP/watch.mjs"
+      ],
+      "at": "2026-12-07T13:00:36.612Z"
+    },
+    "pollingComplete": "2026-12-07T13:40:39.001Z",
+    "collectorComplete": "2026-12-07T13:41:21.731Z",
+    "observerExit": 0,
+    "healthExit": 0,
+    "restarts": 0,
+    "terminalLiveness": "Completedzombie notclaimedactivehealthyaftercollection."
+  },
+  "decision": {
+    "REL02": "PARTIAL",
+    "transition": "Reopenonlythenewquota deadline/reportingcontractgap exposedbyits ownowningcontrol,notarbitraryunrelatedCIred. Do not waiveorrelaxexpectederror/test/parenttohideit.",
+    "remaining": "Separatelyauthorizebounded deterministicbefore-sleep deadline reproduction,move/check budgeterroroutside genericwait handling asjustified,preserveassertion/63-70s/parent/quota limits andverifyfocusedDockerowners beforeanotheruserpush. No automaticrepair/dispatch.",
+    "closedContractsPreserved": [
+      "OBS-01report delivery/nativefailurepriority",
+      "REL-03scopedtreeownership",
+      "REL-04boundedexport/nativefailureauthority",
+      "all20originalFIX"
+    ],
+    "notClaimed": [
+      "new70/90minute timeoutterminationproof",
+      "healthyE2E4body",
+      "passingunionwithseparateDemo8",
+      "historicalnativecausecure",
+      "cleanV8baseline",
+      "pureoverhead/billing/flake-rate"
+    ]
+  },
+  "status": {
+    "done": 28,
+    "partial": 7,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 80
+  },
+  "verification": {
+    "metadataDockerExit": 0,
+    "inputs": 827,
+    "inputManifestSHA256": "7e4a916d1e8f58ac9599f5a7f6e23cc8a8cb55a69428894338252c33cccdd536",
+    "noBodyReplay": true,
+    "validatorSHA256": "6576dd87946056f66fc71367f644c55471ab5eb6ba16400e9ca90ea82f2d44f0",
+    "executionImage": "sha256:28a5bd9f1816834179261bb016da7858655af8b6007ab5da003e7502897bfc1a",
+    "container": {
+      "exit": 0,
+      "oomKilled": false,
+      "nanoCPUs": 2000000000,
+      "memory": 8589934592,
+      "network": "none"
+    },
+    "localEvidenceDirectory": "/tmp/aih-close-fix/authorized-ci-0947ba1f-7P3wkP"
+  },
+  "reporting": {
+    "successfulMain111Plus10Builds": 8,
+    "failedMain110Pass1FailPlus10Builds": 1,
+    "separateDemo111Plus10": true,
+    "artifacts": [
+      {
+        "run": 47825671503,
+        "count": 9
+      },
+      {
+        "run": 47825671757,
+        "count": 2
+      }
+    ],
+    "uniqueJobLogs": 13,
+    "additionalEarlyLogReads": 1,
+    "quotaTimingAttachments": 692,
+    "standaloneDemoHTMLAvailable": false
+  },
+  "retainedDocumentationValidation": {
+    "initialWhitespaceExit": 2,
+    "initialWhitespace": "Single newblanklineatEOF;targetedformatcorrection,working-refined0/staged0. Originalworking-whitespace.logretained.",
+    "initialStagingExit": 1,
+    "initialStaging": "Privateguard incorrectlyrequired.mdintheplaincodestyleAUDIT-2navigationpath. Itstoppedbeforeanyindexchange;stage.mjs/log/exitretained. Source-distinctstage-refined.mjsrequiresactualpathstem/exactlyoneunchangedextrauserlineineachnav;bothuserlinesexcludedandpreserved.",
+    "sourceOrNativeExecutionChanges": false,
+    "docsWorkingExit": 0,
+    "docsStagedExit": 0,
+    "stagedWhitespaceExit": 0
+  }
+}

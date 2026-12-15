@@ -1,0 +1,158 @@
+{
+  "checkpoint": 191,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-13T18:45:29.280Z",
+    "head": "266dd89e258f41b426ac307a0bfcbae4fded7a4b",
+    "reference": 190,
+    "referenceSha256": "25ef100dc316663c3ef32e66a1fe155b8c598770e289f989fd1a4dc083df1835",
+    "image": "sha256:8ec692de2b010b8ebc3538f75f66daf1cfa77bb32657f84c160236bead25c839",
+    "scope": "One concurrent retained-image replay of all 130 existing Dockerfile Node controls with the same exact file list and unchanged Node flags/default file scheduling. Apply the exact MCP test file and two private discovery observers. Log phases only for the existing worker-loss inventory child and passive peer identities. Unlike §190, run the canonical intentional runtime termination body only when pre-body collection succeeds, as in the actual control. No root unit/browser suites, new build, retries, product/threshold/timeout changes or hosted launch. Stop on unplanned failure; preserve all results.",
+    "limits": {
+      "network": "none",
+      "cpus": 4,
+      "memoryGiB": 8,
+      "pids": 384,
+      "childMs": 30000,
+      "observationSeconds": 200,
+      "containerSeconds": 215,
+      "attachSeconds": 230
+    }
+  },
+  "diagnostic": {
+    "profile": "full 11-file Dockerfile gate on retained image plus exact MCP spec and two private observers",
+    "baseInputs": 1381,
+    "verifiedOwningInputs": 14,
+    "verifiedOverlays": 3,
+    "node": "v24.15.0",
+    "vitest": "5.0.3",
+    "nodeControlsPassed": 130,
+    "nodeControlsFailed": 0,
+    "harnessWallMs": 16461.459869,
+    "nativeTimingSumMs": 35551.64456200001,
+    "rawDiscoveryChild": {
+      "code": 0,
+      "signal": null,
+      "killed": false,
+      "markerStates": {
+        "imported": true,
+        "hook-ran": false,
+        "body-ran": false,
+        "kill-enter": false,
+        "late-body": false
+      },
+      "inventoryRetained": true
+    },
+    "fixtureRegistrations": [
+      {
+        "id": "-642364124_0",
+        "name": "skip",
+        "mode": "skip"
+      },
+      {
+        "id": "-642364124_1",
+        "name": "todo",
+        "mode": "todo"
+      },
+      {
+        "id": "-642364124_2",
+        "name": "controlled own-worker SIGKILL",
+        "mode": "run"
+      },
+      {
+        "id": "-642364124_3",
+        "name": "unreported after worker loss",
+        "mode": "run"
+      }
+    ],
+    "syntheticRuntime": {
+      "nativeExit": 1,
+      "unhandledErrors": 1,
+      "expectedKillMarker": true,
+      "lateBodyMarker": false,
+      "reported": 2,
+      "missing": 2
+    },
+    "nativeExit": 0,
+    "finalExit": 0,
+    "phaseWindows": [
+      {
+        "phase": "import-start",
+        "pid": 4869,
+        "monoNs": "118941072563303"
+      },
+      {
+        "phase": "import-end",
+        "pid": 4869,
+        "monoNs": "118941188659150"
+      },
+      {
+        "phase": "context-start",
+        "pid": 4869,
+        "monoNs": "118941188727578"
+      },
+      {
+        "phase": "context-end",
+        "pid": 4869,
+        "monoNs": "118941208183894"
+      },
+      {
+        "phase": "collection-start",
+        "pid": 4869,
+        "monoNs": "118941208235548"
+      },
+      {
+        "phase": "collection-end",
+        "pid": 4869,
+        "monoNs": "118941290833508"
+      },
+      {
+        "phase": "write-start",
+        "pid": 4869,
+        "monoNs": "118941290996892"
+      },
+      {
+        "phase": "write-end",
+        "pid": 4869,
+        "monoNs": "118941291739412"
+      },
+      {
+        "phase": "close-start",
+        "pid": 4869,
+        "monoNs": "118941291766676"
+      },
+      {
+        "phase": "close-end",
+        "pid": 4869,
+        "monoNs": "118941297839810"
+      }
+    ],
+    "spansMs": {
+      "import": 116.095847,
+      "context": 19.456316,
+      "collection": 82.59796,
+      "write": 0.74252,
+      "close": 6.073134
+    },
+    "peerObservation": {
+      "samples": 164,
+      "collectorSamples": 3,
+      "verifiedSimultaneousSiblingOwners": null,
+      "reason": "The classifier found the direct collector but did not identify file workers. Default test scheduling and overlapping native spans do not identify which file workers overlapped the collector."
+    },
+    "containerRetired": true,
+    "rawSha256": {
+      "admission.sha": "5df294fa5fbf170914d8aac10a4a9c13d547e38a1179df0e05a895231586b208",
+      "proof/gate.json": "790cb7f120be9e992970d620063052bcf59844f754236004aa075c20ed11c523",
+      "proof/inventory.json": "5966597f6431ec556c86eab67dc27f11687e9de0e97301178cba3ac4cb68bc9c",
+      "proof/child.json": "754b385f449284bd4e50aa4d1fe843fdbcc891b2ffd5c1de3f095e93371bfb40",
+      "proof/discovery-phases.jsonl": "1482f1d4f1a36b501395f1e6582eb8de6fbbbcc50ff191b1ebea02b248ca7861",
+      "proof/peers.jsonl": "2f1b57f344b0dfed3a0398a5e9cdc68f3eb95586db0b525a5b287719e085b1eb",
+      "proof/native.log": "88f64ab0eed7877cdad28a0417b5ad799ebe0ca8db85e9086f62115ff1d4efe3",
+      "proof/synthetic-runtime.json": "34194e3905f225a94df7a60518d08b7bd831160c8e887a5f3378957da4062b21"
+    }
+  },
+  "interpretation": "The full gate passes on retained inputs with instrumentation. The native discovery SIGSEGV does not reproduce. The expected synthetic runtime worker loss remains native1 with two missing results and is not the previous crash. No proof of cause, actual BuildKit equivalence, fresh default build, or hosted result.",
+  "rawLocalRoot": "/tmp/ci01-discovery-load-UntQda"
+}

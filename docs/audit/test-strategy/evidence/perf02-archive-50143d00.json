@@ -1,0 +1,177 @@
+{
+  "checkpoint": 159,
+  "criterion": "PERF-02",
+  "decision": "DONE for original evaluation; no ordinary shared cache or split-preparation rollout",
+  "plan": {
+    "declaredAt": "2026-12-12T06:13:56.109Z",
+    "reviewHead": "8e143fe69382b1ef10e153c490c7a89e6f939ae4",
+    "expected": {
+      "repository": "synthetic/fork-routing-model",
+      "event": "pull_request",
+      "fork": true,
+      "run": "local-perf02-159",
+      "attempt": 1,
+      "checkout": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+      "tree": "e6a537ac0f64b5a7cb971a004a68c65a123b6111",
+      "platform": "linux/amd64",
+      "plantuml": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e",
+      "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+      "tag": "ai-harness:perf02-archive-wx5yhm"
+    },
+    "scope": "Local evaluation of one retained-image Docker archive, exact transport witness and simulated trust/producer/digest admission only. No product test replay, fresh image, remote call, CI permissions/workflow change, secrets, registration, or push.",
+    "slots": [
+      "12 synthetic model controls in one offline container, matching positive and 11 refusal assertions",
+      "one real local tagged docker save | gzip -1, digest, byte copy, independently supplied receipt verification, load with existing original image still present and tag absent",
+      "one network-none canary verifies tagged image identity plus source/JAR/1,680 emitted files by bytes and mode, no installer or product body"
+    ],
+    "cap": {
+      "maxCompressedBytes": 2147483648,
+      "concurrency": 1,
+      "maxRetainedArchiveCopies": 2,
+      "wholeSeconds": 430,
+      "realSaveSeconds": 170,
+      "loadSeconds": 100,
+      "localCopySeconds": 45
+    },
+    "stop": "First unexpected setup/control/save/refusal/mismatch/timeout. No repeat or replacement. Remove only the uniquely owned scratch tag and named disposable containers. No destructive cold simulation.",
+    "interpretation": "Docker daemon already has all layers and image; local copy can use page cache. Same-run approval is a labelled synthetic model, not verification of a GitHub runner, least privilege or an artifact signature. The expected context pin and selected producer record are separate input assumptions."
+  },
+  "planSha256": "6dbb19e45560cf1fddcb6fb5e9692af4c7fbf9d5e5af38cce1baa207fbe836e5",
+  "controlAndCanary": {
+    "controls": {
+      "containerId": "78c3c307d618e2344c234b13282ff8dc887c14327d8abc016a449b9588b1cbe1",
+      "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+      "network": "none",
+      "exit": 0,
+      "oomKilled": false,
+      "startedAt": "2026-12-12T06:13:56.325977117Z",
+      "finishedAt": "2026-12-12T06:13:56.516361568Z",
+      "logSha256": "5e5c291b9882d93e74a9885534d8f80c7ced3b1633996f45dfbe9cd03ab1e5c2"
+    },
+    "canary": {
+      "containerId": "7ec82aa770c9588b96dbe1618a2fad11db300d7ab778afb82576e0bfc5def5c4",
+      "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+      "network": "none",
+      "exit": 0,
+      "oomKilled": false,
+      "startedAt": "2026-12-12T06:14:31.184684771Z",
+      "finishedAt": "2026-12-12T06:14:31.820527752Z",
+      "logSha256": "f47aa5ecf5b0d26682a1d6f62fbaecd6596c190a04ac37608e4feadd5f733e6a"
+    }
+  },
+  "controlNames": [
+    "current attempt",
+    "prior attempt",
+    "different checkout",
+    "different tree",
+    "foreign run",
+    "privileged fork promotion",
+    "different fork status",
+    "producer failure",
+    "producer skipped",
+    "equal-length changed bytes",
+    "wrong size",
+    "missing byte file and symlink refuse"
+  ],
+  "campaignExit": 0,
+  "phases": [
+    {
+      "phase": "model-controls",
+      "elapsedMs": 237.170515,
+      "code": 0,
+      "signal": null,
+      "error": null
+    },
+    {
+      "phase": "save-gzip",
+      "elapsedMs": 25381.751409,
+      "code": 0,
+      "signal": null,
+      "error": null
+    },
+    {
+      "phase": "producer-digest",
+      "elapsedMs": 2626.600429,
+      "code": 0,
+      "signal": null,
+      "error": null
+    },
+    {
+      "phase": "local-copy",
+      "elapsedMs": 447.649531,
+      "code": 0,
+      "signal": null,
+      "error": null
+    },
+    {
+      "phase": "consumer-verify",
+      "elapsedMs": 932.3601,
+      "code": 0,
+      "signal": null,
+      "error": null
+    },
+    {
+      "phase": "warm-image-load",
+      "elapsedMs": 4608.618783,
+      "code": 0,
+      "signal": null,
+      "error": null
+    },
+    {
+      "phase": "offline-canary",
+      "elapsedMs": 685.897968,
+      "code": 0,
+      "signal": null,
+      "error": null
+    }
+  ],
+  "archive": {
+    "bytes": 1351361741,
+    "sha256": "6ab368f99cb8b0bda4cbf394377cd15d270a66f2766385c5c254e72ab4030db0",
+    "loadedImage": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+    "loadedPlatform": "linux/amd64",
+    "originalImageStillPresent": true,
+    "scratchTagRemoved": true,
+    "savePipelineExits": [
+      0,
+      0
+    ],
+    "consumerByteCopyRemoved": true
+  },
+  "canary": {
+    "sourceInputs": 1363,
+    "emittedFiles": 1680,
+    "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+    "plantumlSha256": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e",
+    "distAndPinsMatch": true,
+    "sourceInputManifestSha256": "457d9a4277f5e275e98988137f537760f695321a5e39cef693ee908d9cc4aa4d",
+    "emittedManifestSha256": "0c40c39d793772dd142cbcd2a79be999ed792624fbafbc063713fe2c5817ded0"
+  },
+  "transport": {
+    "localMeasuredStagesMs": 33996.980252,
+    "warmDaemon": true,
+    "actualHostedUploadMs": null,
+    "actualHostedDownloadMs": null,
+    "actualColdLoadMs": null,
+    "producerAndConsumerSchedulingMs": null,
+    "meaning": "Serial local process waits, one same-daemon warm archive load and page-cache copy. Not a hosted or cold lower bound."
+  },
+  "acceptance": {
+    "original": [
+      "4d7d3655",
+      "ebd7a7ac"
+    ],
+    "evaluated": [
+      "Retained hosted same-attempt manual fanout in §64 plus one local bounded archive transport with exact selected source/JAR/emitted witness.",
+      "Measured reuse versus full fresh-container preparation and equal readiness/owner witnesses in §§157–158; keep installed-source rebuild.",
+      "Upstream failed/skipped and mismatched context/bytes refuse in isolation, stale artifact §157 and existing dispatcher code 23 §158; original workflow unchanged.",
+      "Decline adding ordinary fanout or trusting cross-run cache; existing PR permissions remain read only, model does not grant or certify hosted fork trust."
+    ],
+    "notClaimed": [
+      "complete Docker build-context equality or archive signer authentication",
+      "hosted savings or fork/privilege integration for a proposed new workflow",
+      "automatic reuse in ordinary CI, changes to installed-package or existing required coverage contracts"
+    ]
+  },
+  "rawRoot": "/tmp/perf02-archive-WX5yHM/"
+}

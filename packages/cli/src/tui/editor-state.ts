@@ -21,6 +21,8 @@ function word(value: string, cursor: number, direction: -1 | 1): number {
 /** Owned draft/caret and bounded edit history, shared by the two native input hosts. */
 export class EditorState {
   private draft: EditorDraft = { value: '', cursor: 0 };
+  private version = 0;
+  get revision(): number { return this.version; }
   private undo: EditorDraft[] = [];
   private redo: EditorDraft[] = [];
   snapshot(): EditorDraft { return { ...this.draft }; }
@@ -28,9 +30,9 @@ export class EditorState {
   suspend(): () => void {
     const draft = this.snapshot(), undo = this.undo, redo = this.redo;
     this.reset();
-    return () => { this.draft = { ...draft }; this.undo = undo; this.redo = redo; };
+    return () => { this.draft = { ...draft }; this.undo = undo; this.redo = redo; this.version++; };
   }
-  reset(): void { this.draft = { value: '', cursor: 0 }; this.undo = []; this.redo = []; }
+  reset(): void { this.version++; this.draft = { value: '', cursor: 0 }; this.undo = []; this.redo = []; }
   replace(value: string, cursor = value.length): void {
     if (value !== this.draft.value) {
       this.retain(this.undo, this.draft);
@@ -38,7 +40,9 @@ export class EditorState {
     }
     const bounded = Number.isFinite(cursor) ? Math.max(0, Math.min(value.length, cursor)) : value.length;
     // Never leave a caller-supplied caret inside a grapheme.
-    this.draft = { value, cursor: bounded === 0 ? 0 : boundary(value, boundary(value, bounded, -1), 1) };
+    const caret=bounded === 0 ? 0 : boundary(value, boundary(value, bounded, -1), 1);
+    if(value!==this.draft.value||caret!==this.draft.cursor)this.version++;
+    this.draft = { value, cursor: caret };
   }
   insert(text: string): void {
     const { value, cursor } = this.draft;
@@ -52,7 +56,7 @@ export class EditorState {
       case 'editor.redo': {
         const source = action === 'editor.undo' ? this.undo : this.redo;
         const entry = source.pop();
-        if (entry) { this.retain(action === 'editor.undo' ? this.redo : this.undo, this.draft); this.draft = entry; }
+        if (entry) { this.retain(action === 'editor.undo' ? this.redo : this.undo, this.draft); this.draft = entry; this.version++; }
         return true;
       }
       case 'input.newline': this.insert('\n'); return true;
@@ -73,6 +77,7 @@ export class EditorState {
         this.replace(value.slice(0, cursor) + value.slice(target), cursor); return true;
       default: return false;
     }
+    if(this.draft.cursor!==target)this.version++;
     this.draft.cursor = target;
     return true;
   }

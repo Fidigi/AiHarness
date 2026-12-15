@@ -1,0 +1,373 @@
+{
+  "checkpoint": 185,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "run": {
+    "id": 49124727405,
+    "attempt": 1,
+    "event": "pull_request",
+    "conclusion": "failure",
+    "started": "2026-12-13T14:58:37Z",
+    "terminal": "2026-12-13T15:41:11Z"
+  },
+  "checkout": {
+    "sha": "84a4b8d46d7e14ada22efd72c509b06b3b680023",
+    "tree": "214abf0d7c704b7fa1a5548b955639831682a5c4",
+    "parents": [
+      "b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba",
+      "0b0ff6cb6eb10562382ba4d11a9c1393990d33ea"
+    ],
+    "head": "0b0ff6cb6eb10562382ba4d11a9c1393990d33ea",
+    "authority": "GitHub Git commit endpoint",
+    "cacheSpecSha256": "20918beb8ccbe89d27a5d0642107d8b6e53a59b4fba06d358dd4d80e14389cef"
+  },
+  "checkoutLogs": 12,
+  "buildGateLogs": 10,
+  "artifacts": [
+    {
+      "id": 16682590406,
+      "name": "playwright-report-partition-4-attempt-1",
+      "sha256": "sha256:8e773a0ff1faac8d7ad01526e36e7ea9be541c3f2a0f819dc0de1406296b57ca",
+      "bytes": 11482214
+    },
+    {
+      "id": 16682510949,
+      "name": "unit-results-partition-2-attempt-1",
+      "sha256": "sha256:7283bfa617a0b949b54e56583ac7d05b8af390078b70b4ede5033eb5f818778a",
+      "bytes": 6790042
+    },
+    {
+      "id": 16682307193,
+      "name": "playwright-report-partition-1-attempt-1",
+      "sha256": "sha256:7e556b2749859f3a92ca4e69935805f72ab3df70491b91f514937ea7f74530f8",
+      "bytes": 10037290
+    },
+    {
+      "id": 16682255174,
+      "name": "playwright-report-partition-3-attempt-1",
+      "sha256": "sha256:13c0e26b8e9ed18f06327cdc10fd96328075e8737116c6617a2df2985b27f33c",
+      "bytes": 18000098
+    },
+    {
+      "id": 16682072673,
+      "name": "unit-coverage-attempt-1",
+      "sha256": "sha256:d56144233d9cf21d55a990c8f48026cabb8bc7245c8d0e74f1f3cc0d860fe4a0",
+      "bytes": 10437336
+    },
+    {
+      "id": 16681804793,
+      "name": "playwright-report-partition-2-attempt-1",
+      "sha256": "sha256:2fa21b2d31537befc9a4e67dcdc2a08e47b73090a6f4370ba882dd2e03b23771",
+      "bytes": 12903959
+    },
+    {
+      "id": 16681697593,
+      "name": "unit-results-partition-4-attempt-1",
+      "sha256": "sha256:f24e8371e06df932cf10270697d65e43af98ff9db4b39833e31eaa31d462b02a",
+      "bytes": 6639787
+    },
+    {
+      "id": 16681382726,
+      "name": "unit-results-partition-1-attempt-1",
+      "sha256": "sha256:bc3d07ef0e3e36d085762b42fa78ad645bd061dc7383bc73bc3ffe909d6808ae",
+      "bytes": 6780689
+    },
+    {
+      "id": 16680918963,
+      "name": "unit-results-partition-3-attempt-1",
+      "sha256": "sha256:e4bcff22128dcafaa78188e80e9d22ba2874f9a19d52d94329fb3ea8481015e9",
+      "bytes": 6840080
+    }
+  ],
+  "logArchiveSha256": "8ed04144a153baeb91785789c4be5f095bdb176ca955cac3859ac3e555d4cd8d",
+  "units": {
+    "passed": 12373,
+    "fileCount": 703,
+    "installedOwnerCases": 459,
+    "installedFork": [
+      {
+        "partition": 2,
+        "file": "/app/tests/functional-parity/installed-executable.test.ts",
+        "id": "989839312_0_379",
+        "name": "CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (regular)",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 1249.2986970000202,
+          "startTime": 1797174980016,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      {
+        "partition": 2,
+        "file": "/app/tests/functional-parity/installed-executable.test.ts",
+        "id": "989839312_0_380",
+        "name": "CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (fullscreen)",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 2411.940019000089,
+          "startTime": 1797174981266,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      }
+    ],
+    "catalogSha256": "7ef8c7d7dd27e2e7b405f71181ebb8e17687a703421748adeb4751408afa0b89"
+  },
+  "coverage": {
+    "qualified": true,
+    "diagnostic": false,
+    "sources": 546,
+    "nativeExit": 0,
+    "finalExit": 0,
+    "totals": {
+      "lines": {
+        "total": 55684,
+        "covered": 41945,
+        "skipped": 0,
+        "pct": 75.32
+      },
+      "statements": {
+        "total": 76039,
+        "covered": 54250,
+        "skipped": 0,
+        "pct": 71.34
+      },
+      "functions": {
+        "total": 14146,
+        "covered": 9908,
+        "skipped": 0,
+        "pct": 70.04
+      },
+      "branches": {
+        "total": 74444,
+        "covered": 50240,
+        "skipped": 0,
+        "pct": 67.48
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "integrityIssues": 0
+  },
+  "browser": {
+    "passed": 913,
+    "failed": 1,
+    "serialBodiesNotRun": 2,
+    "retries": 0,
+    "reportFiles": 12,
+    "guardedEdit": {
+      "partition": 1,
+      "owner": "standard",
+      "id": "da745c8282536a1c80ed-e69c841572de505ea667",
+      "file": "conversation-live.spec.ts",
+      "title": "native history edit retires its late navigation response after leaving the view",
+      "line": 640,
+      "project": "chromium",
+      "timeoutMs": 60000,
+      "status": "expected",
+      "expected": "passed",
+      "attempts": [
+        {
+          "status": "passed",
+          "retry": 0,
+          "durationMs": 1626,
+          "started": "2026-12-13T15:20:00.666Z",
+          "errorClass": null,
+          "locationLine": null,
+          "traceRetained": false
+        }
+      ]
+    },
+    "cache": [
+      {
+        "partition": 2,
+        "owner": "standard",
+        "id": "1bf6a7ba1e83f855f302-7fc38cd9f81c6f6f7b6d",
+        "file": "model-cache-live.spec.ts",
+        "title": "en/light: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+        "line": 11,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 13737,
+            "started": "2026-12-13T15:10:38.156Z",
+            "errorLine": null,
+            "traceRetained": false,
+            "firstWarm": {
+              "calls": [
+                null,
+                1
+              ],
+              "model": "mock-model",
+              "decision": "warm"
+            }
+          }
+        ]
+      },
+      {
+        "partition": 2,
+        "owner": "standard",
+        "id": "1bf6a7ba1e83f855f302-eef490ce41150f061cfe",
+        "file": "model-cache-live.spec.ts",
+        "title": "fr/dark: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+        "line": 11,
+        "project": "chromium",
+        "timeoutMs": 30000,
+        "status": "expected",
+        "expected": "passed",
+        "attempts": [
+          {
+            "status": "passed",
+            "retry": 0,
+            "durationMs": 12772,
+            "started": "2026-12-13T15:10:51.925Z",
+            "errorLine": null,
+            "traceRetained": false,
+            "firstWarm": {
+              "calls": [
+                null,
+                1
+              ],
+              "model": "mock-model",
+              "decision": "warm"
+            }
+          }
+        ]
+      }
+    ],
+    "firstFailure": {
+      "id": "24fd12ea794a289a8ef1-c2949cea9986d1097077",
+      "file": "extension-execution-live.spec.ts",
+      "title": "native package Settings wire-compact actions reach real output hooks and withdraw only after reload",
+      "project": "chromium",
+      "timeoutMs": 30000,
+      "retry": 0,
+      "durationMs": 14822,
+      "location": "e2e/extension-execution-live.spec.ts:379:194",
+      "assertion": "wait for completed run in full session state",
+      "trace": {
+        "archiveId": 16682307193,
+        "sha256": "d09233f31e4cf0e3950286ecfa40ae4e984aec14e5e1787f175c9f2a252c2c7e",
+        "bytes": 2051534,
+        "twoSendPostStatuses": [
+          202,
+          202
+        ],
+        "twoAssistantRowsAssertion": {
+          "line": 378,
+          "title": "Expect \"toHaveCount\"",
+          "startMs": 1441459.435,
+          "endMs": 1441634.946,
+          "error": false
+        },
+        "poll": {
+          "line": 379,
+          "title": "Expect \"poll toBe\"",
+          "startMs": 1441635.48,
+          "endMs": 1446635.658,
+          "error": true
+        },
+        "onlyWrappedGet": {
+          "line": 379,
+          "title": "GET",
+          "startMs": 1441636.205,
+          "endMs": 1449251.691,
+          "error": false
+        },
+        "network": {
+          "kind": "state",
+          "trace": "0-trace.network",
+          "startMs": 1441637.024,
+          "started": "2026-12-13T15:32:25.016Z",
+          "status": 200,
+          "networkTimeMs": 7614.229999999981,
+          "networkTimings": {
+            "send": 0.5730000000912696,
+            "wait": 7613.116999999853,
+            "receive": 0.19700000016018748,
+            "dns": 0.3899999998975545,
+            "connect": 0.5260000000707805,
+            "ssl": -1,
+            "blocked": -1
+          },
+          "stateWithOptions": false,
+          "bodyRetained": false,
+          "bodyResourcePresent": false,
+          "session": 2,
+          "run": null,
+          "phase": null,
+          "runErrorType": null,
+          "inputClass": null,
+          "messages": {}
+        },
+        "phaseAfterLateRead": null
+      }
+    },
+    "unexecuted": [
+      {
+        "id": "24fd12ea794a289a8ef1-b029869625035b39e996",
+        "title": "native package Settings markdown actions reach real output hooks and withdraw only after reload",
+        "status": "skipped",
+        "durationMs": 0,
+        "retry": 0
+      },
+      {
+        "id": "24fd12ea794a289a8ef1-08a68bfba1399fee6156",
+        "title": "owned Web command reloads only the addressed session executable",
+        "status": "skipped",
+        "durationMs": 0,
+        "retry": 0
+      }
+    ]
+  },
+  "failedJobs": [
+    {
+      "id": 151113858651,
+      "name": "E2E tests (partition 1/4)",
+      "conclusion": "failure",
+      "started": "2026-12-13T14:58:50Z",
+      "finished": "2026-12-13T15:41:04Z",
+      "profileStep": "skipped",
+      "elapsedSeconds": 2534
+    },
+    {
+      "id": 151128098895,
+      "name": "CI success",
+      "conclusion": "failure",
+      "started": "2026-12-13T15:41:06Z",
+      "finished": "2026-12-13T15:41:10Z",
+      "profileStep": null,
+      "elapsedSeconds": 4
+    }
+  ],
+  "cost": {
+    "seconds": 2554,
+    "rawElapsedJobSeconds": 15150,
+    "rawRunnerMinutes": 252.5
+  },
+  "observer": {
+    "batches": 9,
+    "minUtcSeconds": 300.006,
+    "minMonotonicSeconds": 300.006,
+    "liveSamples": 183,
+    "finalNonliveSampleRecorded": true,
+    "observerExit": 0,
+    "samplerExit": 0,
+    "metadataReaderExit": 0,
+    "qualificationExit": 1
+  },
+  "interpretation": "The original cache and fork cases pass; ordinary workflow fails in a distinct extension browser case. The first state probe returns HTTP 200 after the predicate expires, so no hosted terminal phase, exclusive server latency, or causal source is inferred. No numeric arm or unchanged hosted replay.",
+  "rawLocalRoot": "/tmp/ci01-cache-push-0b0ff6cb-Xjpl9a"
+}

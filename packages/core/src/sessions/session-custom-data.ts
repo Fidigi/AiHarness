@@ -1,5 +1,7 @@
+import { types } from 'node:util';
+
 /** New custom-entry inputs are own JSON data, never getters, prototypes or executable objects. */
-export function copySessionCustomValue(value: unknown, maxBytes = 1024 * 1024): unknown {
+export function copySessionCustomValue(value: unknown, maxBytes = 1024 * 1024, rejectProxies = false): unknown {
   let nodes = 0;
   let bytes = 0;
   const visiting = new Set<object>();
@@ -10,7 +12,7 @@ export function copySessionCustomValue(value: unknown, maxBytes = 1024 * 1024): 
     if (bytes > maxBytes) return fail();
     if (item === null || typeof item === 'string' || typeof item === 'boolean') return item;
     if (typeof item === 'number') return Number.isFinite(item) ? item : fail();
-    if (!item || typeof item !== 'object' || visiting.has(item)) return fail();
+    if (!item || typeof item !== 'object' || visiting.has(item) || rejectProxies && types.isProxy(item)) return fail();
     const array = Array.isArray(item);
     if (array ? Object.getPrototypeOf(item) !== Array.prototype
       : Object.getPrototypeOf(item) !== Object.prototype && Object.getPrototypeOf(item) !== null) return fail();

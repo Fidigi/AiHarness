@@ -1,0 +1,588 @@
+{
+  "recordedOn": "2026-12-03",
+  "scope": "Targeted observation of provider-coverage worker evidence and reuse of existing exporter by Make parity. Historical SIGSEGV is unresolved;not a new full-parity/root/browser campaign.",
+  "sourceStart": "7e2d2ed7",
+  "inputs": [
+    {
+      "file": "Makefile",
+      "sha256": "0486330549941660d173b04b3abe24369e15615c5d0264e2b411f9798232f5a4"
+    },
+    {
+      "file": ".dockerignore",
+      "sha256": "8f900ea219d18c4c3f5ad77b6258e41032277cfa1a1fc4d2159000f4b6ff7331"
+    },
+    {
+      "file": ".docker/run-unit.test.mjs",
+      "sha256": "5c6c4a0f7baab513156c8146aabe640c296e57c39c26962dbc50212e2eeea054"
+    }
+  ],
+  "plans": {
+    "diagnostic": {
+      "scope": "One instrumented run of exactly provider-coverage.test.mjs,3existing cases,no filter/retry,unchanged30s inner/normal Node profile. Temporary public-Vitest reporter records queued/collected/case-ready/result/end in parent;not historical causation. Then one synthetic two-case worker-loss control,kill self with SIGKILL only in the first case;second remains unreported. Forced loss is explicitly controlled,not spontaneous SIGSEGV.",
+      "image": "sha256:0d2c0b7d2803c578a243357346d7880f50e9343aba9c39b392d07ba8e9ec0945",
+      "profile": "Fresh Make-built image containers,CI=true,worker1,retry0,default bridge/unlimited default Docker CPU/memory,normal Node flags. Outer safety90s per diagnostic. No imposed load/profile equivalence claim.",
+      "stoppingRule": "Stop all product-test diagnostics after unexpected assertion/native/OOM/watchdog/setup failure;no retry until green. Controlled worker-loss root1 is expected only if reporter+native receipts demonstrate actual SIGKILL and no second case execution. Export available evidence before removal. No push/remote workflow/full parity or root replay.",
+      "nextIfMeasured": "Direct make test-parity currently auto-removes its container and keeps console only;reuse existing bounded unit exporter if targeted control proves native-worker loss retention. Keep test scope,child/parent deadlines,assertions/security/normal profiles unchanged;add only focused Make wiring coverage using existing fake-Docker fixture. Scope control/build count predeclared separately before implementation."
+    },
+    "repair": {
+      "measured": "Isolated original provider owner3PASS;historical SIGSEGV not reproduced. Parent reporter notifications are buffered:controlled first case body kills own worker but no case-ready reaches reporter. Public run-end says reasonpassed/JSONsuccesstrue despite native1;unhandled cause still shows SIGKILL and2case placeholderspending. These are unknown outcomes,not skipped/pass. Native exit remains authority.",
+      "coverageGap": "Existing7 collector controls cover transport/export/native exit failures,not make test-parity wiring. Exactly1 new control reuses fakeDocker fixture and exercises actual Make target twice for simulated0/1;must retain full tests/functional-parity selection and copied report/native receipt before rm. No new test framework.",
+      "before": "Run8collector controls once against old Makefile in retained Make image;expect7PASS/1FAIL on missing receipt. This is wiring evidence,not native product case execution.",
+      "repair": "Only make test-parity delegates to existing run-unit.sh with unique parity output;no changes to collector or actual test bodies/budgets/config/profiles. Same npmtest/vitest run tests/functional-parity scope proven against scripts.test:parity.",
+      "qualification": "Fresh Make image build expected41 launcher controls including new one;stop on any unexpected failure/native. Then one scoped exporter wiring validation with temporary mockDocker forwarding to real Docker outsideGit,skipping only build against already-frozen image and overlaying4temporary parity module files. First module registers2cases,records synchronous first-body entry then own-worker SIGKILL;3other modules1simplepass each. Expected root1,3PASS,2unknown placeholders,receipt/json retained. Not product-test passes. No fullparity/root/browser replay. One revised temporary worker body witness is part of this fault validation,not another natural original-owner rerun.",
+      "limits": "No phase/cause inferred for historical SIGSEGV;reporter readiness timestamps are receipt times,not body-entry times. No repair to census pending semantics claimed. Metadata/docs validation may follow expected controlled fault;unexpected signal/setup/watchdog stops all further product-test execution. No push/dispatch."
+    },
+    "inputAddendum": {
+      "setupFailureRetained": "First8-control baseline reaches7PASS/1setupFAIL because old image deliberately excludes Makefile;ENOENT is not accepted as intended regression evidence. Copying actual unchanged baseline Makefile into a separate control container then gives7PASS/1real wiring FAIL:successful old target produces no export receipt.",
+      "contextChange": "Remove only Makefile exclusion from .dockerignore so the focused new control can execute the actual source target during image build. Makefile is now an intentional frozen build input. No package source,normal runtime profile or test scenario/deadline is changed.",
+      "candidate": "One make build-test,expected41launcher controls. Stop on any unexpected build/native failure;no rebuild-until-green. If build passes,one declared five-fixture-case Make/export worker-loss check only,not fullparity or original owner rerun. Metadata/docs validation afterwards does not execute product tests."
+    }
+  },
+  "historicalFailure": {
+    "record": "cli-package-retirement.json",
+    "nativeExit": 1,
+    "reportedPassed": 491,
+    "unreported": 3,
+    "signal": "SIGSEGV",
+    "file": "tests/functional-parity/provider-coverage.test.mjs",
+    "cause": "unknown;no natural recurrence or causal stack in this increment"
+  },
+  "images": {
+    "baseline": "sha256:0d2c0b7d2803c578a243357346d7880f50e9343aba9c39b392d07ba8e9ec0945",
+    "candidate": "sha256:e102bc8ff3c296b99c85478d7fd9e39f1220f0dff51d56827729f885f6d3e303"
+  },
+  "naturalOwnerDiagnostic": {
+    "nativeExit": 0,
+    "container": {
+      "imageId": "sha256:0d2c0b7d2803c578a243357346d7880f50e9343aba9c39b392d07ba8e9ec0945",
+      "exitCode": 0,
+      "oomKilled": false
+    },
+    "passed": 3,
+    "failed": 0,
+    "caseResults": [
+      {
+        "ancestorTitles": [
+          "native typed catalogue coverage"
+        ],
+        "fullName": "native typed catalogue coverage retains the frozen 41-provider selection and 1,620 API/type identities under the approved hash",
+        "status": "passed",
+        "title": "retains the frozen 41-provider selection and 1,620 API/type identities under the approved hash",
+        "duration": 4.464576000000079,
+        "failureMessages": [],
+        "meta": {},
+        "tags": [],
+        "benchmarks": []
+      },
+      {
+        "ancestorTitles": [
+          "native typed catalogue coverage"
+        ],
+        "fullName": "native typed catalogue coverage refuses missing rows, substituted identities and selection schema changes",
+        "status": "passed",
+        "title": "refuses missing rows, substituted identities and selection schema changes",
+        "duration": 8.088821000000053,
+        "failureMessages": [],
+        "meta": {},
+        "tags": [],
+        "benchmarks": []
+      },
+      {
+        "ancestorTitles": [
+          "native typed catalogue coverage"
+        ],
+        "fullName": "native typed catalogue coverage maps every typed identity to real native declarations and independent passive host projections",
+        "status": "passed",
+        "title": "maps every typed identity to real native declarations and independent passive host projections",
+        "duration": 7834.306013,
+        "failureMessages": [],
+        "meta": {},
+        "tags": [],
+        "benchmarks": []
+      }
+    ],
+    "parentReporterEvents": [
+      {
+        "event": "run-start",
+        "at": 232.648943,
+        "modules": [
+          "/app/tests/functional-parity/provider-coverage.test.mjs"
+        ]
+      },
+      {
+        "event": "queued",
+        "at": 307.75018,
+        "file": "/app/tests/functional-parity/provider-coverage.test.mjs"
+      },
+      {
+        "event": "collected",
+        "at": 2037.494761,
+        "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+        "cases": [
+          {
+            "id": "-89239178_0_0",
+            "name": "native typed catalogue coverage > retains the frozen 41-provider selection and 1,620 API/type identities under the approved hash",
+            "mode": "run"
+          },
+          {
+            "id": "-89239178_0_1",
+            "name": "native typed catalogue coverage > refuses missing rows, substituted identities and selection schema changes",
+            "mode": "run"
+          },
+          {
+            "id": "-89239178_0_2",
+            "name": "native typed catalogue coverage > maps every typed identity to real native declarations and independent passive host projections",
+            "mode": "run"
+          }
+        ]
+      },
+      {
+        "event": "case-ready",
+        "at": 9888.247302,
+        "id": "-89239178_0_0",
+        "name": "native typed catalogue coverage > retains the frozen 41-provider selection and 1,620 API/type identities under the approved hash"
+      },
+      {
+        "event": "case-result",
+        "at": 9888.359267,
+        "id": "-89239178_0_0",
+        "state": "passed"
+      },
+      {
+        "event": "case-ready",
+        "at": 9888.37965,
+        "id": "-89239178_0_1",
+        "name": "native typed catalogue coverage > refuses missing rows, substituted identities and selection schema changes"
+      },
+      {
+        "event": "case-result",
+        "at": 9888.393048,
+        "id": "-89239178_0_1",
+        "state": "passed"
+      },
+      {
+        "event": "case-ready",
+        "at": 9888.400847,
+        "id": "-89239178_0_2",
+        "name": "native typed catalogue coverage > maps every typed identity to real native declarations and independent passive host projections"
+      },
+      {
+        "event": "case-result",
+        "at": 9888.409869,
+        "id": "-89239178_0_2",
+        "state": "passed"
+      },
+      {
+        "event": "module-end",
+        "at": 9891.356031,
+        "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+        "state": "passed"
+      },
+      {
+        "event": "run-end",
+        "at": 9896.291376,
+        "reason": "passed",
+        "errors": [],
+        "modules": [
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "state": "passed"
+          }
+        ]
+      }
+    ],
+    "interpretation": "One scoped diagnostic3PASS,not replacement of full-parity failure. Parent reporter times are receipt times,not actual callback entry. Case-ready/result events arrive in one late batch after long final body."
+  },
+  "controlledReporterLoss": {
+    "nativeExit": 1,
+    "container": {
+      "imageId": "sha256:0d2c0b7d2803c578a243357346d7880f50e9343aba9c39b392d07ba8e9ec0945",
+      "exitCode": 1,
+      "oomKilled": false
+    },
+    "nativeReport": {
+      "numTotalTestSuites": 1,
+      "numPassedTestSuites": 0,
+      "numFailedTestSuites": 0,
+      "numPendingTestSuites": 1,
+      "numTotalTests": 2,
+      "numPassedTests": 0,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "snapshot": {
+        "added": 0,
+        "failure": false,
+        "filesAdded": 0,
+        "filesRemoved": 0,
+        "filesRemovedList": [],
+        "filesUnmatched": 0,
+        "filesUpdated": 0,
+        "matched": 0,
+        "total": 0,
+        "unchecked": 0,
+        "uncheckedKeysByFile": [],
+        "unmatched": 0,
+        "updated": 0,
+        "didUpdate": false
+      },
+      "startTime": 1796324638003,
+      "success": true,
+      "testResults": [
+        {
+          "assertionResults": [
+            {
+              "ancestorTitles": [],
+              "fullName": "controlled worker loss,not spontaneous SIGSEGV",
+              "status": "pending",
+              "title": "controlled worker loss,not spontaneous SIGSEGV",
+              "failureMessages": [],
+              "meta": {},
+              "tags": [],
+              "benchmarks": []
+            },
+            {
+              "ancestorTitles": [],
+              "fullName": "must remain unreported after worker loss",
+              "status": "pending",
+              "title": "must remain unreported after worker loss",
+              "failureMessages": [],
+              "meta": {},
+              "tags": [],
+              "benchmarks": []
+            }
+          ],
+          "startTime": 1796324638003,
+          "endTime": 1796324638003,
+          "status": "passed",
+          "message": "",
+          "name": "/app/tests/functional-parity/provider-coverage.test.mjs"
+        }
+      ]
+    },
+    "parentReporterEvents": [
+      {
+        "event": "run-start",
+        "at": 178.989248,
+        "modules": [
+          "/app/tests/functional-parity/provider-coverage.test.mjs"
+        ]
+      },
+      {
+        "event": "queued",
+        "at": 237.107014,
+        "file": "/app/tests/functional-parity/provider-coverage.test.mjs"
+      },
+      {
+        "event": "collected",
+        "at": 245.884434,
+        "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+        "cases": [
+          {
+            "id": "-89239178_0",
+            "name": "controlled worker loss,not spontaneous SIGSEGV",
+            "mode": "run"
+          },
+          {
+            "id": "-89239178_1",
+            "name": "must remain unreported after worker loss",
+            "mode": "run"
+          }
+        ]
+      },
+      {
+        "event": "run-end",
+        "at": 255.829497,
+        "reason": "passed",
+        "errors": [
+          {
+            "name": "Error",
+            "message": "[vitest-pool]: Worker forks emitted error.",
+            "cause": {
+              "name": "Caused by: Error",
+              "message": "Worker exited unexpectedly with signal SIGKILL during started state while running test file /app/tests/functional-parity/provider-coverage.test.mjs"
+            }
+          }
+        ],
+        "modules": [
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "state": "pending"
+          }
+        ]
+      }
+    ],
+    "interpretation": "Explicit own-worker SIGKILL,not spontaneous SIGSEGV. Public reporter emits reasonpassed with unhandled cause,JSONsuccesstrue and2pending placeholders although nativeexit1. No ready/result event proves that missing parent notifications cannot establish no body entry."
+  },
+  "wiringBaseline": {
+    "first": {
+      "passed": 7,
+      "failed": 1,
+      "reason": "Setup ENOENT:/app/Makefile excluded from old Docker context. Not credited as intended red regression."
+    },
+    "correctedFixture": {
+      "passed": 7,
+      "failed": 1,
+      "reason": "Actual unchanged baseline Makefile copied into separate container;old successful target produces no export receipt. New wiring expectation fails on undefined runnerExitCode,not setup."
+    }
+  },
+  "candidateBuild": {
+    "makeExit": 0,
+    "launcherControlsPassed": 41,
+    "newControlCount": 1,
+    "newControl": "Actual Make target,existing fakeDocker fixture,simulated0/1 only;not product executions.",
+    "makefileNowIncludedInFrozenContext": true
+  },
+  "makeFaultQualification": {
+    "makeExit": 2,
+    "container": {
+      "imageId": "sha256:e102bc8ff3c296b99c85478d7fd9e39f1220f0dff51d56827729f885f6d3e303",
+      "status": "exited",
+      "exitCode": 1,
+      "oomKilled": false,
+      "startedAt": "2026-12-03T19:11:18.925946297Z",
+      "finishedAt": "2026-12-03T19:11:19.749156713Z"
+    },
+    "export": {
+      "runnerExitCode": 1,
+      "report": "copied",
+      "exportFailed": false
+    },
+    "nativeReport": {
+      "numTotalTestSuites": 4,
+      "numPassedTestSuites": 3,
+      "numFailedTestSuites": 0,
+      "numPendingTestSuites": 1,
+      "numTotalTests": 5,
+      "numPassedTests": 3,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "snapshot": {
+        "added": 0,
+        "failure": false,
+        "filesAdded": 0,
+        "filesRemoved": 0,
+        "filesRemovedList": [],
+        "filesUnmatched": 0,
+        "filesUpdated": 0,
+        "matched": 0,
+        "total": 0,
+        "unchecked": 0,
+        "uncheckedKeysByFile": [],
+        "unmatched": 0,
+        "updated": 0,
+        "didUpdate": false
+      },
+      "startTime": 1796325079379,
+      "success": true,
+      "testResults": [
+        {
+          "assertionResults": [
+            {
+              "ancestorTitles": [],
+              "fullName": "synthetic exporter fixture only,not a product qualification",
+              "status": "passed",
+              "title": "synthetic exporter fixture only,not a product qualification",
+              "duration": 0.8589640000000003,
+              "failureMessages": [],
+              "meta": {},
+              "tags": [],
+              "benchmarks": []
+            }
+          ],
+          "startTime": 1796325079555,
+          "endTime": 1796325079555.859,
+          "status": "passed",
+          "message": "",
+          "name": "/app/tests/functional-parity/functional-parity.test.ts"
+        },
+        {
+          "assertionResults": [
+            {
+              "ancestorTitles": [],
+              "fullName": "synthetic exporter fixture only,not a product qualification",
+              "status": "passed",
+              "title": "synthetic exporter fixture only,not a product qualification",
+              "duration": 0.9203019999999995,
+              "failureMessages": [],
+              "meta": {},
+              "tags": [],
+              "benchmarks": []
+            }
+          ],
+          "startTime": 1796325079622,
+          "endTime": 1796325079622.9204,
+          "status": "passed",
+          "message": "",
+          "name": "/app/tests/functional-parity/installed-executable.test.ts"
+        },
+        {
+          "assertionResults": [
+            {
+              "ancestorTitles": [],
+              "fullName": "synthetic exporter fixture only,not a product qualification",
+              "status": "passed",
+              "title": "synthetic exporter fixture only,not a product qualification",
+              "duration": 1.098156000000003,
+              "failureMessages": [],
+              "meta": {},
+              "tags": [],
+              "benchmarks": []
+            }
+          ],
+          "startTime": 1796325079691,
+          "endTime": 1796325079692.0981,
+          "status": "passed",
+          "message": "",
+          "name": "/app/tests/functional-parity/installed-process.test.ts"
+        },
+        {
+          "assertionResults": [
+            {
+              "ancestorTitles": [],
+              "fullName": "synthetic exporter fault:own-worker SIGKILL,not historical SIGSEGV",
+              "status": "pending",
+              "title": "synthetic exporter fault:own-worker SIGKILL,not historical SIGSEGV",
+              "failureMessages": [],
+              "meta": {},
+              "tags": [],
+              "benchmarks": []
+            },
+            {
+              "ancestorTitles": [],
+              "fullName": "synthetic exporter fault:second body must remain unreported",
+              "status": "pending",
+              "title": "synthetic exporter fault:second body must remain unreported",
+              "failureMessages": [],
+              "meta": {},
+              "tags": [],
+              "benchmarks": []
+            }
+          ],
+          "startTime": 1796325079379,
+          "endTime": 1796325079379,
+          "status": "passed",
+          "message": "",
+          "name": "/app/tests/functional-parity/provider-coverage.test.mjs"
+        }
+      ]
+    },
+    "workerBodyWitness": [
+      {
+        "event": "first-body-enter"
+      }
+    ],
+    "dockerCalls": [
+      [
+        "build",
+        "-f",
+        ".docker/Dockerfile.test",
+        "--target",
+        "test-runner",
+        "-t",
+        "ai-harness:parity-evidence-final",
+        "."
+      ],
+      [
+        "create",
+        "--name",
+        "aih-diag-parity-provider-phase-XaghGk-fault",
+        "-e",
+        "CI=true",
+        "ai-harness:parity-evidence-final",
+        "npm",
+        "test",
+        "--",
+        "tests/functional-parity",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile.json=/app/test-results/unit/vitest.json"
+      ],
+      [
+        "start",
+        "--attach",
+        "aih-diag-parity-provider-phase-XaghGk-fault"
+      ],
+      [
+        "inspect",
+        "--format",
+        "{\"imageId\":{{json .Image}},\"status\":{{json .State.Status}},\"exitCode\":{{json .State.ExitCode}},\"oomKilled\":{{json .State.OOMKilled}},\"startedAt\":{{json .State.StartedAt}},\"finishedAt\":{{json .State.FinishedAt}}}",
+        "aih-diag-parity-provider-phase-XaghGk-fault"
+      ],
+      [
+        "cp",
+        "aih-diag-parity-provider-phase-XaghGk-fault:/app/test-results/unit/vitest.json",
+        "unit-test-results/parity-provider-phase-XaghGk-fault/vitest.json"
+      ],
+      [
+        "rm",
+        "-f",
+        "aih-diag-parity-provider-phase-XaghGk-fault"
+      ]
+    ],
+    "actualFileReportOrder": [
+      "/app/tests/functional-parity/functional-parity.test.ts",
+      "/app/tests/functional-parity/installed-executable.test.ts",
+      "/app/tests/functional-parity/installed-process.test.ts",
+      "/app/tests/functional-parity/provider-coverage.test.mjs"
+    ],
+    "interpretation": "5temporary fixture cases only:3synthetic pass,2registered placeholders without terminal outcome. One synchronous first-body witness proves actual entry before SIGKILL;second body absent. Native1/Make2 remain failed despite JSONsuccesstrue. Existing bounded collector exports JSON+selected state+native exit before rm.",
+    "scopeCaveat": "Plan wording firstmodule is not actual execution order:canonical runner executes three synthetic modules before fault module. This does not qualify sibling continuation after a crash. Build is explicitly reused from separately successful immutable Make build;the diagnostic wrapper skips only redundant build and overlays all4temporary module files."
+  },
+  "productIntegrity": {
+    "packageSourceDelta": "",
+    "selectedEmittedEntriesUnchanged": true,
+    "entries": [
+      "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd  /app/packages/cli/dist/index.js",
+      "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3  /app/packages/core/dist/index.js",
+      "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb  /app/packages/server/dist/index.js",
+      "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c  /app/packages/web/dist/index.html"
+    ],
+    "normalProfilesPoliciesDeadlinesAssertionsUnchanged": true,
+    "separateWorkspaceTypecheckOrProductionImage": false,
+    "build": "Make image recompiles all4actual workspaces;no package TypeScript change. No separate workspace typecheck/production image claim."
+  },
+  "remaining": [
+    "Historical provider-coverage SIGSEGV phase/cause unknown;scope pass does not diagnose it.",
+    "Parent reporter phase notifications are buffered and may vanish with worker;absence is not no-execution proof.",
+    "Native JSON pending placeholders/success flag and manual reported-pending semantics still need terminal-state accounting;no pass/skip assigned here.",
+    "Incomplete full unit census/browser census/standalone Demo publication/coverage/cost criteria remain open."
+  ],
+  "status": {
+    "done": 22,
+    "partial": 11,
+    "absent": 2,
+    "total": 35,
+    "closurePercent": 62.9,
+    "changed": false
+  },
+  "lateWorkingTreeLimit": "An unrelated untracked PNG appears after image freeze. Left untouched and unstaged;not covered by the retained image. Input hashes identify three changed controlled inputs,not a whole-context byte-identity claim.",
+  "logs": [
+    {
+      "file": "build.log",
+      "sha256": "dba010fa5056d207b00c2eaf8fdbf68bde9bfb92b1d0a067d2d94ac046598ec0"
+    },
+    {
+      "file": "controls-before/console.log",
+      "sha256": "8b7f40350fc94bfe6061b32dcd981dc86793feca122fc1a851c8ccfaf47a422c"
+    },
+    {
+      "file": "controls-before-with-makefile/console.log",
+      "sha256": "7bda70f235ad1377ab06ff8fe9ec925559ac3575df2e2fa9fb3f84bc05b3ccb9"
+    },
+    {
+      "file": "owner/console.log",
+      "sha256": "80cabd42dc32ad75c733d42a7e81cee109950212752e8d0b080c0adbc64e8ffb"
+    },
+    {
+      "file": "controlled/console.log",
+      "sha256": "b02c862a30729f785705a7b874cdd9e4c65459deb994945702d1725c358654d5"
+    },
+    {
+      "file": "make-fault/console.log",
+      "sha256": "ed4b50c4ae5854e7f42014521424d90e30b415571e86a2946dd527317dcc5ea6"
+    }
+  ],
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/provider-phase-XaghGk"
+}

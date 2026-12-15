@@ -1,0 +1,61 @@
+{
+  "scope": "Predeclared fixed-image owner sample, not a complete suite or CI-equivalent flake-rate estimate. Raw JSON reports retain all case durations/statuses; this sanitized receipt retains all slots and selected incident/near-deadline observations. No test, fixture, application, deadline or screenshot reference was changed.",
+  "source": {
+    "reviewHead": "25c4734f",
+    "includedSourceHead": "cbfa83001316d416600b53b4dc054e6d2cf90f16",
+    "makeBuiltImageDigest": "6a0714a3d2c5c61b83389428179fe7f0f078966b532a869869e22a5888b1669f",
+    "rebuildOrSourceOverlay": false,
+    "node": "24.15.0",
+    "v8": "13.6.233.17-node.48",
+    "npm": "12.1.0",
+    "vitest": "5.0.3",
+    "playwright": "1.63.0",
+    "chromium": "156.0.8078.114",
+    "java": "OpenJDK17.0.21.1",
+    "docker": "29.4.1",
+    "platform": "linux/x64; Docker host Ubuntu24.04.4;28 visible CPUs/33540464640 bytes RAM"
+  },
+  "declaration": {
+    "date": "2026-12-02",
+    "startedAt": "2026-12-02T05:59:28Z",
+    "completedAt": "2026-12-02T06:05:36Z",
+    "planSha256": "2132b9abad8d63f876bd8062aa958ee7afa56b961108c29010e0e4e270b0c1e9",
+    "driverSha256": "0084af95f0bb54e82aead62c822ffc5d78fd6976aabf15c1ffa3c8187ed13dab",
+    "repetitions": 3,
+    "slots": ["unit-1", "browser-1", "unit-2", "browser-2", "unit-3", "browser-3"],
+    "expectedCases": { "unitPerSlot": 49, "browserPerSlot": 6, "total": 165 },
+    "unitFiles": ["packages/server/src/api/plantuml-http.test.ts", "packages/cli/src/cli/keybindings-process.test.ts", "packages/server/src/api/configuration-defaults.test.ts", "packages/server/src/api/file-transfer-http.test.ts"],
+    "actualUnitFileOrder": ["packages/cli/src/cli/keybindings-process.test.ts", "packages/server/src/api/configuration-defaults.test.ts", "packages/server/src/api/file-transfer-http.test.ts", "packages/server/src/api/plantuml-http.test.ts"],
+    "browserScope": "All six existing Régression visuelle des historiques paginés scenarios in e2e/visual.spec.ts",
+    "resources": { "cpuQuota": 2, "memoryBytes": 8589934592, "memoryAndSwapBytes": 8589934592, "sharedMemoryBytes": 1073741824, "network": "none; loopback available", "cpuAffinity": "not pinned" },
+    "execution": "Fresh disposable container per slot; CI=true; one worker; zero retries; no shuffle/order override; no NODE_OPTIONS. Ordinary Vitest, application and Chromium profiles unchanged. Existing Playwright transform-host JIT flags retained. Built-in JSON reporters; first-failure trace retention; no snapshot updates.",
+    "safety": "900s external container safety bound plus10s retirement allowance; all six slots continue regardless of case failure. No safety stop, setup/native exit, OOM or missing case report occurred.",
+    "hostLoad": "Other-container snapshots retained before every slot, not stopped. CPU/memory/I/O sampled throughout; these coarse samples are not a causal load diagnosis."
+  },
+  "slots": [
+    { "slot": "unit-1", "exitCode": 1, "passed": 48, "failed": 1, "reportedCases": 49, "oomKilled": false, "watchdogTriggered": false, "resourceSamples": 170, "maxSampleCpuPercent": 123.9, "maxSampleMemoryMiB": 1201.152, "logSha256": "58a327cccd57b6750595524ce609cd70d6c5746150bd5ad9feceed7cc794a7e0", "reportSha256": "0798dd8166224cd7c57b2e7ce7ad6cc298fcb7cb2ec6e09ee76d1d39c80204cb", "telemetrySha256": "9ee070298398b134e437135cf7c62c3b320959f8375186f833f7bc7862134b2f" },
+    { "slot": "browser-1", "exitCode": 1, "passed": 4, "failed": 2, "reportedCases": 6, "oomKilled": false, "watchdogTriggered": false, "resourceSamples": 77, "maxSampleCpuPercent": 202.88, "maxSampleMemoryMiB": 2104.32, "firstFailureTraces": 2, "logSha256": "8fb51cfe9cd88e41aa2931505214db564e215f5f08a3b6f8e216fd373aad398c", "reportSha256": "dc6c82ec1ea0fc7ea4c0dc026bc41b76c768e38b73351acad09ed452a62abbf2", "telemetrySha256": "f60204801c8fc41172213786c9878eddbebefeeac0e168f1defd39aab6353925" },
+    { "slot": "unit-2", "exitCode": 1, "passed": 48, "failed": 1, "reportedCases": 49, "oomKilled": false, "watchdogTriggered": false, "resourceSamples": 175, "maxSampleCpuPercent": 153.17, "maxSampleMemoryMiB": 1148.928, "logSha256": "f4d1ede5b5092640b9f3ae104d97876fd8ea31f6a9294fd7271a5e5dd1ef23f0", "reportSha256": "c5b2ba2e9a571a1f2baf1597d8c8e29a4ecd74ad42136abcc487eda749d74c1d", "telemetrySha256": "29e75fa66fcda122964b2c139addfd82d40f1210b3ce014df9b0e2b06826a3df" },
+    { "slot": "browser-2", "exitCode": 1, "passed": 4, "failed": 2, "reportedCases": 6, "oomKilled": false, "watchdogTriggered": false, "resourceSamples": 76, "maxSampleCpuPercent": 201.35, "maxSampleMemoryMiB": 2034.688, "firstFailureTraces": 2, "logSha256": "c0226c5d280d4dc5664de330059e8f1564abbf5814eb524317d61fb98351c622", "reportSha256": "9c2a9f9a328cf058c616e220e93a23f83921815de1f9c326f1fde08426f75fe1", "telemetrySha256": "b9434432627905f1f14c03f16aee178b0362be75aece043b67ed909a3b1d5eea" },
+    { "slot": "unit-3", "exitCode": 0, "passed": 49, "failed": 0, "reportedCases": 49, "oomKilled": false, "watchdogTriggered": false, "resourceSamples": 150, "maxSampleCpuPercent": 126.53, "maxSampleMemoryMiB": 1226.752, "logSha256": "ce2d925a691ef0e78337d1f2713819aade4bf9810dda7d34e385e5567efc2cf3", "reportSha256": "b406eb4350d155ee952bfb7cad13e07f2684a7754d34073788862562bf96e7f4", "telemetrySha256": "1d86c7b620e4b6b7761a36ec2dfc0f16698f175f8160565b9d82cea8b7fbb631" },
+    { "slot": "browser-3", "exitCode": 1, "passed": 4, "failed": 2, "reportedCases": 6, "oomKilled": false, "watchdogTriggered": false, "resourceSamples": 76, "maxSampleCpuPercent": 195.19, "maxSampleMemoryMiB": 2032.64, "firstFailureTraces": 2, "logSha256": "858b7d87205470f5f8ee3f1fe400d31a4ecda1b0fcac6a354cc3131bc81f92e9", "reportSha256": "aa91cefec735bd0dc45329a78415cf1912426b552248dc993061948e587fc331", "telemetrySha256": "dd1899555253f10363416aece1b5ac0bc0cc9505ddbb2a4e5fe0b7080889d407" }
+  ],
+  "totals": { "plannedCases": 165, "reportedCases": 165, "passed": 157, "failed": 8, "skipped": 0, "unreported": 0, "firstFailureTraces": 6 },
+  "observations": {
+    "keybindingCase": "regular: real help honors explicit native pass-through without submitting the old draft",
+    "keybindingOutcomes": ["failed", "failed", "passed"],
+    "keybindingDurationsMs": [10774, 10726, 823],
+    "keybindingFailure": "Actual /quit is refused during active response and unchanged exit poll expires. This is observed within one fixed artifact/profile; no failure probability or root-cause correction is inferred.",
+    "otherUnitOwners": "PlantUML, configuration-defaults and all12 transfer cases pass in all three repetitions; their original CI failures remain unclassified, not cleared.",
+    "numericBudgetDurationsMs": { "haiku": [4531, 4487, 4482], "haikuDated": [4565, 4515, 4505], "opus": [4572, 4530, 4534], "opusDated": [4566, 4599, 4561], "sonnet": [4558, 4566, 4575], "sonnetDated": [4538, 4570, 4578] },
+    "numericBudgetInterpretation": "All pass but remain close to the unchanged5000ms parent; no enclosing-deadline repair or latency cause is established.",
+    "browserFailure": "Mobile-dark and mobile-light screenshot comparisons fail in all three slots with an Offline banner. The historical desktop-dark44.78125px pagination anchor failure does not reproduce. These outcomes must not be relabelled as the same incident."
+  },
+  "separateNetworkControl": {
+    "scope": "Declared after the six-slot sample, before these additional probes. Not an added successful repetition or replacement for any failed slot.",
+    "navigatorOnline": { "networkNone": false, "networkBridge": true, "browserVersionBoth": "156.0.8078.114" },
+    "browserRun": { "network": "bridge", "otherProfileAndCommandChanges": false, "exitCode": 0, "passed": 6, "failed": 0, "logSha256": "70d1d9b8ea6eeec64809b24cba452f473922b73386a774bc3bfbbc7afbfe8fab", "reportSha256": "2ebe14b868af8fb4355c4f6e13b1e103d66c5f0607271d69d007f6260fd4378e", "telemetrySha256": "ecbd16d90f38da267dbb3ba71c41d709e05f7bb232c4c1d6b7436d8b4e99abd5" },
+    "interpretation": "Network isolation changes actual Chromium online state and production offline presentation; the single network-bridge control passes the same six assertions without changing goldens/tolerances. This controls the measurement-induced banner, not the historical CI anchor cause or whole-suite health. All service fixtures/credentials remain synthetic and mocked/loopback; no live-account mode is introduced."
+  },
+  "qualification": "Controlled owner evidence only. REL-01 advances to PARTIAL, not DONE: same-artifact variability is observed and all planned outcomes retained, but sample size/scope/load/reporting gaps prevent suite-level or CI-rate qualification. No source repair, workflow rerun, native waiver or reference update follows from this sample."
+}

@@ -1,0 +1,111 @@
+{
+  "date": "2026-12-08",
+  "scope": "Approvedonly7newhelpertypingdiagnostics;4typingsourcelinesinoneexistingtestfile,noproductbehavior/assertion/root/compilerflagchange",
+  "source": {
+    "head": "24e62ea9354abfcfb26d44925fdb6228bef1b9a7",
+    "file": "packages/server/src/api/sidebar-http.test.ts",
+    "beforeSHA256": "9341d3b90c04fd4f0076bb3bca39e18b80c4458cc4b595e95705a606337fc325",
+    "afterSHA256": "a686177d193bebe0e85b3d7059fdecd9b816800bcb73a8939c3d524e08f57a67",
+    "files": [
+      {
+        "file": "packages/server/src/index.ts",
+        "sha256": "785fb4287383f98c61ec5219e725368073dd249bbe49329c7f21f879cd454f09",
+        "beforeSHA256": "785fb4287383f98c61ec5219e725368073dd249bbe49329c7f21f879cd454f09"
+      },
+      {
+        "file": "packages/server/src/api/sidebar-routes.ts",
+        "sha256": "7caac96f04c0a9cb9fc75f70134a4f39a6bedc937fa90efd3acc5ea7cc2aeee1",
+        "beforeSHA256": "7caac96f04c0a9cb9fc75f70134a4f39a6bedc937fa90efd3acc5ea7cc2aeee1"
+      },
+      {
+        "file": "packages/server/src/api/sidebar-http.test.ts",
+        "sha256": "a686177d193bebe0e85b3d7059fdecd9b816800bcb73a8939c3d524e08f57a67",
+        "beforeSHA256": "9341d3b90c04fd4f0076bb3bca39e18b80c4458cc4b595e95705a606337fc325"
+      }
+    ],
+    "image": "sha256:3edcfee470804ecd2150e36fbc4f2d20e8928e68b62d6680aa37e4df1241ba6c",
+    "physicalBaselineAndCandidateChecks": 2077,
+    "priorOverlayUnchangedInputs": 2076,
+    "currentEditedFiles": 1,
+    "repositoryCodeDelta": "ThreeJSONshapeassertionsandexplicitHTTPemit(string|symbol,...any[])signaturematchingnativevariadicobserverAPI;no @ts-ignore/strictnesschange ornewruntimeguard"
+  },
+  "native": {
+    "strict": 2,
+    "container": 2,
+    "driver": 2,
+    "oomKilled": false,
+    "comparison": 0,
+    "unfilteredCompilerDiagnostics": 46,
+    "expectedResidualFailurePredeclared": true,
+    "fullStrictPass": false
+  },
+  "typingDelta": {
+    "previousDiagnostics": 53,
+    "removedNewHelperDiagnostics": 7,
+    "remainingDiagnostics": 46,
+    "remainingExactlyEqualIncludingFileLineColumnCodeMessage": true,
+    "newHelperDiagnostics": 0,
+    "oldSourceStrictBaselineExecuted": false,
+    "authority": "Compareallcurrentunfilteredcompilerdiagnosticstopreviouslyobserved46locatedonunchangedtestlines. Thisisascopeddeltaresult,notmaskingNative2/filteringcompileroutputorclaimingwholestrictgreen."
+  },
+  "emission": {
+    "typescript": "5.9.3",
+    "target": 9,
+    "module": 99,
+    "sourcemaps": false,
+    "syntaxOptionsDiagnostics": 0,
+    "beforeJS_SHA256": "68961f7a8996fc31043ab125c616dff95fd317e151ed729e82394f258a0cb813",
+    "afterJS_SHA256": "68961f7a8996fc31043ab125c616dff95fd317e151ed729e82394f258a0cb813",
+    "byteIdentical": true,
+    "authority": "TypeScript5.9.3emissionunderexistingtarget/moduleoptions,no runtimebody/Vitesttransformreplay,notsemanticstrictPASS"
+  },
+  "validation": {
+    "newRuntimeBodies": 0,
+    "newWorkspaceTypecheck": false,
+    "newWebOrImageBuild": false,
+    "newBrowserOrCI": false,
+    "priorOwners8AndWorkspace0": "Retained§130source-boundqualification;notclaimednewexecutions. TypeScriptES2022/ESNextoutputidentitydoesNOTproveactualVitesttransform/workertraceidentityorwholeproductruntimeequivalence."
+  },
+  "decision": {
+    "requestedSevenDiagnosticCorrection": "VERIFIED",
+    "wholePrivateStrict": "FAIL46_UNCHANGED_DIAGNOSTICS",
+    "freshCandidateIntegration": "NOT_QUALIFIED;priorWebSIGSEGVnotreplayed/waived",
+    "hostedENOTEMPTYCause": "UNKNOWN",
+    "notClaimed": [
+      "new8casePASS",
+      "fullstrictPASS",
+      "baseline46debtrepaired",
+      "originalnativecausecure",
+      "freshimage/hostedintegration/performancegain"
+    ],
+    "noFurtherAdmission": "Nopatchof46oldlines/parentassertionrelaxation/dependency/CI/push/dispatch/performancecampaign."
+  },
+  "statusCounts": {
+    "done": 30,
+    "partial": 5,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 85.7
+  },
+  "verification": {
+    "metadataOnly": true,
+    "frozenInputs": 32,
+    "inputManifestSHA256": "7cb02639bbfaa12f10ee8ef990230d893c094254e0bf1d72073c550a459c6b44",
+    "executedReaderSHA256": "9a40297187520c9b137db2807e5d820ce3346d61f86d4da151803e35d91663b3",
+    "productBodyReplaysByMetadataReader": 0,
+    "metadataNative": 0,
+    "metadataNonOOM": true,
+    "metadataImage": "sha256:3edcfee470804ecd2150e36fbc4f2d20e8928e68b62d6680aa37e4df1241ba6c",
+    "all32FrozenInputsUnchanged": true
+  },
+  "libraryDocumentation": {
+    "TypeScript": "5.9.3/Context7/microsoft/typescript",
+    "topic": "Typeannotationandtypeassertionerasure;actualinstalledcompileremissionidentityverified"
+  },
+  "documentationPreparation": {
+    "atomicEditRejected": true,
+    "error": "Found 2 occurrences of edits[11] in docs/audit/test-strategy/AUDIT-1.md. Each oldText must be unique.",
+    "effect": "No partial source/index changes;redundant non-unique target removed and exact final-section anchor used. Documentation-only correction,not compiler/body retry.",
+    "validationBoundary": "Final exact staged-tree/docs checks,not earlier32-inputmetadatareader."
+  }
+}

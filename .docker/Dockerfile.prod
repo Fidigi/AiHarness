@@ -9,8 +9,14 @@ FROM node:${NODE_VERSION}-bookworm-slim AS builder
 ARG NPM_VERSION
 RUN npm install --global npm@${NPM_VERSION} \
     && apt-get update \
-    && apt-get install -y --no-install-recommends g++ make python3 \
+    && apt-get install -y --no-install-recommends ca-certificates g++ libseccomp-dev make python3 \
     && rm -rf /var/lib/apt/lists/*
+COPY .docker/install-plantuml.mjs .docker/plantuml.sha256 .docker/plantuml-sandbox.c /tmp/
+COPY build-inputs/plantuml.jar /tmp/plantuml.jar
+RUN mkdir -p /usr/local/libexec \
+    && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml \
+    && node /tmp/install-plantuml.mjs --staged \
+    && rm /tmp/plantuml.jar /tmp/plantuml.sha256
 WORKDIR /app
 
 # npm workspaces utilise un lockfile unique à la racine.
@@ -31,7 +37,7 @@ FROM node:${NODE_VERSION}-bookworm-slim AS prod
 ARG NPM_VERSION
 RUN npm install --global npm@${NPM_VERSION} \
     && apt-get update \
-    && apt-get install -y --no-install-recommends g++ make python3 \
+    && apt-get install -y --no-install-recommends g++ make python3 fonts-dejavu-core graphviz libseccomp2 openjdk-17-jre-headless \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd -r aiharness && useradd -r -g aiharness -d /app -s /sbin/nologin aiharness
@@ -46,6 +52,8 @@ RUN npm ci --omit=dev \
     && apt-get purge -y --auto-remove g++ make python3 \
     && rm -rf /var/lib/apt/lists/* /root/.npm
 
+COPY --from=builder /usr/local/libexec/ai-harness-plantuml /usr/local/libexec/ai-harness-plantuml
+COPY --from=builder /usr/local/share/ai-harness/plantuml.jar /usr/local/share/ai-harness/plantuml.jar
 COPY --from=builder /app/packages/core/dist ./packages/core/dist
 COPY --from=builder /app/packages/cli/dist ./packages/cli/dist
 COPY --from=builder /app/packages/server/dist ./packages/server/dist

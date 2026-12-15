@@ -4,6 +4,7 @@ import os from 'node:os';
 import type { Readable } from 'node:stream';
 import {
   agentToolExposure,
+  bindExtensionProviderHost,
   collectToolSearchLoadedNames,
   createAgentToolLoadout,
   createMcpOAuthProviderFactory,
@@ -35,7 +36,8 @@ import {
   type ThinkingLevel,
 } from '@ai-harness/core';
 import { reserveProcessStdoutForJsonLines } from '../cli/json-output.js';
-import { configuredBuiltinExtensions, configuredExtensionSelectors, explicitExtensionFiles, ExtensionLoader } from '../extensions/extension-loader.js';
+import { resolvePackageNpmOptions } from '../cli/package-command.js';
+import { configuredBuiltinExtensions, configuredExtensionSelectors, explicitExtensionFiles, temporaryPackageSources, ExtensionLoader } from '../extensions/extension-loader.js';
 import {
   applyAgentModelSettings,
   createConfiguredProviders,
@@ -77,6 +79,7 @@ export interface RpcStartupOptions {
   /** Internal, already-loaded startup generation. Supply registry and loader together. */
   extensionRegistry?: ExtensionRegistry;
   extensionLoader?: ExtensionLoader;
+  packageService?: PluginService;
   skills?: string[];
   promptTemplates?: string[];
   noSkills?: boolean;
@@ -145,6 +148,7 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
   });
   const extensionRegistry = options.extensionRegistry ?? new ExtensionRegistry();
   let controller: RpcController | undefined;
+  let sessionReady = false;
   let providerRuntime: Awaited<ReturnType<typeof createCliProviderRuntime>> | undefined;
   const providerHost = new AbortController();
   let mcpHost: McpSessionHost | undefined;
@@ -176,8 +180,6 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
     if (!!options.extensionRegistry !== !!options.extensionLoader) {
       throw new Error('Prepared RPC extensions require both registry and loader.');
     }
-    extensionRegistry.attachSessionManager(sessionManager);
-
     const cwd = process.cwd();
     const workspaceManager = new WorkspaceManager({ allowedRoots: [cwd], defaultCwd: cwd });
     await workspaceManager.initialize();
@@ -199,6 +201,13 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
       cwd: canonicalCwd,
       projectTrusted: projectResourcesTrusted,
     });
+    const checkProjectTrust = async (cwd:string) => (await resolveProjectTrust({
+      cwd, trustManager, override: contextReloadTrustOverride,
+      defaultProjectTrust: settingsResolution.settings.defaultProjectTrust,
+      includeContextFiles: contextReloadIncludeContextFiles,
+    })).trusted;
+    extensionRegistry.attachSessionManager(sessionManager, async cwd =>
+      await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd));
     let contextSettings = settingsResolution.settings;
     const contextSettingsSources = {
       cwd: canonicalCwd, agentDir: settingsResolution.agentDir, homeDir: contextReloadHomeDir,
@@ -251,8 +260,17 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
       trustManager,
       path.join(settingsResolution.agentDir, 'plugins.json'),
       settingsResolution.agentDir,
+      undefined,resolvePackageNpmOptions(settingsResolution,canonicalCwd,options.projectTrust),
     );
-    if (settingsResolution.agentDirTrusted) await pluginService.load();
+    if (settingsResolution.agentDirTrusted) {
+      await pluginService.load();
+      if(options.packageService) pluginService.adoptRuntimePackages(options.packageService);
+      else {
+        const warnings=await pluginService.resolveRuntimePackages(settingsResolution,{offline:options.offline,projectTrusted:options.projectTrust,
+          temporarySources:temporaryPackageSources(options.extensions)});
+        for(const warning of warnings) process.stderr.write(redactor.redact(`Warning: Package ${warning.source}: ${warning.reason}\n`));
+      }
+    }
     const packageContext = {
       cwd: canonicalCwd,
       projectId: workspaceDescriptor.id,
@@ -266,7 +284,7 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
         [packageSkills, packagePrompts, packageExtensions] = await Promise.all([
           pluginService.getEnabledResourceLocations('skill', packageContext),
           pluginService.getEnabledResourceLocations('prompt', packageContext),
-          options.noExtensions ? Promise.resolve([]) : pluginService.getEnabledExtensionFiles(packageContext),
+          pluginService.getEnabledExtensionFiles(packageContext,{onlyTemporary:options.noExtensions}),
         ]);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -310,10 +328,12 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
       projectSkillSelectors: resolveAgentResourceSelectors(settingsResolution, 'skills', undefined, 'project'),
       globalPromptSelectors: resolveAgentResourceSelectors(settingsResolution, 'prompts', undefined, 'global'),
       projectPromptSelectors: resolveAgentResourceSelectors(settingsResolution, 'prompts', undefined, 'project'),
-      globalPackageSkillPaths: packageSkills.filter(item => item.scope === 'global').map(item => item.path),
-      projectPackageSkillPaths: packageSkills.filter(item => item.scope === 'project').map(item => item.path),
-      globalPackagePromptPaths: packagePrompts.filter(item => item.scope === 'global').map(item => item.path),
-      projectPackagePromptPaths: packagePrompts.filter(item => item.scope === 'project').map(item => item.path),
+      temporaryPackageSkillPaths: packageSkills.filter(item=>item.temporary).map(item=>item.path),
+      temporaryPackagePromptPaths: packagePrompts.filter(item=>item.temporary).map(item=>item.path),
+      globalPackageSkillPaths: packageSkills.filter(item => !item.temporary&&item.scope === 'global').map(item => item.path),
+      projectPackageSkillPaths: packageSkills.filter(item => !item.temporary&&item.scope === 'project').map(item => item.path),
+      globalPackagePromptPaths: packagePrompts.filter(item => !item.temporary&&item.scope === 'global').map(item => item.path),
+      projectPackagePromptPaths: packagePrompts.filter(item => !item.temporary&&item.scope === 'project').map(item => item.path),
       skillPaths: options.skills,
       promptPaths: options.promptTemplates,
       discoverSkills: !options.noSkills,
@@ -334,9 +354,11 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
       includeGlobalLocation: false,
       includeProjectLocation: !options.noExtensions,
       includeEnvironmentPaths: !options.noExtensions,
+      isolatedPackageFiles: () => packageExtensions,
       paths: [
+        ...packageExtensions,
         ...(settingsResolution.agentDirTrusted && !options.noExtensions ? [path.join(settingsResolution.agentDir, 'extensions') + path.sep] : []),
-        ...explicitExtensionFiles(options.extensions), ...packageExtensions,
+        ...explicitExtensionFiles(options.extensions),
       ],
       selectors: () => configuredExtensionSelectors(settingsResolution, options.noExtensions),
       isProjectTrusted: () => projectResourcesTrusted,
@@ -374,7 +396,20 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
       metaOAuth: providerRuntime.metaOAuth,
       xaiOAuth: providerRuntime.xaiOAuth,
       network: providerRuntime.network,
-      extensionProviders: extensionRegistry.getProviderDefinitions(),
+    });
+    const configuredRuntime = providerRuntime;
+    bindExtensionProviderHost({ registry: extensionRegistry, providers, signal: providerHost.signal,
+      configure: (type, definition) => {
+        const secret = definition.defaultConfig?.apiKey;
+        if (typeof secret === 'string') redactor.add(secret);
+        const network = configuredRuntime.network, credential = configuredRuntime.values.get(type);
+        return { ...definition.defaultConfig, ...(credential ? { apiKey: credential } : {}),
+          transport: network.transport, ...(network.httpProxy ? { httpProxy: network.httpProxy } : {}),
+          httpIdleTimeoutMs: network.httpIdleTimeoutMs, websocketConnectTimeoutMs: network.websocketConnectTimeoutMs,
+          requestTimeoutMs: network.requestTimeoutMs, providerMaxRetries: network.maxRetries,
+          providerMaxRetryDelayMs: network.maxRetryDelayMs, type };
+      },
+      changed: (_type, previous, current) => controller?.replaceConfiguredProvider(previous, current),
     });
     extensionRegistry.addVirtualProviders(providers);
     const effectiveModels = applyAgentModelSettings({
@@ -431,8 +466,15 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
     const selectedStaticTools = selectRegisteredTools(registeredTools,
       cliToolSelectionOptions(() => extensionRegistry.getTools(), toolSelectionOptions));
     const selectedTools = selectedStaticTools.filter(tool => isDeclaredToolExposure(agentToolExposure(tool)));
+    const admittedToolDeclarations = (sessionId: string) => {
+      const session = sessionManager.get(sessionId);
+      const tools = () => extensionRegistry.getTools({projectCwd:session?.cwd});
+      return selectRegisteredTools(tools(),cliToolSelectionOptions(tools,{...toolSelectionOptions,preset:session?.toolPreset}))
+        .filter(tool=>agentToolExposure(tool)!=='hidden');
+    };
 
     controller = new RpcController({
+      resolveHostControlCwd: cwd => workspaceManager.resolve(cwd, {kind:'directory'}),
       offline,
       provider: startup.provider,
       providers,
@@ -469,7 +511,13 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
         return () => { contextSettings = next; };
       },
       tools: toChatToolDefinitions(selectedTools),
+      availableToolNames: sessionId => admittedToolDeclarations(sessionId).map(tool=>tool.name),
+      admittedToolDeclarations,
       readMcpContent: (sessionId, reference) => mcpHost!.readRetainedContent(sessionId, reference),
+      ...(builtinExtensions.mcp?{refreshMcp:async(sessionId:string,signal:AbortSignal)=>{
+        const session=sessionManager.get(sessionId);if(!session?.cwd||cliToolsDisabled(options)||session.toolPreset==='chat-only')return false;
+        await mcpHost!.prepareForPrompt({sessionId,cwd:session.cwd,preset:session.toolPreset,signal});return true;
+      }}:{}),
       prepareDynamicTools: async (sessionId, signal) => {
         try {
           const session = sessionManager.get(sessionId);
@@ -524,6 +572,9 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
           return {
             tools: toChatToolDefinitions(loadout.getTools()),
             resolveTools: () => toChatToolDefinitions(loadout.getTools()),
+            availableTools: () => loadout.getAvailableTools().map(tool=>tool.name),
+            toolCatalogue: () => ({admitted:loadout.getAvailableTools(), declared:loadout.getTools(false).map(tool=>tool.name)}),
+            activateTools: names => loadout.activateTools(names),
             execute,
             isHosted: name => loadout.isCodemode(name) || loadout.isToolSearch(name) || loadout.isDynamicTool(name),
             getToolResultMetadata: (name, result) => loadout.resultMetadata(name, result),
@@ -543,6 +594,7 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
       redactText: value => redactor.redact(value),
       redactJson: value => redactor.redactJson(value),
       createTextRedactor: () => redactor.createStream(),
+      enrollProviderCredential: value => redactor.add(value),
       steeringMode: settingsResolution.settings.steeringMode,
       followUpMode: settingsResolution.settings.followUpMode,
       retryEnabled: settingsResolution.settings.retry?.enabled,
@@ -559,17 +611,14 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
         currentSessionId: '',
         cwd: canonicalCwd,
         projectTrusted,
-        isProjectTrusted: async cwd => (await resolveProjectTrust({
-          cwd, trustManager, override: contextReloadTrustOverride,
-          defaultProjectTrust: settingsResolution.settings.defaultProjectTrust,
-          includeContextFiles: contextReloadIncludeContextFiles,
-        })).trusted,
+        isProjectTrusted: checkProjectTrust,
         notify: (message, level = 'info') => extensionUi.notify(message, level),
         requestInteraction: request => extensionUi.request(request),
         ui: extensionUi.ui,
       },
     }, output);
     await controller.initialize();
+    sessionReady = true;
 
     const handleLine = async (line: string): Promise<void> => {
       if (!line.trim()) return;
@@ -654,6 +703,7 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
   // Fatal framing/input errors still join admitted handlers and output deliveries.
   await Promise.allSettled([...pending]);
   try { await mcpHost?.shutdown(); } catch (error) { cleanupError ??= error ?? new Error('MCP shutdown failed.'); }
+  try { if (sessionReady) await controller?.observeSessionQuit(); } catch (error) { cleanupError ??= error ?? new Error('Session observation failed.'); }
   try { await extensionRegistry.shutdown(); } catch (error) { cleanupError ??= error ?? new Error('Extension shutdown failed.'); }
   try {
     await outputTail;

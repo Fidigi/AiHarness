@@ -20,4 +20,4 @@ Related reasoning, tools and command output share a process group even when the 
 
 Reconnect restores the active phase and latest tool progress within the current server generation. Slow connections may skip superseded running progress or text deltas only when complete replacement records exist; lifecycle and terminal records are not silently discarded. Running progress is process-local, **not crash-durable**. Saved terminal replies/results are separate.
 
-See [the user guide](./user-guide.md) for trust, sessions and commands, and [the technical contract](../../ai/topics/detached-streams.md) for source ownership and limits.
+See [the user guide](./user-guide.md) for trust, sessions and commands, and [the technical contract](../../ai/topics/web/detached-streams.md) for source ownership and limits.

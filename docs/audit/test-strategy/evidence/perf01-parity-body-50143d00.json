@@ -1,0 +1,956 @@
+{
+  "plan": {
+    "declaredAt": "2026-12-12T00:03:03.147Z",
+    "source": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+    "reviewHead": "085189a63e1ec8dfbfc5b58b776ab7ba752762a3",
+    "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+    "scope": "Private insertion-only TypeScript AST diagnostic on 21 exact declarations of the existing 48-case comparator. No framework/dependency/checked-in source changes; no full owner/suite/CI/repeated benchmark.",
+    "slots": [
+      [
+        "calibration",
+        2,
+        "one synthetic pass/one deliberate failure and real lazy fixture witnesses. Native1 expected; must validate before real bodies"
+      ],
+      [
+        "parity",
+        48,
+        "single exact same-scope comparator owner pass on retained image; keep any native failures"
+      ]
+    ],
+    "resources": {
+      "cpu": 2,
+      "gib": 8,
+      "pids": 512,
+      "noAdditionalSwap": true,
+      "network": "none",
+      "workers": 1,
+      "retries": 0,
+      "runtimeCapSeconds": 110,
+      "attachCapSeconds": 125,
+      "totalCapSeconds": 270
+    },
+    "stops": "First unexpected setup/native/catalog/witness mismatch. No retry or replacement profile. Store case ID, body marker, numeric times and worded disposition, not inputs/outputs from the private observer."
+  },
+  "hosted": {
+    "run": {
+      "id": 48832475965,
+      "attempt": 1,
+      "event": "workflow_dispatch",
+      "head": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+      "checkout": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+      "conclusion": "success",
+      "start": "2026-12-11T17:06:17Z",
+      "updated": "2026-12-11T17:45:13Z"
+    },
+    "artifact": {
+      "id": 16551351847,
+      "name": "unit-results-partition-1-attempt-1",
+      "sha256": "sha256:fa9b350535236e8711f8aac95ced71aab2901467d95c1c972c20d4da83ecb33f",
+      "bytes": 388892
+    },
+    "catalogFileSHA256": "c5dd8a19d50e55ed04dbb45fcc0fdb62d2ca7e9f0a0060bbb3337f87cd12f875",
+    "comparisonFileSHA256": "2c6765498df59c20b944b1ab8cadb5f8605e93713ea9b5e3cb9bb756f5e76f3f",
+    "catalogSha256": "92a65586da8bee148f6e859ddec0fd000f78d66211f9b7b10b060d0b88ac4f1a"
+  },
+  "readerSHA256": "2e4f1ea3be01d3c045d29598c6ee2d4eabe2fc77d18a28d884b848401e9e3079",
+  "catalogReaderSHA256": "7043aefc23c156a0efbd0675bd594b4c3a1cbf3194dbd9a36d6abdb608e34275",
+  "profiles": [
+    {
+      "profile": "calibration",
+      "exitCode": 1,
+      "paired": 2,
+      "nativeDispositions": {
+        "passed": 1,
+        "failed": 1
+      },
+      "transform": {
+        "version": "5.9.3",
+        "profile": "calibration",
+        "files": [
+          {
+            "file": "tests/functional-parity/phase-calibration.test.ts",
+            "originalSHA256": "25bde22ea55081fdf6e5c8188c41452ebb7cc1ceb9424bbe53ec0cc660e640d1",
+            "overlaySHA256": "8ece6228a3401a58a8fe3e50d282d8adb6de8e788ffe0d78cda4b9d795031273",
+            "locations": [
+              {
+                "site": 22,
+                "callbackSHA256": "59fc677202f70468d256b6dfe53d4649c2555826088aaf604d4ba5107a907ce4"
+              },
+              {
+                "site": 29,
+                "callbackSHA256": "bb2f300607e3f2011160db18aa92b2179c9193705fba65e59054e20729672884"
+              }
+            ]
+          }
+        ]
+      },
+      "container": {
+        "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+        "state": {
+          "Dead": false,
+          "Error": "",
+          "ExitCode": 1,
+          "FinishedAt": "2026-12-12T00:03:03.916226684Z",
+          "OOMKilled": false,
+          "Paused": false,
+          "Pid": 0,
+          "Restarting": false,
+          "Running": false,
+          "StartedAt": "2026-12-12T00:03:03.286316011Z",
+          "Status": "exited"
+        },
+        "cpus": 2000000000,
+        "memory": 8589934592,
+        "swap": 8589934592,
+        "network": "none",
+        "pids": 512
+      },
+      "owners": [
+        {
+          "file": "tests/functional-parity/phase-calibration.test.ts",
+          "rows": 2,
+          "staticSites": 2,
+          "bodyMs": 13.26411499999999,
+          "nativeMs": 85.24635699999999,
+          "signedResidualMs": 71.982242,
+          "negativeResiduals": 0
+        }
+      ],
+      "rows": [
+        {
+          "file": "tests/functional-parity/phase-calibration.test.ts",
+          "site": 22,
+          "id": "763524385_0",
+          "pid": 53,
+          "startMs": 95.251379,
+          "endMs": 107.778661,
+          "status": "passed",
+          "bodyMs": 12.527282,
+          "nativeMs": 47.719409,
+          "nativeLessBodyMs": 35.192127,
+          "syntheticFixtureSetupMs": 18.459477000000007,
+          "syntheticFixtureCleanupMs": 15.209496000000001
+        },
+        {
+          "file": "tests/functional-parity/phase-calibration.test.ts",
+          "site": 29,
+          "id": "763524385_1",
+          "pid": 53,
+          "startMs": 142.182648,
+          "endMs": 142.919481,
+          "status": "failed",
+          "bodyMs": 0.7368329999999901,
+          "nativeMs": 37.52694799999999,
+          "nativeLessBodyMs": 36.790115,
+          "syntheticFixtureSetupMs": 18.272858999999997,
+          "syntheticFixtureCleanupMs": 15.27013199999999
+        }
+      ],
+      "rawSHA256": {
+        "bodies.jsonl": "424817f814458bd4ebe4d16e45cca0c00b4023e54db6c84017005f7c35616bfe",
+        "client.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "container.id": "17291fcf0fa8aa67c03d9d2bb775c1b7c60e0f18ce2ea4e8742377cee3c3bebf",
+        "container.json": "394631fba5fdbaabec408c045d1d7c70b53b0bc41f0cfdfc17f939d83070a317",
+        "copy-native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy-observer.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "fixture-witness.jsonl": "a2a45623ff5170ac477ca336416e08da977c9d2718f819fd23cc18d01bb6a67c",
+        "native.log": "462079a9e01a5c1160d78b642a0533e30ac1d332b88e086c9ebbff2b8a19a43a",
+        "outcomes.json": "a8f0f8f341512ea0550c92bdaee96b5a5306604767287d6b93183620d7151fa9",
+        "progress.jsonl": "d0595f1e0c1e47587a6e7e84f3a8ca2a79a279ca43cc2d03d9070eb48ee61d30",
+        "removal.log": "48606df3fc4809869c90e3decaee870a16b8477dfe9306e5d9fc4f6c1d77339b",
+        "transform.json": "7cf8fc69c95c91c413c396d6707f0022f95c3bcb6c226e9a707e996b40a2d29f",
+        "vitest.json": "bf27dd67ac01832b03c80123256c97332035d6b213b536ed89a515e858051f67"
+      }
+    },
+    {
+      "profile": "parity",
+      "exitCode": 0,
+      "paired": 48,
+      "nativeDispositions": {
+        "passed": 48
+      },
+      "transform": {
+        "version": "5.9.3",
+        "profile": "parity",
+        "files": [
+          {
+            "file": "tests/functional-parity/installed-process.test.ts",
+            "originalSHA256": "100c98c2470449042d3de9b1dd45baf28a40778cfe4367f1630ec2ede21272cb",
+            "overlaySHA256": "4e7a368cab2713b949a50fd3a173277efa3ccf8ed39da0cf6172e1dabb0e9f3b",
+            "locations": [
+              {
+                "site": 22,
+                "callbackSHA256": "4a7b4f0c7518710f6b331aedbc8a31381aa3a6a34fb9d92687c7382a577c8ac9"
+              },
+              {
+                "site": 49,
+                "callbackSHA256": "60577bd6590dbb76dc330a05354f40596f5d7cdd1eebff0a4407d3ab41139641"
+              },
+              {
+                "site": 61,
+                "callbackSHA256": "88e83701ae05a46439a07c1c7917b883f01ae0b0fed23f67a39fad4316808ce9"
+              },
+              {
+                "site": 75,
+                "callbackSHA256": "fd722788730fbd652e3bb2b8e65136db0980f930bede0f6bf12ed3ddffba4c89"
+              },
+              {
+                "site": 101,
+                "callbackSHA256": "aff2d1e30bb7d68a71fdb6d6487bbc34a16535665551620e5d28b54ea0c72b74"
+              },
+              {
+                "site": 157,
+                "callbackSHA256": "d6ee4db4daf03300c281d88654c00ad77a685788e861bf65aebe85a91d9eac11"
+              },
+              {
+                "site": 178,
+                "callbackSHA256": "315e4f288a2b89264a85ab42e4b0378b9d9d6663ebf7b074596dbbae9e932719"
+              },
+              {
+                "site": 188,
+                "callbackSHA256": "9b6dcf0c524b7d31e105051a4785902f3384db3d55de9a02e9b80387311735e6"
+              },
+              {
+                "site": 206,
+                "callbackSHA256": "bf554d33b153a8583bc1a7b41fe136b614c8fa1e76e3a2fafdf4ce4bca14dbe8"
+              },
+              {
+                "site": 217,
+                "callbackSHA256": "c36ee34d56cd97abceaebb0610b4c58a55358fc9c4d067f167566aae7b7c2f31"
+              },
+              {
+                "site": 233,
+                "callbackSHA256": "a6411079a5a807f44ecc92a02f8f4c4114310964ce8dbea5db863cfa238a5e04"
+              },
+              {
+                "site": 242,
+                "callbackSHA256": "04d24ba99d2edb709ce5fc0cad81b05785a501b11fc4450fa465b552d98d8bfb"
+              }
+            ]
+          },
+          {
+            "file": "tests/functional-parity/functional-parity.test.ts",
+            "originalSHA256": "1551b2e45296e663e85d9cf319e5e4c50175f62019bc222692c7de8f84131a33",
+            "overlaySHA256": "878a2ed446864c2a40372333ae510bd0d93e727b70f0857b1b53aa4a53310070",
+            "locations": [
+              {
+                "site": 30,
+                "callbackSHA256": "4384fcefece44477a7e7f2a025f862259b94ca6257b37b44b4aa9725417c9494"
+              },
+              {
+                "site": 45,
+                "callbackSHA256": "0b8f5f20d021b9348027ee88de231c6a35d1440502ff726bf0533c03762671a3"
+              },
+              {
+                "site": 51,
+                "callbackSHA256": "5e056b60e80edd906339eaa0576c98d5ff0229843c6ccd781f8d042ca85134f8"
+              },
+              {
+                "site": 87,
+                "callbackSHA256": "af32db1cfd4752cf0741f8eeaef391d95c13777da070980cd13f11a634a34d1e"
+              },
+              {
+                "site": 104,
+                "callbackSHA256": "4db392cd8d9553005ebff1710582079c8baff6b392445be72d2e594c5318c4db"
+              },
+              {
+                "site": 130,
+                "callbackSHA256": "a343c4c0618e0a7986edcf63c8d5f25a0a24a71d0aa8c4e7a4c232c5d61e2b37"
+              },
+              {
+                "site": 144,
+                "callbackSHA256": "45d71da61e25913a0c3393afa506e4f08f29da01f29ffa752f397dfe990ad241"
+              },
+              {
+                "site": 152,
+                "callbackSHA256": "a7f461d84d9c7e922232d1fdf1397977bd6e57a96e6ecaa18af2211722cf070f"
+              }
+            ]
+          },
+          {
+            "file": "packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+            "originalSHA256": "477e3ff141cc62aa530977b21326adb4e3b4c26eb189ecd237794d5c83419e02",
+            "overlaySHA256": "02cb9ea5408547f884ee0de002c5385535386fcd1362f8a74a2de503cd3695a2",
+            "locations": [
+              {
+                "site": 10,
+                "callbackSHA256": "c94d132de3c60981048d5e370ec3eaa09d80a14d91a897546363867284ef0b63"
+              }
+            ]
+          }
+        ]
+      },
+      "container": {
+        "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+        "state": {
+          "Dead": false,
+          "Error": "",
+          "ExitCode": 0,
+          "FinishedAt": "2026-12-12T00:03:24.904523943Z",
+          "OOMKilled": false,
+          "Paused": false,
+          "Pid": 0,
+          "Restarting": false,
+          "Running": false,
+          "StartedAt": "2026-12-12T00:03:04.198154412Z",
+          "Status": "exited"
+        },
+        "cpus": 2000000000,
+        "memory": 8589934592,
+        "swap": 8589934592,
+        "network": "none",
+        "pids": 512
+      },
+      "owners": [
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "rows": 17,
+          "staticSites": 12,
+          "bodyMs": 4540.939776,
+          "nativeMs": 4545.350679,
+          "signedResidualMs": 4.410903000000076,
+          "negativeResiduals": 0
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "rows": 30,
+          "staticSites": 8,
+          "bodyMs": 12085.654175999993,
+          "nativeMs": 12091.807543999998,
+          "signedResidualMs": 6.153368000004775,
+          "negativeResiduals": 0
+        },
+        {
+          "file": "packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+          "rows": 1,
+          "staticSites": 1,
+          "bodyMs": 1641.952586,
+          "nativeMs": 1642.942199,
+          "signedResidualMs": 0.989612999999963,
+          "negativeResiduals": 0
+        }
+      ],
+      "rows": [
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 22,
+          "id": "-622743523_0_0",
+          "pid": 53,
+          "startMs": 97.412374,
+          "endMs": 614.770058,
+          "status": "passed",
+          "bodyMs": 517.357684,
+          "nativeMs": 518.264307,
+          "nativeLessBodyMs": 0.9066230000000814
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 22,
+          "id": "-622743523_0_1",
+          "pid": 53,
+          "startMs": 615.287203,
+          "endMs": 649.374119,
+          "status": "passed",
+          "bodyMs": 34.086915999999974,
+          "nativeMs": 34.27638200000001,
+          "nativeLessBodyMs": 0.18946600000003855
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 49,
+          "id": "-622743523_0_2",
+          "pid": 53,
+          "startMs": 649.6382,
+          "endMs": 684.177636,
+          "status": "passed",
+          "bodyMs": 34.53943600000002,
+          "nativeMs": 34.808531000000016,
+          "nativeLessBodyMs": 0.269094999999993
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 61,
+          "id": "-622743523_0_3",
+          "pid": 53,
+          "startMs": 684.474942,
+          "endMs": 684.623947,
+          "status": "passed",
+          "bodyMs": 0.14900499999998829,
+          "nativeMs": 0.4061709999999721,
+          "nativeLessBodyMs": 0.2571659999999838
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 75,
+          "id": "-622743523_0_4",
+          "pid": 53,
+          "startMs": 684.891838,
+          "endMs": 753.457037,
+          "status": "passed",
+          "bodyMs": 68.565199,
+          "nativeMs": 68.80665199999999,
+          "nativeLessBodyMs": 0.2414529999999786
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 75,
+          "id": "-622743523_0_5",
+          "pid": 53,
+          "startMs": 753.641173,
+          "endMs": 820.487124,
+          "status": "passed",
+          "bodyMs": 66.84595100000001,
+          "nativeMs": 66.98737199999994,
+          "nativeLessBodyMs": 0.14142099999992297
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 101,
+          "id": "-622743523_0_6",
+          "pid": 53,
+          "startMs": 820.862806,
+          "endMs": 852.977288,
+          "status": "passed",
+          "bodyMs": 32.114482000000066,
+          "nativeMs": 32.418830999999955,
+          "nativeLessBodyMs": 0.3043489999998883
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 101,
+          "id": "-622743523_0_7",
+          "pid": 53,
+          "startMs": 853.147018,
+          "endMs": 884.749867,
+          "status": "passed",
+          "bodyMs": 31.602848999999992,
+          "nativeMs": 31.749959999999987,
+          "nativeLessBodyMs": 0.14711099999999533
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 157,
+          "id": "-622743523_1_0",
+          "pid": 53,
+          "startMs": 885.221432,
+          "endMs": 2105.214162,
+          "status": "passed",
+          "bodyMs": 1219.9927300000002,
+          "nativeMs": 1220.2736550000002,
+          "nativeLessBodyMs": 0.28092500000002474
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 178,
+          "id": "-622743523_1_1",
+          "pid": 53,
+          "startMs": 2105.544432,
+          "endMs": 2106.118141,
+          "status": "passed",
+          "bodyMs": 0.5737089999997806,
+          "nativeMs": 0.8017119999999522,
+          "nativeLessBodyMs": 0.2280030000001716
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 188,
+          "id": "-622743523_1_2",
+          "pid": 53,
+          "startMs": 2106.397696,
+          "endMs": 4160.692819,
+          "status": "passed",
+          "bodyMs": 2054.295123,
+          "nativeMs": 2054.5534500000003,
+          "nativeLessBodyMs": 0.25832700000046316
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 188,
+          "id": "-622743523_1_3",
+          "pid": 53,
+          "startMs": 4160.887574,
+          "endMs": 4273.883597,
+          "status": "passed",
+          "bodyMs": 112.9960229999997,
+          "nativeMs": 113.11595899999975,
+          "nativeLessBodyMs": 0.11993600000005245
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 206,
+          "id": "-622743523_1_4",
+          "pid": 53,
+          "startMs": 4274.192778,
+          "endMs": 4360.900528,
+          "status": "passed",
+          "bodyMs": 86.70775000000049,
+          "nativeMs": 86.94751899999937,
+          "nativeLessBodyMs": 0.239768999998887
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 206,
+          "id": "-622743523_1_5",
+          "pid": 53,
+          "startMs": 4361.08151,
+          "endMs": 4446.283791,
+          "status": "passed",
+          "bodyMs": 85.20228099999986,
+          "nativeMs": 85.37467600000036,
+          "nativeLessBodyMs": 0.17239500000050612
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 217,
+          "id": "-622743523_1_6",
+          "pid": 53,
+          "startMs": 4446.553846,
+          "endMs": 4527.691103,
+          "status": "passed",
+          "bodyMs": 81.13725700000032,
+          "nativeMs": 81.37300400000004,
+          "nativeLessBodyMs": 0.23574699999971926
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 233,
+          "id": "-622743523_1_7",
+          "pid": 53,
+          "startMs": 4527.959917,
+          "endMs": 4528.609716,
+          "status": "passed",
+          "bodyMs": 0.6497989999998026,
+          "nativeMs": 0.8284370000001218,
+          "nativeLessBodyMs": 0.17863800000031915
+        },
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "site": 242,
+          "id": "-622743523_1_8",
+          "pid": 53,
+          "startMs": 4528.806345,
+          "endMs": 4642.929927,
+          "status": "passed",
+          "bodyMs": 114.12358200000017,
+          "nativeMs": 114.36406100000022,
+          "nativeLessBodyMs": 0.2404790000000503
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 30,
+          "id": "137935074_0_0",
+          "pid": 315,
+          "startMs": 1788.889055,
+          "endMs": 1789.513806,
+          "status": "passed",
+          "bodyMs": 0.6247509999998329,
+          "nativeMs": 1.43687900000009,
+          "nativeLessBodyMs": 0.8121280000002571
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 45,
+          "id": "137935074_0_1",
+          "pid": 315,
+          "startMs": 1789.88985,
+          "endMs": 1792.361974,
+          "status": "passed",
+          "bodyMs": 2.4721239999998943,
+          "nativeMs": 2.726543999999876,
+          "nativeLessBodyMs": 0.2544199999999819
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_1_0",
+          "pid": 315,
+          "startMs": 1792.779685,
+          "endMs": 2656.429004,
+          "status": "passed",
+          "bodyMs": 863.6493190000001,
+          "nativeMs": 863.8870790000001,
+          "nativeLessBodyMs": 0.2377599999999802
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_2_0",
+          "pid": 315,
+          "startMs": 2656.716769,
+          "endMs": 3155.613136,
+          "status": "passed",
+          "bodyMs": 498.8963669999998,
+          "nativeMs": 499.0912309999999,
+          "nativeLessBodyMs": 0.19486400000005233
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_3_0",
+          "pid": 315,
+          "startMs": 3155.911944,
+          "endMs": 3620.826877,
+          "status": "passed",
+          "bodyMs": 464.914933,
+          "nativeMs": 465.2922249999997,
+          "nativeLessBodyMs": 0.3772919999996702
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_4_0",
+          "pid": 315,
+          "startMs": 3621.41937,
+          "endMs": 4375.12581,
+          "status": "passed",
+          "bodyMs": 753.7064399999995,
+          "nativeMs": 753.9344070000002,
+          "nativeLessBodyMs": 0.22796700000071723
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_5_0",
+          "pid": 315,
+          "startMs": 4375.45498,
+          "endMs": 5118.302288,
+          "status": "passed",
+          "bodyMs": 742.8473079999994,
+          "nativeMs": 743.0080959999996,
+          "nativeLessBodyMs": 0.1607880000001387
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_6_0",
+          "pid": 315,
+          "startMs": 5118.555263,
+          "endMs": 5583.666633,
+          "status": "passed",
+          "bodyMs": 465.1113699999996,
+          "nativeMs": 465.26303800000005,
+          "nativeLessBodyMs": 0.15166800000042713
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_7_0",
+          "pid": 315,
+          "startMs": 5583.930418,
+          "endMs": 6313.033921,
+          "status": "passed",
+          "bodyMs": 729.1035030000003,
+          "nativeMs": 729.2974979999999,
+          "nativeLessBodyMs": 0.19399499999963155
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_8_0",
+          "pid": 315,
+          "startMs": 6313.311832,
+          "endMs": 6818.02352,
+          "status": "passed",
+          "bodyMs": 504.7116879999994,
+          "nativeMs": 504.92216499999995,
+          "nativeLessBodyMs": 0.21047700000053737
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_9_0",
+          "pid": 315,
+          "startMs": 6818.32911,
+          "endMs": 7323.65763,
+          "status": "passed",
+          "bodyMs": 505.32852,
+          "nativeMs": 505.4652470000001,
+          "nativeLessBodyMs": 0.13672700000006444
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_10_0",
+          "pid": 315,
+          "startMs": 7323.853566,
+          "endMs": 7788.596032,
+          "status": "passed",
+          "bodyMs": 464.7424660000006,
+          "nativeMs": 464.87404100000003,
+          "nativeLessBodyMs": 0.13157499999942956
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_11_0",
+          "pid": 315,
+          "startMs": 7788.801766,
+          "endMs": 8314.784636,
+          "status": "passed",
+          "bodyMs": 525.9828700000007,
+          "nativeMs": 526.1289450000004,
+          "nativeLessBodyMs": 0.14607499999965512
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_12_0",
+          "pid": 315,
+          "startMs": 8315.012368,
+          "endMs": 8840.87118,
+          "status": "passed",
+          "bodyMs": 525.8588120000004,
+          "nativeMs": 525.9900149999994,
+          "nativeLessBodyMs": 0.13120299999900453
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_13_0",
+          "pid": 315,
+          "startMs": 8841.064377,
+          "endMs": 9400.388917,
+          "status": "passed",
+          "bodyMs": 559.3245399999996,
+          "nativeMs": 559.4501950000013,
+          "nativeLessBodyMs": 0.1256550000016432
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_14_0",
+          "pid": 315,
+          "startMs": 9400.564677,
+          "endMs": 9906.487297,
+          "status": "passed",
+          "bodyMs": 505.92261999999937,
+          "nativeMs": 506.06890699999894,
+          "nativeLessBodyMs": 0.14628699999957462
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_15_0",
+          "pid": 315,
+          "startMs": 9906.704817,
+          "endMs": 10426.565593,
+          "status": "passed",
+          "bodyMs": 519.8607759999995,
+          "nativeMs": 519.9826360000006,
+          "nativeLessBodyMs": 0.12186000000110653
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_16_0",
+          "pid": 315,
+          "startMs": 10426.751054,
+          "endMs": 10954.02918,
+          "status": "passed",
+          "bodyMs": 527.2781259999992,
+          "nativeMs": 527.3995139999988,
+          "nativeLessBodyMs": 0.12138799999956973
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_17_0",
+          "pid": 315,
+          "startMs": 10954.211368,
+          "endMs": 11481.930777,
+          "status": "passed",
+          "bodyMs": 527.7194089999994,
+          "nativeMs": 527.8574219999991,
+          "nativeLessBodyMs": 0.13801299999977346
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 51,
+          "id": "137935074_18_0",
+          "pid": 315,
+          "startMs": 11482.146511,
+          "endMs": 12032.131018,
+          "status": "passed",
+          "bodyMs": 549.9845069999992,
+          "nativeMs": 550.1767490000002,
+          "nativeLessBodyMs": 0.1922420000009879
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 87,
+          "id": "137935074_19_0",
+          "pid": 315,
+          "startMs": 12032.526264,
+          "endMs": 12035.945755,
+          "status": "passed",
+          "bodyMs": 3.419491000000562,
+          "nativeMs": 3.663608999999269,
+          "nativeLessBodyMs": 0.2441179999987071
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 104,
+          "id": "137935074_19_1",
+          "pid": 315,
+          "startMs": 12036.211765,
+          "endMs": 12101.887849,
+          "status": "passed",
+          "bodyMs": 65.67608400000063,
+          "nativeMs": 65.93978500000048,
+          "nativeLessBodyMs": 0.2637009999998554
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 130,
+          "id": "137935074_19_2",
+          "pid": 315,
+          "startMs": 12102.125734,
+          "endMs": 12165.135411,
+          "status": "passed",
+          "bodyMs": 63.00967700000001,
+          "nativeMs": 63.23922400000083,
+          "nativeLessBodyMs": 0.22954700000082084
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 144,
+          "id": "137935074_20_0",
+          "pid": 315,
+          "startMs": 12165.446696,
+          "endMs": 12178.302236,
+          "status": "passed",
+          "bodyMs": 12.855539999998655,
+          "nativeMs": 13.053019999999378,
+          "nativeLessBodyMs": 0.19748000000072352
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 144,
+          "id": "137935074_21_0",
+          "pid": 315,
+          "startMs": 12178.458115,
+          "endMs": 12193.087684,
+          "status": "passed",
+          "bodyMs": 14.629569000000629,
+          "nativeMs": 14.74626299999909,
+          "nativeLessBodyMs": 0.11669399999846064
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 144,
+          "id": "137935074_22_0",
+          "pid": 315,
+          "startMs": 12193.218962,
+          "endMs": 12198.753959,
+          "status": "passed",
+          "bodyMs": 5.534996999998839,
+          "nativeMs": 5.647124000000986,
+          "nativeLessBodyMs": 0.11212700000214681
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 152,
+          "id": "137935074_23_0",
+          "pid": 315,
+          "startMs": 12198.988259,
+          "endMs": 12542.372443,
+          "status": "passed",
+          "bodyMs": 343.38418400000046,
+          "nativeMs": 343.7308329999996,
+          "nativeLessBodyMs": 0.3466489999991609
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 152,
+          "id": "137935074_24_0",
+          "pid": 315,
+          "startMs": 12542.848336,
+          "endMs": 12826.259273,
+          "status": "passed",
+          "bodyMs": 283.41093700000056,
+          "nativeMs": 283.5515720000003,
+          "nativeLessBodyMs": 0.14063499999974738
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 152,
+          "id": "137935074_25_0",
+          "pid": 315,
+          "startMs": 12826.52591,
+          "endMs": 13542.378271,
+          "status": "passed",
+          "bodyMs": 715.8523609999993,
+          "nativeMs": 715.9891060000009,
+          "nativeLessBodyMs": 0.1367450000016106
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "site": 152,
+          "id": "137935074_26_0",
+          "pid": 315,
+          "startMs": 13542.576177,
+          "endMs": 13882.417064,
+          "status": "passed",
+          "bodyMs": 339.8408869999985,
+          "nativeMs": 339.9941749999998,
+          "nativeLessBodyMs": 0.15328800000133924
+        },
+        {
+          "file": "packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+          "site": 10,
+          "id": "-1706091386_0",
+          "pid": 663,
+          "startMs": 79.698817,
+          "endMs": 1721.651403,
+          "status": "passed",
+          "bodyMs": 1641.952586,
+          "nativeMs": 1642.942199,
+          "nativeLessBodyMs": 0.989612999999963
+        }
+      ],
+      "rawSHA256": {
+        "bodies.jsonl": "94780b335b057b0b00dbd12ac58ef1f1e99a5069344f00906eda76c2ac45989d",
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "container.id": "f6b9a8ddd67b4f9b3020cf8b2b6a1fddce6a1fbb157aa85accf480d032cc9805",
+        "container.json": "f9c824a0fc863f0cb0c048402ff1fbd9cfd4af71e2c046e9e383378020e81070",
+        "copy-native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy-observer.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native.log": "ba3eb2e7842687dbcd90b1d33dde32b7e5da32894c843d049760339e2ddd8fb8",
+        "outcomes.json": "6c8e75c3c22fcad5679ee5841e97ee40b6b34dd0c58430015057b7914a5b28fd",
+        "progress.jsonl": "b9b806c303ed5462b76a4a0b9d2dff20df165d056c346e67de96ff8b0e9a63c6",
+        "removal.log": "8183af67fffe470e92042231137db2d4c2035473a9f39703bc0717e0aff8581e",
+        "transform.json": "4ceb5d90961cde71e81afc9911c9b121f00e5263428f2897db69dfca4184c101",
+        "vitest.json": "5430fa916bf8149b728873e15a67bbc655a42adc807f85642fe9f695cf4da8a1"
+      }
+    }
+  ],
+  "limits": [
+    "Private insertion diagnostic on a pinned three-file scope, not a general AST transformer or runtime hook. Before/after fixture calibration is synthetic.",
+    "Body spans contain case-owned I/O, child waits and internal finally blocks; the separate framework fixture / hook work lies outside. Native-minus-body signed residual is unattributed, not fixture cost.",
+    "Current and hosted cases have identical planned and native IDs, not matching runtime/observer/cache profiles. No fresh A/B, full suite, push or hosted execution."
+  ],
+  "totals": {
+    "calibrationPass": 1,
+    "calibrationIntentionalFailure": 1,
+    "productPass": 48,
+    "registeredCallbackSites": 21,
+    "productBodyMs": 18268.54653799999,
+    "productNativeCaseMs": 18280.100422,
+    "nativeMissing": 0
+  },
+  "review": {
+    "dockerExit": 0,
+    "oomKilled": false,
+    "resource": "network none, 1 CPU/1 GiB/64 PID, 45s+5s cap",
+    "validatedAt": "2026-12-12",
+    "campaignSHA256": "111427970cc53d6092c119c3253a8a240c16f616c913aa577636099b9af0f5cb",
+    "frozenInputsSHA256": "b0c2887c31c260954952e8d5a42964db330044c4a91519ee128b652db088d84a",
+    "rawRoot": "/tmp/perf01-parity-body-sample-hlMS3h"
+  },
+  "status": {
+    "criterion": "PERF-01",
+    "result": "PARTIAL",
+    "done": 32,
+    "total": 35
+  }
+}

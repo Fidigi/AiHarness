@@ -1,0 +1,80 @@
+# Codex SDK
+
+> **Navigation:** Read [project-map.md](../../project-map.md) first, then the [subscription-providers overview](./subscription-providers.md) for shared entry points and contracts.
+
+## Overview
+
+Owns Codex OAuth, dedicated CX transport, private continuation, caller tools and opt-in WebSocket behavior, independently of host enrollment. Historical evidence does not replace current-checkout validation.
+
+## ChatGPT/Codex Core OAuth Foundation
+
+`getOpenAICodexOAuthConfig()` fixes the public client and `auth.openai.com` endpoints independently of environment, labels and OpenAI API-key configuration. `beginOpenAICodexDeviceLogin()` implements OpenAI's JSON `device_auth_id`/`user_code` protocol, not the Copilot/RFC polling body. The one-shot result exposes only the human code, fixed verification URL, expiry and completion/cancel methods; the device ID, authorization code and verifier remain inside the operation. Initial polling is immediate; pending403/404 need no JSON body, other pending/slow-down responses retain a minimum one-second interval and five-second increments. Requests are bounded to15 seconds/256KiB, with a15-minute login lifetime and late-body cleanup. Browser PKCE/callback integration is not implemented by this increment.
+
+Completion returns a normalized OAuth value with `subscription: { provider: 'openai-codex', accountId }`, suitable for the existing one-shot `prepareOAuthLogin` publisher. A host must reserve persistent publication **before** starting remote login and bind both to its owner signal; the Core flow does not itself persist or activate anything. `resolve(label, { env: {}, subscriptionProvider: 'openai-codex', signal })` is the explicit consumer selector. Arbitrary labels stay independent of the issuer, and generic/API-key/Copilot consumers cannot obtain these tokens.
+
+The account ID comes only from the access token's `["https://api.openai.com/auth"].chatgpt_account_id` routing claim. Decoding validates bounded UTF-8/base64url and header-safe identity, **not JWT signatures, service entitlement or model availability**. Account identity must match the encrypted subscription metadata. Native refresh rotates access/refresh credentials through the fixed issuer, refuses a different account ID, and reuses the generation/document-revision/cancellation publication guards; generic OAuth endpoint configuration cannot redirect it. Cancelled remote refresh rotation may require explicit reauthentication; local rollback is not remote revocation or undo.
+
+The Core OAuth receipt separates disposable unsigned-token/transport fixtures from issuer-source review and live acceptance. That OAuth increment adds no catalogue or inference transport by itself. The later SDK subset below is separate evidence; neither Core increment adds API-key factory registration, host login, automatic selection or paid-policy activation. The subsequent CLI and Server/Settings host additions are documented separately below.
+
+## Dedicated Codex SDK SSE Subset
+
+`OpenAICodexProvider(config, credentialSource)` fixes owner/API to `openai-codex`/`openai-codex-responses`, strips supplied API keys/base URLs/headers, and requires an explicit pinned model and current issuer/account credential. It is not factory-registered. The private delegate shares bounded Responses SSE parsing, not API-key authentication or original OpenAI private-replay authority. The default/auto path remains SSE; the later explicit WebSocket subset below adds `websocket` and `websocket-cached` without silent SSE fallback.
+
+`OPENAI_CODEX_MODELS` publishes nine immutable declarations. `getAvailableModels()` separately reads `https://chatgpt.com/backend-api/codex/models?client_version=0.167.2` with Bearer/account headers, intersecting `visibility:list` slugs with those declarations. The URL/query/response schema are reviewed against official Codex `rust-v0.167.2`, independently of the frozen model declarations. Empty/failed discovery grants no static/custom fallback. Discovery and each turn recheck local credentials after fetching the account list; withdrawal/replacement prevents the following inference POST. Listing is current account catalogue evidence, not guaranteed inference entitlement or instantaneous remote revocation.
+
+Inference posts only to `/backend-api/codex/responses` with `chatgpt-account-id`, the experimental Responses header, AiHarness originator/user agent and per-session headers. Dedicated policy includes instructions, low verbosity, encrypted-content request, parallel ordinary tools and per-model effort maps; it does not borrow OpenAI API-key defaults. The backend request omits `max_output_tokens` even if `ChatOptions.maxTokens` is supplied, matching the captured SDK raw path; this is **not** a physical output/spending-cap guarantee. API list prices are not subscription billing metadata. Completion requires terminal authority and visible output, and caller callbacks are awaited.
+
+The transport receipt distinguishes27 normalized, independently executed SDK fetch projections from Core cases and emitted public-Core smoke. Earlier27 legacy-context captures contain no intended system/tools normalization and stay separately retained, not combined into54 matching cases. Request compression/user agent differ deliberately: Core sends uncompressed JSON with AiHarness identity. No live vendor, installed CLI, HTTP host, browser or production acceptance follows.
+
+The initial transport checkpoint did not preserve private CX carriers/text IDs; the independently bound continuation increment below adds that authority explicitly, not merely because the endpoint uses Responses syntax. At that initial SSE checkpoint, WebSocket/cached continuation and constrained tools were absent; the later subsets below deliver them independently. Request compression, native tool search, complete image preparation/profile/default/context/lifecycle and real-account acceptance remain outside those increments. Plain-text mid-conversation system instructions are implemented in the later focused increment below. The later browser-login subset below covers Core and CLI only.
+
+## Native Codex Private Continuation Subset
+
+Exact `OpenAICodexProvider` construction now admits private CX replay through an unexported facade/delegate WeakSet and a per-request owner map. Derived constructors, mutable names and forged public flags do not gain it. Owner/API/requested pinned model remain `openai-codex`/`openai-codex-responses`/the actual request model; response aliases cannot replace that identity. There is no API-key OpenAI, Copilot or other Responses replay grant.
+
+The existing bounded Responses item capture retains ordered completed reasoning JSON (including empty encrypted reasoning), text IDs/`commentary`/`final_answer` phases and composite function-call/item IDs. Native request projection preserves these only for exact physical identity. Foreign visible reasoning becomes text, while foreign opaque fields disappear; same-provider/API cross-model calls omit item IDs and foreign item IDs follow the independently captured split/hash policy. Failed assistant history is omitted. Expurgated/malformed opaque data is not reconstructed. Only successful terminal output with visible content or tools reaches completion; private-only, failed, cancelled or unterminated output cannot publish carriers.
+
+A fresh pinned SDK execution checks the CX module, shared Responses converter and message-transform source-map hashes against commit `06a466935536f8c9bcacb2d5efc0fc021be1bdff`: nine producer requests plus63 whole continuation input arrays (exact/provider/API/model/missing-API/expurgated/failed). Zstd is decoded only in the reference acquisition; Core still sends uncompressed JSON. Core's chat/stream facades compare both captured blocks and those complete arrays. The [reference fixture](../../../../tests/fixtures/codex-continuation-reference.json) contains synthetic unsigned-account tokens/events, not vendor signatures or real entitlement.
+
+Existing shared tool/final publication and JSONL v2 storage preserve the additive fields. Focused durability cases cover reload, owner-only files, credential expurgation, default versus explicit complete exports, target-only context edit/raw clone and subsequent credential withdrawal. Virtual physical routing recognizes CX as private history, preserving foreign visible thoughts without borrowing signatures. An unqualified assistant-image history is refused rather than silently losing its image; complete user/tool image preparation and media lifecycle remain separate.
+
+The source-bound replay receipt separates SDK capture,575 focused cases/eight files, three owning strict roots and the emitted/genuinely installed public-Core consumer. Workspace/parity types pass on the product snapshot; the final test-only overlay adds a required image media type. The initial additional strict Responses-test root retains thirteen diagnostics and is not claimed repaired, despite its376 runtime cases passing. The public consumer checks72 POSTs across the same nine profiles; it is not a private CLI/HTTP/browser journey or complete host/account lifecycle. Existing generic OpenAI/Copilot runtime regressions remain distinct from the pre-existing strict-type diagnostics in the historical Responses test root. No pricing/output/default policy, OAuth/account selection, schema, remote cryptographic verification or whole-criterion completion follows from this subset.
+
+## Codex Mid-Conversation System Instructions
+
+The dedicated CX builder now accepts later plain-text `Message` system entries. The pinned `supportsMidConvoSystemMessages` capability is immutable local model policy: eight models send nonempty updates in place as `developer` messages; Spark folds all later instruction text into top-level `instructions`, separated by blank lines. Existing `systemPrompt` precedence over the first history system message is unchanged. Empty or collapsed system slots are removed before both input construction and private replay, so they cannot consume assistant/tool slots or discard opaque continuations. Caller history is not mutated.
+
+The focused implementation receipt retains two pre-fix failures, a fresh Make image build,69 Core cases/two files and workspace/parity plus two explicit test-root typechecks in Docker. The two new scenarios reuse existing synthetic accounts/events and whole private input arrays, exercising both facades, empty updates and prompt precedence. The existing metadata assertion now checks the capability against all nine pinned model rows. This is source review of pinned transcript/text policy plus mocked Core execution, not a fresh SDK capture or new CLI/HTTP/browser/production/account qualification. A failed bind-mount preparation executed no tests; file copying then allowed the actual RED run. Prompt sections, dynamic tool additions and complete transcript/media parity are not added.
+
+## Codex Constrained Caller Tools
+
+`OpenAICodexChatOptions.tools` now accepts JSON-schema `prefer`/`require`, explicit `false`, and OpenAI Lark/regex grammar variants on exact native construction. All nine pinned CX profiles declare strict/grammar support; mutable account catalogue data grants no capability. Ordinary tools and unsupported `prefer` schemas retain `strict:null`. Successful strict conversion closes object schemas and makes optional properties nullable; unsupported `require` schemas fail before inference. Lark takes precedence over regex. Grammar declarations require one required string property and become native custom tools; streamed raw input is returned under that property, not parsed as JSON.
+
+Per-body private grammar maps bind parsing and paired custom call/output replay. Exact CX item IDs retain `ctc_`; foreign/cross-model or function-mode replay drops incompatible item IDs while preserving correlation and visible content. Caller declarations/history are not mutated. Derived facades gain neither constrained tools nor private replay from forged labels/fields. Existing output/serialized-input limits and terminal-authority guards stay unchanged.
+
+The bounded receipt records fresh pinned SDK execution (24 requests/six refusals,20 declarations/eight replay arrays on two representative models), twelve old-product REDs, fresh Make build, workspace/parity plus two explicit strict roots and582 focused cases/five files PASS. The first new test's TS7030 is retained and corrected with an explicit return. This is synthetic Core/SDK evidence, not grammar fulfilment, real accounts, automatic host-tool controls, CLI/HTTP/browser/installed/production or whole MOD-03 qualification. Explicit WebSocket is delivered independently below; compression is not a prerequisite.
+
+## Explicit Codex WebSocket and Cached Continuation
+
+`OpenAICodexProvider` now honors explicit `transport: 'websocket' | 'websocket-cached'`. Omission/`auto` remains SSE. Connections target only `wss://chatgpt.com/backend-api/codex/responses`, with current validated Bearer/account, the WebSocket beta and session/request headers. Explicit transport failures do not silently become SSE calls. Existing bounded one-time pre-output missing-continuation/connection-limit recovery remains; a lost delta is retried with full context on a fresh socket. An uncached socket is ephemeral; cached operation additionally requires a session ID and always uses `store:false`.
+
+Cached prefixes include the exact projected native assistant array, not a plaintext substitute: encrypted reasoning, text IDs/phases and ordinary/custom calls can precede a delta of tool results or new user input. Full request options and the entire prefix must match; otherwise the request is full-context. Existing512KiB accounting now includes the projected response array. Private per-body grammar/owner maps still govern parsing/replay; generic OpenAI/Azure do not gain native-rich delta policy.
+
+A hashed identity includes account, access-token generation, session, physical model/owner and a facade-local generation, within the existing scope-owned pool. Credential changes, facade replacement, failed/withdrawn publication and scope reset cannot revive another generation's continuation. Concurrent busy turns use separate leases; late old-account consumers cannot overwrite the current account cache. Caller/scope cancellation closes the active lease and fences publication. Old idle generations remain isolated until bounded expiry or scope closure; local retirement is not remote token revocation.
+
+Canonical CLI composition now accepts the existing WebSocket setting, and Server no longer suppresses native Codex under that explicit policy. The bounded receipt records fresh SDK six-frame/two-connection capture, seven old-product REDs, actual RFC6455 loopback continuation/reset, separate authenticated source-HTTP WebSocket/Disconnect and CLI composition controls. Fresh Docker build/workspace/parity/six explicit roots and724 focused cases/ten files pass. Sixteen independently confirmed pre-existing strict diagnostics in `index.test.ts` remain HOLD; new credential-union/implicit-parameter diagnostics are corrected. No new CLI-process/installed/browser/production/account or full-MOD-03 qualification is implied. Earlier incidents/waiver remain unchanged.
+
+
+## Common Changes
+
+- Change a contract here only after inspecting its named implementation and colocated tests; use the [overview](./subscription-providers.md) for shared entry points.
+- For a cross-host change, follow the package boundaries in [project-map.md](../../project-map.md) and retain distinct CLI, HTTP and browser evidence.
+
+## Associated Tests
+
+Use the test paths named in the sections above and the [shared evidence inventory](./subscription-providers.md#associated-tests-and-evidence). Historical counts do not replace running the relevant current tests.
+
+## Related Domains
+
+- [Domain overview](./subscription-providers.md) — shared contracts and entry points.
+- [Sessions](../sessions/sessions.md) — related domain contracts and cross-package ownership.

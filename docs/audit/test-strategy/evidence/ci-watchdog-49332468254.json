@@ -1,0 +1,126 @@
+{
+  "kind": "post-closure-ci-maintenance",
+  "date": "2026-12-14",
+  "run": {
+    "id": 49332468254,
+    "attempt": 1,
+    "event": "pull_request",
+    "conclusion": "failure",
+    "started": "2026-12-14T16:16:03Z",
+    "terminal": "2026-12-14T17:01:29Z"
+  },
+  "checkout": {
+    "sha": "e37c26f14cf294f354e5f0e6e16ae6b3b55942fb",
+    "tree": "06085d0c1b32e6df53f52d369d979340c0333814",
+    "parents": [
+      "b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba",
+      "a5df5f15917e995d934c5c1a1a45381ad912e7cc"
+    ],
+    "head": "a5df5f15917e995d934c5c1a1a45381ad912e7cc",
+    "authority": "GitHub Git commit endpoint",
+    "pushedTree": "06085d0c1b32e6df53f52d369d979340c0333814",
+    "priorGreenTree": "9a404798331ed5e9d960e6086ad2ebc62716df95"
+  },
+  "artifacts": [
+    {
+      "id": 16785660516,
+      "name": "unit-coverage-attempt-1",
+      "sha256": "sha256:9fe6c7d6d3078ee716fefd9ad6dd0d0b730b634cbf345422ef0a9a0de26d5d8d",
+      "bytes": 495
+    },
+    {
+      "id": 16785020865,
+      "name": "playwright-report-partition-1-attempt-1",
+      "sha256": "sha256:1750b174ef32048713d2196d48232ae59f835b46f7a8dfba2d1b903890d29fee",
+      "bytes": 5547318
+    },
+    {
+      "id": 16784695877,
+      "name": "playwright-report-partition-2-attempt-1",
+      "sha256": "sha256:2515af3b3d3f95906fa39652d12db1319b1ad9562cba6c26bcc41468fae4cb20",
+      "bytes": 12934549
+    },
+    {
+      "id": 16784486093,
+      "name": "playwright-report-partition-4-attempt-1",
+      "sha256": "sha256:1eacd32dfed886dca8695985739705809d1c37a899dff9ac8ed29f0d7ab0aa61",
+      "bytes": 11480805
+    },
+    {
+      "id": 16783607319,
+      "name": "unit-results-partition-2-attempt-1",
+      "sha256": "sha256:b9313fd2dd7950330679e2aab3dbb9f1f7cec42fca9398a969de2749aa4cfea7",
+      "bytes": 6791125
+    },
+    {
+      "id": 16782083649,
+      "name": "playwright-report-partition-3-attempt-1",
+      "sha256": "sha256:872c3a60a5663f44a2e2b6917e188cdde38ad6bdf2539ad9b61043dc6534aecb",
+      "bytes": 17999629
+    },
+    {
+      "id": 16781339605,
+      "name": "unit-results-partition-3-attempt-1",
+      "sha256": "sha256:87fc190a65138a61cea4c4b2c966fb6f7464514e6043303380c364acfb3f2b09",
+      "bytes": 6843368
+    },
+    {
+      "id": 16780004469,
+      "name": "unit-results-partition-4-attempt-1",
+      "sha256": "sha256:e6275366798dbef8d0d12208add26b9223b337f881eea84d951801479dc342d2",
+      "bytes": 6640907
+    }
+  ],
+  "logArchiveSha256": "dec1f8b99b7aa6c82d99b4500847912665a256ebf4cb9254ddb00bed90cf02e4",
+  "nativeObserved": {
+    "unit": 9343,
+    "browser": 916
+  },
+  "unitPartition1": "Build failed before product Vitest; no unit-1 artifact. 3030 cases expected on the prior stock catalog, none admitted here.",
+  "merge": {
+    "exit": 1,
+    "coverage": "unavailable",
+    "thresholdEvaluated": false
+  },
+  "firstFailure": {
+    "file": ".docker/timing-comparison.test.mjs",
+    "line": 170,
+    "test": "actual outer watchdog interrupts a stubborn synthetic CLI preflight and admits no case",
+    "error": "TypeError: Cannot read properties of undefined (reading 'status')",
+    "buildControls": {
+      "passed": 129,
+      "failed": 1
+    },
+    "classification": "Test assumed the first preflight command was recorded when GNU timeout returned 124. Same executable/package source as earlier green; the hosted scheduler ordering itself is not recorded."
+  },
+  "contrast": {
+    "delayMs": 1150,
+    "commandsBeforeDelay": 0,
+    "image": "sha256:c9a13496840a240bee68d816c9f917a50406d96ffe5fc4fd683f990b8b925e25",
+    "originalExit": 1,
+    "originalFailure": "same TypeError",
+    "candidateExit": 0,
+    "candidateFocusedPasses": 1,
+    "wholeOwnerPasses": 9
+  },
+  "change": {
+    "file": ".docker/timing-comparison.test.mjs",
+    "sha256": "a23a212285493a3557cef14a5d1eb5ff7cd9d183fed6209ebaeac0742450917e",
+    "mechanism": "Trigger the GNU watchdog expiry only after synthetic git has installed its TERM handler and signalled readiness. Keep the actual CLI interruption, hard kill, reaping and no-case assertions. Production defaults, deadlines and coverage are untouched."
+  },
+  "fresh": {
+    "command": "PLANTUML_OFFLINE=1 make build-test",
+    "archiveSha256": "5ec0dacb615ddaf55d08961dac56f4d94a4c868a00746dcce97cadafd171c72d",
+    "image": "sha256:5e23858b396840e0bf9319b0a4efd8578f933668cc45c4cf2a90ab0a9a56e481",
+    "exit": 0,
+    "packagingPasses": 10,
+    "nodeControlPasses": 130,
+    "verifiedInputs": 1381,
+    "runtime": [
+      "v24.15.0",
+      "timeout (GNU coreutils) 9.1"
+    ],
+    "scope": "Canonical fresh test build from frozen pushed source plus the exact changed test; normal dependency cache reuse; no product unit/E2E or hosted run."
+  },
+  "disposition": "Local maintenance validation only; the red hosted attempt remains red. The closed audit and accepted CI-01 distribution gap are unchanged. A normal maintainer push is needed to verify the repair in hosted ordinary CI; no retry or assistant dispatch."
+}

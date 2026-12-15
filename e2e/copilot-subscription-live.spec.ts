@@ -152,12 +152,16 @@ async function fixture() {
   } catch (error) { await close(); throw error; }
 }
 
-for (const locale of ['en', 'fr'] as const) test(`native Copilot Settings ${locale}: encrypted login, private A/C/R restart/replay, cancellation and logout`, async ({ page }) => {
+// Keep each physical API's complete login/restart/replay/withdrawal lifetime
+// within the unchanged 30s test deadline, rather than sharing it across three.
+for (const locale of ['en', 'fr'] as const) for (const api of ['anthropic-messages', 'openai-completions', 'openai-responses'] as const) test(`native Copilot Settings ${locale}/${api}: encrypted login, private restart/replay, cancellation and logout`, async ({ page }) => {
   const f = await fixture();
+  const cases = f.cases.filter(row => row.api === api);
   const copy = locale === 'fr'
     ? { connect: 'Connecter', reconnect: 'Reconnecter', disconnect: 'Déconnecter', cancel: 'Annuler', connected: 'Fournisseur connecté.', select: 'Sélectionner le Provider IA', model: 'Sélectionner le modèle', newChat: 'Nouvelle conversation', compose: 'Zone de rédaction', send: 'Envoyer' }
     : { connect: 'Connect', reconnect: 'Reconnect', disconnect: 'Disconnect', cancel: 'Cancel', connected: 'Provider connected.', select: 'Select the AI Provider', model: 'Select the model', newChat: 'New chat', compose: 'Message composer', send: 'Send' };
   try {
+    expect(cases).toHaveLength(1);
     expect((await page.request.post(f.base + '/api/auth/login', { headers: { Origin: f.base }, data: { token: 'copilot-browser-admin' } })).status()).toBe(200);
     await reserveReadBudget(page.request, f.base);
     await page.addInitScript(locale => {
@@ -231,7 +235,7 @@ for (const locale of ['en', 'fr'] as const) test(`native Copilot Settings ${loca
       await expect.poll(async () => (await page.request.get(f.base + '/api/agent/runs/' + result.run.id).then(response => response.json()) as { phase: string }).phase).toBe('completed');
       return result.session.id;
     };
-    for (const row of f.cases) {
+    for (const row of cases) {
       // Explicit fixture-owner defaults initialize new drafts only after the no-selection login check.
       expect((await page.request.patch(f.base + '/api/configuration/scope', { data: { scope: 'global', values: {
         provider: 'github-copilot', model: row.model, thinking: 'off', toolPreset: 'default', autoCompaction: false,
@@ -257,7 +261,7 @@ for (const locale of ['en', 'fr'] as const) test(`native Copilot Settings ${loca
         expect(await readFile(sessionFile, 'utf8')).toBe(journal);
       }
     }
-    expect(await readFile(f.marker, 'utf8')).toBe('effect\neffect\neffect\n');
+    expect(await readFile(f.marker, 'utf8')).toBe('effect\n');
     expect(f.exchanges).toBe(2);
     await page.goto('about:blank'); await f.restart();
     expect(f.exchanges).toBe(2); // Cold startup does not initialize credentials.
@@ -274,7 +278,7 @@ for (const locale of ['en', 'fr'] as const) test(`native Copilot Settings ${loca
       subscription: { provider: 'github-copilot', availableModelIds: f.models } });
     if (durable?.credential.type !== 'oauth') throw new Error('Missing refreshed fixture credential.');
     expect(Number.isFinite(durable.credential.expiresAt)).toBe(true); expect(durable.credential.expiresAt!).toBeGreaterThan(Date.now());
-    for (const row of f.cases) {
+    for (const row of cases) {
       const id = sessions.get(row.model)!;
       const loaded = await page.request.get(f.base + '/api/sessions/' + id).then(response => response.json()) as Session;
       expect(loaded.messages.filter(message => message.role === 'assistant').map(message => message.blocks)).toEqual([row.blocks, row.blocks.filter(block => block.type !== 'tool_call')]);
@@ -297,7 +301,7 @@ for (const locale of ['en', 'fr'] as const) test(`native Copilot Settings ${loca
     }
     expect(f.exchanges).toBe(3);
     expect((await stat(f.file)).mode & 0o777).toBe(0o600);
-    expect(await readFile(f.marker, 'utf8')).toBe('effect\neffect\neffect\n');
+    expect(await readFile(f.marker, 'utf8')).toBe('effect\n');
     for (const secret of [f.token, f.rotatedToken, f.grant]) {
       expect(await readFile(f.file, 'utf8')).not.toContain(secret);
       await expect(page.locator('body')).not.toContainText(secret);
@@ -329,15 +333,15 @@ for (const locale of ['en', 'fr'] as const) test(`native Copilot Settings ${loca
     expect(await withdrawn.resolve('github-copilot', { env: {}, subscriptionProvider: 'github-copilot' })).toBeUndefined();
     expect(mutations.some(path => path.includes('/models/enabled') || path.includes('/configuration/'))).toBe(false);
     const count = f.calls.length;
-    for (const row of f.cases) {
+    for (const row of cases) {
       const denied = await page.request.post(f.base + '/api/agent/runs', { data: { sessionId: sessions.get(row.model), cwd: f.cwd, provider: 'github-copilot', model: row.model, input: 'withdrawn', autoCompaction: false, maxRetries: 0 } });
       expect(denied.status()).toBe(500); expect(await denied.json()).toEqual({ error: 'Internal server error' });
       expect(await assistants(sessions.get(row.model)!)).toHaveLength(3);
     }
-    expect(f.calls).toHaveLength(count); expect(await readFile(f.marker, 'utf8')).toBe('effect\neffect\neffect\n');
+    expect(f.calls).toHaveLength(count); expect(await readFile(f.marker, 'utf8')).toBe('effect\n');
     expect(f.calls.filter(call => !call.body)).toHaveLength(15); expect(f.exchanges).toBe(4);
     expect(f.calls.filter(call => call.url === 'https://api.enterprise.githubcopilot.com/models')).toHaveLength(2);
-    expect(f.calls.filter(call => call.body && new URL(call.url).hostname === 'api.enterprise.githubcopilot.com')).toHaveLength(3);
+    expect(f.calls.filter(call => call.body && new URL(call.url).hostname === 'api.enterprise.githubcopilot.com')).toHaveLength(1);
     expect(f.calls.filter(call => call.method !== 'GET' && !call.body).every(call => call.url.startsWith('https://github.com/login/'))).toBe(true);
   } finally {
     // Timeout closes Playwright's page before teardown. Still close the owned

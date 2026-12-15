@@ -58,6 +58,20 @@ describe('atomicWriteStableFile', () => {
     expect(await readdir(root)).toEqual(['settings.json']);
   });
 
+  it('retires a staged write when its signal aborts before publication', async () => {
+    const root = await fixture(), target = path.join(root, 'saved.txt');
+    const controller = new AbortController();
+    await writeFile(target, 'previous');
+    await expect(atomicWriteStableFile(target, 'unpublished', {
+      overwrite: true, signal: controller.signal, beforeCommit: async () => {
+        expect((await readdir(root)).some(name => name.endsWith('.staging'))).toBe(true);
+        controller.abort();
+      },
+    })).rejects.toMatchObject({ name: 'AbortError' });
+    expect(await readFile(target, 'utf8')).toBe('previous');
+    expect(await readdir(root)).toEqual(['saved.txt']);
+  });
+
   it('rejects content beyond the caller limit before touching the target', async () => {
     const root = await fixture();
     const target = path.join(root, 'too-large');

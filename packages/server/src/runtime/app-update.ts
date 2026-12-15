@@ -168,6 +168,50 @@ export async function getAppUpdateStatus(force = false): Promise<AppUpdateStatus
   return status;
 }
 
+const stableTag = /^v?(0|[1-9]\d{0,14})\.(0|[1-9]\d{0,14})\.(0|[1-9]\d{0,14})$/u;
+const launcherVersion = /^(0|[1-9]\d{0,14})\.(0|[1-9]\d{0,14})\.(0|[1-9]\d{0,14})(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u;
+
+/** Explicit physical launcher check. Do not borrow the web About cache or its operator endpoint override. */
+export async function checkWebLauncherUpdate(transport: typeof fetch = fetch) {
+  if (process.env.AI_HARNESS_DISABLE_UPDATE_CHECK === '1' || process.env.AI_HARNESS_OFFLINE === '1') {
+    throw new Error('La vérification des mises à jour est désactivée.');
+  }
+  const current = packageVersion(new URL('../../package.json', import.meta.url));
+  if (current.length > 128 || current !== current.trim() || !launcherVersion.test(current)) throw new Error('Version installée du lanceur inconnue.');
+  const ceiling = 256 * 1024;
+  let value: { tag_name?: unknown; draft?: unknown; prerelease?: unknown } | null;
+  try {
+    const response = await transport(DEFAULT_RELEASE_API, {
+      method: 'GET', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'AiHarness-Web' },
+    });
+    if (!response.ok || !response.body || Number(response.headers.get('content-length')) > ceiling) {
+      void response.body?.cancel().catch(() => {});
+      throw new Error();
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    let size = 0, text = '';
+    try {
+      while (true) {
+        const part = await reader.read();
+        if (part.done) break;
+        size += part.value.byteLength;
+        if (size > ceiling) throw new Error();
+        text += decoder.decode(part.value, { stream: true });
+      }
+      value = JSON.parse(text + decoder.decode());
+    } finally { void reader.cancel().catch(() => {}); }
+  } catch { throw new Error('Le service officiel de publication est indisponible.'); }
+  const tag = value?.tag_name;
+  if (typeof tag !== 'string' || tag !== tag.trim() || !stableTag.test(tag) || value?.draft === true || value?.prerelease === true) {
+    throw new Error('Métadonnées de publication invalides.');
+  }
+  const latest = tag.replace(/^v/u, '');
+  return { current, latest, available: compareVersions(latest, current) > 0,
+    url: `https://github.com/Fidigi/AiHarness/releases/tag/${encodeURIComponent(tag)}` };
+}
+
 export function resetAppUpdateCache(): void {
   cached = undefined;
   pending = undefined;

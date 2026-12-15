@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   ProxyAgent,
   WebSocket as UndiciWebSocket,
@@ -5,6 +6,8 @@ import {
   type Dispatcher,
 } from 'undici';
 import type { AgentProviderNetworkSettings } from '../config/agent-settings.js';
+import { AgentAbortError } from '../agent/agent-errors.js';
+import { interceptProviderHeaders, hasExtensionProviderTransport, observeProviderResponse, bindProviderResponseSignal, ExtensionProviderTransportError } from '../extensions/provider-transport-hooks.js';
 
 const RETRYABLE_STATUSES = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
 const nonRetryableSignals = new WeakSet<AbortSignal>();
@@ -205,12 +208,7 @@ function pruneWebSocketPool(): void {
   }
 }
 
-async function connectProviderWebSocket(
-  url: string,
-  headers: Record<string, string>,
-  policy: AgentProviderNetworkSettings,
-  options: AcquireProviderWebSocketOptions,
-): Promise<ProviderWebSocket> {
+function providerWebSocketEndpoint(url: string): URL {
   let parsed: URL;
   if (typeof url !== 'string' || Buffer.byteLength(url) > 8_192 || /[\u0000-\u001f\u007f]/u.test(url)) {
     throw new ProviderNetworkError('websocket-failed', 'The provider WebSocket connection failed.');
@@ -220,6 +218,12 @@ async function connectProviderWebSocket(
   if (!['ws:', 'wss:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.hash) {
     throw new ProviderNetworkError('websocket-failed', 'The provider WebSocket connection failed.');
   }
+  return parsed;
+}
+
+async function connectProviderWebSocket(url: string, headers: Record<string, string>, policy: AgentProviderNetworkSettings,
+  options: AcquireProviderWebSocketOptions, admit?: () => void): Promise<ProviderWebSocket> {
+  const parsed = providerWebSocketEndpoint(url);
   const scope = activeScope(options.scope);
   const scopeSignal = scopeState(scope).controller.signal;
   const signal = options.signal ? AbortSignal.any([options.signal, scopeSignal]) : scopeSignal;
@@ -231,6 +235,7 @@ async function connectProviderWebSocket(
     new UndiciWebSocket(target, init as ConstructorParameters<typeof UndiciWebSocket>[1]) as unknown as ProviderWebSocket
   ));
   let socket: ProviderWebSocket;
+  admit?.();
   try {
     socket = factory(parsed.toString(), {
       headers,
@@ -292,9 +297,22 @@ export async function acquireProviderWebSocket(
   options: AcquireProviderWebSocketOptions = {},
 ): Promise<ProviderWebSocketLease> {
   const scope = activeScope(options.scope);
-  const requestedKey = options.cacheKey;
+  let requestedKey = options.cacheKey;
+  let admit: (() => void) | undefined;
+  if (hasExtensionProviderTransport()) {
+    providerWebSocketEndpoint(url);
+    const scopeSignal = scopeState(scope).controller.signal;
+    const signal = options.signal ? AbortSignal.any([options.signal, scopeSignal]) : scopeSignal;
+    const timeout = withTimeout(signal, policy.websocketConnectTimeoutMs);
+    const intercepted = await interceptProviderHeaders(headers, 'websocket', timeout.signal ?? signal);
+    intercepted.current(); admit = intercepted.current;
+    headers = Object.fromEntries(new Headers(intercepted.headers).entries());
+    options = { ...options, signal: timeout.signal ?? signal };
+    if (intercepted.changed && requestedKey && requestedKey.length <= 1000) requestedKey = createHash('sha256').update(requestedKey).update('\0')
+      .update(JSON.stringify(Object.entries(headers).sort(([a],[b]) => a.localeCompare(b)))).digest('hex');
+  }
   if (!requestedKey || requestedKey.length > 1_000) {
-    const socket = await connectProviderWebSocket(url, headers, policy, { ...options, scope });
+    const socket = await connectProviderWebSocket(url, headers, policy, { ...options, scope }, admit);
     let released = false;
     return {
       socket,
@@ -315,7 +333,7 @@ export async function acquireProviderWebSocket(
     cached.idleTimer = undefined;
     if (!cached.busy && webSocketReusable(cached.socket)
       && Date.now() - cached.createdAt < WEBSOCKET_MAX_AGE_MS) {
-      cached.busy = true;
+      admit?.(); cached.busy = true;
       let released = false;
       return {
         socket: cached.socket,
@@ -338,7 +356,7 @@ export async function acquireProviderWebSocket(
     if (!cached.busy) removeWebSocketEntry(key, cached, 'connection_expired');
   }
 
-  const socket = await connectProviderWebSocket(url, headers, policy, { ...options, scope });
+  const socket = await connectProviderWebSocket(url, headers, policy, { ...options, scope }, admit);
   // Recheck after the asynchronous handshake: another caller may have populated this key meanwhile.
   const concurrent = websocketPool.get(key);
   // Concurrent work for one session gets an ephemeral socket and cannot corrupt continuation state.
@@ -524,22 +542,29 @@ export async function fetchProviderResponse(
   const maxRetries = init.signal && nonRetryableSignals.has(init.signal) ? 0 : policy.maxRetries;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const timeout = withTimeout(requestSignal, policy.requestTimeoutMs);
+    const intercepted = await interceptProviderHeaders(init.headers, 'http', timeout.signal ?? requestSignal);
     try {
       const requestInit = {
         ...init,
+        ...(intercepted.headers ? { headers: intercepted.headers } : {}),
         // Never forward provider credentials across an implicit cross-origin redirect.
         redirect: 'manual' as const,
         ...(timeout.signal ? { signal: timeout.signal } : {}),
         ...(options.dispatcher ? { dispatcher: options.dispatcher } : proxy ? { dispatcher: proxyDispatcher(proxy, scope) as Dispatcher } : {}),
       } as RequestInit;
+      intercepted.current();
       const response = await abortable(fetcher(endpoint.toString(), requestInit), timeout.signal);
+      await observeProviderResponse(response, timeout.signal ?? requestSignal);
       if (options.noRetryStatuses?.includes(response.status) || !RETRYABLE_STATUSES.has(response.status) || attempt >= maxRetries) {
-        return idleTimeoutResponse(response, policy.httpIdleTimeoutMs);
+        const bounded = idleTimeoutResponse(response, policy.httpIdleTimeoutMs);
+        bindProviderResponseSignal(bounded, timeout.signal ?? requestSignal);
+        return bounded;
       }
       // Do not let a non-cooperative body prevent the bounded retry policy from progressing.
       void response.body?.cancel().catch(() => undefined);
       await sleep(retryDelay(attempt, response, policy, now), requestSignal);
-    } catch {
+    } catch (error) {
+      if (error instanceof ExtensionProviderTransportError || error instanceof AgentAbortError) throw error;
       if (init.signal?.aborted) throw abortError(init.signal);
       if (scopeSignal.aborted) {
         throw new ProviderNetworkError('request-failed', 'The provider network runtime is closed.');

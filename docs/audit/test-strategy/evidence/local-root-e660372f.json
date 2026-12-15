@@ -1,0 +1,69 @@
+{
+  "scope": "Unfiltered local Make root started before the fresh GitHub CI completed. Not a qualification of later CI fixture fixes, not a workflow rerun and not an outcome replaced by GitHub greens.",
+  "source": {
+    "sameIncludedInputsAtReceiptSha": "0416ea85fab08df2889456e6353d3bc41b810af6",
+    "includedCodeCheckpoint": "e84c14a7",
+    "image": "ai-harness:qualification-e660",
+    "imageManifest": "e660372f304453d9b740899dc622614848085624e7e0b2bd7b92900f3f2efc3a",
+    "command": "make test IMAGE_TEST_RUN=ai-harness:qualification-e660 TEST_ARGS=",
+    "logSha256": "2d9b260cc234d86625f69f2ff3cf0159bb792f085fb44e246cd233273de6e03c"
+  },
+  "result": {
+    "makeExitCode": 2,
+    "passedFiles": 696,
+    "failedFiles": 5,
+    "totalFiles": 701,
+    "passedCases": 12315,
+    "failedCases": 7,
+    "totalCases": 12322,
+    "durationSeconds": 3810.63
+  },
+  "failedCases": [
+    {
+      "file": "tests/functional-parity/installed-executable.test.ts",
+      "title": "retains original Anthropic/Google/Vertex/Bedrock/MiniMax signed continuation through the installed PATH-bin (vertex/rpc)",
+      "kind": "native child exit",
+      "signal": "SIGSEGV",
+      "evidence": "Probe prints child code=null, signal=SIGSEGV and no RPC records."
+    },
+    {
+      "file": "tests/functional-parity/installed-executable.test.ts",
+      "title": "retains original Anthropic/Google/Vertex/Bedrock/MiniMax signed continuation through the installed PATH-bin (minimax/print)",
+      "kind": "native child exit",
+      "signal": "SIGTRAP",
+      "evidence": "V8 GenerateCodeFromTurboshaftGraph fatal check and explicit child signal=SIGTRAP."
+    },
+    {
+      "file": "tests/functional-parity/installed-executable.test.ts",
+      "title": "preserves public summary transcripts through installed packages (fullscreen/supplied)",
+      "kind": "observation deadline; cause unclassified",
+      "evidence": "Existing10000ms fixture observation expires at probe line144; no native signal is printed."
+    },
+    {
+      "file": "packages/core/src/providers/openrouter-messages.test.ts",
+      "title": "compares independent whole private A arrays through both owning SDKs for anthropic/claude-opus-4.5",
+      "kind": "private-array capture order",
+      "evidence": "Both complete arrays are present, in the reverse order from the positional expectation. No correction or causal proof recorded in this inventory."
+    },
+    {
+      "file": "packages/cli/src/cli/keybindings-process.test.ts",
+      "title": "regular: remapped named word actions dispatch in the real editor, not as native key fall-through",
+      "kind": "shutdown readiness oracle",
+      "evidence": "Actual editor actions/model response are present; /quit is refused as a command during the response despite the revised visual readiness wait. Child does not exit within the unchanged poll."
+    },
+    {
+      "file": "packages/cli/src/cli/nvidia-process.test.ts",
+      "title": "print/off/native=false conserves physical effort, windows and C provenance",
+      "kind": "native child exit",
+      "signal": "SIGSEGV",
+      "evidence": "Explicit returned code=null, signal=SIGSEGV tuple."
+    },
+    {
+      "file": "packages/cli/src/cli/resource-discovery-process.test.ts",
+      "title": "regular/prompt: genuine PTY reload keeps explicit resources, ignores new settings and invokes fresh bytes",
+      "kind": "terminal observation mismatch; cause unclassified",
+      "evidence": "Fresh explicit prompt is sent, but projected assistant text is [1uMock AI Response] rather than the expected literal marker. Raw PTY protocol ownership needs investigation before correction."
+    }
+  ],
+  "qualification": "Failed. Preserve all seven outcomes independently of the fresh GitHub CI, which fails a different installed RPC parent. No omitted native exits, source/profile change, deadline increase or full-root success is inferred."
+}

@@ -107,7 +107,7 @@ function applyNumericAnthropicThinking(body: Record<string, unknown>, options: C
   // The raw builder falls back to 1024 for a zero budget; preserve that only when it fits.
   const budget = Math.min(requested, Math.max(0, maximum - 1024)) || 1024;
   // Preserve the final answer reserve even when a zero budget falls back to 1024.
-  if (budget < 1024 || maximum - budget < 1024) throw new Error('Invalid Anthropic thinking allocation.');
+  if (budget < 1024 || maximum - budget < 1024) throw new ProviderOutputBudgetError('allocation');
   body.max_tokens = maximum;
   body.thinking = { type: 'enabled', budget_tokens: budget, display: 'summarized' };
   delete body.temperature;

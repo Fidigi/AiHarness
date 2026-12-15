@@ -1,0 +1,121 @@
+# Loading And Reload
+
+> **Navigation:** Read [project-map.md](../../project-map.md) first, then the [extensions overview](./extensions.md) for shared entry points and contracts.
+
+## Overview
+
+Owns executable extension loading/reload, package lifecycle and interaction flows. Historical evidence does not replace current-checkout validation.
+
+## Critical Flows
+
+### Load or reload executable modules
+
+1. Discover explicit/global files and trusted project files without following symlinks.
+2. Refuse ordinary path/directory overflow (200 paths, 1,000 entries per directory); retain stable nonlinked, single-link, at-most-5-MiB modules. Apply ordered global/trusted-project CLI settings via additive Core `selectors`: unmarked glob expansion, exact `+path`, exact/subtree `-path`, and `!glob` filtering of actual discovered files. Core `paths` stays literal; containment includes filesystem roots. `ExtensionModuleSelector` retains literal declaring directories through `{ pattern, baseDir }` (absolute base), so directory metacharacters never become wildcard authority; an absolute pattern under that base is first made relative to it. String entries use the loader cwd with the same absolute-under-base rule. Outside-base patterns and nested wildcard segments retain explicit glob semantics; no filesystem probe guesses a literal prefix. Nonempty selection is bounded to 200 selectors/32 KiB each (combined pattern/base for scoped entries) and 1,000 candidates at any step; glob scans share 10,000 entry visits, 256 directory visits and eight descendant levels. Overflow fails the generation, never imports an arbitrary prefix. Nonrecursive patterns avoid deeper traversal.
+3. Import every selected candidate for the next generation; excluded entry bodies are not imported by discovery. Selected Node code may still import them as dependencies; this is not a sandbox.
+4. Atomically replace loader-owned registrations.
+5. On any discovery/import/registration error, keep or restore the previous generation.
+6. On workspace change, clear old handlers if the new candidate cannot commit.
+
+CLI startup loads one trusted generation before strict contributed-option parsing and reuses it in interactive, print, JSON and RPC modes. Ordinary startup and reload retain the independently eligible configured agent-directory location rather than reverting to the home default; callbacks reread ordered selectors on reload. Built-in help/version never import extensions; `--help-extensions` and `--completion` are explicit trust-gated operations. Reload gives ESM and CommonJS entries a fresh identity after successful or failed attempts, without replacing preexisting CommonJS cache entries. Native JavaScript dependencies retain ordinary caches; executable side effects are not transactional. Transformed TypeScript dependencies use the separate private evaluation graph described below. See the [EN startup-option contract](../../../contributors/en/extension-startup-options.md) and [FR contract](../../../contributors/fr/extension-startup-options.md).
+
+### TypeScript entry evaluation
+
+Core admits `.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts` and `.tsx` entries; `.d.ts`, `.d.mts` and `.d.cts` are declarations, never factories. Package inventory, standalone listing and enabled-file selection share this format predicate. Child index lookup preserves existing JavaScript priority (`index.mjs`, `.js`, `.cjs`) before `.ts`, `.mts`, `.cts`, `.tsx`. Distinct source/compiled entry paths remain distinct: select one explicitly rather than autoloading duplicate implementations.
+
+Pinned lazy runtime `jiti` evaluates the **already opened descriptor's source**, not a reopened entry pathname, with native entry loading and filesystem/global module caches disabled. Existing before/open/after identity, size, link, trust and generation checks remain. Each typed entry has a private transformed dependency cache; reload creates a new graph, including after failed attempts. Ordinary native dependencies keep Node caching. Relative/extensionless and late imports work; the exact `@ai-harness/core` root resolves to the host's actual public namespace without another package instance. CommonJS exports, enums, parameter properties and classic JSX are supported; JSX is syntax support, not React/Web UI hosting.
+
+This is transpile-only, not type checking. No implicit `tsconfig` path aliases are loaded, and entry checks do not sandbox dependency imports or Node effects. Parser/evaluation failures return `TypeScript extension evaluation failed.` without source/code frames. CLI ordinary/contributed startup, all headless modes and PTY reload use this path; actual emitted Server HTTP reload/tool execution conserves trust, same-cwd failure retention and failed-workspace retirement. Directory manifests use the bounded literal resolution below; native JavaScript now shares the exact public Core root identity through its own cache-conserving adapter.
+
+### Native JavaScript host identity
+
+Admitted `.js`/`.mjs`/`.cjs` entries and their native file dependencies resolve the exact `@ai-harness/core` root to the actual host namespace, including static, late and cleanup imports. This is not an alias for private subpaths, CLI/Server packages or third-party UI libraries. Native entry format/filename/descriptor checks remain unchanged; JavaScript is not passed through the TypeScript transpiler.
+
+`native-module-alias.ts` owns a contextual Node resolve hook and a scoped CommonJS `Module.prototype.require` adapter. The latter is necessary because Node's same-directory CJS cache can bypass resolve hooks; owned Core requests bypass that cache without deleting/replacing it. Other require calls delegate normally, including preexisting virtual adapters. Hooks/adapters retire with their final owner; a newer foreign require wrapper is never overwritten, and a retained delegate is inert without owned contexts. Unrelated importers retain their own Core installation.
+
+Pending imports hold temporary leases through whole-candidate registration/refusal. Wrapped factories own active leases through awaited user cleanup, including throwing cleanup and direct registry unload. Failed registration restores preceding factory leases. Bounded URL-only dependency edges survive retirement because Node's native modules do; cached CJS children are adopted without mutation. Already-created native exports, caches and privileged effects are not refreshed or revoked by this bookkeeping. Alias context is module identity, not a sandbox or execution permission.
+
+Limits: 1,000 URLs per native graph / 32 KiB per URL; 10,000 active resolver contexts / 20,000 ownership associations; retained process-lifetime metadata of 10,000 parent URLs / 20,000 dependency edges / 16 MiB edge bytes. Cached CJS traversal also bounds nodes and per-node children to 1,000. Overflow fails with `Extension module resolution exceeds its limits.`. Restart clears retained metadata; no Node cache deletion is performed. Literal main/suffix entry selection is separate from this native dependency cache adapter. Exports-only directories and recursively interpreted extension manifests are not entry-resolution rules in the inspected reference loader.
+
+### Directory manifests
+
+Automatic child directories and explicit/environment/settings directory paths may declare exact entries in `package.json` under `aiHarness.extensions` only. Other manifest namespaces do not select resources. An absent extensions field preserves ordinary shallow/index discovery; `[]` explicitly selects nothing. A declared list replaces sibling/index autodiscovery for that directory, while normal outer settings selectors may still remove or explicitly add files. Entries are literal directory-relative paths (portable backslash separators included), not globs/selector operators; metacharacters in declaring directories and filenames stay literal. Installed package resource-pattern semantics are unchanged.
+
+An entry may name a supported file, a missing file request with the suffix fallbacks below, or a module directory. A declared module directory uses its stable `package.json` `main` before a supported index; absent `main` preserves JavaScript-first index priority. Only literal confined descendants are allowed, with at most eight main indirections. Malformed/escaping/self main values never fall back to an index. Nested extension arrays and exports-only directory maps are not reinterpreted. Declarations/non-executable regular files remain ignored as direct declarations; an unresolved, unsafe or nonexecutable main target fails the generation, never imports a prefix or fallback siblings.
+
+Core holds a stable directory and manifest descriptor, compares open/read/path identities, decodes bounded fatal UTF-8 and never executes metadata. Caps: 256 KiB per manifest, 100 exact entries per manifest, 32 KiB per string; one discovery operation shares 200 manifest reads, 4 MiB metadata bytes and 1,000 declared-entry visits across ordinary paths and selectors. Duplicate paths still deduplicate before import; repeated metadata work counts toward bounds. Invalid/mutating metadata returns fixed `Extension manifest is invalid or exceeds its limits.` without quoting source. Failure retains the preceding managed generation; Server workspace retirement still clears prior handlers.
+
+### Literal module requests
+
+A missing explicit/environment/literal-selector or manifest file request without a suffix tries `.mjs`, `.js`, `.cjs`, `.ts`, `.mts`, `.cts`, `.tsx`, in that order. A missing output filename maps only `.js` → `.ts`, `.mjs` → `.mts`, `.cjs` → `.cts`, or `.jsx` → `.tsx`. An existing exact file wins; a safe nonexecutable/declaration file is ignored without selecting a sibling. A physical `.jsx` entry is still outside the executable-format whitelist. Deduplication and exclusions use **resolved actual file paths**, not request aliases. Installed-package resource globs keep their existing actual-file semantics.
+
+Automatic discovery roots remain directories. CLI ordinary/contributed/RPC and Server mark their configured automatic directory paths with a trailing platform separator; Core and exact selectors preserve that directory intent before normalizing paths. A missing `extensions/` must never activate adjacent `extensions.ts`, and `-e ./review.ts/` must not evaluate a file. A bare ordinary directory without resource declarations retains shallow/index discovery; its `main` is not an automatic resource selector. Main resolution applies to **declared module directory targets**.
+
+Example: a discovery directory declares `{"aiHarness":{"extensions":["module"]}}`; `module/package.json` may specify `{"main":"src/review.js"}` backed by `module/src/review.ts`. The shared stable metadata limits above remain in force. Module resolution additionally bounds resolved candidate paths to 32 KiB and shares 10,000 candidate probes per discovery operation, including missing candidates and repeated work. Overflow/unsafe required candidates use the fixed manifest diagnostic and refuse the complete generation. All actual files still undergo entry descriptor admission and fresh trust selection; these conveniences add no glob, package-specifier, filesystem-root or execution authority.
+
+### Optional built-in capabilities
+
+CLI/RPC own three optional hosted capabilities: `builtin:mcp`, `builtin:codemode` and `builtin:tool-search`. Core exports frozen `BUILTIN_EXTENSION_NAMES`, readonly `BuiltinExtensionPolicy` and pure `resolveBuiltinExtensionPolicy`. For virtual IDs, global `!glob` exclusions apply first, exact `+builtin:name` additions next and exact `-builtin:name` removals last. The last matching **trusted** project override wins over global policy; plain IDs do not override exclusions. Explicit `-e builtin:name` wins last. Exact unknown IDs fail with a value-free error. Each global/project/explicit input admits at most 200 strings of 32 KiB; these virtual names are never filesystem paths. A leading `./` instead denotes a literal path.
+
+`--no-extensions` / `-ne` disables automatic global/project, configured, environment and enabled-package executable discovery plus those optional capabilities. Explicit `-e` files/directories and known built-in IDs still work, behind the unchanged project trust/stable-file rules. Discovery/trust flags must precede contributed options. Core's additive `includeEnvironmentPaths: false` complements the loader's existing global/project location controls; default SDK behavior is unchanged.
+
+This does not disable mandatory workspace tools, skill/prompt/theme resources, providers or explicit administration, and is not an offline/no-tools/sandbox flag. Enabling codemode capability does not override its separate activation, preset or allowlist policy. Disabling the synthetic `tool_search` preserves previously activated eligible tools and third-party replacements, not new hosted search calls. Privileged explicit modules can still execute arbitrary Node code.
+
+Interactive `/reload` refreshes the policy; disk edits alone do not. RPC optional-built-in policy remains a startup snapshot: [scoped context-settings reload](../cli/cli-reference.md) rereads only compaction/branch-summary settings, not executable or built-in generations. `McpSessionHost.setEnabled(false)` retires all owned sessions before awaiting transport closure, blocks captured invocations and late discovery, and prevents prompt-time configuration/credential/connection work. Reenablement is lazy; shutdown cannot reopen. Explicit MCP inspection/Test/admin remains separate and never implicitly reenables prompt hosting. Cancellation cannot undo an already admitted remote effect. File-generation rollback remains separate from the refreshed settings/capability policy. Server/Web settings composition is unchanged.
+
+### Administer a plugin package
+
+```text
+explicit CLI or Web install/update
+  -> Core parses npm:/HTTPS Git/allowed local path
+  -> stage with selected npm/pnpm/Bun script/peer policy, or shallow Git checkout plus dependencies
+  -> bounded symlink-free manifest/convention inventory
+  -> apply package-relative include/exclude filters
+  -> lock and atomically replace package plus non-secret state
+  -> expose enabled resources to the selected runtime composition
+```
+
+`ai-harness package list` and `GET /api/plugins` are metadata-only: they must not execute code, install, update, or contact npm/Git. CLI package actions exit before agent startup. Enabled package resources are workspace/scope filtered; project resources remain hidden until trust. Interactive `/reload` re-resolves package resources for the CLI generation, while Server reload validates and publishes its own runtime generation.
+
+### Update packages with partial outcomes
+
+Core `updateAll` returns a catalogue with operation-only `updateBatch: {outcomes, cancelled}`. Each remote target reports `updated`, `skipped`, `failed`, `cancelled` or `not-attempted`; skipped reasons distinguish exact npm pins, untrusted sources and configuration-managed rows. The report is neither persisted nor attached to passive reads. `updated` means a replacement committed, not necessarily that its version increased. Package-specific failures continue; invalid shared executable/source policy rejects before work. Cancellation retains earlier commits and stops subsequent targets. HTTP returns the processed batch report even for package failures; a disconnected response aborts the active runner. Web preserves failed/skipped update offers and renders each outcome rather than declaring blanket success. Explicit executable reload remains separate. External script effects cannot be rolled back.
+
+### Change a Web package group
+
+`PluginSettings` offers **Enable all** and **Disable all** independently for Project and Global packages. It submits only rows whose enabled state changes in one bounded `PATCH /api/plugins/enabled` request. Core validates at most 100 unique selectors, evaluates trust per entry, applies allowed changes under one inter-process lock and commits them in one atomic state write. The response preserves input order and reports each selector as `changed`, `unchanged`, or `failed`; missing and untrusted project entries do not erase allowed global changes. Only `enabled` and `updatedAt` change, so resource filters remain intact. Disabling an untrusted project entry is safe cleanup, while enabling it is refused. Individual checkbox toggles use the same endpoint with one change, retain optimistic feedback, and reconcile canonical outcomes. Web keeps an explicit reload-pending notice until **Reload resources** succeeds whenever the changed package identity has executable resources in either scope: an empty filtered project package can expose or withdraw global code. Because Core must not reopen an untrusted project package to classify its resources, disabling one conservatively raises the same notice in case its prior runtime generation still contains executable code.
+
+### Request declarative UI
+
+```text
+extension tool/hook -> context.requestInteraction(schema)
+  -> active AgentRuntime admits a bounded ordered request and issues an awaitable handle
+  -> extension.ui event -> ChatView text/form controls
+  -> response/cancel endpoint validates IDs, kind, fields, options and size
+  -> extension resumes or receives cancellation
+```
+
+Never accept extension-provided React, DOM, script, style, or arbitrary HTML. Stop, settlement, executable/tool-generation commit and failed-workspace safety clear cancel pending requests and revoke captured requesters. Passive inventory and failed same-cwd candidates preserve the current generation. Bind Server command requesters before session/trust awaits; an old command must not inherit a new epoch. Focus trap, Escape, restoration, reconnect recovery, and cancellation remain adapter responsibilities. This queue is in-memory, not crash-durable; inherited completed-run retention is not newly bounded.
+
+### Optional Web form lifecycle
+
+`ChatView` delegates ordered-head presentation to `components/ExtensionInteractionBoundary.tsx`; only an actual pending request loads `ExtensionInteractionDialog.tsx` and its own CSS. Loading/error is a local nonmodal region with translated Close/Cancel, not a global Suspense or focus trap. Failed imports remain cached on reopen; explicit page reload warns about unsent text.
+
+The boundary aborts its response transport on schema/request replacement or view retirement. Chat suppresses an aborted reply before updating state; abort does not undo a response already accepted by Server. Workspace ID/cwd, session, run and the full route tuple own presentation. Same-ID/kind compatible fields retain drafts and connected composition; changed controls reset. The mounted form suppresses IME/legacy-229 Enter acknowledgement and Escape propagation without preventing native editing. Ordinary post-composition Enter can submit once.
+
+Initial focus is admitted before the renderer exists and checked again at its first frame: newer focus (including focus then blur), another modal, or re-presentation of the same request in a replacement route defeats it. Return needs the current view, unchanged available fallback and no newer focus/modal. Coarse pointers avoid unsolicited editable autofocus; guarded composer return remains possible after owned manual editing, whose intent is cleared by external focus. Head changes retain the modal but reset owned editable intent; browser-local receipts distinguish accepted duplicate observations from rejected stale callbacks. Exact same-version HTTP head removal requires a private captured reply witness. These are adapter controls, not new runtime authority, crash durability or a general fork-transaction guarantee.
+
+
+## Common Changes
+
+- Change a contract here only after inspecting its named implementation and colocated tests; use the [overview](./extensions.md) for shared entry points.
+- For a cross-host change, follow the package boundaries in [project-map.md](../../project-map.md) and retain distinct CLI, HTTP and browser evidence.
+
+## Associated Tests
+
+Use the test paths named in the sections above and the [shared evidence inventory](./extension-safety.md#associated-tests). Historical counts do not replace running the relevant current tests.
+
+## Related Domains
+
+- [Domain overview](./extensions.md) — shared contracts and entry points.
+- [Security](../security/security.md) — related domain contracts and cross-package ownership.

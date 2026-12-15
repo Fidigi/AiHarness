@@ -1,0 +1,704 @@
+{
+  "date": "2026-12-09",
+  "candidate": "9996c7c49e01365a6d82842b0d8c32aeb5a96834",
+  "base": "10ef8e9d58fd1cdcc93c901188389387e184a35d",
+  "source": {
+    "manifest": "b7eda358e8a18c589dffc24c247fe00eb694ced51c8c9e3491df568b50f81f8c",
+    "tests": 701,
+    "sources": 546,
+    "tsx": 65,
+    "sourceScopeAndThresholdsUnchanged": true,
+    "opportunityComparison": {
+      "scope": "Two one-owner native maps on same product source; counts of report opportunities, not covered counts or a global test run.",
+      "priorSHA256": "3bc11fd8c6574a62f89763e9b6cb6808486fa44f6621fe689f6868e6f92a71d1",
+      "newSHA256": "9c9bbe08c04d959d5388fea4016373532c65ab45c96daa99d2b71fc7e79ae45f",
+      "sources": 546,
+      "v8": {
+        "s": 76034,
+        "f": 14146,
+        "b": 74444,
+        "l": 55682
+      },
+      "istanbul": {
+        "s": 76039,
+        "f": 14146,
+        "b": 74444,
+        "l": 55684
+      },
+      "filesWithDifferentOpportunityCounts": {
+        "s": 3,
+        "f": 2,
+        "b": 0,
+        "l": 2
+      },
+      "legend": "s statements, f functions, b branch slots, l distinct mapped statement start lines"
+    },
+    "provider": "@vitest/coverage-istanbul 5.0.3",
+    "instrumenter": "@vitest/istanbul-lib-instrument 2.1.1 through the public factory",
+    "node": "24.15.0",
+    "vitest": "5.0.3",
+    "backendNote": "Instrumented opportunities are not interchangeable with historical V8 metrics. Numeric thresholds and eligible paths were not retuned."
+  },
+  "v8": {
+    "converterPatch": {
+      "version": "1.0.8",
+      "tarballIntegrity": "sha512-lPdpagk13ANXV+HClJEpCZM7kUsl5XcvgqKzZhaj6Ve1ZFICcY2sGhAN1n1vT0tML6EclT7bfVgTxqL57Gkpow==",
+      "qualification": "Source diff only: function handling changed, absent-else arithmetic not changed."
+    },
+    "engines": [
+      {
+        "node": "v24.23.0",
+        "v8": "13.6.233.17-node.66",
+        "binarySHA256": "20cde0b1c49e2e26eb1807a4db216f18b015dd4c94e7a04fcab6b1bbaed35ec7",
+        "expected": [
+          7,
+          1
+        ],
+        "converted": [
+          7,
+          -3
+        ],
+        "readerExit": 0
+      },
+      {
+        "node": "v26.14.0",
+        "v8": "14.6.202.34-node.58",
+        "binarySHA256": "60d8c15fd5297c82b93afb606a1031a05abff9d2b7d00dc7db1a280198a774bb",
+        "expected": [
+          7,
+          1
+        ],
+        "converted": [
+          7,
+          -3
+        ],
+        "readerExit": 0
+      }
+    ]
+  },
+  "attempts": {
+    "firstIstanbul": {
+      "instrumenter": "1.0.2",
+      "build": 0,
+      "oracle": [
+        7,
+        1
+      ],
+      "oracleExit": 0,
+      "productRunner": 139,
+      "productReport": false
+    },
+    "emptySourceDiagnosis": {
+      "emptyScanExit": 1,
+      "before": 546,
+      "after": 521,
+      "missing": [
+        {
+          "file": "packages/core/src/index.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/cli/src/agent/provider-turn.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/cli/src/agent/tool-loop.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/cli/src/resources/resource-manager.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/cli/src/tui/theme-manager.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/mcp/index.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/extensions/index.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/plugins/index.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/prompts/index.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/resources/index.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/sdk/index.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/sdk/types.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/security/index.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/system/index.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/themes/index.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/tools/index.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/types/codemode.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/types/document-preview.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/types/html-preview.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/types/resource-batches.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/core/src/types/sidebar-state.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/server/src/security/credential-store.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/web/src/i18n/types.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/server/src/runtime/command-runtime.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        },
+        {
+          "file": "packages/server/src/runtime/plugin-service.ts",
+          "nativeCounts": [
+            0,
+            0,
+            0
+          ],
+          "sameSourceBytes": true
+        }
+      ],
+      "wrappedCensusExit": 0,
+      "wrappedProductRunner": 134,
+      "wrappedReport": false
+    },
+    "fastCandidate": {
+      "dependencyProfile": "incremental disposable image; no claim that local 139 or 134 is cured",
+      "oracleHits": [
+        7,
+        1
+      ],
+      "oracleCommand": "Vitest case passed. Separate post-test shell Node printer had a quoting SyntaxError; whole control exit 1. Copied native JSON checked independently.",
+      "controlExit": 1,
+      "shellCasePairs": 17,
+      "shellThresholdErrors": [
+        "ERROR: Coverage for lines (2.7%) does not meet global threshold (70%)",
+        "ERROR: Coverage for functions (1.83%) does not meet global threshold (70%)",
+        "ERROR: Coverage for statements (2.21%) does not meet global threshold (68%)",
+        "ERROR: Coverage for branches (1.07%) does not meet global threshold (55%)"
+      ],
+      "shellNative": 1,
+      "shellGuard": [
+        8,
+        0
+      ],
+      "shellIntegrity": {
+        "valid": true,
+        "issueCount": 0,
+        "samples": [],
+        "truncated": false
+      },
+      "shellMapSHA256": "9c9bbe08c04d959d5388fea4016373532c65ab45c96daa99d2b71fc7e79ae45f"
+    }
+  },
+  "fresh": {
+    "image": "sha256:1893cf74d79b28e7ddc2cb7ddefc132bd39612e677fcb8feb16a04dca93ecc35",
+    "buildExit": 0,
+    "buildLogSHA256": "d42c61c015a7f7b41adc09905c5ee14b81647fb87bd9f05224cbc4f46e85c7b5",
+    "packagingPass": 10,
+    "nodeGatePass": 124,
+    "coverageControlPass": 12,
+    "focusedConfigStrict": "passed before workspace invocation",
+    "workspaceExit": 1,
+    "workspaceLimit": "web compiler SIGBUS, no complete workspace or parity PASS",
+    "typeLogSHA256": "d41310f008af4f977e83d081f86f6d87e05271c8594b76b7ccbdd1d7cf172cb1"
+  },
+  "miniature": {
+    "scope": "Disposable six-source/four-test fixture; not a product baseline.",
+    "firstLayoutFailure": {
+      "runnerExitCode": 0,
+      "finalExitCode": 1,
+      "report": "copied",
+      "outcomes": "unavailable",
+      "progress": "unavailable",
+      "accounting": "copied",
+      "accountingFailed": true,
+      "exportFailed": true,
+      "coverage": "partial"
+    },
+    "secondLayout": "Fixture moved from /sample to canonical /app to align relative outcome/progress paths with fixed collector paths.",
+    "partitions": [
+      {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false,
+        "coverage": "partial"
+      },
+      {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false,
+        "coverage": "partial"
+      },
+      {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false,
+        "coverage": "partial"
+      },
+      {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false,
+        "coverage": "partial"
+      }
+    ],
+    "merge": {
+      "kind": "coverage-merge-replay",
+      "context": "9996c7c49e01365a6d82842b0d8c32aeb5a96834:142:1",
+      "code": 0,
+      "signal": null,
+      "spawnFailed": false,
+      "exitCode": 0,
+      "diagnostic": false,
+      "integrity": {
+        "valid": true,
+        "issueCount": 0,
+        "partitions": [
+          {
+            "partition": 1,
+            "valid": true,
+            "issueCount": 0,
+            "samples": [],
+            "truncated": false
+          },
+          {
+            "partition": 2,
+            "valid": true,
+            "issueCount": 0,
+            "samples": [],
+            "truncated": false
+          },
+          {
+            "partition": 3,
+            "valid": true,
+            "issueCount": 0,
+            "samples": [],
+            "truncated": false
+          },
+          {
+            "partition": 4,
+            "valid": true,
+            "issueCount": 0,
+            "samples": [],
+            "truncated": false
+          }
+        ],
+        "merged": {
+          "valid": true,
+          "issueCount": 0,
+          "samples": [],
+          "truncated": false
+        }
+      },
+      "failedTerminalCases": 0,
+      "elapsedSeconds": 0.318,
+      "reportedTerminalCases": 4,
+      "timings": [
+        {
+          "partition": 1,
+          "runnerExitCode": 0,
+          "failedCases": 0,
+          "containerSeconds": 0.685
+        },
+        {
+          "partition": 2,
+          "runnerExitCode": 0,
+          "failedCases": 0,
+          "containerSeconds": 0.658
+        },
+        {
+          "partition": 3,
+          "runnerExitCode": 0,
+          "failedCases": 0,
+          "containerSeconds": 0.673
+        },
+        {
+          "partition": 4,
+          "runnerExitCode": 0,
+          "failedCases": 0,
+          "containerSeconds": 0.663
+        }
+      ]
+    },
+    "summary": {
+      "lines": {
+        "total": 5,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 80
+      },
+      "statements": {
+        "total": 13,
+        "covered": 12,
+        "skipped": 0,
+        "pct": 92.3
+      },
+      "functions": {
+        "total": 5,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 80
+      },
+      "branches": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "export": {
+      "kind": "coverage-merge-replay",
+      "runnerExitCode": 0,
+      "coverage": "copied",
+      "exportFailed": false
+    }
+  },
+  "remote": {
+    "branch": "audit/cov02-baseline-9996c7c4",
+    "push": "HTTPS 403; remote ref not created by this attempt. Repository-role metadata is not evidence that this credential can write contents.",
+    "dispatched": false,
+    "hostedRun": null
+  },
+  "local": {
+    "profile": "Four Docker unit partitions admitted on the same fresh image. Each: 3 CPUs, 5 GiB RAM, 512 PIDs, network none, init, 70m outer bound, no retry. Other workloads shared the host; not a cost comparison.",
+    "partition": [
+      {
+        "i": 1,
+        "completed": true,
+        "consoleSHA256": "c772bd0e3fb85af456ca5040e59d14cb7cdf751296b2562be4432fd9d9726e97",
+        "accountingSHA256": "15e10b110d7bdd2594eb8ce9826e7a572294ebe06ec39d28da3c3152b455c712",
+        "progressSHA256": "0e387bc7b3a05adcbde373bcdafd68e47c9a7b80173469ae40681d1e64110563",
+        "container": {
+          "imageId": "sha256:1893cf74d79b28e7ddc2cb7ddefc132bd39612e677fcb8feb16a04dca93ecc35",
+          "status": "exited",
+          "exitCode": 139,
+          "oomKilled": false,
+          "startedAt": "2026-12-09T20:42:09.138044213Z",
+          "finishedAt": "2026-12-09T20:52:07.860013389Z"
+        },
+        "export": {
+          "runnerExitCode": 139,
+          "finalExitCode": 139,
+          "report": "unavailable",
+          "outcomes": "unavailable",
+          "progress": "copied",
+          "accounting": "copied",
+          "accountingFailed": true,
+          "exportFailed": true,
+          "coverage": "rejected"
+        },
+        "paired": null,
+        "completeAccounting": false,
+        "plannedCases": null,
+        "unhandledErrors": null,
+        "terminalOutcomes": null,
+        "integrity": null
+      },
+      {
+        "i": 2,
+        "completed": true,
+        "consoleSHA256": "d4784f53e22e9de40d20a047dc4e28e480e07f6b6d62e137ad33a79a90a508cf",
+        "accountingSHA256": "8ef1f71dd829a3ffb3b9f96f2681f99db0b72e395411b38cfd4fca3461d621fc",
+        "progressSHA256": "af682235e2a3598dd825da00b280c4c50768e241c0d88955b0b6bc79da90e06d",
+        "container": {
+          "imageId": "sha256:1893cf74d79b28e7ddc2cb7ddefc132bd39612e677fcb8feb16a04dca93ecc35",
+          "status": "exited",
+          "exitCode": 1,
+          "oomKilled": false,
+          "startedAt": "2026-12-09T20:42:09.141138026Z",
+          "finishedAt": "2026-12-09T21:08:34.229294145Z"
+        },
+        "export": {
+          "runnerExitCode": 1,
+          "finalExitCode": 1,
+          "report": "copied",
+          "outcomes": "copied",
+          "progress": "copied",
+          "accounting": "copied",
+          "accountingFailed": true,
+          "exportFailed": false,
+          "coverage": "partial"
+        },
+        "paired": 3296,
+        "completeAccounting": false,
+        "plannedCases": null,
+        "unhandledErrors": 2,
+        "terminalOutcomes": {
+          "passed": 3284,
+          "failed": 12,
+          "other": 1
+        },
+        "integrity": {
+          "valid": true,
+          "issueCount": 0,
+          "samples": [],
+          "truncated": false
+        },
+        "failedByFile": {
+          "tests/functional-parity/installed-executable.test.ts": 10,
+          "packages/cli/src/cli/package-command.test.ts": 1,
+          "packages/cli/src/cli/tool-progress-child.test.ts": 1
+        },
+        "reportSHA256": "6a36a8f69f1c00eecbc07ff6fa716657f2d738f859914d1f32ca6d4c95f8683b"
+      },
+      {
+        "i": 3,
+        "completed": true,
+        "consoleSHA256": "7ab2cd34129e7d164bb6a5cd1b68d66530a747c8e03998b1f587adc6ba1e9618",
+        "accountingSHA256": "6d1c0ae56f93f019a80ca5df0e8a3e4a4a665a8e470ec86f755d2056f9172273",
+        "progressSHA256": null,
+        "container": {
+          "imageId": "sha256:1893cf74d79b28e7ddc2cb7ddefc132bd39612e677fcb8feb16a04dca93ecc35",
+          "status": "exited",
+          "exitCode": 139,
+          "oomKilled": false,
+          "startedAt": "2026-12-09T20:42:09.145716737Z",
+          "finishedAt": "2026-12-09T20:42:17.01892283Z"
+        },
+        "export": {
+          "runnerExitCode": 139,
+          "finalExitCode": 139,
+          "report": "unavailable",
+          "outcomes": "unavailable",
+          "progress": "unavailable",
+          "accounting": "copied",
+          "accountingFailed": true,
+          "exportFailed": true,
+          "coverage": "unavailable"
+        },
+        "paired": null,
+        "completeAccounting": false,
+        "plannedCases": null,
+        "unhandledErrors": null,
+        "terminalOutcomes": null,
+        "integrity": null
+      },
+      {
+        "i": 4,
+        "completed": true,
+        "consoleSHA256": "f3ae7757cc8a520105d012300c893c90d3605780cf31ba03a749e30f3df3d023",
+        "accountingSHA256": "b75ce5ac320ccbecd12516efe5a23c9d136b49b5171f03b91ef13606018a0dd3",
+        "progressSHA256": "ed8361bb9e45a2681c8c836eba5d3edeb8c3f663a1e9a3c7b2719f7a88414f1b",
+        "container": {
+          "imageId": "sha256:1893cf74d79b28e7ddc2cb7ddefc132bd39612e677fcb8feb16a04dca93ecc35",
+          "status": "exited",
+          "exitCode": 139,
+          "oomKilled": false,
+          "startedAt": "2026-12-09T20:42:09.144233109Z",
+          "finishedAt": "2026-12-09T20:58:55.201329065Z"
+        },
+        "export": {
+          "runnerExitCode": 139,
+          "finalExitCode": 139,
+          "report": "unavailable",
+          "outcomes": "unavailable",
+          "progress": "copied",
+          "accounting": "copied",
+          "accountingFailed": true,
+          "exportFailed": true,
+          "coverage": "rejected"
+        },
+        "paired": null,
+        "completeAccounting": false,
+        "plannedCases": null,
+        "unhandledErrors": null,
+        "terminalOutcomes": null,
+        "integrity": null
+      }
+    ],
+    "merged": null,
+    "currentGlobalMetrics": null,
+    "currentPackageMetrics": null,
+    "mergeDisposition": "NOT-RUN-incomplete-input",
+    "asOfUTC": "2026-12-09T21:09:34.251Z"
+  },
+  "conclusion": "COV-02 PARTIAL. The missing producer alone precludes an honest product baseline. No historical metrics substituted, no automatic rerun."
+}

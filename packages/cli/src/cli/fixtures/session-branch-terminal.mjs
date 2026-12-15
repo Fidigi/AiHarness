@@ -62,8 +62,10 @@ export default api=>{
   }});
   api.before('before:session:branch',async event=>{
     assert.ok(Object.isFrozen(event));assert.equal(event.sourceSessionId,${JSON.stringify(sourceId)});assert.ok(event.signal instanceof AbortSignal);
-    const tag=policy;if(tag.endsWith('hold'))event.signal.addEventListener('abort',()=>{void record({kind:'aborted',tag});},{once:true});
+    const tag=policy,summaryPolicy=tag.startsWith('summary-');if(!summaryPolicy&&tag.endsWith('hold'))event.signal.addEventListener('abort',()=>{void record({kind:'aborted',tag});},{once:true});
     await record({kind:'branch-hook',tag,operation:event.operation,entryId:event.entryId,position:event.position,aborted:event.signal.aborted});
+    // Summary refusal/hold belongs to the later summary hook, not this admission hook.
+    if(summaryPolicy)return;
     if(tag.endsWith('hold'))return new Promise(()=>{});
     if(tag.endsWith('veto'))return {cancel:true};
   });

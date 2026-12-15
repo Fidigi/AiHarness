@@ -20,6 +20,29 @@ afterEach(async () => {
 });
 
 describe('ExtensionLoader', () => {
+  it('isolates package import/factory failures while retiring the previous package generation', async () => {
+    const directory = await tempDirectory(), registry = new ExtensionRegistry();
+    const old = path.join(directory,'old.mjs'), good = path.join(directory,'good.mjs'), syntax = path.join(directory,'syntax.mjs'), factory = path.join(directory,'factory.mjs');
+    await writeFile(old, `export default api=>api.registerCommand('old-package',{description:'Old',handler:()=> 'old'});`);
+    await writeFile(good, `export default api=>api.registerCommand('good-package',{description:'Good',handler:()=> 'good'});`);
+    await writeFile(syntax, 'export default syntax error');
+    await writeFile(factory, `export default api=>{api.registerCommand('partial-package',{description:'Partial',handler:()=>''});throw new Error('Rejected package factory');};`);
+    let packages = [old];
+    let loose: string[] = [];
+    const loader = new ExtensionLoader(registry,{cwd:directory,includeGlobalLocation:false,includeProjectLocation:false,includeEnvironmentPaths:false,
+      paths:()=>[...packages,...loose],isolatedPackageFiles:()=>packages});
+    expect((await loader.loadAll()).committed).toBe(true);
+    packages=[syntax,factory,good];
+    const partial=await loader.reload();
+    expect(partial).toMatchObject({committed:true,loaded:[good]});expect(partial.errors).toHaveLength(2);
+    expect(registry.getCommand('old-package')).toBeUndefined();expect(registry.getCommand('partial-package')).toBeUndefined();
+    expect(registry.getCommand('good-package')).toBeDefined();
+    loose=[syntax];packages=[good];
+    const rejected=await loader.reload();expect(rejected.committed).toBe(false);
+    expect(registry.getCommand('good-package')).toBeDefined();
+    await loader.clear();
+  });
+
   it('discovers files and directory entry points', async () => {
     const directory = await tempDirectory();
     await writeFile(path.join(directory, 'hello.mjs'), 'export default () => {};');

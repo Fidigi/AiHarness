@@ -32,7 +32,7 @@ Sources : `packages/core/src/mcp/config-inventory.ts`, `packages/core/src/mcp/co
 
 **Conséquences.** Aucun helper ne doit contourner les contrôles cachés, réservés au modèle ou récursifs. Les annotations MCP sont des indications non fiables. Extensions approuvées et processus MCP gardent leurs vrais droits. Le store du sandbox suit la branche et ne publie qu’au succès ; effets hôtes et helpers facturés déjà exécutés ne sont pas annulés. L’usage imbriqué normalisé est compté une fois sur le résultat externe ; un coût inconnu reste incomplet. Aucune progression active durable après crash n’est promise.
 
-Sources : `packages/core/src/tools/tool-search.ts`, `packages/core/src/tools/codemode.ts`, `packages/core/src/tools/codemode-worker.ts`. Tests : `packages/core/src/tools/codemode.test.ts`, `packages/core/src/tools/tool-search.test.ts`, `e2e/codemode.spec.ts`. Voir [frontière code-mode](../../ai/topics/codemode.md) et [guide opérateur](../../users/fr/operations.md).
+Sources : `packages/core/src/tools/tool-search.ts`, `packages/core/src/tools/codemode.ts`, `packages/core/src/tools/codemode-worker.ts`. Tests : `packages/core/src/tools/codemode.test.ts`, `packages/core/src/tools/tool-search.test.ts`, `e2e/codemode.spec.ts`. Voir [frontière code-mode](../../ai/topics/extensions/codemode.md) et [guide opérateur](../../users/fr/operations.md).
 
 ## ADR-04 — Séparer chemins accessibles, confiance et capacités
 
@@ -62,7 +62,7 @@ Sources : `packages/core/src/sessions/session-manager.ts`, `packages/core/src/se
 
 **Conséquences.** Limites/médias/coûts inconnus ne valent pas zéro. Composition des budgets CLI/RPC ordinaires, autorité initialement inconnue puis connue, admission modèle effectif/média après hook et reconstruction utile d’overflow restent incomplets. Un refus avant dispatch d’une requête connue impossible ne certifie ni tous les transports ni une comptabilité par tentative réellement réglée. Sous-classes/extensions/dialectes natifs gardent leurs frontières ; le nom du modèle ne prouve pas son support.
 
-Sources : `packages/core/src/providers/model-catalog.ts`, `packages/core/src/providers/model-metadata.ts`, `packages/core/src/agent/provider-request-estimate.ts`, `packages/core/src/providers/anthropic-thinking.ts`, `packages/core/src/sessions/session-accounting.ts`. Tests : `packages/core/src/agent/provider-request-budget.test.ts`, `packages/core/src/providers/provider-output-budget.test.ts`, `packages/core/src/sessions/session-accounting.test.ts`. Voir [fournisseurs](../../ai/topics/providers.md) et [opérations modèles/réglages](../../users/fr/operations.md).
+Sources : `packages/core/src/providers/model-catalog.ts`, `packages/core/src/providers/model-metadata.ts`, `packages/core/src/agent/provider-request-estimate.ts`, `packages/core/src/providers/anthropic-thinking.ts`, `packages/core/src/sessions/session-accounting.ts`. Tests : `packages/core/src/agent/provider-request-budget.test.ts`, `packages/core/src/providers/provider-output-budget.test.ts`, `packages/core/src/sessions/session-accounting.test.ts`. Voir [fournisseurs](../../ai/topics/providers/providers.md) et [opérations modèles/réglages](../../users/fr/operations.md).
 
 ## ADR-07 — Réglages par portée, catalogues passifs et reload explicite
 
@@ -82,7 +82,7 @@ Sources : `packages/core/src/config/agent-settings.ts`, `packages/core/src/exten
 
 **Conséquences.** Séparer protection des données/clé maître et sauvegarder après arrêt des écrivains. Un token d’authentification seul est admin. Le distant exige HTTPS/proxy/origines/limites indépendants. OAuth/logout ne remplace ni autorisation d’outil ni révocation émetteur. Une erreur HTTP ou de publication stable peut suivre le commit : conserver l’incertitude, pas inventer un rollback. HTTP200, sortie0, preview locale et workflow Pages disponible ne prouvent ni santé ni publication distante.
 
-Sources : `packages/server/src/security/request-security.ts`, `packages/core/src/providers/credentials.ts`, `packages/cli/src/cli/offline-mode.ts`, `packages/server/src/web-cli.ts`. Tests : `packages/server/src/security/request-security.test.ts`, `packages/core/src/providers/offline-policy.test.ts`, `packages/server/src/web-cli.test.ts`. Voir [sécurité](../../ai/topics/security.md) et [préparation de l’hôte](../../users/fr/operations.md).
+Sources : `packages/server/src/security/request-security.ts`, `packages/core/src/providers/credentials.ts`, `packages/cli/src/cli/offline-mode.ts`, `packages/server/src/web-cli.ts`. Tests : `packages/server/src/security/request-security.test.ts`, `packages/core/src/providers/offline-policy.test.ts`, `packages/server/src/web-cli.test.ts`. Voir [sécurité](../../ai/topics/security/security.md) et [préparation de l’hôte](../../users/fr/operations.md).
 
 ## ADR-09 — Frontière Web optionnelle petite et autoritaire
 

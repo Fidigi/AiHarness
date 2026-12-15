@@ -4,6 +4,20 @@ import path from 'node:path';
 import { resolveVirtualModelFallback } from '@ai-harness/core';
 import {
   AgentMessageQueue,
+  processExtensionInput,
+  ProcessAbortedError,
+  createExtensionHostControl,
+  createExtensionHostSelection,
+  createExtensionHostActivity,
+  createExtensionHostContext,
+  readExtensionHostSettings,
+  readExtensionCatalogue,
+  createExtensionHostSession,
+  ExtensionProviderTransportError,
+  agentToolExposure,
+  readExtensionToolMetadata,
+  type RegisteredAgentTool,
+  isDeclaredToolExposure,
   retainAgentWork,
   AgentAbortError,
   SessionBranchCancelledError,
@@ -12,6 +26,7 @@ import {
   buildProviderModelCatalog,
   calculatePublishedModelCost,
   getSessionAccounting,
+  readSideChat,
   prepareCompactionContext,
   assertCompactionTranscript,
   getSummaryModelMessages,
@@ -28,6 +43,7 @@ import {
   getProviderPublishedModels,
   getSupportedThinkingLevels,
   prepareMessageImages,
+  ownMessageBlocks,
   resolveRoutedImageTarget,
   normalizeProviderUsage,
   resolveAgentCompactionContextWindow,
@@ -42,6 +58,8 @@ import type {
   ChatToolDefinition,
   CredentialRedactionStream,
   McpRetainedContent,
+  ExtensionHostControl,
+  ExtensionHostMessage,
   ExtensionRegistry,
   ExtensionRuntimeContext,
   ExtensionToolResult,
@@ -72,6 +90,10 @@ export interface RpcDynamicTools {
   tools: ChatToolDefinition[];
   /** Refresh declarations after a discovery tool activates matches. */
   resolveTools?(): ChatToolDefinition[];
+  /** Passive complete native loadout; presence makes its declarations authoritative. */
+  availableTools?(): string[];
+  toolCatalogue?(): { admitted: RegisteredAgentTool[]; declared: string[] };
+  activateTools?(names: Iterable<string>): void;
   execute(
     name: string,
     input: unknown,
@@ -95,6 +117,8 @@ export interface RpcControllerContext {
   extensionRegistry: ExtensionRegistry;
   resourceManager?: ResourceManager;
   toolContext: ExtensionRuntimeContext;
+  /** Explicit allowed-root/canonical admission for extension-owned session actions. */
+  resolveHostControlCwd?(cwd: string): Promise<string>;
   providerName: string;
   model?: string;
   systemPrompt?: string;
@@ -103,10 +127,15 @@ export interface RpcControllerContext {
   /** Passive preparation; the returned privileged host callback publishes synchronously. */
   prepareContextSettingsReload?(signal: AbortSignal): Promise<() => void>;
   tools?: ChatToolDefinition[];
+  /** Passive admitted static names, including deferred declarations; never connects MCP. */
+  availableToolNames?(sessionId: string): string[];
+  admittedToolDeclarations?(sessionId: string): readonly RegisteredAgentTool[];
   /** Resolve session-scoped tools (for example persistent MCP tools) before each prompt. */
   prepareDynamicTools?(sessionId: string, signal: AbortSignal): Promise<RpcDynamicTools>;
   /** Explicit operator read of a process-local, session-owned MCP binary reference. */
   readMcpContent?(sessionId: string, reference: string): Promise<McpRetainedContent | undefined>;
+  /** Explicit scoped normal MCP admission, with no provider turn. */
+  refreshMcp?(sessionId: string, signal: AbortSignal): Promise<boolean>;
   hooks?: { emit(event: string, data: Record<string, unknown>): Promise<void> };
   thinking?: ThinkingLevel;
   providerModels?: () => unknown[] | Promise<unknown[]>;
@@ -132,6 +161,7 @@ export interface RpcControllerContext {
   redactText?: (value: string) => string;
   redactJson?: <T>(value: T) => T;
   createTextRedactor?: () => CredentialRedactionStream;
+  enrollProviderCredential?(value: string): void;
 }
 
 export interface RpcCommandRequest {
@@ -160,6 +190,10 @@ interface RpcImage {
 }
 
 interface PreparedPrompt {
+  customType?: string;
+  customPresentation?: { display?: boolean; details?: unknown };
+  triggerTurn?: boolean;
+  parts?: PreparedPrompt[];
   content: string;
   blocks: MessageContentBlock[];
   images: RpcImage[];
@@ -240,7 +274,7 @@ function optionalImages(value: unknown): RpcImage[] {
   });
 }
 
-function imageBlocks(images: RpcImage[]): MessageContentBlock[] {
+function imageBlocks(images: RpcImage[]): Array<Extract<MessageContentBlock,{type:'image'}>> {
   return images.map(image => ({
     type: 'image',
     mediaType: image.mimeType,
@@ -378,6 +412,17 @@ export class RpcController {
   private model: string | undefined;
   private thinking: RpcThinkingLevel;
   private readonly messageQueue: AgentMessageQueue<PreparedPrompt>;
+  private selectedToolNames?: Set<string>;
+  private selectionDynamicTools: string[] = [];
+  private selectionLoadout?: RpcDynamicTools;
+  private selectionRevision = 0;
+  private selectionObservation = Symbol();
+  private readonly nextTurnMessages = new AgentMessageQueue<PreparedPrompt>();
+  private hostControlLifetime = new AbortController();
+  private readonly sessionCommandLifetime = new AbortController();
+  private readonly pendingSessionCommands = new Set<AbortController>();
+  private nextTurnScope?: {session: Session; cwd: string};
+  private detachHostControlEvents?: () => void;
   private autoRetryEnabled = true;
   private retryActive = false;
   private retryAbortController?: AbortController;
@@ -401,6 +446,24 @@ export class RpcController {
   private eventTail: Promise<void> = Promise.resolve();
   private eventFailure: unknown;
 
+  private async authorizeProviderTransport(provider: AiProvider, name: string, sessionId: string): Promise<boolean> {
+    const session = this.context.sessionManager.get(sessionId), cwd = session?.cwd;
+    const current = () => !this.navigationRetired && this.currentSessionId === sessionId
+      && this.context.provider === provider && this.context.providerName === name && this.context.sessionManager.get(sessionId) === session && session?.cwd === cwd;
+    if (!cwd || !path.isAbsolute(cwd) || !current()) return false;
+    const canonical = this.context.resolveHostControlCwd ? await this.context.resolveHostControlCwd(cwd) : cwd;
+    const trust = this.context.toolContext.isProjectTrusted;
+    const trusted = trust ? await trust(cwd) : this.context.toolContext.projectTrusted === true;
+    return canonical === cwd && trusted === true && current();
+  }
+
+  /** Native composition only; not a protocol command or guest controller capability. */
+  replaceConfiguredProvider(previous: AiProvider | undefined, current: AiProvider | undefined): void {
+    this.selectionRevision++;
+    this.modelCache = undefined;
+    if (current && this.context.provider === previous) this.context.provider = current;
+  }
+
   constructor(
     private readonly context: RpcControllerContext,
     private readonly emitRaw: (record: Record<string, unknown>) => void | Promise<void>,
@@ -412,6 +475,11 @@ export class RpcController {
       steeringMode: context.steeringMode,
       followUpMode: context.followUpMode,
     });
+    if (context.resolveHostControlCwd) {
+      const deleted = ({sessionId}: {sessionId: string}) => { if (sessionId === this.currentSessionId) this.retireHostControls(); };
+      context.sessionManager.on('session:delete', deleted);
+      this.detachHostControlEvents = () => context.sessionManager.off('session:delete', deleted);
+    }
     this.autoRetryEnabled = context.retryEnabled ?? true;
     this.events = new JsonEventStream(
       record => this.emit(record),
@@ -516,6 +584,7 @@ export class RpcController {
         await this.events.compactionEnd('threshold', { aborted: event.cancelled, error: event.error });
       }
     });
+    await this.observeSessionActivation(this.session(),{reason:'startup'});
   }
 
   /** Let accepted work finish on clean JSONL EOF without turning EOF into cancellation. */
@@ -541,6 +610,9 @@ export class RpcController {
   /** EOF retires even requests whose awaited admission has not resumed yet. */
   abortNavigation(): void {
     this.navigationRetired = true;
+    this.sessionCommandLifetime.abort();
+    this.retireHostControls();
+    this.detachHostControlEvents?.(); this.detachHostControlEvents = undefined;
     this.promptAdmission?.controller.abort();
     this.activeNavigation?.controller.abort();
     this.activeContextReload?.controller.abort();
@@ -569,6 +641,19 @@ export class RpcController {
     await this.eventTail;
     if (this.eventFailure) throw this.eventFailure;
     if (this.runFailure) throw this.runFailure;
+  }
+
+  /** Called by the RPC host after joining requests and before registry shutdown. */
+  async observeSessionQuit(): Promise<void> {
+    const {sessionManager,extensionRegistry,resolveHostControlCwd,toolContext}=this.context;
+    const id=this.currentSessionId, session=sessionManager.get(id), trust=toolContext.isProjectTrusted;
+    const cwd=session?.cwd, workspaceId=session?.workspaceId, epoch=this.hostControlLifetime.signal;
+    const current=()=>!!session&&!epoch.aborted&&this.navigationRetired&&this.currentSessionId===id
+      &&this.context.sessionManager===sessionManager&&this.context.extensionRegistry===extensionRegistry
+      &&sessionManager.get(id)===session&&session.cwd===cwd&&session.workspaceId===workspaceId;
+    if (cwd && resolveHostControlCwd && trust && current()) await extensionRegistry.emitScoped('session:deactivate',{
+      cwd,current,authorize:async()=>await resolveHostControlCwd(cwd)===cwd&&await trust(cwd)===true,
+    },{sessionId:id,reason:'quit'});
   }
 
   async handle(request: RpcCommandRequest): Promise<RpcCommandResponse | undefined> {
@@ -609,13 +694,14 @@ export class RpcController {
             if (signal?.aborted) throw new AgentAbortError();
             return success(id, command, { disposition: 'handled' });
           }
-          const prompt = await this.preparePrompt(message, request.images, signal!);
+          const prompt = await this.preparePrompt(message, request.images, signal!,false,undefined,[],request.streamingBehavior==='steer'?'steer':request.streamingBehavior==='followUp'?'followUp':undefined);
+          if (!prompt) return success(id,command,{disposition:'handled'});
           this.assertNoContextReload(command);
           if (this.activeRun && !this.runAccepting) throw new Error('Agent is settling; await agent_settled before prompting.');
           if (this.activeNavigation) throw new Error('prompt is not available while navigating the session tree.');
           if (this.activeRun) {
-            if (request.streamingBehavior === 'steer') this.messageQueue.enqueue('steer', prompt);
-            else if (request.streamingBehavior === 'followUp') this.messageQueue.enqueue('follow-up', prompt);
+            if (request.streamingBehavior === 'steer') this.enqueueMessage('steer', prompt);
+            else if (request.streamingBehavior === 'followUp') this.enqueueMessage('follow-up', prompt);
             else throw new Error("Agent is already processing. Specify streamingBehavior ('steer' or 'followUp') to queue the message.");
             await this.emitQueueUpdate();
             return success(id, command, { disposition: 'queued' });
@@ -626,18 +712,20 @@ export class RpcController {
         case 'steer': {
           const message = requiredString(request.message, 'message');
           if (this.isExtensionCommand(message)) throw new Error('Extension commands are not allowed in steer; use prompt instead.');
-          const prompt = await this.preparePrompt(message, request.images, signal!);
+          const prompt = await this.preparePrompt(message, request.images, signal!,false,undefined,[],'steer');
+          if (!prompt) return success(id,command,{disposition:'handled'});
           this.assertNoContextReload(command);
-          this.messageQueue.enqueue('steer', prompt);
+          this.enqueueMessage('steer', prompt);
           await this.emitQueueUpdate();
           return success(id, command, { disposition: 'queued' });
         }
         case 'follow_up': {
           const message = requiredString(request.message, 'message');
           if (this.isExtensionCommand(message)) throw new Error('Extension commands are not allowed in follow_up; use prompt instead.');
-          const prompt = await this.preparePrompt(message, request.images, signal!);
+          const prompt = await this.preparePrompt(message, request.images, signal!,false,undefined,[],'followUp');
+          if (!prompt) return success(id,command,{disposition:'handled'});
           this.assertNoContextReload(command);
-          this.messageQueue.enqueue('follow-up', prompt);
+          this.enqueueMessage('follow-up', prompt);
           await this.emitQueueUpdate();
           return success(id, command, { disposition: 'queued' });
         }
@@ -651,6 +739,7 @@ export class RpcController {
           this.promptAdmission?.controller.abort();
           // Abort acknowledges withdrawal. agent_settled/close retain physical ownership.
           this.runAccepting = false;
+          this.retireHostControls();
           this.activeRun?.controller.abort();
           if (navigation) await navigation.done;
           if (contextReload) await contextReload.done;
@@ -667,17 +756,8 @@ export class RpcController {
         }
         case 'new_session': {
           await this.ensureIdle(command);
-          const parentSession = typeof request.parentSession === 'string' ? request.parentSession : undefined;
-          const session = await this.context.sessionManager.create({
-            parentId: parentSession,
-            cwd: this.context.toolContext.cwd,
-            model: this.model,
-            thinking: coreThinkingLevel(this.thinking),
-          });
-          this.currentSessionId = session.id;
-          this.resetQueues();
-          await this.emit({ type: 'session_info_changed', name: session.title });
-          return success(id, command, { cancelled: false });
+          const selected=await this.newSession(typeof request.parentSession === 'string' ? request.parentSession : undefined);
+          return success(id, command, { cancelled: selected===undefined });
         }
         case 'get_state':
           return success(id, command, this.state());
@@ -791,9 +871,7 @@ export class RpcController {
           if (levels.length <= 1) return success(id, command, null);
           const current = levels.indexOf(this.thinking);
           const next = levels[(current + 1 + levels.length) % levels.length]!;
-          this.thinking = next;
-          await this.context.sessionManager.update(this.currentSessionId, { thinking: coreThinkingLevel(next) });
-          await this.emit({ type: 'thinking_level_changed', level: next });
+          await this.commitThinking(next);
           return success(id, command, { level: next });
         }
         case 'get_available_thinking_levels':
@@ -832,7 +910,9 @@ export class RpcController {
           if (request.excludeFromContext !== undefined && typeof request.excludeFromContext !== 'boolean') {
             throw new Error('excludeFromContext must be a boolean.');
           }
-          const controller = new AbortController();
+          const controller = new AbortController(), admissionSignal = this.hostControlLifetime.signal;
+          const operatorContext = {...this.context.toolContext,currentSessionId:this.currentSessionId,
+            provider:this.context.provider,providerName:this.context.providerName,hostControl:this.createHostControl(controller.signal)};
           const outputCapture = await createTemporaryProcessOutput({
             prefix: BASH_OUTPUT_DIRECTORY_PREFIX,
             retentionMs: fullOutputRetentionMs(this.context),
@@ -880,14 +960,11 @@ export class RpcController {
           const activeBash: ActiveBash = { controller, done: bashDone };
           this.activeBash = activeBash;
           try {
-            const result = await this.context.extensionRegistry.executeTool('bash', {
+            const result = await this.context.extensionRegistry.executeOperatorShell({
               command: shellCommand,
               excludeFromContext: request.excludeFromContext === true,
             }, {
-              ...this.context.toolContext,
-              currentSessionId: this.currentSessionId,
-              provider: this.context.provider,
-              providerName: this.context.providerName,
+              ...operatorContext,
               processOutputPath: fullOutputPath,
               onProcessOutput: delta => {
                 bashOutputTail = bashOutputTail.then(() => deliverOutput(
@@ -895,7 +972,7 @@ export class RpcController {
                 ));
                 return bashOutputTail;
               },
-            }, controller.signal);
+            }, controller.signal, admissionSignal);
             await bashOutputTail;
             await flushOutput();
             const safeResult = this.context.redactJson?.(result) ?? result;
@@ -912,7 +989,7 @@ export class RpcController {
               ...(truncated ? { fullOutputPath } : {}),
             });
           } catch (error) {
-            if (controller.signal.aborted) {
+            if (controller.signal.aborted || error instanceof ProcessAbortedError || error instanceof AgentAbortError) {
               await bashOutputTail;
               await flushOutput();
               const truncation = truncateToolTail(capturedOutput());
@@ -956,37 +1033,8 @@ export class RpcController {
         }
         case 'switch_session': {
           await this.ensureIdle(command);
-          const requested = requiredString(request.sessionPath, 'sessionPath');
-          const sessionId = path.basename(requested).replace(/\.jsonl$/i, '');
-          const session = this.context.sessionManager.get(sessionId) ?? await this.context.sessionManager.loadFromStore(sessionId);
-          if (!session) throw new Error(`Session not found: ${requested}`);
-          const fallback = await resolveVirtualModelFallback(this.context.sessionManager, session.id,
-            this.context.extensionRegistry.virtualModels, name => this.configuredProvider(name));
-          if (fallback) await this.context.sessionManager.update(session.id, {
-            model: fallback.selection.id, providerConfig: { type: fallback.selection.provider },
-          });
-          this.currentSessionId = session.id;
-          const savedProviderName = fallback?.selection.provider ?? (typeof session.providerConfig?.type === 'string'
-            ? session.providerConfig.type
-            : this.context.providerName);
-          const savedProvider = fallback?.provider ?? this.configuredProvider(savedProviderName);
-          if (savedProvider) {
-            this.context.provider = savedProvider;
-            this.context.providerName = savedProviderName;
-            this.context.toolContext.provider = savedProvider;
-            this.context.toolContext.providerName = savedProviderName;
-          }
-          this.model = fallback?.selection.id ?? session.model ?? this.model;
-          if (this.model) this.context.provider.setConfiguredModel(this.model);
-          this.refreshCompactionSettings(true);
-          this.thinking = clampThinkingLevel(
-            rpcThinkingLevel(fallback?.selection.thinkingLevel ?? session.thinking ?? this.thinking),
-            this.availableThinkingLevels(),
-          );
-          this.resetQueues();
-          await this.emit({ type: 'session_info_changed', name: session.title });
-          await this.emit({ type: 'thinking_level_changed', level: this.thinking });
-          return success(id, command, { cancelled: false });
+          const selected=await this.switchSession(requiredString(request.sessionPath, 'sessionPath'));
+          return success(id, command, { cancelled: selected===undefined });
         }
         case 'navigate_tree': {
           await this.ensureIdle(command);
@@ -1014,7 +1062,7 @@ export class RpcController {
           this.activeNavigation = navigation;
           try {
             const summaryProvider = request.summarize === true
-              ? createProviderBranchSummarizer(this.context.provider, this.model, this.directChat(this.context.provider)) : undefined;
+              ? createProviderBranchSummarizer(this.context.provider, this.model, this.directChat(this.context.provider),this.currentSessionId) : undefined;
             const result = await this.context.sessionManager.navigateTree(this.currentSessionId, entryId, {
               summarize: request.summarize === true, ...summaryProvider,
               ...(request.summarize === true
@@ -1029,6 +1077,7 @@ export class RpcController {
               cancelled: result.status === 'cancelled', stale: result.status === 'stale',
               leafId: this.session().activeLeafId ?? null,
               ...(result.summary ? { summaryEntryId: result.summary.id } : {}),
+              ...(result.label ? { label: result.label } : {}),
             });
           } finally {
             if (this.activeNavigation === navigation) this.activeNavigation = undefined;
@@ -1056,7 +1105,9 @@ export class RpcController {
             if (!clone) throw new Error(`Session not found: ${sourceSessionId}`);
             this.currentSessionId = clone.id;
             this.resetQueues();
+            const activation=this.observeSessionActivation(clone,{previousSessionId:sourceSessionId,reason:'clone'},source);
             await this.emit({ type: 'session_info_changed', name: clone.title });
+            await activation;
           });
           return success(id, command, { cancelled: result.cancelled });
         }
@@ -1172,17 +1223,352 @@ export class RpcController {
     return this.extensionCommand(message) !== undefined;
   }
 
+  private retireHostControls(): void {
+    for (const controller of this.pendingSessionCommands) controller.abort();
+    this.hostControlLifetime.abort(); this.hostControlLifetime = new AbortController();
+    this.nextTurnMessages.clear(); this.nextTurnScope = undefined;
+  }
+
+  private enqueueMessage(kind: AgentMessageQueueKind, prompt: PreparedPrompt): void {
+    if (this.messageQueue.size() + this.nextTurnMessages.size() >= 100) throw new Error('Agent message queue is full (100 entries).');
+    this.messageQueue.enqueue(kind, prompt);
+  }
+
+  private async observeSessionActivation(session:Session,selection:{reason:'startup'} |
+    {reason:'new'|'switch'|'fork'|'clone';previousSessionId:string},previous?:Session):Promise<void> {
+    const {id,cwd,workspaceId,activeLeafId}=session;
+    const {extensionRegistry,sessionManager,resolveHostControlCwd,toolContext}=this.context;
+    const trust=toolContext.isProjectTrusted, epoch=this.hostControlLifetime.signal;
+    const current=()=>!epoch.aborted&&!this.navigationRetired&&this.currentSessionId===id
+      &&this.context.sessionManager===sessionManager&&this.context.extensionRegistry===extensionRegistry
+      &&sessionManager.get(id)===session&&session.cwd===cwd&&session.workspaceId===workspaceId&&session.activeLeafId===activeLeafId;
+    if ((selection.reason!=='startup'&&id===selection.previousSessionId) || !cwd || !resolveHostControlCwd || !trust || !current()) return;
+    const authorize=async(root:string)=>await resolveHostControlCwd(root)===root&&await trust(root)===true;
+    if (previous?.cwd===cwd && selection.reason!=='startup') {
+      const {id:oldId,workspaceId:oldWorkspace,activeLeafId:oldLeaf}=previous;
+      const stillDeparting=()=>current()&&sessionManager.get(oldId)===previous&&previous.cwd===cwd
+        &&previous.workspaceId===oldWorkspace&&previous.activeLeafId===oldLeaf;
+      if(stillDeparting()) await extensionRegistry.emitScoped('session:deactivate',{cwd,current:stillDeparting,authorize:()=>authorize(cwd)},
+        {sessionId:oldId,nextSessionId:id,reason:selection.reason});
+    }
+    if(current()) await extensionRegistry.emitScoped('session:activate',{cwd,current,authorize:()=>authorize(cwd)},{sessionId:id,...selection});
+  }
+
+  private captureSessionSelection(caller?:AbortSignal) {
+    const id=this.currentSessionId, {sessionManager,extensionRegistry,resolveHostControlCwd,toolContext}=this.context;
+    const source=sessionManager.get(id), cwd=source?.cwd, trust=toolContext.isProjectTrusted;
+    if (!source || !cwd || !resolveHostControlCwd || !trust) return;
+    const {workspaceId,activeLeafId}=source, navigation=this.activeNavigation;
+    const signal=AbortSignal.any([this.hostControlLifetime.signal,this.sessionCommandLifetime.signal,...(caller?[caller]:[])]);
+    const current=()=>!this.navigationRetired&&this.currentSessionId===id&&this.context.sessionManager===sessionManager
+      &&this.context.extensionRegistry===extensionRegistry&&this.activeNavigation===navigation&&!this.activeRun&&!this.promptAdmission
+      &&sessionManager.get(id)===source&&source.cwd===cwd&&source.workspaceId===workspaceId&&source.activeLeafId===activeLeafId;
+    return extensionRegistry.captureSessionSelection({cwd,current,authorize:async()=>await resolveHostControlCwd(cwd)===cwd&&await trust(cwd)===true},signal);
+  }
+
+  private async newSession(parentSession?: string, admission?: { signal:AbortSignal; check(): void; commit(): void; target?(session: Session): Promise<void> }): Promise<string|undefined> {
+    admission?.check();
+    const sourceId=this.currentSessionId, guard=this.captureSessionSelection(admission?.signal);
+    const session = await this.context.sessionManager.create({ parentId: parentSession, cwd: this.context.toolContext.cwd,
+      model: this.model, thinking: coreThinkingLevel(this.thinking) },guard?{
+      signal:guard.signal,current:guard.current,authorize:()=>guard.authorize({sessionId:sourceId,reason:'new'}),
+    }:undefined).catch(error=>{
+      if (guard && error instanceof DOMException && error.name==='AbortError') return undefined;
+      throw error;
+    });
+    if (!session || guard && !guard.current()) return;
+    await admission?.target?.(session);
+    if (guard && !guard.current()) return;
+    admission?.commit();
+    const previousSessionId=this.currentSessionId, outgoing=this.context.sessionManager.get(previousSessionId);
+    this.currentSessionId = session.id;
+    this.resetQueues();
+    const activation=this.observeSessionActivation(session,{previousSessionId,reason:'new'},outgoing);
+    await this.emit({ type: 'session_info_changed', name: session.title });
+    await activation;
+    return session.id;
+  }
+
+  private async switchSession(requested: string, admission?: { signal:AbortSignal; check(): void; commit(): void; target(session: Session): Promise<void> }, reason:'switch'|'fork'|'clone'='switch'): Promise<string|undefined> {
+    admission?.check();
+    const sourceId=this.currentSessionId, guard=reason==='switch'?this.captureSessionSelection(admission?.signal):undefined;
+    const sessionId = admission ? requested : path.basename(requested).replace(/\.jsonl$/i, '');
+    const session = this.context.sessionManager.get(sessionId) ?? await this.context.sessionManager.loadFromStore(sessionId);
+    admission?.check();
+    if (!session || readSideChat(session) !== undefined) throw new Error(`Session not found: ${requested}`);
+    const {cwd,workspaceId,activeLeafId}=session, manager=this.context.sessionManager;
+    const sameTarget=()=>this.context.sessionManager===manager&&manager.get(session.id)===session
+      &&session.cwd===cwd&&session.workspaceId===workspaceId&&session.activeLeafId===activeLeafId;
+    await admission?.target(session);
+    const fallback = await resolveVirtualModelFallback(manager, session.id,
+      this.context.extensionRegistry.virtualModels, name => this.configuredProvider(name));
+    admission?.check();
+    if (guard && session.id!==sourceId && !await guard.authorize({sessionId:sourceId,reason:'switch',targetSessionId:session.id},sameTarget)) return;
+    if (guard && (!guard.current()||!sameTarget())) return;
+    if (fallback) await manager.update(session.id, { model: fallback.selection.id, providerConfig: { type: fallback.selection.provider } });
+    await admission?.target(session);
+    if (guard && (!guard.current()||!sameTarget())) return;
+    admission?.commit();
+    const previousSessionId=this.currentSessionId, outgoing=this.context.sessionManager.get(previousSessionId);
+    this.currentSessionId = session.id;
+    const savedProviderName = fallback?.selection.provider ?? (typeof session.providerConfig?.type === 'string' ? session.providerConfig.type : this.context.providerName);
+    const savedProvider = fallback?.provider ?? this.configuredProvider(savedProviderName);
+    if (savedProvider) { this.context.provider = savedProvider; this.context.providerName = savedProviderName;
+      this.context.toolContext.provider = savedProvider; this.context.toolContext.providerName = savedProviderName; }
+    this.model = fallback?.selection.id ?? session.model ?? this.model;
+    if (this.model) this.context.provider.setConfiguredModel(this.model);
+    this.refreshCompactionSettings(true);
+    this.thinking = clampThinkingLevel(rpcThinkingLevel(fallback?.selection.thinkingLevel ?? session.thinking ?? this.thinking), this.availableThinkingLevels());
+    this.resetQueues();
+    const activation=this.observeSessionActivation(session,{previousSessionId,reason},outgoing);
+    await this.emit({ type: 'session_info_changed', name: session.title });
+    await this.emit({ type: 'thinking_level_changed', level: this.thinking });
+    await activation;
+    return session.id;
+  }
+
+  private createSessionControl(source: Session, cwd: string) {
+    const epoch = this.hostControlLifetime.signal, resolve = this.context.resolveHostControlCwd!, trust = this.context.toolContext.isProjectTrusted!;
+    const current = () => !this.navigationRetired && !epoch.aborted && this.currentSessionId === source.id
+      && this.context.sessionManager.get(source.id) === source && source.cwd === cwd;
+    const authorize = async () => current() && await resolve(cwd) === cwd && await trust(cwd) === true && current();
+    return createExtensionHostSession({ scope: {sessionId:source.id,cwd}, signal:this.sessionCommandLifetime.signal, scopeSignal:epoch, authorize,
+      capturePending:()=>{
+        if (this.activeRun) return this.activeRun.done;
+        const pending=this.promptAdmission;
+        return pending?.done.then(()=>this.activeRun?.controller===pending.controller?this.activeRun.done:undefined);
+      },
+      apply: async (action,_scope,caller,accept) => {
+        if (!await authorize() || caller.aborted) return undefined;
+        await this.ensureIdle('extension session action');
+        if (!current() || this.activeRun || this.activeNavigation || this.activeContextReload || this.activeBash || this.compacting || this.activeCompaction || this.promptAdmission) return undefined;
+        const controller = new AbortController(), signal = AbortSignal.any([caller,controller.signal]);
+        let finish!: () => void, destination: Session | undefined;
+        const navigation = {controller,done:new Promise<void>(resolve=>{finish=resolve;})};
+        const check = () => { if (signal.aborted || !current() || this.activeNavigation !== navigation
+          || destination && (this.context.sessionManager.get(destination.id) !== destination || destination.cwd !== cwd)) throw new AgentAbortError(); };
+        const release = () => { this.pendingSessionCommands.delete(controller); if (this.activeNavigation === navigation) this.activeNavigation = undefined; finish(); };
+        this.pendingSessionCommands.add(controller); this.activeNavigation = navigation;
+        signal.addEventListener('abort',release,{once:true});
+        try {
+          const admission = { signal, check, commit: () => { check(); accept(); this.pendingSessionCommands.delete(controller); }, target: async (session: Session) => {
+            destination = session; check(); if (session.cwd !== cwd || await resolve(cwd) !== cwd || !await trust(cwd)) throw new AgentAbortError(); check();
+          } };
+          // This host has settings/context reload, not a native executable loader.
+          if(action.kind==='reload')return undefined;
+          if (action.kind === 'compact') {
+            await this.compact(action.instructions,{...admission,signal});
+            return source.id;
+          }
+          if (action.kind === 'clone') {
+            if (!source.activeLeafId && source.messages.length === 0 && !source.commands?.length) return undefined;
+            await admission.target(source);
+            let cloned: Session | null;
+            try { cloned = await this.context.sessionManager.cloneSession(source.id,source.title,undefined,{signal}); }
+            catch(error) { if(error instanceof SessionBranchCancelledError)return undefined;throw error; }
+            admission.check();
+            return cloned ? await this.switchSession(cloned.id,admission,'clone') : undefined;
+          }
+          if(action.kind==='fork'){
+            await admission.target(source);
+            const selected=(await this.context.sessionManager.getRawEntries(source.id)).find(entry=>entry.type==='message'&&entry.role==='user'&&entry.id===action.entryId);
+            admission.check();if(!selected||selected.type!=='message'||Buffer.byteLength(selected.content)>4*1024*1024)return undefined;
+            let copy:Session|null;try{copy=await this.context.sessionManager.forkSessionAtEntry(source.id,action.entryId,undefined,{before:true,signal});}catch(error){if(error instanceof SessionBranchCancelledError)return undefined;throw error;}
+            admission.check();if(!copy)return undefined;
+            const target=await this.switchSession(copy.id,admission,'fork');return target?{sessionId:target,text:selected.content}:undefined;
+          }
+          if(action.kind==='forkBefore'){
+            let selected:Message|null;
+            try{selected=await this.context.sessionManager.branchBeforeEntry(source.id,action.entryId,{signal},{
+              authorize:async message=>{await admission.target(source);return typeof message.content==='string'&&Buffer.byteLength(message.content)<=4*1024*1024;},commit:admission.commit,
+            });}catch(error){if(error instanceof SessionBranchCancelledError)return undefined;throw error;}
+            if(!selected)return undefined;
+            if(this.currentSessionId===source.id&&this.context.sessionManager.get(source.id)===source)this.resetQueues();
+            return {sessionId:source.id,text:selected.content};
+          }
+          if (action.kind === 'navigate') {
+            const summarize=action.summarize===true;
+            const summary=summarize?createProviderBranchSummarizer(this.context.provider,this.model,this.directChat(this.context.provider),source.id):undefined;
+            const result = await this.context.sessionManager.navigateTree(source.id,action.entryId,{summarize,...summary,signal,
+              ...(summarize?{reserveTokens:this.context.agentSettings?.().branchSummary?.reserveTokens}:{}),customInstructions:action.instructions},{
+              authorize:async()=>{await admission.target(source);return true;},commit:admission.commit,
+            });
+            if (result.status !== 'navigated') return undefined;
+            if (this.currentSessionId === source.id && this.context.sessionManager.get(source.id) === source) this.resetQueues();
+            return source.id;
+          }
+          return action.kind === 'new' ? await this.newSession(undefined,admission) : await this.switchSession(action.sessionId,admission);
+        } catch(error) { if (error instanceof AgentAbortError) return undefined; throw error; }
+        finally { signal.removeEventListener('abort',release); release(); }
+      },
+    });
+  }
+
+  private createHostControl(caller?: AbortSignal, command = false): ExtensionHostControl | undefined {
+    const session = this.context.sessionManager.get(this.currentSessionId), cwd = session?.cwd;
+    const resolveCwd = this.context.resolveHostControlCwd, trust = this.context.toolContext.isProjectTrusted;
+    if (!session || !cwd || !path.isAbsolute(cwd) || !resolveCwd || !trust || this.navigationRetired) return undefined;
+    const sessionId = session.id, scope = Object.freeze({sessionId,cwd});
+    const signal = AbortSignal.any([this.hostControlLifetime.signal, ...(caller ? [caller] : [])]);
+    const current = () => !signal.aborted && !this.navigationRetired && this.currentSessionId === sessionId
+      && this.context.sessionManager.get(sessionId) === session && session.cwd === cwd && this.context.toolContext.cwd === cwd;
+    const invoke = (message: ExtensionHostMessage | undefined, options?: {signal?: AbortSignal}, refresh = false) => {
+      const captured = this.activeRun;
+      const control = createExtensionHostControl({scope,signal,
+        authorize: async (_scope, actionSignal) => current() && !actionSignal.aborted && await resolveCwd(cwd) === cwd
+          && await trust(cwd) && current() && !actionSignal.aborted,
+        ...(this.context.refreshMcp?{refreshMcp:async(_scope:unknown,actionSignal:AbortSignal)=>{
+          if(!current()||actionSignal.aborted||this.activeNavigation||this.activeContextReload)return false;
+          return this.context.refreshMcp!(sessionId,actionSignal);
+        }}:{}),
+        stop: () => {
+          if (!current() || !captured || this.activeRun !== captured || !this.runAccepting || captured.controller.signal.aborted) return false;
+          this.runAccepting = false; this.nextTurnMessages.clear(); captured.controller.abort(); return true;
+        },
+        send: async (value, _scope, actionSignal) => {
+          const available = () => current() && !actionSignal.aborted && this.activeRun === captured
+            && !this.promptAdmission && !this.activeNavigation && !this.activeContextReload && !this.activeBash && !this.compacting
+            && (!captured || this.runAccepting && !captured.controller.signal.aborted);
+          if (!available()) return false;
+          const blocks=this.context.redactJson?.(structuredClone(value.blocks??[]))??structuredClone(value.blocks??[]);
+          const raw: PreparedPrompt = {content:this.context.redactText?.(value.content) ?? value.content,images:[],blocks,
+            ...(value.kind === 'custom' ? {customType:value.type,triggerTurn:value.triggerTurn,customPresentation:{display:value.display,details:value.details}} : {})};
+          if (value.kind === 'custom' && value.delivery === 'nextTurn') {
+            if (this.messageQueue.size() + this.nextTurnMessages.size() >= 100) return false;
+            this.nextTurnScope = {session,cwd}; this.nextTurnMessages.enqueue('follow-up',raw); return true;
+          }
+          if (value.kind === 'custom' && value.triggerTurn === false || !captured && value.kind === 'custom' && !value.triggerTurn) {
+            if (captured) { this.enqueueMessage('follow-up',raw); await this.emitQueueUpdate(); }
+            else await this.persistPrompt(raw, actionSignal, true);
+            return true;
+          }
+          if (captured && value.kind === 'user' && value.delivery === undefined) return false;
+          const provider = this.context.provider, model = this.model, thinking = this.thinking;
+          const prepared = await this.preparePrompt(value.content, undefined, actionSignal, true, value.kind === 'custom' ? value.type : undefined, blocks,value.kind==='user'?value.delivery:undefined);
+          if (!prepared) return true;
+          prepared.customPresentation = raw.customPresentation;
+          if (!available() || await resolveCwd(cwd) !== cwd || !await trust(cwd)) return false;
+          if (!available() || this.context.provider !== provider || this.model !== model || this.thinking !== thinking) return false;
+          if (captured) { this.enqueueMessage(value.delivery === 'followUp' ? 'follow-up' : 'steer',prepared); await this.emitQueueUpdate(); }
+          else this.start(prepared,new AbortController()); // Admission ends here; accepted work owns its run lifetime.
+          return true;
+        },
+      });
+      return refresh?control.refreshMcp!(options):message === undefined ? control.stop(options) : control.send(message,options);
+    };
+    const selection = createExtensionHostSelection({scope,signal,
+      authorize:async(_scope,actionSignal)=>current() && !actionSignal.aborted && await resolveCwd(cwd)===cwd && await trust(cwd) && current() && !actionSignal.aborted,
+      read:()=>{
+        if (!current()) return undefined;
+        const catalogue=this.selectionLoadout?.toolCatalogue?.(), availableTools=catalogue?.admitted.map(tool=>tool.name)??this.selectionTools();
+        const activeTools=catalogue?.declared??(this.selectedToolNames?availableTools:(this.context.tools??this.context.extensionRegistry.getTools({projectCwd:cwd}).filter(tool=>isDeclaredToolExposure(agentToolExposure(tool)))).map(tool=>tool.name));
+        const declarations=catalogue?.admitted??this.context.admittedToolDeclarations?.(sessionId)
+          ??(this.context.tools ? [] : this.context.extensionRegistry.getTools({projectCwd:cwd}));
+        return {provider:this.context.providerName,model:this.model,thinking:coreThinkingLevel(this.thinking),availableTools,
+          activeTools:activeTools.filter(name=>!this.selectedToolNames||this.selectedToolNames.has(name)),
+          toolMetadata:readExtensionToolMetadata(declarations,availableTools,row=>this.context.redactJson?.(row)??row)};
+      },
+      apply:async(change,_scope,actionSignal)=>{
+        const capturedRun=this.activeRun,revision=this.selectionRevision;
+        const valid=()=>current()&&!actionSignal.aborted&&this.activeRun===capturedRun&&revision===this.selectionRevision
+          &&!this.promptAdmission&&!this.activeNavigation&&!this.activeContextReload&&!this.compacting
+          &&(!capturedRun||this.runAccepting&&!capturedRun.controller.signal.aborted);
+        if(!valid())return false;
+        if(change.kind==='model') {
+          const selected=this.configuredProvider(change.provider),sources=new Map(this.context.providers??[[this.context.providerName,this.context.provider]]);
+          const available=await this.availableModels();
+          if(!valid()||!this.hasModelSources(sources)||!selected||!selected.validateConfig()||!available.some(model=>model.provider===change.provider&&model.id===change.model))return false;
+          if(await resolveCwd(cwd)!==cwd||!await trust(cwd)||!valid())return false;
+          this.selectionRevision++;await this.selectModel(change.provider,change.model,selected);
+        } else if(change.kind==='thinking') {this.selectionRevision++;await this.selectThinking(change.level);}
+        else {this.selectionRevision++;const allowed=new Set(this.selectionTools());this.selectedToolNames=new Set(change.names.filter(name=>allowed.has(name)));this.selectionLoadout?.activateTools?.(this.selectedToolNames);}
+        return true;
+      },
+    });
+    const activity=createExtensionHostActivity({scope,signal,
+      authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await resolveCwd(cwd)===cwd&&await trust(cwd)&&current()&&!readSignal.aborted,
+      read:()=>current()?{idle:!this.activeRun&&!this.promptAdmission,steering:this.messageQueue.size('steer'),followUp:this.messageQueue.size('follow-up'),nextTurn:this.nextTurnMessages.size()}:undefined,
+    });
+    const context=createExtensionHostContext({scope,signal,
+      authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await resolveCwd(cwd)===cwd&&await trust(cwd)&&current()&&!readSignal.aborted,
+      read:()=>{if(!current())return undefined;const prompt=Object.getOwnPropertyDescriptor(this.context,'systemPrompt')?.value;
+        const cached=this.modelCache&&this.modelSources&&this.hasModelSources(this.modelSources)?this.modelCache.models.map(model=>({provider:model.provider,id:model.id,name:typeof model.name==='string'?model.name:model.id})):null;
+        const commands=[...this.context.extensionRegistry.getCommands().map(row=>({...row,source:'extension' as const})),...(this.context.resourceManager?.listPrompts().map(row=>({name:row.name,description:row.description??'',source:'prompt' as const}))??[]),...(this.context.enableSkillCommands===false?[]:this.context.resourceManager?.listSkills().map(row=>({name:'skill:'+row.name,description:row.description??'',source:'skill' as const}))??[])];
+        const settings = this.context.agentSettings?.();
+        return{catalogue:readExtensionCatalogue(this.context.extensionRegistry,cached,[],commands),...(typeof prompt==='string'?{systemPrompt:prompt}:{}),tokens:this.context.sessionManager.estimateContextTokens(sessionId),contextWindow:this.context.sessionManager.getCompactionContextWindow(sessionId)??null,
+          settings:readExtensionHostSettings({toolPreset:session.toolPreset ?? 'default',
+            autoCompaction:session.autoCompaction !== false && Object.getOwnPropertyDescriptor(this.context.sessionManager.getCompactionSettings(), 'enabled')?.value === true,
+            steeringMode:this.messageQueue.getMode('steer'), followUpMode:this.messageQueue.getMode('follow-up'),
+            cacheWarming:settings?.cacheWarming, codemodeMode:settings?.codemode?.mode, branchSummarySkipPrompt:settings?.branchSummary?.skipPrompt,
+            blockImages:settings?.images?.blockImages})};},
+    });
+    return Object.freeze({scope,selection,activity,context,...(command?{session:this.createSessionControl(session,cwd)}:{}),...(this.context.refreshMcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
+      ? Promise.resolve({status:'refused' as const}) : invoke(message,options),stop:(options?:{signal?:AbortSignal}) => invoke(undefined,options)});
+  }
+
+  private selectionTools(): string[] {
+    if(this.selectionLoadout?.availableTools)return this.selectionLoadout.availableTools();
+    return [...new Set([...(this.context.availableToolNames?.(this.currentSessionId)??(this.context.tools??this.context.extensionRegistry.getTools().filter(tool=>isDeclaredToolExposure(agentToolExposure(tool)))).map(tool=>tool.name)),...this.selectionDynamicTools])];
+  }
+
+  private async persistPrompt(prompt: PreparedPrompt, signal: AbortSignal, publish = false): Promise<Array<{content: string; blocks?: MessageContentBlock[]; customType?: string}>> {
+    const inputs: Array<{content: string; blocks?: MessageContentBlock[]; customType?: string}> = [];
+    const sessionId=this.currentSessionId,session=this.context.sessionManager.get(sessionId),cwd=session?.cwd;
+    for (const part of prompt.parts ?? [prompt]) {
+      if (signal.aborted) throw new AgentAbortError();
+      const routed = part.blocks.some(block => block.type === 'image') && this.context.extensionRegistry.virtualModels.get(this.context.providerName,this.model)
+        ? await resolveRoutedImageTarget(this.context.sessionManager,sessionId,this.context.extensionRegistry.virtualModels,name=>this.configuredProvider(name),signal) : undefined;
+      const prepared = await prepareMessageImages(routed?.provider ?? this.context.provider,routed?.model ?? this.model,part.content,part.blocks,'prompt',this.context.agentSettings?.().images,signal);
+      if (part.customType) {
+        const resolve=this.context.resolveHostControlCwd,trust=this.context.toolContext.isProjectTrusted;
+        if(!cwd||!resolve||!trust||await resolve(cwd)!==cwd||!await trust(cwd)||this.currentSessionId!==sessionId||this.context.sessionManager.get(sessionId)!==session||session.cwd!==cwd)throw new Error('Extension admission withdrawn.');signal.throwIfAborted();
+        const entry = await this.context.sessionManager.appendCustomMessage(sessionId,part.customType,prepared.content,{...part.customPresentation,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal});
+        if (!entry?.display) continue;
+        if (publish) await this.events.customMessage(prepared.content,part.customType,prepared.blocks);
+      } else await this.context.sessionManager.addMessage(sessionId,{role:'user',content:prepared.content,blocks:prepared.blocks},{signal});
+      inputs.push({...part,content:prepared.content,blocks:prepared.blocks});
+    }
+    return inputs;
+  }
+
+  private async flushQuietCustom(signal: AbortSignal): Promise<void> {
+    const queued = this.messageQueue.snapshot();
+    if (!queued.followUp.some(prompt=>prompt.customType && prompt.triggerTurn === false)) return;
+    this.messageQueue.clear();
+    for (const prompt of queued.steering) this.messageQueue.enqueue('steer',prompt);
+    for (const prompt of queued.followUp) {
+      if (prompt.customType && prompt.triggerTurn === false) await this.persistPrompt(prompt,signal,true);
+      else this.messageQueue.enqueue('follow-up',prompt);
+    }
+    await this.emitQueueUpdate();
+  }
+
   private async executeExtensionCommand(message: string): Promise<boolean> {
     const parsed = this.extensionCommand(message);
     if (!parsed) return false;
-    const extensionCommand = this.context.extensionRegistry.getCommand(parsed.name)!;
+    const {command:extensionCommand,projectCwd} = this.context.extensionRegistry.captureCommand(parsed.name)!;
+    const sessionId=this.currentSessionId, manager=this.context.sessionManager, session=manager.get(sessionId);
+    const cwd=session?.cwd??this.context.toolContext.cwd, workspaceId=session?.workspaceId, epoch=this.hostControlLifetime.signal;
+    const ui=this.context.toolContext.ui, resolve=this.context.resolveHostControlCwd, trust=this.context.toolContext.isProjectTrusted;
+    let draft:string|undefined;
+    const stage=ui && session && cwd && resolve && trust && (!projectCwd || projectCwd===cwd)
+      ? (text:string)=>{draft=text;} : undefined;
+    const current=()=>!epoch.aborted&&!this.navigationRetired&&this.currentSessionId===sessionId
+      && this.context.sessionManager===manager&&manager.get(sessionId)===session&&session?.workspaceId===workspaceId
+      && (session?.cwd??this.context.toolContext.cwd)===cwd&&this.context.toolContext.ui===ui
+      && this.context.extensionRegistry.getCommand(parsed.name)===extensionCommand;
     try {
       const result = await extensionCommand.handler(parsed.args, {
         ...this.context.toolContext,
-        currentSessionId: this.currentSessionId,
+        currentSessionId: sessionId,
         provider: this.context.provider,
         providerName: this.context.providerName,
-      });
+        hostControl: this.createHostControl(undefined,true),
+      },stage,undefined,stage); // RPC has no caret: paste is a whole-draft replacement intent.
+      if(draft!==undefined && ui && cwd && resolve && trust && current()){
+        const authorized=await (async()=>await resolve(cwd)===cwd && await trust(cwd))().catch(()=>false);
+        if(authorized && current())ui.setEditorText(draft);
+      }
       if (typeof result === 'string' && result) this.context.toolContext.notify(result, 'info');
       return true;
     } catch (error) {
@@ -1211,23 +1597,45 @@ export class RpcController {
     return message;
   }
 
-  private async preparePrompt(message: unknown, imagesValue: unknown, signal: AbortSignal): Promise<PreparedPrompt> {
+  private async preparePrompt(message: unknown, imagesValue: unknown, signal: AbortSignal, literal = false, customType?: string, extraBlocks: MessageContentBlock[] = [],delivery?:'steer'|'followUp'): Promise<PreparedPrompt | undefined> {
     if (signal.aborted) throw new AgentAbortError();
-    const sessionId = this.currentSessionId;
-    const expanded = this.expandResourceCommand(requiredString(message, 'message'));
+    const sessionId = this.currentSessionId, session=this.session(), cwd=session.cwd??this.context.toolContext.cwd??process.cwd();
+    const manager=this.context.sessionManager, sourceCwd=session.cwd, workspaceId=session.workspaceId;
+    let text=requiredString(message,'message');
+    let preparedImages=[...imageBlocks(optionalImages(imagesValue)),...extraBlocks.filter((block):block is Extract<MessageContentBlock,{type:'image'}>=>block.type==='image')];
+    if (!customType) {
+      const control=this.createHostControl(signal);
+      const result=await processExtensionInput(this.context.extensionRegistry, {
+        sessionId,cwd,source:literal?'extension':'rpc',signal,...(delivery?{delivery}:{}),input:{content:text,blocks:preparedImages},
+        context:{...this.context.toolContext,currentSessionId:sessionId,cwd,...(control?{hostControl:control}:{})},
+      },async()=>{
+        const current=()=>!this.navigationRetired&&this.currentSessionId===sessionId&&this.context.sessionManager.get(sessionId)===session&&(session.cwd??this.context.toolContext.cwd??process.cwd())===cwd;
+        if(!current())return false;
+        const trust=this.context.toolContext.isProjectTrusted;
+        const trusted=trust?await trust(cwd):this.context.toolContext.projectTrusted===true;
+        const resolved=this.context.resolveHostControlCwd?await this.context.resolveHostControlCwd(cwd):cwd;
+        return trusted===true&&resolved===cwd&&current();
+      });
+      if(result.status==='handled')return undefined;
+      text=result.input.content;
+      preparedImages=(result.input.blocks??[]).filter((block):block is Extract<MessageContentBlock,{type:'image'}>=>block.type==='image').map(block=>({...block}));
+    }
+    const rawImages=optionalImages(preparedImages.map(block=>({type:'image',mimeType:block.mediaType,data:block.url.slice(block.url.indexOf(',')+1)})));
+    const expanded = literal ? text : this.expandResourceCommand(text);
     const content = this.context.redactText?.(expanded) ?? expanded;
-    const rawImages = optionalImages(imagesValue);
     const images = this.context.redactJson?.(rawImages) ?? rawImages;
     if (!content.trim() && images.length === 0) throw new Error('message must not be empty.');
     if (!this.context.provider.validateConfig()) {
       throw new Error(`Provider is not configured: ${this.context.providerName}`);
     }
     const hook = await this.context.extensionRegistry.runBefore('before:agent', {
-      sessionId: this.currentSessionId,
+      sessionId,
       provider: this.context.redactText?.(this.context.providerName) ?? this.context.providerName,
       input: content,
+      trigger: customType ? {kind:'custom',type:customType} : {kind:'user'},
       signal,
-    });
+    }, signal, {cwd:sourceCwd,current:()=>this.currentSessionId===sessionId&&this.context.sessionManager===manager
+      &&manager.get(sessionId)===session&&session.cwd===sourceCwd&&session.workspaceId===workspaceId});
     if (signal.aborted) throw new AgentAbortError();
     if (this.currentSessionId !== sessionId) throw new Error('Session changed while admitting a prompt.');
     if (this.activeRun && !this.runAccepting) throw new Error('Agent is settling; await agent_settled before queueing.');
@@ -1239,11 +1647,12 @@ export class RpcController {
     const transformed = safeHookData.input;
     if (!transformed.trim() && images.length === 0) throw new Error("Requête annulée : le hook d'extension a produit une entrée vide.");
     return {
+      ...(customType ? { customType } : {}),
       content: transformed,
       images,
       blocks: [
         ...(transformed ? [{ type: 'text' as const, text: transformed }] : []),
-        ...imageBlocks(images),
+        ...(this.context.redactJson?.(preparedImages)??preparedImages),
       ],
     };
   }
@@ -1270,10 +1679,14 @@ export class RpcController {
     let activeDynamicTools: RpcDynamicTools | undefined;
     let cleanupFailed = false;
     try {
+      const futureScope = this.nextTurnScope, future = this.nextTurnMessages.clear().ordered; this.nextTurnScope = undefined;
+      if (futureScope?.session === this.session() && futureScope?.cwd === this.session().cwd && futureScope.cwd === this.context.toolContext.cwd)
+        for (const pending of future) await this.persistPrompt(pending, signal, true);
       while (nextAgentPrompt) {
         if (signal.aborted) throw new AgentAbortError();
         const dynamicTools = await this.context.prepareDynamicTools?.(this.currentSessionId, signal);
         activeDynamicTools = dynamicTools;
+        this.selectionLoadout=dynamicTools;
         if (signal.aborted) throw new AgentAbortError();
         const staticTools = this.context.tools ?? this.context.extensionRegistry.getTools().map(tool => ({
           name: tool.name,
@@ -1282,13 +1695,16 @@ export class RpcController {
         }));
         const staticNames = new Set(staticTools.map(tool => tool.name.toLowerCase()));
         const resolveTools = (): ChatToolDefinition[] => {
+          if(this.selectedToolNames)dynamicTools?.activateTools?.(this.selectedToolNames);
           const dynamicDefinitions = dynamicTools?.resolveTools?.() ?? dynamicTools?.tools ?? [];
+          this.selectionDynamicTools=dynamicTools?.availableTools?.()??dynamicDefinitions.map(tool=>tool.name);
+          if(dynamicTools?.availableTools)return dynamicDefinitions.filter(tool=>!this.selectedToolNames||this.selectedToolNames.has(tool.name));
           return [
             ...staticTools,
             ...dynamicDefinitions.filter(tool => !staticNames.has(tool.name.toLowerCase())),
-          ];
+          ].filter(tool=>!this.selectedToolNames||this.selectedToolNames.has(tool.name));
         };
-        await this.events.startAgent(nextAgentPrompt.content, nextAgentPrompt.blocks);
+        await this.events.startAgent(nextAgentPrompt.content, nextAgentPrompt.blocks, []); // Only persisted visible inputs are published by continueAgent.
         await this.context.extensionRegistry.emit('agent:start', {
           sessionId: this.currentSessionId,
           provider: this.context.providerName,
@@ -1298,15 +1714,8 @@ export class RpcController {
 
         while (prompt) {
           if (signal.aborted) throw Object.assign(new Error("Exécution de l'agent interrompue."), { name: 'AbortError' });
-          const routed = prompt.blocks.some(block => block.type === 'image') && this.context.extensionRegistry.virtualModels.get(this.context.providerName, this.model)
-            ? await resolveRoutedImageTarget(this.context.sessionManager, this.currentSessionId, this.context.extensionRegistry.virtualModels, name => this.configuredProvider(name), signal) : undefined;
-          const prepared = await prepareMessageImages(routed?.provider ?? this.context.provider, routed?.model ?? this.model, prompt.content, prompt.blocks, 'prompt', this.context.agentSettings?.().images, signal);
-          this.events.continueAgent(prepared.content, prepared.blocks);
-          await this.context.sessionManager.addMessage(this.currentSessionId, {
-            role: 'user',
-            content: prepared.content,
-            blocks: prepared.blocks,
-          }, { signal });
+          const inputs = await this.persistPrompt(prompt, signal);
+          this.events.continueAgent(prompt.content, prompt.blocks, inputs);
 
           let activeToolCall: ToolCall | undefined;
           let activeToolOutput = '';
@@ -1347,6 +1756,7 @@ export class RpcController {
               currentSessionId: this.currentSessionId,
               provider: this.context.provider,
               providerName: this.context.providerName,
+              hostControl: this.createHostControl(signal),
               onProcessOutput: delta => {
                 if (!activeToolCall) return;
                 const safeDelta = activeToolRedactor?.push(delta)
@@ -1362,6 +1772,7 @@ export class RpcController {
               let partialContent = '', partialReasoning = '';
               let physicalProvider = this.context.providerName, physicalModel = this.model;
               const retryController = new AbortController();
+              const transportProvider = this.context.provider, transportName = this.context.providerName, transportSessionId = this.currentSessionId;
               try {
                 return await streamProviderTurn({
                   provider: this.context.provider,
@@ -1383,6 +1794,8 @@ export class RpcController {
                   redactText: this.context.redactText,
                   redactJson: this.context.redactJson,
                   createTextRedactor: this.context.createTextRedactor,
+                  enrollProviderCredential: this.context.enrollProviderCredential,
+                  authorizeProviderTransport: () => this.authorizeProviderTransport(transportProvider, transportName, transportSessionId),
                   onStart: (provider, model) => {
                     physicalProvider = provider; physicalModel = model;
                     return this.events.startAssistant(provider, model);
@@ -1443,23 +1856,18 @@ export class RpcController {
             },
             onTurnEnd: () => this.events.endTurn(),
             beforeNextTurn: async () => {
+              await this.flushQuietCustom(signal);
               const steering = this.takeNextSteering();
               if (!steering) return;
-              const routed = steering.blocks.some(block => block.type === 'image') && this.context.extensionRegistry.virtualModels.get(this.context.providerName, this.model)
-                ? await resolveRoutedImageTarget(this.context.sessionManager, this.currentSessionId, this.context.extensionRegistry.virtualModels, name => this.configuredProvider(name), signal) : undefined;
-              const prepared = await prepareMessageImages(routed?.provider ?? this.context.provider, routed?.model ?? this.model, steering.content, steering.blocks, 'prompt', this.context.agentSettings?.().images, signal);
-              await this.events.continueAgent(prepared.content, prepared.blocks);
-              await this.context.sessionManager.addMessage(this.currentSessionId, {
-                role: 'user',
-                content: prepared.content,
-                blocks: prepared.blocks,
-              }, { signal });
+              const inputs = await this.persistPrompt(steering, signal);
+              this.events.continueAgent(steering.content, steering.blocks, inputs);
             },
             signal,
             provider: this.context.providerName,
             redactText: this.context.redactText,
           });
 
+          await this.flushQuietCustom(signal);
           prompt = this.takeNextSteering();
           if (prompt) await this.events.continueAgent(prompt.content, prompt.blocks);
         }
@@ -1487,6 +1895,7 @@ export class RpcController {
       if (cleanupFailed) throw error;
     } finally {
       this.runAccepting = false;
+      if (signal.aborted) this.nextTurnMessages.clear();
       try { await activeDynamicTools?.release?.(); }
       finally { this.retryActive = false; }
       if (!cleanupFailed) await this.events.settleAgent();
@@ -1564,7 +1973,7 @@ export class RpcController {
           break;
         } catch (error) {
           if (summaryAborted(signal)) throw new DOMException('Compaction cancelled', 'AbortError');
-          if (attempt >= maxAttempts) throw error;
+          if (error instanceof ExtensionProviderTransportError || attempt >= maxAttempts) throw error;
           retried = true;
           this.retryActive = true;
           this.retryAbortController = retryController;
@@ -1589,20 +1998,26 @@ export class RpcController {
   }
 
   private directChat(provider: AiProvider): AiProvider['chat'] {
-    return (messages, options) => this.context.extensionRegistry.chat(provider, messages, options, name => this.context.providers?.get(name));
+    return (messages, options) => {
+      const sessionId=options?.sessionId,epoch=this.hostControlLifetime.signal,name=this.context.providerName;
+      return this.context.extensionRegistry.chat(provider,messages,options,name=>this.context.providers?.get(name),sessionId&&options?.signal?{
+        sessionManager:this.context.sessionManager,selectionProvider:name,authorize:async()=>!epoch.aborted&&await this.authorizeProviderTransport(provider,name,sessionId)&&!epoch.aborted,
+        enroll:this.context.enrollProviderCredential,
+      }:undefined);
+    };
   }
 
-  private async compact(customInstructions?: string): Promise<Record<string, unknown>> {
+  private async compact(customInstructions?: string, admission?: {signal:AbortSignal;check():void;commit():void;target(session:Session):Promise<void>}): Promise<Record<string, unknown>> {
     // Admit synchronously before observers/provider callbacks can reenter the controller.
     if (this.navigationRetired) throw new DOMException('Compaction cancelled', 'AbortError');
     this.assertNoContextReload('compact');
-    if (this.activeNavigation) throw new Error('compact is not available while navigating the session tree.');
+    if (this.activeNavigation && !admission) throw new Error('compact is not available while navigating the session tree.');
     if (this.activeRun) throw new Error('compact is not available while the agent is processing.');
     if (this.activeBash || this.activeCompaction || this.compacting) throw new Error('compact is not available while a foreground operation is processing.');
     const manager = this.context.sessionManager, session = this.session(), sourceSessionId = this.currentSessionId;
     const source = manager.captureCompactionSource(sourceSessionId);
     if (!source) throw new Error('Compaction context or policy changed.');
-    const leaf = session.activeLeafId, provider = this.context.provider, providerName = this.context.providerName, model = this.model, thinking = this.thinking;
+    const leaf = session.activeLeafId, registry=this.context.extensionRegistry, provider = this.context.provider, providerName = this.context.providerName, model = this.model, thinking = this.thinking;
     const chat = this.directChat(provider);
     const redactText = this.context.redactText?.bind(this.context), redactJson = this.context.redactJson?.bind(this.context);
     const sourceMessages = session.messages.map(cloneMessage);
@@ -1617,14 +2032,23 @@ export class RpcController {
     const compaction: ActiveRun = { controller, done: new Promise<void>(resolve => { finish = resolve; }) };
     this.activeCompaction = compaction;
     this.compacting = true;
+    const withdraw=()=>controller.abort();admission?.signal.addEventListener('abort',withdraw,{once:true});if(admission?.signal.aborted)withdraw();
     const validate = (): void => {
+      admission?.check();
       if (controller.signal.aborted) throw new DOMException('Compaction cancelled', 'AbortError');
       if (this.context.sessionManager !== manager || this.currentSessionId !== sourceSessionId
         || manager.get(sourceSessionId) !== session || session.activeLeafId !== leaf) {
         throw new Error('Compaction context or policy changed.');
       }
     };
+    let observeFailure:ReturnType<SessionManager['captureManualCompactionFailure']>|undefined;
     try {
+      await admission?.target(session);
+      validate();
+      const supplied=await manager.checkManualCompaction(source,firstKeptEntryId,controller.signal);
+      validate();
+      observeFailure=manager.captureManualCompactionFailure(session,controller.signal,()=>this.context.sessionManager===manager
+        &&this.context.extensionRegistry===registry&&this.currentSessionId===sourceSessionId);
       await this.events.compactionStart('manual');
       validate();
       const rawInstruction = customInstructions?.trim()
@@ -1633,14 +2057,14 @@ export class RpcController {
       const summaryInput = getSummaryModelMessages(messages);
       const safeMessages = redactJson?.(summaryInput) ?? summaryInput;
       assertCompactionTranscript(safeMessages);
-      const rawSummaryResponse = await this.summarizeWithRetry('manual', signal => {
+      const rawSummaryResponse = supplied===undefined ? await this.summarizeWithRetry('manual', signal => {
         const summaryMessages: Message[] = [
           ...safeMessages,
           { id: '__compact__', role: 'user', content: 'Summarize the conversation for future turns. Preserve unresolved work and concrete results.', timestamp: new Date() },
         ];
         assertCompactionTranscript(summaryMessages);
         return chat(summaryMessages, { model, sessionId: sourceSessionId, thinking: coreThinkingLevel(thinking), systemPrompt: instruction, signal, tools: [], maxTokens: 4096 });
-      }, controller.signal);
+      }, controller.signal) : {content:supplied};
       validate();
       const content = rawSummaryResponse && typeof rawSummaryResponse === 'object' ? Object.getOwnPropertyDescriptor(rawSummaryResponse, 'content') : undefined;
       if (content && 'value' in content && typeof content.value === 'string' && !content.value.trim()) throw new Error('Compaction failed: no summary generated.');
@@ -1650,9 +2074,10 @@ export class RpcController {
       const persistedUsage = normalizeProviderUsage(summaryResponse.usage);
       validate();
       await manager.applyCompaction(sourceSessionId, summaryResponse.content, firstKeptEntryId, {
-        instruction, tokensBefore, tokensAfter: estimatedTokensAfter, provider: summaryResponse.provider ?? providerName,
-        model: summaryResponse.model ?? model, ...(persistedUsage ? { usage: persistedUsage } : {}),
-      }, { signal: controller.signal, source });
+        instruction, tokensBefore, tokensAfter: estimatedTokensAfter,
+        ...(supplied===undefined?{provider:summaryResponse.provider??providerName,model:summaryResponse.model??model}:{}),
+        ...(persistedUsage ? { usage: persistedUsage } : {}),
+      }, { signal: controller.signal, source },admission?{authorize:async()=>{await admission.target(session);return true;},commit:admission.commit}:undefined);
       // A save already admitted by Core completes even if abort/close arrives during it.
       const rpcUsage = protocolUsage(providerName, summaryResponse.model ?? model, persistedUsage);
       const published = manager.get(sourceSessionId)?.metadata;
@@ -1663,9 +2088,13 @@ export class RpcController {
       await this.events.compactionEnd('manual', { result });
       return result;
     } catch (error) {
-      await this.events.compactionEnd('manual', { error, aborted: error instanceof Error && error.name === 'AbortError' });
+      if (observeFailure) {
+        await observeFailure(error);
+        await this.events.compactionEnd('manual', { error, aborted: error instanceof Error && error.name === 'AbortError' });
+      }
       throw error;
     } finally {
+      admission?.signal.removeEventListener('abort',withdraw);
       if (this.activeCompaction === compaction) this.activeCompaction = undefined;
       this.compacting = false;
       finish();
@@ -1708,18 +2137,21 @@ export class RpcController {
     const queued = this.messageQueue.snapshot();
     return this.emit({
       type: 'queue_update',
-      steering: queued.steering.map(prompt => prompt.content),
-      followUp: queued.followUp.map(prompt => prompt.content),
+      steering: queued.steering.filter(prompt=>prompt.customPresentation?.display !== false).map(prompt => prompt.content),
+      followUp: queued.followUp.filter(prompt=>prompt.customPresentation?.display !== false).map(prompt => prompt.content),
     });
   }
 
   private resetQueues(): void {
+    this.selectionRevision++;this.selectedToolNames=undefined;this.selectionDynamicTools=[];this.selectionLoadout=undefined;
+    this.retireHostControls();
     this.messageQueue.clear();
     this.emitQueueUpdate();
   }
 
   private combine(prompts: PreparedPrompt[]): PreparedPrompt {
     return {
+      ...(prompts.some(prompt => prompt.customType || prompt.parts) ? { parts: prompts.flatMap(prompt => prompt.parts ?? [prompt]) } : {}),
       content: prompts.map(prompt => prompt.content).join('\n\n'),
       images: prompts.flatMap(prompt => prompt.images),
       blocks: prompts.flatMap(prompt => prompt.blocks),
@@ -1798,8 +2230,9 @@ export class RpcController {
   }
 
   private async entries(): Promise<Array<Record<string, unknown> & { id: string }>> {
-    const source = (await this.context.sessionManager.getRawEntries(this.currentSessionId))
-      .filter(item => item.type !== 'metadata');
+    const session = this.session(), manager = this.context.sessionManager;
+    const source = (await manager.getRawEntries(session.id)).filter(item => item.type !== 'metadata');
+    const labelsCurrent = manager.get(session.id) === session;
     let parentId: string | null = null;
     return source.map(item => {
       let entry: Record<string, unknown> & { id: string };
@@ -1863,9 +2296,11 @@ export class RpcController {
           ...(item.type === 'custom_message' ? { content: item.content, display: item.display } : {}),
         };
       }
-      if (this.session().metadata?.hasBranchedHistory === true) {
+      if (session.metadata?.hasBranchedHistory === true) {
         entry.parentId = item.type === 'message' ? item.parentMessageId ?? null : item.parentEntryId ?? null;
       }
+      const label = labelsCurrent && manager.getNavigationLabel(session.id, item.id);
+      if (label) entry.label = label;
       parentId = item.id;
       return entry;
     });
@@ -1969,15 +2404,50 @@ export class RpcController {
     ));
   }
 
+  private captureSelectionObservation() {
+    const sessionId = this.currentSessionId;
+    const { sessionManager, extensionRegistry, resolveHostControlCwd, toolContext } = this.context;
+    const source = sessionManager.get(sessionId), cwd = source?.cwd, trust = toolContext.isProjectTrusted;
+    const { workspaceId, activeLeafId } = source ?? {};
+    const epoch = this.hostControlLifetime.signal, revision = this.selectionObservation = Symbol();
+    const current = () => !!source && !epoch.aborted && !this.navigationRetired && this.currentSessionId === sessionId
+      && this.selectionObservation === revision && this.context.sessionManager === sessionManager
+      && this.context.extensionRegistry === extensionRegistry && sessionManager.get(sessionId) === source
+      && source.cwd === cwd && source.workspaceId === workspaceId && source.activeLeafId === activeLeafId;
+    if (!cwd || !trust || !resolveHostControlCwd || !current()) return;
+    const emit = extensionRegistry.captureSelectionObservers({ cwd, current,
+      authorize: async () => current() && await resolveHostControlCwd(cwd) === cwd && await trust(cwd) && current() });
+    const redact = this.context.redactText ?? ((value: string) => value);
+    return async (model?: { provider: string; model: string; previousProvider: string; previousModel: string | null },
+      thinking?: { level: RpcThinkingLevel; previousLevel: RpcThinkingLevel }): Promise<void> => {
+      if (!current()) return;
+      if (model) await emit('selection:model', {
+        sessionId, provider: redact(model.provider), model: redact(model.model),
+        previousProvider: redact(model.previousProvider), previousModel: model.previousModel === null ? null : redact(model.previousModel),
+      });
+      if (thinking && current()) await emit('selection:thinking', { sessionId, ...thinking });
+    };
+  }
+
   private async selectThinking(requested: RpcThinkingLevel): Promise<void> {
-    const level = clampThinkingLevel(requested, this.availableThinkingLevels());
-    const changed = level !== this.thinking;
+    await this.commitThinking(clampThinkingLevel(requested, this.availableThinkingLevels()));
+  }
+
+  private async commitThinking(level: RpcThinkingLevel): Promise<void> {
+    const previousLevel = this.thinking;
+    const changed = level !== previousLevel;
+    const observe = changed ? this.captureSelectionObservation() : undefined;
     this.thinking = level;
     await this.context.sessionManager.update(this.currentSessionId, { thinking: coreThinkingLevel(level) });
-    if (changed) await this.emit({ type: 'thinking_level_changed', level });
+    if (changed) {
+      await this.emit({ type: 'thinking_level_changed', level });
+      await observe?.(undefined, { level, previousLevel });
+    }
   }
 
   private async selectModel(providerName: string, modelId: string, provider: AiProvider): Promise<void> {
+    const previousProvider = this.context.providerName, previousModel = this.model ?? null;
+    const previousThinking = this.thinking;
     provider.setConfiguredModel(modelId);
     this.context.provider = provider;
     this.context.providerName = providerName;
@@ -1985,19 +2455,19 @@ export class RpcController {
     this.context.toolContext.providerName = providerName;
     this.model = modelId;
     this.refreshCompactionSettings(true);
-    const previousThinking = this.thinking;
-    this.thinking = clampThinkingLevel(
-      this.thinking,
-      supportedThinkingLevels(providerName, modelId, this.context.extensionRegistry, provider),
-    );
+    const level = clampThinkingLevel(previousThinking, supportedThinkingLevels(providerName, modelId, this.context.extensionRegistry, provider));
+    const changedModel = previousProvider !== providerName || previousModel !== modelId;
+    const changedThinking = previousThinking !== level;
+    const observe = changedModel || changedThinking ? this.captureSelectionObservation() : undefined;
+    this.thinking = level;
     await this.context.sessionManager.update(this.currentSessionId, {
       model: modelId,
       thinking: coreThinkingLevel(this.thinking),
       providerConfig: { type: providerName, model: modelId },
     });
-    if (this.thinking !== previousThinking) {
-      await this.emit({ type: 'thinking_level_changed', level: this.thinking });
-    }
+    if (changedThinking) await this.emit({ type: 'thinking_level_changed', level });
+    await observe?.(changedModel ? { provider: providerName, model: modelId, previousProvider, previousModel } : undefined,
+      changedThinking ? { level, previousLevel: previousThinking } : undefined);
   }
 
   private refreshCompactionSettings(resetSessionWindow = false): void {

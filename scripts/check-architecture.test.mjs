@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { inspectArchitecture, architectureErrors } from './check-architecture.mjs';
 
 const empty = { cycles: [], unused: [] };
+test('CLI scopes the TypeScript JIT mitigation to the scanner, without changing application tests', async () => {
+  const metadata = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(metadata.scripts['test:architecture'],
+    'node --test scripts/check-architecture.test.mjs && node --no-maglev --no-turbofan scripts/check-architecture.mjs');
+  assert.equal(metadata.scripts.test, 'vitest run');
+});
 async function fixture(t, changes = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'architecture-control-'));
   t.after(() => rm(root, { recursive: true, force: true }));

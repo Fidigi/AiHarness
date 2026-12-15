@@ -1,0 +1,249 @@
+{
+  "date": "2026-12-09",
+  "scope": "Offline reconstruction against a separately regenerated transform, not the refused original. No product body, test collection, Vitest test worker or new V8 profile.",
+  "source": "74bd5c8d9c6455d3047307a749ca808548104ed6",
+  "sourceFile": "packages/core/src/tools/shell-command-runtime.ts",
+  "sourceSHA256": "67ad14c176336839aa4dbc51fb51af2bae8f14fbeba0a1fae676aab46066a05e",
+  "originalReceiptSHA256": "4b9b1a478dd1474e2cb593291747ee4658aa352097d95517f4743453169980a7",
+  "originalWindowSHA256": "d6632ca86de73828bc2a85a0349c08fa3cbf57b1c43cf92b1ccd0ab15a5e6077",
+  "originalFinalMapSHA256": "3bc11fd8c6574a62f89763e9b6cb6808486fa44f6621fe689f6868e6f92a71d1",
+  "dependencyDigests": {
+    "@vitest/coverage-v8/dist/index.js": "7ad0e1fc397b5bc41ef5d85cd6bd51c8c7dc1a36d2815e0e9db0e308a13584d9",
+    "@vitest/coverage-v8/dist/provider.js": "177036ff25749fa505e41ff16e0e6a31e5b3d53d304d57e81b25b36eb258cb60",
+    "vitest/dist/chunks/index.DpLw24bj.js": "1530a89d189ebdc57a1577e7fbfcd34eac55a0165589265b8d776b33f83678bd",
+    "ast-v8-to-istanbul/dist/index.mjs": "855d3467ff70f75a152bee7fd3e51fc8c1207b7f25809853570f099ed1c1e566",
+    "@bcoe/v8-coverage/src/lib/merge.js": "a9c43cfa7a0eb4a654cd3b40f6f713ba44e5ca474451c5467cd4b0b0a65562da"
+  },
+  "readerSHA256": "5d7c800f08f3800ed9ec7caa0bbb957198723626f973de9df03e4063c085af16",
+  "observed": {
+    "statements": [
+      {
+        "line": 314,
+        "column": 6,
+        "count": 7
+      },
+      {
+        "line": 315,
+        "column": 6,
+        "count": 7
+      },
+      {
+        "line": 316,
+        "column": 6,
+        "count": 7
+      },
+      {
+        "line": 317,
+        "column": 6,
+        "count": 7
+      },
+      {
+        "line": 318,
+        "column": 8,
+        "count": 8
+      },
+      {
+        "line": 320,
+        "column": 6,
+        "count": 8
+      }
+    ],
+    "remapAndFinal": [
+      8,
+      -1
+    ]
+  },
+  "derived": {
+    "normalizedRanges": 214,
+    "executeHalfOpen": [
+      6168,
+      12651
+    ],
+    "guard7Inclusive": [
+      [
+        6851,
+        6875
+      ],
+      [
+        9457,
+        9658
+      ],
+      [
+        10290,
+        10346
+      ]
+    ],
+    "consequent8Inclusive": [
+      [
+        9017,
+        9287
+      ],
+      [
+        9306,
+        9384
+      ],
+      [
+        9407,
+        9407
+      ],
+      [
+        9428,
+        9455
+      ],
+      [
+        9659,
+        9725
+      ],
+      [
+        9736,
+        9826
+      ],
+      [
+        9848,
+        9851
+      ],
+      [
+        9930,
+        9938
+      ],
+      [
+        10221,
+        10289
+      ],
+      [
+        10347,
+        10347
+      ],
+      [
+        10383,
+        10384
+      ]
+    ],
+    "orderedIntervalPairs": 20,
+    "lookupSourceSHA256": "ea6d9cac61ce17317411837e9ce76884303f25a35d9dc74a26b51409b1023e9a",
+    "scope": "Pinned single-window merge and normalization. Ordered intervals conditional on both nodes being inside execute; not a captured AST-to-range attribution."
+  },
+  "regenerated": {
+    "codeSHA256": "bbbbc560b429644fd31e1e9ffffedbff5e4423e8c2c9bb061337fd8f62709efb",
+    "mapSHA256": "c6391b10b82bc86766512659cc204d6a410220ac3133a14b34a2b003261783fb",
+    "codeUTF16Length": 13979,
+    "suppliedWrapper": 209,
+    "embeddedMarker": false,
+    "lookup": [
+      {
+        "generatedUTF16": 9408,
+        "rangeOffset": 9617,
+        "count": 7,
+        "interval": {
+          "start": 9457,
+          "end": 9658,
+          "count": 7
+        }
+      },
+      {
+        "generatedUTF16": 9451,
+        "rangeOffset": 9660,
+        "count": 8,
+        "interval": {
+          "start": 9659,
+          "end": 9725,
+          "count": 8
+        }
+      }
+    ],
+    "computedPair": [
+      8,
+      -1
+    ],
+    "fileFieldsEqual": {
+      "statementMap": true,
+      "fnMap": true,
+      "branchMap": true,
+      "s": true,
+      "f": true,
+      "b": true
+    },
+    "fieldCounts": {
+      "s": 214,
+      "f": 35,
+      "b": 65
+    },
+    "slotValue": [
+      8,
+      -1
+    ],
+    "note": "This transform is newly generated, worker and original converter bytes were never retained; do not infer identity or a universal converter/engine cause.",
+    "rawProvenance": [
+      {
+        "offset": 9617,
+        "smallestRawRange": {
+          "startOffset": 9457,
+          "endOffset": 9659,
+          "count": 7
+        },
+        "owner": "execute"
+      },
+      {
+        "offset": 9659,
+        "smallestRawRange": {
+          "startOffset": 9659,
+          "endOffset": 9742,
+          "count": 8
+        },
+        "owner": "execute"
+      },
+      {
+        "offset": 9660,
+        "smallestRawRange": {
+          "startOffset": 9659,
+          "endOffset": 9742,
+          "count": 8
+        },
+        "owner": "execute"
+      }
+    ]
+  },
+  "execution": {
+    "image": "sha256:3edcfee470804ecd2150e36fbc4f2d20e8928e68b62d6680aa37e4df1241ba6c",
+    "verifiedExecutable": "b1520b575b9fe9634d551bf71f3be0f88c249cce",
+    "filesCheckedBeforeAndAfterOverlay": 2077,
+    "network": "none",
+    "cpu": 2,
+    "memoryMiB": 2048,
+    "pids": 128,
+    "outerSeconds": 90,
+    "nativeExit": 0,
+    "oomKilled": false
+  },
+  "oracle": {
+    "fixture": "diagnostics/cov02-guard-oracle.mjs",
+    "sha256": "c4ec255407f253a523880c5db6efcc3df8d2dc6d5442dcca7a8c2702b0e55b24",
+    "cpu": 1,
+    "memoryMiB": 256,
+    "pids": 32,
+    "network": "none",
+    "outerSeconds": 15,
+    "directPostconditions": {
+      "calls": 10,
+      "rejected": 2,
+      "reached": 8,
+      "consequent": 7,
+      "absentElse": 1
+    },
+    "exit": 0,
+    "oomKilled": false,
+    "profilerUsed": false,
+    "convertedCounts": null
+  },
+  "baseline": {
+    "historicalFunctions": {
+      "total": 14132,
+      "covered": 9778,
+      "skipped": 0,
+      "pct": 69.19
+    },
+    "minimumAtSameDenominator": 9893,
+    "additionalAtSameDenominator": 115,
+    "current": null
+  }
+}

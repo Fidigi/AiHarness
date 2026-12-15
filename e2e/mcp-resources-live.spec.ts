@@ -4,9 +4,93 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { OpenAiProvider } from '../packages/core/dist/index.js';
 import { start, stop, getProxy } from '../packages/server/dist/index.js';
+import { createRuntimeServices, type RuntimeServices } from '../packages/server/dist/runtime/services.js';
 import { resourceProvider } from '../packages/core/src/mcp/fixtures/resource-provider.mjs';
 import { expect, test, reserveReadBudget } from './fixtures/test-budget';
 import { selectMcpServer } from './fixtures/mcp-navigation';
+
+test('retains an MCP connection for the remaining chat view and reopens after idle expiry without losing the draft', async ({ page, context }) => {
+  const previous = { AI_HARNESS_WEB_SESSION_IDLE_TIMEOUT_MS: process.env.AI_HARNESS_WEB_SESSION_IDLE_TIMEOUT_MS,
+    AI_HARNESS_AUTH_TOKEN: process.env.AI_HARNESS_AUTH_TOKEN, AI_HARNESS_ADMIN_TOKEN: process.env.AI_HARNESS_ADMIN_TOKEN };
+  process.env.AI_HARNESS_WEB_SESSION_IDLE_TIMEOUT_MS = '3000';
+  process.env.AI_HARNESS_AUTH_TOKEN = 'disposable-lease-user';
+  process.env.AI_HARNESS_ADMIN_TOKEN = 'disposable-lease-admin';
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-web-lease-')), data = path.join(root, 'data'), cwd = path.join(root, 'work');
+  const wire = await resourceProvider();
+  let services!: RuntimeServices, releaseRun: (() => void) | undefined;
+  try {
+    await Promise.all([mkdir(data), mkdir(cwd)]);
+    await writeFile(path.join(data, 'mcp.json'), JSON.stringify({ mcpServers: { docs: { command: process.execPath,
+      args: [fileURLToPath(new URL('../packages/core/src/mcp/fixtures/resource-server.mjs', import.meta.url))],
+      env: { MCP_RICH_TOOL: 'yes' } } } }));
+    const server = await start({ host: '127.0.0.1', port: 0, dataDir: data, defaultCwd: cwd, allowedRoots: [root],
+      webRoot: fileURLToPath(new URL('../packages/web/dist/', import.meta.url)), enableMockProvider: true,
+      runtimeServicesFactory: async (proxy, options) => (services = await createRuntimeServices(proxy, options)) });
+    const base = `http://localhost:${server.port}`;
+    await services.trustManager.trust(cwd);
+    getProxy().setCustomProvider('resources', new OpenAiProvider({ type: 'openai', baseUrl: wire.url, model: 'fixture', apiKey: 'disposable-lease-key' }));
+    expect((await page.request.post(base + '/api/auth/login', { headers: { Origin: base }, data: { token: 'disposable-lease-admin' } })).status()).toBe(200);
+    await reserveReadBudget(page.request, base);
+    const started = await page.request.post(base + '/api/agent/runs', { headers: { Origin: base }, data: {
+      cwd, provider: 'resources', model: 'fixture', input: 'Read MCP resources', toolPreset: 'read-only',
+    } });
+    expect(started.status()).toBe(202);
+    const { run } = await started.json() as { run: { id: string; sessionId: string } };
+    const chat = `${base}/chat/${run.sessionId}?cwd=${encodeURIComponent(cwd)}`;
+    const lease = (tab: typeof page) => tab.waitForResponse(response => response.url() === `${base}/api/agent/sessions/${run.sessionId}/lease`
+      && response.request().method() === 'POST');
+    const leased = lease(page);
+    await page.goto(chat);
+    expect(await (await leased).json()).toEqual({ renewAfterMs: 1000 });
+    await expect(page.locator('.message.assistant').last()).toContainText('MCP resources complete');
+    const prepared = () => services.mcpHost.getPreparedTools(run.sessionId).tools.length;
+    expect(prepared()).toBeGreaterThan(0);
+    const peer = await context.newPage();
+    const peerLease = lease(peer);
+    await peer.goto(chat);
+    expect((await peerLease).status()).toBe(200);
+    await peer.close();
+    await page.bringToFront();
+    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await composer.fill('Unsent native draft');
+    for (let i = 0; i < 4; i++) expect((await lease(page)).status()).toBe(200);
+    expect(prepared()).toBeGreaterThan(0);
+    await page.locator('.sidebar').getByRole('button', { name: 'Settings', exact: true }).click();
+    await expect(page).toHaveURL(/\/settings(?:[?#]|$)/u);
+    await expect.poll(prepared, { timeout: 6_000 }).toBe(0);
+    const reopened = lease(page);
+    await page.goBack();
+    await expect(page).toHaveURL(chat);
+    expect((await reopened).status()).toBe(200);
+    await expect(composer).toHaveValue('Unsent native draft');
+    await expect(page.locator('.message.assistant').last()).toContainText('MCP resources complete');
+    expect(prepared()).toBe(0); // Opening a page is still passive.
+    const active = Promise.withResolvers<void>(), held = Promise.withResolvers<void>();
+    releaseRun = held.resolve;
+    const provider = new OpenAiProvider({ type: 'openai', baseUrl: wire.url, model: 'fixture', apiKey: 'disposable-held-key' });
+    provider.streamChat = async (_messages, _chunk, complete) => {
+      active.resolve(); await held.promise; complete?.({ content: 'Held run complete' });
+    };
+    getProxy().setCustomProvider('resources', provider);
+    const next = await page.request.post(base + '/api/agent/runs', { headers: { Origin: base }, data: {
+      sessionId: run.sessionId, cwd, provider: 'resources', model: 'fixture', input: 'Read MCP resources again', toolPreset: 'read-only',
+    } });
+    expect(next.status()).toBe(202);
+    const activeRunId = (await next.json()).run.id;
+    await active.promise;
+    await page.goto('about:blank');
+    await new Promise(resolve => setTimeout(resolve, 3_250));
+    expect(services.agentRuntime.capturePendingAgentWork(run.sessionId)).toBeDefined();
+    expect(prepared()).toBeGreaterThan(0);
+    releaseRun();
+    expect((await services.agentRuntime.wait(activeRunId))?.phase).toBe('completed');
+  } finally {
+    releaseRun?.();
+    await page.goto('about:blank').catch(() => undefined);
+    await stop(); await wire.close(); await rm(root, { recursive: true, force: true });
+    for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+  }
+});
 
 for (const registered of [false, true]) for (const locale of ['en', 'fr'] as const) test(`native ${locale} MCP resources${registered ? ' registered by extension' : ''}, structured/images and session-bound binary download`, async ({ page }) => {
   const previous = { AI_HARNESS_AUTH_TOKEN: process.env.AI_HARNESS_AUTH_TOKEN, AI_HARNESS_ADMIN_TOKEN: process.env.AI_HARNESS_ADMIN_TOKEN };

@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { request as httpRequest } from 'node:http';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { MockProvider } from '@ai-harness/core';
@@ -59,6 +59,46 @@ describe('real HTTP run admission ownership', () => {
       if (phase === 'hook') expect(await readFile(services.sessionStore.getSessionFilePath(session.id)!)).toEqual(before);
       expect((await services.sessionStore.getSessionSnapshot(session.id))?.session.messages).toEqual([]);
     } finally { client.destroy(); finish.release(); await services.extensionRegistry.unload('http-held-admission'); }
+  });
+
+  it.each([
+    { label: 'unconfigured default', retries: 3, completes: true },
+    { label: 'server directory settings', global: { maxRetries: 1 }, retries: 1, completes: true },
+    { label: 'trusted project ceiling', global: { maxRetries: 0 }, project: { maxRetries: 1 }, retries: 1, completes: false },
+    { label: 'configured zero', global: { maxRetries: 0 }, retries: 0, completes: false },
+    { label: 'explicit request override', project: { maxRetries: 0 }, maxRetries: 1, retries: 1, completes: true },
+    { label: 'explicit zero', project: { maxRetries: 1 }, maxRetries: 0, retries: 0, completes: false },
+    { label: 'disabled policy beats explicit count', global: { enabled: false }, project: { maxRetries: 1 }, maxRetries: 3, retries: 0, completes: false },
+  ])('applies agent retry policy: $label', async ({ global, project, maxRetries, retries, completes }) => {
+    const globalSettings = path.join(root, '.data', 'settings.json');
+    const projectSettings = path.join(root, '.ai-harness', 'settings.json');
+    await mkdir(path.dirname(projectSettings), { recursive: true });
+    if (global) await writeFile(globalSettings, JSON.stringify({ retry: global }));
+    if (project) await writeFile(projectSettings, JSON.stringify({ retry: project }));
+    let attempts = 0;
+    const stream = vi.spyOn(MockProvider.prototype, 'streamChat').mockImplementation(async (_messages, _chunk, complete) => {
+      if (++attempts <= retries || !completes) throw Object.assign(new Error('Temporary synthetic upstream failure'), { status: 503 });
+      complete?.({ content: 'Recovered exactly once', usage: { promptTokens: 4, completionTokens: 2, totalTokens: 6 } });
+    });
+    try {
+      const response = await fetch(`${base}/api/agent/runs`, { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ cwd: root, provider: 'mock', input: 'retry policy', maxRetries }) });
+      expect(response.status).toBe(202);
+      const { run } = await response.json() as { run: { id: string; sessionId: string } };
+      const final = await services.agentRuntime.wait(run.id);
+      expect(final?.phase).toBe(completes ? 'completed' : 'failed');
+      expect(stream).toHaveBeenCalledTimes(1 + retries);
+      const events = services.agentRuntime.journal.replay(run.sessionId).events;
+      expect(events.filter(event => event.type === 'retry.scheduled').map(event => event.data)).toEqual(
+        Array.from({ length: retries }, (_, index) => expect.objectContaining({ attempt: index + 1, max: retries + 1 })),
+      );
+      const saved = (await services.sessionStore.getSessionSnapshot(run.sessionId))!.session;
+      expect(saved.messages.map(message => message.content)).toEqual(completes ? ['retry policy', 'Recovered exactly once'] : ['retry policy']);
+      expect(saved.usage?.totalTokens ?? 0).toBe(completes ? 6 : 0);
+    } finally {
+      await rm(globalSettings, { force: true });
+      await rm(projectSettings, { force: true });
+    }
   });
 
   it('transfers accepted work to the detached runtime, not the ended HTTP response', async () => {

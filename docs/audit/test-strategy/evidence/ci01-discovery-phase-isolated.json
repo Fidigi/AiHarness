@@ -1,0 +1,149 @@
+{
+  "checkpoint": 190,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-13T18:39:59.927Z",
+    "head": "7a54ae9fcf57f493048b6a6c64535e44e2470ef0",
+    "reference": 189,
+    "referenceSha256": "aa4f94f662e3dcd222a6ecb759e85ed42148dd81a907547f3c756fe9ec402855",
+    "image": "sha256:8ec692de2b010b8ebc3538f75f66daf1cfa77bb32657f84c160236bead25c839",
+    "scope": "Exactly one selected existing synthetic worker-loss owner with private phase observers. Its first awaited execFile makes one actual .docker/unit-inventory.mjs 1 <new output> invocation using the original fixture bytes and 30 s limit. Stop after joined discovery and marker checks; never execute its fixture hooks / bodies or intended SIGKILL. This isolates the boundary from the 130 concurrent build controls. No debugger, core dumps, JIT flag change, build replay, retry, hosted launch or product change. Raw counts/status retained if a phase is missing or fails.",
+    "limits": {
+      "network": "none",
+      "cpus": 2,
+      "memoryGiB": 8,
+      "pids": 384,
+      "childMs": 30000,
+      "containerSeconds": 55,
+      "attachSeconds": 70
+    }
+  },
+  "prior": {
+    "failedUncachedGateExit": 1,
+    "child": {
+      "code": null,
+      "signal": "SIGSEGV",
+      "killed": false
+    },
+    "firstCachedWebCompilerSignal": "SIGBUS"
+  },
+  "diagnostic": {
+    "profile": "retained image, two private phase/control overlays",
+    "baseInputs": 1381,
+    "verifiedOwningInputs": 3,
+    "verifiedOverlays": 2,
+    "node": "v24.15.0",
+    "vitest": "5.0.3",
+    "selectedHarnessCases": 1,
+    "fixtureModules": 1,
+    "fixtureRegistrations": [
+      {
+        "id": "-642364124_0",
+        "name": "skip",
+        "mode": "skip"
+      },
+      {
+        "id": "-642364124_1",
+        "name": "todo",
+        "mode": "todo"
+      },
+      {
+        "id": "-642364124_2",
+        "name": "controlled own-worker SIGKILL",
+        "mode": "run"
+      },
+      {
+        "id": "-642364124_3",
+        "name": "unreported after worker loss",
+        "mode": "run"
+      }
+    ],
+    "productBodies": 0,
+    "syntheticVitestRuntimeInvocations": 0,
+    "rawChild": {
+      "code": 0,
+      "signal": null,
+      "killed": false,
+      "markerStates": {
+        "imported": true,
+        "hook-ran": false,
+        "body-ran": false,
+        "kill-enter": false,
+        "late-body": false
+      },
+      "inventoryRetained": true
+    },
+    "nativeExit": 0,
+    "finalExit": 0,
+    "phaseWindows": [
+      {
+        "phase": "import-start",
+        "pid": 44,
+        "monoNs": "118604945327681"
+      },
+      {
+        "phase": "import-end",
+        "pid": 44,
+        "monoNs": "118605096700294"
+      },
+      {
+        "phase": "context-start",
+        "pid": 44,
+        "monoNs": "118605096766211"
+      },
+      {
+        "phase": "context-end",
+        "pid": 44,
+        "monoNs": "118605118831124"
+      },
+      {
+        "phase": "collection-start",
+        "pid": 44,
+        "monoNs": "118605118871868"
+      },
+      {
+        "phase": "collection-end",
+        "pid": 44,
+        "monoNs": "118605210927927"
+      },
+      {
+        "phase": "write-start",
+        "pid": 44,
+        "monoNs": "118605211082390"
+      },
+      {
+        "phase": "write-end",
+        "pid": 44,
+        "monoNs": "118605212049039"
+      },
+      {
+        "phase": "close-start",
+        "pid": 44,
+        "monoNs": "118605212077531"
+      },
+      {
+        "phase": "close-end",
+        "pid": 44,
+        "monoNs": "118605215879575"
+      }
+    ],
+    "spansMs": {
+      "import": 151.372613,
+      "context": 22.064913,
+      "collection": 92.056059,
+      "write": 0.966649,
+      "close": 3.802044
+    },
+    "containerRetired": true,
+    "rawSha256": {
+      "admission.sha": "81434067f80d7e9c6226ee059a1f9e7dcfd2ce6df18ce808db58b1280817dd64",
+      "proof/inventory.json": "780d0dfbe42757ebec776057214c75868df3ae27764ce1dc247f4fd40941371a",
+      "proof/child.json": "754b385f449284bd4e50aa4d1fe843fdbcc891b2ffd5c1de3f095e93371bfb40",
+      "proof/discovery-phases.jsonl": "6edbe20755814ebb4515f0ceb8d8b3c42dc07a0d96bb9820c321d51004d51df8",
+      "proof/native.log": "bd57be8193055d8ecd2199f4026bb40c2e602fb85a7c02f246c4bb960267457e"
+    }
+  },
+  "interpretation": "The isolated pre-body discovery sequence completes and closes; the native SIGSEGV does not reproduce. This narrowed observation uses neither the fresh BuildKit filesystem nor concurrent controls from §189. The cause and last failing original phase remain unknown. No code change, gate waiver, core dump, loader/JIT/deadline change, full build, hosted run or pilot.",
+  "rawLocalRoot": "/tmp/ci01-discovery-phase-9NTvWw"
+}

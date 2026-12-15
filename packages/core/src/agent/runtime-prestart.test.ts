@@ -101,6 +101,22 @@ describe('native runtime prestart admission', () => {
       f.release.resolve(); await tick(); expect(f.provider.calls).toBe(0); expect(f.manager.get(f.session.id)!.messages).toEqual([]);
     } finally { f.release.resolve(); await f.registry.unloadAll(); }
   });
+  it('discards a pending project startup transform if its session changes workspace', async () => {
+    const f = await setup('provider'), entered = latch(), finish = latch();
+    await f.registry.load('project-startup', api => {
+      api.before('before:agent', async () => {
+        entered.resolve(); await finish.promise; return {input:'must not publish'};
+      });
+    }, {cwd:process.cwd(),project:true,isTrusted:()=>true});
+    try {
+      const refused = expect(f.runtime.start(f.request('original'))).rejects.toThrow('Exécution annulée');
+      await entered.promise;
+      await f.manager.update(f.session.id,{cwd:'/moved-workspace'});
+      finish.resolve(); await refused;
+      expect(f.provider.calls).toBe(0);
+      expect(f.manager.get(f.session.id)?.messages).toEqual([]);
+    } finally {finish.resolve();f.release.resolve();await f.registry.unloadAll();}
+  });
   it('refuses a deleted source after a pending hook without calling its provider', async () => {
     const f = await setup('hook');
     try {

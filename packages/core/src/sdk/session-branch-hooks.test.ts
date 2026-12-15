@@ -135,6 +135,38 @@ it('borrows a registry without moving or removing its existing host lifecycle an
   expect(await host.navigateTree(source.id, target, { summarize: true })).toEqual({ status: 'cancelled' }); await registry.shutdown();
 });
 
+it('scopes project branch veto and summary hooks to the loaded source session', async () => {
+  const registry=new ExtensionRegistry(),manager=new SessionManager();
+  const detach=registry.attachSessionBranchHooks(manager);
+  try {
+    const local=await manager.create({cwd:'/project'}),peer=await manager.create({cwd:'/peer'});
+    const targets=new Map<string,string>();
+    for(const session of [local,peer]){
+      await manager.addMessage(session.id,{role:'user',content:'Retained user prompt'});
+      targets.set(session.id,session.activeLeafId!);
+      await manager.addMessage(session.id,{role:'assistant',content:'Abandoned assistant response'});
+    }
+    let block=true;
+    const veto=vi.fn(()=>block?false as const:undefined),summary=vi.fn(()=>({summary:'Project branch summary'}));
+    await registry.load('project',api=>{
+      api.before('before:session:branch',veto);
+      api.before('before:session:summary',summary);
+    },{cwd:'/project',project:true,isTrusted:()=>true});
+    await expect(manager.cloneSession(local.id)).rejects.toMatchObject({code:'SESSION_BRANCH_CANCELLED'});
+    expect(await manager.cloneSession(peer.id)).toMatchObject({cwd:'/peer'});
+    expect(veto).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({sourceSessionId:local.id}));
+    const native=vi.fn(async()=>({summary:'Native branch summary'}));
+    expect(await manager.navigateTree(local.id,targets.get(local.id)!,{summarize:true,summarizer:native})).toEqual({status:'cancelled'});
+    expect(summary).not.toHaveBeenCalled();expect(native).not.toHaveBeenCalled();
+    block=false;
+    for(const session of [local,peer])expect(await manager.navigateTree(session.id,targets.get(session.id)!,{summarize:true,summarizer:native})).toMatchObject({status:'navigated'});
+    expect(summary).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({sourceSessionId:local.id}));
+    expect(native).toHaveBeenCalledOnce();
+    expect((await manager.getRawEntries(local.id)).at(-1)).toMatchObject({type:'branch_summary',summary:'Project branch summary'});
+    expect((await manager.getRawEntries(peer.id)).at(-1)).toMatchObject({type:'branch_summary',summary:'Native branch summary'});
+  } finally {detach();await registry.shutdown();}
+});
+
 it('releases a failed factory branch binding instead of exhausting the borrowed registry', async () => {
   const cwd = await mkdtemp(path.join(os.tmpdir(), 'aih-sdk-binding-failure-')); roots.push(cwd);
   const registry = new ExtensionRegistry();

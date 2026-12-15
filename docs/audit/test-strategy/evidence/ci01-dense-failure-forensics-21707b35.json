@@ -1,0 +1,441 @@
+{
+  "checkpoint": 165,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-12T08:15:36.087Z",
+    "reviewHead": "f17d67b2ab8874d54ca1e14de46d92ce4203be13",
+    "source": "21707b356e6d03ad575104c83c7725e55b2347ec",
+    "sourceTree": "282b54900b395a607861ca9bde35d1c8239345c4",
+    "image": "sha256:32e3e78a3986c3c04613c8f55858f08958bd8fb3bef51051cad64b1f971216cc",
+    "layoutDigest": "799eddac3b9764aa95a6f6cda107d9e44b7aef9cde940d043a556366aea9543c",
+    "references": {
+      "off": 48779614369,
+      "on": 48832475965
+    },
+    "scope": "Decode one already retained dense-lane Vitest blob read-only with installed Flatted. Bind all current case IDs/fates, inspect five failed cases for bounded disposition properties, compare the same exact identities and order anchors in eight retained prior unit ZIPs. No native report replay, code changes, new failures created, product tests, live run or push.",
+    "limits": {
+      "network": "none",
+      "cpus": 1,
+      "memGiB": 2,
+      "pids": 64,
+      "watchdogSeconds": 75,
+      "maxHostInputBytes": 100000000
+    },
+    "stop": "First unexpected digest, case/provenance or native shape discrepancy; no product rerun, archive download or assumption filling."
+  },
+  "offlineReader": {
+    "container": "96166acc70ebb10a970c5cacb784049e9817243ed63585144adf05a9ad7fe4ec",
+    "image": "sha256:32e3e78a3986c3c04613c8f55858f08958bd8fb3bef51051cad64b1f971216cc",
+    "network": "none",
+    "exit": 0,
+    "oomKilled": false,
+    "cpus": 1000000000,
+    "memory": 2147483648,
+    "startedAt": "2026-12-12T08:15:36.234493904Z",
+    "finishedAt": "2026-12-12T08:15:39.405607696Z",
+    "scriptSha256": "854fdca94f4f8552e449debaf767900935fb6c20eb7c14bf1674ab86b96a4beb",
+    "historicalReaderSha256": "0402fe234d59cc467577a24ba236b3119969091a85f1d0bb8b27f934feb496ab",
+    "outputSha256": "6a55c8e18a1e03e9d4263ce3b3b87f7b239b89415fac2b58fa865a6a4570ad99"
+  },
+  "native": {
+    "version": "5.0.3",
+    "flattedVersion": "3.4.4",
+    "blobSha256": "837791349f79af0fc660bcf0c7a86fb58a79b7a114ec319eb906ea5794594818",
+    "rawBlobBytes": 28765596,
+    "nativeTestsCrosschecked": 4980,
+    "emittedFileModules": 234,
+    "failures": [
+      {
+        "file": "/app/packages/cli/src/cli/package-command.test.ts",
+        "id": "-10933574_0_6",
+        "name": "package command arguments > fails closed at the real CLI settings boundary: global empty array",
+        "caseStartedAt": "2026-12-12T07:22:35.134Z",
+        "caseStartMs": 1797060155134,
+        "caseDurationMs": 3095.4374099999986,
+        "moduleStartRank": 27,
+        "moduleSpanMs": 51048.90727,
+        "predecessor": "/app/packages/cli/src/tui/terminal-ui.test.ts",
+        "successor": "/app/packages/core/src/providers/ai-gateways.test.ts",
+        "errorOwnFields": {
+          "name": "Error",
+          "code": null,
+          "signal": "SIGSEGV",
+          "killed": false,
+          "stdoutBytes": 0,
+          "stderrBytes": 0,
+          "ownsCode": true,
+          "ownsSignal": true,
+          "codeExplicitNull": true
+        },
+        "flags": {
+          "timeoutReported": false,
+          "missingInitialPrompt": false,
+          "embeddedSigsegv": false
+        }
+      },
+      {
+        "file": "/app/packages/cli/src/cli/run-contract-process.test.ts",
+        "id": "1935085138_24",
+        "name": "regular delivers steering=all, follow-up=all through the actual host",
+        "caseStartedAt": "2026-12-12T07:32:37.677Z",
+        "caseStartMs": 1797060757677,
+        "caseDurationMs": 3112.0006439999997,
+        "moduleStartRank": 227,
+        "moduleSpanMs": 23126.652731000002,
+        "predecessor": "/app/packages/cli/src/cli/session-clone-position-process.test.ts",
+        "successor": "/app/packages/web/src/services/keyboard.test.ts",
+        "errorOwnFields": {
+          "name": "Error",
+          "code": null,
+          "signal": "SIGSEGV",
+          "killed": false,
+          "stdoutBytes": 0,
+          "stderrBytes": 0,
+          "ownsCode": true,
+          "ownsSignal": true,
+          "codeExplicitNull": true
+        },
+        "flags": {
+          "timeoutReported": false,
+          "missingInitialPrompt": false,
+          "embeddedSigsegv": false
+        }
+      },
+      {
+        "file": "/app/packages/cli/src/cli/session-navigation-process.test.ts",
+        "id": "1343437211_0_2",
+        "name": "actual CLI/local-provider tree navigation > abort preserves context, framing and explicit provider authority",
+        "caseStartedAt": "2026-12-12T07:32:06.485Z",
+        "caseStartMs": 1797060726485,
+        "caseDurationMs": 4014.1475410000003,
+        "moduleStartRank": 224,
+        "moduleSpanMs": 5782.242684000001,
+        "predecessor": "/app/packages/cli/src/cli/resource-home-process.test.ts",
+        "successor": "/app/packages/cli/src/cli/terminal-interactions-process.test.ts",
+        "errorOwnFields": {
+          "name": "AssertionError",
+          "code": null,
+          "signal": null,
+          "killed": null,
+          "stdoutBytes": null,
+          "stderrBytes": null,
+          "ownsCode": false,
+          "ownsSignal": false,
+          "codeExplicitNull": false
+        },
+        "flags": {
+          "timeoutReported": true,
+          "missingInitialPrompt": false,
+          "embeddedSigsegv": false
+        }
+      },
+      {
+        "file": "/app/packages/cli/src/cli/startup-display-process.test.ts",
+        "id": "-766538390_0_7",
+        "name": "actual CLI startup display > regular: project display precedence only when trusted (false)",
+        "caseStartedAt": "2026-12-12T07:26:37.811Z",
+        "caseStartMs": 1797060397811,
+        "caseDurationMs": 10013.367503000001,
+        "moduleStartRank": 89,
+        "moduleSpanMs": 26788.492144,
+        "predecessor": "/app/packages/core/src/sdk/configured-session-process.test.ts",
+        "successor": "/app/packages/core/src/providers/vertex-adc-external.test.ts",
+        "errorOwnFields": {
+          "name": "AssertionError",
+          "code": null,
+          "signal": null,
+          "killed": null,
+          "stdoutBytes": null,
+          "stderrBytes": null,
+          "ownsCode": false,
+          "ownsSignal": false,
+          "codeExplicitNull": false
+        },
+        "flags": {
+          "timeoutReported": false,
+          "missingInitialPrompt": true,
+          "embeddedSigsegv": false
+        }
+      },
+      {
+        "file": "/app/packages/cli/src/cli/typescript-extensions-process.test.ts",
+        "id": "-1358452736_0_9",
+        "name": "emitted TypeScript extension startup and ownership > print: package TypeScript with contributed startup",
+        "caseStartedAt": "2026-12-12T07:21:08.143Z",
+        "caseStartMs": 1797060068143,
+        "caseDurationMs": 3517.842825999999,
+        "moduleStartRank": 15,
+        "moduleSpanMs": 60089.223721999995,
+        "predecessor": "/app/packages/core/src/providers/kimi-coding.test.ts",
+        "successor": "/app/packages/core/src/providers/meta.test.ts",
+        "errorOwnFields": {
+          "name": "AssertionError",
+          "code": null,
+          "signal": null,
+          "killed": null,
+          "stdoutBytes": null,
+          "stderrBytes": null,
+          "ownsCode": false,
+          "ownsSignal": false,
+          "codeExplicitNull": false
+        },
+        "flags": {
+          "timeoutReported": false,
+          "missingInitialPrompt": false,
+          "embeddedSigsegv": true
+        }
+      }
+    ],
+    "sourceBoundHistorical": {
+      "off": {
+        "run": {
+          "id": 48779614369,
+          "attempt": 1,
+          "event": "pull_request",
+          "head": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+          "checkout": "7f9c14e65a01e6fc4d666c06894b4f52ceca52f4",
+          "conclusion": "success",
+          "start": "2026-12-11T12:08:50Z",
+          "updated": "2026-12-11T12:54:46Z"
+        },
+        "tree": "e6a537ac0f64b5a7cb971a004a68c65a123b6111",
+        "artifacts": [
+          {
+            "id": 16522621881,
+            "sha256": "sha256:219e6f4ed41a49d651f98aee36bdcf8f9c5b5a96ff36e3f226bcaaf885cff682",
+            "partition": 2
+          },
+          {
+            "id": 16522432824,
+            "sha256": "sha256:22861835c8a1a4cebf897360bfb1a7ebc820365b6d6b1ab2df1388cc88c213b2",
+            "partition": 4
+          },
+          {
+            "id": 16521137462,
+            "sha256": "sha256:8c006fcf02f54e04ec61b258f52518d80baf2b27da798a3de1cdc09cb5b5e816",
+            "partition": 3
+          },
+          {
+            "id": 16520767706,
+            "sha256": "sha256:d380d5619fe5122910c433d08f3b9f406f6cbb00b19513c449c873c4c6ed85c0",
+            "partition": 1
+          }
+        ],
+        "cases": [
+          {
+            "file": "/app/packages/cli/src/cli/package-command.test.ts",
+            "id": "-10933574_0_6",
+            "name": "package command arguments > fails closed at the real CLI settings boundary: global empty array",
+            "state": "passed",
+            "partition": 2,
+            "observedCaseStartFileRank": 19,
+            "partitionFiles": 176,
+            "predecessor": "/app/packages/server/src/api/http-compaction-lifecycle.test.ts",
+            "successor": "/app/packages/core/src/providers/openai.test.ts",
+            "nativeCaseDurationMs": 3109.1402899999994,
+            "nativeModuleDurationMs": 81905.094209,
+            "localModuleCases": 31,
+            "archivedImage": "sha256:c2eabdc120d6dc1fd84c3916583f56cf5ea93396497ce911aa892ed1f3aabbb3"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/run-contract-process.test.ts",
+            "id": "1935085138_24",
+            "name": "regular delivers steering=all, follow-up=all through the actual host",
+            "state": "passed",
+            "partition": 1,
+            "observedCaseStartFileRank": 167,
+            "partitionFiles": 176,
+            "predecessor": "/app/packages/cli/src/tui/fullscreen-selection.test.ts",
+            "successor": "/app/packages/web/src/components/delimited-preview.test.ts",
+            "nativeCaseDurationMs": 948.5773579999986,
+            "nativeModuleDurationMs": 25040.954053999998,
+            "localModuleCases": 32,
+            "archivedImage": "sha256:abd5982737c3076a8e5879545f6f56ec7bb8abf7e54d4422ee1ca0a8a335df20"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/session-navigation-process.test.ts",
+            "id": "1343437211_0_2",
+            "name": "actual CLI/local-provider tree navigation > abort preserves context, framing and explicit provider authority",
+            "state": "passed",
+            "partition": 4,
+            "observedCaseStartFileRank": 161,
+            "partitionFiles": 175,
+            "predecessor": "/app/packages/cli/src/security/project-trust.test.ts",
+            "successor": "/app/packages/server/src/api/session-provider-redaction-process.test.ts",
+            "nativeCaseDurationMs": 1115.9931860000002,
+            "nativeModuleDurationMs": 4461.4136419999995,
+            "localModuleCases": 4,
+            "archivedImage": "sha256:70e06f4a399c6c95ddd7b43b26dfb0b3333676144f0535b5783157e22844d821"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/startup-display-process.test.ts",
+            "id": "-766538390_0_7",
+            "name": "actual CLI startup display > regular: project display precedence only when trusted (false)",
+            "state": "passed",
+            "partition": 3,
+            "observedCaseStartFileRank": 68,
+            "partitionFiles": 176,
+            "predecessor": "/app/packages/cli/src/cli/startup-credential-arity-process.test.ts",
+            "successor": "/app/packages/server/src/api/mcp-oauth-routes.test.ts",
+            "nativeCaseDurationMs": 706.7577629999996,
+            "nativeModuleDurationMs": 19686.951269,
+            "localModuleCases": 25,
+            "archivedImage": "sha256:87ff6f643221e0c869b0df0d3ef916a95e6ef09f0e1d1ef8b74434ce9cbd90d3"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/typescript-extensions-process.test.ts",
+            "id": "-1358452736_0_9",
+            "name": "emitted TypeScript extension startup and ownership > print: package TypeScript with contributed startup",
+            "state": "passed",
+            "partition": 4,
+            "observedCaseStartFileRank": 10,
+            "partitionFiles": 175,
+            "predecessor": "/app/packages/cli/src/cli/provider-auth-command.test.ts",
+            "successor": "/app/packages/core/src/sdk/agent-session.test.ts",
+            "nativeCaseDurationMs": 3121.500309000001,
+            "nativeModuleDurationMs": 99956.27653700001,
+            "localModuleCases": 49,
+            "archivedImage": "sha256:70e06f4a399c6c95ddd7b43b26dfb0b3333676144f0535b5783157e22844d821"
+          }
+        ]
+      },
+      "on": {
+        "run": {
+          "id": 48832475965,
+          "attempt": 1,
+          "event": "workflow_dispatch",
+          "head": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+          "checkout": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+          "conclusion": "success",
+          "start": "2026-12-11T17:06:17Z",
+          "updated": "2026-12-11T17:45:13Z"
+        },
+        "tree": "e6a537ac0f64b5a7cb971a004a68c65a123b6111",
+        "artifacts": [
+          {
+            "id": 16552805159,
+            "sha256": "sha256:5a907b1375b6820242a2f899411bfa965961c5811223b5f43d16fcc1bfa9c9cc",
+            "partition": 2
+          },
+          {
+            "id": 16552098072,
+            "sha256": "sha256:8bfa9a9d946722057ccb02df02b861078fadca63b2ca0f39358d9e78cc074896",
+            "partition": 4
+          },
+          {
+            "id": 16551351847,
+            "sha256": "sha256:fa9b350535236e8711f8aac95ced71aab2901467d95c1c972c20d4da83ecb33f",
+            "partition": 1
+          },
+          {
+            "id": 16550663483,
+            "sha256": "sha256:65dd2a380ed0afa15e6b6da5f989bf9d3ee1bbda425355ff65bb8d48bbd9bbde",
+            "partition": 3
+          }
+        ],
+        "cases": [
+          {
+            "file": "/app/packages/cli/src/cli/package-command.test.ts",
+            "id": "-10933574_0_6",
+            "name": "package command arguments > fails closed at the real CLI settings boundary: global empty array",
+            "state": "passed",
+            "partition": 2,
+            "observedCaseStartFileRank": 19,
+            "partitionFiles": 176,
+            "predecessor": "/app/packages/server/src/api/http-compaction-lifecycle.test.ts",
+            "successor": "/app/packages/core/src/providers/openai.test.ts",
+            "nativeCaseDurationMs": 2415.032536999999,
+            "nativeModuleDurationMs": 63264.896927,
+            "localModuleCases": 31,
+            "archivedImage": "sha256:916ddb8e8e10c1dc5b37d09c64ca6ba6cb04a453cde5b3eed5385e119a333f24"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/run-contract-process.test.ts",
+            "id": "1935085138_24",
+            "name": "regular delivers steering=all, follow-up=all through the actual host",
+            "state": "passed",
+            "partition": 1,
+            "observedCaseStartFileRank": 167,
+            "partitionFiles": 176,
+            "predecessor": "/app/packages/cli/src/tui/fullscreen-selection.test.ts",
+            "successor": "/app/packages/web/src/components/delimited-preview.test.ts",
+            "nativeCaseDurationMs": 1157.998380000001,
+            "nativeModuleDurationMs": 33737.544092,
+            "localModuleCases": 32,
+            "archivedImage": "sha256:95e99842ad81ba0890229a58dd391da367463328334f8516b4903074d2f0951b"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/session-navigation-process.test.ts",
+            "id": "1343437211_0_2",
+            "name": "actual CLI/local-provider tree navigation > abort preserves context, framing and explicit provider authority",
+            "state": "passed",
+            "partition": 4,
+            "observedCaseStartFileRank": 161,
+            "partitionFiles": 175,
+            "predecessor": "/app/packages/cli/src/security/project-trust.test.ts",
+            "successor": "/app/packages/server/src/api/session-provider-redaction-process.test.ts",
+            "nativeCaseDurationMs": 957.5377979999998,
+            "nativeModuleDurationMs": 3867.717791,
+            "localModuleCases": 4,
+            "archivedImage": "sha256:54559db04c0822cf7c7e63bc95308452dd7b0f5b83daf21796d7455f51013378"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/startup-display-process.test.ts",
+            "id": "-766538390_0_7",
+            "name": "actual CLI startup display > regular: project display precedence only when trusted (false)",
+            "state": "passed",
+            "partition": 3,
+            "observedCaseStartFileRank": 68,
+            "partitionFiles": 176,
+            "predecessor": "/app/packages/cli/src/cli/startup-credential-arity-process.test.ts",
+            "successor": "/app/packages/server/src/api/mcp-oauth-routes.test.ts",
+            "nativeCaseDurationMs": 1009.9244549999994,
+            "nativeModuleDurationMs": 26513.998906,
+            "localModuleCases": 25,
+            "archivedImage": "sha256:f5edf7bffbe80b90098084d0d4ce30c4216438d696d1fe40c6de460382dba822"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/typescript-extensions-process.test.ts",
+            "id": "-1358452736_0_9",
+            "name": "emitted TypeScript extension startup and ownership > print: package TypeScript with contributed startup",
+            "state": "passed",
+            "partition": 4,
+            "observedCaseStartFileRank": 10,
+            "partitionFiles": 175,
+            "predecessor": "/app/packages/cli/src/cli/provider-auth-command.test.ts",
+            "successor": "/app/packages/core/src/sdk/agent-session.test.ts",
+            "nativeCaseDurationMs": 2727.81056,
+            "nativeModuleDurationMs": 90005.01021899999,
+            "localModuleCases": 49,
+            "archivedImage": "sha256:54559db04c0822cf7c7e63bc95308452dd7b0f5b83daf21796d7455f51013378"
+          }
+        ]
+      }
+    },
+    "firstToLastFailureStartMs": 689534,
+    "validDenseProgressSamples": 1,
+    "closestSampleDistanceMs": 130615.63256835938,
+    "scope": "Metadata-only native blob decode and exact prior unit record comparison; no Vitest replay, secret payloads, logs, stacks, command output or arbitrary error properties in this receipt."
+  },
+  "findings": {
+    "childSigsegvCases": 3,
+    "unknownChildStatusRecovered": {
+      "file": "/app/packages/cli/src/cli/run-contract-process.test.ts",
+      "id": "1935085138_24",
+      "code": null,
+      "signal": "SIGSEGV",
+      "killed": false,
+      "stdoutBytes": 0,
+      "stderrBytes": 0,
+      "authority": "Same exact task ID and serialized own error fields; corroborated by raw Flatted table pointers, not by timing or log suffix."
+    },
+    "otherFailureBoundaries": [
+      "Native spawnSync ETIMEDOUT reported through the assertion. Child signal not asserted.",
+      "Initial PTY prompt absent. Child exit and cause remain unknown."
+    ],
+    "historicalTrackedOwnerInputs": "No tracked changes under packages or tests between either earlier checkout and the local weighted source; images/order/runner/resource profiles not matched.",
+    "promotion": "Blocked by the retained original native/final exit 1. No fixture or runner failure is waived, and evidence does not identify a layout or resource cause. Prior artifact comparison is not a request for a new campaign."
+  },
+  "rawRoot": "/tmp/ci01-failure-forensics-TY4jUw/"
+}

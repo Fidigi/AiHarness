@@ -96,6 +96,30 @@ describe('useSessionStore streaming updates', () => {
     expect(useSessionStore.getState().sessions[0].cacheNotices).toEqual([notice('replacement')]);
   });
 
+  it('never combines partial pages from different branches even in the same clock tick', () => {
+    const timestamp='2025-01-01T00:00:00.000Z';
+    const msg=(id:string)=>({id,role:'assistant' as const,content:id,timestamp});
+    const window={revision:1,total:3,start:2,end:3,hasMoreBefore:true,hasMoreAfter:false,tailMessageId:'old-tail'};
+    const wire={id:'tree',createdAt:timestamp,updatedAt:timestamp,messagePage:window,messages:[msg('old-tail')]};
+    const store=useSessionStore.getState();store.syncSession(wire);
+    const late={...window,start:0,end:1,hasMoreBefore:false,hasMoreAfter:true,messages:[msg('old-head')]};
+    store.mergeMessagePage('tree',late);
+    store.syncSession({...wire,messagePage:{...window,tailMessageId:'new-tail'},messages:[msg('new-tail')]});
+    const ids=()=>useSessionStore.getState().sessions[0].messages.map(row=>row.id);
+    expect(ids()).toEqual(['new-tail']);store.mergeMessagePage('tree',late);expect(ids()).toEqual(['new-tail']);
+    store.mergeMessagePage('tree',{...late,tailMessageId:'new-tail',messages:[msg('new-head')]});expect(ids()).toEqual(['new-head','new-tail']);
+  });
+
+  it('withdraws the previous leaf when the canonical branch resets to the root', () => {
+    const timestamp = new Date().toISOString();
+    const session = { id: 'history-root', createdAt: timestamp, updatedAt: timestamp, messages: [],
+      messagePage: { start: 0, end: 0, total: 0, hasMoreBefore: false, hasMoreAfter: false, revision: 1 } };
+    const store = useSessionStore.getState();
+    store.syncSession({ ...session, activeLeafId: 'old-leaf' });
+    store.syncSession({ ...session, messagePage: { ...session.messagePage, revision: 2 } });
+    expect(useSessionStore.getState().sessions.find(row => row.id === session.id)?.activeLeafId).toBeUndefined();
+  });
+
   it('invalidates cached message windows when the server revision changes', () => {
     useSessionStore.getState().syncSession({
       id: 'revisioned', messages: [{

@@ -16,7 +16,8 @@
   },
   "dependencies": {
     "@ai-harness/core": "*",
-    "chalk": "^6.0.1"
+    "chalk": "^6.0.1",
+    "lovely-mermaid": "0.3.3"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",

@@ -43,4 +43,4 @@ The dedicated Pages workflow validates pull requests without deployment authorit
 
 The artifact is bounded and checked for representative secret shapes, but scanning is not proof that every arbitrary secret can be detected. Authored synthetic data and the absence of credential inputs, backend imports and host execution are the primary boundary. Generated-directory publication assumes a trusted checkout without concurrent mutation; it is not a hostile-host filesystem sandbox.
 
-See the [implementation, validation and maintenance reference](../../ai/topics/static-demo.md) and the [production user guide](./user-guide.md).
+See the [implementation, validation and maintenance reference](../../ai/topics/web/static-demo.md) and the [production user guide](./user-guide.md).

@@ -1,0 +1,2864 @@
+{
+  "reviewedOn": "2026-12-03",
+  "scope": "Individual closure of the20 original CI-observed FIX families,not universal suite reliability or a new campaign. Finite native positives do not erase original failures or prove historical signal causes.",
+  "originalCriteriaCommit": "ebd7a7ac",
+  "baselineRun": 46592046842,
+  "manualIntegration": {
+    "run": 46945452424,
+    "head": "ce0ab70f",
+    "passes": 3,
+    "unitPerPass": 12325,
+    "browserPerPass": 912,
+    "record": "repro-ci-46945452424.json"
+  },
+  "ordinaryIntegration": {
+    "run": 47051447230,
+    "head": "493d69b2",
+    "unitPassed": 12324,
+    "unitFailed": 1,
+    "browserPassed": 912,
+    "typesArchitectureProduction": "passed",
+    "record": "ci-47051447230.json"
+  },
+  "currentSourceDeltaFromCampaign": "packages/cli/src/cli/invocation.test.ts",
+  "candidateQualification": {
+    "record": "cli-package-retirement.json",
+    "owning": "22passed,including1new abort regression;all7original package assertions preserved",
+    "fullRootOrRemoteRerun": false,
+    "parity": {
+      "nativeExit": 1,
+      "reportedPassed": 491,
+      "runnerPrintedTotal": 494,
+      "installedExecutablePassed": 459,
+      "functionalParityPassed": 27,
+      "installedProcessPassed": 5,
+      "signal": "SIGSEGV",
+      "worker": "tests/functional-parity/provider-coverage.test.mjs",
+      "unreported": 3,
+      "claim": "Failed command retained. All scoped installed/functional owners passed before different provider-coverage worker loss;not a complete green parity/root qualification. No retry."
+    }
+  },
+  "strictTestDebt": "Known6visual strict-root diagnostics and1readonly output-budget assignment remain separately disclosed;whole workspace CI types/build pass. Not silently waived or claimed clean.",
+  "tally": {
+    "before": {
+      "done": 2,
+      "partial": 31,
+      "absent": 2,
+      "total": 35,
+      "closurePercent": 5.7
+    },
+    "after": {
+      "done": 22,
+      "partial": 11,
+      "absent": 2,
+      "total": 35,
+      "closurePercent": 62.9
+    }
+  },
+  "decisions": [
+    {
+      "id": "FIX-01",
+      "sections": [
+        12
+      ],
+      "commits": [
+        "bd2bd559"
+      ],
+      "proof": "Synthetic providers implement canDiscoverModels; structural provider discovery, pure RPC channels and installed held-overflow remain enabled.",
+      "unit": [
+        "packages/cli/src/cli/invocation.test.ts",
+        "packages/cli/src/cli/rpc-input-process.test.ts",
+        "tests/functional-parity/installed-executable.test.ts"
+      ],
+      "browser": [],
+      "status": "DONE",
+      "originalCriterion": "| FIX-01 | PARTIAL | P0 | CLI/RPC startup reports `provider.canDiscoverModels is not a function` in invocation and held-overflow probes, including installed consumption. Inspect `packages/core/src/providers/model-catalog.ts`, the public provider contract and synthetic providers in `packages/cli/src/cli/fixtures/rpc-input-probe.mjs`/invocation fixtures. Establish whether the structural fixture or runtime admission is wrong; preserve contributed options, pure channels and installed ABI. Pass affected invocation/input/installed paths without disabling discovery globally. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/invocation.test.ts",
+          "blobAtCampaign": "1ed0a123382e665aaa20eacfcb57950261aefc58",
+          "blobAtOrdinary": "1ed0a123382e665aaa20eacfcb57950261aefc58",
+          "currentBlob": "58091c525b907a99309c00a5debbe56fa74cc271",
+          "manualPasses": [
+            {
+              "cases": 19,
+              "states": {
+                "passed": 19
+              },
+              "identityMultisetSha256": "ef8f4c979aedbdb565bf6fce64b26e4860aba48ab8baf94e35423c0c5699a230"
+            },
+            {
+              "cases": 19,
+              "states": {
+                "passed": 19
+              },
+              "identityMultisetSha256": "ef8f4c979aedbdb565bf6fce64b26e4860aba48ab8baf94e35423c0c5699a230"
+            },
+            {
+              "cases": 19,
+              "states": {
+                "passed": 19
+              },
+              "identityMultisetSha256": "ef8f4c979aedbdb565bf6fce64b26e4860aba48ab8baf94e35423c0c5699a230"
+            }
+          ],
+          "ordinary": {
+            "cases": 19,
+            "states": {
+              "passed": 18,
+              "failed": 1
+            },
+            "identityMultisetSha256": "ef8f4c979aedbdb565bf6fce64b26e4860aba48ab8baf94e35423c0c5699a230"
+          },
+          "qualification": "Original discovery/ABI fixtures unchanged. Ordinary18pass/1unrelated seven-command parent timeout preserved in section66;candidate complete20invocation+2RPC input cases pass section67. No ordinary full-CI rerun claimed."
+        },
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/rpc-input-process.test.ts",
+          "blobAtCampaign": "65057fe8b589254f9ecb8035e68d061e143d7d9d",
+          "blobAtOrdinary": "65057fe8b589254f9ecb8035e68d061e143d7d9d",
+          "currentBlob": "65057fe8b589254f9ecb8035e68d061e143d7d9d",
+          "manualPasses": [
+            {
+              "cases": 2,
+              "states": {
+                "passed": 2
+              },
+              "identityMultisetSha256": "ecb256af543ab58f3fe973848be992e7d861d7d6d8d3ce52143d376d933b191c"
+            },
+            {
+              "cases": 2,
+              "states": {
+                "passed": 2
+              },
+              "identityMultisetSha256": "ecb256af543ab58f3fe973848be992e7d861d7d6d8d3ce52143d376d933b191c"
+            },
+            {
+              "cases": 2,
+              "states": {
+                "passed": 2
+              },
+              "identityMultisetSha256": "ecb256af543ab58f3fe973848be992e7d861d7d6d8d3ce52143d376d933b191c"
+            }
+          ],
+          "ordinary": {
+            "cases": 2,
+            "states": {
+              "passed": 2
+            },
+            "identityMultisetSha256": "ecb256af543ab58f3fe973848be992e7d861d7d6d8d3ce52143d376d933b191c"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "tests/functional-parity/installed-executable.test.ts",
+          "blobAtCampaign": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "blobAtOrdinary": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "currentBlob": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "manualPasses": [
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            }
+          ],
+          "ordinary": {
+            "cases": 459,
+            "states": {
+              "passed": 459
+            },
+            "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-02",
+      "sections": [
+        20,
+        36
+      ],
+      "commits": [
+        "957cb620",
+        "5b3cbd37"
+      ],
+      "proof": "Approved PLG-03 package-first precedence retained; manifest-free parent,empty permanent registration and release-note receipts prove genuine admission,trust,offline scripts and reload recovery. No loader relaxation.",
+      "unit": [
+        "packages/cli/src/cli/module-entry-process.test.ts",
+        "packages/cli/src/cli/extension-manifests-process.test.ts",
+        "packages/cli/src/cli/typescript-extensions-process.test.ts",
+        "packages/cli/src/cli/extension-selectors-process.test.ts",
+        "tests/functional-parity/installed-executable.test.ts"
+      ],
+      "browser": [],
+      "status": "DONE",
+      "originalCriterion": "| FIX-02 | PARTIAL | P0 | Module-entry/manifest cases show `Package install-failed`, missing import evidence and unknown `--entry-probe`/`--manifest-probe`; a TypeScript-extension case unexpectedly finds package state. Start with `packages/cli/src/cli/{module-entry,extension-manifests,typescript-extensions}-process.test.ts`, Core `plugins/plugin-service.ts` and module resolution. Capture the underlying bounded install outcome before changing the loader; retain offline/install-script/trust/duplicate-suppression boundaries and reload recovery. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/module-entry-process.test.ts",
+          "blobAtCampaign": "bffbcca47a2b08283904bc30402f9f0f403f50ba",
+          "blobAtOrdinary": "bffbcca47a2b08283904bc30402f9f0f403f50ba",
+          "currentBlob": "bffbcca47a2b08283904bc30402f9f0f403f50ba",
+          "manualPasses": [
+            {
+              "cases": 86,
+              "states": {
+                "passed": 86
+              },
+              "identityMultisetSha256": "c23af4f8de5716a1c0d467addf4a016efe40d8aece0768e5199ae75b384e1bb2"
+            },
+            {
+              "cases": 86,
+              "states": {
+                "passed": 86
+              },
+              "identityMultisetSha256": "c23af4f8de5716a1c0d467addf4a016efe40d8aece0768e5199ae75b384e1bb2"
+            },
+            {
+              "cases": 86,
+              "states": {
+                "passed": 86
+              },
+              "identityMultisetSha256": "c23af4f8de5716a1c0d467addf4a016efe40d8aece0768e5199ae75b384e1bb2"
+            }
+          ],
+          "ordinary": {
+            "cases": 86,
+            "states": {
+              "passed": 86
+            },
+            "identityMultisetSha256": "c23af4f8de5716a1c0d467addf4a016efe40d8aece0768e5199ae75b384e1bb2"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/extension-manifests-process.test.ts",
+          "blobAtCampaign": "f52f095c9e6806c73ea782f30e2314404cd9ac15",
+          "blobAtOrdinary": "f52f095c9e6806c73ea782f30e2314404cd9ac15",
+          "currentBlob": "f52f095c9e6806c73ea782f30e2314404cd9ac15",
+          "manualPasses": [
+            {
+              "cases": 38,
+              "states": {
+                "passed": 38
+              },
+              "identityMultisetSha256": "6684593fc800dd149bc8aae1518561aba841a4eebb2c5d9980cc8cac1b1de5a1"
+            },
+            {
+              "cases": 38,
+              "states": {
+                "passed": 38
+              },
+              "identityMultisetSha256": "6684593fc800dd149bc8aae1518561aba841a4eebb2c5d9980cc8cac1b1de5a1"
+            },
+            {
+              "cases": 38,
+              "states": {
+                "passed": 38
+              },
+              "identityMultisetSha256": "6684593fc800dd149bc8aae1518561aba841a4eebb2c5d9980cc8cac1b1de5a1"
+            }
+          ],
+          "ordinary": {
+            "cases": 38,
+            "states": {
+              "passed": 38
+            },
+            "identityMultisetSha256": "6684593fc800dd149bc8aae1518561aba841a4eebb2c5d9980cc8cac1b1de5a1"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/typescript-extensions-process.test.ts",
+          "blobAtCampaign": "89b8968cdcbeac60ee6c22a7c921dea3cf071415",
+          "blobAtOrdinary": "89b8968cdcbeac60ee6c22a7c921dea3cf071415",
+          "currentBlob": "89b8968cdcbeac60ee6c22a7c921dea3cf071415",
+          "manualPasses": [
+            {
+              "cases": 49,
+              "states": {
+                "passed": 49
+              },
+              "identityMultisetSha256": "a18d28c27a71e5543ade603226e429722c9c9cbf5d42f16cd2912cbd51ea2f21"
+            },
+            {
+              "cases": 49,
+              "states": {
+                "passed": 49
+              },
+              "identityMultisetSha256": "a18d28c27a71e5543ade603226e429722c9c9cbf5d42f16cd2912cbd51ea2f21"
+            },
+            {
+              "cases": 49,
+              "states": {
+                "passed": 49
+              },
+              "identityMultisetSha256": "a18d28c27a71e5543ade603226e429722c9c9cbf5d42f16cd2912cbd51ea2f21"
+            }
+          ],
+          "ordinary": {
+            "cases": 49,
+            "states": {
+              "passed": 49
+            },
+            "identityMultisetSha256": "a18d28c27a71e5543ade603226e429722c9c9cbf5d42f16cd2912cbd51ea2f21"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/extension-selectors-process.test.ts",
+          "blobAtCampaign": "b0a7adc65efe8f08ed01afc74339070b87114721",
+          "blobAtOrdinary": "b0a7adc65efe8f08ed01afc74339070b87114721",
+          "currentBlob": "b0a7adc65efe8f08ed01afc74339070b87114721",
+          "manualPasses": [
+            {
+              "cases": 14,
+              "states": {
+                "passed": 14
+              },
+              "identityMultisetSha256": "1375e25628c6fefa95a007d1a4d4a040eefd79b59f551fd1366c7ddc62d289dc"
+            },
+            {
+              "cases": 14,
+              "states": {
+                "passed": 14
+              },
+              "identityMultisetSha256": "1375e25628c6fefa95a007d1a4d4a040eefd79b59f551fd1366c7ddc62d289dc"
+            },
+            {
+              "cases": 14,
+              "states": {
+                "passed": 14
+              },
+              "identityMultisetSha256": "1375e25628c6fefa95a007d1a4d4a040eefd79b59f551fd1366c7ddc62d289dc"
+            }
+          ],
+          "ordinary": {
+            "cases": 14,
+            "states": {
+              "passed": 14
+            },
+            "identityMultisetSha256": "1375e25628c6fefa95a007d1a4d4a040eefd79b59f551fd1366c7ddc62d289dc"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "tests/functional-parity/installed-executable.test.ts",
+          "blobAtCampaign": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "blobAtOrdinary": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "currentBlob": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "manualPasses": [
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            }
+          ],
+          "ordinary": {
+            "cases": 459,
+            "states": {
+              "passed": 459
+            },
+            "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-03",
+      "sections": [
+        16,
+        31,
+        32,
+        34
+      ],
+      "commits": [
+        "b0871a3a",
+        "f9a69ee4",
+        "40af379c",
+        "66a26c90"
+      ],
+      "proof": "Explicit untrusted RPC cwd,native AbortSignal getter,cached lifecycle identity inside admitted failure boundary; summary-* binds summary lifecycle rather than branch veto. Hostile preparation/cancellation vectors preserve captured writes,branch summaries and exact copies.",
+      "unit": [
+        "packages/cli/src/rpc/session-compaction-lifecycle.test.ts",
+        "packages/cli/src/rpc/session-navigation.test.ts",
+        "packages/core/src/sessions/session-compaction-admission.test.ts",
+        "packages/core/src/sessions/session-compaction-generation-preparation.test.ts",
+        "packages/cli/src/cli/session-branch-terminal-process.test.ts",
+        "tests/functional-parity/installed-executable.test.ts"
+      ],
+      "browser": [],
+      "status": "DONE",
+      "originalCriterion": "| FIX-03 | PARTIAL | P0 | RPC compaction has 76/79 failing cases, with latches never reached/5s timeouts; navigation summaries are not called, and Core preparation/admission negatives also fail. Inspect CLI `rpc/rpc-controller.ts`, Core `sessions/{session-manager,compaction-generation,compaction-preparation}.ts` and named owning tests. First identify pre-provider admission/refusal, not merely the last timeout. Preserve native/structural/memory cancellation, getter nonexecution, captured writes, branch summaries and terminal branch-veto evidence. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/rpc/session-compaction-lifecycle.test.ts",
+          "blobAtCampaign": "16919ac11acc9f27192817698074b1dd846fd02c",
+          "blobAtOrdinary": "16919ac11acc9f27192817698074b1dd846fd02c",
+          "currentBlob": "16919ac11acc9f27192817698074b1dd846fd02c",
+          "manualPasses": [
+            {
+              "cases": 80,
+              "states": {
+                "passed": 80
+              },
+              "identityMultisetSha256": "c10832d75aac75bb27fb1fa4e931373e3ca31151e2bb8a75efbbd917c164cd0a"
+            },
+            {
+              "cases": 80,
+              "states": {
+                "passed": 80
+              },
+              "identityMultisetSha256": "c10832d75aac75bb27fb1fa4e931373e3ca31151e2bb8a75efbbd917c164cd0a"
+            },
+            {
+              "cases": 80,
+              "states": {
+                "passed": 80
+              },
+              "identityMultisetSha256": "c10832d75aac75bb27fb1fa4e931373e3ca31151e2bb8a75efbbd917c164cd0a"
+            }
+          ],
+          "ordinary": {
+            "cases": 80,
+            "states": {
+              "passed": 80
+            },
+            "identityMultisetSha256": "c10832d75aac75bb27fb1fa4e931373e3ca31151e2bb8a75efbbd917c164cd0a"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/rpc/session-navigation.test.ts",
+          "blobAtCampaign": "c8f36a60ec867cdcddcc9039fa4af7de58324242",
+          "blobAtOrdinary": "c8f36a60ec867cdcddcc9039fa4af7de58324242",
+          "currentBlob": "c8f36a60ec867cdcddcc9039fa4af7de58324242",
+          "manualPasses": [
+            {
+              "cases": 11,
+              "states": {
+                "passed": 11
+              },
+              "identityMultisetSha256": "a8f80305ab3ce56257681328049674b07618693b6ea1e8bae8bf64aeeb2a0e78"
+            },
+            {
+              "cases": 11,
+              "states": {
+                "passed": 11
+              },
+              "identityMultisetSha256": "a8f80305ab3ce56257681328049674b07618693b6ea1e8bae8bf64aeeb2a0e78"
+            },
+            {
+              "cases": 11,
+              "states": {
+                "passed": 11
+              },
+              "identityMultisetSha256": "a8f80305ab3ce56257681328049674b07618693b6ea1e8bae8bf64aeeb2a0e78"
+            }
+          ],
+          "ordinary": {
+            "cases": 11,
+            "states": {
+              "passed": 11
+            },
+            "identityMultisetSha256": "a8f80305ab3ce56257681328049674b07618693b6ea1e8bae8bf64aeeb2a0e78"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/core/src/sessions/session-compaction-admission.test.ts",
+          "blobAtCampaign": "168a3664ae7f3d5734da48873710ad2441059654",
+          "blobAtOrdinary": "168a3664ae7f3d5734da48873710ad2441059654",
+          "currentBlob": "168a3664ae7f3d5734da48873710ad2441059654",
+          "manualPasses": [
+            {
+              "cases": 21,
+              "states": {
+                "passed": 21
+              },
+              "identityMultisetSha256": "be5d2afa3e09dc5911a811ccce8d9f67881f1eab77d3c50f3d203b9245419712"
+            },
+            {
+              "cases": 21,
+              "states": {
+                "passed": 21
+              },
+              "identityMultisetSha256": "be5d2afa3e09dc5911a811ccce8d9f67881f1eab77d3c50f3d203b9245419712"
+            },
+            {
+              "cases": 21,
+              "states": {
+                "passed": 21
+              },
+              "identityMultisetSha256": "be5d2afa3e09dc5911a811ccce8d9f67881f1eab77d3c50f3d203b9245419712"
+            }
+          ],
+          "ordinary": {
+            "cases": 21,
+            "states": {
+              "passed": 21
+            },
+            "identityMultisetSha256": "be5d2afa3e09dc5911a811ccce8d9f67881f1eab77d3c50f3d203b9245419712"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/core/src/sessions/session-compaction-generation-preparation.test.ts",
+          "blobAtCampaign": "b4cb449602a3918a51e1b143dcca2aa8b2e76c11",
+          "blobAtOrdinary": "b4cb449602a3918a51e1b143dcca2aa8b2e76c11",
+          "currentBlob": "b4cb449602a3918a51e1b143dcca2aa8b2e76c11",
+          "manualPasses": [
+            {
+              "cases": 12,
+              "states": {
+                "passed": 12
+              },
+              "identityMultisetSha256": "5ea3e8fa963aff8e82e204f2b88a95e70e615929130cb688fb4301406c925056"
+            },
+            {
+              "cases": 12,
+              "states": {
+                "passed": 12
+              },
+              "identityMultisetSha256": "5ea3e8fa963aff8e82e204f2b88a95e70e615929130cb688fb4301406c925056"
+            },
+            {
+              "cases": 12,
+              "states": {
+                "passed": 12
+              },
+              "identityMultisetSha256": "5ea3e8fa963aff8e82e204f2b88a95e70e615929130cb688fb4301406c925056"
+            }
+          ],
+          "ordinary": {
+            "cases": 12,
+            "states": {
+              "passed": 12
+            },
+            "identityMultisetSha256": "5ea3e8fa963aff8e82e204f2b88a95e70e615929130cb688fb4301406c925056"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/session-branch-terminal-process.test.ts",
+          "blobAtCampaign": "209bc9357592d9ce6fe04dfa44f055f3bb12e7bc",
+          "blobAtOrdinary": "209bc9357592d9ce6fe04dfa44f055f3bb12e7bc",
+          "currentBlob": "209bc9357592d9ce6fe04dfa44f055f3bb12e7bc",
+          "manualPasses": [
+            {
+              "cases": 4,
+              "states": {
+                "passed": 4
+              },
+              "identityMultisetSha256": "2edabffbc8dae50aad0300846fa3f0fe8cd1d52ad3a9937a93999a67f47f87af"
+            },
+            {
+              "cases": 4,
+              "states": {
+                "passed": 4
+              },
+              "identityMultisetSha256": "2edabffbc8dae50aad0300846fa3f0fe8cd1d52ad3a9937a93999a67f47f87af"
+            },
+            {
+              "cases": 4,
+              "states": {
+                "passed": 4
+              },
+              "identityMultisetSha256": "2edabffbc8dae50aad0300846fa3f0fe8cd1d52ad3a9937a93999a67f47f87af"
+            }
+          ],
+          "ordinary": {
+            "cases": 4,
+            "states": {
+              "passed": 4
+            },
+            "identityMultisetSha256": "2edabffbc8dae50aad0300846fa3f0fe8cd1d52ad3a9937a93999a67f47f87af"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "tests/functional-parity/installed-executable.test.ts",
+          "blobAtCampaign": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "blobAtOrdinary": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "currentBlob": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "manualPasses": [
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            }
+          ],
+          "ordinary": {
+            "cases": 459,
+            "states": {
+              "passed": 459
+            },
+            "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-04",
+      "sections": [
+        18,
+        26,
+        47
+      ],
+      "commits": [
+        "45ecf250",
+        "b9814467",
+        "d26f4c3a"
+      ],
+      "proof": "Omit genuinely absent optional snapshot fields and absent code-mode trace usage; own-JSON/getter/prototype/cycle/secret limits unchanged. Core/emitted/installed and child-browser receipts separate; exactly4 PNG updates explicitly authorized after actual RGBA review.",
+      "unit": [
+        "packages/core/src/tools/codemode.test.ts",
+        "packages/cli/src/cli/codemode-intrinsics-process.test.ts",
+        "packages/server/src/api/subagent-lifecycle-http.test.ts",
+        "tests/functional-parity/installed-executable.test.ts"
+      ],
+      "browser": [
+        "e2e/subagent-lifecycle-live.spec.ts"
+      ],
+      "status": "DONE",
+      "originalCriterion": "| FIX-04 | PARTIAL | P0 | QuickJS image cases and all four browser child-lifecycle variants surface `Custom session data is invalid.`; NVIDIA guest execution also errors but its cause is not yet established. Trace actual values/builders through Core `sessions/session-custom-data.ts`, `session-manager.ts`, code-mode store and Server subagent composition. Reconcile valid host data with bounded own-JSON admission, including omitted versus undefined fields; never relax prototype/getter/cycle/secret limits just to pass. Retain emitted, installed and child-browser proofs independently. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/core/src/tools/codemode.test.ts",
+          "blobAtCampaign": "89bd9a3918f017e25080c8f3200553ad03f147da",
+          "blobAtOrdinary": "89bd9a3918f017e25080c8f3200553ad03f147da",
+          "currentBlob": "89bd9a3918f017e25080c8f3200553ad03f147da",
+          "manualPasses": [
+            {
+              "cases": 25,
+              "states": {
+                "passed": 25
+              },
+              "identityMultisetSha256": "4142b1dea0aa4ee7051aede21a7a5813f8c1f4cc3bcb4b04f3a5d6540654b2e9"
+            },
+            {
+              "cases": 25,
+              "states": {
+                "passed": 25
+              },
+              "identityMultisetSha256": "4142b1dea0aa4ee7051aede21a7a5813f8c1f4cc3bcb4b04f3a5d6540654b2e9"
+            },
+            {
+              "cases": 25,
+              "states": {
+                "passed": 25
+              },
+              "identityMultisetSha256": "4142b1dea0aa4ee7051aede21a7a5813f8c1f4cc3bcb4b04f3a5d6540654b2e9"
+            }
+          ],
+          "ordinary": {
+            "cases": 25,
+            "states": {
+              "passed": 25
+            },
+            "identityMultisetSha256": "4142b1dea0aa4ee7051aede21a7a5813f8c1f4cc3bcb4b04f3a5d6540654b2e9"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/codemode-intrinsics-process.test.ts",
+          "blobAtCampaign": "43b20011ba367427494258cce27277c7df191697",
+          "blobAtOrdinary": "43b20011ba367427494258cce27277c7df191697",
+          "currentBlob": "43b20011ba367427494258cce27277c7df191697",
+          "manualPasses": [
+            {
+              "cases": 34,
+              "states": {
+                "passed": 34
+              },
+              "identityMultisetSha256": "dffb70ddb921b13d63595324b08d8f58f8ea1fcf89557ea0bf4ea96449a3841c"
+            },
+            {
+              "cases": 34,
+              "states": {
+                "passed": 34
+              },
+              "identityMultisetSha256": "dffb70ddb921b13d63595324b08d8f58f8ea1fcf89557ea0bf4ea96449a3841c"
+            },
+            {
+              "cases": 34,
+              "states": {
+                "passed": 34
+              },
+              "identityMultisetSha256": "dffb70ddb921b13d63595324b08d8f58f8ea1fcf89557ea0bf4ea96449a3841c"
+            }
+          ],
+          "ordinary": {
+            "cases": 34,
+            "states": {
+              "passed": 34
+            },
+            "identityMultisetSha256": "dffb70ddb921b13d63595324b08d8f58f8ea1fcf89557ea0bf4ea96449a3841c"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/server/src/api/subagent-lifecycle-http.test.ts",
+          "blobAtCampaign": "30d84cf770e7f0e55b89a1f3ffad1a3e486a3506",
+          "blobAtOrdinary": "30d84cf770e7f0e55b89a1f3ffad1a3e486a3506",
+          "currentBlob": "30d84cf770e7f0e55b89a1f3ffad1a3e486a3506",
+          "manualPasses": [
+            {
+              "cases": 3,
+              "states": {
+                "passed": 3
+              },
+              "identityMultisetSha256": "e21a0b0485bac4918720ae65ccd23688019623c9d74ca691994b6f5b31579a20"
+            },
+            {
+              "cases": 3,
+              "states": {
+                "passed": 3
+              },
+              "identityMultisetSha256": "e21a0b0485bac4918720ae65ccd23688019623c9d74ca691994b6f5b31579a20"
+            },
+            {
+              "cases": 3,
+              "states": {
+                "passed": 3
+              },
+              "identityMultisetSha256": "e21a0b0485bac4918720ae65ccd23688019623c9d74ca691994b6f5b31579a20"
+            }
+          ],
+          "ordinary": {
+            "cases": 3,
+            "states": {
+              "passed": 3
+            },
+            "identityMultisetSha256": "e21a0b0485bac4918720ae65ccd23688019623c9d74ca691994b6f5b31579a20"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "tests/functional-parity/installed-executable.test.ts",
+          "blobAtCampaign": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "blobAtOrdinary": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "currentBlob": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "manualPasses": [
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            }
+          ],
+          "ordinary": {
+            "cases": 459,
+            "states": {
+              "passed": 459
+            },
+            "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+          }
+        },
+        {
+          "kind": "browser",
+          "file": "e2e/subagent-lifecycle-live.spec.ts",
+          "blobAtCampaign": "c533172014149fb5f35f4af129e1e08a7571262a",
+          "blobAtOrdinary": "c533172014149fb5f35f4af129e1e08a7571262a",
+          "currentBlob": "c533172014149fb5f35f4af129e1e08a7571262a",
+          "manualPasses": [
+            {
+              "cases": 5,
+              "states": {
+                "passed": 5
+              },
+              "identityMultisetSha256": "04068fa1ab9ec7459cfa40c00b34c1a26924540918b1c338def11ea8d80c55c6"
+            },
+            {
+              "cases": 5,
+              "states": {
+                "passed": 5
+              },
+              "identityMultisetSha256": "04068fa1ab9ec7459cfa40c00b34c1a26924540918b1c338def11ea8d80c55c6"
+            },
+            {
+              "cases": 5,
+              "states": {
+                "passed": 5
+              },
+              "identityMultisetSha256": "04068fa1ab9ec7459cfa40c00b34c1a26924540918b1c338def11ea8d80c55c6"
+            }
+          ],
+          "ordinary": {
+            "cases": 5,
+            "states": {
+              "passed": 5
+            },
+            "identityMultisetSha256": "04068fa1ab9ec7459cfa40c00b34c1a26924540918b1c338def11ea8d80c55c6"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-05",
+      "sections": [
+        14
+      ],
+      "commits": [
+        "cf7df56c"
+      ],
+      "proof": "Observe emitScoped,not retired legacy emit. Refusal timing,signal/options identity,getter nonexecution,once-only start/error/completion and no retry retained.",
+      "unit": [
+        "packages/core/src/agent/provider-request-options-flow.test.ts"
+      ],
+      "browser": [],
+      "status": "DONE",
+      "originalCriterion": "| FIX-05 | PARTIAL | P1 | Fifteen `provider-request-options-flow.test.ts` cases observe zero legacy `registry.emit` start calls; implementation uses `emitScoped`. Align observation with scoped lifecycle semantics in `agent/provider-turn.ts` and the test, not a redundant product emission. Confirm refusal timing, signal/option identity, no getter execution, exact once-only start/error/completion and no retry. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/core/src/agent/provider-request-options-flow.test.ts",
+          "blobAtCampaign": "dad1d170b87496d3f56b7a58dec1f634b7978d80",
+          "blobAtOrdinary": "dad1d170b87496d3f56b7a58dec1f634b7978d80",
+          "currentBlob": "dad1d170b87496d3f56b7a58dec1f634b7978d80",
+          "manualPasses": [
+            {
+              "cases": 27,
+              "states": {
+                "passed": 27
+              },
+              "identityMultisetSha256": "e3d34e6ecd7642cc3c5c4f70e29c2999ec634d51ebce221bc35763eeadec3813"
+            },
+            {
+              "cases": 27,
+              "states": {
+                "passed": 27
+              },
+              "identityMultisetSha256": "e3d34e6ecd7642cc3c5c4f70e29c2999ec634d51ebce221bc35763eeadec3813"
+            },
+            {
+              "cases": 27,
+              "states": {
+                "passed": 27
+              },
+              "identityMultisetSha256": "e3d34e6ecd7642cc3c5c4f70e29c2999ec634d51ebce221bc35763eeadec3813"
+            }
+          ],
+          "ordinary": {
+            "cases": 27,
+            "states": {
+              "passed": 27
+            },
+            "identityMultisetSha256": "e3d34e6ecd7642cc3c5c4f70e29c2999ec634d51ebce221bc35763eeadec3813"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-06",
+      "sections": [
+        13
+      ],
+      "commits": [
+        "2708a8d0"
+      ],
+      "proof": "Snapshot required credential data without refresh-only getter under allowRefresh:false; memory/encrypted zero getter/fetch/command/store mutation and later online refresh controls.",
+      "unit": [
+        "packages/core/src/providers/offline-policy.test.ts",
+        "packages/core/src/providers/credentials.test.ts",
+        "packages/core/src/providers/credential-lifecycle.test.ts",
+        "tests/functional-parity/installed-executable.test.ts"
+      ],
+      "browser": [],
+      "status": "DONE",
+      "originalCriterion": "| FIX-06 | PARTIAL | P0 | Two offline credential tests throw `Must not read refresh settings`; `credentials.ts:949` spreads the options object before the passive gate, eagerly invoking its getter. Capture required data without evaluating forbidden refresh configuration under `allowRefresh:false`, retaining lifetime/provenance checks. Owning memory/encrypted tests must prove zero getter/fetch/command/store mutation and explicit later online refresh. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/core/src/providers/offline-policy.test.ts",
+          "blobAtCampaign": "d0fb317fad86c5a87b119666f2b8ab2e8743ae04",
+          "blobAtOrdinary": "d0fb317fad86c5a87b119666f2b8ab2e8743ae04",
+          "currentBlob": "d0fb317fad86c5a87b119666f2b8ab2e8743ae04",
+          "manualPasses": [
+            {
+              "cases": 8,
+              "states": {
+                "passed": 8
+              },
+              "identityMultisetSha256": "a4c06bfabb26a762a6670e80579e0f7ef401ee75c3a5ccdb1c87b9b1b834f470"
+            },
+            {
+              "cases": 8,
+              "states": {
+                "passed": 8
+              },
+              "identityMultisetSha256": "a4c06bfabb26a762a6670e80579e0f7ef401ee75c3a5ccdb1c87b9b1b834f470"
+            },
+            {
+              "cases": 8,
+              "states": {
+                "passed": 8
+              },
+              "identityMultisetSha256": "a4c06bfabb26a762a6670e80579e0f7ef401ee75c3a5ccdb1c87b9b1b834f470"
+            }
+          ],
+          "ordinary": {
+            "cases": 8,
+            "states": {
+              "passed": 8
+            },
+            "identityMultisetSha256": "a4c06bfabb26a762a6670e80579e0f7ef401ee75c3a5ccdb1c87b9b1b834f470"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/core/src/providers/credentials.test.ts",
+          "blobAtCampaign": "c90b75ad366e9537031cf652fc7be201d8da21b2",
+          "blobAtOrdinary": "c90b75ad366e9537031cf652fc7be201d8da21b2",
+          "currentBlob": "c90b75ad366e9537031cf652fc7be201d8da21b2",
+          "manualPasses": [
+            {
+              "cases": 26,
+              "states": {
+                "passed": 26
+              },
+              "identityMultisetSha256": "91d03bb78ac36a4af3b0d8eb9deb102cd0ec5b5626bf84a31180a8cbd0c481dd"
+            },
+            {
+              "cases": 26,
+              "states": {
+                "passed": 26
+              },
+              "identityMultisetSha256": "91d03bb78ac36a4af3b0d8eb9deb102cd0ec5b5626bf84a31180a8cbd0c481dd"
+            },
+            {
+              "cases": 26,
+              "states": {
+                "passed": 26
+              },
+              "identityMultisetSha256": "91d03bb78ac36a4af3b0d8eb9deb102cd0ec5b5626bf84a31180a8cbd0c481dd"
+            }
+          ],
+          "ordinary": {
+            "cases": 26,
+            "states": {
+              "passed": 26
+            },
+            "identityMultisetSha256": "91d03bb78ac36a4af3b0d8eb9deb102cd0ec5b5626bf84a31180a8cbd0c481dd"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/core/src/providers/credential-lifecycle.test.ts",
+          "blobAtCampaign": "42c986c1400b1118a6bc45fb4c87ff922a9bbe81",
+          "blobAtOrdinary": "42c986c1400b1118a6bc45fb4c87ff922a9bbe81",
+          "currentBlob": "42c986c1400b1118a6bc45fb4c87ff922a9bbe81",
+          "manualPasses": [
+            {
+              "cases": 37,
+              "states": {
+                "passed": 37
+              },
+              "identityMultisetSha256": "39250625312096de87afd115eeb7ae16adf65ab522cb72f739f5ef005eb0f879"
+            },
+            {
+              "cases": 37,
+              "states": {
+                "passed": 37
+              },
+              "identityMultisetSha256": "39250625312096de87afd115eeb7ae16adf65ab522cb72f739f5ef005eb0f879"
+            },
+            {
+              "cases": 37,
+              "states": {
+                "passed": 37
+              },
+              "identityMultisetSha256": "39250625312096de87afd115eeb7ae16adf65ab522cb72f739f5ef005eb0f879"
+            }
+          ],
+          "ordinary": {
+            "cases": 37,
+            "states": {
+              "passed": 37
+            },
+            "identityMultisetSha256": "39250625312096de87afd115eeb7ae16adf65ab522cb72f739f5ef005eb0f879"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "tests/functional-parity/installed-executable.test.ts",
+          "blobAtCampaign": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "blobAtOrdinary": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "currentBlob": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "manualPasses": [
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            }
+          ],
+          "ordinary": {
+            "cases": 459,
+            "states": {
+              "passed": 459
+            },
+            "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-07",
+      "sections": [
+        15
+      ],
+      "commits": [
+        "32655825"
+      ],
+      "proof": "Defer synthetic WebSocket acquisition until requested fetch; exact transport,reused socket/delta and post-event no-SSE-replay assertions unchanged.",
+      "unit": [
+        "packages/core/src/providers/index.test.ts"
+      ],
+      "browser": [],
+      "status": "DONE",
+      "originalCriterion": "| FIX-07 | PARTIAL | P1 | Two Core Responses WebSocket tests report request-failed/incorrect expected error, including reuse and no-SSE-after-event. Inspect `providers/index.test.ts`, transport selection and loopback fetch/WebSocket fixtures before assuming a network incident. Pass actual requested transport, socket reuse/delta and post-event no-replay controls without accepting an SSE fallback as equivalent. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/core/src/providers/index.test.ts",
+          "blobAtCampaign": "be3b362db4dda31d1535d4207a53d8d7f348dbea",
+          "blobAtOrdinary": "be3b362db4dda31d1535d4207a53d8d7f348dbea",
+          "currentBlob": "be3b362db4dda31d1535d4207a53d8d7f348dbea",
+          "manualPasses": [
+            {
+              "cases": 89,
+              "states": {
+                "passed": 89
+              },
+              "identityMultisetSha256": "99e2214d52aaffd92f4f318ea1367aea166c9a037c3f810c47d95bfc608e2e8a"
+            },
+            {
+              "cases": 89,
+              "states": {
+                "passed": 89
+              },
+              "identityMultisetSha256": "99e2214d52aaffd92f4f318ea1367aea166c9a037c3f810c47d95bfc608e2e8a"
+            },
+            {
+              "cases": 89,
+              "states": {
+                "passed": 89
+              },
+              "identityMultisetSha256": "99e2214d52aaffd92f4f318ea1367aea166c9a037c3f810c47d95bfc608e2e8a"
+            }
+          ],
+          "ordinary": {
+            "cases": 89,
+            "states": {
+              "passed": 89
+            },
+            "identityMultisetSha256": "99e2214d52aaffd92f4f318ea1367aea166c9a037c3f810c47d95bfc608e2e8a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-08",
+      "sections": [
+        17
+      ],
+      "commits": [
+        "248f73ad"
+      ],
+      "proof": "Persist selected stream-error-fixture identity,not delegated openai identity; pre-output retry versus delivered prefix,one tool effect,redaction and restart framing unchanged in emitted and installed cases.",
+      "unit": [
+        "packages/cli/src/cli/stream-error-process.test.ts",
+        "tests/functional-parity/installed-executable.test.ts"
+      ],
+      "browser": [],
+      "status": "DONE",
+      "originalCriterion": "| FIX-08 | PARTIAL | P0 | Four emitted SSE-boundary cases and four corresponding installed cases fail response/persisted-error assertions. Inspect `cli/fixtures/stream-error-probe.mjs`, `stream-error-process.test.ts` and shared provider-turn/persistence. Preserve pre-output retry versus delivered-prefix terminal failure, one tool effect, redaction and restart framing. Do not equate these ordinary assertions with an observed native signal. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/stream-error-process.test.ts",
+          "blobAtCampaign": "308848f65bb4dae8346529b957fb3ae7aac024f4",
+          "blobAtOrdinary": "308848f65bb4dae8346529b957fb3ae7aac024f4",
+          "currentBlob": "308848f65bb4dae8346529b957fb3ae7aac024f4",
+          "manualPasses": [
+            {
+              "cases": 22,
+              "states": {
+                "passed": 22
+              },
+              "identityMultisetSha256": "3194dc47c29cfc841d7c6fd0f29d0c2801fa03f7b5e42781971afc39e15fc2c8"
+            },
+            {
+              "cases": 22,
+              "states": {
+                "passed": 22
+              },
+              "identityMultisetSha256": "3194dc47c29cfc841d7c6fd0f29d0c2801fa03f7b5e42781971afc39e15fc2c8"
+            },
+            {
+              "cases": 22,
+              "states": {
+                "passed": 22
+              },
+              "identityMultisetSha256": "3194dc47c29cfc841d7c6fd0f29d0c2801fa03f7b5e42781971afc39e15fc2c8"
+            }
+          ],
+          "ordinary": {
+            "cases": 22,
+            "states": {
+              "passed": 22
+            },
+            "identityMultisetSha256": "3194dc47c29cfc841d7c6fd0f29d0c2801fa03f7b5e42781971afc39e15fc2c8"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "tests/functional-parity/installed-executable.test.ts",
+          "blobAtCampaign": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "blobAtOrdinary": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "currentBlob": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "manualPasses": [
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            }
+          ],
+          "ordinary": {
+            "cases": 459,
+            "states": {
+              "passed": 459
+            },
+            "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-09",
+      "sections": [
+        27,
+        29,
+        31,
+        42,
+        51,
+        58
+      ],
+      "commits": [
+        "9414aa38",
+        "4a442060",
+        "89556924",
+        "cae4a230",
+        "63deb05b"
+      ],
+      "proof": "Complete CSI/OSC projection before semantic guards,real unsupported terminal.clearOnShrink,fresh rows/turn-correlated ready frames and actual Main activation. Installed decoder independently copied; measured parent containment only. Exact regular/fullscreen actions,exit and reload assertions retained. Native signal causes remain REL-01/03,not part of this original PTY assertion criterion.",
+      "unit": [
+        "packages/cli/src/cli/editor-theme-validation-process.test.ts",
+        "packages/cli/src/cli/keybindings-process.test.ts",
+        "packages/cli/src/cli/session-statistics-process.test.ts",
+        "packages/cli/src/cli/extension-execution-process.test.ts",
+        "packages/cli/src/cli/resource-discovery-process.test.ts",
+        "packages/cli/src/cli/thinking-budgets-process.test.ts",
+        "packages/cli/src/cli/terminal-output.test.ts",
+        "tests/functional-parity/installed-executable.test.ts"
+      ],
+      "browser": [],
+      "status": "DONE",
+      "originalCriterion": "| FIX-09 | PARTIAL | P1 | PTY editor-theme, keybinding, statistics and extension execution probes fail output/exit/reload expectations; some installed PTY cases exhaust the outer 5s budget despite longer child budgets. Inspect the exact fixture phase, locale, editor protocol, captured exit and evidence predicates. Retain real regular/fullscreen behavior and independent installed execution; change deadlines only after phase timing proves an invalid nesting, never by blanket increase. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/editor-theme-validation-process.test.ts",
+          "blobAtCampaign": "7058555b72be90b0e86bc5818ac309b29736644a",
+          "blobAtOrdinary": "7058555b72be90b0e86bc5818ac309b29736644a",
+          "currentBlob": "7058555b72be90b0e86bc5818ac309b29736644a",
+          "manualPasses": [
+            {
+              "cases": 12,
+              "states": {
+                "passed": 12
+              },
+              "identityMultisetSha256": "bfb6651568b8de1ac4ad6e4ee62dc2637aa700f409463ada09c34e666ca7c3be"
+            },
+            {
+              "cases": 12,
+              "states": {
+                "passed": 12
+              },
+              "identityMultisetSha256": "bfb6651568b8de1ac4ad6e4ee62dc2637aa700f409463ada09c34e666ca7c3be"
+            },
+            {
+              "cases": 12,
+              "states": {
+                "passed": 12
+              },
+              "identityMultisetSha256": "bfb6651568b8de1ac4ad6e4ee62dc2637aa700f409463ada09c34e666ca7c3be"
+            }
+          ],
+          "ordinary": {
+            "cases": 12,
+            "states": {
+              "passed": 12
+            },
+            "identityMultisetSha256": "bfb6651568b8de1ac4ad6e4ee62dc2637aa700f409463ada09c34e666ca7c3be"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/keybindings-process.test.ts",
+          "blobAtCampaign": "c153f3a4854c70735ccd3faad34bd69462049b60",
+          "blobAtOrdinary": "c153f3a4854c70735ccd3faad34bd69462049b60",
+          "currentBlob": "c153f3a4854c70735ccd3faad34bd69462049b60",
+          "manualPasses": [
+            {
+              "cases": 23,
+              "states": {
+                "passed": 23
+              },
+              "identityMultisetSha256": "5132622b894fe66d5c395d2228c1151fb9314178ca375f9f6049107e7bc05e3e"
+            },
+            {
+              "cases": 23,
+              "states": {
+                "passed": 23
+              },
+              "identityMultisetSha256": "5132622b894fe66d5c395d2228c1151fb9314178ca375f9f6049107e7bc05e3e"
+            },
+            {
+              "cases": 23,
+              "states": {
+                "passed": 23
+              },
+              "identityMultisetSha256": "5132622b894fe66d5c395d2228c1151fb9314178ca375f9f6049107e7bc05e3e"
+            }
+          ],
+          "ordinary": {
+            "cases": 23,
+            "states": {
+              "passed": 23
+            },
+            "identityMultisetSha256": "5132622b894fe66d5c395d2228c1151fb9314178ca375f9f6049107e7bc05e3e"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/session-statistics-process.test.ts",
+          "blobAtCampaign": "c962c823c8dbc0aa4c84bfb1c31e2fd9956db591",
+          "blobAtOrdinary": "c962c823c8dbc0aa4c84bfb1c31e2fd9956db591",
+          "currentBlob": "c962c823c8dbc0aa4c84bfb1c31e2fd9956db591",
+          "manualPasses": [
+            {
+              "cases": 4,
+              "states": {
+                "passed": 4
+              },
+              "identityMultisetSha256": "23d933e034c474a77365fd64c5f4be92c1676fa588b99e13cb3dd2e7a11045f4"
+            },
+            {
+              "cases": 4,
+              "states": {
+                "passed": 4
+              },
+              "identityMultisetSha256": "23d933e034c474a77365fd64c5f4be92c1676fa588b99e13cb3dd2e7a11045f4"
+            },
+            {
+              "cases": 4,
+              "states": {
+                "passed": 4
+              },
+              "identityMultisetSha256": "23d933e034c474a77365fd64c5f4be92c1676fa588b99e13cb3dd2e7a11045f4"
+            }
+          ],
+          "ordinary": {
+            "cases": 4,
+            "states": {
+              "passed": 4
+            },
+            "identityMultisetSha256": "23d933e034c474a77365fd64c5f4be92c1676fa588b99e13cb3dd2e7a11045f4"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/extension-execution-process.test.ts",
+          "blobAtCampaign": "3a1beff595bbb504cdc06bb63edd6c6226905da0",
+          "blobAtOrdinary": "3a1beff595bbb504cdc06bb63edd6c6226905da0",
+          "currentBlob": "3a1beff595bbb504cdc06bb63edd6c6226905da0",
+          "manualPasses": [
+            {
+              "cases": 34,
+              "states": {
+                "passed": 34
+              },
+              "identityMultisetSha256": "352ba576eed73e718844d40c7767418b430a3482910571aeac1a763aee67dcc9"
+            },
+            {
+              "cases": 34,
+              "states": {
+                "passed": 34
+              },
+              "identityMultisetSha256": "352ba576eed73e718844d40c7767418b430a3482910571aeac1a763aee67dcc9"
+            },
+            {
+              "cases": 34,
+              "states": {
+                "passed": 34
+              },
+              "identityMultisetSha256": "352ba576eed73e718844d40c7767418b430a3482910571aeac1a763aee67dcc9"
+            }
+          ],
+          "ordinary": {
+            "cases": 34,
+            "states": {
+              "passed": 34
+            },
+            "identityMultisetSha256": "352ba576eed73e718844d40c7767418b430a3482910571aeac1a763aee67dcc9"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/resource-discovery-process.test.ts",
+          "blobAtCampaign": "1747b59d8223d89d89d8bcc688c00c5d4bcef527",
+          "blobAtOrdinary": "1747b59d8223d89d89d8bcc688c00c5d4bcef527",
+          "currentBlob": "1747b59d8223d89d89d8bcc688c00c5d4bcef527",
+          "manualPasses": [
+            {
+              "cases": 34,
+              "states": {
+                "passed": 34
+              },
+              "identityMultisetSha256": "4a9d1322734ba461463dfcd8977a96faeb34c870d0144714071733895c696595"
+            },
+            {
+              "cases": 34,
+              "states": {
+                "passed": 34
+              },
+              "identityMultisetSha256": "4a9d1322734ba461463dfcd8977a96faeb34c870d0144714071733895c696595"
+            },
+            {
+              "cases": 34,
+              "states": {
+                "passed": 34
+              },
+              "identityMultisetSha256": "4a9d1322734ba461463dfcd8977a96faeb34c870d0144714071733895c696595"
+            }
+          ],
+          "ordinary": {
+            "cases": 34,
+            "states": {
+              "passed": 34
+            },
+            "identityMultisetSha256": "4a9d1322734ba461463dfcd8977a96faeb34c870d0144714071733895c696595"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/thinking-budgets-process.test.ts",
+          "blobAtCampaign": "51f0c977391c6760659b7f767f69d077251ffc01",
+          "blobAtOrdinary": "51f0c977391c6760659b7f767f69d077251ffc01",
+          "currentBlob": "51f0c977391c6760659b7f767f69d077251ffc01",
+          "manualPasses": [
+            {
+              "cases": 11,
+              "states": {
+                "passed": 11
+              },
+              "identityMultisetSha256": "556ac1ab81633203b9b7eb9b3f70ba8c48147f7ff4253ca24c74ba7853246324"
+            },
+            {
+              "cases": 11,
+              "states": {
+                "passed": 11
+              },
+              "identityMultisetSha256": "556ac1ab81633203b9b7eb9b3f70ba8c48147f7ff4253ca24c74ba7853246324"
+            },
+            {
+              "cases": 11,
+              "states": {
+                "passed": 11
+              },
+              "identityMultisetSha256": "556ac1ab81633203b9b7eb9b3f70ba8c48147f7ff4253ca24c74ba7853246324"
+            }
+          ],
+          "ordinary": {
+            "cases": 11,
+            "states": {
+              "passed": 11
+            },
+            "identityMultisetSha256": "556ac1ab81633203b9b7eb9b3f70ba8c48147f7ff4253ca24c74ba7853246324"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/terminal-output.test.ts",
+          "blobAtCampaign": "ae6f03c9301177891e64934304d46114aa973b7e",
+          "blobAtOrdinary": "ae6f03c9301177891e64934304d46114aa973b7e",
+          "currentBlob": "ae6f03c9301177891e64934304d46114aa973b7e",
+          "manualPasses": [
+            {
+              "cases": 7,
+              "states": {
+                "passed": 7
+              },
+              "identityMultisetSha256": "a9c904debbdf97023fa142a64d6b490374dc14b540a8c39d05b62d3f014cd0f2"
+            },
+            {
+              "cases": 7,
+              "states": {
+                "passed": 7
+              },
+              "identityMultisetSha256": "a9c904debbdf97023fa142a64d6b490374dc14b540a8c39d05b62d3f014cd0f2"
+            },
+            {
+              "cases": 7,
+              "states": {
+                "passed": 7
+              },
+              "identityMultisetSha256": "a9c904debbdf97023fa142a64d6b490374dc14b540a8c39d05b62d3f014cd0f2"
+            }
+          ],
+          "ordinary": {
+            "cases": 7,
+            "states": {
+              "passed": 7
+            },
+            "identityMultisetSha256": "a9c904debbdf97023fa142a64d6b490374dc14b540a8c39d05b62d3f014cd0f2"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "tests/functional-parity/installed-executable.test.ts",
+          "blobAtCampaign": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "blobAtOrdinary": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "currentBlob": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "manualPasses": [
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            }
+          ],
+          "ordinary": {
+            "cases": 459,
+            "states": {
+              "passed": 459
+            },
+            "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-10",
+      "sections": [
+        15
+      ],
+      "commits": [
+        "32655825"
+      ],
+      "proof": "Progress synthetic provider explicitly supports discovery; genuine child readiness,producer backpressure,partial durable failure,abort acknowledgement versus settlement and one durable result retained.",
+      "unit": [
+        "packages/cli/src/cli/tool-progress-child.test.ts"
+      ],
+      "browser": [],
+      "status": "DONE",
+      "originalCriterion": "| FIX-10 | PARTIAL | P0 | All six `packages/cli/src/cli/tool-progress-child.test.ts` cases fail reading the `started` marker after the bounded wait. Inspect child disposition and readiness before the file read; determine whether startup failed or progress never began. Preserve producer backpressure, partial-failure persistence, abort acknowledgement versus settlement and exactly one durable result; no replacement with a fabricated marker. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/cli/tool-progress-child.test.ts",
+          "blobAtCampaign": "7a8c0421d832cfaba63b5b55b077cff952fd1109",
+          "blobAtOrdinary": "7a8c0421d832cfaba63b5b55b077cff952fd1109",
+          "currentBlob": "7a8c0421d832cfaba63b5b55b077cff952fd1109",
+          "manualPasses": [
+            {
+              "cases": 6,
+              "states": {
+                "passed": 6
+              },
+              "identityMultisetSha256": "0409dc3d1fcc04fa0daffcd300a865d335a61bd9cf2f5e3084ad92c103bdf3f0"
+            },
+            {
+              "cases": 6,
+              "states": {
+                "passed": 6
+              },
+              "identityMultisetSha256": "0409dc3d1fcc04fa0daffcd300a865d335a61bd9cf2f5e3084ad92c103bdf3f0"
+            },
+            {
+              "cases": 6,
+              "states": {
+                "passed": 6
+              },
+              "identityMultisetSha256": "0409dc3d1fcc04fa0daffcd300a865d335a61bd9cf2f5e3084ad92c103bdf3f0"
+            }
+          ],
+          "ordinary": {
+            "cases": 6,
+            "states": {
+              "passed": 6
+            },
+            "identityMultisetSha256": "0409dc3d1fcc04fa0daffcd300a865d335a61bd9cf2f5e3084ad92c103bdf3f0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-11",
+      "sections": [
+        14
+      ],
+      "commits": [
+        "cf7df56c"
+      ],
+      "proof": "Retired command must refuse; assert zero new component/factory work and one disposal,without re-enabling stale generation.",
+      "unit": [
+        "packages/core/src/extensions/terminal-component-ownership.test.ts"
+      ],
+      "browser": [],
+      "status": "DONE",
+      "originalCriterion": "| FIX-11 | PARTIAL | P1 | Two terminal-component ownership tests call a retained old command after unload/replacement and receive `Extension registration has been retired.` Inspect `extensions/extension-registry.ts` and `terminal-component-ownership.test.ts`; align refusal expectations with generation authority while proving zero new component/factory work and one disposal. Do not re-enable a retired handler to satisfy the old assertion. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/core/src/extensions/terminal-component-ownership.test.ts",
+          "blobAtCampaign": "234eaab1afde9bbef76cd67cf4dc812ce1c6aecb",
+          "blobAtOrdinary": "234eaab1afde9bbef76cd67cf4dc812ce1c6aecb",
+          "currentBlob": "234eaab1afde9bbef76cd67cf4dc812ce1c6aecb",
+          "manualPasses": [
+            {
+              "cases": 10,
+              "states": {
+                "passed": 10
+              },
+              "identityMultisetSha256": "3e23b4441d403fa0b7bdb162395420d68decd1fc4d55ec63d8b178eaf7b08606"
+            },
+            {
+              "cases": 10,
+              "states": {
+                "passed": 10
+              },
+              "identityMultisetSha256": "3e23b4441d403fa0b7bdb162395420d68decd1fc4d55ec63d8b178eaf7b08606"
+            },
+            {
+              "cases": 10,
+              "states": {
+                "passed": 10
+              },
+              "identityMultisetSha256": "3e23b4441d403fa0b7bdb162395420d68decd1fc4d55ec63d8b178eaf7b08606"
+            }
+          ],
+          "ordinary": {
+            "cases": 10,
+            "states": {
+              "passed": 10
+            },
+            "identityMultisetSha256": "3e23b4441d403fa0b7bdb162395420d68decd1fc4d55ec63d8b178eaf7b08606"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-12",
+      "sections": [
+        14
+      ],
+      "commits": [
+        "cf7df56c"
+      ],
+      "proof": "Readonly MCP fixture supplies actual route dependency; passive inventory still acquires no OAuth/runtime connection and executes no command.",
+      "unit": [
+        "packages/server/src/api/mcp-oauth-routes.test.ts"
+      ],
+      "browser": [],
+      "status": "DONE",
+      "originalCriterion": "| FIX-12 | PARTIAL | P1 | Passive `GET /api/mcp` unit route case receives500 instead of200. Inspect `packages/server/src/api/mcp-oauth-routes.test.ts`, its fake services and real route dependency contract. Restore the passive inventory proof with complete readonly fixtures or fix the route if it violates that contract; listing must still never acquire OAuth/runtime connections or execute commands. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/server/src/api/mcp-oauth-routes.test.ts",
+          "blobAtCampaign": "17f0a7a5c5a6333eec459a364ab431a44a9037f3",
+          "blobAtOrdinary": "17f0a7a5c5a6333eec459a364ab431a44a9037f3",
+          "currentBlob": "17f0a7a5c5a6333eec459a364ab431a44a9037f3",
+          "manualPasses": [
+            {
+              "cases": 4,
+              "states": {
+                "passed": 4
+              },
+              "identityMultisetSha256": "afef984d0565282bd2eacb38707a820216b00529d3dac86ad3cae998268d2c56"
+            },
+            {
+              "cases": 4,
+              "states": {
+                "passed": 4
+              },
+              "identityMultisetSha256": "afef984d0565282bd2eacb38707a820216b00529d3dac86ad3cae998268d2c56"
+            },
+            {
+              "cases": 4,
+              "states": {
+                "passed": 4
+              },
+              "identityMultisetSha256": "afef984d0565282bd2eacb38707a820216b00529d3dac86ad3cae998268d2c56"
+            }
+          ],
+          "ordinary": {
+            "cases": 4,
+            "states": {
+              "passed": 4
+            },
+            "identityMultisetSha256": "afef984d0565282bd2eacb38707a820216b00529d3dac86ad3cae998268d2c56"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-13",
+      "sections": [
+        16
+      ],
+      "commits": [
+        "b0871a3a"
+      ],
+      "proof": "Unknown costUsd omitted,not invented undefined; native request/accounting,finite guest,encrypted cold restart,private provider retirement and no borrowed host authority retained.",
+      "unit": [
+        "packages/server/src/api/nvidia-http.test.ts",
+        "packages/core/src/providers/specialized-models.test.ts",
+        "tests/functional-parity/installed-executable.test.ts"
+      ],
+      "browser": [],
+      "status": "DONE",
+      "originalCriterion": "| FIX-13 | PARTIAL | P1 | `packages/server/src/api/nvidia-http.test.ts:82` receives `tool.isError=true` in the finite-guest path. Inspect the actual tool error plus host/credential/QuickJS composition; FIX-04 is a candidate dependency, not a proven cause. Preserve native request/accounting, safe store data, private provider retirement and encrypted cold restart with no borrowed host authority. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/server/src/api/nvidia-http.test.ts",
+          "blobAtCampaign": "bfef08de158d52a02039d83208fc336b450d0504",
+          "blobAtOrdinary": "bfef08de158d52a02039d83208fc336b450d0504",
+          "currentBlob": "bfef08de158d52a02039d83208fc336b450d0504",
+          "manualPasses": [
+            {
+              "cases": 1,
+              "states": {
+                "passed": 1
+              },
+              "identityMultisetSha256": "f55960ac9db9b73288605d691a384bdbf376970296ce8174cc8902dd71c5d85f"
+            },
+            {
+              "cases": 1,
+              "states": {
+                "passed": 1
+              },
+              "identityMultisetSha256": "f55960ac9db9b73288605d691a384bdbf376970296ce8174cc8902dd71c5d85f"
+            },
+            {
+              "cases": 1,
+              "states": {
+                "passed": 1
+              },
+              "identityMultisetSha256": "f55960ac9db9b73288605d691a384bdbf376970296ce8174cc8902dd71c5d85f"
+            }
+          ],
+          "ordinary": {
+            "cases": 1,
+            "states": {
+              "passed": 1
+            },
+            "identityMultisetSha256": "f55960ac9db9b73288605d691a384bdbf376970296ce8174cc8902dd71c5d85f"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/core/src/providers/specialized-models.test.ts",
+          "blobAtCampaign": "5bd2c21699d5b00b03902056249b09d5f1e767ea",
+          "blobAtOrdinary": "5bd2c21699d5b00b03902056249b09d5f1e767ea",
+          "currentBlob": "5bd2c21699d5b00b03902056249b09d5f1e767ea",
+          "manualPasses": [
+            {
+              "cases": 23,
+              "states": {
+                "passed": 23
+              },
+              "identityMultisetSha256": "2edc3fa36836e64f0e7e9f174e1cd4e607192a2334c1275b267e05e076dab39a"
+            },
+            {
+              "cases": 23,
+              "states": {
+                "passed": 23
+              },
+              "identityMultisetSha256": "2edc3fa36836e64f0e7e9f174e1cd4e607192a2334c1275b267e05e076dab39a"
+            },
+            {
+              "cases": 23,
+              "states": {
+                "passed": 23
+              },
+              "identityMultisetSha256": "2edc3fa36836e64f0e7e9f174e1cd4e607192a2334c1275b267e05e076dab39a"
+            }
+          ],
+          "ordinary": {
+            "cases": 23,
+            "states": {
+              "passed": 23
+            },
+            "identityMultisetSha256": "2edc3fa36836e64f0e7e9f174e1cd4e607192a2334c1275b267e05e076dab39a"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "tests/functional-parity/installed-executable.test.ts",
+          "blobAtCampaign": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "blobAtOrdinary": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "currentBlob": "a56dd02512e056b6df73c75490bc33261464eb30",
+          "manualPasses": [
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            },
+            {
+              "cases": 459,
+              "states": {
+                "passed": 459
+              },
+              "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+            }
+          ],
+          "ordinary": {
+            "cases": 459,
+            "states": {
+              "passed": 459
+            },
+            "identityMultisetSha256": "2aa9b62d126bd0dd205f81e2742a8a72cf966ded7e13ecb0116cf431be12944d"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-14",
+      "sections": [
+        14,
+        37
+      ],
+      "commits": [
+        "cf7df56c",
+        "8148afee"
+      ],
+      "proof": "Exact eager auth.basicLogin EN/FR inventory reconciled,not subset acceptance; byte/placeholder equality,complete locale switch and feature allocation retained. Settings strict diagnostics separately corrected.",
+      "unit": [
+        "packages/web/src/components/settings-locale.test.ts"
+      ],
+      "browser": [
+        "e2e/settings-locale-asset-load.spec.ts"
+      ],
+      "status": "DONE",
+      "originalCriterion": "| FIX-14 | PARTIAL | P1 | `settings-locale.test.ts` compares776 inventoried literals with775 expected. Identify the exact added/removed key and its eager/lazy EN/FR owner before updating the inventory. Preserve byte/placeholder equality, complete locale switching and feature allocation; do not replace exact equality with a subset assertion. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/web/src/components/settings-locale.test.ts",
+          "blobAtCampaign": "9c4e7f0ff06d3dd24d5294b58547e5f012827b7f",
+          "blobAtOrdinary": "9c4e7f0ff06d3dd24d5294b58547e5f012827b7f",
+          "currentBlob": "9c4e7f0ff06d3dd24d5294b58547e5f012827b7f",
+          "manualPasses": [
+            {
+              "cases": 7,
+              "states": {
+                "passed": 7
+              },
+              "identityMultisetSha256": "faf36548f492227838622003a612823ef802b2152ac5dda2bd68807ed1c44841"
+            },
+            {
+              "cases": 7,
+              "states": {
+                "passed": 7
+              },
+              "identityMultisetSha256": "faf36548f492227838622003a612823ef802b2152ac5dda2bd68807ed1c44841"
+            },
+            {
+              "cases": 7,
+              "states": {
+                "passed": 7
+              },
+              "identityMultisetSha256": "faf36548f492227838622003a612823ef802b2152ac5dda2bd68807ed1c44841"
+            }
+          ],
+          "ordinary": {
+            "cases": 7,
+            "states": {
+              "passed": 7
+            },
+            "identityMultisetSha256": "faf36548f492227838622003a612823ef802b2152ac5dda2bd68807ed1c44841"
+          }
+        },
+        {
+          "kind": "browser",
+          "file": "e2e/settings-locale-asset-load.spec.ts",
+          "blobAtCampaign": "80145431aab94eff12dd45ff4fccbb006cfdbe21",
+          "blobAtOrdinary": "80145431aab94eff12dd45ff4fccbb006cfdbe21",
+          "currentBlob": "80145431aab94eff12dd45ff4fccbb006cfdbe21",
+          "manualPasses": [
+            {
+              "cases": 11,
+              "states": {
+                "passed": 11
+              },
+              "identityMultisetSha256": "72a977c07904f88a2ee91ce80827e745b8375f87b73599c068effb02b55a4126"
+            },
+            {
+              "cases": 11,
+              "states": {
+                "passed": 11
+              },
+              "identityMultisetSha256": "72a977c07904f88a2ee91ce80827e745b8375f87b73599c068effb02b55a4126"
+            },
+            {
+              "cases": 11,
+              "states": {
+                "passed": 11
+              },
+              "identityMultisetSha256": "72a977c07904f88a2ee91ce80827e745b8375f87b73599c068effb02b55a4126"
+            }
+          ],
+          "ordinary": {
+            "cases": 11,
+            "states": {
+              "passed": 11
+            },
+            "identityMultisetSha256": "72a977c07904f88a2ee91ce80827e745b8375f87b73599c068effb02b55a4126"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-15",
+      "sections": [
+        21,
+        22,
+        37
+      ],
+      "commits": [
+        "f7d01b46",
+        "b53b34a6"
+      ],
+      "proof": "Track exact approved retention lease POST and canonical sidebar read receipt separately from mutations; preserve strict zero configuration/model/command side effects. HTTP authority and actual browser owners independently qualified.",
+      "unit": [
+        "packages/server/src/api/sidebar-http.test.ts",
+        "packages/server/src/runtime/sidebar-state.test.ts"
+      ],
+      "browser": [
+        "e2e/native-session-links-live.spec.ts",
+        "e2e/session-row-copy-live.spec.ts",
+        "e2e/settings-drafts.spec.ts"
+      ],
+      "status": "DONE",
+      "originalCriterion": "| FIX-15 | PARTIAL | P1 | Thirty-five native-link, four row-copy and three Settings-draft cases reject actual lease/read-receipt POSTs as unexpected mutations. Their trackers currently broadly treat non-GET API requests as writes. Review `e2e/{native-session-links-live,session-row-copy-live,settings-drafts}.spec.ts`, `services/sidebar-state.ts` and the session lease route; assert exact approved metadata operations separately while retaining strict zero configuration/model/command side effects. Do not blanket-ignore POSTs or assume leases are read-only without checking authority. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/server/src/api/sidebar-http.test.ts",
+          "blobAtCampaign": "77280e89f9d07520476ebeb11781c76d456c7e65",
+          "blobAtOrdinary": "77280e89f9d07520476ebeb11781c76d456c7e65",
+          "currentBlob": "77280e89f9d07520476ebeb11781c76d456c7e65",
+          "manualPasses": [
+            {
+              "cases": 4,
+              "states": {
+                "passed": 4
+              },
+              "identityMultisetSha256": "9ad498337c16dd9dbe12c2d3173241967de76dd3b64e26293d31cadfe5fc54f9"
+            },
+            {
+              "cases": 4,
+              "states": {
+                "passed": 4
+              },
+              "identityMultisetSha256": "9ad498337c16dd9dbe12c2d3173241967de76dd3b64e26293d31cadfe5fc54f9"
+            },
+            {
+              "cases": 4,
+              "states": {
+                "passed": 4
+              },
+              "identityMultisetSha256": "9ad498337c16dd9dbe12c2d3173241967de76dd3b64e26293d31cadfe5fc54f9"
+            }
+          ],
+          "ordinary": {
+            "cases": 4,
+            "states": {
+              "passed": 4
+            },
+            "identityMultisetSha256": "9ad498337c16dd9dbe12c2d3173241967de76dd3b64e26293d31cadfe5fc54f9"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/server/src/runtime/sidebar-state.test.ts",
+          "blobAtCampaign": "c36c56be1cc6622acd50e4c541d76606e61d5c69",
+          "blobAtOrdinary": "c36c56be1cc6622acd50e4c541d76606e61d5c69",
+          "currentBlob": "c36c56be1cc6622acd50e4c541d76606e61d5c69",
+          "manualPasses": [
+            {
+              "cases": 22,
+              "states": {
+                "passed": 22
+              },
+              "identityMultisetSha256": "6c5011c9a50b9ad53d4297c220ec64fbcde2c5f3a587d457f090306b71c87bbd"
+            },
+            {
+              "cases": 22,
+              "states": {
+                "passed": 22
+              },
+              "identityMultisetSha256": "6c5011c9a50b9ad53d4297c220ec64fbcde2c5f3a587d457f090306b71c87bbd"
+            },
+            {
+              "cases": 22,
+              "states": {
+                "passed": 22
+              },
+              "identityMultisetSha256": "6c5011c9a50b9ad53d4297c220ec64fbcde2c5f3a587d457f090306b71c87bbd"
+            }
+          ],
+          "ordinary": {
+            "cases": 22,
+            "states": {
+              "passed": 22
+            },
+            "identityMultisetSha256": "6c5011c9a50b9ad53d4297c220ec64fbcde2c5f3a587d457f090306b71c87bbd"
+          }
+        },
+        {
+          "kind": "browser",
+          "file": "e2e/native-session-links-live.spec.ts",
+          "blobAtCampaign": "0e745d50d4a01a8c8a8c35b183c25eb5bb431128",
+          "blobAtOrdinary": "0e745d50d4a01a8c8a8c35b183c25eb5bb431128",
+          "currentBlob": "0e745d50d4a01a8c8a8c35b183c25eb5bb431128",
+          "manualPasses": [
+            {
+              "cases": 35,
+              "states": {
+                "passed": 35
+              },
+              "identityMultisetSha256": "c3e8a426cc57acd466e12101dfc1374823a4d09e23187d517d8e00f3490fbee1"
+            },
+            {
+              "cases": 35,
+              "states": {
+                "passed": 35
+              },
+              "identityMultisetSha256": "c3e8a426cc57acd466e12101dfc1374823a4d09e23187d517d8e00f3490fbee1"
+            },
+            {
+              "cases": 35,
+              "states": {
+                "passed": 35
+              },
+              "identityMultisetSha256": "c3e8a426cc57acd466e12101dfc1374823a4d09e23187d517d8e00f3490fbee1"
+            }
+          ],
+          "ordinary": {
+            "cases": 35,
+            "states": {
+              "passed": 35
+            },
+            "identityMultisetSha256": "c3e8a426cc57acd466e12101dfc1374823a4d09e23187d517d8e00f3490fbee1"
+          }
+        },
+        {
+          "kind": "browser",
+          "file": "e2e/session-row-copy-live.spec.ts",
+          "blobAtCampaign": "1b4104b08d8ee7e2cfece6fd73e69a7d41f6e80a",
+          "blobAtOrdinary": "1b4104b08d8ee7e2cfece6fd73e69a7d41f6e80a",
+          "currentBlob": "1b4104b08d8ee7e2cfece6fd73e69a7d41f6e80a",
+          "manualPasses": [
+            {
+              "cases": 8,
+              "states": {
+                "passed": 8
+              },
+              "identityMultisetSha256": "0b5f6af4cef88f2eabdd50fd8aa9c5ab13cda6d17359b373c2dc352d36cab385"
+            },
+            {
+              "cases": 8,
+              "states": {
+                "passed": 8
+              },
+              "identityMultisetSha256": "0b5f6af4cef88f2eabdd50fd8aa9c5ab13cda6d17359b373c2dc352d36cab385"
+            },
+            {
+              "cases": 8,
+              "states": {
+                "passed": 8
+              },
+              "identityMultisetSha256": "0b5f6af4cef88f2eabdd50fd8aa9c5ab13cda6d17359b373c2dc352d36cab385"
+            }
+          ],
+          "ordinary": {
+            "cases": 8,
+            "states": {
+              "passed": 8
+            },
+            "identityMultisetSha256": "0b5f6af4cef88f2eabdd50fd8aa9c5ab13cda6d17359b373c2dc352d36cab385"
+          }
+        },
+        {
+          "kind": "browser",
+          "file": "e2e/settings-drafts.spec.ts",
+          "blobAtCampaign": "728f4620e16ef6c193c38f8303c1837842c4b9d6",
+          "blobAtOrdinary": "728f4620e16ef6c193c38f8303c1837842c4b9d6",
+          "currentBlob": "728f4620e16ef6c193c38f8303c1837842c4b9d6",
+          "manualPasses": [
+            {
+              "cases": 27,
+              "states": {
+                "passed": 27
+              },
+              "identityMultisetSha256": "50ded49a655d67a320ad00308ddbbf371b4f06a9d5222f47ecfc249711cf6421"
+            },
+            {
+              "cases": 27,
+              "states": {
+                "passed": 27
+              },
+              "identityMultisetSha256": "50ded49a655d67a320ad00308ddbbf371b4f06a9d5222f47ecfc249711cf6421"
+            },
+            {
+              "cases": 27,
+              "states": {
+                "passed": 27
+              },
+              "identityMultisetSha256": "50ded49a655d67a320ad00308ddbbf371b4f06a9d5222f47ecfc249711cf6421"
+            }
+          ],
+          "ordinary": {
+            "cases": 27,
+            "states": {
+              "passed": 27
+            },
+            "identityMultisetSha256": "50ded49a655d67a320ad00308ddbbf371b4f06a9d5222f47ecfc249711cf6421"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-16",
+      "sections": [
+        23,
+        41,
+        48,
+        62
+      ],
+      "commits": [
+        "608a1af5",
+        "7e7b6fc3",
+        "cbfa8300",
+        "838f6f2e"
+      ],
+      "proof": "Explicit streaming cache fixture,scoped event abort,real admitted run terminal wait before durable reload; session-event full-state mocks supply complete messagePage/revision/window. Two original symptom families independently corrected; historical notice counts/once-only terminal reconciliation unchanged.",
+      "unit": [
+        "packages/web/src/store/session-store.integration.test.ts"
+      ],
+      "browser": [
+        "e2e/model-cache-live.spec.ts",
+        "e2e/session-event-lifetime.spec.ts"
+      ],
+      "status": "DONE",
+      "originalCriterion": "| FIX-16 | PARTIAL | P1 | Two model-cache cases see two notices instead of one after reload; a session-event lifetime case cannot find its initial reading projection. Inspect `e2e/{model-cache-live,session-event-lifetime}.spec.ts` and canonical window/notice ownership. Establish actual branch/window/API state before changing expected counts. Preserve once-only historical notices and terminal-frame reconciliation; these are two symptom families, not a proven single cause. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/web/src/store/session-store.integration.test.ts",
+          "blobAtCampaign": "90c3f3b497c7b66305ad2aa0757f22328030b3cf",
+          "blobAtOrdinary": "90c3f3b497c7b66305ad2aa0757f22328030b3cf",
+          "currentBlob": "90c3f3b497c7b66305ad2aa0757f22328030b3cf",
+          "manualPasses": [
+            {
+              "cases": 10,
+              "states": {
+                "passed": 10
+              },
+              "identityMultisetSha256": "b657f44f0f5c1e8cbc5aa997a1efa9433e205d0a25ef650a77dc91ef82218ce3"
+            },
+            {
+              "cases": 10,
+              "states": {
+                "passed": 10
+              },
+              "identityMultisetSha256": "b657f44f0f5c1e8cbc5aa997a1efa9433e205d0a25ef650a77dc91ef82218ce3"
+            },
+            {
+              "cases": 10,
+              "states": {
+                "passed": 10
+              },
+              "identityMultisetSha256": "b657f44f0f5c1e8cbc5aa997a1efa9433e205d0a25ef650a77dc91ef82218ce3"
+            }
+          ],
+          "ordinary": {
+            "cases": 10,
+            "states": {
+              "passed": 10
+            },
+            "identityMultisetSha256": "b657f44f0f5c1e8cbc5aa997a1efa9433e205d0a25ef650a77dc91ef82218ce3"
+          }
+        },
+        {
+          "kind": "browser",
+          "file": "e2e/model-cache-live.spec.ts",
+          "blobAtCampaign": "128a25a17f45aeee3cd41119fcb0a55d080e41ca",
+          "blobAtOrdinary": "128a25a17f45aeee3cd41119fcb0a55d080e41ca",
+          "currentBlob": "128a25a17f45aeee3cd41119fcb0a55d080e41ca",
+          "manualPasses": [
+            {
+              "cases": 2,
+              "states": {
+                "passed": 2
+              },
+              "identityMultisetSha256": "9750f474ef9cce43fcd390ff3ad3b2ce4210113d4de5c1dcec17908e37c1d582"
+            },
+            {
+              "cases": 2,
+              "states": {
+                "passed": 2
+              },
+              "identityMultisetSha256": "9750f474ef9cce43fcd390ff3ad3b2ce4210113d4de5c1dcec17908e37c1d582"
+            },
+            {
+              "cases": 2,
+              "states": {
+                "passed": 2
+              },
+              "identityMultisetSha256": "9750f474ef9cce43fcd390ff3ad3b2ce4210113d4de5c1dcec17908e37c1d582"
+            }
+          ],
+          "ordinary": {
+            "cases": 2,
+            "states": {
+              "passed": 2
+            },
+            "identityMultisetSha256": "9750f474ef9cce43fcd390ff3ad3b2ce4210113d4de5c1dcec17908e37c1d582"
+          }
+        },
+        {
+          "kind": "browser",
+          "file": "e2e/session-event-lifetime.spec.ts",
+          "blobAtCampaign": "ca67dc11f82cac5133f5bba61703a5aac9fdf4f1",
+          "blobAtOrdinary": "ca67dc11f82cac5133f5bba61703a5aac9fdf4f1",
+          "currentBlob": "ca67dc11f82cac5133f5bba61703a5aac9fdf4f1",
+          "manualPasses": [
+            {
+              "cases": 3,
+              "states": {
+                "passed": 3
+              },
+              "identityMultisetSha256": "6fdcc0b5cd79b597e17c4caffe0096e42bfe082df48154269fd91c6aa76fb3cf"
+            },
+            {
+              "cases": 3,
+              "states": {
+                "passed": 3
+              },
+              "identityMultisetSha256": "6fdcc0b5cd79b597e17c4caffe0096e42bfe082df48154269fd91c6aa76fb3cf"
+            },
+            {
+              "cases": 3,
+              "states": {
+                "passed": 3
+              },
+              "identityMultisetSha256": "6fdcc0b5cd79b597e17c4caffe0096e42bfe082df48154269fd91c6aa76fb3cf"
+            }
+          ],
+          "ordinary": {
+            "cases": 3,
+            "states": {
+              "passed": 3
+            },
+            "identityMultisetSha256": "6fdcc0b5cd79b597e17c4caffe0096e42bfe082df48154269fd91c6aa76fb3cf"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-17",
+      "sections": [
+        24,
+        37
+      ],
+      "commits": [
+        "2ce4c212",
+        "8148afee"
+      ],
+      "proof": "Intercept exact PATCH enabled body,not an obsolete route; PLG-11 release-note references explain hidden/withdrawn catalog controls. Real uncertain-save/recovery and six unchanged approved references pass,not authorized baseline replacement.",
+      "unit": [
+        "packages/web/src/components/settings-locale.test.ts"
+      ],
+      "browser": [
+        "e2e/settings-administration.spec.ts",
+        "e2e/settings-administration-live.spec.ts",
+        "e2e/visual.spec.ts"
+      ],
+      "status": "DONE",
+      "originalCriterion": "| FIX-17 | PARTIAL | P1 | Six Settings administration cases miss expected uncertain-save alerts or time out, and six plugin-catalog captures differ from references. Inspect `components/PluginSettings.tsx`, package readback/error state and `e2e/{settings-administration,settings-administration-live,visual}.spec.ts`. Preserve withdrawal of stale controls, exact scoped writes and explicit recovery. Review actual/diff PNGs before any baseline decision; this review has not visually approved them. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/web/src/components/settings-locale.test.ts",
+          "blobAtCampaign": "9c4e7f0ff06d3dd24d5294b58547e5f012827b7f",
+          "blobAtOrdinary": "9c4e7f0ff06d3dd24d5294b58547e5f012827b7f",
+          "currentBlob": "9c4e7f0ff06d3dd24d5294b58547e5f012827b7f",
+          "manualPasses": [
+            {
+              "cases": 7,
+              "states": {
+                "passed": 7
+              },
+              "identityMultisetSha256": "faf36548f492227838622003a612823ef802b2152ac5dda2bd68807ed1c44841"
+            },
+            {
+              "cases": 7,
+              "states": {
+                "passed": 7
+              },
+              "identityMultisetSha256": "faf36548f492227838622003a612823ef802b2152ac5dda2bd68807ed1c44841"
+            },
+            {
+              "cases": 7,
+              "states": {
+                "passed": 7
+              },
+              "identityMultisetSha256": "faf36548f492227838622003a612823ef802b2152ac5dda2bd68807ed1c44841"
+            }
+          ],
+          "ordinary": {
+            "cases": 7,
+            "states": {
+              "passed": 7
+            },
+            "identityMultisetSha256": "faf36548f492227838622003a612823ef802b2152ac5dda2bd68807ed1c44841"
+          }
+        },
+        {
+          "kind": "browser",
+          "file": "e2e/settings-administration.spec.ts",
+          "blobAtCampaign": "72cb2f5a14e9d51c6d23f426363d6e382c6ffbe9",
+          "blobAtOrdinary": "72cb2f5a14e9d51c6d23f426363d6e382c6ffbe9",
+          "currentBlob": "72cb2f5a14e9d51c6d23f426363d6e382c6ffbe9",
+          "manualPasses": [
+            {
+              "cases": 5,
+              "states": {
+                "passed": 5
+              },
+              "identityMultisetSha256": "f2141aaf816a9b4559c067a2ba6d9d8ba37a55fdd2cbbcc5d3279c5034726dd9"
+            },
+            {
+              "cases": 5,
+              "states": {
+                "passed": 5
+              },
+              "identityMultisetSha256": "f2141aaf816a9b4559c067a2ba6d9d8ba37a55fdd2cbbcc5d3279c5034726dd9"
+            },
+            {
+              "cases": 5,
+              "states": {
+                "passed": 5
+              },
+              "identityMultisetSha256": "f2141aaf816a9b4559c067a2ba6d9d8ba37a55fdd2cbbcc5d3279c5034726dd9"
+            }
+          ],
+          "ordinary": {
+            "cases": 5,
+            "states": {
+              "passed": 5
+            },
+            "identityMultisetSha256": "f2141aaf816a9b4559c067a2ba6d9d8ba37a55fdd2cbbcc5d3279c5034726dd9"
+          }
+        },
+        {
+          "kind": "browser",
+          "file": "e2e/settings-administration-live.spec.ts",
+          "blobAtCampaign": "bcf7650582976f10cc60b20dbe16bd369ec180c9",
+          "blobAtOrdinary": "bcf7650582976f10cc60b20dbe16bd369ec180c9",
+          "currentBlob": "bcf7650582976f10cc60b20dbe16bd369ec180c9",
+          "manualPasses": [
+            {
+              "cases": 4,
+              "states": {
+                "passed": 4
+              },
+              "identityMultisetSha256": "1b84b0c028240a088e305069bb5c53a937e5b6cccfff6fc7c7628862e9675514"
+            },
+            {
+              "cases": 4,
+              "states": {
+                "passed": 4
+              },
+              "identityMultisetSha256": "1b84b0c028240a088e305069bb5c53a937e5b6cccfff6fc7c7628862e9675514"
+            },
+            {
+              "cases": 4,
+              "states": {
+                "passed": 4
+              },
+              "identityMultisetSha256": "1b84b0c028240a088e305069bb5c53a937e5b6cccfff6fc7c7628862e9675514"
+            }
+          ],
+          "ordinary": {
+            "cases": 4,
+            "states": {
+              "passed": 4
+            },
+            "identityMultisetSha256": "1b84b0c028240a088e305069bb5c53a937e5b6cccfff6fc7c7628862e9675514"
+          }
+        },
+        {
+          "kind": "browser",
+          "file": "e2e/visual.spec.ts",
+          "blobAtCampaign": "4b39c903c4b2ceb8e9c8cde6b5fd9c8b0cce9725",
+          "blobAtOrdinary": "4b39c903c4b2ceb8e9c8cde6b5fd9c8b0cce9725",
+          "currentBlob": "4b39c903c4b2ceb8e9c8cde6b5fd9c8b0cce9725",
+          "manualPasses": [
+            {
+              "cases": 129,
+              "states": {
+                "passed": 129
+              },
+              "identityMultisetSha256": "31f2824a36ac44a9eadc5ce716388afa0d04de859a429ee91c09141af352f2fc"
+            },
+            {
+              "cases": 129,
+              "states": {
+                "passed": 129
+              },
+              "identityMultisetSha256": "31f2824a36ac44a9eadc5ce716388afa0d04de859a429ee91c09141af352f2fc"
+            },
+            {
+              "cases": 129,
+              "states": {
+                "passed": 129
+              },
+              "identityMultisetSha256": "31f2824a36ac44a9eadc5ce716388afa0d04de859a429ee91c09141af352f2fc"
+            }
+          ],
+          "ordinary": {
+            "cases": 129,
+            "states": {
+              "passed": 129
+            },
+            "identityMultisetSha256": "31f2824a36ac44a9eadc5ce716388afa0d04de859a429ee91c09141af352f2fc"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-18",
+      "sections": [
+        25,
+        28,
+        35,
+        43
+      ],
+      "commits": [
+        "a92403b2",
+        "950b6320",
+        "147b6dc2"
+      ],
+      "proof": "Pending optional form uses normal flow; Mock composer preserves rich historical metadata. Stable keyed WorkspacePanelBoundary defers only initial panel publication. Held-Sidebar control proves preserved intent/exact path,no early read,one late read,reader/composer/Stop/modal/focus; physical pointer/keyboard and linked retirement retained.",
+      "unit": [
+        "packages/web/src/components/workspace-panel-boundary.test.ts"
+      ],
+      "browser": [
+        "e2e/interaction-single-asset-load.spec.ts",
+        "e2e/visual.spec.ts",
+        "e2e/linked-directories.spec.ts",
+        "e2e/linked-modal-boundary.spec.ts"
+      ],
+      "status": "DONE",
+      "originalCriterion": "| FIX-18 | PARTIAL | P0 | Pending optional-form Stop is physically intercepted by `.session-info`; six message-metadata visual cases also time out on click, and one linked-directory revocation detaches while clicking. Inspect `agent.css`, `ExtensionInteractionBoundary.tsx`, message metadata markup and linked-modal owner independently. Restore real pointer/keyboard usability, scope retirement and focus; no `force:true` click or hidden-overlay removal merely in tests. Serial skips after linked failure remain unqualified. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "packages/web/src/components/workspace-panel-boundary.test.ts",
+          "blobAtCampaign": "b96d59b606d0b18b96e33789c81190a15a6dc4e3",
+          "blobAtOrdinary": "b96d59b606d0b18b96e33789c81190a15a6dc4e3",
+          "currentBlob": "b96d59b606d0b18b96e33789c81190a15a6dc4e3",
+          "manualPasses": [
+            {
+              "cases": 8,
+              "states": {
+                "passed": 8
+              },
+              "identityMultisetSha256": "fc920d8860cba2b62976e065b12160920bf16f409e900dabd4c1d20985a4bc62"
+            },
+            {
+              "cases": 8,
+              "states": {
+                "passed": 8
+              },
+              "identityMultisetSha256": "fc920d8860cba2b62976e065b12160920bf16f409e900dabd4c1d20985a4bc62"
+            },
+            {
+              "cases": 8,
+              "states": {
+                "passed": 8
+              },
+              "identityMultisetSha256": "fc920d8860cba2b62976e065b12160920bf16f409e900dabd4c1d20985a4bc62"
+            }
+          ],
+          "ordinary": {
+            "cases": 8,
+            "states": {
+              "passed": 8
+            },
+            "identityMultisetSha256": "fc920d8860cba2b62976e065b12160920bf16f409e900dabd4c1d20985a4bc62"
+          }
+        },
+        {
+          "kind": "browser",
+          "file": "e2e/interaction-single-asset-load.spec.ts",
+          "blobAtCampaign": "e01dbbfe12c53d63bdc86119079919918c88f01b",
+          "blobAtOrdinary": "e01dbbfe12c53d63bdc86119079919918c88f01b",
+          "currentBlob": "e01dbbfe12c53d63bdc86119079919918c88f01b",
+          "manualPasses": [
+            {
+              "cases": 32,
+              "states": {
+                "passed": 32
+              },
+              "identityMultisetSha256": "1e060ae5dd4070725b66303f00d6a774b82c5d02a995743181607d3bdf7221c7"
+            },
+            {
+              "cases": 32,
+              "states": {
+                "passed": 32
+              },
+              "identityMultisetSha256": "1e060ae5dd4070725b66303f00d6a774b82c5d02a995743181607d3bdf7221c7"
+            },
+            {
+              "cases": 32,
+              "states": {
+                "passed": 32
+              },
+              "identityMultisetSha256": "1e060ae5dd4070725b66303f00d6a774b82c5d02a995743181607d3bdf7221c7"
+            }
+          ],
+          "ordinary": {
+            "cases": 32,
+            "states": {
+              "passed": 32
+            },
+            "identityMultisetSha256": "1e060ae5dd4070725b66303f00d6a774b82c5d02a995743181607d3bdf7221c7"
+          }
+        },
+        {
+          "kind": "browser",
+          "file": "e2e/visual.spec.ts",
+          "blobAtCampaign": "4b39c903c4b2ceb8e9c8cde6b5fd9c8b0cce9725",
+          "blobAtOrdinary": "4b39c903c4b2ceb8e9c8cde6b5fd9c8b0cce9725",
+          "currentBlob": "4b39c903c4b2ceb8e9c8cde6b5fd9c8b0cce9725",
+          "manualPasses": [
+            {
+              "cases": 129,
+              "states": {
+                "passed": 129
+              },
+              "identityMultisetSha256": "31f2824a36ac44a9eadc5ce716388afa0d04de859a429ee91c09141af352f2fc"
+            },
+            {
+              "cases": 129,
+              "states": {
+                "passed": 129
+              },
+              "identityMultisetSha256": "31f2824a36ac44a9eadc5ce716388afa0d04de859a429ee91c09141af352f2fc"
+            },
+            {
+              "cases": 129,
+              "states": {
+                "passed": 129
+              },
+              "identityMultisetSha256": "31f2824a36ac44a9eadc5ce716388afa0d04de859a429ee91c09141af352f2fc"
+            }
+          ],
+          "ordinary": {
+            "cases": 129,
+            "states": {
+              "passed": 129
+            },
+            "identityMultisetSha256": "31f2824a36ac44a9eadc5ce716388afa0d04de859a429ee91c09141af352f2fc"
+          }
+        },
+        {
+          "kind": "browser",
+          "file": "e2e/linked-directories.spec.ts",
+          "blobAtCampaign": "124573bca323556c47cf05c31acb2ba75049be58",
+          "blobAtOrdinary": "124573bca323556c47cf05c31acb2ba75049be58",
+          "currentBlob": "124573bca323556c47cf05c31acb2ba75049be58",
+          "manualPasses": [
+            {
+              "cases": 22,
+              "states": {
+                "passed": 22
+              },
+              "identityMultisetSha256": "1b8473d7cfe134f68144b796b1d41908eb05fcef005bbd10411f5974f9b4016e"
+            },
+            {
+              "cases": 22,
+              "states": {
+                "passed": 22
+              },
+              "identityMultisetSha256": "1b8473d7cfe134f68144b796b1d41908eb05fcef005bbd10411f5974f9b4016e"
+            },
+            {
+              "cases": 22,
+              "states": {
+                "passed": 22
+              },
+              "identityMultisetSha256": "1b8473d7cfe134f68144b796b1d41908eb05fcef005bbd10411f5974f9b4016e"
+            }
+          ],
+          "ordinary": {
+            "cases": 22,
+            "states": {
+              "passed": 22
+            },
+            "identityMultisetSha256": "1b8473d7cfe134f68144b796b1d41908eb05fcef005bbd10411f5974f9b4016e"
+          }
+        },
+        {
+          "kind": "browser",
+          "file": "e2e/linked-modal-boundary.spec.ts",
+          "blobAtCampaign": "530ddd11b550ebbe7b58459ce5ca110390a81056",
+          "blobAtOrdinary": "530ddd11b550ebbe7b58459ce5ca110390a81056",
+          "currentBlob": "530ddd11b550ebbe7b58459ce5ca110390a81056",
+          "manualPasses": [
+            {
+              "cases": 34,
+              "states": {
+                "passed": 34
+              },
+              "identityMultisetSha256": "889a413f4349e7133177e6b65eca9e504575917f3d906603d978deae06ba8390"
+            },
+            {
+              "cases": 34,
+              "states": {
+                "passed": 34
+              },
+              "identityMultisetSha256": "889a413f4349e7133177e6b65eca9e504575917f3d906603d978deae06ba8390"
+            },
+            {
+              "cases": 34,
+              "states": {
+                "passed": 34
+              },
+              "identityMultisetSha256": "889a413f4349e7133177e6b65eca9e504575917f3d906603d978deae06ba8390"
+            }
+          ],
+          "ordinary": {
+            "cases": 34,
+            "states": {
+              "passed": 34
+            },
+            "identityMultisetSha256": "889a413f4349e7133177e6b65eca9e504575917f3d906603d978deae06ba8390"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-19",
+      "sections": [
+        30,
+        33,
+        39
+      ],
+      "commits": [
+        "9af823d7",
+        "f29a9a4c"
+      ],
+      "proof": "Split retirement/recovery into native quota-admitted cases; assert zero withdrawn renderer nodes instead of text on an absent node. Production quota,real200/429 semantics and in-case no-retry remain unchanged. No native-host cure inferred. ",
+      "unit": [],
+      "browser": [
+        "e2e/extension-execution-live.spec.ts"
+      ],
+      "status": "DONE",
+      "originalCriterion": "| FIX-19 | PARTIAL | P0 | Live package-extension journey receives HTTP429 while polling actual session state (expected200). Inspect `e2e/extension-execution-live.spec.ts` and its disposable-server/read-budget ownership. Budget/isolate the journey with real limiter headers and bounded waits; do not raise production quotas, retry an in-case429, disable endpoints or accept failure as success. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "browser",
+          "file": "e2e/extension-execution-live.spec.ts",
+          "blobAtCampaign": "7ab102cff22582a903c6706154778870179060eb",
+          "blobAtOrdinary": "7ab102cff22582a903c6706154778870179060eb",
+          "currentBlob": "7ab102cff22582a903c6706154778870179060eb",
+          "manualPasses": [
+            {
+              "cases": 12,
+              "states": {
+                "passed": 12
+              },
+              "identityMultisetSha256": "08b1bfffddcb75b54f4f704d126a91368bd1e7ab9f2ac0361e622f0709f1203e"
+            },
+            {
+              "cases": 12,
+              "states": {
+                "passed": 12
+              },
+              "identityMultisetSha256": "08b1bfffddcb75b54f4f704d126a91368bd1e7ab9f2ac0361e622f0709f1203e"
+            },
+            {
+              "cases": 12,
+              "states": {
+                "passed": 12
+              },
+              "identityMultisetSha256": "08b1bfffddcb75b54f4f704d126a91368bd1e7ab9f2ac0361e622f0709f1203e"
+            }
+          ],
+          "ordinary": {
+            "cases": 12,
+            "states": {
+              "passed": 12
+            },
+            "identityMultisetSha256": "08b1bfffddcb75b54f4f704d126a91368bd1e7ab9f2ac0361e622f0709f1203e"
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIX-20",
+      "sections": [
+        19
+      ],
+      "commits": [
+        "64302b9f"
+      ],
+      "proof": "Wait correlated shell RPC response before EOF; independent EOF-before-admission still cancels/130 without execution/events. Genuine command,streamed parity and exact golden bytes retained.",
+      "unit": [
+        "tests/functional-parity/functional-parity.test.ts",
+        "packages/cli/src/rpc/rpc-controller.test.ts"
+      ],
+      "browser": [],
+      "status": "DONE",
+      "originalCriterion": "| FIX-20 | PARTIAL | P1 | Functional parity `rpc-bash` expects streamed `parity`/exit0 but gets cancelled/exit130 without output. Inspect `tests/functional-parity/functional-parity.test.ts`, RPC fixture EOF/lifetime and shell settlement. Preserve genuine command execution, streaming and exact golden semantics; do not regenerate the golden to accept premature cancellation. |",
+      "remainingOriginalCriterionGap": null,
+      "owners": [
+        {
+          "kind": "unit",
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "blobAtCampaign": "548b04314b717bacfeae0f0871fde23152cd8a8c",
+          "blobAtOrdinary": "548b04314b717bacfeae0f0871fde23152cd8a8c",
+          "currentBlob": "548b04314b717bacfeae0f0871fde23152cd8a8c",
+          "manualPasses": [
+            {
+              "cases": 27,
+              "states": {
+                "passed": 27
+              },
+              "identityMultisetSha256": "b21bf5b1127ca03c9e3f428e8b6286ca24188f27648d1c5310519c40f1bc5c5b"
+            },
+            {
+              "cases": 27,
+              "states": {
+                "passed": 27
+              },
+              "identityMultisetSha256": "b21bf5b1127ca03c9e3f428e8b6286ca24188f27648d1c5310519c40f1bc5c5b"
+            },
+            {
+              "cases": 27,
+              "states": {
+                "passed": 27
+              },
+              "identityMultisetSha256": "b21bf5b1127ca03c9e3f428e8b6286ca24188f27648d1c5310519c40f1bc5c5b"
+            }
+          ],
+          "ordinary": {
+            "cases": 27,
+            "states": {
+              "passed": 27
+            },
+            "identityMultisetSha256": "b21bf5b1127ca03c9e3f428e8b6286ca24188f27648d1c5310519c40f1bc5c5b"
+          }
+        },
+        {
+          "kind": "unit",
+          "file": "packages/cli/src/rpc/rpc-controller.test.ts",
+          "blobAtCampaign": "f2bd011278577beae1da19ba3ec06cf38c3a159a",
+          "blobAtOrdinary": "f2bd011278577beae1da19ba3ec06cf38c3a159a",
+          "currentBlob": "f2bd011278577beae1da19ba3ec06cf38c3a159a",
+          "manualPasses": [
+            {
+              "cases": 37,
+              "states": {
+                "passed": 37
+              },
+              "identityMultisetSha256": "b5fbe31ae0a980b2be4a3ca1b7841c25b0f3f1900a1fed8974de159e1f402f8e"
+            },
+            {
+              "cases": 37,
+              "states": {
+                "passed": 37
+              },
+              "identityMultisetSha256": "b5fbe31ae0a980b2be4a3ca1b7841c25b0f3f1900a1fed8974de159e1f402f8e"
+            },
+            {
+              "cases": 37,
+              "states": {
+                "passed": 37
+              },
+              "identityMultisetSha256": "b5fbe31ae0a980b2be4a3ca1b7841c25b0f3f1900a1fed8974de159e1f402f8e"
+            }
+          ],
+          "ordinary": {
+            "cases": 37,
+            "states": {
+              "passed": 37
+            },
+            "identityMultisetSha256": "b5fbe31ae0a980b2be4a3ca1b7841c25b0f3f1900a1fed8974de159e1f402f8e"
+          }
+        }
+      ]
+    }
+  ]
+}

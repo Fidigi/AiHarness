@@ -1,0 +1,461 @@
+{
+  "sameSourceTree": "e6a537ac0f64b5a7cb971a004a68c65a123b6111",
+  "exactCaseModesAndDispositionsMatch": true,
+  "off": {
+    "unitPartitions": [
+      {
+        "i": 1,
+        "files": 176,
+        "paired": 3030
+      },
+      {
+        "i": 2,
+        "files": 176,
+        "paired": 3384
+      },
+      {
+        "i": 3,
+        "files": 176,
+        "paired": 3590
+      },
+      {
+        "i": 4,
+        "files": 175,
+        "paired": 2369
+      }
+    ],
+    "browserPartitions": [
+      {
+        "i": 1,
+        "knownCases": 250,
+        "owners": [
+          "standard",
+          "interactions"
+        ]
+      },
+      {
+        "i": 2,
+        "knownCases": 238,
+        "owners": [
+          "standard",
+          "pane",
+          "linked"
+        ]
+      },
+      {
+        "i": 3,
+        "knownCases": 207,
+        "owners": [
+          "standard",
+          "locale",
+          "workspace",
+          "title"
+        ]
+      },
+      {
+        "i": 4,
+        "knownCases": 221,
+        "owners": [
+          "standard",
+          "progress",
+          "demo"
+        ]
+      }
+    ],
+    "unitCatalogSHA256": "7ef8c7d7dd27e2e7b405f71181ebb8e17687a703421748adeb4751408afa0b89",
+    "browserCatalogSHA256": "1831301fec9ebff4609fc682a8313854bfa118a019defef5beadeaf9a02eca2c",
+    "nativeUnitTimingSHA256": "4e37244902533d000b61360c46fbf7a425c5f26f79259b6f1b77bb854e33e848",
+    "nativeModuleTimingSHA256": "3c4061c022d218c6026161b7ea7f30fd938c717e1b51c4d2ee5039646062686d",
+    "moduleRows": 703,
+    "browserPackageLogs": {
+      "9_E2E tests (partition 4_4).txt": [
+        "156.0.8078.129-1~deb12u1"
+      ],
+      "10_E2E tests (partition 1_4).txt": [
+        "156.0.8078.129-1~deb12u1"
+      ],
+      "11_E2E tests (partition 3_4).txt": [
+        "156.0.8078.129-1~deb12u1"
+      ],
+      "13_E2E tests (partition 2_4).txt": [
+        "156.0.8078.129-1~deb12u1"
+      ]
+    }
+  },
+  "on": {
+    "unitPartitions": [
+      {
+        "i": 1,
+        "files": 176,
+        "paired": 3030
+      },
+      {
+        "i": 2,
+        "files": 176,
+        "paired": 3384
+      },
+      {
+        "i": 3,
+        "files": 176,
+        "paired": 3590
+      },
+      {
+        "i": 4,
+        "files": 175,
+        "paired": 2369
+      }
+    ],
+    "browserPartitions": [
+      {
+        "i": 1,
+        "knownCases": 250,
+        "owners": [
+          "standard",
+          "interactions"
+        ]
+      },
+      {
+        "i": 2,
+        "knownCases": 238,
+        "owners": [
+          "standard",
+          "pane",
+          "linked"
+        ]
+      },
+      {
+        "i": 3,
+        "knownCases": 207,
+        "owners": [
+          "standard",
+          "locale",
+          "workspace",
+          "title"
+        ]
+      },
+      {
+        "i": 4,
+        "knownCases": 221,
+        "owners": [
+          "standard",
+          "progress",
+          "demo"
+        ]
+      }
+    ],
+    "unitCatalogSHA256": "7ef8c7d7dd27e2e7b405f71181ebb8e17687a703421748adeb4751408afa0b89",
+    "browserCatalogSHA256": "1831301fec9ebff4609fc682a8313854bfa118a019defef5beadeaf9a02eca2c",
+    "nativeUnitTimingSHA256": "37eb66f5aaed734064ed3fb24b92bfe3bfad7ce3e8e56d51a1a86fb58ae02780",
+    "nativeModuleTimingSHA256": "39f9b2a4abb4fd08daece127c28b85dd3df9449a9d21dc9d7ae1579ec9b34669",
+    "moduleRows": 703,
+    "browserPackageLogs": {
+      "3_E2E tests (partition 1_4).txt": [
+        "156.0.8078.149-1~deb12u1"
+      ],
+      "6_E2E tests (partition 4_4).txt": [
+        "156.0.8078.149-1~deb12u1"
+      ],
+      "8_E2E tests (partition 3_4).txt": [
+        "156.0.8078.149-1~deb12u1"
+      ],
+      "9_E2E tests (partition 2_4).txt": [
+        "156.0.8078.149-1~deb12u1"
+      ]
+    },
+    "largestNativeModules": [
+      {
+        "file": "/app/tests/functional-parity/installed-executable.test.ts",
+        "partition": 2,
+        "environmentSetupDuration": 0.09082700000000443,
+        "prepareDuration": 6.982274000000004,
+        "collectDuration": 2067.828839,
+        "setupDuration": 0,
+        "duration": 977544.660898,
+        "cases": 459,
+        "nativeCaseSumMs": 922221.534234999
+      },
+      {
+        "file": "/app/packages/cli/src/cli/anthropic-thinking-process.test.ts",
+        "partition": 4,
+        "environmentSetupDuration": 0.13092000000000326,
+        "prepareDuration": 4.995637000000002,
+        "collectDuration": 65.20728700000001,
+        "setupDuration": 0,
+        "duration": 187796.001762,
+        "cases": 118,
+        "nativeCaseSumMs": 187776.487483
+      },
+      {
+        "file": "/app/packages/cli/src/cli/bedrock-profile-role-process.test.ts",
+        "partition": 3,
+        "environmentSetupDuration": 0.19153699999999674,
+        "prepareDuration": 6.251249000000001,
+        "collectDuration": 31.788224000000014,
+        "setupDuration": 0,
+        "duration": 130505.774479,
+        "cases": 7,
+        "nativeCaseSumMs": 130503.525464
+      },
+      {
+        "file": "/app/packages/cli/src/cli/stream-error-process.test.ts",
+        "partition": 4,
+        "environmentSetupDuration": 0.1319040000000058,
+        "prepareDuration": 5.158455000000004,
+        "collectDuration": 12.255248000000009,
+        "setupDuration": 0,
+        "duration": 114971.758375,
+        "cases": 22,
+        "nativeCaseSumMs": 114966.299918
+      },
+      {
+        "file": "/app/packages/core/src/providers/openrouter-completions.test.ts",
+        "partition": 3,
+        "environmentSetupDuration": 0.16063000000001182,
+        "prepareDuration": 6.286434,
+        "collectDuration": 604.654357,
+        "setupDuration": 0,
+        "duration": 94729.029493,
+        "cases": 386,
+        "nativeCaseSumMs": 94721.76780200002
+      },
+      {
+        "file": "/app/packages/cli/src/cli/module-entry-process.test.ts",
+        "partition": 1,
+        "environmentSetupDuration": 0.11411699999999314,
+        "prepareDuration": 4.794307000000003,
+        "collectDuration": 19.83872799999999,
+        "setupDuration": 0,
+        "duration": 94181.18011,
+        "cases": 86,
+        "nativeCaseSumMs": 94170.54182199996
+      },
+      {
+        "file": "/app/packages/cli/src/cli/typescript-extensions-process.test.ts",
+        "partition": 4,
+        "environmentSetupDuration": 0.12949700000000064,
+        "prepareDuration": 5.139671000000007,
+        "collectDuration": 488.250188,
+        "setupDuration": 0,
+        "duration": 90005.01021899999,
+        "cases": 49,
+        "nativeCaseSumMs": 89995.74406
+      },
+      {
+        "file": "/app/packages/cli/src/cli/copilot-interactive-process.test.ts",
+        "partition": 3,
+        "environmentSetupDuration": 0.15797400000001005,
+        "prepareDuration": 6.259735000000006,
+        "collectDuration": 12.673957999999999,
+        "setupDuration": 0,
+        "duration": 73874.42330200001,
+        "cases": 11,
+        "nativeCaseSumMs": 73871.188938
+      },
+      {
+        "file": "/app/packages/cli/src/cli/bedrock-web-identity-process.test.ts",
+        "partition": 3,
+        "environmentSetupDuration": 0.18646800000000496,
+        "prepareDuration": 6.248753999999991,
+        "collectDuration": 27.832599000000002,
+        "setupDuration": 0,
+        "duration": 72751.345401,
+        "cases": 4,
+        "nativeCaseSumMs": 72749.39735699998
+      },
+      {
+        "file": "/app/packages/cli/src/cli/extension-execution-process.test.ts",
+        "partition": 1,
+        "environmentSetupDuration": 0.10698699999998951,
+        "prepareDuration": 4.62498699999999,
+        "collectDuration": 12.074665999999993,
+        "setupDuration": 0,
+        "duration": 70561.110456,
+        "cases": 34,
+        "nativeCaseSumMs": 70555.23783600003
+      },
+      {
+        "file": "/app/packages/cli/src/cli/bedrock-profile-process.test.ts",
+        "partition": 2,
+        "environmentSetupDuration": 0.09095700000000306,
+        "prepareDuration": 3.741014,
+        "collectDuration": 18.964428000000012,
+        "setupDuration": 0,
+        "duration": 68969.445265,
+        "cases": 6,
+        "nativeCaseSumMs": 68967.59935199999
+      },
+      {
+        "file": "/app/packages/cli/src/cli/invocation.test.ts",
+        "partition": 3,
+        "environmentSetupDuration": 0.170187999999996,
+        "prepareDuration": 6.318842000000004,
+        "collectDuration": 45.24418799999998,
+        "setupDuration": 0,
+        "duration": 66004.64003600001,
+        "cases": 20,
+        "nativeCaseSumMs": 66002.529614
+      }
+    ]
+  },
+  "comparativeCaseExecutions": 144,
+  "baselineNativeUnitCases": 12373,
+  "baselineNativeBrowserCases": 916,
+  "bodyDiagnosticCases": 48,
+  "retainedInputs": {
+    "on.json": "d1a02d4d90aac94ddc5b8df2f8a6ba513d1facabd2e3a02b1deafce715daf8ae",
+    "body.json": "d672624eab42b9c86db3b786e0805ef1aa6ee18d93c1ef561547cfbf38b453fb",
+    "reconcile.py": "181cbd6e5b38f9d8a846f6844e50729d6941c7d6f05bd8e73be08b1fd763fc15",
+    "local-merge.json": "440f49107eaef821c8c29aeb811430d0e6b820531592eb86dde5c60909818224",
+    "off.json": "5b9ffe67b192703acbab06f2dcc28c952b9bd409fb25e8bc2809d8acf7122d55",
+    "retirement.json": "9f13bf1c7b9aa7bf371c37fcd522d9f03afc015d701728740d7f65bb64254193"
+  },
+  "interpretation": "Native identity comparison only. Distinct hosted modes/runner instances, no timing subtraction across cohorts. Complete raw attempt/accounting correspondence is not a phase coverage proof.",
+  "acceptanceAudit": {
+    "criterion": "PERF-01",
+    "original": "4d7d3655474c39f9bcd1708128a861258e76db1e",
+    "amended": "ebd7a7ac0e79f4fffaaec636bc69a3663b7f17f5",
+    "source": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+    "fullBaseline": {
+      "run": 48832475965,
+      "unit": 12373,
+      "browser": 916,
+      "mode": "opt-in performance, uninstrumented by coverage, separate ordinary coverage run"
+    },
+    "boundedSameRunner": {
+      "run": 48832475965,
+      "passes": 3,
+      "each": 48,
+      "ms": 88314.791767,
+      "runner": {
+        "name": "GitHub Actions 1000000695",
+        "os": "Linux",
+        "arch": "X64",
+        "kernel": "7.0.0-1020-azure",
+        "visibleCpus": 4,
+        "cpuModels": [
+          "AMD EPYC 9V74 80-Core Processor"
+        ],
+        "totalMemoryBytes": 16759427072,
+        "availableParallelism": 4,
+        "controllerNode": "24.22.3"
+      },
+      "image": "sha256:95e99842ad81ba0890229a58dd391da367463328334f8516b4903074d2f0951b"
+    },
+    "wallAndCost": {
+      "workflowSeconds": 2336,
+      "successfulJobElapsedSeconds": 14574,
+      "rawRunnerMinutes": 242.9,
+      "notBilling": true
+    },
+    "phaseFamilies": {
+      "schedulingAndCriticalPath": {
+        "run": 48832475965,
+        "evidence": {
+          "name": "E2E tests (partition 1/4)",
+          "phases": [
+            2,
+            2,
+            14,
+            0,
+            2,
+            2305,
+            0,
+            6,
+            4,
+            1
+          ]
+        }
+      },
+      "build": {
+        "run": 48832475965,
+        "observedBuildKitEnvelopes": 11
+      },
+      "setup": {
+        "run": 48832475965,
+        "browserBeforeHookGroups": 916,
+        "knownQuotaWitnesses": 905,
+        "unitModuleRows": 703
+      },
+      "body": {
+        "source": "§152 full run named parity verification blocks and native browser corridors. §154/155 direct local callback scope checks; no general full callback-only partition.",
+        "ordinaryHostedParityIntervals": 18,
+        "directComparatorCases": 48
+      },
+      "cleanup": {
+        "run": 48832475965,
+        "afterHookGroups": 916,
+        "ownedPrefixCases": 7,
+        "localCalibratedWorkerServer": "§153",
+        "frameworkWideExclusive": null
+      },
+      "quota": {
+        "run": 48832475965,
+        "records": 905
+      },
+      "artifact": {
+        "run": 48832475965,
+        "nativeUnitTransportSets": 7,
+        "e2eCollectors": 4
+      },
+      "merge": {
+        "run": 48779614369,
+        "nativeSeconds": 11.846,
+        "containerSeconds": 14.243,
+        "localCollectorSpans": [
+          {
+            "phase": "input-validation",
+            "seconds": 0
+          },
+          {
+            "phase": "create",
+            "seconds": 0.05
+          },
+          {
+            "phase": "input-copy",
+            "seconds": 0.15
+          },
+          {
+            "phase": "runner",
+            "seconds": 8.13
+          },
+          {
+            "phase": "inspect",
+            "seconds": 0.02
+          },
+          {
+            "phase": "report-copy",
+            "seconds": 0.36
+          },
+          {
+            "phase": "report-validation",
+            "seconds": 0.01
+          },
+          {
+            "phase": "retirement",
+            "seconds": 0.12
+          }
+        ]
+      }
+    },
+    "limits": [
+      "The original contract requires a measured baseline and bounded repeated comparison, not exhaustive exclusive profiling or optimization proof. Historical PARTIAL records and unknown phase values are preserved.",
+      "No causal timing comparison across ordinary and performance cohorts: different Chromium Debian packages in all four E2E jobs in addition to independent runners and mode differences.",
+      "No exclusive generic callback/worker lifetime partition, cross-mode saving, billing, or claims for PERF-02 and CI-01."
+    ],
+    "status": "DONE"
+  },
+  "review": {
+    "dockerExit": 0,
+    "oomKilled": false,
+    "resource": "network none, 1 CPU/2 GiB/64 PID, 90s+5s cap",
+    "validatedAt": "2026-12-12",
+    "readerSHA256": "181cbd6e5b38f9d8a846f6844e50729d6941c7d6f05bd8e73be08b1fd763fc15",
+    "planSHA256": "cf43579a06f98b711379764fa8cf624c121eeacdbf24877e722a9cd2897c388f",
+    "rawRoot": "/tmp/perf01-original-criterion-7iWgKt"
+  },
+  "closure": {
+    "done": 33,
+    "partial": 2,
+    "total": 35
+  }
+}

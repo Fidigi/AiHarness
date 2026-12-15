@@ -1,6 +1,6 @@
 # SDK TypeScript de session AiHarness
 
-Importez la façade depuis l’entrée racine réellement compilée de `@ai-harness/core` (Core API majeure 2). La [référence bilingue complète et son exemple mock](../../../packages/core/src/sdk/README.md) décrit les options/méthodes ; le [guide de propriété pour agents](../../ai/topics/session-sdk.md) identifie les sources et validations.
+Importez la façade depuis l’entrée racine réellement compilée de `@ai-harness/core` (Core API majeure 2). La [référence bilingue complète et son exemple mock](../../../packages/core/src/sdk/README.md) décrit les options/méthodes ; le [guide de propriété pour agents](../../ai/topics/sessions/session-sdk.md) identifie les sources et validations.
 
 Composez une configuration intégrée explicite ou une instance `AiProvider` prêtée, des limites de workspace canoniques et une politique de confiance fraîche détenue par votre hôte. Sans `store`, le fonctionnement est réellement en mémoire ; `JsonlSessionStore` ou le `SessionStore` structurel à six opérations permet la persistance/reprise. La fabrique ne découvre rien, ne charge ni exécutable/MCP, ne lance aucune commande de credentials et ne contacte aucun fournisseur. Les credentials cloud peuvent être utilisés par un prompt explicite, pas par la fabrique.
 
@@ -20,7 +20,7 @@ Les méthodes existantes fork/branchBefore/clone utilisent désormais l’admiss
 
 ## Adaptation de l’intégration native
 
-Utilisez la [matrice hôtes/SDK](../../ai/topics/native-extension-contract.md), pas des alias de méthodes étrangères. Le registre explicite fournit des hooks bornés de sortie/tour/pré-settlement ; `prompt(texte,{trigger:{kind:'custom',type:'automation:review'}})` persiste un contexte personnalisé visible au modèle au lieu d’un message utilisateur. Les continuations partagent budget de tours, arrêt durable et propriété existants. Fabrique/lectures restent passives ; changement de provider, découverte exécutable/auth/MCP et renderers arbitraires ne sont pas ajoutés implicitement. Le véritable consommateur public de déclarations/runtime couvre ces ajouts avec les contrôles existants de files/copies/compactage/ressources prêtées.
+Utilisez la [matrice hôtes/SDK](../../ai/topics/extensions/native-extension-contract.md), pas des alias de méthodes étrangères. Le registre explicite fournit des hooks bornés de sortie/tour/pré-settlement ; `prompt(texte,{trigger:{kind:'custom',type:'automation:review'}})` persiste un contexte personnalisé visible au modèle au lieu d’un message utilisateur. Les continuations partagent budget de tours, arrêt durable et propriété existants. Fabrique/lectures restent passives ; changement de provider, découverte exécutable/auth/MCP et renderers arbitraires ne sont pas ajoutés implicitement. Le véritable consommateur public de déclarations/runtime couvre ces ajouts avec les contrôles existants de files/copies/compactage/ressources prêtées.
 
 ## Ressources Markdown contextualisées
 

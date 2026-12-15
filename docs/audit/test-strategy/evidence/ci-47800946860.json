@@ -1,0 +1,1915 @@
+{
+  "date": "2026-12-07",
+  "scope": "User-pushedordinaryintegration/currentnew-fieldpublication only;no dispatch/rerun/productbody/push",
+  "source": {
+    "head": "765c989c40ae35edab6861c89987a40692c9fb14",
+    "tree": "60d7584968ac3d430ddd841cc455235bcf0e8129",
+    "checkout": "4b944e369471c212515e937cd3fb6433e8873a01",
+    "checkoutTree": "60d7584968ac3d430ddd841cc455235bcf0e8129",
+    "files": [
+      {
+        "file": ".docker/Dockerfile.prod",
+        "bytes": 3432,
+        "sha256": "4f13ead9ff63d13a53e145be895d56d7be423b4040b81246136f83c9d8df121e"
+      },
+      {
+        "file": ".docker/Dockerfile.test",
+        "bytes": 3260,
+        "sha256": "d2525a87cdcc315f14a275872f4a2231dbc68486aeeedb32e32c6fbfb8e0215f"
+      },
+      {
+        "file": ".docker/e2e-artifacts.mjs",
+        "bytes": 16442,
+        "sha256": "c751ac1790b5e3b2f549703df3d79fc41822c4dde3479cba31a280c0cda32520"
+      },
+      {
+        "file": ".docker/e2e-artifacts.test.mjs",
+        "bytes": 18094,
+        "sha256": "4ed993915d141e96462a75b8fd73923c289b085cfc9eb4c31b8bcefa4133704b"
+      },
+      {
+        "file": ".docker/e2e-suites.d.mts",
+        "bytes": 1181,
+        "sha256": "8e0e0e3472a040dd8a984923b978232c31236e1bbdde02654e6a26649fef2a9f"
+      },
+      {
+        "file": ".docker/e2e-suites.mjs",
+        "bytes": 8923,
+        "sha256": "334e12779d7372811bc2e9d4e30988b06c31693e0583f372b05382f7728c6eae"
+      },
+      {
+        "file": ".docker/e2e-suites.test.mjs",
+        "bytes": 18030,
+        "sha256": "72d14e4d02e83bc01659ff2baf10bf057d30faa80575dbb5bcbec2111e14706c"
+      },
+      {
+        "file": ".docker/plantuml.sha256",
+        "bytes": 79,
+        "sha256": "eb2bac07cd61f38a6deeb3d2308f19b8c10f94d96eb723f2cd9584538e517c1e"
+      },
+      {
+        "file": ".docker/run-repro.mjs",
+        "bytes": 13549,
+        "sha256": "fdeafbf57aa3dd79f190e84a00a79e391359c222e37f30b7d8f5b7006cefead9"
+      },
+      {
+        "file": ".docker/run-unit.sh",
+        "bytes": 4955,
+        "sha256": "fbe969ac414a12a4de123648834931739ed4a8aad9f8efcb99939bcc987ee012"
+      },
+      {
+        "file": ".docker/run-unit.test.mjs",
+        "bytes": 23790,
+        "sha256": "4c82c80d69585a52d335fd1b021db7e2cc1b5885c665a59f8b8cdba4fa56064e"
+      },
+      {
+        "file": ".docker/test-accounting.mjs",
+        "bytes": 8217,
+        "sha256": "554fec77813771c64e83297fcca0ac07b6283ae9df98a09234f3ece0bdad6697"
+      },
+      {
+        "file": ".docker/test-accounting.test.mjs",
+        "bytes": 6801,
+        "sha256": "02f694dd1e4705ea89cf0e90e755f66f2e8bc2dc21425d59acfc4edac2a9513e"
+      },
+      {
+        "file": ".docker/test-build.test.mjs",
+        "bytes": 7374,
+        "sha256": "d154d8dca8cf86733a1bbac640da3296c930109ede63faa92983f8fca397d308"
+      },
+      {
+        "file": ".docker/test-lanes.json",
+        "bytes": 53093,
+        "sha256": "52ddc6d7b9f94d5d60e1500be532d6b21866c97eba1a736c75673b9cc62e4542"
+      },
+      {
+        "file": ".docker/test-lanes.mjs",
+        "bytes": 3025,
+        "sha256": "5c629968466cf39eef16002be67f7977e6993d850a5975a0df9a53a537765258"
+      },
+      {
+        "file": ".docker/unit-inventory.test.mjs",
+        "bytes": 16023,
+        "sha256": "b7ed999c1042dd7967155c5f7a484a8da65f557aabdfd979f52497b35d31d0b1"
+      },
+      {
+        "file": ".docker/unit-outcomes.mjs",
+        "bytes": 3911,
+        "sha256": "e917e0fa825647ca958adc039e998a69a73775b9a13ab40dc3b625d73c12426a"
+      },
+      {
+        "file": ".dockerignore",
+        "bytes": 2342,
+        "sha256": "70b4bf9ac88ac3685153cdb5a581f70321c33f89054a30215aedcfcff795ba0a"
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "bytes": 11866,
+        "sha256": "999627864706224145b05fac8fb46b2856de94e80e9c6aea9f79633d2d9a8b7c"
+      },
+      {
+        "file": ".github/workflows/demo-pages.yml",
+        "bytes": 3751,
+        "sha256": "a826bd65171b084ebfc6763193d9a4cf17e7297c7390f99bb159adb621871c28"
+      },
+      {
+        "file": "Makefile",
+        "bytes": 13541,
+        "sha256": "15a722fdb75e15e3da5349335f1bdcb6de8b43b95cc2c82462c84b0cfe21bacc"
+      },
+      {
+        "file": "demo/playwright.config.ts",
+        "bytes": 1160,
+        "sha256": "cf2254aed9538857eaa47454dc79a21ab79867d12abeb7350591d75668d1d779"
+      },
+      {
+        "file": "demo/run-docker.sh",
+        "bytes": 2604,
+        "sha256": "d887b4c1b6500a90e9332255d087e190a3f39b13c1e0bdc31773c1f5cdbc9de4"
+      },
+      {
+        "file": "packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+        "bytes": 8871,
+        "sha256": "5a50dfbf3855d20d679b3bba9c2136aba6d1f6b81ce25f46ee7d8336715b4f69"
+      },
+      {
+        "file": "playwright.config.ts",
+        "bytes": 3162,
+        "sha256": "5d8cc6dbb2418e03c1462c002530629f28bd39012f98f4ae7ffbf559ec9fc83e"
+      },
+      {
+        "file": "tests/fixtures/owned-process.d.mts",
+        "bytes": 659,
+        "sha256": "e5f3004f3d30da8c16fab8f1089c58964f22a9e78df074c8f09b2fb408e43fe2"
+      },
+      {
+        "file": "tests/fixtures/owned-process.mjs",
+        "bytes": 3076,
+        "sha256": "b98fc623ab2d5bcb48df6b929ffd51cee8e5241732380497d8e484d7fa6ce643"
+      },
+      {
+        "file": "tests/fixtures/owned-process.py",
+        "bytes": 3521,
+        "sha256": "a8b6ac14bb94929f32fc72cdb75353e4f1dae63f2baace4e01a195639d20d8a6"
+      },
+      {
+        "file": "tests/functional-parity/functional-parity.test.ts",
+        "bytes": 7060,
+        "sha256": "3549a37504b6468c80d8193d17628b8bd09062825b76855961872a24bc0fb4d3"
+      },
+      {
+        "file": "tests/functional-parity/harness.ts",
+        "bytes": 15151,
+        "sha256": "072d261de5ad76384455f7043179e2647524ff51f4e705d4a6930945ad8ec067"
+      },
+      {
+        "file": "tests/functional-parity/installed-executable.test.ts",
+        "bytes": 647884,
+        "sha256": "de1962615947f38364d55adbb1792ef2c2291b400373ee9557e241caa12784b5"
+      },
+      {
+        "file": "tests/functional-parity/installed-process.test.ts",
+        "bytes": 13340,
+        "sha256": "52d704d768cfe46488cfbcd31bfe685fb12d1fbfa86b0ed44a556cd555dc81b9"
+      },
+      {
+        "file": "tests/functional-parity/installed-process.ts",
+        "bytes": 3143,
+        "sha256": "1329b4a84d3ae739487954142664bbfa8a72cd5654821d2edaea398c540e0365"
+      },
+      {
+        "file": "vitest.config.ts",
+        "bytes": 1849,
+        "sha256": "55ea645fb3f87f792b3198d910550302c21414cadf42a39e43cb68aba8ea0f8f"
+      },
+      {
+        "file": "vitest.lanes.config.ts",
+        "bytes": 531,
+        "sha256": "159fa378c90ae18eac05e3f02fda24c25d4acaf9edd66ef11c5700713ec4b9aa"
+      }
+    ]
+  },
+  "runs": [
+    {
+      "id": 47800946860,
+      "head": "765c989c40ae35edab6861c89987a40692c9fb14",
+      "event": "pull_request",
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-07T10:31:10Z",
+      "updatedAt": "2026-12-07T11:17:06Z",
+      "wallSeconds": 2756,
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/47800946860",
+      "jobs": [
+        {
+          "id": 146566565113,
+          "name": "Prepare pinned PlantUML input",
+          "conclusion": "success"
+        },
+        {
+          "id": 146566742451,
+          "name": "Unit tests (partition 3/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146566742460,
+          "name": "Typecheck",
+          "conclusion": "success"
+        },
+        {
+          "id": 146566742486,
+          "name": "E2E tests (partition 2/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146566742506,
+          "name": "E2E tests (partition 3/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146566742509,
+          "name": "Unit tests (partition 2/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146566742534,
+          "name": "Unit tests (partition 1/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146566742555,
+          "name": "E2E tests (partition 4/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146566742559,
+          "name": "Unit tests (partition 4/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146566742620,
+          "name": "E2E tests (partition 1/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146566742969,
+          "name": "Production image build",
+          "conclusion": "success"
+        },
+        {
+          "id": 146566744901,
+          "name": "Freeze reproducibility image",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 146566745049,
+          "name": "Repro ${{ matrix.kind }} partition ${{ matrix.partition }}/4",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 146566746139,
+          "name": "Reproducibility campaign result",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 146592612823,
+          "name": "CI success",
+          "conclusion": "success"
+        },
+        {
+          "id": 146592614603,
+          "name": "Merge opt-in unit coverage",
+          "conclusion": "skipped"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "unit-results-partition-2-attempt-1",
+          "bytes": 342667
+        },
+        {
+          "name": "playwright-report-partition-4-attempt-1",
+          "bytes": 11407827
+        },
+        {
+          "name": "playwright-report-partition-2-attempt-1",
+          "bytes": 12901122
+        },
+        {
+          "name": "unit-results-partition-4-attempt-1",
+          "bytes": 272932
+        },
+        {
+          "name": "playwright-report-partition-1-attempt-1",
+          "bytes": 5457001
+        },
+        {
+          "name": "playwright-report-partition-3-attempt-1",
+          "bytes": 17929446
+        },
+        {
+          "name": "unit-results-partition-3-attempt-1",
+          "bytes": 360997
+        },
+        {
+          "name": "unit-results-partition-1-attempt-1",
+          "bytes": 328204
+        },
+        {
+          "name": "plantuml-input-attempt-1",
+          "bytes": 26582963
+        }
+      ],
+      "downloadExit": 0
+    },
+    {
+      "id": 47800946871,
+      "head": "765c989c40ae35edab6861c89987a40692c9fb14",
+      "event": "pull_request",
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-07T10:31:10Z",
+      "updatedAt": "2026-12-07T10:37:21Z",
+      "wallSeconds": 371,
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/47800946871",
+      "jobs": [
+        {
+          "id": 146566566526,
+          "name": "build",
+          "conclusion": "success"
+        },
+        {
+          "id": 146570076024,
+          "name": "deploy",
+          "conclusion": "skipped"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "demo-test-evidence",
+          "bytes": 2105534
+        },
+        {
+          "name": "github-pages",
+          "bytes": 1581440
+        }
+      ],
+      "downloadExit": 0
+    }
+  ],
+  "logs": [
+    {
+      "run": "run-47800946860",
+      "job": "Prepare pinned PlantUML input",
+      "id": 146566565113,
+      "checkout": "4b944e369471c212515e937cd3fb6433e8873a01",
+      "launcher102": false,
+      "packaging10": false,
+      "sha256": "4d0350c05b02e62acec816295e0a46f8d712437ef96519a56a4c8ca5f69f0c1b"
+    },
+    {
+      "run": "run-47800946860",
+      "job": "Unit tests (partition 3/4)",
+      "id": 146566742451,
+      "checkout": "4b944e369471c212515e937cd3fb6433e8873a01",
+      "launcher102": true,
+      "packaging10": true,
+      "sha256": "2013bd73a66508723aaf7a9052aab49f8b38632d2885347c487f3e4073c94b59"
+    },
+    {
+      "run": "run-47800946860",
+      "job": "Typecheck",
+      "id": 146566742460,
+      "checkout": "4b944e369471c212515e937cd3fb6433e8873a01",
+      "launcher102": true,
+      "packaging10": true,
+      "sha256": "efadac562b958da439eeb6e06f6c4dc0bd2460ca3db74687630845a67d548540"
+    },
+    {
+      "run": "run-47800946860",
+      "job": "E2E tests (partition 2/4)",
+      "id": 146566742486,
+      "checkout": "4b944e369471c212515e937cd3fb6433e8873a01",
+      "launcher102": true,
+      "packaging10": true,
+      "sha256": "2fb2859b8d8af5dc05bfaf2fbc33ac290f4fba4c95e696a9c4123925183729be"
+    },
+    {
+      "run": "run-47800946860",
+      "job": "E2E tests (partition 3/4)",
+      "id": 146566742506,
+      "checkout": "4b944e369471c212515e937cd3fb6433e8873a01",
+      "launcher102": true,
+      "packaging10": true,
+      "sha256": "364be7f94adf1a05d2394af03a9429a18359988885e29db46a8252af8327bb07"
+    },
+    {
+      "run": "run-47800946860",
+      "job": "Unit tests (partition 2/4)",
+      "id": 146566742509,
+      "checkout": "4b944e369471c212515e937cd3fb6433e8873a01",
+      "launcher102": true,
+      "packaging10": true,
+      "sha256": "a47ff3d286cf96008b85e28a1866e2bb65c02889bcf123b26671bf1b53044027"
+    },
+    {
+      "run": "run-47800946860",
+      "job": "Unit tests (partition 1/4)",
+      "id": 146566742534,
+      "checkout": "4b944e369471c212515e937cd3fb6433e8873a01",
+      "launcher102": true,
+      "packaging10": true,
+      "sha256": "13f73b2f0ae6b014703a463c8119fa8b877f6e1ce12a17c4ab3d673d946f925f"
+    },
+    {
+      "run": "run-47800946860",
+      "job": "E2E tests (partition 4/4)",
+      "id": 146566742555,
+      "checkout": "4b944e369471c212515e937cd3fb6433e8873a01",
+      "launcher102": true,
+      "packaging10": true,
+      "sha256": "b5cdf9e5dec0c3b294aef65807557de933396aefecd23e3210f8f21de8ca79a7"
+    },
+    {
+      "run": "run-47800946860",
+      "job": "Unit tests (partition 4/4)",
+      "id": 146566742559,
+      "checkout": "4b944e369471c212515e937cd3fb6433e8873a01",
+      "launcher102": true,
+      "packaging10": true,
+      "sha256": "d2e1eda7263e1cc23d93a8a908aa0013b7987c88d5d611bd2a25f154a02afd63"
+    },
+    {
+      "run": "run-47800946860",
+      "job": "E2E tests (partition 1/4)",
+      "id": 146566742620,
+      "checkout": "4b944e369471c212515e937cd3fb6433e8873a01",
+      "launcher102": true,
+      "packaging10": true,
+      "sha256": "8bd413bc5032e4aa3ff5f19cfc315b9b565714e21323dafc2d842d2800a1c878"
+    },
+    {
+      "run": "run-47800946860",
+      "job": "Production image build",
+      "id": 146566742969,
+      "checkout": "4b944e369471c212515e937cd3fb6433e8873a01",
+      "launcher102": false,
+      "packaging10": false,
+      "sha256": "e626dbcec12e894742b1047ca1f9da6caad3a1a48b79007bddd8704ebda0a09e"
+    },
+    {
+      "run": "run-47800946860",
+      "job": "CI success",
+      "id": 146592612823,
+      "checkout": null,
+      "launcher102": false,
+      "packaging10": false,
+      "sha256": "d4ff9bac3629cfde2ef3dcb8b21a10ffee3d68554d057fe12b4629a7a10a2435"
+    },
+    {
+      "run": "run-47800946871",
+      "job": "build",
+      "id": 146566566526,
+      "checkout": "4b944e369471c212515e937cd3fb6433e8873a01",
+      "launcher102": true,
+      "packaging10": true,
+      "sha256": "e61e7b2dddfd622f1ae0707bbaae5fc9fb5dc377fcf3093a985f00226bc752fb"
+    }
+  ],
+  "units": [
+    {
+      "partition": 1,
+      "attempt": {
+        "invocationId": "3e13dd55-9ba5-4e76-a538-ad0f2a512557",
+        "contextValid": true,
+        "context": {
+          "source": "4b944e369471c212515e937cd3fb6433e8873a01",
+          "runId": "47800946860",
+          "runAttempt": "1"
+        }
+      },
+      "file": "run-47800946860/artifacts/unit-results-partition-1-attempt-1/1796639499130899677/vitest.json",
+      "jsonSHA256": "48d3ca9ed09ff0fb2c3d8678b99abaab639e627d3f90e1d1343d5a2f3a31b792",
+      "progressSHA256": "56bd1bca3b735ff36746499bad14a9d754fc637b1bfafc61ccb9165252243cf1",
+      "accountingSHA256": "f51f625662f21e9f8875808fadef31a96204b03d3ecf16034c24ad242fba50e8",
+      "files": 176,
+      "discoveredFiles": 701,
+      "plannedCases": 3022,
+      "knownCases": 3022,
+      "paired": 3022,
+      "dispositions": {
+        "passed": 3022
+      },
+      "unreportedCases": [],
+      "unreportedFiles": [],
+      "unhandledErrors": 0,
+      "failedModules": 0,
+      "complete": true,
+      "timingsComplete": true,
+      "nativeExit": 0,
+      "finalExit": 0,
+      "export": {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false
+      },
+      "container": {
+        "imageId": "sha256:35dd65e1e64ad51b8f39bb7f140d0acfa249a2803dab68a6873612788de7b598",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-07T10:35:09.650534565Z",
+        "finishedAt": "2026-12-07T10:44:20.164692234Z"
+      },
+      "nativeCaseLifecycleDurationMs": {
+        "count": 3022,
+        "min": 0.026820999999983997,
+        "max": 6805.5466049999995,
+        "nonzero": 3022
+      },
+      "nativeModuleDurationMs": {
+        "environmentSetupDuration": {
+          "count": 176,
+          "min": 0.07682600000000406,
+          "max": 0.38183599999999984,
+          "nonzero": 176
+        },
+        "prepareDuration": {
+          "count": 176,
+          "min": 3.2888480000000015,
+          "max": 7.253387000000004,
+          "nonzero": 176
+        },
+        "collectDuration": {
+          "count": 176,
+          "min": 7.556685999999999,
+          "max": 1665.321034,
+          "nonzero": 176
+        },
+        "setupDuration": {
+          "count": 176,
+          "min": 0,
+          "max": 0,
+          "nonzero": 0
+        },
+        "duration": {
+          "count": 176,
+          "min": 2.193372999999994,
+          "max": 80534.653082,
+          "nonzero": 176
+        }
+      },
+      "bufferedHookObservations": 16,
+      "timingAuthority": "Nativecase/module lifetimes;setupDuration=setup-fileimport,notbeforeAll;bufferedhooks/zero duration prove neitherbodyentrynornonentry;notpurebodycost."
+    },
+    {
+      "partition": 2,
+      "attempt": {
+        "invocationId": "33aaf391-bb1a-4b1b-bab4-85f931d39cd7",
+        "contextValid": true,
+        "context": {
+          "source": "4b944e369471c212515e937cd3fb6433e8873a01",
+          "runId": "47800946860",
+          "runAttempt": "1"
+        }
+      },
+      "file": "run-47800946860/artifacts/unit-results-partition-2-attempt-1/1796639497386381966/vitest.json",
+      "jsonSHA256": "584554bcf9959d7ef7f4302d013f107e131a3797c124eb0db06e8bf28fad8f74",
+      "progressSHA256": "34b0e3d61119e9ddc2563545c6bc69681e86126c357ea1cfe919ad0509ea0e86",
+      "accountingSHA256": "bad6ff3ca9b266d49ef07740da742b63457d10df9ffee3c6dcb3afbb8adc2fca",
+      "files": 175,
+      "discoveredFiles": 701,
+      "plannedCases": 3370,
+      "knownCases": 3370,
+      "paired": 3370,
+      "dispositions": {
+        "passed": 3370
+      },
+      "unreportedCases": [],
+      "unreportedFiles": [],
+      "unhandledErrors": 0,
+      "failedModules": 0,
+      "complete": true,
+      "timingsComplete": true,
+      "nativeExit": 0,
+      "finalExit": 0,
+      "export": {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false
+      },
+      "container": {
+        "imageId": "sha256:f8b3d1927e5dd184c0ac07a17a56dd488bd67750001f6fb7d22949699b8be059",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-07T10:36:27.358810642Z",
+        "finishedAt": "2026-12-07T11:16:58.752940794Z"
+      },
+      "nativeCaseLifecycleDurationMs": {
+        "count": 3370,
+        "min": 0.11198899999999412,
+        "max": 42117.280940999975,
+        "nonzero": 3370
+      },
+      "nativeModuleDurationMs": {
+        "environmentSetupDuration": {
+          "count": 175,
+          "min": 0.15647199999999373,
+          "max": 0.282827999999995,
+          "nonzero": 175
+        },
+        "prepareDuration": {
+          "count": 175,
+          "min": 6.079352999999998,
+          "max": 14.116588000000007,
+          "nonzero": 175
+        },
+        "collectDuration": {
+          "count": 175,
+          "min": 11.48903,
+          "max": 3026.6502990000004,
+          "nonzero": 175
+        },
+        "setupDuration": {
+          "count": 175,
+          "min": 0,
+          "max": 0,
+          "nonzero": 0
+        },
+        "duration": {
+          "count": 175,
+          "min": 3.9685360000000003,
+          "max": 1500137.8175579999,
+          "nonzero": 175
+        }
+      },
+      "bufferedHookObservations": 40,
+      "timingAuthority": "Nativecase/module lifetimes;setupDuration=setup-fileimport,notbeforeAll;bufferedhooks/zero duration prove neitherbodyentrynornonentry;notpurebodycost."
+    },
+    {
+      "partition": 3,
+      "attempt": {
+        "invocationId": "449a9f54-3f2a-415f-bb03-3a43ce2b32fb",
+        "contextValid": true,
+        "context": {
+          "source": "4b944e369471c212515e937cd3fb6433e8873a01",
+          "runId": "47800946860",
+          "runAttempt": "1"
+        }
+      },
+      "file": "run-47800946860/artifacts/unit-results-partition-3-attempt-1/1796639498358038669/vitest.json",
+      "jsonSHA256": "dfc615fcc86995f8d6c4bcb2428eddb97a0cdae8ddc9b98c1aeccb7610ec7c0a",
+      "progressSHA256": "051fcfac9863eb028ccbfcd82e532ec18841ec6b0615d0e45f41e17abfd998e8",
+      "accountingSHA256": "3befdc52df520e22f4ffb87607aa584f49a030bc40ac518e4be4898eebcb7bb2",
+      "files": 175,
+      "discoveredFiles": 701,
+      "plannedCases": 3587,
+      "knownCases": 3587,
+      "paired": 3587,
+      "dispositions": {
+        "passed": 3587
+      },
+      "unreportedCases": [],
+      "unreportedFiles": [],
+      "unhandledErrors": 0,
+      "failedModules": 0,
+      "complete": true,
+      "timingsComplete": true,
+      "nativeExit": 0,
+      "finalExit": 0,
+      "export": {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false
+      },
+      "container": {
+        "imageId": "sha256:94f55e950dccb0911a1deae71b9982083b58fd2f143e25a24ae308e5fd61f0ae",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-07T10:35:22.879099766Z",
+        "finishedAt": "2026-12-07T10:48:45.143380555Z"
+      },
+      "nativeCaseLifecycleDurationMs": {
+        "count": 3587,
+        "min": 0.017717000000004646,
+        "max": 17237.916761999993,
+        "nonzero": 3587
+      },
+      "nativeModuleDurationMs": {
+        "environmentSetupDuration": {
+          "count": 175,
+          "min": 0.07517299999999949,
+          "max": 0.12531800000000004,
+          "nonzero": 175
+        },
+        "prepareDuration": {
+          "count": 175,
+          "min": 3.182766000000001,
+          "max": 6.916019999999989,
+          "nonzero": 175
+        },
+        "collectDuration": {
+          "count": 175,
+          "min": 7.125512999999998,
+          "max": 2300.26624,
+          "nonzero": 175
+        },
+        "setupDuration": {
+          "count": 175,
+          "min": 0,
+          "max": 0,
+          "nonzero": 0
+        },
+        "duration": {
+          "count": 175,
+          "min": 2.1196979999999996,
+          "max": 118548.082142,
+          "nonzero": 175
+        }
+      },
+      "bufferedHookObservations": 20,
+      "timingAuthority": "Nativecase/module lifetimes;setupDuration=setup-fileimport,notbeforeAll;bufferedhooks/zero duration prove neitherbodyentrynornonentry;notpurebodycost."
+    },
+    {
+      "partition": 4,
+      "attempt": {
+        "invocationId": "bfcacd44-819b-4bc0-8c1d-e2808ad08e6f",
+        "contextValid": true,
+        "context": {
+          "source": "4b944e369471c212515e937cd3fb6433e8873a01",
+          "runId": "47800946860",
+          "runAttempt": "1"
+        }
+      },
+      "file": "run-47800946860/artifacts/unit-results-partition-4-attempt-1/1796639498635657085/vitest.json",
+      "jsonSHA256": "f469ac881129a8275d612575db2e0bcea793eecbd4378409cf11add49242a55a",
+      "progressSHA256": "ffc61682fd71bafee358930029ed836972ec8882a1e61ec32374df36b4c82944",
+      "accountingSHA256": "df727555f5950f87e2150c8d675328c237ad7c1e124f99e4a3be597d29321c43",
+      "files": 175,
+      "discoveredFiles": 701,
+      "plannedCases": 2367,
+      "knownCases": 2367,
+      "paired": 2367,
+      "dispositions": {
+        "passed": 2367
+      },
+      "unreportedCases": [],
+      "unreportedFiles": [],
+      "unhandledErrors": 0,
+      "failedModules": 0,
+      "complete": true,
+      "timingsComplete": true,
+      "nativeExit": 0,
+      "finalExit": 0,
+      "export": {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false
+      },
+      "container": {
+        "imageId": "sha256:5f4971cccad4f7b84e7b4f6970f830fae9357813de288ea2564633165cd2bf53",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-07T10:36:27.770863986Z",
+        "finishedAt": "2026-12-07T10:59:28.060589365Z"
+      },
+      "nativeCaseLifecycleDurationMs": {
+        "count": 2367,
+        "min": 0.08413700000001256,
+        "max": 24695.958008,
+        "nonzero": 2367
+      },
+      "nativeModuleDurationMs": {
+        "environmentSetupDuration": {
+          "count": 175,
+          "min": 0.15692300000000614,
+          "max": 0.24616100000000074,
+          "nonzero": 175
+        },
+        "prepareDuration": {
+          "count": 175,
+          "min": 6.026787999999996,
+          "max": 10.097110999999998,
+          "nonzero": 175
+        },
+        "collectDuration": {
+          "count": 175,
+          "min": 11.340688,
+          "max": 3178.6008749999996,
+          "nonzero": 175
+        },
+        "setupDuration": {
+          "count": 175,
+          "min": 0,
+          "max": 0,
+          "nonzero": 0
+        },
+        "duration": {
+          "count": 175,
+          "min": 4.472503000000003,
+          "max": 218240.516425,
+          "nonzero": 175
+        }
+      },
+      "bufferedHookObservations": 36,
+      "timingAuthority": "Nativecase/module lifetimes;setupDuration=setup-fileimport,notbeforeAll;bufferedhooks/zero duration prove neitherbodyentrynornonentry;notpurebodycost."
+    }
+  ],
+  "browsers": [
+    {
+      "run": "run-47800946860",
+      "partition": 1,
+      "owner": "interactions",
+      "file": "run-47800946860/artifacts/playwright-report-partition-1-attempt-1/test-results/partition-1/interactions/report.json",
+      "sha256": "a6fc508c328f5a72e9b2495694406cd4314096409eb852407c1509f8b1ebdf7c",
+      "html": "run-47800946860/artifacts/playwright-report-partition-1-attempt-1/playwright-report/partition-1/interactions/index.html",
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "complete": true,
+      "planned": 70,
+      "unreported": 0,
+      "dispositions": {
+        "expected": 70,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "nativeRunDurationMs": 73296.191,
+      "caseAttemptDurationMs": {
+        "count": 70,
+        "min": 477,
+        "max": 3154,
+        "nonzero": 70
+      },
+      "retry": 0
+    },
+    {
+      "run": "run-47800946860",
+      "partition": 1,
+      "owner": "standard",
+      "file": "run-47800946860/artifacts/playwright-report-partition-1-attempt-1/test-results/partition-1/standard/report.json",
+      "sha256": "b2075549d68cca35cef516d9910b9d128317394504a1434ac7176a23198f8ddc",
+      "html": "run-47800946860/artifacts/playwright-report-partition-1-attempt-1/playwright-report/partition-1/standard/index.html",
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "complete": true,
+      "planned": 180,
+      "unreported": 0,
+      "dispositions": {
+        "expected": 180,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "nativeRunDurationMs": 1843165.885,
+      "caseAttemptDurationMs": {
+        "count": 180,
+        "min": 11,
+        "max": 63720,
+        "nonzero": 180
+      },
+      "retry": 0
+    },
+    {
+      "run": "run-47800946860",
+      "partition": 2,
+      "owner": "linked",
+      "file": "run-47800946860/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/linked/report.json",
+      "sha256": "ef90436452054910567774b12d0f8c175f42c31ff72c4bf30574f43dac34a9af",
+      "html": "run-47800946860/artifacts/playwright-report-partition-2-attempt-1/playwright-report/partition-2/linked/index.html",
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "complete": true,
+      "planned": 45,
+      "unreported": 0,
+      "dispositions": {
+        "expected": 45,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "nativeRunDurationMs": 198139.839,
+      "caseAttemptDurationMs": {
+        "count": 45,
+        "min": 227,
+        "max": 63495,
+        "nonzero": 45
+      },
+      "retry": 0
+    },
+    {
+      "run": "run-47800946860",
+      "partition": 2,
+      "owner": "pane",
+      "file": "run-47800946860/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/pane/report.json",
+      "sha256": "7c8fccf956ba85d6bbd9538d700b227c2e973ef18f412a074dc5f7a57aed1a1e",
+      "html": "run-47800946860/artifacts/playwright-report-partition-2-attempt-1/playwright-report/partition-2/pane/index.html",
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "complete": true,
+      "planned": 19,
+      "unreported": 0,
+      "dispositions": {
+        "expected": 19,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "nativeRunDurationMs": 38352.233,
+      "caseAttemptDurationMs": {
+        "count": 19,
+        "min": 635,
+        "max": 6745,
+        "nonzero": 19
+      },
+      "retry": 0
+    },
+    {
+      "run": "run-47800946860",
+      "partition": 2,
+      "owner": "standard",
+      "file": "run-47800946860/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/standard/report.json",
+      "sha256": "9214a0407fbf229d32fd3ff68f7ccae11af7ca1dc3de4dfbf50ac379065b772e",
+      "html": "run-47800946860/artifacts/playwright-report-partition-2-attempt-1/playwright-report/partition-2/standard/index.html",
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "complete": true,
+      "planned": 174,
+      "unreported": 0,
+      "dispositions": {
+        "expected": 174,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "nativeRunDurationMs": 1859639.263,
+      "caseAttemptDurationMs": {
+        "count": 174,
+        "min": 5,
+        "max": 22971,
+        "nonzero": 174
+      },
+      "retry": 0
+    },
+    {
+      "run": "run-47800946860",
+      "partition": 3,
+      "owner": "locale",
+      "file": "run-47800946860/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/locale/report.json",
+      "sha256": "765968987bc67b0cfc81c661ab61e9b2d5eccd576f7545b5b15a14fdf778f2bf",
+      "html": "run-47800946860/artifacts/playwright-report-partition-3-attempt-1/playwright-report/partition-3/locale/index.html",
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "complete": true,
+      "planned": 11,
+      "unreported": 0,
+      "dispositions": {
+        "expected": 11,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "nativeRunDurationMs": 48244.772000000004,
+      "caseAttemptDurationMs": {
+        "count": 11,
+        "min": 1508,
+        "max": 11169,
+        "nonzero": 11
+      },
+      "retry": 0
+    },
+    {
+      "run": "run-47800946860",
+      "partition": 3,
+      "owner": "standard",
+      "file": "run-47800946860/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/standard/report.json",
+      "sha256": "329cbac420c262f6d747850d02c36455a0dd5a357e4584bfb6573ad39a3edf13",
+      "html": "run-47800946860/artifacts/playwright-report-partition-3-attempt-1/playwright-report/partition-3/standard/index.html",
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "complete": true,
+      "planned": 177,
+      "unreported": 0,
+      "dispositions": {
+        "expected": 177,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "nativeRunDurationMs": 1304312.179,
+      "caseAttemptDurationMs": {
+        "count": 177,
+        "min": 1042,
+        "max": 24713,
+        "nonzero": 177
+      },
+      "retry": 0
+    },
+    {
+      "run": "run-47800946860",
+      "partition": 3,
+      "owner": "title",
+      "file": "run-47800946860/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/title/report.json",
+      "sha256": "3dbc13b4b1d69c736ad05462e9aef28e3ed604571c64ebd8181e766db51feae8",
+      "html": "run-47800946860/artifacts/playwright-report-partition-3-attempt-1/playwright-report/partition-3/title/index.html",
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "complete": true,
+      "planned": 2,
+      "unreported": 0,
+      "dispositions": {
+        "expected": 2,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "nativeRunDurationMs": 4257.439,
+      "caseAttemptDurationMs": {
+        "count": 2,
+        "min": 1174,
+        "max": 1274,
+        "nonzero": 2
+      },
+      "retry": 0
+    },
+    {
+      "run": "run-47800946860",
+      "partition": 3,
+      "owner": "workspace",
+      "file": "run-47800946860/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/workspace/report.json",
+      "sha256": "70a3c2ba2fd540d6d53cb349fc8f19d647b2b5bfc0924743a1b0901fd763edf8",
+      "html": "run-47800946860/artifacts/playwright-report-partition-3-attempt-1/playwright-report/partition-3/workspace/index.html",
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "complete": true,
+      "planned": 17,
+      "unreported": 0,
+      "dispositions": {
+        "expected": 17,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "nativeRunDurationMs": 39444.609000000004,
+      "caseAttemptDurationMs": {
+        "count": 17,
+        "min": 937,
+        "max": 3017,
+        "nonzero": 17
+      },
+      "retry": 0
+    },
+    {
+      "run": "run-47800946860",
+      "partition": 4,
+      "owner": "demo",
+      "file": "run-47800946860/artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/demo/report.json",
+      "sha256": "9431ddf0ade5f4733b77ca15a887312245dbaaabf06d6bb0030338b937b33373",
+      "html": "run-47800946860/artifacts/playwright-report-partition-4-attempt-1/playwright-report/partition-4/demo/index.html",
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "complete": true,
+      "planned": 8,
+      "unreported": 0,
+      "dispositions": {
+        "expected": 8,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "nativeRunDurationMs": 54708.288,
+      "caseAttemptDurationMs": {
+        "count": 8,
+        "min": 1937,
+        "max": 12474,
+        "nonzero": 8
+      },
+      "retry": 0
+    },
+    {
+      "run": "run-47800946860",
+      "partition": 4,
+      "owner": "progress",
+      "file": "run-47800946860/artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/progress/report.json",
+      "sha256": "bebcfd5d226ce72d80fd768eda55fc1e8aab2b8d6490852d326204be9474bea6",
+      "html": "run-47800946860/artifacts/playwright-report-partition-4-attempt-1/playwright-report/partition-4/progress/index.html",
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "complete": true,
+      "planned": 37,
+      "unreported": 0,
+      "dispositions": {
+        "expected": 37,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "nativeRunDurationMs": 992240.992,
+      "caseAttemptDurationMs": {
+        "count": 37,
+        "min": 1442,
+        "max": 13346,
+        "nonzero": 37
+      },
+      "retry": 0
+    },
+    {
+      "run": "run-47800946860",
+      "partition": 4,
+      "owner": "standard",
+      "file": "run-47800946860/artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/standard/report.json",
+      "sha256": "5ef75fd675fe4e300d7fff557849d71b4f8b7f1e869b0ab592687028df84ddaf",
+      "html": "run-47800946860/artifacts/playwright-report-partition-4-attempt-1/playwright-report/partition-4/standard/index.html",
+      "htmlAvailable": true,
+      "htmlPolicy": "canonical-required",
+      "complete": true,
+      "planned": 176,
+      "unreported": 0,
+      "dispositions": {
+        "expected": 176,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "nativeRunDurationMs": 962529.866,
+      "caseAttemptDurationMs": {
+        "count": 176,
+        "min": 1126,
+        "max": 12468,
+        "nonzero": 176
+      },
+      "retry": 0
+    },
+    {
+      "run": "run-47800946871",
+      "partition": null,
+      "owner": "test-results",
+      "file": "run-47800946871/artifacts/demo-test-evidence/test-results/report.json",
+      "sha256": "873b20912c9c5f98a5e910f231d98492e5d592191a6b3352fa8abb0da540d155",
+      "html": null,
+      "htmlAvailable": false,
+      "htmlPolicy": "standalone-optional-not-canonical-required",
+      "complete": true,
+      "planned": 8,
+      "unreported": 0,
+      "dispositions": {
+        "expected": 8,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "nativeRunDurationMs": 39956.06,
+      "caseAttemptDurationMs": {
+        "count": 8,
+        "min": 2004,
+        "max": 6848,
+        "nonzero": 8
+      },
+      "retry": 0
+    }
+  ],
+  "exports": [
+    {
+      "partition": 1,
+      "attempt": {
+        "invocationId": "01b261e5-0d96-4720-b7ec-39a821ac80d6",
+        "contextValid": true,
+        "context": {
+          "source": "4b944e369471c212515e937cd3fb6433e8873a01",
+          "runId": "47800946860",
+          "runAttempt": "1"
+        }
+      },
+      "owners": [
+        "standard",
+        "interactions"
+      ],
+      "complete": true,
+      "plannedCases": 250,
+      "unreportedCases": 0,
+      "receipt": {
+        "version": 1,
+        "runnerExitCode": 0,
+        "browserExitCode": 0,
+        "trees": {
+          "playwright-report": {
+            "disposition": "copied",
+            "entries": 36,
+            "bytes": 4106314
+          },
+          "test-results": {
+            "disposition": "copied",
+            "entries": 63,
+            "bytes": 3181351
+          },
+          ".e2e-updated-baselines": {
+            "disposition": "copied",
+            "entries": 0,
+            "bytes": 0
+          }
+        },
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 0,
+          "unavailable": 0
+        },
+        "exportFailed": false,
+        "finalExitCode": 0
+      },
+      "container": {
+        "imageId": "sha256:c553ebc67dbd5fb044d46516abbea7e13e0b84014563b5a2ea1b9c275deba1e8",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-07T10:35:23.706389308Z",
+        "finishedAt": "2026-12-07T11:07:54.775985636Z"
+      },
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-07T10:35:23.979Z",
+          "finishedAt": "2026-12-07T10:35:56.526Z",
+          "controllerWaitDurationMs": 32545.701162999998,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "standard",
+          "state": "finished",
+          "startedAt": "2026-12-07T10:35:56.528Z",
+          "finishedAt": "2026-12-07T11:06:40.809Z",
+          "controllerWaitDurationMs": 1844280.6061429998,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "interactions",
+          "state": "finished",
+          "startedAt": "2026-12-07T11:06:40.810Z",
+          "finishedAt": "2026-12-07T11:07:54.631Z",
+          "controllerWaitDurationMs": 73820.43699399987,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        }
+      ],
+      "file": "run-47800946860/artifacts/playwright-report-partition-1-attempt-1/test-results/e2e-export.json",
+      "accountingSHA256": "ef51f5d818b4505f57d1af8b83f72480d4a4f49ce5235dd848c012b45515f267",
+      "ledgerSHA256": "8ec494b9111dca34b560130b28b80408978bd1633404ae34b9776ed47b14f76e"
+    },
+    {
+      "partition": 2,
+      "attempt": {
+        "invocationId": "e4769a91-f488-4bc0-a1e5-0b2229f56bae",
+        "contextValid": true,
+        "context": {
+          "source": "4b944e369471c212515e937cd3fb6433e8873a01",
+          "runId": "47800946860",
+          "runAttempt": "1"
+        }
+      },
+      "owners": [
+        "standard",
+        "pane",
+        "linked"
+      ],
+      "complete": true,
+      "plannedCases": 238,
+      "unreportedCases": 0,
+      "receipt": {
+        "version": 1,
+        "runnerExitCode": 0,
+        "browserExitCode": 0,
+        "trees": {
+          "playwright-report": {
+            "disposition": "copied",
+            "entries": 66,
+            "bytes": 12014935
+          },
+          "test-results": {
+            "disposition": "copied",
+            "entries": 156,
+            "bytes": 18164672
+          },
+          ".e2e-updated-baselines": {
+            "disposition": "copied",
+            "entries": 0,
+            "bytes": 0
+          }
+        },
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 0,
+          "unavailable": 0
+        },
+        "exportFailed": false,
+        "finalExitCode": 0
+      },
+      "container": {
+        "imageId": "sha256:46a4e4096d2fa7161bf756b594278e7d4f73bc6dbddfd00155e6558146aa0cb4",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-07T10:36:03.976406931Z",
+        "finishedAt": "2026-12-07T11:11:47.952137102Z"
+      },
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-07T10:36:04.314Z",
+          "finishedAt": "2026-12-07T10:36:48.885Z",
+          "controllerWaitDurationMs": 44570.544802000004,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "standard",
+          "state": "finished",
+          "startedAt": "2026-12-07T10:36:48.888Z",
+          "finishedAt": "2026-12-07T11:07:50.163Z",
+          "controllerWaitDurationMs": 1861274.913665,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "pane",
+          "state": "finished",
+          "startedAt": "2026-12-07T11:07:50.164Z",
+          "finishedAt": "2026-12-07T11:08:29.071Z",
+          "controllerWaitDurationMs": 38906.349400999956,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "linked",
+          "state": "finished",
+          "startedAt": "2026-12-07T11:08:29.072Z",
+          "finishedAt": "2026-12-07T11:11:47.855Z",
+          "controllerWaitDurationMs": 198782.81411999976,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        }
+      ],
+      "file": "run-47800946860/artifacts/playwright-report-partition-2-attempt-1/test-results/e2e-export.json",
+      "accountingSHA256": "07d253396f92cd6952307b4bcf93ace5574eda9d27c61191814c44143d290ed4",
+      "ledgerSHA256": "96d77b5a3950185a1cf31d3fa99fafec7dc0eae72e583065971cc925015c7713"
+    },
+    {
+      "partition": 3,
+      "attempt": {
+        "invocationId": "a977b64c-5bd3-4b4b-86ac-a2c3b12bcbe5",
+        "contextValid": true,
+        "context": {
+          "source": "4b944e369471c212515e937cd3fb6433e8873a01",
+          "runId": "47800946860",
+          "runAttempt": "1"
+        }
+      },
+      "owners": [
+        "standard",
+        "locale",
+        "workspace",
+        "title"
+      ],
+      "complete": true,
+      "plannedCases": 207,
+      "unreportedCases": 0,
+      "receipt": {
+        "version": 1,
+        "runnerExitCode": 0,
+        "browserExitCode": 0,
+        "trees": {
+          "playwright-report": {
+            "disposition": "copied",
+            "entries": 105,
+            "bytes": 9129342
+          },
+          "test-results": {
+            "disposition": "copied",
+            "entries": 255,
+            "bytes": 12314960
+          },
+          ".e2e-updated-baselines": {
+            "disposition": "copied",
+            "entries": 0,
+            "bytes": 0
+          }
+        },
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 0,
+          "unavailable": 0
+        },
+        "exportFailed": false,
+        "finalExitCode": 0
+      },
+      "container": {
+        "imageId": "sha256:3cb6ca69fc0fa6c29c3c15c7350d702ad8a6e368f3884961077698298a514a0e",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-07T10:36:37.024418873Z",
+        "finishedAt": "2026-12-07T11:00:59.079927845Z"
+      },
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-07T10:36:37.708Z",
+          "finishedAt": "2026-12-07T10:37:38.603Z",
+          "controllerWaitDurationMs": 60893.65263,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "standard",
+          "state": "finished",
+          "startedAt": "2026-12-07T10:37:38.606Z",
+          "finishedAt": "2026-12-07T10:59:24.843Z",
+          "controllerWaitDurationMs": 1306236.19711,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "locale",
+          "state": "finished",
+          "startedAt": "2026-12-07T10:59:24.844Z",
+          "finishedAt": "2026-12-07T11:00:13.799Z",
+          "controllerWaitDurationMs": 48954.20479300013,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "workspace",
+          "state": "finished",
+          "startedAt": "2026-12-07T11:00:13.800Z",
+          "finishedAt": "2026-12-07T11:00:53.985Z",
+          "controllerWaitDurationMs": 40184.61925300001,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "title",
+          "state": "finished",
+          "startedAt": "2026-12-07T11:00:53.987Z",
+          "finishedAt": "2026-12-07T11:00:58.936Z",
+          "controllerWaitDurationMs": 4947.561072999844,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        }
+      ],
+      "file": "run-47800946860/artifacts/playwright-report-partition-3-attempt-1/test-results/e2e-export.json",
+      "accountingSHA256": "1ef4493a806baf3122e8c0e478fc908dd82644ad823b3dd58319ed697177cc51",
+      "ledgerSHA256": "ec5a6d9e67150b082088f62642703fe3c718c999a71e1d6e045a583e8e208f5a"
+    },
+    {
+      "partition": 4,
+      "attempt": {
+        "invocationId": "d4478f30-b6fc-4bb9-9c25-7450d7feca90",
+        "contextValid": true,
+        "context": {
+          "source": "4b944e369471c212515e937cd3fb6433e8873a01",
+          "runId": "47800946860",
+          "runAttempt": "1"
+        }
+      },
+      "owners": [
+        "standard",
+        "progress",
+        "demo"
+      ],
+      "complete": true,
+      "plannedCases": 221,
+      "unreportedCases": 0,
+      "receipt": {
+        "version": 1,
+        "runnerExitCode": 0,
+        "browserExitCode": 0,
+        "trees": {
+          "playwright-report": {
+            "disposition": "copied",
+            "entries": 46,
+            "bytes": 5456778
+          },
+          "test-results": {
+            "disposition": "copied",
+            "entries": 136,
+            "bytes": 8971069
+          },
+          ".e2e-updated-baselines": {
+            "disposition": "copied",
+            "entries": 0,
+            "bytes": 0
+          }
+        },
+        "requiredReports": true,
+        "failureEvidence": {
+          "available": 0,
+          "unavailable": 0
+        },
+        "exportFailed": false,
+        "finalExitCode": 0
+      },
+      "container": {
+        "imageId": "sha256:4da90c0d676817fe90e2de0655e6013708cc891b4a61109992d53c33ef56beab",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-07T10:36:22.070624219Z",
+        "finishedAt": "2026-12-07T11:11:13.181046518Z"
+      },
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-07T10:36:22.436Z",
+          "finishedAt": "2026-12-07T10:37:18.235Z",
+          "controllerWaitDurationMs": 55798.44015,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "standard",
+          "state": "finished",
+          "startedAt": "2026-12-07T10:37:18.238Z",
+          "finishedAt": "2026-12-07T10:53:22.010Z",
+          "controllerWaitDurationMs": 963771.312668,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "progress",
+          "state": "finished",
+          "startedAt": "2026-12-07T10:53:22.011Z",
+          "finishedAt": "2026-12-07T11:09:55.166Z",
+          "controllerWaitDurationMs": 993155.134222,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "policy",
+          "owner": "demo",
+          "state": "finished",
+          "startedAt": "2026-12-07T11:09:55.167Z",
+          "finishedAt": "2026-12-07T11:09:58.680Z",
+          "controllerWaitDurationMs": 3512.405808000127,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "fonts",
+          "owner": "demo",
+          "state": "finished",
+          "startedAt": "2026-12-07T11:09:58.681Z",
+          "finishedAt": "2026-12-07T11:09:58.802Z",
+          "controllerWaitDurationMs": 120.03849299997091,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "types",
+          "owner": "demo",
+          "state": "finished",
+          "startedAt": "2026-12-07T11:09:58.803Z",
+          "finishedAt": "2026-12-07T11:10:16.458Z",
+          "controllerWaitDurationMs": 17654.851726999972,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "demo-build",
+          "owner": "demo",
+          "state": "finished",
+          "startedAt": "2026-12-07T11:10:16.459Z",
+          "finishedAt": "2026-12-07T11:10:17.687Z",
+          "controllerWaitDurationMs": 1227.5572410000023,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "demo",
+          "state": "finished",
+          "startedAt": "2026-12-07T11:10:17.688Z",
+          "finishedAt": "2026-12-07T11:11:13.082Z",
+          "controllerWaitDurationMs": 55392.97962600016,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        }
+      ],
+      "file": "run-47800946860/artifacts/playwright-report-partition-4-attempt-1/test-results/e2e-export.json",
+      "accountingSHA256": "c4cd55de0e5fd0acad1f949ec6dfc04dde40c5946ca6c442f4baadba41be09d3",
+      "ledgerSHA256": "876e90f147c323efdd3effe6b5420a4f1225e5b6f18ba90c742ba790bcc57a5e"
+    }
+  ],
+  "totals": {
+    "unitCatalog": 12346,
+    "unitPassed": 12346,
+    "paired": 12346,
+    "unitFiles": 701,
+    "unitUnreported": 0,
+    "browserCatalog": 916,
+    "browserPassed": 916,
+    "browserUnreported": 0,
+    "browserReports": 12,
+    "browserOwners": 9,
+    "standaloneDemoPassed": 8
+  },
+  "monitoring": {
+    "polls": [
+      {
+        "round": 0,
+        "wallMs": 1796639548529,
+        "monotonicMs": 14.150739,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 1,
+        "wallMs": 1796639848530,
+        "monotonicMs": 311721.685797,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 2,
+        "wallMs": 1796640148533,
+        "monotonicMs": 624724.900838,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 3,
+        "wallMs": 1796640448549,
+        "monotonicMs": 937740.287743,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 4,
+        "wallMs": 1796640748567,
+        "monotonicMs": 1249495.903507,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 5,
+        "wallMs": 1796641048587,
+        "monotonicMs": 1562621.187715,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 6,
+        "wallMs": 1796641348619,
+        "monotonicMs": 1875766.516994,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 7,
+        "wallMs": 1796641648627,
+        "monotonicMs": 2187598.537671,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 8,
+        "wallMs": 1796641948631,
+        "monotonicMs": 2500745.00787,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 9,
+        "wallMs": 1796642248636,
+        "monotonicMs": 2813881.766283,
+        "configuredIntervalSeconds": 300
+      }
+    ],
+    "actualIntervalsSeconds": [
+      300.001,
+      300.003,
+      300.016,
+      300.018,
+      300.02,
+      300.032,
+      300.008,
+      300.004,
+      300.005
+    ],
+    "actualMonotonicIntervalsSeconds": [
+      311.707535058,
+      313.003215041,
+      313.01538690499996,
+      311.7556157640001,
+      313.1252842079999,
+      313.14532927899995,
+      311.8320206770003,
+      313.1464701989996,
+      313.13675841300005
+    ],
+    "healthChecks": 47,
+    "healthConfiguredSeconds": 60,
+    "actualHealthIntervalsSeconds": {
+      "count": 46,
+      "min": 60.001,
+      "max": 60.033,
+      "nonzero": 46
+    },
+    "foregroundChecks": 48,
+    "actualForegroundIntervalsSeconds": {
+      "count": 47,
+      "min": 1.005,
+      "max": 188.011,
+      "nonzero": 47
+    },
+    "identity": {
+      "pid": 245685,
+      "startTicks": "22924008",
+      "cmdline": [
+        "/usr/local/bin/node",
+        "/tmp/aih-close-fix/authorized-ci-765c989c-0FXqx0/watch.mjs"
+      ],
+      "at": "2026-12-07T10:32:28.528Z"
+    },
+    "pollingComplete": "2026-12-07T11:17:30.748Z",
+    "collectorComplete": "2026-12-07T11:18:11.482Z",
+    "observerExit": 0,
+    "healthExit": 0,
+    "restarts": 0,
+    "terminalLiveness": "Lastcollected check maysee acompleted zombie;notclaimedactivehealthyaftercollection."
+  },
+  "closure": {
+    "criterion": "OBS-01",
+    "original": {
+      "commit": "4d7d3655474c39f9bcd1708128a861258e76db1e",
+      "blob": "bf6d96aab952deafa7bde316c75390ec4267bc84",
+      "criterion": "| OBS-01 | PARTIAL | P0 | E2E has HTML/artifact collection and suite process receipts, but the canonical Playwright reporter is GitHub+HTML, not JSON/JUnit. Setting `PLAYWRIGHT_JSON_OUTPUT_NAME` does not activate a JSON reporter. Vitest jobs have neither configured machine-readable result export nor uploaded reports. Complete with case/setup durations, attempt identity, skipped/unreported distinction and reports retained for failed jobs (§8 E2–E4). |",
+      "related": [
+        "| OBS-01 | PARTIAL | P0 | E2E has HTML/artifact collection and suite process receipts, but the canonical Playwright reporter is GitHub+HTML, not JSON/JUnit. Setting `PLAYWRIGHT_JSON_OUTPUT_NAME` does not activate a JSON reporter. Vitest jobs have neither configured machine-readable result export nor uploaded reports. Complete with case/setup durations, attempt identity, skipped/unreported distinction and reports retained for failed jobs (§8 E2–E4). |"
+      ]
+    },
+    "decision": "DONE",
+    "clauses": [
+      {
+        "contract": "Activate JSON/JUnit and publish machine-readable native unit/browser reports",
+        "evidence": "Four actual unitJSON/outcome/progress/accounting/container/export artifacts plus12owning browserJSON/HTML/fourE2Ephase+aggregate receipts physicallydownloaded;standaloneDemoJSON separatelydownloaded,optionalHTMLabsent/loggedunavailable,not claimed published."
+      },
+      {
+        "contract": "Case/setup durations",
+        "evidence": "Published native case/module/setup-file diagnostics in all unitshards;native Playwrightattempt/case timing and durable build/policy/fonts/types/demo-build/browser spans. Explicitnative lifetimes/setup-file/controllerwait labels;not purebody/beforeAll/hook causality."
+      },
+      {
+        "contract": "Attempt identity",
+        "evidence": "Eight uniqueUUIDs across four unit/four E2Einvocations;matchingpublic mergeSHA/run47800946860/attempt1 acrossplan/outcome/accounting/ledger. Browsercase/project/occurrence/retry identities retained;standaloneDemo independentlyattributed byactualrun/artifact."
+      },
+      {
+        "contract": "Skipped/unreported distinction",
+        "evidence": "Per-fileobserved catalog/native finalpublic state pairedwithJSON;current terminal disposition andpending/unreported countsreconciled. Earlier§111realdeclaredskip/todo/setup/cleanup/own-workerloss profiles remain source-bound proofs,not newGitHubbody-entry witnesses."
+      },
+      {
+        "contract": "Reports retained for failed jobs",
+        "evidence": "Sameif-notcancelled upload paths/read-onlypermissions/7dayretention;earlieractualfailedhostedartifacts§§57/89/95/103 and§111nativeassertion/setup/cleanup/workerloss reports retainoriginal nonzero exits. Currentnewfield physicallyuploads/downloads;no forcedhostedfailure/retry/unknown nativewaiver."
+      }
+    ],
+    "notClaimed": [
+      "completeindependentprebodycensus",
+      "purebody/setuphook timing",
+      "allphasecausality",
+      "unflusheduniversalhardlossrecovery",
+      "globalnativecausecure",
+      "cleanV8baseline",
+      "sustainedload/flake-rate/billing",
+      "standaloneDemonewcanonicalstream/required-reportauthority"
+    ],
+    "priorLocalInstalledFailure": "REL03extra localworkerSIGSEGV/native1/nonOOM/1unreported/458filterednot-run remainsfailed;thisseparateuser-pushedordinaryGitHubrun isnot aretry ornativecausediagnosis."
+  },
+  "retainedValidationFailures": {
+    "preparation": "Metadata-onlyENOBUFS/default1MiBstdout beforefreeze;correctedboundedsourceprojection,no artifact/runtime replay.",
+    "initialDockerAudit": "MetadataENOENT:oracleincorrectlyrequired standaloneoptionalHTML. Sourcealreadydistinguishes canonicalrequired12HTML from standaloneoptionalcopy. MissingstandaloneHTMLisphysicallyretained asunavailable,not a waivedcanonicalrequirement orclaimedHTMLPASS;originalauditnative1retained,no product/collector/configchange."
+  },
+  "status": {
+    "done": 28,
+    "partial": 7,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 80
+  },
+  "verification": {
+    "metadataDockerExit": 0,
+    "inputs": 976,
+    "inputManifestSHA256": "78084252dabc6bc35c4c0f4d8059dc7f59d55d7f2f4b55f9666c6f98c8d43049",
+    "noBodyReplay": true,
+    "validatorSHA256": "ac5ff3952f32356ff1ab248ab4909e8caea4a7406be4dbb3fd1a1a48ea9d2d41",
+    "localEvidenceDirectory": "/tmp/aih-close-fix/authorized-ci-765c989c-0FXqx0"
+  },
+  "integration": [
+    {
+      "file": "/app/tests/functional-parity/installed-process.test.ts",
+      "partition": 1,
+      "passed": 15,
+      "total": 15,
+      "moduleStatus": "passed",
+      "nativeRunnerExit": 0,
+      "authority": "Alreadyindependentlyaudited nativeJSON/publicpairs;subsetofthe12346,notadditionalcredits."
+    },
+    {
+      "file": "/app/packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+      "partition": 1,
+      "passed": 1,
+      "total": 1,
+      "moduleStatus": "passed",
+      "nativeRunnerExit": 0,
+      "authority": "Alreadyindependentlyaudited nativeJSON/publicpairs;subsetofthe12346,notadditionalcredits."
+    },
+    {
+      "file": "/app/tests/functional-parity/installed-executable.test.ts",
+      "partition": 2,
+      "passed": 459,
+      "total": 459,
+      "moduleStatus": "passed",
+      "nativeRunnerExit": 0,
+      "authority": "Alreadyindependentlyaudited nativeJSON/publicpairs;subsetofthe12346,notadditionalcredits."
+    },
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "partition": 3,
+      "passed": 29,
+      "total": 29,
+      "moduleStatus": "passed",
+      "nativeRunnerExit": 0,
+      "authority": "Alreadyindependentlyaudited nativeJSON/publicpairs;subsetofthe12346,notadditionalcredits."
+    }
+  ],
+  "standaloneDemoHTML": {
+    "available": false,
+    "requiredByCurrentStandaloneWrapper": false,
+    "actualLog": "Optional demo/playwright-report export unavailable.",
+    "canonicalDemoHTMLAvailable": true,
+    "noSourceOrRequirementChange": true
+  }
+}

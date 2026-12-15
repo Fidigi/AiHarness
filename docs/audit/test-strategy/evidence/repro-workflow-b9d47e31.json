@@ -1,0 +1,452 @@
+{
+  "scope": "User-approved manual clean-runner three-pass workflow preparation,not remote execution or product/full-suite qualification.",
+  "design": {
+    "entry": ".github/workflows/ci.yml workflow_dispatch input reproducibility=true (default false)",
+    "registeredWorkflow": "Reuse existing dispatchable ci.yml so selected feature branch can be used without introducing an unregistered default-branch-only workflow.",
+    "sharedInput": "One Make-built Docker image saved/gzipped,SHA256 verified and image ID validated on all8 GitHub-managed Linux matrix workers.",
+    "matrix": {
+      "kinds": [
+        "unit",
+        "e2e"
+      ],
+      "partitions": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "passes": [
+        1,
+        2,
+        3
+      ],
+      "plannedPartitionInvocations": 24,
+      "frameworkRetries": 0
+    },
+    "ordinaryCI": "Push/PR/default-dispatch ordinary jobs unchanged in scope;campaign-only skipped ordinary contexts get different names,never satisfy required ordinary CI checks. Campaign verdict requires build+all matrix jobs,each retaining any failing pass.",
+    "lifetime": "Fresh container per pass,no host mounts or synthetic load. Immutable image/no image rebuild;normal E2E product/Demo preparation retained. Runner kernel/page caches not reset;matrix partitions have no global round barrier.",
+    "evidence": "Global scope before build,per-job plan uploaded before tests,per-pass console/native reports/container identity,selected host metadata/best-effort running stats,sticky campaign ledger. Missing reports/metrics explicit;case-level independent planned discovery still open."
+  },
+  "validation": {
+    "initialMake": {
+      "exitCode": 0,
+      "image": "sha256:e436b5f7b635aaec03712de16f2b2a1162324d7dbc388250cd7da5bdb4ee0fa6",
+      "logSha256": "7c0bfdaad9382885a2f59009951c161af208ddb850e02210a5b423ca68d2e933"
+    },
+    "finalMake": {
+      "exitCode": 0,
+      "image": "sha256:b9d47e31e4795a0b21334d21a5390e797a06de2d98853c18816ee6c099d3b439",
+      "nodeControlsPassed": 34,
+      "newRunnerControls": 7,
+      "logSha256": "df29a93a87fc01ea04f8213f27f128b326295c33f51317fe7f690e5115c66f1c"
+    },
+    "actionlint": {
+      "tool": "rhysd/actionlint:1.7.7",
+      "exitCode": 0,
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "initialActualTransports": [
+      {
+        "name": "actual-unit-0",
+        "synthetic": true,
+        "noProductTests": true,
+        "expectedStatus": 0,
+        "campaign": {
+          "image": "sha256:49d5faa3de5898600664a65f863297f3341121395719c53b7fa6ecb5c1dcbf74",
+          "kind": "unit",
+          "partition": 1,
+          "passes": [
+            {
+              "pass": 1,
+              "status": "finished",
+              "runnerExitCode": 0,
+              "collectionFailed": false,
+              "resourceSamples": 0,
+              "resourcesUnavailable": true,
+              "exitCode": 0
+            },
+            {
+              "pass": 2,
+              "status": "finished",
+              "runnerExitCode": 0,
+              "collectionFailed": false,
+              "resourceSamples": 0,
+              "resourcesUnavailable": true,
+              "exitCode": 0
+            },
+            {
+              "pass": 3,
+              "status": "finished",
+              "runnerExitCode": 0,
+              "collectionFailed": false,
+              "resourceSamples": 0,
+              "resourcesUnavailable": true,
+              "exitCode": 0
+            }
+          ],
+          "status": 0
+        },
+        "sha256": {
+          "campaign.json": "cf382142a34a14fcb6a9774f20b06862df6605824c02157461cbde8007b977a2",
+          "host.json": "c1a16ed9534a9c94041926837add2fb24291a01d09f4413940b91837a125ee99",
+          "pass-1/console.log": "7ae4f900b3a7670ae103892edb1de42f5f1a800a108c0f1ad89ca4718103c3ee",
+          "pass-1/unit/container.json": "372701c8e4c9d11cbcf86feaf39407086e9eaff9bb0fe2e35a28ccdded5366cf",
+          "pass-1/unit/export.json": "794eacb2bb4fb01f36c5ddbe098136b90d82ff7bce68edcbf800e7058f85d32e",
+          "pass-1/unit/vitest.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-2/console.log": "7ae4f900b3a7670ae103892edb1de42f5f1a800a108c0f1ad89ca4718103c3ee",
+          "pass-2/unit/container.json": "14d57e11805f929820c78c0ba0f9d0fbea8c83b700b6372fbf9d59ff35081319",
+          "pass-2/unit/export.json": "794eacb2bb4fb01f36c5ddbe098136b90d82ff7bce68edcbf800e7058f85d32e",
+          "pass-2/unit/vitest.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-3/console.log": "7ae4f900b3a7670ae103892edb1de42f5f1a800a108c0f1ad89ca4718103c3ee",
+          "pass-3/unit/container.json": "da344ed2c98f059dbdb9f47e6872ec6b7aa20013a20069b825e283eb762b82d0",
+          "pass-3/unit/export.json": "794eacb2bb4fb01f36c5ddbe098136b90d82ff7bce68edcbf800e7058f85d32e",
+          "pass-3/unit/vitest.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "plan.json": "b94151b53a5daa8f92cf6dfb26d22c6a4deb2acba0ff8352a63ad8b958c4fbe4"
+        }
+      },
+      {
+        "name": "actual-unit-1",
+        "synthetic": true,
+        "noProductTests": true,
+        "expectedStatus": 1,
+        "campaign": {
+          "image": "sha256:82c9aa737e377bbeea28322c0a71e7444af814f528482418b541ee3dafab186f",
+          "kind": "unit",
+          "partition": 1,
+          "passes": [
+            {
+              "pass": 1,
+              "status": "finished",
+              "runnerExitCode": 1,
+              "collectionFailed": false,
+              "resourceSamples": 0,
+              "resourcesUnavailable": true,
+              "exitCode": 1
+            },
+            {
+              "pass": 2,
+              "status": "finished",
+              "runnerExitCode": 1,
+              "collectionFailed": false,
+              "resourceSamples": 0,
+              "resourcesUnavailable": true,
+              "exitCode": 1
+            },
+            {
+              "pass": 3,
+              "status": "finished",
+              "runnerExitCode": 1,
+              "collectionFailed": false,
+              "resourceSamples": 0,
+              "resourcesUnavailable": true,
+              "exitCode": 1
+            }
+          ],
+          "status": 1
+        },
+        "sha256": {
+          "campaign.json": "cb6a7e31fecdecc8e91c5c0de3e2ca94bc45064a8ca4fbc467fb6eb2cb6085bb",
+          "host.json": "c1a16ed9534a9c94041926837add2fb24291a01d09f4413940b91837a125ee99",
+          "pass-1/console.log": "146c376bf5111fc16ab3fbf6a6220156ac13f75be39a8e1c75adfddb1bccac71",
+          "pass-1/unit/container.json": "b4b264203660a2c950931ebc929d0b3757b081db1eeea40bf692535e91577780",
+          "pass-1/unit/export.json": "a97d8b4f20c913f4fb921a7edb8474b129387bd19a9c60bab574d995191dd718",
+          "pass-1/unit/vitest.json": "dd3905ed2060c41bd316efc2f75a11d9d92e401e15af100be49603feb2becccc",
+          "pass-2/console.log": "146c376bf5111fc16ab3fbf6a6220156ac13f75be39a8e1c75adfddb1bccac71",
+          "pass-2/unit/container.json": "bdea47a0937c413c6e218e7e7da489da0812aa2ca91016899fa559f8dd97b8ee",
+          "pass-2/unit/export.json": "a97d8b4f20c913f4fb921a7edb8474b129387bd19a9c60bab574d995191dd718",
+          "pass-2/unit/vitest.json": "dd3905ed2060c41bd316efc2f75a11d9d92e401e15af100be49603feb2becccc",
+          "pass-3/console.log": "146c376bf5111fc16ab3fbf6a6220156ac13f75be39a8e1c75adfddb1bccac71",
+          "pass-3/unit/container.json": "7dca82d05f33f7b97f095e1ee34334aec03c2de9e6e969f8b92216435936f80d",
+          "pass-3/unit/export.json": "a97d8b4f20c913f4fb921a7edb8474b129387bd19a9c60bab574d995191dd718",
+          "pass-3/unit/vitest.json": "dd3905ed2060c41bd316efc2f75a11d9d92e401e15af100be49603feb2becccc",
+          "plan.json": "fd17a5d6f3ccf744f4d5cd118d2ded8c6d167a63dc42d3cdc3381ebd729f23aa"
+        }
+      },
+      {
+        "name": "actual-e2e-0",
+        "synthetic": true,
+        "noProductTests": true,
+        "expectedStatus": 0,
+        "campaign": {
+          "image": "sha256:49d5faa3de5898600664a65f863297f3341121395719c53b7fa6ecb5c1dcbf74",
+          "kind": "e2e",
+          "partition": 1,
+          "passes": [
+            {
+              "pass": 1,
+              "status": "finished",
+              "runnerExitCode": 0,
+              "collectionFailed": false,
+              "resourceSamples": 0,
+              "resourcesUnavailable": true,
+              "exitCode": 0
+            },
+            {
+              "pass": 2,
+              "status": "finished",
+              "runnerExitCode": 0,
+              "collectionFailed": false,
+              "resourceSamples": 0,
+              "resourcesUnavailable": true,
+              "exitCode": 0
+            },
+            {
+              "pass": 3,
+              "status": "finished",
+              "runnerExitCode": 0,
+              "collectionFailed": false,
+              "resourceSamples": 0,
+              "resourcesUnavailable": true,
+              "exitCode": 0
+            }
+          ],
+          "status": 0
+        },
+        "sha256": {
+          "campaign.json": "a49f22fc2ebcc7fa9652a7df64897df3f6d65a55c7a81bea9b69fef347389171",
+          "host.json": "c1a16ed9534a9c94041926837add2fb24291a01d09f4413940b91837a125ee99",
+          "pass-1/console.log": "7ae4f900b3a7670ae103892edb1de42f5f1a800a108c0f1ad89ca4718103c3ee",
+          "pass-1/container.json": "52171adbc5445acd2af56475dde63b9dd8e3b057dc59446bbd047473af29042e",
+          "pass-1/playwright-report/index.html": "cc3fe37de40da904dac79acbaf9cde56a1d7846f3fa86e6b1bb5c9b8407c6134",
+          "pass-1/test-results/e2e-suites.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-1/test-results/partition-1/interactions/report.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-1/test-results/partition-1/standard/report.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-2/console.log": "7ae4f900b3a7670ae103892edb1de42f5f1a800a108c0f1ad89ca4718103c3ee",
+          "pass-2/container.json": "76738caa79fabebb03d44d46e4ceea929513c805f90b12948001581070f8df3c",
+          "pass-2/playwright-report/index.html": "cc3fe37de40da904dac79acbaf9cde56a1d7846f3fa86e6b1bb5c9b8407c6134",
+          "pass-2/test-results/e2e-suites.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-2/test-results/partition-1/interactions/report.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-2/test-results/partition-1/standard/report.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-3/console.log": "7ae4f900b3a7670ae103892edb1de42f5f1a800a108c0f1ad89ca4718103c3ee",
+          "pass-3/container.json": "ef713e719482559c7a0dee7d53f4ad51b8be577879473d75bfcfe372288b5f76",
+          "pass-3/playwright-report/index.html": "cc3fe37de40da904dac79acbaf9cde56a1d7846f3fa86e6b1bb5c9b8407c6134",
+          "pass-3/test-results/e2e-suites.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-3/test-results/partition-1/interactions/report.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-3/test-results/partition-1/standard/report.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "plan.json": "dc2cae3550b4d057ab79726716e9cf55bd4489f98b4d9d805d662bd4943bb98a"
+        }
+      },
+      {
+        "name": "actual-e2e-1",
+        "synthetic": true,
+        "noProductTests": true,
+        "expectedStatus": 1,
+        "campaign": {
+          "image": "sha256:82c9aa737e377bbeea28322c0a71e7444af814f528482418b541ee3dafab186f",
+          "kind": "e2e",
+          "partition": 1,
+          "passes": [
+            {
+              "pass": 1,
+              "status": "finished",
+              "runnerExitCode": 1,
+              "collectionFailed": false,
+              "resourceSamples": 0,
+              "resourcesUnavailable": true,
+              "exitCode": 1
+            },
+            {
+              "pass": 2,
+              "status": "finished",
+              "runnerExitCode": 1,
+              "collectionFailed": false,
+              "resourceSamples": 0,
+              "resourcesUnavailable": true,
+              "exitCode": 1
+            },
+            {
+              "pass": 3,
+              "status": "finished",
+              "runnerExitCode": 1,
+              "collectionFailed": false,
+              "resourceSamples": 0,
+              "resourcesUnavailable": true,
+              "exitCode": 1
+            }
+          ],
+          "status": 1
+        },
+        "sha256": {
+          "campaign.json": "50313d0b74e24eb1e0927bdf8f6806bb2e45efe62f1d9b9771a93a4ed9320d3e",
+          "host.json": "c1a16ed9534a9c94041926837add2fb24291a01d09f4413940b91837a125ee99",
+          "pass-1/console.log": "146c376bf5111fc16ab3fbf6a6220156ac13f75be39a8e1c75adfddb1bccac71",
+          "pass-1/container.json": "56dd85013782669d52be8bdba0932dfa5cc4cc95d7fb6b16142b62e08e739ce8",
+          "pass-1/playwright-report/index.html": "cc3fe37de40da904dac79acbaf9cde56a1d7846f3fa86e6b1bb5c9b8407c6134",
+          "pass-1/test-results/e2e-suites.json": "dd3905ed2060c41bd316efc2f75a11d9d92e401e15af100be49603feb2becccc",
+          "pass-1/test-results/partition-1/interactions/report.json": "dd3905ed2060c41bd316efc2f75a11d9d92e401e15af100be49603feb2becccc",
+          "pass-1/test-results/partition-1/standard/report.json": "dd3905ed2060c41bd316efc2f75a11d9d92e401e15af100be49603feb2becccc",
+          "pass-2/console.log": "146c376bf5111fc16ab3fbf6a6220156ac13f75be39a8e1c75adfddb1bccac71",
+          "pass-2/container.json": "ad25578aba167e7a76ed92f322dbff0a7eb7a3490fedf50a09246b21b75fb5e1",
+          "pass-2/playwright-report/index.html": "cc3fe37de40da904dac79acbaf9cde56a1d7846f3fa86e6b1bb5c9b8407c6134",
+          "pass-2/test-results/e2e-suites.json": "dd3905ed2060c41bd316efc2f75a11d9d92e401e15af100be49603feb2becccc",
+          "pass-2/test-results/partition-1/interactions/report.json": "dd3905ed2060c41bd316efc2f75a11d9d92e401e15af100be49603feb2becccc",
+          "pass-2/test-results/partition-1/standard/report.json": "dd3905ed2060c41bd316efc2f75a11d9d92e401e15af100be49603feb2becccc",
+          "pass-3/console.log": "146c376bf5111fc16ab3fbf6a6220156ac13f75be39a8e1c75adfddb1bccac71",
+          "pass-3/container.json": "03209d01b9d290c79162ee8458b089f5c28df7cc5ba02a66b458a853a032ccbb",
+          "pass-3/playwright-report/index.html": "cc3fe37de40da904dac79acbaf9cde56a1d7846f3fa86e6b1bb5c9b8407c6134",
+          "pass-3/test-results/e2e-suites.json": "dd3905ed2060c41bd316efc2f75a11d9d92e401e15af100be49603feb2becccc",
+          "pass-3/test-results/partition-1/interactions/report.json": "dd3905ed2060c41bd316efc2f75a11d9d92e401e15af100be49603feb2becccc",
+          "pass-3/test-results/partition-1/standard/report.json": "dd3905ed2060c41bd316efc2f75a11d9d92e401e15af100be49603feb2becccc",
+          "plan.json": "c5a35b3849ae3c99bed9f17f61d46220da7a83d0868043f6b2ee4786e6049509"
+        }
+      }
+    ],
+    "finalActualTransports": [
+      {
+        "name": "final-actual-unit",
+        "synthetic": true,
+        "noProductTests": true,
+        "campaign": {
+          "image": "sha256:63fc569f74ac786e2bbfbe56e2bbb6177329d018f82c9e9cd6f72d2a93ff0466",
+          "kind": "unit",
+          "partition": 1,
+          "passes": [
+            {
+              "pass": 1,
+              "status": "finished",
+              "runnerExitCode": 139,
+              "collectionFailed": true,
+              "resourceSamples": 0,
+              "resourcesUnavailable": true,
+              "exitCode": 139
+            },
+            {
+              "pass": 2,
+              "status": "finished",
+              "runnerExitCode": 139,
+              "collectionFailed": true,
+              "resourceSamples": 0,
+              "resourcesUnavailable": true,
+              "exitCode": 139
+            },
+            {
+              "pass": 3,
+              "status": "finished",
+              "runnerExitCode": 139,
+              "collectionFailed": true,
+              "resourceSamples": 0,
+              "resourcesUnavailable": true,
+              "exitCode": 139
+            }
+          ],
+          "status": 1
+        },
+        "sha256": {
+          "campaign.json": "1dd84d312784ac8875e14fd6c5a835cd7164d9d1f367405a9e701e2853c2b561",
+          "host.json": "c1a16ed9534a9c94041926837add2fb24291a01d09f4413940b91837a125ee99",
+          "pass-1/console.log": "22ad13ecbef5a2ef28910eb654c8319bdb5083b174635fcf3eb0457e142a6170",
+          "pass-1/unit/container.json": "6f1d14d06bc353bb27398d8515c5c9b92a447ec8c323cbca336e4a3c4e4c210d",
+          "pass-1/unit/export.json": "7091b4b172424ca0caeb94715de7e82db2f44b2e9466498c95c78e685e5d899e",
+          "pass-2/console.log": "22ad13ecbef5a2ef28910eb654c8319bdb5083b174635fcf3eb0457e142a6170",
+          "pass-2/unit/container.json": "b03eb4723551e6235efae1b9be60f810bda0550fcad10e3b165dcdcd2d920536",
+          "pass-2/unit/export.json": "7091b4b172424ca0caeb94715de7e82db2f44b2e9466498c95c78e685e5d899e",
+          "pass-3/console.log": "22ad13ecbef5a2ef28910eb654c8319bdb5083b174635fcf3eb0457e142a6170",
+          "pass-3/unit/container.json": "d8c31385a7d9048e1bc8e6a7f7cfd2a08303dd2079411d61a0f408ddcf3520f7",
+          "pass-3/unit/export.json": "7091b4b172424ca0caeb94715de7e82db2f44b2e9466498c95c78e685e5d899e",
+          "plan.json": "576c7aab28aa66d8dd2226ca19e92ec520879c10fd88123e46aa88e2cdb81b99"
+        }
+      },
+      {
+        "name": "final-actual-e2e",
+        "synthetic": true,
+        "noProductTests": true,
+        "campaign": {
+          "image": "sha256:4c3e43286825a6958609e9004a760d0c1ae438667d5b6ea29c6471b8c024f891",
+          "kind": "e2e",
+          "partition": 1,
+          "passes": [
+            {
+              "pass": 1,
+              "status": "finished",
+              "runnerExitCode": 0,
+              "collectionFailed": false,
+              "resourceSamples": 1,
+              "resourcesUnavailable": false,
+              "exitCode": 0
+            },
+            {
+              "pass": 2,
+              "status": "finished",
+              "runnerExitCode": 0,
+              "collectionFailed": false,
+              "resourceSamples": 1,
+              "resourcesUnavailable": false,
+              "exitCode": 0
+            },
+            {
+              "pass": 3,
+              "status": "finished",
+              "runnerExitCode": 0,
+              "collectionFailed": false,
+              "resourceSamples": 1,
+              "resourcesUnavailable": false,
+              "exitCode": 0
+            }
+          ],
+          "status": 0
+        },
+        "sha256": {
+          "campaign.json": "fdbd3f6537bed86554d5f3bd2b4ae701ffbffcba0b149627ec24cc9b2677c2aa",
+          "host.json": "c1a16ed9534a9c94041926837add2fb24291a01d09f4413940b91837a125ee99",
+          "pass-1/console.log": "e5fef1b80a035f782f96ff9ef78acd8080e3d9fb30380d96910cdc9e63cec42f",
+          "pass-1/container.json": "4511392397aedf19064349d26cb328bf8def097e744e8c92031b291cbfb595a6",
+          "pass-1/playwright-report/index.html": "cc3fe37de40da904dac79acbaf9cde56a1d7846f3fa86e6b1bb5c9b8407c6134",
+          "pass-1/resources-1796236660027.json": "d7c2fbf92ef5c76df093e004ed4aabc1295568b86d4a0c9eff42008f25d60a1c",
+          "pass-1/test-results/e2e-suites.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-1/test-results/partition-1/interactions/report.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-1/test-results/partition-1/standard/report.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-2/console.log": "e5fef1b80a035f782f96ff9ef78acd8080e3d9fb30380d96910cdc9e63cec42f",
+          "pass-2/container.json": "ddcbb471d2f8fa3c32432e662ea2f81f956287e9c8d7add3052a4fef6c18f49b",
+          "pass-2/playwright-report/index.html": "cc3fe37de40da904dac79acbaf9cde56a1d7846f3fa86e6b1bb5c9b8407c6134",
+          "pass-2/resources-1796236668668.json": "348d6679d8a5fd0b612420a100e54dc59a07012e0ad8d4743606766105d9d248",
+          "pass-2/test-results/e2e-suites.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-2/test-results/partition-1/interactions/report.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-2/test-results/partition-1/standard/report.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-3/console.log": "e5fef1b80a035f782f96ff9ef78acd8080e3d9fb30380d96910cdc9e63cec42f",
+          "pass-3/container.json": "8a14b776fc2d791c5d36513440d62177ee95a1551771131312909f66e5bd6cc7",
+          "pass-3/playwright-report/index.html": "cc3fe37de40da904dac79acbaf9cde56a1d7846f3fa86e6b1bb5c9b8407c6134",
+          "pass-3/resources-1796236675614.json": "17512af1c8bd603132a2cf421aefcf8319ccdc4831a1be472cc7dceee75f2678",
+          "pass-3/test-results/e2e-suites.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-3/test-results/partition-1/interactions/report.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "pass-3/test-results/partition-1/standard/report.json": "1799dbba755a3508dcf028f2f97182cb37c3c5707c99f8d79e659af827e6082e",
+          "plan.json": "16b5370d52d3858072db1bb9050011e92881723db03c074a2e6e43bf1997ce5d"
+        }
+      }
+    ],
+    "archive": {
+      "initialCheckExit": 0,
+      "initialLoadExit": 0,
+      "finalCheckExit": 0,
+      "finalLoadExit": 0,
+      "finalLoadedImage": "sha256:b9d47e31e4795a0b21334d21a5390e797a06de2d98853c18816ee6c099d3b439",
+      "bytes": 1299757375,
+      "sha256": "10fb33d4382f0f32d7dab0d5ff598c32518b047e4a4fd927e411feca4bc2e748",
+      "tamperedExpectedChecksumExit": 1,
+      "meaning": "Native Docker save/gzip/SHA/load transport,not application-test evidence."
+    },
+    "workspaceParity": {
+      "exitCode": 0,
+      "logSha256": "05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec"
+    },
+    "productionBuild": {
+      "exitCode": 0,
+      "logSha256": "ea138b78a3dd5cde3b90eb3a8329d39a4a3ed2d3c82e704ad247d7687712cc0f",
+      "meaning": "Build only,no deployment;application sources unchanged by final collector refinement."
+    }
+  },
+  "review": "Initial controls/12 synthetic containers pass as expected. Final collector refinement forwards unit export failure and excludes non-running stats from valid samples;fresh Make image/controls and six additional synthetic containers validate139/unavailable and8s running-stat paths. Mock [1,0,0] test proves failure remains sticky;actual Docker campaigns use constant0,1 or simulated139 per image. Do not call simulated139 a real crash.",
+  "sourceSha256": {
+    ".github/workflows/ci.yml": "edb86ef4e7f5fff1d9269936b886434aac0347c4ad36d429a7ebbad7a173ff93",
+    ".docker/run-repro.mjs": "2c1f8d937bd4c6eea9b09afccbc19bcd258a272a62525e59ca44044e6c217421",
+    ".docker/run-repro.test.mjs": "1f15d2f41ca0abc399c86ec878e19ec2a8f1e0bdca7ea557a2386f50cdab44e7",
+    ".docker/run-unit.sh": "47533a377d8915c840f575e46df09c851e89c0b785e6c5acf9f13268052cff47",
+    ".docker/Dockerfile.test": "eb8aa0f2c5fe5fffda6cbe25ab827cdb3e37553b474b2e7d6ddf4a771815f0a8",
+    ".dockerignore": "55e57d4c2e448f7feddd66be884eba31b068cbd2da1ae351d571e764358cf7ee",
+    ".gitignore": "060eaf9eb173fa1e4a4af29d562b5717af6792e0c68fc2aaf76f786057f65497"
+  },
+  "planSha256": "a222bf576fa7512dbde44daff12c61c8b4f94bf3bfea427555aeaa56b8b0cd65",
+  "finalAddendumSha256": "aabd847dc078943345f4903866d306439944042772197f522d116572d1ccb3d3",
+  "rawRoot": "/tmp/aih-close-fix/repro-workflow",
+  "remote": "Not pushed or dispatched. Archive delivery/fanout/three complete remote passes remain unqualified until expressly authorized execution. Previous native failures and invalid sustained-load comparisons remain open.",
+  "criteria": "All20 FIX,REL-01 and OBS-01 stay PARTIAL. No native cure,global reliability or flake-rate estimate."
+}

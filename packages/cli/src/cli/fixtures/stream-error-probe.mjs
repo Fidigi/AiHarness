@@ -158,7 +158,8 @@ try {
       const partials = history.filter(entry => entry.type === 'message' && entry.role === 'assistant' && entry.content === prefix);
       assert.equal(partials.length, 1, 'Failed CLI prefix must survive a fresh JSONL load exactly once.');
       assert.equal(partials[0].metadata?.outputError, failure);
-      assert.equal(partials[0].provider, 'openai'); assert.equal(partials[0].model, 'fixture');
+      // Partial output keeps the selected host identity, not the delegate's transport label.
+      assert.equal(partials[0].provider, 'stream-error-fixture'); assert.equal(partials[0].model, 'fixture');
       assert.equal(partials[0].usage, undefined);
       assert.deepEqual(partials[0].toolCalls ?? [], []);
       assert.deepEqual(partials[0].blocks, [

@@ -46,6 +46,11 @@ export type AgentEventType =
   | 'subagent.completed'
   | 'subagent.failed'
   | 'extension.ui'
+  | 'extension.component'
+  | 'extension.selection'
+  | 'session.tree'
+  | 'extension.widgets'
+  | 'extension.presentation'
   | 'notice';
 
 export interface AgentEvent<T = unknown> {
@@ -60,6 +65,10 @@ export interface AgentEvent<T = unknown> {
 }
 
 export interface QueuedAgentMessage {
+  /** Native extension custom provenance, never a fabricated user message. */
+  customType?: string;
+  /** False persists at the settled prompt boundary without scheduling another model call. */
+  triggerTurn?: boolean;
   id: string;
   kind: 'steer' | 'follow-up';
   content: string;
@@ -82,6 +91,8 @@ export interface ExtensionInteractionSnapshot extends Omit<ExtensionInteractionR
 }
 
 export interface ActiveToolSnapshot {
+  /** Ephemeral display correlation only, never accepted as input or executor identity. */
+  presentationId?:string;
   id: string;
   name: string;
   input: unknown;
@@ -113,9 +124,38 @@ export interface AgentRunSnapshot {
   steerQueue: QueuedAgentMessage[];
   followUpQueue: QueuedAgentMessage[];
   lastSequence: number;
+  /** Optional Server presentation epoch for ordering read acknowledgements against this run. */
+  readEpoch?: string;
 }
 
+export interface TerminalComponentInput {
+  revision: number;
+  data?: string;
+  /** Bounded native key batch; callbacks still receive one key at a time. */
+  keys?: string[];
+  cancelled?: boolean;
+  columns?: number;
+  rows?: number;
+}
+
+export interface TerminalComponentSnapshot {
+  cwd: string;
+  id: string;
+  revision: number;
+  title: string;
+  output: string;
+  columns: number;
+  rows: number;
+  createdAt: string;
+}
+
+export interface AgentMarkdownSnapshot { cwd:string;revision:string; items:Array<{messageId:string;text:string}>; calls?:Array<{presentationId:string;text:string;sequence?:number}> }
+
 export interface AgentStateSnapshot {
+  /** Inert accepted display cache. Never model/journal content or executable renderer source. */
+  markdown?:AgentMarkdownSnapshot;
+  /** Session/command-owned UI, independent of model run state. Factories/results never cross this boundary. */
+  components?: TerminalComponentSnapshot[];
   sessionId: string;
   lastSequence: number;
   run?: AgentRunSnapshot;

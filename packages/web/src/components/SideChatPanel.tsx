@@ -1,0 +1,214 @@
+import { useEffect, useRef, useState } from 'react';
+import type { AgentRunSnapshot } from '@ai-harness/core';
+import { useI18n } from '../hooks/useI18n';
+import { registerFeatureLocaleMessages } from '../i18n/registry';
+import { deleteSession, getAgentState, getSessionMessages, startAgentRun, stopAgentRun, streamAgentEvents, type ApiSession } from '../services/api';
+import { createSideChat, listSideChats, type SideChatRow } from '../services/side-chat';
+import MarkdownContent from './MarkdownContent';
+import './side-chat.css';
+
+registerFeatureLocaleMessages({
+  en: { 'side.new': 'New side chat', 'side.empty': 'No side chats yet.', 'side.boundary': 'Side chat starts here',
+    'side.prompt': 'Side chat message', 'side.stop': 'Stop side chat', 'side.close': 'Close side chat panel',
+    'side.remove': 'Delete side chat', 'side.confirm': 'Delete this side conversation?',
+    'side.disconnected': 'Side chat disconnected. Reconnecting…', 'side.running': 'Side chat running' },
+  fr: { 'side.new': 'Nouveau chat latéral', 'side.empty': 'Aucun chat latéral.', 'side.boundary': 'Le chat latéral commence ici',
+    'side.prompt': 'Message du chat latéral', 'side.stop': 'Arrêter le chat latéral', 'side.close': 'Fermer le panneau latéral',
+    'side.remove': 'Supprimer le chat latéral', 'side.confirm': 'Supprimer cette conversation latérale ?',
+    'side.disconnected': 'Chat latéral déconnecté. Reconnexion…', 'side.running': 'Chat latéral en cours' },
+});
+
+const running = (run?: AgentRunSnapshot) => Boolean(run && !['completed', 'failed', 'stopped'].includes(run.phase));
+
+function reconnectDelay(signal: AbortSignal): Promise<void> {
+  return new Promise(resolve => {
+    const done = () => { clearTimeout(timer); signal.removeEventListener('abort', done); resolve(); };
+    const timer = setTimeout(done, 1_000);
+    if (signal.aborted) done(); else signal.addEventListener('abort', done, { once: true });
+  });
+}
+
+export default function SideChatPanel({ parentId, targetId, targetMessageId, seed, close }: {
+  parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: () => void;
+}) {
+  const { t } = useI18n();
+  const [rows, setRows] = useState<SideChatRow[]>([]), [selected, setSelected] = useState<string>();
+  const [error, setError] = useState<string>(), [creating, setCreating] = useState(false);
+  const lifetime = useRef<AbortController | undefined>(undefined);
+  const refresh = async (signal: AbortSignal) => {
+    const list = await listSideChats(parentId, signal);
+    if (!signal.aborted) {
+      setRows(list);
+      setSelected(previous => targetId && list.some(row => row.id === targetId) ? targetId
+        : list.some(row => row.id === previous) ? previous : list[0]?.id);
+    }
+  };
+  useEffect(() => {
+    const controller = new AbortController(); lifetime.current = controller;
+    void refresh(controller.signal).catch(error => { if (!controller.signal.aborted) setError(String(error.message)); });
+    return () => controller.abort();
+  }, [parentId, targetId]);
+  const create = async () => {
+    const signal = lifetime.current?.signal;
+    if (!signal || signal.aborted || creating) return;
+    setCreating(true); setError(undefined);
+    try {
+      const side = await createSideChat(parentId, signal);
+      if (signal.aborted) return;
+      await refresh(signal);
+      if (!signal.aborted) setSelected(side.id);
+    } catch (error) { if (!signal.aborted) setError((error as Error).message); }
+    finally { if (!signal.aborted) setCreating(false); }
+  };
+  return <aside className="side-chat-panel" aria-label={t('side.title')}>
+    <header><strong>{t('side.title')}</strong><button type="button" onClick={close}>{t('side.close')}</button></header>
+    <div className="side-chat-tabs">
+      {rows.map(row => <button type="button" key={row.id} aria-pressed={row.id === selected}
+        onClick={() => { setError(undefined); setSelected(row.id); }}>{row.title || t('side.title')}</button>)}
+      <button type="button" disabled={creating} onClick={() => void create()}>{t('side.new')}</button>
+    </div>
+    {error && <p role="alert">{error}</p>}
+    {selected ? <SideConversation key={selected} id={selected} parentId={parentId}
+      seed={selected === targetId ? seed : undefined} anchor={selected === targetId ? targetMessageId : undefined}
+      onTitle={(id, title) => setRows(rows => rows.map(row => row.id === id ? { ...row, title } : row))}
+      onDelete={id => { setRows(rows => rows.filter(row => row.id !== id)); setSelected(rows.find(row => row.id !== id)?.id); }} />
+      : <p>{t('side.empty')}</p>}
+  </aside>;
+}
+
+function SideConversation({ id, parentId, seed, anchor, onDelete, onTitle }: {
+  id: string; parentId: string; seed?: string; anchor?: string;
+  onDelete: (id: string) => void; onTitle: (id: string, title?: string) => void;
+}) {
+  const { t } = useI18n();
+  const [draft, setDraft] = useState(seed ?? ''), [session, setSession] = useState<ApiSession>();
+  const [hitPage, setHitPage] = useState<{ anchor: string; messages: ApiSession['messages'] }>();
+  const [returnedToTail, setReturnedToTail] = useState<string>();
+  const [run, setRun] = useState<AgentRunSnapshot>(), [partial, setPartial] = useState('');
+  const [pending, setPending] = useState(false), [error, setError] = useState<string>(), [offline, setOffline] = useState(false);
+  const lifetime = useRef<AbortController | undefined>(undefined), end = useRef<HTMLDivElement>(null), hit = useRef<HTMLElement>(null);
+  const titles = useRef(onTitle); titles.current = onTitle;
+  useEffect(() => {
+    const controller = new AbortController(); lifetime.current = controller;
+    const { signal } = controller;
+    let connection: AbortController | undefined;
+    const renew = () => connection?.abort();
+    window.addEventListener('online', renew);
+    const observe = async () => {
+      let cursor = 0, observed: AgentRunSnapshot | undefined;
+      const refresh = async (transport: AbortSignal) => {
+        const result = await getAgentState(id, 80, false, transport);
+        if (transport.aborted) return;
+        if (!result.success || result.data?.session.id !== id || result.data.session.sideChat?.parentSessionId !== parentId) {
+          throw new Error(result.error || 'Side chat is unavailable.');
+        }
+        const state = result.data;
+        cursor = state.lastSequence;
+        observed = state.run;
+        setSession(state.session); titles.current(id, state.session.title);
+        setRun(observed); setPartial(observed?.partialMessage?.content ?? ''); setPending(false);
+      };
+      while (!signal.aborted) {
+        connection = new AbortController();
+        const transport = AbortSignal.any([signal, connection.signal]);
+        try {
+          await refresh(transport);
+          if (transport.aborted) continue;
+          for await (const frame of streamAgentEvents(id, cursor, transport)) {
+            if (transport.aborted) break;
+            setOffline(false);
+            if (frame.type === 'connection.ready') {
+              if (frame.snapshot.sessionId !== id) throw new Error('Side chat stream changed.');
+              if (frame.reset || frame.snapshot.lastSequence > cursor) await refresh(transport);
+              continue;
+            }
+            const event = frame.event;
+            if (event.sessionId !== id || event.sequence <= cursor) continue;
+            cursor = event.sequence;
+            if (event.type === 'run.queued' || event.type === 'message.start' || event.type === 'run.completed'
+              || event.type === 'run.stopped' || event.type === 'run.failed') {
+              await refresh(transport); continue;
+            }
+            if (event.runId !== observed?.id) continue;
+            if (event.type === 'message.delta') {
+              const content = (event.data as { content?: unknown }).content;
+              if (typeof content === 'string') setPartial(value => value + content);
+            }
+          }
+        } catch { if (!transport.aborted) setOffline(true); }
+        if (!transport.aborted) await reconnectDelay(transport);
+      }
+    };
+    void observe();
+    return () => { window.removeEventListener('online', renew); controller.abort(); };
+  }, [id, parentId]);
+  const missingAnchor = Boolean(anchor && session && !session.messages.some(message => message.id === anchor));
+  useEffect(() => {
+    if (!anchor || !missingAnchor || returnedToTail === anchor) return;
+    const controller = new AbortController();
+    void getSessionMessages(id, { around: anchor, signal: controller.signal }).then(result => {
+      if (!controller.signal.aborted && result.data?.messages.some(message => message.id === anchor)) {
+        setHitPage({ anchor, messages: result.data.messages });
+      }
+    });
+    return () => controller.abort();
+  }, [id, anchor, missingAnchor, returnedToTail]);
+  const anchored = anchor !== undefined && returnedToTail !== anchor;
+  const older = anchored && hitPage?.anchor === anchor ? hitPage : undefined;
+  const messages = older?.messages ?? session?.messages;
+  useEffect(() => { (anchored && hit.current ? hit.current : end.current)?.scrollIntoView({ block: 'nearest' }); }, [messages, anchored, anchor]);
+  const busy = pending || running(run);
+  const send = async () => {
+    const signal = lifetime.current?.signal, text = draft.trim();
+    if (!signal || signal.aborted || !text || busy || !session || offline) return;
+    setPending(true); setError(undefined);
+    const result = await startAgentRun({ sessionId: id, input: text }, signal);
+    if (signal.aborted) return;
+    if (result.success) {
+      setDraft(value => value.trim() === text ? '' : value);
+      if (result.data?.handled) setPending(false);
+    } else { setError(result.error); setPending(false); }
+  };
+  const stop = async () => {
+    if (!run || !running(run)) return;
+    const signal = lifetime.current?.signal;
+    const result = await stopAgentRun(run.id);
+    if (!signal?.aborted && !result.success) setError(result.error);
+  };
+  const remove = async () => {
+    if (busy || !window.confirm(t('side.confirm'))) return;
+    const signal = lifetime.current?.signal;
+    const result = await deleteSession(id);
+    if (signal?.aborted) return;
+    if (result.success) onDelete(id); else setError(result.error);
+  };
+  const boundary = session?.sideChat?.boundaryEntryId;
+  const divider = <p className="side-chat-boundary">{t('side.boundary')}</p>;
+  return <>
+    <div className="side-chat-history" role="log" aria-label={t('side.title')}>
+      {older && <button type="button" onClick={() => setReturnedToTail(anchor)}>{t('chat.backToBottom')}</button>}
+      {messages?.map(message => <div key={message.id}>
+        {message.parentMessageId === boundary && divider}
+        {(message.role === 'user' || message.role === 'assistant') && <article ref={message.id === anchor ? hit : undefined}>
+          <strong>{message.role === 'user' ? t('side.prompt') : t('side.title')}</strong>
+          <MarkdownContent content={message.content} compact keepLineBreaks={message.role === 'user'} />
+        </article>}
+      </div>)}
+      {session?.activeLeafId === boundary && session && divider}
+      {partial && <div className="side-chat-partial"><MarkdownContent content={partial} compact /></div>}
+      <div ref={end} />
+    </div>
+    {error && <p role="alert">{error}</p>}
+    {offline && <p role="status">{t('side.disconnected')}</p>}
+    {run?.phase === 'failed' && run.error && <p role="alert">{run.error}</p>}
+    <form className="side-chat-composer" onSubmit={event => { event.preventDefault(); void send(); }}>
+      <textarea aria-label={t('side.prompt')} value={draft} maxLength={100_000} onChange={event => setDraft(event.currentTarget.value)} />
+      <div>
+        <button type="submit" disabled={busy || !session || offline || !draft.trim()}>{t('chat.send')}</button>
+        {running(run) && <button type="button" onClick={() => void stop()}>{t('side.stop')}</button>}
+        <button type="button" disabled={busy} onClick={() => void remove()}>{t('side.remove')}</button>
+      </div>
+      {busy && <span role="status">{t('side.running')}</span>}
+    </form>
+  </>;
+}

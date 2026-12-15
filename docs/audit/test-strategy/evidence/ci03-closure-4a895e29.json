@@ -1,0 +1,311 @@
+{
+  "date": "2026-12-06",
+  "head": "4a895e29cbd8999b9f1d026692c50aa70c284178",
+  "originalCriterion": {
+    "commit": "4d7d3655474c39f9bcd1708128a861258e76db1e",
+    "row": "| CI-03 | ABSENT | P1 | Main GitHub CI does not collect/publish code coverage. Produce persistent HTML/JSON and useful line-detail data such as LCOV, plus a workflow summary with aggregate/per-package percentages and gaps. Publish test results separately (JUnit/structured data); raw artifact upload alone is not a PR coverage check. Export out of Docker, merge all shards correctly, enforce aggregate thresholds and include any required aggregate job in `ci-success`; use minimal permissions for fork PRs (§9). |"
+  },
+  "decision": {
+    "criterion": "CI-03",
+    "old": "PARTIAL",
+    "new": "DONE",
+    "basis": "Original source-boundpublication/merge/gate contract is delivered andnowindependentlyqualified. Productcleanbaseline belongs tooriginalCOV-02 andstaysPARTIAL;diagnosticpublication isexplicitlyuserapproved,not silentlyaccepted asclean. No requirement removed orbaseline claimed.",
+    "notClosed": [
+      "COV-02",
+      "REL-04",
+      "OBS-01",
+      "REL-01",
+      "REL-02",
+      "REL-03",
+      "REL-05",
+      "TST-02",
+      "PERF-01",
+      "PERF-02",
+      "CI-01"
+    ]
+  },
+  "requirements": [
+    {
+      "requirement": "PersistentHTML/JSON plus useful line-detailLCOV exported out ofDocker",
+      "evidence": "§§95/103 actual hosted reports/exportcopied;native fixturefull/merged requiredreports survive stoppedcontainer removal",
+      "verified": true
+    },
+    {
+      "requirement": "Workflow summary with aggregate/per-package percentages and gaps",
+      "evidence": "§103 actual summary/globalweighted4package counts + labelledrawquality anomalies;§107 summary/LCOV/nativecounter equivalence;existing11controls rejectaveragedpercentages",
+      "verified": true
+    },
+    {
+      "requirement": "Testresults separately machine-readable;raw artifact upload isnot a PRcoveragecheck",
+      "evidence": "§106 four native/public unit sidecars plus12browserreports andactualDemoJSON;no claimof separatePRdiffannotations. Requiredci-successcoveragegate is distinct fromartifactupload.",
+      "verified": true
+    },
+    {
+      "requirement": "Merge all shards correctly",
+      "evidence": "§107 four disjointnativeproducers,fiveexactsources/eightcases:unsharded andnativefourblob replay haveidenticalstatement/function/branch maps/hits,JSONsummary,LCOVrecords/caseidentities.16syntheticpasses;not whole-productcleanbaseline.",
+      "verified": true
+    },
+    {
+      "requirement": "Enforce aggregate thresholds and requiredaggregate job in ci-success",
+      "evidence": "§107 full1/merge1 onidenticalstatements4/6<68;fourpartials0;11currentcontrols assertnative/failedtests/rawqualitynonzeroauthority and selectedci-successdependency. §98 independenthealthy0→0/invalid0→1tinycontrols and§103actualredhostedgate retained.",
+      "verified": true
+    },
+    {
+      "requirement": "Minimalpermissions for fork PRs",
+      "evidence": "Unchangedcontents:read/default-offexplicitselected mode;11currentcontrols forbidpull_request_target/workflow_run/write/id-token/continue-on-error. No newservice/token/permissions,not an actualfork/accountqualification.",
+      "verified": true
+    }
+  ],
+  "comparisons": {
+    "date": "2026-12-06",
+    "head": "4a895e29cbd8999b9f1d026692c50aa70c284178",
+    "scope": "Fresh tiny native unsharded versus four-shard equivalence control;zero productbodies/no CI/newpilot/realblobmerge",
+    "context": "cccccccccccccccccccccccccccccccccccccccc:107:1",
+    "source": {
+      "digest": "68d9583a38b20dbf412856cf4997509d1930ce25712d51a2b82cb9b98ac07b37",
+      "tests": [
+        "packages/cli/src/value.test.ts",
+        "packages/core/src/value.test.ts",
+        "packages/server/src/value.test.ts",
+        "packages/web/src/value.test.ts"
+      ],
+      "sources": [
+        "packages/cli/src/value.ts",
+        "packages/core/src/value.ts",
+        "packages/server/src/value.ts",
+        "packages/web/src/unused.tsx",
+        "packages/web/src/value.ts"
+      ],
+      "frozenInputCount": 22
+    },
+    "counts": {
+      "unshardedPassed": 8,
+      "shardedPassed": 8,
+      "syntheticBodyExecutions": 16,
+      "owningControlsPassed": 11,
+      "nativeMergeReplays": 1,
+      "mergeReplayNewBodies": 0
+    },
+    "equality": {
+      "rawSourceMapsAndCounters": true,
+      "statementFunctionBranchMaps": true,
+      "summaryJson": true,
+      "lcovRecords": true,
+      "nativeCaseFileIdNameModeState": true,
+      "weightedPackageSummary": true,
+      "unimportedTsxZero": true
+    },
+    "native": {
+      "unsharded": 1,
+      "partialProducers": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "merge": 1,
+      "signal": null,
+      "final": 1,
+      "qualityValid": true,
+      "failedCases": 0,
+      "exportsCopied": true,
+      "oomKilled": false,
+      "thresholdFailure": "Statements66.66<unchanged68. Bothfullandmerge remainfailed;fixtureunchanged/notreplayed/notpadded."
+    },
+    "globalCounters": {
+      "lines": {
+        "total": 5,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 80
+      },
+      "statements": {
+        "total": 6,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 66.66
+      },
+      "functions": {
+        "total": 5,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 80
+      },
+      "branches": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "artifacts": {
+      "fullRaw": "5ed988c3140dd54ed3d7537ca498370d2c99c0039c713339cc4b78e9fd3e7488",
+      "mergedRaw": "5ed988c3140dd54ed3d7537ca498370d2c99c0039c713339cc4b78e9fd3e7488",
+      "fullLcov": "620de52184b561f2ac1304ebb8757ea9fef095eb5027cb7068bc168e60f104d3",
+      "mergedLcov": "620de52184b561f2ac1304ebb8757ea9fef095eb5027cb7068bc168e60f104d3",
+      "summary": "f9cabcfe04ed7673e8ff39d4f0304a071a599e9bc9e15ca71821fcf4bcf2e2d5"
+    },
+    "limits": [
+      "Finite native tiny-source equivalence,not whole-product cleanbaseline/rawV8cause cure/performance/wholeimagecontext/forkexecution.",
+      "Negativecounterpolicyandhealthy0→0/invalid0→1tinycontrols remain separately proven in§98;actualhosted diagnosticpublication/source-qualityfailure in§§95/103 andordinaryintegration§106.",
+      "REL-04 stillPARTIAL:canonicalE2Ebest-effort/unboundedcopy isnot fixed by coveragecontrols.",
+      "COV-02 stillPARTIAL:realproductfunctions69.19<70and9partial+3merged rawissues retained."
+    ]
+  },
+  "preserved": [
+    {
+      "file": ".docker/coverage-ci.mjs",
+      "blob": "19d50330df0f8492f042ae87c61ac6bdce046fa9",
+      "unchangedSince": "edf8a9ef"
+    },
+    {
+      "file": ".docker/coverage-ci.test.mjs",
+      "blob": "a1386cf4a216667398ac677d32b9e30cab3ab766",
+      "unchangedSince": "edf8a9ef"
+    },
+    {
+      "file": ".docker/coverage-shard.mjs",
+      "blob": "9b1cef8561634b3e6df306fda6d48c4e4603634a",
+      "unchangedSince": "edf8a9ef"
+    },
+    {
+      "file": ".docker/run-coverage-merge.sh",
+      "blob": "dadee9f4bae89e0ff3edab160c88e3939f35ab01",
+      "unchangedSince": "edf8a9ef"
+    },
+    {
+      "file": ".docker/run-unit.sh",
+      "blob": "2c0902b2656c4610ac60c6e8601fc2a435bcec87",
+      "unchangedSince": "edf8a9ef"
+    },
+    {
+      "file": ".docker/coverage-tree.sh",
+      "blob": "cd6714445334d092552eca37a8af0ec91bb75f23",
+      "unchangedSince": "edf8a9ef"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "blob": "d9bb561e580d1afb2b182bb6257c2d354d4142a5",
+      "unchangedSince": "edf8a9ef"
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/audit/test-strategy/evidence/coverage-pilot-47623439593.json",
+      "sha256": "59eeb6a001fb8487a12c0669da8387bd5bd6e8048744db2cf2736c96ba78ff29"
+    },
+    {
+      "file": "docs/audit/test-strategy/evidence/coverage-integrity-7b6faf22.json",
+      "sha256": "b87eb717d817116c072c59f28ddd002575a35b93a52884a0d267833a336b8f94"
+    },
+    {
+      "file": "docs/audit/test-strategy/evidence/ci-47636534592.json",
+      "sha256": "3762a9d0a6fd94ca7d18457f47c9907c2bda85c8f39b38e8ed0b87509fca2509"
+    }
+  ],
+  "baseImage": "sha256:719262e2d54099d555f97b956159ad6a33c12d8dc40a3b133017dfa45ea613d8",
+  "fixtureImage": "sha256:f92bb1ffc712654558648c4aa7c08e213b5c7ad5d360778539dc1e0786245cfb",
+  "resources": "2CPU/8GiB/network-none/serial1worker/no retry;currenthelpers exactsource tinyfixture,not freshproductcontext",
+  "thresholdDeviation": {
+    "observed": "First unsharded fixture control executes8PASS/no test failure,returnsnative1 because native statements66.66<unchanged68. Original output/container/export retained. Remaining commands were paused,not retried.",
+    "decision": "Do not chase fixture green or alter denominator/source/thresholds. Treat this exact original source dataset as a threshold-negative equivalence control:four planned partialproducers still must eachreturn0 withcompletepass;one plannedmerge must match unshardedrawmaps/LCOV/summary/caseidentities andnative1 due the same threshold. Historical§98 positive tiny native0/final0 and masked/merged-quality0→1 controls remain separate evidence.",
+    "bounds": "No added body,command,repetition or newimage:still8full+8sharded syntheticexecutions andone replay. Unexpected partialproducer/test/setup/native failure or mismatch stops. Completeinputs/quality valid/rawvaluesunchanged;this is nativefailure authority,not a green baseline or productcampaign."
+  },
+  "rel04": {
+    "state": "PARTIAL",
+    "owningFile": "Makefile:test-e2e cleanup",
+    "unresolved": "Currentdocker cp ignorescopyfailures andhasno declaredHTML/trace/tree bounds. Do not closethis by firstfailure retention alone. NewE2Ecap policy needs explicitarbitration;no implementationinthisbatch.",
+    "retainedArtifactVolumes": [
+      {
+        "run": "ordinary47636534592",
+        "artifacts": [
+          {
+            "name": "playwright-report-partition-1-attempt-1",
+            "files": 68,
+            "totalBytes": 7298661,
+            "maxFileBytes": 1931567,
+            "maxFile": "playwright-report-partition-1-attempt-1/playwright-report/partition-1/standard/index.html"
+          },
+          {
+            "name": "playwright-report-partition-2-attempt-1",
+            "files": 142,
+            "totalBytes": 30234046,
+            "maxFileBytes": 2923861,
+            "maxFile": "playwright-report-partition-2-attempt-1/test-results/partition-2/linked/report.json"
+          },
+          {
+            "name": "playwright-report-partition-3-attempt-1",
+            "files": 266,
+            "totalBytes": 21423475,
+            "maxFileBytes": 2492216,
+            "maxFile": "playwright-report-partition-3-attempt-1/test-results/partition-3/standard/report.json"
+          },
+          {
+            "name": "playwright-report-partition-4-attempt-1",
+            "files": 124,
+            "totalBytes": 14425620,
+            "maxFileBytes": 2743363,
+            "maxFile": "playwright-report-partition-4-attempt-1/test-results/partition-4/standard/report.json"
+          }
+        ]
+      },
+      {
+        "run": "pilot47623439593",
+        "artifacts": [
+          {
+            "name": "playwright-report-partition-1-attempt-1",
+            "files": 93,
+            "totalBytes": 10350671,
+            "maxFileBytes": 1933967,
+            "maxFile": "playwright-report-partition-1-attempt-1/playwright-report/partition-1/standard/index.html"
+          },
+          {
+            "name": "playwright-report-partition-2-attempt-1",
+            "files": 161,
+            "totalBytes": 64673241,
+            "maxFileBytes": 15887633,
+            "maxFile": "playwright-report-partition-2-attempt-1/test-results/partition-2/standard/reasoning-budgets-live-nat-d2e29-t-replay-and-guarded-export-chromium/trace.zip"
+          },
+          {
+            "name": "playwright-report-partition-3-attempt-1",
+            "files": 266,
+            "totalBytes": 21424705,
+            "maxFileBytes": 2492219,
+            "maxFile": "playwright-report-partition-3-attempt-1/test-results/partition-3/standard/report.json"
+          },
+          {
+            "name": "playwright-report-partition-4-attempt-1",
+            "files": 124,
+            "totalBytes": 14422900,
+            "maxFileBytes": 2743295,
+            "maxFile": "playwright-report-partition-4-attempt-1/test-results/partition-4/standard/report.json"
+          }
+        ]
+      }
+    ],
+    "proposal": "Review reuseofexistingcoveragebounds64MiB/file,256MiB/tree,10000entries/depth24 forE2Eexport,withlinksrefused/nativefailurepreserved/nominal0exportfailure nonzero. Eightretainedordinary/pilotbrowserartifacttreesfitthese sizes,not proofallfutureoutputsfit orcopyI/O/hardlossbounded."
+  },
+  "audit": {
+    "done": 24,
+    "partial": 11,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 68.6
+  },
+  "validation": {
+    "metadataComparisonExit": 0,
+    "fixtureBuildExit": 0,
+    "controlsExit": 0,
+    "equivalence": "PASSwithnativefull/merge1preserved",
+    "zeroProductTestBodies": true,
+    "noCIOrPush": true,
+    "closureStatusAuditExit": 0
+  },
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/ci03-closure-4a895e29-2kf0id"
+}

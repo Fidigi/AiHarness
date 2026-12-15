@@ -1,0 +1,280 @@
+{
+  "date": "2026-12-09",
+  "scope": "One authorized local V8 product capture. Not a whole shard, historical input replay, new global baseline or CI run.",
+  "source": {
+    "trackedExecutable": "b1520b575b9fe9634d551bf71f3be0f88c249cce",
+    "diagnostic": "81998d8e73e5fd20b82e008a60c702a88e2ef653",
+    "retainedImage": "sha256:3edcfee470804ecd2150e36fbc4f2d20e8928e68b62d6680aa37e4df1241ba6c",
+    "baseAndCandidateInputs": 2077,
+    "coverageManifestDigest": "8e531ac19e300b7045e58ab7e7fe4bfa0af1ef16e3c94053118481795ba0f0d3",
+    "historicalManifestDigest": "bfdd07430520b7a7127f9cc2464a4fa902162f511db799af269384355d33ba6e",
+    "observerSHA256": "10fb88214cde7dc32b660e62f79d2c907e51506c756deac28134af7f6e985f0f",
+    "configSHA256": "55ea645fb3f87f792b3198d910550302c21414cadf42a39e43cb68aba8ea0f8f",
+    "lockSHA256": "87cc982e717346112a5db1ae9ec66db14d36ae4d5c37dd9d0e1d6fbe5e61d7a0",
+    "node": "v24.15.0",
+    "v8": "13.6.233.17-node.48",
+    "versions": {
+      "@vitest/coverage-v8": "5.0.3",
+      "vitest": "5.0.3",
+      "ast-v8-to-istanbul": "1.0.7",
+      "@bcoe/v8-coverage": "1.0.2",
+      "typescript": "5.9.3"
+    },
+    "localContext": {
+      "invocationId": "7b39640c-f8d6-43b4-9f75-42cd5ea1b104",
+      "contextValid": true,
+      "context": {
+        "source": "b1520b575b9fe9634d551bf71f3be0f88c249cce",
+        "runId": "135",
+        "runAttempt": "1"
+      }
+    },
+    "contextNote": "Local diagnostic context, not GitHub run 135."
+  },
+  "profile": {
+    "cpu": 2,
+    "memoryGiB": 8,
+    "pids": 256,
+    "init": true,
+    "network": "none",
+    "mounts": 0,
+    "runArgs": [
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "packages/core/src/tools/shell-command-runtime.test.ts",
+      "--coverage",
+      "--maxWorkers=1",
+      "--retry=0",
+      "--bail=1",
+      "--reporter=default",
+      "--reporter=json",
+      "--reporter=/app/.docker/unit-outcomes.mjs",
+      "--reporter=/app/.cov02-capture.mjs",
+      "--outputFile.json=/app/test-results/unit/vitest.json"
+    ],
+    "supervisorLimitSeconds": 180,
+    "containerStartedAt": "2026-12-09T18:54:12.479699788Z",
+    "containerFinishedAt": "2026-12-09T18:54:16.768089063Z"
+  },
+  "native": {
+    "code": 1,
+    "signal": null,
+    "oomKilled": false,
+    "attachExit": 1,
+    "thresholdErrors": [
+      "ERROR: Coverage for lines (2.71%) does not meet global threshold (70%)",
+      "ERROR: Coverage for functions (1.9%) does not meet global threshold (70%)",
+      "ERROR: Coverage for statements (2.22%) does not meet global threshold (68%)",
+      "ERROR: Coverage for branches (1.09%) does not meet global threshold (55%)"
+    ],
+    "unitFiles": 1,
+    "pairedPass": 17,
+    "unhandledErrors": 0,
+    "retries": 0,
+    "repeats": 0,
+    "identitiesMatchedPriorCatalog": true,
+    "completeAccounting": true
+  },
+  "coverage": {
+    "target": "packages/core/src/tools/shell-command-runtime.ts",
+    "sourceSHA256": "67ad14c176336839aa4dbc51fb51af2bae8f14fbeba0a1fae676aab46066a05e",
+    "originalLocation": {
+      "start": {
+        "line": 317,
+        "column": 6
+      },
+      "end": {
+        "line": 319,
+        "column": null
+      }
+    },
+    "type": "if",
+    "localCounter": "42",
+    "finalHits": [
+      8,
+      -1
+    ],
+    "vitestJSONAgrees": true,
+    "independentReports": false,
+    "eligibleSources": 546,
+    "integrity": {
+      "valid": false,
+      "issueCount": 1,
+      "samples": [
+        {
+          "file": "packages/core/src/tools/shell-command-runtime.ts",
+          "metric": "b",
+          "counter": "42",
+          "branch": 1,
+          "value": -1,
+          "reason": "negative"
+        }
+      ],
+      "truncated": false
+    },
+    "historicalMergedHits": [
+      15,
+      -3
+    ],
+    "historicalProducerValues": [
+      null,
+      -1,
+      null,
+      -2
+    ]
+  },
+  "capture": {
+    "stages": [
+      "00-window.json",
+      "01-group.json"
+    ],
+    "project": "",
+    "environment": "ssr",
+    "scriptId": "268",
+    "startOffset": 209,
+    "rawFunctions": 37,
+    "rawRanges": 126,
+    "rawCountMin": 0,
+    "rawCountMax": 64,
+    "offlineSingleWindowNormalization": {
+      "library": "1.0.2",
+      "functions": 37,
+      "ranges": 125,
+      "min": 0,
+      "max": 64,
+      "sha256": "f468380c67866039fe80f21aa8dbd216fd35e34bf697240b51a4d5a9346048ac",
+      "scope": "Derived from the sole recorded window, not witnessed converter input or a remap replay."
+    },
+    "capturedRemapInput": false,
+    "capturedRemapOutput": false,
+    "capturedFinalObserverRecord": false,
+    "convertedOutputAuthority": "Native Istanbul JSON and Vitest JSON coverageMap, not the absent observer final.",
+    "actualConversionReplay": "NOT RUN: exact conversion-time code, normalized map, merged ranges and effective wrapper are absent.",
+    "missingReason": "UNKNOWN. The reporter records neither the first failing predicate nor the arguments of a missed remap hook. No assertion about which guard failed."
+  },
+  "decision": {
+    "symptom": "REPRODUCED for this source location in a local one-file selection",
+    "captureChain": "INCOMPLETE",
+    "firstNegativeStage": "UNKNOWN",
+    "COV02": "PARTIAL",
+    "cleanBaseline": false,
+    "ciOrProductPatch": false,
+    "next": "No further product run under this approval. Preserve existing reader and data; distinguish missing callback from map/code/size/write refusal before any separately authorized capture."
+  },
+  "inputs": [
+    {
+      "file": "attach.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "file": "console.log",
+      "bytes": 49024,
+      "sha256": "7112830958027fa648dbded2c6e0e77aebf0886307cead18768130867acbb1da"
+    },
+    {
+      "file": "container.json",
+      "bytes": 6557,
+      "sha256": "629c25c022697cb4a3273e7eed77bcbfb473df20794daa0b1e6d274aab8209ee"
+    },
+    {
+      "file": "cov02-shell-capture/00-window.json",
+      "bytes": 8526,
+      "sha256": "d6632ca86de73828bc2a85a0349c08fa3cbf57b1c43cf92b1ccd0ab15a5e6077"
+    },
+    {
+      "file": "cov02-shell-capture/01-group.json",
+      "bytes": 60,
+      "sha256": "db218732b47147028e8051e8babadc504ae14368139d6bd7ce3603850dcf9928"
+    },
+    {
+      "file": "coverage-final.json",
+      "bytes": 21903747,
+      "sha256": "3bc11fd8c6574a62f89763e9b6cb6808486fa44f6621fe689f6868e6f92a71d1"
+    },
+    {
+      "file": "executed-admit.mjs",
+      "bytes": 2397,
+      "sha256": "0c9938b7a8a398b54f3fd8a27b93f5238cc6f413867070b163b04cdfaa8871fe"
+    },
+    {
+      "file": "in/admit.mjs",
+      "bytes": 2397,
+      "sha256": "0c9938b7a8a398b54f3fd8a27b93f5238cc6f413867070b163b04cdfaa8871fe"
+    },
+    {
+      "file": "in/baseline-inputs.json",
+      "bytes": 389460,
+      "sha256": "bd35b06e7c4f087450bfca81d29b80ec3ee5eb85f09bd6718ca2add9345d24ae"
+    },
+    {
+      "file": "in/calibration.json",
+      "bytes": 7413,
+      "sha256": "367fe9dc9b8fb72eb1c6149fd5f431ca5e4722209b37a55f1c8b5507cb5c922d"
+    },
+    {
+      "file": "in/candidate-inputs.json",
+      "bytes": 389459,
+      "sha256": "8da37632ef6240dbdd8a659c21faee3659d3e59b328b2fce9b9898bf5894439d"
+    },
+    {
+      "file": "in/catalog.json",
+      "bytes": 3784,
+      "sha256": "6d2a98a2153e1005545a4195b1c4773d565bfe54a0014d1da2496ffcea501be1"
+    },
+    {
+      "file": "in/cov02-capture.mjs",
+      "bytes": 3609,
+      "sha256": "10fb88214cde7dc32b660e62f79d2c907e51506c756deac28134af7f6e985f0f"
+    },
+    {
+      "file": "in/overlay/packages/server/src/api/sidebar-http.test.ts",
+      "bytes": 18072,
+      "sha256": "a686177d193bebe0e85b3d7059fdecd9b816800bcb73a8939c3d524e08f57a67"
+    },
+    {
+      "file": "in/overlay/packages/server/src/api/sidebar-routes.ts",
+      "bytes": 4979,
+      "sha256": "7caac96f04c0a9cb9fc75f70134a4f39a6bedc937fa90efd3acc5ea7cc2aeee1"
+    },
+    {
+      "file": "in/overlay/packages/server/src/index.ts",
+      "bytes": 85600,
+      "sha256": "785fb4287383f98c61ec5219e725368073dd249bbe49329c7f21f879cd454f09"
+    },
+    {
+      "file": "out/admission.json",
+      "bytes": 789,
+      "sha256": "baf370680e94537fb34a2f5aea1149b9a67292b4dbefc49b2de111688c6f5d69"
+    },
+    {
+      "file": "out/native.json",
+      "bytes": 37,
+      "sha256": "521ad85839d4565b91d84c4ae3049467932705c2b0f2b2ab74574d05b534887e"
+    },
+    {
+      "file": "unit/outcomes.json",
+      "bytes": 6195,
+      "sha256": "a55c9d5a3247069020805d4aa7120d5a7d8482295e81b34b856ffa5ea2d5c2df"
+    },
+    {
+      "file": "unit/progress.jsonl",
+      "bytes": 3237,
+      "sha256": "5d597faf255187b83a1170c7264b88530813de32bb5898e31a3e52d4718bc6df"
+    },
+    {
+      "file": "unit/vitest.json",
+      "bytes": 21909018,
+      "sha256": "4e4826c07a36f5cfd590cb39b7390bfc77bfd7af962d5ef54410f4283a5ed85d"
+    }
+  ],
+  "metadataReaderSHA256": "fad44e94c0bdbce075476fcd78e904dcf403390f0655d64fe3b0aba554ab3309",
+  "metadataReview": {
+    "exitCode": 0,
+    "oomKilled": false,
+    "inputs": 21,
+    "manifestSHA256": "294431f3efb069a078520a30ca7d672e7bafde565d9c624da9f8386f991353ba",
+    "productTestsReplayed": 0,
+    "rawPayloadPublication": false
+  }
+}

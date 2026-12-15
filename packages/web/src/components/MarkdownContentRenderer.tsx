@@ -9,6 +9,7 @@ import './MarkdownContent.css';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useI18n } from '../hooks/useI18n';
 import { openWorkspaceFile } from './workspace-file-intent';
+import { PlantUmlPreview } from './PlantUmlPreview';
 
 const sanitizeSchema = {
   ...defaultSchema,
@@ -128,6 +129,16 @@ function Heading({ level, children }: { level: 1 | 2 | 3 | 4 | 5 | 6; children?:
   return <h6 id={id}>{children}</h6>;
 }
 
+function renderCode(className: string | undefined, children: ReactNode, diagramScope?: string) {
+  const code = String(children).replace(/\n$/, '');
+  const language = /(?:^|\s)language-([\w+-]+)/.exec(className ?? '')?.[1]?.toLocaleLowerCase() ?? '';
+  if (!language && !String(children).includes('\n')) return <code className="inline-code">{children}</code>;
+  if (language === 'mermaid') return <MermaidBlock source={code} />;
+  const literal = <CodeBlock code={code} language={language} />;
+  return diagramScope && (language === 'plantuml' || language === 'puml')
+    ? <>{literal}<PlantUmlPreview key={`${diagramScope}\0${code}`} source={code} /></> : literal;
+}
+
 const components: Components = {
   h1: ({ children }) => <Heading level={1}>{children}</Heading>,
   h2: ({ children }) => <Heading level={2}>{children}</Heading>,
@@ -136,12 +147,7 @@ const components: Components = {
   h5: ({ children }) => <Heading level={5}>{children}</Heading>,
   h6: ({ children }) => <Heading level={6}>{children}</Heading>,
   pre: ({ children }) => <>{children}</>,
-  code: ({ className, children }) => {
-    const code = String(children).replace(/\n$/, '');
-    const language = /(?:^|\s)language-([\w+-]+)/.exec(className ?? '')?.[1]?.toLocaleLowerCase() ?? '';
-    if (!language && !String(children).includes('\n')) return <code className="inline-code">{children}</code>;
-    return language === 'mermaid' ? <MermaidBlock source={code} /> : <CodeBlock code={code} language={language} />;
-  },
+  code: ({ className, children }) => renderCode(className, children),
   table: ({ children }) => <div className="table-scroll"><table>{children}</table></div>,
   a: ({ href, children }) => {
     if (href?.toLocaleLowerCase().startsWith('file:')) return <a href={href} onClick={event => {
@@ -168,16 +174,19 @@ export interface MarkdownContentProps {
   compact?: boolean;
   /** Optional in-pane document actions. Relative/file/hash hrefs never become routes. */
   onReference?: (href: string) => void;
+  /** Exact settled chat view; non-chat/literal surfaces never get a render control. */
+  diagramScope?: string;
 }
 
-export default memo(function MarkdownContentRenderer({ content, keepLineBreaks = false, compact = false, onReference }: MarkdownContentProps) {
-  const renderComponents = useMemo<Components>(() => onReference ? {
+export default memo(function MarkdownContentRenderer({ content, keepLineBreaks = false, compact = false, onReference, diagramScope }: MarkdownContentProps) {
+  const renderComponents = useMemo<Components>(() => ({
     ...components,
-    a: ({ href, children }) => {
+    ...(diagramScope ? { code: ({ className, children }) => renderCode(className, children, diagramScope) } : {}),
+    ...(onReference ? { a: ({ href, children }) => {
       if (href && /^https?:\/\//i.test(href)) return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
       return href ? <button type="button" className="markdown-reference" onClick={() => onReference(href)}>{children}</button> : <span>{children}</span>;
-    },
-  } : components, [onReference]);
+    } } : {}),
+  }), [onReference, diagramScope]);
   if (compact) return <span className="markdown-compact">{markdownPreviewText(content)}</span>;
   return <div className="markdown-content">
     <ReactMarkdown

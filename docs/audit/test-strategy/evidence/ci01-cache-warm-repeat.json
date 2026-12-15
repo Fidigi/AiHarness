@@ -1,0 +1,100 @@
+{
+  "checkpoint": 183,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-13T14:25:01.640Z",
+    "authorization": "Maintainer: Retente",
+    "source": "11e299486c34af20563871739c483107d402c398",
+    "tree": "048143616afa327faff764351c927464df670fa2",
+    "archiveSha256": "f30d0722660606b7aefc90f0812095705a1f0ba8fd8ef5cfedccd1e191d13c54",
+    "firstBuildExit": 2,
+    "firstBuildLogSha256": "c3fab3e43e19959c9911ad31c90a82cafbf9024c740aa8bd9a50957e7b49327f",
+    "firstDiscoveryExit": 139,
+    "scope": "Exactly one explicitly requested repeat of the original canonical Docker build from identical frozen source and pinned PlantUML, with dependency cache allowed. If fresh build passes, run the two previously unexecuted canonical EN/light and FR/dark model-cache cases as one exact file selection on the new image, no extra --list, retry, workflow launch, timeout or policy change. Stop on next failure, preserve both attempts.",
+    "buildSeconds": 600,
+    "bodyAdmission": {
+      "wallSeconds": 210,
+      "attachSeconds": 225,
+      "network": "none",
+      "cpus": 2,
+      "memoryGiB": 8,
+      "shmGiB": 1,
+      "pids": 384,
+      "worker": 1,
+      "retry": 0,
+      "parentMs": 30000,
+      "evidenceMiB": 64
+    }
+  },
+  "priorStops": {
+    "discoveryExit": 139,
+    "makeExit": 2
+  },
+  "canonicalRepeatBuild": {
+    "exit": 0,
+    "image": "sha256:68257f171255d1cbd3553d660d331ea7e197d4a0d71724b2f6d3ed56c2299780",
+    "packagingPasses": 10,
+    "nodeControlPasses": 130,
+    "verifiedContextInputs": 1381,
+    "verifiedRuntimeInputs": 1381,
+    "browserSpecSha256": "20918beb8ccbe89d27a5d0642107d8b6e53a59b4fba06d358dd4d80e14389cef",
+    "logSha256": "01cd4f1b8001ba72f9c7be94d8f98dc8d1e1a73bc9fd541adf4a5c850344d7bc"
+  },
+  "selectedNormal": {
+    "rows": [
+      {
+        "id": "1bf6a7ba1e83f855f302-7fc38cd9f81c6f6f7b6d",
+        "title": "en/light: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+        "project": "chromium",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 13385,
+        "timeoutMs": 30000,
+        "attachments": [
+          "live-cache-state",
+          "quota-admission-timing"
+        ]
+      },
+      {
+        "id": "1bf6a7ba1e83f855f302-eef490ce41150f061cfe",
+        "title": "fr/dark: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+        "project": "chromium",
+        "status": "timedOut",
+        "retry": 0,
+        "durationMs": 30276,
+        "timeoutMs": 30000,
+        "attachments": [
+          "quota-admission-timing",
+          "error-context",
+          "trace"
+        ]
+      }
+    ],
+    "reportSha256": "04eaf2999f4ae95d9669379afaafbb986d64b38fc130f97d8d24191fc55a4e65",
+    "receiptSha256": "b18762c4a71afeaf8ac6ede8e3655022d126b4abcd36ad47c6663a12ca195f69",
+    "nativeExit": 1,
+    "finalExit": 1,
+    "oomKilled": false,
+    "playwright": "1.63.0",
+    "chromium": "156.0.8078.129-1~deb12u1",
+    "runnerDurationMs": 58878.252033,
+    "runnerStop": "Testing stopped early after 1 maximum allowed failures.",
+    "frFailure": {
+      "location": "e2e/model-cache-live.spec.ts:140:99",
+      "pendingAdmissionLocation": "e2e/model-cache-live.spec.ts:138:38",
+      "interceptor": "aside.pwa-status",
+      "banner": "Hors ligne — les actions serveur sont temporairement indisponibles.",
+      "errorContextSha256": "fff29dc4715736c39adc86e86f822898fb21ae2b52ffa25e133ed525fe315f11",
+      "trace": {
+        "traceSha256": "fe1ec9bf2e0c561d0f7bb8a65ad28039acea7aed213e73a2d0e10abf08533ec6",
+        "traceBytes": 2215475,
+        "loopbackApiReferences": 211,
+        "agentRunPostReferences": []
+      },
+      "cacheWarmingReached": false
+    }
+  },
+  "interpretation": "The first failed build is preserved. The authorized repeat clears all build controls, and the original EN billing witness passes without instrumentation. The FR witness stops before provider admission, with the offline status banner physically intercepting Send under network-none. Local profile differs from ordinary CI; this does not establish a product or hosted root cause. No third attempt, hosted dispatch, assertion or deadline change.",
+  "rawLocalRoot": "/tmp/ci01-cache-warm-retry-Plft0L"
+}

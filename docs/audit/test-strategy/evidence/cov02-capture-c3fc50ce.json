@@ -1,0 +1,176 @@
+{
+  "date": "2026-12-09",
+  "scope": "Offline calibration with supplied synthetic ranges on transpiled tracked source; no product import, tests, V8 collection, full coverage or CI.",
+  "source": "c3fc50ce5d98e80726c126a1eede63148ffab716",
+  "historicalRun": 47623439593,
+  "historicalSource": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+  "historicalManifestDigest": "bfdd07430520b7a7127f9cc2464a4fa902162f511db799af269384355d33ba6e",
+  "target": {
+    "file": "packages/core/src/tools/shell-command-runtime.ts",
+    "counter": "42",
+    "branch": 1,
+    "type": "if",
+    "location": {
+      "start": {
+        "line": 317,
+        "column": 6
+      },
+      "end": {
+        "line": 319,
+        "column": null
+      }
+    },
+    "source": "      if (active.snapshot.status === 'running') {\n        active.snapshot.status = result.exitCode === 0 ? 'completed' : 'failed';\n      }",
+    "producerValues": [
+      null,
+      -1,
+      null,
+      -2
+    ],
+    "merged": [
+      15,
+      -3
+    ],
+    "sourceSha256": "67ad14c176336839aa4dbc51fb51af2bae8f14fbeba0a1fae676aab46066a05e"
+  },
+  "ownerSourceSHA256": "79c1b1437f34f34c8f04f4e0865bb9b7c84d8bae3e7a6db480281503c7d6ac38",
+  "ordinaryCatalog": {
+    "receipt": "ci-native-48148217458.json",
+    "file": "packages/core/src/tools/shell-command-runtime.test.ts",
+    "plannedCases": 17,
+    "partitions": [
+      "unit-results-partition-2-attempt-1"
+    ],
+    "scope": "Existing ordinary report, not attribution of historical coverage counts or new executions."
+  },
+  "versions": {
+    "@vitest/coverage-v8": "5.0.3",
+    "vitest": "5.0.3",
+    "ast-v8-to-istanbul": "1.0.7",
+    "@bcoe/v8-coverage": "1.0.2",
+    "typescript": "5.9.3"
+  },
+  "installedSources": {
+    "@vitest/coverage-v8/dist/index.js": "7ad0e1fc397b5bc41ef5d85cd6bd51c8c7dc1a36d2815e0e9db0e308a13584d9",
+    "@vitest/coverage-v8/dist/provider.js": "177036ff25749fa505e41ff16e0e6a31e5b3d53d304d57e81b25b36eb258cb60",
+    "vitest/dist/chunks/index.DpLw24bj.js": "1530a89d189ebdc57a1577e7fbfcd34eac55a0165589265b8d776b33f83678bd",
+    "ast-v8-to-istanbul/dist/index.mjs": "855d3467ff70f75a152bee7fd3e51fc8c1207b7f25809853570f099ed1c1e566",
+    "@bcoe/v8-coverage/src/lib/merge.js": "a9c43cfa7a0eb4a654cd3b40f6f713ba44e5ca474451c5467cd4b0b0a65562da"
+  },
+  "observerSHA256": "10fb88214cde7dc32b660e62f79d2c907e51506c756deac28134af7f6e985f0f",
+  "calibrationReaderSHA256": "e64d31a6ee90597ef3071c395c43733f16825fdc4ec920a38c038097696278af",
+  "calibration": {
+    "input": "Two fabricated whole-script/consequent range pairs, TypeScript transform and map (not the Vitest worker transform).",
+    "absoluteOffsets": [
+      10764,
+      10807,
+      10909
+    ],
+    "windowCounts": [
+      [
+        1,
+        2
+      ],
+      [
+        1,
+        3
+      ]
+    ],
+    "mergedCounts": [
+      2,
+      5
+    ],
+    "convertedLocation": {
+      "line": 317,
+      "column": 6
+    },
+    "outputHits": [
+      5,
+      -3
+    ],
+    "capturedStages": [
+      "window",
+      "window",
+      "group",
+      "remap-input",
+      "remap-output",
+      "final"
+    ],
+    "unobservedAndObservedFullMapsIdentical": true,
+    "rawProductDataCollected": false,
+    "bodyExecutions": 0,
+    "sourceMapSHA256": "f33c0ce5a1c129e46b1d20b365b5467d46a1f5252de7ac49d2386aef498b96d5",
+    "transformSHA256": "63a1664b0706d24c8b02abead83f81cd2974ca275fc6a2a12cec43189a678a5a",
+    "stageSHA256": {
+      "00-window.json": "5620fb3cecd010bbf1a6e4ff2e712a844a083a485c30dd69e2f0fc145f870cf8",
+      "01-window.json": "eeea8ba9fedb11fbf187257cb59b6acc0a44bea222fcf0b5d4a2b51fa60732fd",
+      "02-group.json": "c144fe1b56312034008686ca901304ba696740c001abbd2dabb431467a0f55e2",
+      "03-remap-input.json": "c7ff03d4e5a1cdf63ecf6b6f5ac6b4b27717d5a650a638d2749658cdc1b03e8e",
+      "04-remap-output.json": "76e76d37eae42892b86d4564555afacae81b33ad2c2c21361f5c6043ad15b4ba",
+      "05-final.json": "3226710289a5135706797b2a40d34cb9e3901a56e0f766aec3c7855cc90be81a"
+    }
+  },
+  "limitations": [
+    "Calibration deliberately supplies nonphysical parent/child count relationships. Matching -3 is not a reproduction of historical inputs or proof of a converter defect.",
+    "The worker raw range file and the transform at actual worker execution time are not in historical blobs. The observer sees the controller-side provider input and conversion-time code/map, not those historical bytes.",
+    "onCoverage occurs before native threshold reporting. The capture cannot replace runner status, a valid whole-product counter census, or global thresholds."
+  ],
+  "metadataProfiles": {
+    "image": "sha256:3edcfee470804ecd2150e36fbc4f2d20e8928e68b62d6680aa37e4df1241ba6c",
+    "cpus": 2,
+    "memoryGiB": 8,
+    "pidsLimit": 256,
+    "network": "none",
+    "ports": [],
+    "init": true,
+    "timeoutSeconds": 90,
+    "catalogRead": {
+      "exit": 0,
+      "nonOOM": true,
+      "sourceArchiveDigests": "ci-native-48148217458.json",
+      "matchedOwnerRowsSHA256": "6d2a98a2153e1005545a4195b1c4773d565bfe54a0014d1da2496ffcea501be1"
+    },
+    "calibrationAttempts": [
+      {
+        "readerSHA256": "3391e012d46d739f63b09cbfcd373944c3f85d5a58bf5be341a6eb4f5bfc84aa",
+        "exit": 1,
+        "nonOOM": true,
+        "phase": "Unique generated guard lookup, before either conversion; two block guards share the condition. No successful capture.",
+        "logSHA256": "b76dd6778595ccf0f6451e8403ff5281e0e4a9d49b8c190ae251683e5ea69a87"
+      },
+      {
+        "readerSHA256": "160d86b63f301ba82f7a1889a7b57a319b5878eed6dd927c32dab3aa505219b1",
+        "exit": 0,
+        "nonOOM": true,
+        "phase": "Guard and consequent lookup, uniquely mapped back to original 317:6; raw and observed calibration",
+        "observerSHA256": "00b34ade83e5ad72c5ac1cdc5c32ba1e98e448f734dfd3ef0164b24b4a3deada"
+      },
+      {
+        "readerSHA256": "e64d31a6ee90597ef3071c395c43733f16825fdc4ec920a38c038097696278af",
+        "observerSHA256": "10fb88214cde7dc32b660e62f79d2c907e51506c756deac28134af7f6e985f0f",
+        "exit": 0,
+        "nonOOM": true,
+        "phase": "Final observer with a single-file admission guard; synthetic single-spec accepted and two-spec rejected. No runner discovery/body credit."
+      }
+    ],
+    "inputDigests": {
+      "calibrate-final.mjs": "e64d31a6ee90597ef3071c395c43733f16825fdc4ec920a38c038097696278af",
+      "catalog.json": "6d2a98a2153e1005545a4195b1c4773d565bfe54a0014d1da2496ffcea501be1",
+      "cov02-capture.mjs": "10fb88214cde7dc32b660e62f79d2c907e51506c756deac28134af7f6e985f0f",
+      "coverage-pilot-47623439593.json": "59eeb6a001fb8487a12c0669da8387bd5bd6e8048744db2cf2736c96ba78ff29",
+      "current.test.ts": "79c1b1437f34f34c8f04f4e0865bb9b7c84d8bae3e7a6db480281503c7d6ac38",
+      "current.ts": "67ad14c176336839aa4dbc51fb51af2bae8f14fbeba0a1fae676aab46066a05e",
+      "historical.test.ts": "79c1b1437f34f34c8f04f4e0865bb9b7c84d8bae3e7a6db480281503c7d6ac38",
+      "historical.ts": "67ad14c176336839aa4dbc51fb51af2bae8f14fbeba0a1fae676aab46066a05e",
+      "postpilot-local-04024e77.json": "22a671e0963561ac64f37e222c1819babc2e32b4de10678d7fa5980dbb32d0a9"
+    },
+    "productCaptureLaunched": false
+  },
+  "decision": {
+    "COV02": "PARTIAL",
+    "rawProductCounterCause": "UNKNOWN",
+    "cleanBaseline": false,
+    "pushNeeded": false,
+    "proposedAdmission": "One local coverage invocation; one named owner file, 17 expected cases, no CI or full shard."
+  }
+}

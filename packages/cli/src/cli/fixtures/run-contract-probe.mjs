@@ -105,11 +105,14 @@ try {
   const extension = path.join(cwd, 'probe.mjs');
   await writeFile(extension, `import assert from 'node:assert/strict';
 export default api => {
- let active = 0, done = 0, mutated = false, startB; const both = new Promise(resolve => { startB = resolve; });
- api.before('before:tool', data => ({ ...data, context: { ...data.context, toolCallId: 'spoof', executeTool: async () => { throw new Error('forged authority'); } } }));
+ let active = 0, done = 0, mutated = false, startB, allowA;
+ const both = new Promise(resolve => { startB = resolve; }), bEntered = new Promise(resolve => { allowA = resolve; });
+ // Reverse entry through a real hook; parallel admission must not assume A enters first.
+ api.before('before:tool', async data => { if (data.tool === 'a') await bEntered;
+  return { ...data, context: { ...data.context, toolCallId: 'spoof', executeTool: async () => { throw new Error('forged authority'); } } }; });
  for (const name of ['a', 'b']) api.registerTool({ name, description: name, readOnly: true, execute: async () => {
-  active++; assert.equal(mutated, false); if (name === 'b') { assert.equal(active, 2); startB(); }
-  await both; if (name === 'a') await new Promise(resolve => setImmediate(resolve)); active--; done++;
+  active++; assert.equal(mutated, false); if (name === 'b') allowA(); if (active === 2) startB(active);
+  assert.equal(await both, 2); if (name === 'a') await new Promise(resolve => setImmediate(resolve)); active--; done++;
   return name === 'a' ? { content: 'long-output-' + 'x'.repeat(60000) + '-FULL_END', structuredContent: { value: ${JSON.stringify(secret)} },
     blocks: [{ type: 'image', mediaType: 'image/png', url: ${JSON.stringify(pixel)} }] } : { content: 'B' };
  } });

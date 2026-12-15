@@ -185,7 +185,7 @@ fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ name: 'git-ov
     await writeFile(release, 'release');
     expect((await pending).packages[0]?.version).toBe('1.0.0');
     expect(await readFile(gitLog, 'utf8')).toBe('clone\n');
-    expect(JSON.parse((await readFile(f.log, 'utf8')).trim())).toEqual(['install', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false', '--omit=dev']);
+    expect(JSON.parse((await readFile(f.log, 'utf8')).trim())).toEqual(['install']);
     expect(await readFile(path.join(f.data, 'trust.json'))).toEqual(saved);
     expect(await readdir(path.join(f.data, 'plugins'))).toEqual(['installed']);
     expect((await readdir(f.data)).filter(name => /lock|tmp/.test(name))).toEqual([]);

@@ -409,15 +409,17 @@ describe('McpSessionHost', () => {
     await host.shutdown();
   });
 
-  it('retains connections during a prompt and closes them after the explicit idle window', async () => {
+  it.each([20, 0])('retains active and renewed connections with an idle timeout of %i', async idleMs => {
     const { agentDir, project, trust } = await workspace();
     await writeConfig(agentDir, { idle: { command: 'node' } });
     const close = vi.fn(async () => undefined);
+    let reserved = false;
     const host = new McpSessionHost({
       agentDir,
       trustManager: trust,
       startupWaitMs: 1_000,
-      idleMs: 20,
+      idleMs,
+      canReleaseIdle: () => !reserved,
       connect: async () => ({
         tools: [{
           name: 'read', remoteName: 'read', description: 'Read',
@@ -428,41 +430,68 @@ describe('McpSessionHost', () => {
         close,
       }),
     });
-    await host.prepareForPrompt({ sessionId: 'idle', cwd: project });
-    await new Promise(resolve => setTimeout(resolve, 30));
-    expect(close).not.toHaveBeenCalled();
-    host.finishPrompt('idle');
-    await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
-    expect(host.getPreparedTools('idle').tools).toEqual([]);
-    const inventory = host.decorateInventory(await inspectMcpConfig({ agentDir }));
-    expect(inventory.servers[0]?.runtimeStatus).toMatchObject({ state: 'closed', sessionId: 'idle' });
-    await host.shutdown();
+    try {
+      await host.prepareForPrompt({ sessionId: 'idle', cwd: project });
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      host.renewIdleRetention('idle', project);
+      await vi.advanceTimersByTimeAsync(40);
+      expect(close).not.toHaveBeenCalled();
+      host.finishPrompt('idle');
+      await vi.advanceTimersByTimeAsync(15);
+      host.renewIdleRetention('idle', project);
+      await vi.advanceTimersByTimeAsync(15);
+      expect(close).not.toHaveBeenCalled();
+      reserved = true;
+      await vi.advanceTimersByTimeAsync(5);
+      expect(close).not.toHaveBeenCalled();
+      reserved = false;
+      await vi.advanceTimersByTimeAsync(15);
+      host.renewIdleRetention('idle', '/different-workspace');
+      await vi.advanceTimersByTimeAsync(5);
+      expect(close).toHaveBeenCalledTimes(idleMs ? 1 : 0);
+      if (!idleMs) await host.releaseSession('idle');
+      expect(close).toHaveBeenCalledOnce();
+      expect(host.getPreparedTools('idle').tools).toEqual([]);
+      host.renewIdleRetention('idle', project);
+      expect(host.getPreparedTools('idle').tools).toEqual([]);
+      const inventory = host.decorateInventory(await inspectMcpConfig({ agentDir }));
+      expect(inventory.servers[0]?.runtimeStatus).toMatchObject({ state: 'closed', sessionId: 'idle' });
+    } finally { vi.useRealTimers(); await host.shutdown(); }
   });
 
-  it('lets an abort stop the startup wait without waiting for a transport deadline', async () => {
+  it('withdraws the startup wait promptly but owns a late transport through close', async () => {
     const { agentDir, project, trust } = await workspace();
     await writeConfig(agentDir, { slow: { command: 'node' } });
-    const connect: McpHostConnect = (_target, signal) => new Promise((_resolve, reject) => {
-      signal.addEventListener('abort', () => {
-        const error = new Error('aborted');
-        error.name = 'AbortError';
-        reject(error);
-      }, { once: true });
-    });
-    const host = new McpSessionHost({
-      agentDir,
-      trustManager: trust,
-      startupWaitMs: 10_000,
-      deadlineMs: 10_000,
-      connect,
-    });
+    const started = Promise.withResolvers<AbortSignal>();
+    const handshake = Promise.withResolvers<void>();
+    const closed = Promise.withResolvers<void>();
+    const closing = Promise.withResolvers<void>();
+    const connect: McpHostConnect = async (_target, signal) => {
+      started.resolve(signal);
+      await handshake.promise;
+      return { tools: [], redact: value => value, callTool: async () => ({ content: [] }),
+        close: () => { closing.resolve(); return closed.promise; } };
+    };
+    const host = new McpSessionHost({ agentDir, trustManager: trust, startupWaitMs: 10_000, deadlineMs: 10_000, connect });
     const controller = new AbortController();
-    const started = Date.now();
     const preparing = host.prepareForPrompt({ sessionId: 'abort', cwd: project, signal: controller.signal });
-    setTimeout(() => controller.abort(), 20);
-    await expect(preparing).rejects.toMatchObject({ name: 'AbortError' });
-    expect(Date.now() - started).toBeLessThan(1_000);
-    await host.shutdown();
+    let release: Promise<void> | undefined;
+    try {
+      const signal = await started.promise;
+      controller.abort();
+      await expect(preparing).rejects.toMatchObject({ name: 'AbortError' });
+      const settled = vi.fn();
+      release = host.releaseSession('abort').then(settled);
+      expect(signal.aborted).toBe(true);
+      handshake.resolve();
+      await closing.promise;
+      await new Promise<void>(resolve => setImmediate(resolve));
+      expect(settled).not.toHaveBeenCalled();
+      expect(host.getPreparedTools('abort').tools).toEqual([]);
+      closed.resolve();
+      await release;
+      expect(settled).toHaveBeenCalledOnce();
+    } finally { handshake.resolve(); closed.resolve(); await release; await host.shutdown(); }
   });
 
   it('does not start a detached connection when a session is released during target resolution', async () => {

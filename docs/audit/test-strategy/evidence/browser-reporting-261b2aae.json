@@ -1,0 +1,81 @@
+{
+  "scope": "Canonical browser JSON activation, first-attempt failure traces and selected Docker provenance. Both synthetic failures and the real unexpected renderer crash remain failed. No screenshot/assertion/runtime relaxation or global reliability claim.",
+  "declaration": {
+    "baselineImageDigest": "f4577aeb764fa57c66bae31cfc88fb1b1258c605bc60a21699e4b6c81e2bbee5",
+    "finalImageDigest": "261b2aaefb8eb9228ad887aaeb6a3a1cabb08ca9d1c318f5fdabfb884e261117",
+    "rawReceiptDirectory": "/tmp/aih-close-fix/browser-reporting/",
+    "planSha256": "5cc2060504ef5e1daa7fbd4f73d0e3745c532eeb70fed5f6906bf9efc95825ca",
+    "readinessAddendumSha256": "6603f2900f19e81cd3f062691ab87b478cd3528c7e468bdf505f21a287512496",
+    "negativeFixtureConfigSha256": "6ebfe1afe7a9c4b174e81e43ea9b1d117e1b8feb4289c920e8beb883b9ad8176",
+    "negativeFixtureCaseSha256": "963071b2ced81216c5c9d79e3c6966812f2f72a4652bc114e71fc5dfdf91ea62",
+    "negativeDriverSha256": "c1c38621bd99ecdf78fca61382eb50fb6730677d80e2168f8426d76a72f0375c",
+    "positiveDriverSha256": "d31d01385a7760f7b4a8913108186711fb80e57d68ca05cb3d71c181cb72bb2c",
+    "negativeScope": "Exactly one before/one after real Chromium assertion; disposable config inherits actual root reporters/use/projects, disables only application webServer, selects synthetic setContent/button/title assertion. No accounts/backend or network;2CPU/8GiB/no extra swap/1GiB-shm/network-none, one worker/zero retry and120s external safety. Direct Playwright boundary with existing scoped transform flags, not product/browser-host qualification.",
+    "positiveScope": "One actual canonical make test-e2e selecting all six existing paged-history scenes over normal bridge network, no updates/retries; preserve and restore pre-existing host exports. Separate same-image complete Demo8 through canonical in-container dispatcher/entry/preparation, normal bridge,1GiB-shm,600s external safety. No repeated/replaced slots.",
+    "sourceSha256": {
+      "playwright.config.ts": "729d0bc1e0733fb234a8d29a1034c322fdb83d77255d983ba414f45119873df7",
+      "demo/playwright.config.ts": "97e62fe483a31893f54bc38fb4f642ea785da0613fe0b767eb9ba9fde6e8f1db",
+      ".docker/e2e-suites.test.mjs": "ddaf683ebffd1aa283e503fc50046f39613ee919ecc9a15df3c04ad3f87a22c3",
+      ".docker/test-build.test.mjs": "e3cb41855de76f6f0715b4572ca03692ac7813e762e0a1b69d33c798329b57b1",
+      ".github/workflows/ci.yml": "7a6edfc140b426e47cd38d42481532e5123dbcf91c0ab4b10b873258c7478eaf",
+      "Makefile": "d63cf3169eadd15b625ede03018b23dfba7325377f98f57a3be821b5285f9516"
+    }
+  },
+  "implementation": {
+    "reporters": "Add native JSON to existing CI root GitHub/HTML and Demo list/HTML reporters. Keep dispatcher's independent absolute JSON/HTML paths. Root trace=retain-on-failure records original failed attempt under existing runner retries0; Demo already used that trace policy.",
+    "provenance": "Existing Make E2E cleanup additionally writes selected image/status/exitCode/OOM/start/finish fields to e2e-container.json before removal. No full inspect/environment/args. GitHub browser artifact names now include run_attempt as well as partition, under unchanged read permissions.",
+    "guard": "One added existing-runner Node control validates actual root/Demo JSON/HTML/retain-on-failure configs and unchanged inherited policies for seven other owners. Existing CI guard requires per-attempt names. Twenty E2E+seven unit-collector controls pass in final build; existing emitted packaging controls also pass.",
+    "unchanged": "Application source, Chromium/application flags, all nine owners, scheduling/retry/deadline/quota/PNG/tolerance/security assertions. Trace collection has operational overhead; no speedup or no-cost claim. No automatic retry of the natural crash."
+  },
+  "strictReadiness": {
+    "initialImageDigest": "5205d4713315bdb295f416c4bd5ae4e8fa08d3cc906a2662dc38d1b21fbc2260",
+    "initialBuild": "pass; workspace/parity pass; strict roots exit2 on two reuseExisting properties",
+    "baseline": "Historical43ef5351 root copied into initial image reproduces exactly the same two strict diagnostics; log hashes identical.",
+    "strictAndHistoricalLogSha256": "b4c444504a0e43609f7bbd7077713fdaf83dc758fbb7ec3b813de4a79e83ec7f",
+    "correction": "Only both root webServer property names become actual reuseExistingServer:false and owning packaging assertion is updated. Intended no-reuse/startup behaviour is unchanged. Fresh final full-context image is rebuilt/requalified; earlier image greens are not promoted to final-image proof."
+  },
+  "syntheticBefore": {
+    "exitCode": 1, "selectedFailed": 1, "htmlPresent": true, "jsonPresent": false, "traceCount": 0,
+    "interpretation": "Original assertion fails with CLI retries0 but requested JSON filename alone does not activate reporter; on-first-retry cannot capture original failure.",
+    "logSha256": "e9db5d5bb54753b28d4fb0e4c76e6a92e87db0d05fec4b38a117887bd59addc5"
+  },
+  "syntheticAfter": {
+    "exitCode": 1, "expected": 0, "unexpected": 1, "skipped": 0, "retryIndices": [0], "htmlPresent": true,
+    "jsonSha256": "939df5b3f5c28e62901e5e3dd8beb1bfba92e0a67422c4af82a633903602df31",
+    "traceSha256": "f893761936ae2d549310bdd4851405838e5a2b38eedf348dfbe0606b0b2e8bf0", "traceBytes": 8673,
+    "traceValidation": "Valid ZIP with three trace streams, an actual error event and setContent/click/title/expect actions; error-context and trace attachments recorded on failed retry0 result.",
+    "logSha256": "6ccf0df98985ae6c208d76caf8911e29fd812d8cffc75ac2be84d125a0b3f3c9"
+  },
+  "canonicalStandard": {
+    "makeExitCode": 2, "containerExitCode": 1, "expected": 5, "unexpected": 1, "skipped": 0,
+    "retryIndices": [0], "durationMs": 31142.584,
+    "failure": { "case": "desktop-dark garde la mini-carte et les fenêtres lisibles", "status": "failed", "durationMs": 5129, "message": "Error: page.goto: Page crashed", "phase": "navigation at visual.spec.ts:835, before anchor assertion/screenshot", "cause": "unclassified; not the historical44.78125px anchor incident or proof of trace causation/native cure" },
+    "otherFive": "desktop-light/tablet-dark/tablet-light/mobile-dark/mobile-light pass original anchor and no-update PNG assertions. No passing replacement of crashed case.",
+    "jsonSha256": "e691556daa64b10ee79759e98ce0935ab32eef3fe106421da636da9ae844b52f",
+    "traceSha256": "62bb84ef57e25c0767eaac9c06d2a2e792910b8bf42a1308bf0b0469c371fad2", "traceBytes": 56916,
+    "traceValidation": "Valid ZIP with four trace streams, actual error events and goto action, retained/exported by actual failed Make path at retry0. Source test-results holds exactly this one trace; successful cases retain none.",
+    "containerReceiptSha256": "1d987934ef60d541cd53b15c0a24a3413e8c9c576d3acc19aafeb54197593350",
+    "containerDisposition": { "imageId": "sha256:261b2aaefb8eb9228ad887aaeb6a3a1cabb08ca9d1c318f5fdabfb884e261117", "status": "exited", "exitCode": 1, "oomKilled": false },
+    "oomCaveat": "Container OOMKilled=false is not a diagnosis/exclusion of renderer-level memory or native failures.",
+    "logSha256": "ab813981bc8fc5a6a5ffae614fd238bd59541a900f98464a5a5ad8ef150bf53c"
+  },
+  "demo": {
+    "exitCode": 0, "expected": 8, "unexpected": 0, "skipped": 0, "retryIndices": [0], "durationMs": 36570.925,
+    "scope": "Complete original policy/font/compiler/build and8 browser journeys, all original visual/axe/overflow assertions; native JSON and HTML collected at independent absolute dispatcher paths. No snapshot updates. Separate same-image dispatcher boundary, not a second Make/root rerun.",
+    "jsonSha256": "a784be9b46f02241833f7296485588fc13551846a1d0cc9151199dcb2cec928a",
+    "logSha256": "def692d3a61eea0f87ff622a7673baf19026b60fb3dbdd7cdcc4e51e8688ab74"
+  },
+  "qualification": {
+    "finalBuildLogSha256": "46f573323550ac7d5c0f902894a9aaeec1969e41ec7772d55dd6c9482e80df36",
+    "workspaceParityTypecheck": { "exitCode": 0, "logSha256": "05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec" },
+    "strictModifiedRoots": { "exitCode": 0, "output": "empty", "lib": "ES2024,DOM,DOM.Iterable,DOM.AsyncIterable", "target": "ES2022", "allowJs": true, "strictNoUnused": true },
+    "productionBuild": { "exitCode": 0, "imageDigest": "2f2fa7f7e3774cf0bedd0c8908cf489ba97d49731f370d9d79e583a8f682a6a1", "logSha256": "30f10956c69117fb43f25f5066bd02a4b0109bd113b877fcf4f036335cd66c05" },
+    "unchangedEmittedEntries": {
+      "packages/cli/dist/index.js": "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd",
+      "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+      "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb",
+      "packages/web/dist/index.html": "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c"
+    }
+  },
+  "boundary": "Local retention/configuration qualified, not a green six-case campaign or native/anchor root cause. Crashes before a reporter/trace can flush may still leave missing diagnostics. Actual GitHub publication, complete root/all-nine CI, cost/phase/unreported coverage and all20 FIX remain open. No push or workflow run; next boundary requires explicit authorization for one push/fresh CI, not retry-until-green."
+}

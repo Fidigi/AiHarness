@@ -9,7 +9,7 @@ export const TERMINAL_ACTIONS = [
   { id: 'app.hotkeys', description: 'Browse and filter all keyboard actions', keys: ['f1', 'alt+k'] },
   { id: 'terminal.clear', description: 'Refresh the terminal screen', keys: ['ctrl+l'] },
   { id: 'input.submit', description: 'Submit input or steer the active conversation', keys: ['enter'] },
-  { id: 'input.newline', description: 'Insert a newline without submitting', keys: ['alt+j'] },
+  { id: 'input.newline', description: 'Insert a newline without submitting', keys: ['alt+j', 'shift+enter'] },
   { id: 'input.followUp', description: 'Submit a follow-up', keys: ['alt+enter', 'ctrl+q'] },
   { id: 'input.dequeue', description: 'Restore queued input or scroll up', keys: ['alt+up'] },
   { id: 'input.externalEditor', description: 'Edit the current draft in the external editor', keys: ['ctrl+g'] },

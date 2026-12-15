@@ -1,16 +1,21 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: [
+      // Refractor's decoder must not use the DOM in the Source worker, including in Vite dev prebundles.
+      { find: /^decode-named-character-reference$/, replacement: fileURLToPath(import.meta.resolve('decode-named-character-reference')) },
       { find: '@ai-harness/core/shell-input', replacement: path.resolve(import.meta.dirname, '../core/src/tools/shell-input.ts') },
       { find: '@ai-harness/core', replacement: path.resolve(import.meta.dirname, '../core/src/index.ts') },
       { find: '@', replacement: path.resolve(import.meta.dirname, './src') },
     ],
   },
+  // Although loaded by a lazy worker, this dependency must be known before Vite starts serving modules.
+  optimizeDeps: { include: ['refractor/all'] },
   build: {
     // Large Markdown diagrams are isolated in an on-demand chunk and governed by check-bundle-budget.mjs.
     chunkSizeWarningLimit: 1_600,

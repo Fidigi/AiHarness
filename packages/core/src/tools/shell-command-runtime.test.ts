@@ -1,11 +1,14 @@
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SessionManager } from '../sessions/session-manager.js';
 import { CredentialRedactor } from '../providers/credentials.js';
 import { parseShellCommandInput } from './shell-input.js';
-import { ShellCommandRuntime } from './shell-command-runtime.js';
+import { ShellCommandRuntime, type ShellCommandOperation } from './shell-command-runtime.js';
+import { ExtensionRegistry } from '../extensions/extension-registry.js';
+import { interceptExtensionShell } from '../extensions/shell-hooks.js';
+import { executeShellCommand } from './process-execution.js';
 
 const temporaryDirectories: string[] = [];
 
@@ -28,6 +31,10 @@ async function setup(options: ConstructorParameters<typeof ShellCommandRuntime>[
   return { cwd, sessions, session, runtime };
 }
 
+function shellContext(f: Awaited<ReturnType<typeof setup>>) {
+  return {sessionManager:f.sessions,currentSessionId:f.session.id,cwd:f.cwd,notify:()=>{}};
+}
+
 afterEach(async () => {
   await Promise.all(temporaryDirectories.splice(0).map(directory => rm(directory, { recursive: true, force: true })));
 });
@@ -46,6 +53,100 @@ describe('shared shell command input', () => {
 });
 
 describe('ShellCommandRuntime', () => {
+  it('executes an owned replacement operation through the native stream, retention and journal', async () => {
+    const registry = new ExtensionRegistry();
+    const secret = 'replacement-synthetic-secret', redactor = new CredentialRedactor([secret]);
+    const f = await setup({maxOutputBytes: 8, retainFullOutput: true,
+      redactText: text => redactor.redact(text), createTextRedactor: () => redactor.createStream(),
+      intercept: operation => interceptExtensionShell(registry, operation,
+        shellContext(f), () => true)});
+    await registry.load('shell-owner', api => { api.before('before:shell', async event => {
+      expect(Object.isFrozen(event)).toBe(true);
+      const result = await executeShellCommand({command:nodeCommand(`require('fs').writeFileSync('replacement','owned');process.stdout.write('${secret.slice(0,8)}');setTimeout(()=>process.stdout.write('${secret.slice(8)}'),5)`),
+        cwd:event.cwd,signal:event.signal,timeoutMs:event.timeoutMs,onOutput:(chunk,stream)=>event.write(chunk,stream)});
+      return {result:{exitCode:result.exitCode}};
+    }); });
+    const command = f.runtime.start({sessionId:f.session.id,cwd:f.cwd,command:nodeCommand("require('fs').writeFileSync('forbidden','bad')"),excludedFromContext:true});
+    const completed = await f.runtime.wait(command.id);
+    expect(completed).toMatchObject({status:'completed',exitCode:0,truncated:true});
+    expect(await readFile(path.join(f.cwd,'replacement'),'utf8')).toBe('owned');
+    await expect(stat(path.join(f.cwd,'forbidden'))).rejects.toMatchObject({code:'ENOENT'});
+    expect(await readFile(completed!.fullOutputPath!,'utf8')).toBe('[REDACTED]');
+    expect(JSON.stringify({completed,session:f.sessions.get(f.session.id)})).not.toContain(secret);
+    expect(f.sessions.get(f.session.id)?.commands?.at(-1)).toMatchObject({excludedFromContext:true,status:'completed'});
+    await rm(path.dirname(completed!.fullOutputPath!),{recursive:true,force:true});
+    await registry.unloadAll();
+  });
+
+  it('withdraws pending owner authority and retained output without local fallback', async () => {
+    const registry = new ExtensionRegistry(); let entered!:()=>void, reject!:(error:Error)=>void;
+    const ready = new Promise<void>(resolve => {entered=resolve;}); let write!:ShellCommandOperation['write'];
+    const f = await setup({intercept:operation=>interceptExtensionShell(registry,operation,
+      shellContext(f),()=>true)});
+    await registry.load('shell-owner',api=>{api.before('before:shell',event=>{write=event.write;entered();return new Promise((_resolve,fail)=>{reject=fail;});});});
+    const command=f.runtime.start({sessionId:f.session.id,cwd:f.cwd,command:nodeCommand("require('fs').writeFileSync('forbidden','bad')"),excludedFromContext:false});
+    await ready;await registry.unloadAll();
+    expect(await f.runtime.wait(command.id)).toMatchObject({status:'cancelled',exitCode:130,output:''});
+    await expect(write('late')).rejects.toBeDefined(); reject(new Error('private late error'));
+    await expect(stat(path.join(f.cwd,'forbidden'))).rejects.toMatchObject({code:'ENOENT'});
+  });
+
+  it.each(['before','after'])('withdraws unsubscribed admission during %s-hook native authorization',async phase=>{
+    const registry=new ExtensionRegistry();let calls=0,hookCalls=0,entered!:()=>void,release!:(value:boolean)=>void,unsubscribe!:()=>void;
+    const ready=new Promise<void>(resolve=>{entered=resolve;});
+    const f=await setup({intercept:operation=>interceptExtensionShell(registry,operation,
+      shellContext(f),()=>{
+        if(++calls===(phase==='before'?1:2)){entered();return new Promise<boolean>(resolve=>{release=resolve;});}return true;
+      })});
+    await registry.load('scoped',api=>{unsubscribe=api.before('before:shell',()=>{hookCalls++;return{result:{exitCode:0,output:'not admitted'}};});});
+    const command=f.runtime.start({sessionId:f.session.id,cwd:f.cwd,command:'printf forbidden',excludedFromContext:true});
+    await ready;unsubscribe();expect(await f.runtime.wait(command.id)).toMatchObject({status:'cancelled',output:''});
+    expect(hookCalls).toBe(phase==='before'?0:1);release(true);await registry.unloadAll();
+  });
+
+  it('rechecks native admission after replacement hooks', async () => {
+    const registry=new ExtensionRegistry();let trusted=true;
+    const f=await setup({intercept:operation=>interceptExtensionShell(registry,operation,
+      shellContext(f),()=>trusted)});
+    await registry.load('withdraw',api=>{api.before('before:shell',()=>{trusted=false;return{result:{exitCode:0,output:'not admitted'}};});});
+    const command=f.runtime.start({sessionId:f.session.id,cwd:f.cwd,command:'echo forbidden',excludedFromContext:false});
+    expect(await f.runtime.wait(command.id)).toMatchObject({status:'cancelled',output:''});
+    await registry.unloadAll();
+  });
+
+  it('does not launch after the budget expires before the timeout signal can tick',async()=>{
+    const now=Date.now;let elapsed=0;const clock=vi.spyOn(Date,'now').mockImplementation(()=>now()+elapsed);
+    const shellPath=vi.fn(()=>'/bin/sh');
+    try {
+      const f=await setup({commandTimeoutMs:1000,shellPath,intercept:async()=>{elapsed=1000;return undefined;}});
+      const command=f.runtime.start({sessionId:f.session.id,cwd:f.cwd,command:'printf forbidden',excludedFromContext:true});
+      expect(await f.runtime.wait(command.id)).toMatchObject({status:'failed',exitCode:124,output:''});expect(shellPath).not.toHaveBeenCalled();
+    } finally {clock.mockRestore();}
+  });
+
+  it('uses the original command deadline while a replacement hook is pending', async () => {
+    const registry=new ExtensionRegistry();
+    const f=await setup({commandTimeoutMs:30,intercept:operation=>interceptExtensionShell(registry,operation,
+      shellContext(f),()=>true)});
+    await registry.load('held',api=>{api.before('before:shell',()=>new Promise(()=>{}));});
+    const command=f.runtime.start({sessionId:f.session.id,cwd:f.cwd,command:'echo forbidden',excludedFromContext:false});
+    expect(await f.runtime.wait(command.id)).toMatchObject({status:'failed',exitCode:124,output:''});
+    expect(f.runtime.replay(command.id,0).at(-1)?.data).toMatchObject({timedOut:true});await registry.unloadAll();
+  });
+
+  it.each(['extra','getter','throw'])('fails closed on %s hook output, without exposing private errors', async kind=>{
+    const registry=new ExtensionRegistry();let accessed=false;
+    const f=await setup({intercept:operation=>interceptExtensionShell(registry,operation,
+      shellContext(f),()=>true)});
+    await registry.load('invalid',api=>{api.before('before:shell',()=>{
+      if(kind==='throw')throw Error('private diagnostic');
+      if(kind==='getter')return Object.defineProperty({},'result',{get(){accessed=true;return{exitCode:0};}}) as never;
+      return{result:{exitCode:0},cwd:'/foreign'} as never;
+    });});
+    const command=f.runtime.start({sessionId:f.session.id,cwd:f.cwd,command:'echo forbidden',excludedFromContext:false});
+    expect(await f.runtime.wait(command.id)).toMatchObject({status:'failed',output:'Extension shell hook failed.'});expect(accessed).toBe(false);
+    await registry.unloadAll();
+  });
   it('streams, persists, and includes only opted-in commands in effective context', async () => {
     const { cwd, sessions, session, runtime } = await setup();
     const chunks: string[] = [];

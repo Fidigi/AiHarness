@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
-import type { ProviderAuthStatus, ProviderCredentialService } from '@ai-harness/core';
+import { SseChannel } from './sse-channel.js';
+import { getPublishedProviders, ProviderFactory, type ProviderAuthStatus, type ProviderCredentialService } from '@ai-harness/core';
 import type { AiProxyServer } from './proxy.js';
 import type { RuntimeServices } from '../runtime/services.js';
-import { requireCapability } from '../security/request-security.js';
+import { captureCredentialCaller, requireCapability } from '../security/request-security.js';
 import { ProviderOAuthService, customProviderOAuthContext } from '../runtime/provider-oauth.js';
 import { providerAdministration, providerOperation } from '../runtime/provider-administration.js';
 import { sessionCopyRequest as requestLifetime } from './session-copy-request.js';
@@ -81,6 +83,131 @@ export function createProviderRegistryRouter(
       response.json([...builtin, ...custom]);
     } catch (error) { next(error); }
   });
+
+  const selectionIds=new WeakMap<object,string>();
+  const selectionId=(value:object)=>{
+    let id=selectionIds.get(value);if(!id){id=randomUUID();selectionIds.set(value,id);}return id;
+  };
+  const extensionLoginChoices=(services:RuntimeServices,registry=services.extensionRegistry)=>{
+    const definitions=registry.getProviderDefinitions();
+    const native=new Set(getPublishedProviders()),custom=new Set(services.providerRegistry.listProviders().map(row=>row.id));
+    return registry.getOAuthLoginChoices().flatMap(({generation:oauthGeneration,...row})=>{
+      const {id}=row;
+      if(Object.hasOwn(BUILTIN_ENVIRONMENT,id) || ProviderFactory.isBuiltin(id) || native.has(id) || custom.has(id))return [];
+      const definition=definitions.find(def=>def.type===id && def.extensionId===row.extensionId && !def.definition.overlay)?.definition;
+      if(!definition)return [];
+      const provider=services.resolveProvider(id,registry);
+      if(!provider || registry.isProviderBase(provider))return [];
+      const generation=`${oauthGeneration}.${selectionId(definition)}.${selectionId(provider)}`;
+      return [{choice:{...row,generation},provider,definition,oauthGeneration}];
+    });
+  };
+
+  const captureOAuthSource=(services:RuntimeServices,sessionId:string)=>{
+    const source=services.sessionManager.get(sessionId),cwd=source?.cwd,workspace=source?.workspaceId;
+    if(!source || !cwd || source.metadata?.subagent===true)return;
+    const registry=services.agentRuntime.getSessionExtensionRegistry(sessionId);
+    const lease=registry===services.extensionRegistry?services.captureExtensionWorkspace(cwd,workspace)
+      :services.agentRuntime.captureSessionExtensionLease(source,registry);
+    if(!lease || lease.aborted)return;
+    const tree=services.agentRuntime.captureTreeEpoch(source);
+    const current=()=>!lease.aborted && tree() && services.sessionManager.get(sessionId)===source && source.cwd===cwd
+      && source.workspaceId===workspace && services.agentRuntime.getSessionExtensionRegistry(sessionId)===registry;
+    const authorize=async()=>current() && await services.workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined)===cwd
+      && await services.trustManager.isTrusted(cwd) && current();
+    return {cwd,registry,lease,current,authorize};
+  };
+
+  router.get('/extension-oauth',requireCapability('credentials'),async (request,response,next)=>{
+    const caller=captureCredentialCaller(request);
+    try{
+      const services=await servicesPromise;
+      response.setHeader('Cache-Control','no-store');
+      if(!caller?.current() || providerAdministration(services)?.isActivatedForExclusiveHost){response.json([]);return;}
+      const id=request.query.sessionId;
+      const scope=typeof id==='string'?captureOAuthSource(services,id):undefined;
+      if(id!==undefined && (!scope || !await scope.authorize() || !caller.current())){response.json([]);return;}
+      // Descriptors contain no credentials or account status, and never instantiate a provider.
+      response.json(services.redactJson(extensionLoginChoices(services,scope?.registry).map(row=>row.choice)));
+    }catch(error){next(error);}
+  });
+
+  // Prompt IDs are single-use and bound to the initiating authenticated caller.
+  const prompts=new Map<string,{signal:AbortSignal;matches:NonNullable<ReturnType<typeof captureCredentialCaller>>['matches'];resolve:(value:string)=>void}>();
+  let interactiveLogins=0;
+  router.post('/extension-oauth/prompt/:promptId',requireCapability('credentials'),(request,response)=>{
+    const value=request.body?.value, id=request.params.promptId, accept=prompts.get(id);
+    if(!accept || accept.signal.aborted || !accept.matches(request)){response.status(404).json({error:'OAuth prompt unavailable.'});return;}
+    if(typeof value!=='string' || !value || Buffer.byteLength(value)>65536 || /[\x00-\x1f\x7f-\x9f]/.test(value)){
+      response.status(400).json({error:'Invalid OAuth prompt answer.'});return;
+    }
+    prompts.delete(id);accept.resolve(value);response.status(204).end();
+  });
+
+  router.post('/extension-oauth/:id',requireCapability('credentials'),operation(async(request,response,next)=>{
+    const lifetime=requestLifetime(request,response);
+    const auth=captureCredentialCaller(request);
+    let channel:SseChannel|undefined, reserved=false;
+    let promptCount=0,noticeCount=0,waiting=false;
+    try{
+      const {sessionId,generation,confirm,interactive}=request.body??{},id=request.params.id;
+      if(confirm!==true || typeof sessionId!=='string' || typeof generation!=='string' || generation.length!==110){
+        response.status(400).json({error:'Invalid extension OAuth selection.'});return;
+      }
+      const services=await servicesPromise,credentials=credentialService();
+      const scope=captureOAuthSource(services,sessionId);
+      const owner=scope && extensionLoginChoices(services,scope.registry).find(row=>row.choice.id===id && row.choice.generation===generation);
+      if(!auth || providerAdministration(services)?.isActivatedForExclusiveHost || !credentials?.hasPersistentStore() || !scope || !owner){
+        response.status(409).json({error:'Extension OAuth selection unavailable.'});return;
+      }
+      const {provider,definition,oauthGeneration}=owner,{cwd,registry}=scope;
+      const lease=registry.captureProviderLease(provider);
+      const signal=AbortSignal.any([lifetime.signal,scope.lease,AbortSignal.timeout(300_000)]);
+      const current=()=>{
+        if(signal.aborted || !auth.current() || credentialService()!==credentials || !scope.current() || services.resolveProvider(id,registry)!==provider
+          || !registry.getProviderDefinitions().some(row=>row.type===id && row.definition===definition)
+          || services.providerRegistry.listProviders().some(row=>row.id===id))return false;
+        try{lease();return true;}catch{return false;}
+      };
+      const authorize=async()=>current() && await scope.authorize() && current();
+      const choice=registry.captureOAuthLogin(id,oauthGeneration,{scope:{sessionId,cwd},signal,authorize,enroll:value=>credentials.redactor.add(value),
+        ...(interactive===true?{
+          notify:(message:string)=>{if(!channel || ++noticeCount>16 || !channel.send('notice',{text:services.redactText(message)}))throw Error('OAuth notice unavailable.');},
+          prompt:async(message:string,caller:AbortSignal)=>{
+            if(!channel || caller.aborted || waiting || ++promptCount>8)throw Error('OAuth prompt unavailable.');
+            const stream=channel,key=randomUUID();waiting=true;
+            let cancel!:()=>void;
+            try{return await new Promise<string>((resolve,reject)=>{
+              cancel=()=>reject(Error('OAuth prompt withdrawn.'));
+              caller.addEventListener('abort',cancel,{once:true});
+              prompts.set(key,{signal:caller,matches:auth.matches,resolve});
+              if(caller.aborted || !stream.send('prompt',{id:key,text:services.redactText(message)}))cancel();
+            });}finally{caller.removeEventListener('abort',cancel);prompts.delete(key);waiting=false;}
+          },
+        }:{})});
+      if(!choice || !await authorize() || choice.signal.aborted){response.status(409).json({error:'Extension OAuth selection unavailable.'});return;}
+      if(interactive===true){
+        if(interactiveLogins>=16){response.status(409).json({error:'Extension OAuth selection unavailable.'});return;}
+        interactiveLogins++;reserved=true;
+      }
+      try{
+        const publish=await credentials.prepareOAuthLogin(id,choice.signal,{requireAbsent:true});
+        if(interactive===true){
+          response.setHeader('Content-Type','text/event-stream; charset=utf-8');
+          response.setHeader('X-Accel-Buffering','no');
+          channel=new SseChannel(response,services.createTextRedactor());
+        }
+        const credential=await choice.login();
+        if(!await authorize() || choice.signal.aborted)throw Error('Extension OAuth operation failed.');
+        await publish(credential);
+        if(channel)channel.send('result',{id,state:'enrolled'});
+        else if(!response.destroyed)response.status(201).json({id,state:'enrolled'});
+      }catch{
+        if(channel)channel.send('result',{id,state:'failed'});
+        else if(!response.destroyed)response.status(409).json({error:'Extension OAuth operation failed.'});
+      }
+    }catch(error){next(error);}finally{channel?.close();if(reserved)interactiveLogins--;lifetime.dispose();}
+  }));
 
   router.post('/auth/:id/test', requireCapability('configuration'), operation(async (request, response, next) => {
     try {

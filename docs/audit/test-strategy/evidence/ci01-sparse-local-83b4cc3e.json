@@ -1,0 +1,395 @@
+{
+  "checkpoint": 197,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-14T08:08:31.842Z",
+    "source": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "tree": "9a404798331ed5e9d960e6086ad2ebc62716df95",
+    "base": "sha256:c9a13496840a240bee68d816c9f917a50406d96ffe5fc4fd683f990b8b925e25",
+    "baseTag": "ai-harness:ci01-mcp-affinity-aciw0i",
+    "baseTree": "454618e9d9278a0115a799e63710d83e8f68116b",
+    "sourceInputs": 1381,
+    "tag": "ai-harness:ci01-sparse-local-83b4cc3e-xscr6h",
+    "context": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338:197:1",
+    "planBytesSha256": "c1b91987c2d83a6161af2264fc7a79db4de2228bef0a835474c9b9fd49d2b8f8",
+    "layoutSha256": "0df4d21cdd6dc3c19d299fc235c685eaa9fae757e6a091b4890219c34ec63116",
+    "scope": "Local one-file private image layer over verified immutable §192 emitted test image. Read-only stock and weighted native glob/sequencer evidence and one existing weighted selector/merge refusal control. Then run only the two receiving coverage producers: lane 1, then only if qualified lane 3, whole suites, no selector filters or retries. Withhold lanes 2 and 4 and require the real merge input validator to refuse absence without replay. No production/source/config/gate changes, fresh canonical build, GitHub or rollout.",
+    "limits": {
+      "buildSeconds": 60,
+      "metadataSeconds": 120,
+      "laneAttachSeconds": 1800,
+      "serialLanes": [
+        1,
+        3
+      ],
+      "parallelProductContainers": 1,
+      "cpus": 2,
+      "memoryGiB": 8,
+      "pids": 768,
+      "network": "none",
+      "worker": 1,
+      "retry": 0
+    },
+    "stop": "First unexpected control, ownership, native, export, resources or cap failure; retain results and do not start a later product lane. No retry; absent lanes remain unexecuted."
+  },
+  "standaloneExpectedLayout": {
+    "1": {
+      "cases": 3061,
+      "files": 177,
+      "identitySha256": "30daae73f31285360d5afa222ee5a19741a512512cb6a924f45c0f8ede962a2a"
+    },
+    "2": {
+      "cases": 3326,
+      "files": 174,
+      "identitySha256": "15b06056fc8e1d59022803cbbe7f154541af05a62e6d573ff02272aa8995cc5f"
+    },
+    "3": {
+      "cases": 3617,
+      "files": 177,
+      "identitySha256": "6fadc922820f9ca75ef05b7969f59f76a1c11c157c9205d2dc3268dbd9782dba"
+    },
+    "4": {
+      "cases": 2369,
+      "files": 175,
+      "identitySha256": "43b12ccb608b799ad4f170fa5282bc3520f5ca27d56cb3d1226ad0ba360229d3"
+    }
+  },
+  "bootstrap": {
+    "initialExit": 1,
+    "reason": "Archived Python digest used ASCII-escaped JSON. Offline identity-reader initial UTF-8 comparison refused before native discovery or test admission.",
+    "correctedOfflineOnly": true,
+    "rebuild": false
+  },
+  "overlay": {
+    "image": "sha256:c7b58ba6bca60d26f1c465543afdc69e1251a58a797e02ebdcd50798ceff0a3e",
+    "base": "sha256:c9a13496840a240bee68d816c9f917a50406d96ffe5fc4fd683f990b8b925e25",
+    "verifiedImageInputsEach": 1381,
+    "modifiedInput": ".docker/unit-shard-plan.json",
+    "sameEmittedProductBase": true,
+    "canonicalFreshBuild": false
+  },
+  "nativeSelection": {
+    "exit": 0,
+    "receipt": {
+      "modes": {
+        "stock": {
+          "digest": "5f15f39fce9ac4159ad195749fe1d2353efb29b5bd24beafa33f8b6e8798e13d",
+          "layoutDigest": null,
+          "lanes": [
+            {
+              "lane": 1,
+              "files": 176,
+              "digest": "23fb8241214c5af0490c4f30e8311312134f360603de85dc64718991c631678a"
+            },
+            {
+              "lane": 2,
+              "files": 176,
+              "digest": "542d02d4d0dfdad45c0a8493ee8315e6b69dbb2c92f1fd52dd8fcf55e8739421"
+            },
+            {
+              "lane": 3,
+              "files": 176,
+              "digest": "e3ba8ddf67c4799fb8979a37249584f92516e7cea7aa31206b9d94c924157655"
+            },
+            {
+              "lane": 4,
+              "files": 175,
+              "digest": "dee82932177c37727cdf2ffdccad1fd7dc37780ef9121b64b2f0e2cefbc492c1"
+            }
+          ]
+        },
+        "weighted": {
+          "digest": "3711a1e4958b19497e29f764885b8e4cf0637830046e5f8138be8049d0b11c60",
+          "layoutDigest": "c1b91987c2d83a6161af2264fc7a79db4de2228bef0a835474c9b9fd49d2b8f8",
+          "lanes": [
+            {
+              "lane": 1,
+              "files": 177,
+              "digest": "28320082eae727ed9e33d61833c6578d9829de39ad9f1e749a58d0b8628a0ea1"
+            },
+            {
+              "lane": 2,
+              "files": 174,
+              "digest": "32232b93f87e97e060eba0ff6b45502cda583dd8d650f622e789bab89d9933d2"
+            },
+            {
+              "lane": 3,
+              "files": 177,
+              "digest": "4a5c2af8e639a55705e78818f862e9a5fac5a14e37e45220317e96895ca35d72"
+            },
+            {
+              "lane": 4,
+              "files": 175,
+              "digest": "dee82932177c37727cdf2ffdccad1fd7dc37780ef9121b64b2f0e2cefbc492c1"
+            }
+          ]
+        }
+      },
+      "selections": 8,
+      "executedBodies": 0
+    },
+    "weightedExistingControl": "passes"
+  },
+  "lanes": [
+    {
+      "lane": 1,
+      "admitted": true,
+      "watchdog": false,
+      "attachExit": 0,
+      "collectorExit": 1,
+      "collector": {
+        "runnerExitCode": 0,
+        "finalExitCode": 1,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "unavailable",
+        "accountingFailed": true,
+        "exportFailed": true,
+        "coverage": "partial"
+      },
+      "container": {
+        "imageId": "sha256:c7b58ba6bca60d26f1c465543afdc69e1251a58a797e02ebdcd50798ceff0a3e",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-14T08:11:49.472659352Z",
+        "finishedAt": "2026-12-14T08:22:43.042224843Z"
+      },
+      "runtime": {
+        "imageId": "sha256:c7b58ba6bca60d26f1c465543afdc69e1251a58a797e02ebdcd50798ceff0a3e",
+        "cpuNano": 2000000000,
+        "cpuPeriod": 0,
+        "cpuQuota": 0,
+        "cpuset": "",
+        "memoryBytes": 8589934592,
+        "pidsLimit": 768,
+        "shmBytes": 67108864,
+        "networkMode": "none",
+        "init": true
+      },
+      "native": {
+        "unhandled": 0,
+        "dispositions": null,
+        "plannedFiles": null,
+        "unreportedFiles": null,
+        "pairedTerminal": null,
+        "expectedCases": 3061,
+        "failures": []
+      },
+      "manifest": {
+        "context": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338:197:1",
+        "digest": "3711a1e4958b19497e29f764885b8e4cf0637830046e5f8138be8049d0b11c60",
+        "layoutDigest": "c1b91987c2d83a6161af2264fc7a79db4de2228bef0a835474c9b9fd49d2b8f8",
+        "discoveredFiles": 703,
+        "selectedFiles": 177,
+        "blobSha256": "9c4923689e446c6a8e574ec001f67469f3f46c6e986d51d41b90eec1667fdd63"
+      },
+      "readerExit": null,
+      "reader": null
+    },
+    {
+      "lane": 2,
+      "admitted": false,
+      "expectedCases": 3326,
+      "executedCases": null,
+      "reason": "not admitted by scope"
+    },
+    {
+      "lane": 3,
+      "admitted": false,
+      "expectedCases": 3617,
+      "executedCases": null,
+      "reason": "earlier stop"
+    },
+    {
+      "lane": 4,
+      "admitted": false,
+      "expectedCases": 2369,
+      "executedCases": null,
+      "reason": "not admitted by scope"
+    }
+  ],
+  "merge": {
+    "qualification": {
+      "exit": null,
+      "receipt": null
+    },
+    "fullRequiredCoverageMerge": false,
+    "lanesTwoAndFourNotRun": true
+  },
+  "campaign": {
+    "qualified": false,
+    "terminalExit": 1,
+    "samplerExit": 0,
+    "matchedLiveSamples": 11,
+    "finalNonliveSampleRecorded": true,
+    "evidenceLimit": "Discrete local samples, not continuity. No hosted result, measured workflow improvement or rollout qualification."
+  },
+  "rawLocalRoot": "/tmp/ci01-sparse-local-83b4cc3e-Xscr6H",
+  "offlineSupplement": {
+    "declaredAt": "2026-12-14T08:23:21.394Z",
+    "scope": "One offline Docker read of exact lane-1 files and accounting with the intact immutable source modules. Preserve original export final 1 and absent accounting. No test/collector replay, no lane 3, no merge, no push.",
+    "limits": {
+      "timeoutSeconds": 60,
+      "cpus": 1,
+      "memoryMiB": 1024,
+      "network": "none"
+    },
+    "image": "sha256:c7b58ba6bca60d26f1c465543afdc69e1251a58a797e02ebdcd50798ceff0a3e",
+    "context": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338:197:1",
+    "exit": 0,
+    "result": {
+      "index": 1,
+      "passed": 3061,
+      "files": 177,
+      "identitySha256": "30daae73f31285360d5afa222ee5a19741a512512cb6a924f45c0f8ede962a2a",
+      "coverageSources": 546,
+      "integrity": {
+        "valid": true,
+        "issueCount": 0,
+        "samples": [],
+        "truncated": false
+      },
+      "nativeAndFinalExits": [
+        0,
+        1
+      ],
+      "supplementalAccounting": {
+        "complete": true,
+        "pairedTerminal": 3061,
+        "nativeDispositions": {
+          "passed": 3061
+        }
+      },
+      "container": {
+        "imageId": "sha256:c7b58ba6bca60d26f1c465543afdc69e1251a58a797e02ebdcd50798ceff0a3e",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-14T08:11:49.472659352Z",
+        "finishedAt": "2026-12-14T08:22:43.042224843Z"
+      },
+      "resources": {
+        "imageId": "sha256:c7b58ba6bca60d26f1c465543afdc69e1251a58a797e02ebdcd50798ceff0a3e",
+        "cpuNano": 2000000000,
+        "cpuPeriod": 0,
+        "cpuQuota": 0,
+        "cpuset": "",
+        "memoryBytes": 8589934592,
+        "pidsLimit": 768,
+        "shmBytes": 67108864,
+        "networkMode": "none",
+        "init": true
+      },
+      "sizes": {
+        "export.json": 189,
+        "container.json": 226,
+        "accounting.json": 12142,
+        "runtime-container.json": 240,
+        "vitest.json": 18581828,
+        "outcomes.json": 1137314,
+        "progress.jsonl": 607087,
+        "coverage/blob.json": 26821018,
+        "coverage/shard.json": 48091
+      },
+      "blobDigest": "9c4923689e446c6a8e574ec001f67469f3f46c6e986d51d41b90eec1667fdd63",
+      "layoutDigest": "c1b91987c2d83a6161af2264fc7a79db4de2228bef0a835474c9b9fd49d2b8f8",
+      "sourceDigest": "3711a1e4958b19497e29f764885b8e4cf0637830046e5f8138be8049d0b11c60",
+      "movedOwner": "/app/packages/cli/src/cli/package-command.test.ts",
+      "movedOwnerCases": 31,
+      "formerFailure": [
+        {
+          "file": "/app/packages/cli/src/cli/package-command.test.ts",
+          "id": "-10933574_0_6",
+          "name": "package command arguments > fails closed at the real CLI settings boundary: global empty array",
+          "mode": "run",
+          "state": "passed",
+          "nativeDiagnostic": {
+            "durationMs": 1919.9978389999997,
+            "startTime": 1797236017731,
+            "retryCount": 0,
+            "repeatCount": 0
+          }
+        }
+      ]
+    },
+    "originalArtifacts": [
+      {
+        "file": "lane-1/container.json",
+        "sha256": "1c8041e7cd839a1cd47244e0a33853034b7c86ac22c8d517128642a652edaecb"
+      },
+      {
+        "file": "lane-1/export.json",
+        "sha256": "712d508c3881c5dd4652fb3c7b82c63eeb49eff8c806b07f95e879c91b4d368a"
+      },
+      {
+        "file": "lane-1/outcomes.json",
+        "sha256": "3b3bf46836bfda32f1a648dab08a3d989920b6353d95d4baeae599710d5cb7d9"
+      },
+      {
+        "file": "lane-1/runtime-container.json",
+        "sha256": "2ec0dc74b2b5f9ec3208c353a4c5fa1e0767f7a080a9355ce80f829fe1d273d3"
+      },
+      {
+        "file": "lane-1/vitest.json",
+        "sha256": "79657fc287472f7b5120188890ef2f83fc98a4e0d4321cf0fbabe74d28c10f28"
+      },
+      {
+        "file": "lane-1/progress.jsonl",
+        "sha256": "79e42b9c3b4d930f7678b670a0cb4eb44f842b150a1cb10aa612aa9ee3bc68cc"
+      },
+      {
+        "file": "lane-1/transport.jsonl",
+        "sha256": "d66272dcaa24e753d6e75989beff06d59cb72bcdb817db63a24a1534bec57f01"
+      },
+      {
+        "file": "lane-1/coverage/blob.json",
+        "sha256": "9c4923689e446c6a8e574ec001f67469f3f46c6e986d51d41b90eec1667fdd63"
+      },
+      {
+        "file": "lane-1/coverage/shard.json",
+        "sha256": "1a422b9725deae468fb01edbee528491415b81bdbe42f5ef667286e6eea59535"
+      },
+      {
+        "file": "lane-1.log",
+        "sha256": "1b69d3cc2c8ca27b4b6dd3822b14e9503a61208442503649298360d2eb11105a"
+      },
+      {
+        "file": "campaign.exit",
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    ],
+    "originalAccountingAbsent": true,
+    "firstFailure": {
+      "phase": "private host accounting",
+      "code": "ERR_MODULE_NOT_FOUND",
+      "missingModule": "source/.docker/unit-inventory.mjs",
+      "nativeExit": 0,
+      "finalExit": 1
+    },
+    "containerElapsedSeconds": 653.57
+  },
+  "continuation": {
+    "bundle": [
+      {
+        "file": "continuation-source/.docker/coverage-tree.sh",
+        "sha256": "5770a11252046e54cd6b3915cbd96d314a2306a08f83462b5b0f4717ae76493e"
+      },
+      {
+        "file": "continuation-source/.docker/run-unit.sh",
+        "sha256": "5a13e053e85e777a82e908792e400a2d514b93e2ebedc0c878c591fedc770079"
+      },
+      {
+        "file": "continuation-source/.docker/test-accounting.mjs",
+        "sha256": "554fec77813771c64e83297fcca0ac07b6283ae9df98a09234f3ece0bdad6697"
+      },
+      {
+        "file": "continuation-source/.docker/unit-inventory.mjs",
+        "sha256": "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb"
+      }
+    ],
+    "scope": "Private copy of the exact source now includes the missing sibling dependency. Only lane 3 remains eligible for a separately approved continuation; lane 1 is not replayed, and its original final exit remains 1. No mixed-input merge or hosted A/B is admitted."
+  }
+}

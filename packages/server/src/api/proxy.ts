@@ -13,6 +13,8 @@ import {
   readCompactionSummary,
   copyCompactionResponse,
   BedrockProvider,
+  bindExtensionProviderHost,
+  getProviderPublication,
   closeProviderNetworkDispatchers,
   createProviderNetworkScope,
   CredentialRedactor,
@@ -37,6 +39,7 @@ import type {
   AiProvider,
   ChatOptions,
   ExtensionRegistry,
+  ExtensionProvider,
   Message,
   ModelPricing,
   ProviderConfig,
@@ -310,6 +313,62 @@ export class AiProxyServer {
   private openaiCodexProxy?: CoreProviderProxy;
   private readonly customProxies = new Map<string, CoreProviderProxy>();
   private readonly agentProviders = new Map<string, AiProvider>();
+  private extensionProviders?: Map<string, AiProvider>;
+  private extensionProviderHost?: ReturnType<typeof bindExtensionProviderHost>;
+  private readonly extensionProviderNames = new Set<string>();
+  private readonly sessionProviders = new Map<ExtensionRegistry, { providers: Map<string,AiProvider>; host: ReturnType<typeof bindExtensionProviderHost> }>();
+
+  private publishAgentProvider(type: string, provider?: AiProvider): void {
+    if (provider) this.agentProviders.set(type, provider); else this.agentProviders.delete(type);
+    if (this.extensionProviders) {
+      if (provider) this.extensionProviders.set(type, provider); else this.extensionProviders.delete(type);
+      this.extensionProviderHost?.refresh();
+    }
+    for (const {providers,host} of this.sessionProviders.values()) {
+      if (provider) providers.set(type,provider); else providers.delete(type);
+      try { host.refresh(); } catch { /* A failed local overlay must not block native publication. */ }
+    }
+  }
+
+  private configureExtensionProvider(type:string, definition:ExtensionProvider, original?:AiProvider):ProviderConfig {
+    const config = original ? (original as unknown as { config: ProviderConfig }).config : {};
+    const secret = definition.defaultConfig?.apiKey;
+    if (typeof secret === 'string') this.redactor.add(secret);
+    return { ...config, ...definition.defaultConfig, ...providerNetworkConfig(this.network, this.networkScope), type };
+  }
+
+  bindSessionProviders(registry: ExtensionRegistry): void {
+    const providers = new Map(this.agentProviders);
+    const host = bindExtensionProviderHost({registry,providers,configure:(...args)=>this.configureExtensionProvider(...args)});
+    this.sessionProviders.set(registry,{providers,host});
+  }
+
+  releaseSessionProviders(registry: ExtensionRegistry): void {
+    const binding=this.sessionProviders.get(registry);
+    this.sessionProviders.delete(registry);
+    binding?.host.dispose();
+  }
+
+  getSessionProvider(registry:ExtensionRegistry,type:string):AiProvider|undefined {
+    const binding=this.sessionProviders.get(registry);
+    const provider=(binding?.providers ?? this.agentProviders).get(type.toLowerCase());
+    if (provider) { try { registry.assertProviderActive(provider); } catch { return undefined; } }
+    return provider;
+  }
+
+  /** Explicit native composition; provider factories never run from a catalogue read. */
+  bindExtensionProviders(registry: ExtensionRegistry, changed: (type: string) => void): void {
+    this.extensionProviderHost?.dispose();
+    const providers = this.extensionProviders = new Map(this.agentProviders);
+    this.extensionProviderHost = bindExtensionProviderHost({ registry, providers,
+      configure: (...args) => this.configureExtensionProvider(...args),
+      changed: type => {
+        this.extensionProviderNames.clear();
+        for (const row of registry.getProviderDefinitions()) this.extensionProviderNames.add(row.type);
+        changed(type);
+      },
+    });
+  }
   private readonly usage = new Map<string, ProviderUsageMetrics>();
   private usageFile?: string;
   private usageWrite: Promise<void> = Promise.resolve();
@@ -342,7 +401,7 @@ export class AiProxyServer {
           model: process.env.OPENAI_MODEL || 'gpt-4o',
         });
         this.openaiProxy = new CoreProviderProxy(provider, true);
-        this.agentProviders.set('openai', provider);
+        this.publishAgentProvider('openai', provider);
       } catch { /* Skip initialization */ }
     }
 
@@ -358,7 +417,7 @@ export class AiProxyServer {
           model: process.env.ANTHROPIC_MODEL || 'claude-3-haiku-20240307',
         });
         this.anthropicProxy = new CoreProviderProxy(provider, true);
-        this.agentProviders.set('anthropic', provider);
+        this.publishAgentProvider('anthropic', provider);
       } catch { /* Skip initialization */ }
     }
 
@@ -371,20 +430,20 @@ export class AiProxyServer {
         model: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
       });
       this.googleProxy = new CoreProviderProxy(provider);
-      this.agentProviders.set('google', provider);
+      this.publishAgentProvider('google', provider);
     }
 
     const azure = azureEnvironmentConfig(process.env);
     if (azure) {
       const provider = ProviderFactory.create({ ...network, ...azure });
       this.azureProxy = new CoreProviderProxy(provider);
-      this.agentProviders.set('azure', provider);
+      this.publishAgentProvider('azure', provider);
     }
     const vertex = vertexEnvironmentConfig(process.env);
     if (vertex) {
       const provider = new VertexGeminiProvider({ ...network, ...vertex });
       this.vertexProxy = new CoreProviderProxy(provider);
-      this.agentProviders.set('vertex', provider);
+      this.publishAgentProvider('vertex', provider);
     }
     if (process.env.AWS_BEARER_TOKEN_BEDROCK || process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) {
       const provider = new BedrockProvider({
@@ -396,7 +455,7 @@ export class AiProxyServer {
         model: process.env.BEDROCK_MODEL,
       });
       this.bedrockProxy = new CoreProviderProxy(provider);
-      this.agentProviders.set('bedrock', provider);
+      this.publishAgentProvider('bedrock', provider);
     }
 
     const localBaseUrl = process.env.LOCAL_BASE_URL || process.env.LLAMA_BASE_URL;
@@ -413,14 +472,14 @@ export class AiProxyServer {
           model,
         });
         this.localProxy = new CoreProviderProxy(provider, true);
-        this.agentProviders.set('local', provider);
+        this.publishAgentProvider('local', provider);
       } catch { /* Skip initialization */ }
     }
 
     if (this.config.enableMockProvider) {
       const provider = new MockProvider({ type: ProviderType.MOCK });
       this.mockProxy = new CoreProviderProxy(provider);
-      this.agentProviders.set('mock', provider);
+      this.publishAgentProvider('mock', provider);
     }
   }
 
@@ -431,7 +490,7 @@ export class AiProxyServer {
       this.redactor.add(credential?.accessToken); this.redactor.add(credential?.refreshToken);
       return credential;
     });
-    this.agentProviders.set('github-copilot', provider);
+    this.publishAgentProvider('github-copilot', provider);
     this.githubCopilotProxy = new CoreProviderProxy(provider);
   }
 
@@ -441,7 +500,7 @@ export class AiProxyServer {
       this.redactor.add(credential?.accessToken); this.redactor.add(credential?.refreshToken);
       return credential;
     });
-    this.agentProviders.set('openai-codex', provider);
+    this.publishAgentProvider('openai-codex', provider);
     this.openaiCodexProxy = new CoreProviderProxy(provider);
   }
 
@@ -451,7 +510,7 @@ export class AiProxyServer {
     const provider = new CoreAnthropicProvider({ ...providerNetworkConfig(this.network, this.networkScope), type: 'anthropic', baseUrl, model,
       anthropicFederation: { ...config, signal: config.signal ? AbortSignal.any([config.signal, controller.signal]) : controller.signal, redactor: this.redactor } });
     this.anthropicWorkload?.abort(); this.anthropicWorkload = controller;
-    this.anthropicProxy = new CoreProviderProxy(provider, true); this.agentProviders.set('anthropic', provider);
+    this.anthropicProxy = new CoreProviderProxy(provider, true); this.publishAgentProvider('anthropic', provider);
   }
 
   hasAnthropicFederation(): boolean { return !!this.anthropicWorkload; }
@@ -464,7 +523,7 @@ export class AiProxyServer {
       project: config.project, location: config.location, baseUrl: config.baseUrl, model: config.model,
       vertexAdc: { ...config.vertexAdc, signal: lifetime ? AbortSignal.any([lifetime, controller.signal]) : controller.signal, redactor: this.redactor } });
     this.vertexWorkload?.abort(); this.vertexWorkload = controller;
-    this.vertexProxy = new CoreProviderProxy(provider); this.agentProviders.set('vertex', provider);
+    this.vertexProxy = new CoreProviderProxy(provider); this.publishAgentProvider('vertex', provider);
   }
 
   hasVertexAdc(): boolean { return !!this.vertexWorkload; }
@@ -490,7 +549,7 @@ export class AiProxyServer {
           region: config.bedrockWebIdentity!.region, signal, redactor: this.redactor } }) });
     this.bedrockProfileLifetime?.abort(); this.bedrockProfileLifetime = controller;
     this.bedrockCredentialEnvironment = config.bedrockProfile ? 'AWS_PROFILE' : config.bedrockWebIdentity ? 'AWS_WEB_IDENTITY_TOKEN_FILE' : config.bedrockEcs!.relativeUri ? 'AWS_CONTAINER_CREDENTIALS_RELATIVE_URI' : 'AWS_CONTAINER_CREDENTIALS_FULL_URI';
-    this.bedrockProxy = new CoreProviderProxy(provider); this.agentProviders.set('bedrock', provider);
+    this.bedrockProxy = new CoreProviderProxy(provider); this.publishAgentProvider('bedrock', provider);
   }
 
   getBedrockCredentialEnvironmentVariable(): string | undefined { return this.bedrockProfileLifetime ? this.bedrockCredentialEnvironment : undefined; }
@@ -558,7 +617,7 @@ export class AiProxyServer {
       });
       this.localProxy = new CoreProviderProxy(provider, true);
     }
-    this.agentProviders.set(type, provider);
+    this.publishAgentProvider(type, provider);
   }
 
   /** Drop this runtime's cached transports after credentials or endpoints change. */
@@ -568,6 +627,8 @@ export class AiProxyServer {
 
   /** Permanently close transports owned by this proxy generation. */
   closeNetworkDispatchers(): Promise<void> {
+    this.extensionProviderHost?.dispose(); this.extensionProviderHost = undefined;
+    this.extensionProviders = undefined; this.extensionProviderNames.clear();
     return closeProviderNetworkDispatchers(this.networkScope, { permanent: true });
   }
 
@@ -576,7 +637,7 @@ export class AiProxyServer {
     const previous = this.networkScope;
     this.networkScope = createProviderNetworkScope();
     const config = providerNetworkConfig(this.network, this.networkScope);
-    for (const provider of this.agentProviders.values()) {
+    for (const provider of new Set([...this.agentProviders.values(), ...(this.extensionProviders?.values() ?? [])])) {
       Object.assign((provider as unknown as { config: ProviderConfig }).config, config);
     }
     await closeProviderNetworkDispatchers(previous, { permanent: true });
@@ -587,7 +648,7 @@ export class AiProxyServer {
     this.network = { ...network };
     this.redactor.add(network.httpProxy);
     const config = providerNetworkConfig(network, this.networkScope);
-    for (const provider of this.agentProviders.values()) {
+    for (const provider of new Set([...this.agentProviders.values(), ...(this.extensionProviders?.values() ?? [])])) {
       Object.assign((provider as unknown as { config: ProviderConfig }).config, config);
     }
   }
@@ -629,14 +690,14 @@ export class AiProxyServer {
       if (typeof value === 'string') this.redactor.add(value);
     }
     Object.assign(providerConfig, providerNetworkConfig(this.network, this.networkScope));
-    this.agentProviders.set(normalized, provider);
     this.customProxies.set(normalized, new CoreProviderProxy(provider));
+    this.publishAgentProvider(normalized, provider);
   }
 
   removeProvider(type: string): boolean {
     const normalized = type.toLowerCase();
     const custom = this.customProxies.delete(normalized);
-    this.agentProviders.delete(normalized);
+    this.publishAgentProvider(normalized);
     if (custom) return true;
     switch (normalized) {
       case 'openai': this.openaiProxy = undefined; break;
@@ -655,7 +716,9 @@ export class AiProxyServer {
 
   /** Provider instance used by the detached multi-turn runtime. */
   getAgentProvider(type: string): AiProvider | undefined {
-    return this.agentProviders.get(type.toLowerCase());
+    const provider = (this.extensionProviders ?? this.agentProviders).get(type.toLowerCase());
+    if (provider && this.virtualRegistry) { try { this.virtualRegistry.assertProviderActive(provider); } catch { return undefined; } }
+    return provider;
   }
 
   /** Restore process-independent provider metrics and configure model-price lookup. */
@@ -757,6 +820,10 @@ export class AiProxyServer {
 
   /** Check if a provider is configured */
   isConfigured(type: string): boolean {
+    if (this.extensionProviderNames.has(type.toLowerCase())) {
+      const provider = this.getAgentProvider(type);
+      return provider ? getProviderPublication(provider)?.available === true : false;
+    }
     if (this.virtualRegistry?.getVirtualProvider(type)) return true;
     switch (type.toLowerCase()) {
       case 'openai': return !!this.openaiProxy;
@@ -774,8 +841,8 @@ export class AiProxyServer {
   }
 
   /** Get configured providers list without exposing credentials. */
-  getProviders(): Array<{ type: string; configured: boolean }> {
-    return [
+  getProviders(registry?:ExtensionRegistry): Array<{ type: string; configured: boolean }> {
+    const providers = [
       { type: 'openai', configured: !!this.openaiProxy },
       { type: 'anthropic', configured: !!this.anthropicProxy },
       { type: 'google', configured: !!this.googleProxy },
@@ -788,6 +855,18 @@ export class AiProxyServer {
       ...(this.config.enableMockProvider ? [{ type: 'mock', configured: true }] : []),
       ...[...this.customProxies.keys()].sort().map(type => ({ type, configured: true })),
     ];
+    if (registry) {
+      const names=new Set([...providers.map(row=>row.type),...(this.sessionProviders.get(registry)?.providers.keys() ?? [])]);
+      return [...names].map(type=>{
+        const provider=this.getSessionProvider(registry,type);
+        return {type,configured:!!provider && (getProviderPublication(provider)?.available ?? true)};
+      });
+    }
+    for (const type of this.extensionProviderNames) {
+      const existing = providers.find(row => row.type === type), configured = this.isConfigured(type);
+      if (existing) existing.configured = configured; else providers.push({ type, configured });
+    }
+    return providers;
   }
 
   /** Expose the configured timeout for route/integration layers. */
@@ -988,6 +1067,11 @@ export class AiProxyServer {
   setVirtualModelRegistry(registry: ExtensionRegistry): void { this.virtualRegistry = registry; }
 
   private getProxy(type: string, model?: string): ProviderProxy | null {
+    if (this.extensionProviderNames.has(type.toLowerCase())) {
+      const provider = this.getAgentProvider(type);
+      return provider && getProviderPublication(provider)?.available && this.virtualRegistry
+        ? new CoreProviderProxy(provider, false, { registry: this.virtualRegistry, resolve: name => this.getAgentProvider(name) }) : null;
+    }
     const virtual = this.virtualRegistry?.getVirtualProvider(type);
     if (virtual && this.virtualRegistry?.virtualModels.get(type, model ?? virtual.getConfiguredModel())) {
       return new CoreProviderProxy(virtual, false, { registry: this.virtualRegistry, resolve: name => this.getAgentProvider(name) });

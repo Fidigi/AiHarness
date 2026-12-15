@@ -5,6 +5,15 @@ export interface SidebarState {
   families: Array<{ id: string; pinned: boolean; archived: boolean }>;
   /** Ordered canonical workspace paths; a missing name uses the native basename. */
   projects: Array<{ cwd: string; name?: string }>;
+  /** Independent of the organisation revision and undo. Most recently read last. */
+  reads?: SidebarReadReceipt[];
+}
+
+export interface SidebarReadReceipt {
+  sessionId: string;
+  messageId: string;
+  epoch: string;
+  sequence: number;
 }
 
 export type SidebarChange =

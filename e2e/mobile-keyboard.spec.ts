@@ -55,7 +55,14 @@ async function installViewportSignals(page: Page): Promise<void> {
 }
 
 async function openNewChatFromRoot(page: Page): Promise<void> {
+  const listing = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return response.request().method() === 'GET' && url.pathname === '/api/sessions' && url.searchParams.get('messageLimit') === '0';
+  });
   await page.goto('/');
+  const sessions: unknown = await (await listing).json();
+  expect(Array.isArray(sessions)).toBe(true);
+  if (Array.isArray(sessions) && sessions.length) await expect(page).toHaveURL(/\/chat\/[^/?]+/);
   await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
   await expect(page.locator('.workspace-button small')).not.toBeEmpty();
   const warning = page.getByRole('button', { name: /Project not trusted/i });
@@ -322,6 +329,11 @@ test.describe('real product and disposable server', () => {
     await expect(chat).toHaveAttribute('data-mobile-keyboard', 'false');
   });
   test('integrated keyboard response does not require intercepted API fixtures', async ({ page }) => {
+    const workspaceResponse = await page.request.get('/api/workspaces/default');
+    expect(workspaceResponse.status()).toBe(200);
+    const workspace = await workspaceResponse.json();
+    const restored = await page.request.post('/api/sessions', { data: { cwd: workspace.cwd, title: 'Keyboard root restoration fixture' } });
+    expect(restored.status()).toBe(201);
     await page.addInitScript(() => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({
       version: 4, theme: 'light',
     })));

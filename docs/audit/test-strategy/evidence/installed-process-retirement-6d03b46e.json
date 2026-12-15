@@ -1,0 +1,103 @@
+{
+  "recordedOn": "2026-12-04",
+  "sourceStart": "6d03b46e",
+  "scope": "Private installed-process direct-child failure retirement only,not wholeprocess-tree/owner cancellation or realinstalledcampaign.",
+  "inputs": [
+    {
+      "file": "tests/functional-parity/installed-process.ts",
+      "sha256": "1050dfe88041a55c97880438dab43bab0a5e1271f337c389a91e4a803f4c7a11"
+    },
+    {
+      "file": "tests/functional-parity/installed-process.test.ts",
+      "sha256": "39b13b81c81d557a16569b4fde27fad00c5c463653c2474458d48d894cbb2599"
+    }
+  ],
+  "plan": {
+    "sourceStart": "6d03b46e",
+    "scope": "Private installed-process helper must settle timeout/byte/error only after real child close;API legacy shape,exact channels,default20s,1MiB budget,consumer bounds/JIT flags unchanged. No process-tree or parent-cancellation completeness claim.",
+    "coverageBefore": "5existing namedcases:compiler argv,exit0/7,SIGTERM/SIGINT. No failed-owner-close guarantee.",
+    "order": [
+      "2new realchild deadline/byte regression cases against unchangedhelper,expect closedfalse failures while joining child in testfinally",
+      "freeze minimalhelper firstfailure/close-join correction and3newcontrols",
+      "complete owner8cases on declared retainedMake52431260image+exactsourceoverlay/networknone",
+      "parity compiler check and independent strict modifiedtestroot insideDocker only if ownerspass",
+      "data/status/docsverification and localcommit;no push yet"
+    ],
+    "counts": {
+      "baselineSelected": 2,
+      "ownerCases": 8,
+      "casesAdded": 3,
+      "typeCommands": 2,
+      "productInstalledCampaigns": 0,
+      "newHostedRuns": 0
+    },
+    "profiles": "Synthetic Node-e children only;observe realChildProcess.kill and realclose without suppressing nativekill. Deadlinecontrol500ms within normal5sparent;bytecontrol default20s/1MiB unchanged. Normal caller6args/resultcode/stdout/stderr preserved.",
+    "stop": "Stop at unexpected setup/assertion/native/OOM/watchdog;remaining worknotrun,no unchangedretry. Metadata/docs cancontinue after stop.",
+    "limits": "Retainedimageoverlay is separate from freshwholecandidate/real installedconsumer campaign. No account/live credentials/transports,mockrealaccountmode,rootcampaign,global flags,deadline enlargement,retry,dispatch or assistantpush. Existing local/CI native failures remain separate."
+  },
+  "before": {
+    "runnerExit": 1,
+    "selectedFailed": 2,
+    "filteredSkipped": 6,
+    "message": "Both realdeadline/byte cases reject while closed=false;testfinally still joins child to avoid leaked negative fixture.",
+    "logSha256": "78147066cde517af745601205b31156531e29b71fe242b6cdfdfe6de9c8a6ca6"
+  },
+  "repair": {
+    "firstFailureRetained": true,
+    "kill": "OriginalSIGKILL",
+    "settlement": "closehandlerrejects firstfailure or resolves unchanged legacyresult;ignorelaterchunks oncefailureselected.",
+    "defaultDeadlineMs": 20000,
+    "byteLimit": 1048576,
+    "argvCompilerFlagsResultChannelsUnchanged": true,
+    "signature": "run(command,args,cwd,env,input,timeoutMs)",
+    "noNewCancellationAPI": true
+  },
+  "owner": {
+    "runnerExit": 0,
+    "container": {
+      "imageId": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+      "exitCode": 0,
+      "oomKilled": false
+    },
+    "nativeCounts": {
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "pending": 0
+    },
+    "terminalCases": 8,
+    "terminalStates": [
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed"
+    ],
+    "unhandledErrors": 0,
+    "newCases": 3,
+    "realControl": "ObserveactualChildProcess.kill/close;no interceptionofsignal,hold/replacementofcloseevent or fakechild. ActualSIGKILL receipt andESRCH afterrejection tested fordeadline500ms/bytebudget;ENOENT fatal preserved."
+  },
+  "types": {
+    "parityExit": 0,
+    "modifiedStrictExit": 0,
+    "boundary": "Existing scoped compiler mitigation,retainedMakeimage+sourceoverlay;no flags globally added."
+  },
+  "baseImage": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+  "limits": [
+    "Directchildclose/PIDretirement only;no descendant/processgroup or caller-abortproof.",
+    "All8focusedcases pass,not every installedconsumer/fullroot/freshimage.",
+    "ExistingCIgreen and localSIGSEGV/Rolldownfailures remainseparate;no retries,deadline/byte-budget changes or nativecause claim."
+  ],
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/installed-process-retirement-4538ol",
+  "currentAuditStatus": {
+    "done": 23,
+    "partial": 10,
+    "absent": 2,
+    "total": 35,
+    "closurePercent": 65.7,
+    "reason": "COV-01 only completes after independent actual denominator proof;REL-03/04 remainPARTIAL."
+  }
+}

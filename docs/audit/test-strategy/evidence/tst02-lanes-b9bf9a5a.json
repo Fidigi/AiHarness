@@ -1,0 +1,289 @@
+{
+  "date": "2026-12-07",
+  "startHead": "b9bf9a5afbe589672569eaa3de4978b791f68051",
+  "criterion": "TST-02",
+  "decision": "DONE",
+  "original": {
+    "commit": "4d7d3655",
+    "row": "| TST-02 | PARTIAL | P1 | Root `npm test` includes true installed/process/HTTP tests as well as fast units. Node build/policy controls and browser/native accessibility have different runners. Define disjoint execution lanes with an exhaustive manifest; prove no missing/duplicate tests and retain source, emitted, installed, API and browser authority separately (§8 E1–E4). |"
+  },
+  "scope": "Activecanonicalrunnerfiles,whole-file/host-profile primaryexecutionownership;not a speedclaim/per-assertionisolation/universalprofile equivalence. Defaults/CI4+4/thresholds/parents/assertions unchanged.",
+  "source": [
+    {
+      "file": "package.json",
+      "sha256": "a4701dff897efc5c708abd915ef785d49835effb476b58800d5c01ca7ef9ab48"
+    },
+    {
+      "file": "Makefile",
+      "sha256": "2adbc45b085d5ce96dc897862498e6fc33afbcdb0f3b4c619782623e952289fd"
+    },
+    {
+      "file": ".dockerignore",
+      "sha256": "649b6caeab5b8cf7918d28ae0e8f1db56479408d0d5f5051b0b11df25067ca1a"
+    },
+    {
+      "file": ".docker/Dockerfile.test",
+      "sha256": "99f71d51a9d28cc18b8513be5298ddc238941525be7e1088b31d507ac743863b"
+    },
+    {
+      "file": ".docker/e2e-suites.mjs",
+      "sha256": "7ab728d78ad1df946b1dc145c8d304e785529c0cbf12501202ec4cd917336051"
+    },
+    {
+      "file": ".docker/e2e-suites.test.mjs",
+      "sha256": "f3e44cf8f03f2046fe87809a068c423ee41aee06de5f7f16f00ff2cf7ea617d5"
+    },
+    {
+      "file": ".docker/test-lanes.mjs",
+      "sha256": "5c629968466cf39eef16002be67f7977e6993d850a5975a0df9a53a537765258"
+    },
+    {
+      "file": ".docker/test-lanes.d.mts",
+      "sha256": "91c4579c6dff53b5e111ac49d74a4b0471f33372de1d5e3aacfecd8b0b476282"
+    },
+    {
+      "file": ".docker/test-lanes.test.mjs",
+      "sha256": "86c102ed65c1c3f8894060347e849cbe6d1f379d9e4e50916b71d9223ed57c66"
+    },
+    {
+      "file": ".docker/test-lanes.json",
+      "sha256": "c31b2c2d07e37c58f92dfe2a9c52cee9e5eca56c15e1c30b457506a999a072bf"
+    },
+    {
+      "file": "vitest.lanes.config.ts",
+      "sha256": "159fa378c90ae18eac05e3f02fda24c25d4acaf9edd66ef11c5700713ec4b9aa"
+    }
+  ],
+  "laneCounts": {
+    "source": {
+      "files": 383,
+      "previousCIPassed": 6739
+    },
+    "http": {
+      "files": 133,
+      "previousCIPassed": 2783
+    },
+    "emitted": {
+      "files": 30,
+      "previousCIPassed": 254
+    },
+    "process": {
+      "files": 154,
+      "previousCIPassed": 2102
+    },
+    "installed": {
+      "files": 1,
+      "previousCIPassed": 459
+    }
+  },
+  "inventory": {
+    "vitestFiles": 701,
+    "nodeControlFiles": 15,
+    "browserUniqueFiles": 89,
+    "browserHostFileScopes": 90,
+    "desktopFiles": 1,
+    "browserRegistrations": 916,
+    "desktopRegistrations": 3,
+    "bodyResultsFromListing": 0,
+    "repetitions": [
+      {
+        "file": "e2e/linked-directories.spec.ts",
+        "owners": [
+          "standard",
+          "linked"
+        ],
+        "reason": "Distinct Vite/development and combined emitted Server/Web hosts. Preserve both physical authorities; not two unique source files or an accidental same-host repetition."
+      }
+    ],
+    "profiles": {
+      "root": "npm test/make test is the unchanged all-Vitest aggregate, not fast-only; CI shards partition that aggregate, not additional lanes.",
+      "parity": "make test-parity intentionally selects the functional-parity subset from source/process/installed lanes; not an extra disjoint primary lane.",
+      "workspaces": "CLI/Web workspace configs intentionally select package subsets of the root universe; no extra case/pass credit.",
+      "demo": "Standalone demo intentionally reuses browser:demo and node:demo under its separate static host/export/deployment profile; main canonical Demo evidence stays separate.",
+      "browser": "No-argument E2E is the all-nine-owner aggregate; CI standard four shards are disjoint within their profile and dedicated owners run whole once. Alternate same-file configs/focused selectors are explicit profile repetitions, not extra primary owners.",
+      "desktop": "Opt-in real desktop/AT is outside headless browser and Node-control evidence; listing is not native zoom/Orca execution."
+    }
+  },
+  "nativeFileDiscovery": {
+    "root": 701,
+    "lanes": {
+      "source": 383,
+      "http": 133,
+      "emitted": 30,
+      "process": 154,
+      "installed": 1
+    },
+    "selectors": {
+      "source": 383,
+      "http": 133,
+      "emitted": 30,
+      "process": 154,
+      "installed": 1
+    },
+    "globalsAliasesWorkersThresholdsPreserved": true
+  },
+  "previousCI": {
+    "head": "9158627ccd40b59cc09e11c8c411b26ddb2d39cd",
+    "sourceUnchanged": {
+      "reference": "9158627ccd40b59cc09e11c8c411b26ddb2d39cd",
+      "command": [
+        "git",
+        "diff",
+        "--exit-code",
+        "9158627ccd40b59cc09e11c8c411b26ddb2d39cd",
+        "--",
+        "packages",
+        "tests",
+        "scripts",
+        "e2e",
+        "demo",
+        "vitest.config.ts",
+        "playwright.config.ts",
+        "package-lock.json",
+        ".docker/run-unit.sh"
+      ],
+      "gitDiffExit": 0,
+      "qualifier": "Defaultapp/testsources unchanged;rootpackageaddsopt-intest scripts andE2Edispatcheraddswhole-ownerselector only."
+    },
+    "nativeUnitPairsMapped": 12337,
+    "uniqueCaseIdentities": 12337,
+    "filesMapped": 701,
+    "browserCasesMappedByOwnerSpecIdProject": 916,
+    "noNewBodyPassCredit": true
+  },
+  "smokes": [
+    {
+      "lane": "source",
+      "file": "packages/core/src/utils/event-emitter.test.ts",
+      "pattern": "registers, emits and removes a typed listener$",
+      "nativeExit": 0,
+      "passed": 1,
+      "filteredNotRun": 8,
+      "paired": {
+        "file": "/app/packages/core/src/utils/event-emitter.test.ts",
+        "id": "358727146_0_0",
+        "name": "EventEmitter > registers, emits and removes a typed listener",
+        "mode": "run",
+        "state": "passed"
+      },
+      "image": "sha256:90bb246ba0d018531bf9a952bba07218ae469eaf751204ce023aa8955428c472",
+      "authority": "Source-level behavior, including filesystem and mocked transports; not a timing or no-I/O guarantee."
+    },
+    {
+      "lane": "http",
+      "file": "packages/server/src/api/basic-web-auth-http.test.ts",
+      "pattern": "leaves the native unauthenticated loopback behavior untouched when Basic is not configured$",
+      "nativeExit": 0,
+      "passed": 1,
+      "filteredNotRun": 3,
+      "paired": {
+        "file": "/app/packages/server/src/api/basic-web-auth-http.test.ts",
+        "id": "-437802704_0",
+        "name": "leaves the native unauthenticated loopback behavior untouched when Basic is not configured",
+        "mode": "run",
+        "state": "passed"
+      },
+      "image": "sha256:90bb246ba0d018531bf9a952bba07218ae469eaf751204ce023aa8955428c472",
+      "authority": "HTTP/API-domain contracts, including pure API helpers, mocked transport and real loopback; actual physical authority remains in each case/evidence."
+    },
+    {
+      "lane": "emitted",
+      "file": "packages/core/src/providers/bedrock-tools.test.ts",
+      "pattern": "^clones strict schemas only for native exact supported profiles",
+      "nativeExit": 0,
+      "passed": 1,
+      "filteredNotRun": 4,
+      "paired": {
+        "file": "/app/packages/core/src/providers/bedrock-tools.test.ts",
+        "id": "-1134135717_0",
+        "name": "clones strict schemas only for native exact supported profiles, preserving numeric constraints/annotations, JSON/binary usage and caller objects",
+        "mode": "run",
+        "state": "passed"
+      },
+      "image": "sha256:90bb246ba0d018531bf9a952bba07218ae469eaf751204ce023aa8955428c472",
+      "authority": "Direct emitted Core/SDK or generated asset contracts; not replaced by source aliases."
+    },
+    {
+      "lane": "process",
+      "file": "packages/cli/src/cli/module-entry-process.test.ts",
+      "pattern": "print: global main, ordinary startup$",
+      "nativeExit": 0,
+      "passed": 1,
+      "filteredNotRun": 85,
+      "paired": {
+        "file": "/app/packages/cli/src/cli/module-entry-process.test.ts",
+        "id": "2129340826_0_0",
+        "name": "actual emitted module-entry resolution > print: global main, ordinary startup",
+        "mode": "run",
+        "state": "passed"
+      },
+      "image": "sha256:90bb246ba0d018531bf9a952bba07218ae469eaf751204ce023aa8955428c472",
+      "authority": "Executable/PTY/worker/process or compiled-host contracts; source assertions in the same whole file remain here."
+    },
+    {
+      "lane": "installed",
+      "file": "tests/functional-parity/installed-executable.test.ts",
+      "pattern": "loads a saved native package and executes its tool through the installed PATH-bin$",
+      "nativeExit": 0,
+      "passed": 1,
+      "filteredNotRun": 458,
+      "paired": {
+        "file": "/app/tests/functional-parity/installed-executable.test.ts",
+        "id": "2059291434_0_3",
+        "name": "CLI-RUN-01 genuine locally packed installed executable > loads a saved native package and executes its tool through the installed PATH-bin",
+        "mode": "run",
+        "state": "passed"
+      },
+      "image": "sha256:90bb246ba0d018531bf9a952bba07218ae469eaf751204ce023aa8955428c472",
+      "authority": "Genuine outside-checkout pack/install/PATH Core+CLI/worker contracts, not merely a child running dist."
+    }
+  ],
+  "totals": {
+    "newProductCaseExecutions": 5,
+    "newPassed": 5,
+    "filteredNotRun": 558,
+    "existingBaselineControllerCases": 3,
+    "browserDesktopBodiesExecuted": 0
+  },
+  "validation": {
+    "oldEntryMissingFeatureRegression": 1,
+    "initialControlOracleFailure": 1,
+    "nativeBrowserManifestMissingHostReplay": 1,
+    "initialFresh96": 0,
+    "finalSourceDistinctFresh96": 0,
+    "packaging10": 0,
+    "workspaceParityAndScopedConfigTypes": 0,
+    "production": 0,
+    "current96ContextFiles": 2542,
+    "metadataDockerExit": 0
+  },
+  "limitations": [
+    "PreviousCI outcomes are from915,not newlyexecutedall-lane bodies;app/testsources/defaultVitestunchanged",
+    "Namedprojectglobalcontext/performance/universalI/Oequivalence notclaimed",
+    "Source lane includesfilesystem/mockedtransport,not certifiedfast/noIO",
+    "HTTPfilesincludeAPIhelpers/mocks/loopback,not everyassertionrealHTTP",
+    "Node/Desktop/same-file cross-host repetitions have separateauthority,listingnotnativeOrca/zoomPASS",
+    "No newCI/manualcoverage/fullproductcampaign/push"
+  ],
+  "closure": [
+    {
+      "contract": "Define disjoint execution lanes with exhaustive manifest",
+      "evidence": "Five nativeVitestprojects701exactfiles;15Nodefiles/89browserfiles/oneDesktopfile;one explicitdistincthost replay,unknown/stale repetitions rejected. Aggregate/parity/workspaces/Demo/CIshards named as intentionalprofiles."
+    },
+    {
+      "contract": "Prove no missing/duplicate tests",
+      "evidence": "Nativefilediscovery and each --project filter exact;12337existingnative/publicpairs assignoncebyfile/id;916currentnativebrowserregistrations equalexisting12CIreports by(owner,spec.id,project),disjointCIstandardshards andwholeowners. No droppedproductionlinkedreplay."
+    },
+    {
+      "contract": "Retain source/emitted/installed/API/browser authority separately",
+      "evidence": "Five realcurrentcollectedselectedcasesnative0,includingsource/HTTPloopback/directdist/realemittedCLI/realoutsidecheckoutinstalledPATHbin. Existingallbodyevidence source-bound;browser/desktopdeclaredseparately,no list-as-PASS. Nodefixturecontrols separatefromproductbody."
+    }
+  ],
+  "status": {
+    "done": 26,
+    "partial": 9,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 74.3
+  }
+}

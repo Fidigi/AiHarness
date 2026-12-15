@@ -1,0 +1,728 @@
+{
+  "scope": "Next audit increment: independent native unit-case census before future manual-campaign bodies,not a new CI campaign or retroactive plan for46945452424.",
+  "implementation": {
+    "entry": ".docker/unit-inventory.mjs",
+    "nativeApi": "Vitest5.0.3 createVitest({shard:\"N/4\",watch:false,reporters:[]}).collect([],{staticParse:false});allTests includes skip/todo and duplicate occurrences;close joined.",
+    "planning": "Prepare writes invocation scope first,then collects registered cases in a separate fresh immutable-image CI container. Raw census/log/selected receipt/export outcome uploaded with existing early-plan artifact. Failed/incomplete/unsafe discovery stops before bodies. Browser case discovery unchanged/open.",
+    "accounting": "Each unit pass compares raw native JSON(file,ancestorTitles+title) as a multiset against the independently collected case identities. Preserve duplicate IDs/modes;missing/invalid report yields reported:null and unreported identities,never invented passes/skips. Partial or extra identity/contradictory total makes nominal success nonzero. Original runner exits retained;raw JSON not modified.",
+    "isolation": "Import-time code runs during discovery but hooks/bodies do not;separate container prevents its side effects reaching test passes. No runtime flags/deadlines/policy/account modes changed;ordinary CI launcher unchanged."
+  },
+  "image": "sha256:8cade667bd2c4549309ab881cba7cb0fbfd3ce082fc5830f8ee50fc2e9a58916",
+  "validation": {
+    "launcherControls": {
+      "passed": 40,
+      "originalControls": 34,
+      "addedInventoryControls": 5,
+      "addedRunnerControl": 1,
+      "buildExit": 0,
+      "logSha256": "f9584f879be8301c632592d65f8dd5b06c920517f8fb06637756638e0b36a96e"
+    },
+    "nativeDiscoverySequence": {
+      "planned": 4,
+      "attempted": 3,
+      "complete": 2,
+      "incomplete": 1,
+      "notRun": 1,
+      "inventories": [
+        {
+          "partition": 1,
+          "exitCode": 0,
+          "container": {
+            "imageId": "sha256:8cade667bd2c4549309ab881cba7cb0fbfd3ce082fc5830f8ee50fc2e9a58916",
+            "status": "exited",
+            "exitCode": 0,
+            "oomKilled": false
+          },
+          "complete": true,
+          "files": 176,
+          "registeredCases": 3010,
+          "unhandledErrors": 0,
+          "failedModules": 0,
+          "sha256": {
+            "cleanup.log": "e26eb6c3142df4085eb37e0f563791c99a3288f57d581e734d691fdf2a36d19c",
+            "console.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "container-id": "e26eb6c3142df4085eb37e0f563791c99a3288f57d581e734d691fdf2a36d19c",
+            "container.json": "d60cb8cb2680fb454742b0afb72ef1b60b1209422d426501d8dd01cea121ec44",
+            "copy.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+            "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "inventory.json": "7e8827ca8d82da3fed7fe0fc7cd7b14c61c11138ce1ab88fc603450e6159541f",
+            "runner.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          }
+        },
+        {
+          "partition": 2,
+          "exitCode": 0,
+          "container": {
+            "imageId": "sha256:8cade667bd2c4549309ab881cba7cb0fbfd3ce082fc5830f8ee50fc2e9a58916",
+            "status": "exited",
+            "exitCode": 0,
+            "oomKilled": false
+          },
+          "complete": true,
+          "files": 175,
+          "registeredCases": 3370,
+          "unhandledErrors": 0,
+          "failedModules": 0,
+          "sha256": {
+            "cleanup.log": "8b3c4f239a9dc1b081b0c625a14135522be8292ed69c3d9118710c18dea4ebaf",
+            "console.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "container-id": "8b3c4f239a9dc1b081b0c625a14135522be8292ed69c3d9118710c18dea4ebaf",
+            "container.json": "d60cb8cb2680fb454742b0afb72ef1b60b1209422d426501d8dd01cea121ec44",
+            "copy.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+            "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "inventory.json": "b98a82090c5d3fca130bbcd4e431bc9affc3f544b1d5461358b98c2304e9f9d2",
+            "runner.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          }
+        },
+        {
+          "partition": 3,
+          "exitCode": 1,
+          "container": {
+            "imageId": "sha256:8cade667bd2c4549309ab881cba7cb0fbfd3ce082fc5830f8ee50fc2e9a58916",
+            "status": "exited",
+            "exitCode": 1,
+            "oomKilled": false
+          },
+          "complete": false,
+          "files": 175,
+          "registeredCases": 3566,
+          "unhandledErrors": 1,
+          "failedModules": 0,
+          "sha256": {
+            "cleanup.log": "4189e63a1b5a9d96d1f3f0ea5bec951cb2bb892c0d2cea8403bbc653b99b57da",
+            "console.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "container-id": "4189e63a1b5a9d96d1f3f0ea5bec951cb2bb892c0d2cea8403bbc653b99b57da",
+            "container.json": "9e92051fabcc7c02d3f40602c1afc613eb1ad23f70ab7e8ea11a236332d2419d",
+            "copy.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+            "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "inventory.json": "882a0bfeb171e7e5348c2b138a896c8df3387df418e66123cbb0bade48712a83",
+            "runner.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+          }
+        },
+        {
+          "partition": 4,
+          "state": "not-run-stopping-policy",
+          "registeredCases": null
+        }
+      ],
+      "stopping": "Stop at first failed discovery/no unchanged retry. Part3 has one unclassified unhandled error and14 fewer registrations,not a proven signal or logical TUI defect. Part4 not launched."
+    },
+    "comparison": {
+      "rows": [
+        {
+          "shard": 1,
+          "files": 176,
+          "planned": 3010,
+          "matched": 3010,
+          "missing": 0,
+          "extra": 0,
+          "invalid": false
+        },
+        {
+          "shard": 2,
+          "files": 175,
+          "planned": 3370,
+          "matched": 3370,
+          "missing": 0,
+          "extra": 0,
+          "invalid": false
+        }
+      ],
+      "meaning": "Post-hoc comparison of new complete catalogs to retained ce0 native results confirms6380 identities;does not retroactively create a pre-execution plan for the previous campaign."
+    },
+    "partialThirdOwner": [
+      {
+        "file": "/app/packages/cli/src/tui/terminal-text.test.ts",
+        "old": 14,
+        "registered": 0,
+        "collectionFailed": false
+      }
+    ],
+    "ownerDiagnostic": {
+      "exitCode": 0,
+      "registeredCases": 14,
+      "unhandledErrors": 0,
+      "meaning": "Separately declared one-owner collection diagnostic,not replacement for failed complete-partition discovery or its lost error detail."
+    },
+    "fixtureCampaigns": [
+      {
+        "transport": "0",
+        "census": 5,
+        "global": 0,
+        "passes": [
+          {
+            "pass": 1,
+            "status": "finished",
+            "plannedCases": 5,
+            "reportedCases": 5,
+            "unreportedCases": 0,
+            "unexpectedCases": 0,
+            "runnerExitCode": 0,
+            "collectionFailed": false,
+            "resourceSamples": 0,
+            "resourcesUnavailable": true,
+            "exitCode": 0
+          },
+          {
+            "pass": 2,
+            "status": "finished",
+            "plannedCases": 5,
+            "reportedCases": 5,
+            "unreportedCases": 0,
+            "unexpectedCases": 0,
+            "runnerExitCode": 0,
+            "collectionFailed": false,
+            "resourceSamples": 0,
+            "resourcesUnavailable": true,
+            "exitCode": 0
+          },
+          {
+            "pass": 3,
+            "status": "finished",
+            "plannedCases": 5,
+            "reportedCases": 5,
+            "unreportedCases": 0,
+            "unexpectedCases": 0,
+            "runnerExitCode": 0,
+            "collectionFailed": false,
+            "resourceSamples": 0,
+            "resourcesUnavailable": true,
+            "exitCode": 0
+          }
+        ],
+        "accounting": [
+          {
+            "planned": 5,
+            "reported": 5,
+            "matched": 5,
+            "missing": 0,
+            "unexpected": 0,
+            "statuses": {
+              "passed": 3,
+              "skipped": 1,
+              "todo": 1
+            },
+            "invalid": false
+          },
+          {
+            "planned": 5,
+            "reported": 5,
+            "matched": 5,
+            "missing": 0,
+            "unexpected": 0,
+            "statuses": {
+              "passed": 3,
+              "skipped": 1,
+              "todo": 1
+            },
+            "invalid": false
+          },
+          {
+            "planned": 5,
+            "reported": 5,
+            "matched": 5,
+            "missing": 0,
+            "unexpected": 0,
+            "statuses": {
+              "passed": 3,
+              "skipped": 1,
+              "todo": 1
+            },
+            "invalid": false
+          }
+        ],
+        "inventory": {
+          "complete": true,
+          "partition": 1,
+          "unhandledErrors": 0,
+          "modules": [
+            {
+              "file": "/app/packages/core/src/inventory-native-3.test.ts",
+              "collectionFailed": false,
+              "cases": [
+                {
+                  "id": "-1986011284_0_0",
+                  "name": "literal > suite > duplicate 1",
+                  "mode": "run"
+                },
+                {
+                  "id": "-1986011284_0_1",
+                  "name": "literal > suite > duplicate 1",
+                  "mode": "run"
+                },
+                {
+                  "id": "-1986011284_0_2",
+                  "name": "literal > suite > skipped",
+                  "mode": "skip"
+                },
+                {
+                  "id": "-1986011284_0_3",
+                  "name": "literal > suite > todo",
+                  "mode": "todo"
+                },
+                {
+                  "id": "-1986011284_0_4",
+                  "name": "literal > suite > ordinary",
+                  "mode": "run"
+                }
+              ]
+            }
+          ]
+        },
+        "sha256": {
+          "campaign.json": "923be8da1270f5088b25cc3d86fb0be5a6c2021487b6f0c7da59b0f94638f882",
+          "host.json": "c1a16ed9534a9c94041926837add2fb24291a01d09f4413940b91837a125ee99",
+          "inventory-console.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "inventory-container.json": "d3b15ddeaa2b335ec602775691053c053ec46ef1d97761e144df303376f117db",
+          "inventory-export.json": "07b4dd675ec130b00aeb205bde1955ccb917018fc342111f3d76b440fdae4fcf",
+          "pass-1/console.log": "db91061bceab5531aa3113c26782c297dc492b13c6a6fbf736ad51f73d4b348b",
+          "pass-1/unit/container.json": "f8a3b3cacabc640e33d48dfd850d0a796cc7a82d32bbe7996c1d5c422cb4cc48",
+          "pass-1/unit/export.json": "794eacb2bb4fb01f36c5ddbe098136b90d82ff7bce68edcbf800e7058f85d32e",
+          "pass-1/unit/vitest.json": "74757d2ddcdec2c5ab1f35f92f3f64822fbb35049c33bad49b8c9b3e6dcfb50e",
+          "pass-1/unit-accounting.json": "43bcde6eb720e2800e5c8ed94b2cf97493fd53b3289211032311c8f02554cb86",
+          "pass-2/console.log": "36e5fffce4c657a49ba72c1ecd79c55800c851ed4b3781df4b183bec955bdf3f",
+          "pass-2/unit/container.json": "665be76c485132870d5c6e51b1ddc061056467aabef89e8bc6109338f7cf2d75",
+          "pass-2/unit/export.json": "794eacb2bb4fb01f36c5ddbe098136b90d82ff7bce68edcbf800e7058f85d32e",
+          "pass-2/unit/vitest.json": "47b68b3e144bec1da463155ea789756dac1790658e1acf600a5b1974c40870ed",
+          "pass-2/unit-accounting.json": "43bcde6eb720e2800e5c8ed94b2cf97493fd53b3289211032311c8f02554cb86",
+          "pass-3/console.log": "4341cb6dd5cee44a2ce7f618e6827f9238e783b7ad0ea6ef10d0857c75a673ed",
+          "pass-3/unit/container.json": "8f0cad5efd39cd46c0d3740b5fc1ba0fd09f5aba1c89211942f56be43da75188",
+          "pass-3/unit/export.json": "794eacb2bb4fb01f36c5ddbe098136b90d82ff7bce68edcbf800e7058f85d32e",
+          "pass-3/unit/vitest.json": "4d75f0a63c8a06a490dfdb1fb919f9f9c5623b18d32531d9b75698f3baeaebe2",
+          "pass-3/unit-accounting.json": "43bcde6eb720e2800e5c8ed94b2cf97493fd53b3289211032311c8f02554cb86",
+          "plan.json": "5d83d2b52c852b0696b8cc9e6306924e93d3614131c6ccd2e4305f64db57c451",
+          "unit-inventory.json": "1c8cda9c50abbf86db0d5a5859dbd93b5519c41a7d57bd59cd40e61a9d539604"
+        },
+        "meaning": "Actual isolated native fixture results,three passes each3 PASS/1 skipped/1 todo,not application-suite qualification."
+      },
+      {
+        "transport": "139",
+        "census": 5,
+        "global": 1,
+        "passes": [
+          {
+            "pass": 1,
+            "status": "finished",
+            "plannedCases": 5,
+            "reportedCases": null,
+            "unreportedCases": 5,
+            "unexpectedCases": 0,
+            "runnerExitCode": 139,
+            "collectionFailed": true,
+            "resourceSamples": 0,
+            "resourcesUnavailable": true,
+            "exitCode": 139
+          },
+          {
+            "pass": 2,
+            "status": "finished",
+            "plannedCases": 5,
+            "reportedCases": null,
+            "unreportedCases": 5,
+            "unexpectedCases": 0,
+            "runnerExitCode": 139,
+            "collectionFailed": true,
+            "resourceSamples": 0,
+            "resourcesUnavailable": true,
+            "exitCode": 139
+          },
+          {
+            "pass": 3,
+            "status": "finished",
+            "plannedCases": 5,
+            "reportedCases": null,
+            "unreportedCases": 5,
+            "unexpectedCases": 0,
+            "runnerExitCode": 139,
+            "collectionFailed": true,
+            "resourceSamples": 0,
+            "resourcesUnavailable": true,
+            "exitCode": 139
+          }
+        ],
+        "accounting": [
+          {
+            "planned": 5,
+            "reported": null,
+            "matched": 0,
+            "missing": 5,
+            "unexpected": 0,
+            "statuses": {},
+            "invalid": true
+          },
+          {
+            "planned": 5,
+            "reported": null,
+            "matched": 0,
+            "missing": 5,
+            "unexpected": 0,
+            "statuses": {},
+            "invalid": true
+          },
+          {
+            "planned": 5,
+            "reported": null,
+            "matched": 0,
+            "missing": 5,
+            "unexpected": 0,
+            "statuses": {},
+            "invalid": true
+          }
+        ],
+        "inventory": {
+          "complete": true,
+          "partition": 1,
+          "unhandledErrors": 0,
+          "modules": [
+            {
+              "file": "/app/packages/core/src/inventory-native-3.test.ts",
+              "collectionFailed": false,
+              "cases": [
+                {
+                  "id": "-1986011284_0_0",
+                  "name": "literal > suite > duplicate 1",
+                  "mode": "run"
+                },
+                {
+                  "id": "-1986011284_0_1",
+                  "name": "literal > suite > duplicate 1",
+                  "mode": "run"
+                },
+                {
+                  "id": "-1986011284_0_2",
+                  "name": "literal > suite > skipped",
+                  "mode": "skip"
+                },
+                {
+                  "id": "-1986011284_0_3",
+                  "name": "literal > suite > todo",
+                  "mode": "todo"
+                },
+                {
+                  "id": "-1986011284_0_4",
+                  "name": "literal > suite > ordinary",
+                  "mode": "run"
+                }
+              ]
+            }
+          ]
+        },
+        "sha256": {
+          "campaign.json": "350afcc32311a82dfb10a572859e0a8448043a811b80e10ab77b9ff64ffe2213",
+          "host.json": "c1a16ed9534a9c94041926837add2fb24291a01d09f4413940b91837a125ee99",
+          "inventory-console.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "inventory-container.json": "1264fae6cd7b39a5bd353f96916efaaf1942732169b8739ed5351b2b8b696d83",
+          "inventory-export.json": "07b4dd675ec130b00aeb205bde1955ccb917018fc342111f3d76b440fdae4fcf",
+          "pass-1/console.log": "6e585ad602da63da3bcb860e498a9f36cc4c4910f887c003187aefa677f2229e",
+          "pass-1/unit/container.json": "5994a5091a18648696ace87ddf4b733bca8f166407b4bc163993e72e47645284",
+          "pass-1/unit/export.json": "7091b4b172424ca0caeb94715de7e82db2f44b2e9466498c95c78e685e5d899e",
+          "pass-1/unit-accounting.json": "c2c7c844495d8e1631b9736211c626c2fe5d6190e089f4b68b8a3faa028366a3",
+          "pass-2/console.log": "6e585ad602da63da3bcb860e498a9f36cc4c4910f887c003187aefa677f2229e",
+          "pass-2/unit/container.json": "1609ddbc8312954631258b0b6bbc6e5bd5359a1069d2af923f1e42429d2d4fac",
+          "pass-2/unit/export.json": "7091b4b172424ca0caeb94715de7e82db2f44b2e9466498c95c78e685e5d899e",
+          "pass-2/unit-accounting.json": "c2c7c844495d8e1631b9736211c626c2fe5d6190e089f4b68b8a3faa028366a3",
+          "pass-3/console.log": "6e585ad602da63da3bcb860e498a9f36cc4c4910f887c003187aefa677f2229e",
+          "pass-3/unit/container.json": "b304ba0d0c83e6b61a49c625cef279898519b48c1c076621280b5d67745bedad",
+          "pass-3/unit/export.json": "7091b4b172424ca0caeb94715de7e82db2f44b2e9466498c95c78e685e5d899e",
+          "pass-3/unit-accounting.json": "c2c7c844495d8e1631b9736211c626c2fe5d6190e089f4b68b8a3faa028366a3",
+          "plan.json": "666f7c0549ee02a64c398204d837b2a4a36460402fbb95bdb4f4e0eb66322180",
+          "unit-inventory.json": "1c8cda9c50abbf86db0d5a5859dbd93b5519c41a7d57bd59cd40e61a9d539604"
+        },
+        "meaning": "Simulated139 transport/no test bodies or native JSON;all5 planned identities remain unreported per pass,not actual skips or a real crash."
+      },
+      {
+        "transport": "partial",
+        "census": 5,
+        "global": 1,
+        "passes": [
+          {
+            "pass": 1,
+            "status": "finished",
+            "plannedCases": 5,
+            "reportedCases": 4,
+            "unreportedCases": 1,
+            "unexpectedCases": 0,
+            "runnerExitCode": 0,
+            "collectionFailed": true,
+            "resourceSamples": 0,
+            "resourcesUnavailable": true,
+            "exitCode": 1
+          },
+          {
+            "pass": 2,
+            "status": "finished",
+            "plannedCases": 5,
+            "reportedCases": 4,
+            "unreportedCases": 1,
+            "unexpectedCases": 0,
+            "runnerExitCode": 0,
+            "collectionFailed": true,
+            "resourceSamples": 0,
+            "resourcesUnavailable": true,
+            "exitCode": 1
+          },
+          {
+            "pass": 3,
+            "status": "finished",
+            "plannedCases": 5,
+            "reportedCases": 4,
+            "unreportedCases": 1,
+            "unexpectedCases": 0,
+            "runnerExitCode": 0,
+            "collectionFailed": true,
+            "resourceSamples": 0,
+            "resourcesUnavailable": true,
+            "exitCode": 1
+          }
+        ],
+        "accounting": [
+          {
+            "planned": 5,
+            "reported": 4,
+            "matched": 4,
+            "missing": 1,
+            "unexpected": 0,
+            "statuses": {
+              "passed": 2,
+              "pending": 1,
+              "todo": 1
+            },
+            "invalid": false
+          },
+          {
+            "planned": 5,
+            "reported": 4,
+            "matched": 4,
+            "missing": 1,
+            "unexpected": 0,
+            "statuses": {
+              "passed": 2,
+              "pending": 1,
+              "todo": 1
+            },
+            "invalid": false
+          },
+          {
+            "planned": 5,
+            "reported": 4,
+            "matched": 4,
+            "missing": 1,
+            "unexpected": 0,
+            "statuses": {
+              "passed": 2,
+              "pending": 1,
+              "todo": 1
+            },
+            "invalid": false
+          }
+        ],
+        "inventory": {
+          "complete": true,
+          "partition": 1,
+          "unhandledErrors": 0,
+          "modules": [
+            {
+              "file": "/app/packages/core/src/inventory-native-3.test.ts",
+              "collectionFailed": false,
+              "cases": [
+                {
+                  "id": "-1986011284_0_0",
+                  "name": "literal > suite > duplicate 1",
+                  "mode": "run"
+                },
+                {
+                  "id": "-1986011284_0_1",
+                  "name": "literal > suite > duplicate 1",
+                  "mode": "run"
+                },
+                {
+                  "id": "-1986011284_0_2",
+                  "name": "literal > suite > skipped",
+                  "mode": "skip"
+                },
+                {
+                  "id": "-1986011284_0_3",
+                  "name": "literal > suite > todo",
+                  "mode": "todo"
+                },
+                {
+                  "id": "-1986011284_0_4",
+                  "name": "literal > suite > ordinary",
+                  "mode": "run"
+                }
+              ]
+            }
+          ]
+        },
+        "sha256": {
+          "campaign.json": "697d15b7c1ab16a0b8cbde5640d266995921e7f99425e48d503c621e3fbec970",
+          "host.json": "c1a16ed9534a9c94041926837add2fb24291a01d09f4413940b91837a125ee99",
+          "inventory-console.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "inventory-container.json": "dc061b9fa97789d0c39da601cccf474fabf6601a7343344fa4a22126d7fcaf2a",
+          "inventory-export.json": "07b4dd675ec130b00aeb205bde1955ccb917018fc342111f3d76b440fdae4fcf",
+          "pass-1/console.log": "7f99eb469032c55432c08e662ec488884af2e57d12c8f48b1b6f1043bbe0b2c1",
+          "pass-1/unit/container.json": "0c5f2aef8943a6a75e6646b7dbca2ca46ff20028c02cd867ab52600687e22d0d",
+          "pass-1/unit/export.json": "794eacb2bb4fb01f36c5ddbe098136b90d82ff7bce68edcbf800e7058f85d32e",
+          "pass-1/unit/vitest.json": "25a68a7f51432c481278e1eff6163e8bea3ba1f4bfc1d66407e2640f0b4d23e5",
+          "pass-1/unit-accounting.json": "4de1dfc96721a8b0d2e6f5bf1c1ce55708047bdf2aee8a5dc0d745b8db24eaca",
+          "pass-2/console.log": "7f99eb469032c55432c08e662ec488884af2e57d12c8f48b1b6f1043bbe0b2c1",
+          "pass-2/unit/container.json": "6417644a89f53abf6555815e62c772813bcba02b743338fcd505a0e81b45f3f0",
+          "pass-2/unit/export.json": "794eacb2bb4fb01f36c5ddbe098136b90d82ff7bce68edcbf800e7058f85d32e",
+          "pass-2/unit/vitest.json": "25a68a7f51432c481278e1eff6163e8bea3ba1f4bfc1d66407e2640f0b4d23e5",
+          "pass-2/unit-accounting.json": "4de1dfc96721a8b0d2e6f5bf1c1ce55708047bdf2aee8a5dc0d745b8db24eaca",
+          "pass-3/console.log": "7f99eb469032c55432c08e662ec488884af2e57d12c8f48b1b6f1043bbe0b2c1",
+          "pass-3/unit/container.json": "cd9bb111d1a6702f40d3fd1419990f27e0a4c12a22dd4e62a600290271d92bfc",
+          "pass-3/unit/export.json": "794eacb2bb4fb01f36c5ddbe098136b90d82ff7bce68edcbf800e7058f85d32e",
+          "pass-3/unit/vitest.json": "25a68a7f51432c481278e1eff6163e8bea3ba1f4bfc1d66407e2640f0b4d23e5",
+          "pass-3/unit-accounting.json": "4de1dfc96721a8b0d2e6f5bf1c1ce55708047bdf2aee8a5dc0d745b8db24eaca",
+          "plan.json": "a84e0e6ba161cd6718fc10b14c777db794df4439d0ba07265e2ed216c1242c0e",
+          "unit-inventory.json": "1c8cda9c50abbf86db0d5a5859dbd93b5519c41a7d57bd59cd40e61a9d539604"
+        },
+        "meaning": "Synthetic nominal0 JSON omits one planned identity per pass;original0 retained but campaign fails1,not a product test failure."
+      }
+    ],
+    "emittedEntries": {
+      "before": {
+        "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+        "packages/cli/dist/index.js": "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd",
+        "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb",
+        "packages/web/dist/index.html": "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c"
+      },
+      "after": {
+        "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+        "packages/cli/dist/index.js": "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd",
+        "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb",
+        "packages/web/dist/index.html": "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c"
+      },
+      "unchanged": true,
+      "meaning": "Four selected emitted entry hashes equal;not whole-image identity or replay of prior application tests."
+    },
+    "productionBuild": {
+      "exitCode": 0,
+      "meaning": "Build only,no deployment"
+    }
+  },
+  "preservedSetupFailures": [
+    {
+      "log": "build.log",
+      "exitCode": 2,
+      "cause": "Own collector syntax error;source corrected."
+    },
+    {
+      "log": "build-after-parser.log",
+      "exitCode": 2,
+      "cause": "38/39 controls;old no-container assertion needed to exclude the new discovery container while still forbidding body creation."
+    },
+    {
+      "phase": "shard-1",
+      "exitCode": 1,
+      "cause": "Own public API integration passed object shard;isolated config diagnostic proves API requires string1/4. No test callbacks executed."
+    },
+    {
+      "log": "build-native-api.log",
+      "exitCode": 2,
+      "cause": "39/40 controls;isolated one-file fixture violates native minimum4files for4shards. Native diagnostic preserved;fixture corrected to four files."
+    },
+    {
+      "log": "api-probe.log",
+      "exitCode": 1,
+      "cause": "Early diagnostic output-directory ENOENT corrected separately;no application defect."
+    }
+  ],
+  "sourceSha256": {
+    ".docker/unit-inventory.mjs": "1c93d4080f5f78a688a3c34e25b752fec13bda5bd08c1daf25cf3dda0ec3d0b1",
+    ".docker/unit-inventory.test.mjs": "346a918652f80b24fbc0547014219ba5af7983d2ac832690226ce6506a8801b4",
+    ".docker/run-repro.mjs": "079cf0e9268c4037b44afb732c4e64529747f8a6c4ac9422a2ba38f1753969a7",
+    ".docker/run-repro.test.mjs": "c921fb6c6292330667b9f6ba6dd3376e8c3c70ecfa2643616e12f068e573c4ea",
+    ".docker/Dockerfile.test": "4d65728138307b7d2c92fcd2f4dfaf9df49828c28868bf6115f7025f3c120dfb",
+    ".dockerignore": "23137938e9ce8ec3a880bad07f8d08284633adbb95b53c63c2b18fdf602ef090"
+  },
+  "rawReceipts": [
+    {
+      "path": "plan.json",
+      "sha256": "49ec56b26c9808506d95a30ad90621aef4046c261239dfed646d8331d2f7902b"
+    },
+    {
+      "path": "implementation-plan.json",
+      "sha256": "0bb976c846ae02c1cd6b60138180c1660976a9c7037bd08f33c04d9bfad11ce5"
+    },
+    {
+      "path": "shard-api-addendum.json",
+      "sha256": "7e4494e9cf06fd232528e5f43c36aca59dd8a6bc06096bffae817ffadf4f5aa2"
+    },
+    {
+      "path": "discovery.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "native-probe.json",
+      "sha256": "4f3de81a5926607cc050d0e6962a66920f9426cb80190bedafc0ad8a87ab4166"
+    },
+    {
+      "path": "api-probe.log",
+      "sha256": "d05232711ac31333e98a753e5c8253e17c9b0ba213b2b8d95f08374b402b27a7"
+    },
+    {
+      "path": "api-probe-after-directory.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "api-probe.json",
+      "sha256": "8c086ec11e26634aeda208abe044f95c4c0419505fb91ae124a07dd2d8bea8d4"
+    },
+    {
+      "path": "build.log",
+      "sha256": "e783ee2bc0a97c71fbd0bed5bb46673ba4335c7ec58c2e740ca03385bd42795f"
+    },
+    {
+      "path": "build-after-parser.log",
+      "sha256": "ed8e24842e42ce8e9691dba11f2d68001d57da1e33fda7238328194e46615e52"
+    },
+    {
+      "path": "build-final.log",
+      "sha256": "2aad32fb247c42ca52d7015bb3e89d1e0e57be2fb0c2d38d8a067fa84ba2fc9b"
+    },
+    {
+      "path": "build-native-api.log",
+      "sha256": "e0a4b4046910456fc4ba1799759eeaf354e7647af4ef5d09d0014c28f5b3421d"
+    },
+    {
+      "path": "build-shard-fixture.log",
+      "sha256": "f9584f879be8301c632592d65f8dd5b06c920517f8fb06637756638e0b36a96e"
+    },
+    {
+      "path": "shard-option-diagnostic.log",
+      "sha256": "d6427fd4c7ffd0bdc80afcb26a16a51e7e8815ab07d3f15be8d22f3e8a9c8bc2"
+    },
+    {
+      "path": "isolated-api-diagnostic.log",
+      "sha256": "1a0e79a9fdecf6db365bcd9d39f091315bf611ec2db75959075834825349cbc0"
+    },
+    {
+      "path": "partial-shard3-diff.json",
+      "sha256": "0c60884167ebdf703012df2fb7eaad0991ecbc5ea8c2ecf4baed83d18c498215"
+    },
+    {
+      "path": "owner-collection.json",
+      "sha256": "514f111c8d799e95a125f140785e26dddfab1736bdfd76c279c62bf6e54c781f"
+    },
+    {
+      "path": "owner-collection-container.json",
+      "sha256": "fb8dcdcbda76020b5b277d2aa9e8a66dfdca66879d5b3e48bf58f670e5253232"
+    },
+    {
+      "path": "retained-native-comparison.json",
+      "sha256": "12db571222232d30917b40a12a256d5ed5efb6cb7fc308847d8af32871784177"
+    },
+    {
+      "path": "fixture-summary.json",
+      "sha256": "5680159fb9a214c67e14594647d2a140aa5b791040f9e0cc22c34a251a82da9b"
+    },
+    {
+      "path": "production.log",
+      "sha256": "7d82d73d07731b41832759c940602e3587efceb7a4d38630c5b5be048f186fb4"
+    }
+  ],
+  "rawRoot": "/tmp/aih-close-fix/planned-unit-inventory-qWQS8l",
+  "limits": "No new workflow dispatch/push/full application-suite replay. Prior three complete fixed-image Linux passes on ce0 remain valid. This new census implementation is locally scoped,not remotely qualified;complete four-shard local collection fails on part3 and remains failed. Unhandled-error detail/native causation,independent browser cases/full phases/coverage remain open. No fallback to static estimates or waived failure. All20FIX,REL-01,OBS-01 PARTIAL,closure2/35."
+}

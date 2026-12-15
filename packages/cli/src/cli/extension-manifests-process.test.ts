@@ -13,7 +13,7 @@ async function fixture(source: Source) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-manifest-process-'));
   const cwd = path.join(root, 'project'); const agent = path.join(root, 'agent'); const trace = path.join(root, 'trace');
   const pkg = source === 'global' ? path.join(agent, 'extensions/pkg') : source === 'project' ? path.join(cwd, '.ai-harness/extensions/pkg')
-    : source === 'settings' ? path.join(agent, 'configured [literal]') : path.join(root, 'explicit');
+    : source === 'settings' ? path.join(agent, 'configured [literal]') : path.join(root, 'explicit/pkg');
   const file = async (name: string, body: string) => { await mkdir(path.dirname(name), { recursive: true }); await writeFile(name, body); };
   const manifest = path.join(pkg, 'package.json');
   const select = (name: string) => file(manifest, JSON.stringify({ aiHarness: { extensions: [`src/${name}.ts`] } }));
@@ -28,7 +28,8 @@ async function fixture(source: Source) {
   if (source === 'settings') await file(path.join(agent, 'settings.json'), JSON.stringify({ extensions: ['+configured [literal]'] }));
   const env = { ...process.env, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent, AI_HARNESS_EXTENSIONS: source === 'environment' ? pkg : '', NO_COLOR: '1' };
   const records = async (): Promise<Array<{kind:string;value?:string;flag?:boolean;tools?:string[]}>> => (await readFile(trace, 'utf8').catch(()=> '')).trim().split('\n').filter(Boolean).map(line=>JSON.parse(line));
-  return { root, cwd, agent, pkg, manifest, trace, file, select, env, records };
+  // Select a directory of extensions, not the child package's temporary-package path.
+  return { root, cwd, agent, pkg, discovery: path.dirname(pkg), manifest, trace, file, select, env, records };
 }
 function run(args: string[], cwd: string, env: NodeJS.ProcessEnv, input = '') {
   return new Promise<{code:number|null;signal:NodeJS.Signals|null;stdout:string;stderr:string}>((resolve,reject)=>{
@@ -49,7 +50,7 @@ describe('emitted directory-manifest extension resolution',()=>{
   for(const mode of ['print','json','rpc'] as const)for(const source of ['global','project','settings','environment','explicit'] as const)for(const contributed of [false,true]) {
     it(`${mode}: ${source} manifest with ${contributed?'contributed':'ordinary'} startup`,async()=>{
       const test=await fixture(source);try {
-        const records=await invoke(test,mode,[...(source==='explicit'?['-e',test.pkg]:[]),...(contributed?['--manifest-probe']:[])]);
+        const records=await invoke(test,mode,[...(source==='explicit'?['-e',test.discovery]:[]),...(contributed?['--manifest-probe']:[])]);
         expect(records.filter(record=>record.kind==='import')).toEqual([{kind:'import',value:'first'}]);expect(records.filter(record=>record.kind==='factory')).toHaveLength(1);
         const turns=records.filter(record=>record.kind==='turn');expect(turns).toHaveLength(1);expect(turns[0]).toMatchObject({value:'first',flag:contributed});expect(turns[0]?.tools).toContain('read');
       }finally{await rm(test.root,{recursive:true,force:true});}
@@ -62,7 +63,7 @@ describe('emitted directory-manifest extension resolution',()=>{
     it(`${mode}: automatic suppression and explicit duplicate preservation precede manifest resolution`,async()=>{
       const test=await fixture('global');try{
         await test.file(test.manifest,'{ private-source');expect(await invoke(test,mode,['--no-extensions'])).toEqual([]);
-        await test.select('first');const records=await invoke(test,mode,['--no-extensions','-e',test.pkg,'-e',test.pkg,'--manifest-probe']);
+        await test.select('first');const records=await invoke(test,mode,['--no-extensions','-e',test.discovery,'-e',test.discovery,'--manifest-probe']);
         expect(records.filter(record=>record.kind==='import')).toHaveLength(1);expect(records.find(record=>record.kind==='turn')).toMatchObject({value:'first',flag:true});
       }finally{await rm(test.root,{recursive:true,force:true});}
     },30_000);
@@ -70,7 +71,7 @@ describe('emitted directory-manifest extension resolution',()=>{
   it('genuine PTY reload refreshes manifest selection only on reload and retains it after invalid metadata',async()=>{
     const test=await fixture('explicit');let terminal:ReturnType<typeof spawnPty>|undefined;let exited:{exitCode:number;signal?:number}|undefined;
     try{
-      terminal=spawnPty(process.execPath,[cli,'--approve','--no-session','--model','mock/mock-model','-e',test.pkg,'--manifest-probe','--tui-mode','regular','--theme','dark','--name','manifest-probe'],{cwd:test.cwd,env:test.env,cols:100,rows:30});
+      terminal=spawnPty(process.execPath,[cli,'--approve','--no-session','--model','mock/mock-model','-e',test.discovery,'--manifest-probe','--tui-mode','regular','--theme','dark','--name','manifest-probe'],{cwd:test.cwd,env:test.env,cols:100,rows:30});
       let output='';terminal.onData(text=>{output+=text;});terminal.onExit(value=>{exited=value;});await vi.waitFor(()=>expect(output).toContain('manifest-probe: '),{timeout:10_000});
       // PTY delivery can lag input: ready must follow this response/reload, not an older prompt.
       const prompt=async(count:number)=>{output='';terminal!.write('Hello.\r');await vi.waitFor(async()=>expect((await test.records()).filter(record=>record.kind==='turn')).toHaveLength(count),{timeout:10_000});await vi.waitFor(()=>expect(output).toMatch(/└──────────────[\s\S]*editor ready · Enter send/),{timeout:10_000});await vi.waitFor(()=>expect(output).toContain('manifest-probe: '),{timeout:10_000});};

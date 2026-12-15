@@ -1,0 +1,49 @@
+{
+  "scope": "Fresh authorized GitHub CI evidence, not a local rerun or qualification of later repairs. All unit shards and nine browser configurations completed. Raw channels, credentials, personal paths and screenshot bytes excluded.",
+  "run": {
+    "id": 46722960161,
+    "attempt": 1,
+    "event": "pull_request",
+    "headSha": "0416ea85fab08df2889456e6353d3bc41b810af6",
+    "checkoutMergeSha": "446cfe2a180a9374b0b9c54c4ad85b00c9aaa96c",
+    "headAndMergeTree": "3f83d51dff11906ac36d3d598588269f67170aa5",
+    "url": "https://github.com/Fidigi/AiHarness/actions/runs/46722960161",
+    "conclusion": "failure"
+  },
+  "unit": {
+    "totals": { "passedCases": 12321, "failedCases": 1, "totalCases": 12322, "passedFiles": 700, "failedFiles": 1, "totalFiles": 701 },
+    "partitions": [
+      { "partition": 1, "jobId": 142913076308, "conclusion": "success", "passedCases": 3010, "failedCases": 0, "files": 176, "durationSeconds": 787.97, "logSha256": "ccd1dae8e9139960cefb9681b04b450df2093b686a902ba16f51a32c3230e6a4" },
+      { "partition": 2, "jobId": 142913076341, "conclusion": "failure", "passedCases": 3369, "failedCases": 1, "files": 175, "durationSeconds": 1934.13, "logSha256": "06baea8d00b1787aac73bc8c366ef7f2021d1613d1e0fc61d3e304759f8eb372" },
+      { "partition": 3, "jobId": 142913076430, "conclusion": "success", "passedCases": 3577, "failedCases": 0, "files": 175, "durationSeconds": 796.53, "logSha256": "c8d01962cf1899f7579a26cf7ed1e9f344a6b0ad79e632a9b0fb5f94208b75ce" },
+      { "partition": 4, "jobId": 142913076509, "conclusion": "success", "passedCases": 2365, "failedCases": 0, "files": 175, "durationSeconds": 1157.94, "logSha256": "8dccf110f4f4f25cab2878471a1205bb48ed408b402012f86b7dc56398db2caa" }
+    ],
+    "failedCases": [
+      { "file": "tests/functional-parity/installed-executable.test.ts", "title": "executes owned session messages and stop through the actual installed RPC PATH-bin", "kind": "5000ms parent timeout; existing subprocess cap remains20000ms", "jobId": 142913076341 }
+    ]
+  },
+  "browser": {
+    "totals": { "passedCases": 906, "failedCases": 6, "totalCases": 912, "owningConfigurations": 9 },
+    "partitions": [
+      { "partition": 1, "jobId": 142913076277, "conclusion": "success", "passedCases": 246, "failedCases": 0, "suites": [ { "name": "standard", "passed": 176, "failed": 0 }, { "name": "interactions", "passed": 70, "failed": 0 } ], "logSha256": "e053888827ec72a8b7d57daf75ef3260f5af787d2ce7ae4732eda9164c51983c" },
+      { "partition": 2, "jobId": 142913076582, "conclusion": "failure", "passedCases": 238, "failedCases": 2, "suites": [ { "name": "standard", "passed": 174, "failed": 2 }, { "name": "pane", "passed": 19, "failed": 0 }, { "name": "linked", "passed": 45, "failed": 0 } ], "logSha256": "400f9486016d1d1110288e294db8ab88164c1d4a36dae31a2731b56f8d9c0993" },
+      { "partition": 3, "jobId": 142913076176, "conclusion": "success", "passedCases": 206, "failedCases": 0, "suites": [ { "name": "standard", "passed": 176, "failed": 0 }, { "name": "locale", "passed": 11, "failed": 0 }, { "name": "workspace", "passed": 17, "failed": 0 }, { "name": "title", "passed": 2, "failed": 0 } ], "logSha256": "ab1c839f3743bccac37bcd44aba3a30539cc2435954e294f2bbdb219a04646a1" },
+      { "partition": 4, "jobId": 142913075729, "conclusion": "failure", "passedCases": 216, "failedCases": 4, "suites": [ { "name": "standard", "passed": 171, "failed": 4 }, { "name": "progress", "passed": 37, "failed": 0 }, { "name": "demo", "passed": 8, "failed": 0 } ], "logSha256": "4aca6b09b6667d49eea1f08b4cf587e1db763f1c98f4d7d596247db3601ceede" }
+    ],
+    "failedCases": [
+      { "file": "e2e/meta-oauth-live.spec.ts", "title": "Settings connects custom Muse by Device, imports six native R models and retires authority on disconnect", "kind": "no assistant message; original Muse Web probe retained in composer", "jobId": 142913076582 },
+      { "file": "e2e/mobile-keyboard.spec.ts", "title": "integrated keyboard response does not require intercepted API fixtures", "kind": "New chat lookup timeout after root restored an existing session and closed mobile Sidebar", "jobId": 142913076582 },
+      { "file": "e2e/subagent-lifecycle-live.spec.ts", "snapshot": "children-en-light-1280.png", "differentPixels": 3, "jobId": 142913075729 },
+      { "file": "e2e/subagent-lifecycle-live.spec.ts", "snapshot": "children-fr-dark-1280.png", "differentPixels": 62, "jobId": 142913075729 },
+      { "file": "e2e/subagent-lifecycle-live.spec.ts", "snapshot": "children-en-dark-390.png", "differentPixels": 1, "jobId": 142913075729 },
+      { "file": "e2e/subagent-lifecycle-live.spec.ts", "snapshot": "children-fr-light-390.png", "differentPixels": 1, "jobId": 142913075729 }
+    ]
+  },
+  "otherJobs": [
+    { "jobId": 142913076236, "name": "Typecheck and architecture", "conclusion": "success" },
+    { "jobId": 142913076312, "name": "Production image build", "conclusion": "success" },
+    { "jobId": 142941060763, "name": "CI success", "conclusion": "failure; aggregate gate, not an additional test failure" }
+  ],
+  "parallelDemoWorkflow": { "runId": 46722960193, "conclusion": "success", "scope": "PR validation only; not Pages deployment" },
+  "qualification": "Seven distinct failed tests remain. No unchanged workflow rerun, pixel-tolerance change or PNG update was performed. Later local fixes remain separate until independently qualified."
+}

@@ -401,7 +401,7 @@ test.describe('Sessions', () => {
     await expect(page.locator('.message.user').last()).toContainText('Continue in the source');
   });
 
-  test('crée une branche et une copie indépendante depuis un message utilisateur', async ({ page }) => {
+  test('renvoie une édition dans la même conversation et permet une copie indépendante', async ({ page }) => {
     const api = await installMockApi(page, {
       sessions: [mockSession('source', 'Conversation source', [
         { role: 'user', content: 'Point de branchement' },
@@ -413,32 +413,31 @@ test.describe('Sessions', () => {
     await userMessage.getByRole('button', { name: 'Edit from here' }).click();
     await expect(page).toHaveURL(/\/chat\/source/);
     await expect(page.getByPlaceholder(/Type your message/)).toHaveValue('Point de branchement');
-    expect(api.requests.some(request => request.path === '/api/sessions/source/fork')).toBe(false);
+    expect(api.requests.some(request => request.path === '/api/agent/sessions/source/history')).toBe(false);
     await page.getByRole('button', { name: 'Cancel history edit' }).click();
     await expect(page.getByPlaceholder(/Type your message/)).toHaveValue('');
     await userMessage.getByRole('button', { name: 'Edit from here' }).click();
     await page.reload();
-    expect(api.requests.some(request => request.path === '/api/sessions/source/fork')).toBe(false);
+    expect(api.requests.some(request => request.path === '/api/agent/sessions/source/history')).toBe(false);
     await expect(page.getByRole('button', { name: 'Cancel history edit' })).toHaveCount(0);
     await userMessage.getByRole('button', { name: 'Edit from here' }).click();
     await page.getByPlaceholder(/Type your message/).fill('Edited question');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(page).toHaveURL(/\/chat\/e2e-session-1/);
+    await expect(page).toHaveURL(/\/chat\/source/);
     await expect(page.locator('.message.user')).toHaveCount(1);
     await expect(page.locator('.message.user')).toContainText('Edited question');
-    expect(api.sessions.find(session => session.id === 'source')?.messages.map(message => message.content))
-      .toEqual(['Point de branchement', 'Réponse']);
-    expect(api.requests.find(request => request.method === 'POST' && request.path === '/api/sessions/source/fork')?.body)
-      .toMatchObject({ messageId: 'source-message-1', before: true });
+    expect(api.requests.find(request => request.method === 'POST' && request.path === '/api/agent/sessions/source/history')?.body)
+      .toMatchObject({ entryId: 'source-message-1', beforeUser: true });
+    expect(api.requests.find(request => request.method === 'POST' && request.path === '/api/agent/runs')?.body)
+      .toMatchObject({ sessionId: 'source', expectedActiveLeafId: null });
+    expect(api.requests.some(request => request.path === '/api/sessions/source/fork')).toBe(false);
 
-    await page.locator('.session-main').filter({
-      has: page.locator('.session-title').filter({ hasText: /^Conversation source$/ }),
-    }).click();
+    const edited = api.sessions.find(session => session.id === 'source')!.messages.find(message => message.role === 'user')!;
     await page.locator('.message.user').getByRole('button', { name: 'New chat from here' }).click();
-    await expect(page).toHaveURL(/\/chat\/e2e-session-2/);
-    const clone = api.sessions.find(session => session.id === 'e2e-session-2');
+    await expect(page).toHaveURL(/\/chat\/e2e-session-1/);
+    const clone = api.sessions.find(session => session.id === 'e2e-session-1');
     expect(clone?.parentId).toBeUndefined();
     expect(api.requests.find(request => request.method === 'POST' && request.path === '/api/sessions/source/clone')?.body)
-      .toMatchObject({ messageId: 'source-message-1' });
+      .toMatchObject({ messageId: edited.id });
   });
 });

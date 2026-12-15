@@ -1,0 +1,370 @@
+{
+  "plan": {
+    "declaredAt": "2026-12-11T18:47:55.598Z",
+    "reviewHead": "d7c514598e24efaacb6866b559f9e5aa1324aa47",
+    "imageSource": "50143d00 executable bytes frozen in §150",
+    "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+    "scope": "Disposable private Playwright 1.63.0 worker/server teardown observation; source hashes pinned; no test/config/dependency changes in Git, no GitHub calls, push, or publication",
+    "slots": [
+      [
+        "synthetic-off",
+        "one fixed loopback API case, real worker fixture, no private preload",
+        0
+      ],
+      [
+        "synthetic-on",
+        "same case/fixtures, exact private IPC and webServer event markers",
+        0
+      ],
+      [
+        "synthetic-failure",
+        "same single native assertion case, intentional fixture-value mismatch",
+        1
+      ],
+      [
+        "prefix-observed",
+        "one existing live Vite modified-link case, only after the three calibration profiles qualify",
+        0
+      ]
+    ],
+    "resources": {
+      "cpu": 2,
+      "gib": 8,
+      "swapExtraGiB": 0,
+      "pids": 512,
+      "plannedWorkers": 1,
+      "retries": 0,
+      "nativeNetwork": "synthetic network-none; existing browser network bridge/no published ports; ephemeral HOME, actual product case uses only synthetic/local services",
+      "capPerSlotSeconds": [
+        80,
+        80,
+        80,
+        165
+      ],
+      "campaignCapSeconds": 430
+    },
+    "evidencePolicy": "Distinguish send/receive, process-exit event, stdio close, plugin begin/end, fixture markers and native statuses. Do not retain arbitrary IPC data. Cross-process event order not elapsed-clock arithmetic. Deliberate failure kept and not replaced. Stop at first unexpected error or observer mismatch; no repeat or open-ended diagnostics."
+  },
+  "readerSHA256": "b64f4ac15cd2db0a6d141c5515da2ff8eb897c1d2fe4f372ed42d1f961f29ae3",
+  "frozenSourceSHA256": {
+    "original": "da90b605176bd9cb2d8fb1a7903399c8ecf494fed23ba4d8daeb3446a40fba51",
+    "corrected": "427dc4e30347d5d2141305789ceee12eb93ddefbfde736379f4162b977c86576",
+    "library": "dc56d06cb4a8c06aff57a1c69f9ecc2d2c8be8c8b518e5af8bcd479b08464b5c"
+  },
+  "initialStoppedProfile": {
+    "exit": 1,
+    "reportedCases": null,
+    "admittedBodies": 0,
+    "correctedCause": "Removed a stray literal EOF from private preload only.",
+    "missingBeforeCorrection": [
+      "synthetic-failure",
+      "prefix-observed"
+    ],
+    "rawSHA256": {
+      "client.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "container.id": "946c595c299066756d2d0798b3207e49df686980835dd17bcbc5581547cf95d4",
+      "container.json": "5a643af570113c352067a383608bd669599ea7b6af63ff813ac45fd67dad3041",
+      "copy.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events.jsonl": "0a412e9b7deb90a335628797356f3bc92e650566e70bfd56c9271464d7c8560a",
+      "native.log": "617a23a21fdd9ec391b8bedec8b69cc064b8979eb8bf28e2565b48781e2e4325",
+      "removal.log": "9dd97fed192b1aeb5bb300384c1872d4b30db8ee601f6ea4e33bcd31649aa918"
+    }
+  },
+  "slots": [
+    {
+      "profile": "synthetic-off",
+      "nativeExit": 0,
+      "case": {
+        "id": "f31aca8693d55c3d78cd-e3cee12f531f1681bd8d",
+        "project": "",
+        "testIndex": 0,
+        "nativeDisposition": "expected",
+        "expectedStatus": "passed",
+        "unreported": false,
+        "attempts": [
+          {
+            "retry": 0,
+            "status": "passed",
+            "durationMs": 13
+          }
+        ],
+        "bodyEntryProven": false
+      },
+      "container": {
+        "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+        "state": {
+          "Dead": false,
+          "Error": "",
+          "ExitCode": 0,
+          "FinishedAt": "2026-12-11T18:47:56.591858198Z",
+          "OOMKilled": false,
+          "Paused": false,
+          "Pid": 0,
+          "Restarting": false,
+          "Running": false,
+          "StartedAt": "2026-12-11T18:47:55.707694048Z",
+          "Status": "exited"
+        },
+        "cpus": 2000000000,
+        "memory": 8589934592,
+        "swap": 8589934592,
+        "network": "none",
+        "shm": 1073741824
+      },
+      "fixtureWorkerCleanupMs": 25.247856,
+      "fixtureServerStopMs": 35.699227,
+      "worker": null,
+      "configuredServerStops": null,
+      "rawSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "container.id": "32fd0ae624fe0e1fde7265cb002d2b1a880e7a13e22ec376f7b6967261b1257b",
+        "container.json": "c14796a1706ca52f338e63681e49f496531945597ff69e1d02639422c6343774",
+        "copy.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "events.jsonl": "e07a72ed3630e7a53288be3bd21a2678390096e5d21bbd2dee3382bff1e3421f",
+        "native.log": "6131cc188bda8ec0e4965d7cb4ed15efbe294e48339fc580e06cdf364b1fcf38",
+        "removal.log": "e9874c0d01cf1c9ac431ba9e52f37172992030d2b21a6922a9fcba83f5c0924b",
+        "report.json": "06a03d46fac81a022ba19db95ea1aa21b156ef3dcc20b630f829074056e511c7"
+      }
+    },
+    {
+      "profile": "synthetic-on",
+      "nativeExit": 0,
+      "case": {
+        "id": "f31aca8693d55c3d78cd-e3cee12f531f1681bd8d",
+        "project": "",
+        "testIndex": 0,
+        "nativeDisposition": "expected",
+        "expectedStatus": "passed",
+        "unreported": false,
+        "attempts": [
+          {
+            "retry": 0,
+            "status": "passed",
+            "durationMs": 13
+          }
+        ],
+        "bodyEntryProven": false
+      },
+      "container": {
+        "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+        "state": {
+          "Dead": false,
+          "Error": "",
+          "ExitCode": 0,
+          "FinishedAt": "2026-12-11T18:48:51.954127496Z",
+          "OOMKilled": false,
+          "Paused": false,
+          "Pid": 0,
+          "Restarting": false,
+          "Running": false,
+          "StartedAt": "2026-12-11T18:48:51.099200099Z",
+          "Status": "exited"
+        },
+        "cpus": 2000000000,
+        "memory": 8589934592,
+        "swap": 8589934592,
+        "network": "none",
+        "shm": 1073741824
+      },
+      "fixtureWorkerCleanupMs": 25.227309,
+      "fixtureServerStopMs": 35.711243,
+      "worker": {
+        "controllerPid": 9,
+        "pid": 35,
+        "startTicks": "27141338",
+        "controllerSendToNativeExitMs": 31.109871,
+        "workerReceiptToExitHookMs": 26.342656,
+        "controllerExitToStdioCloseMs": 0.200799,
+        "nativeCode": 0,
+        "nativeSignal": null
+      },
+      "configuredServerStops": [
+        {
+          "ordinal": 1,
+          "ms": 38.751814
+        }
+      ],
+      "rawSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "container.id": "5b58a1159111c8ce9d0ea247a0997a4bd5db7ce283d713607d961f34a59c2d28",
+        "container.json": "1d23488bc60c8ec6e703f8eb3f6741f2fb52da4797ea9985cb7f09702d3bcabc",
+        "copy.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "events.jsonl": "fd6296584dc4ccbaa6b8ca6877569c1d6b2b3f5c5e106b162a25f54240913d1d",
+        "native.log": "71f29558e346623f9dfa4613ddf8c9f78c7f4ce4eb1ba9e72ddb833c99fcc0c7",
+        "removal.log": "9dd97fed192b1aeb5bb300384c1872d4b30db8ee601f6ea4e33bcd31649aa918",
+        "report.json": "3d156609cb67f430c1a89490d2f4e9c1f09f773f7707c592b39e49b4ce998e82"
+      },
+      "fixtureOrder": "worker cleanup after stop receive and before worker exit hook"
+    },
+    {
+      "profile": "synthetic-failure",
+      "nativeExit": 1,
+      "case": {
+        "id": "f31aca8693d55c3d78cd-e3cee12f531f1681bd8d",
+        "project": "",
+        "testIndex": 0,
+        "nativeDisposition": "unexpected",
+        "expectedStatus": "passed",
+        "unreported": false,
+        "attempts": [
+          {
+            "retry": 0,
+            "status": "failed",
+            "durationMs": 14
+          }
+        ],
+        "bodyEntryProven": false
+      },
+      "container": {
+        "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+        "state": {
+          "Dead": false,
+          "Error": "",
+          "ExitCode": 1,
+          "FinishedAt": "2026-12-11T18:48:53.101503382Z",
+          "OOMKilled": false,
+          "Paused": false,
+          "Pid": 0,
+          "Restarting": false,
+          "Running": false,
+          "StartedAt": "2026-12-11T18:48:52.228757483Z",
+          "Status": "exited"
+        },
+        "cpus": 2000000000,
+        "memory": 8589934592,
+        "swap": 8589934592,
+        "network": "none",
+        "shm": 1073741824
+      },
+      "fixtureWorkerCleanupMs": 25.386624,
+      "fixtureServerStopMs": 35.579757,
+      "worker": {
+        "controllerPid": 9,
+        "pid": 35,
+        "startTicks": "27141452",
+        "controllerSendToNativeExitMs": 5.577075,
+        "workerReceiptToExitHookMs": 0.427129,
+        "controllerExitToStdioCloseMs": 0.193881,
+        "nativeCode": 0,
+        "nativeSignal": null
+      },
+      "configuredServerStops": [
+        {
+          "ordinal": 1,
+          "ms": 38.54031
+        }
+      ],
+      "rawSHA256": {
+        "client.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "container.id": "d4a479a3be79103811cd820169d8d3ffa120ce778de64f553744dc55ef3d97de",
+        "container.json": "d2918a8f1ae2212d4fd8049d8b82090bd52deeb0ba564666a1566cd6b6ff2d42",
+        "copy.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "events.jsonl": "038bb218d94edf5028564cc502a5145299e6c30824963474813cd83a0dfc4e0e",
+        "native.log": "8c3d33f3956efc3309f72c5861e1db6a1b01854dd00771d766870dc4ac56cf97",
+        "removal.log": "06f50042d95a887f13f339b6eebbf217a0bdd37d7758addd40850186fecd80e8",
+        "report.json": "10afdf673c4230e0631a7794e321e2c98a97bd936406ed1393b2ce592b6c9452"
+      },
+      "fixtureOrder": "worker cleanup finished before controller stop send"
+    },
+    {
+      "profile": "prefix-observed",
+      "nativeExit": 0,
+      "case": {
+        "id": "0dfdb24c0be9005111b9-6cb9948ca46e5fec1332",
+        "project": "chromium",
+        "testIndex": 0,
+        "nativeDisposition": "expected",
+        "expectedStatus": "passed",
+        "unreported": false,
+        "attempts": [
+          {
+            "retry": 0,
+            "status": "passed",
+            "durationMs": 3363
+          }
+        ],
+        "bodyEntryProven": false
+      },
+      "container": {
+        "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+        "state": {
+          "Dead": false,
+          "Error": "",
+          "ExitCode": 0,
+          "FinishedAt": "2026-12-11T18:49:05.266351244Z",
+          "OOMKilled": false,
+          "Paused": false,
+          "Pid": 0,
+          "Restarting": false,
+          "Running": false,
+          "StartedAt": "2026-12-11T18:48:53.37564227Z",
+          "Status": "exited"
+        },
+        "cpus": 2000000000,
+        "memory": 8589934592,
+        "swap": 8589934592,
+        "network": "bridge",
+        "shm": 1073741824
+      },
+      "fixtureWorkerCleanupMs": null,
+      "fixtureServerStopMs": null,
+      "worker": {
+        "controllerPid": 9,
+        "pid": 141,
+        "startTicks": "27142231",
+        "controllerSendToNativeExitMs": 57.47138,
+        "workerReceiptToExitHookMs": 49.506072,
+        "controllerExitToStdioCloseMs": 0.189115,
+        "nativeCode": 0,
+        "nativeSignal": null
+      },
+      "configuredServerStops": [
+        {
+          "ordinal": 1,
+          "ms": 17.897282
+        },
+        {
+          "ordinal": 2,
+          "ms": 6.293487
+        }
+      ],
+      "rawSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "container.id": "f30b27ad81df858c360aad22a68d00583fa7424c8b8319e80eb9bb9f92ce754b",
+        "container.json": "84d64b7d1beacb3735b712eeabd3e4e9f94032a98778cdfaf168e5c155568f36",
+        "copy.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "events.jsonl": "c41174ce5ed68a6d85847974bc8aa72825436f667fa02e9dcdffbd183704494c",
+        "native.log": "5248269b461db25c8137ec84f6beb3854e3b9ca8ccca62666a40d974b18e3cd6",
+        "removal.log": "18f2c7d34824e5f61a7f0b8a49040391c4222dfbdfad4394920bd3236e384c36",
+        "report.json": "fc191603f91a782bea68dfd1eeb3d6b214a04bc9ad5aff39a9fd7aba901d68bd"
+      },
+      "prefixOwnedFixture": {
+        "testId": "0dfdb24c0be9005111b9-6cb9948ca46e5fec1332",
+        "retry": 0,
+        "relayCloseMs": 0.45484599999963393,
+        "directChildStopAndCacheMs": 14.537623000000167
+      }
+    }
+  ],
+  "proofLimits": [
+    "Interposer operates only in these disposable slots. It can perturb scheduling. DEBUG=pw:webserver changes server forwarding; do not enable broadly from this run.",
+    "Worker send/receipt/exit/stdio-close are different outer apertures, not exclusive worker cleanup or complete descendant/owner retirement. The failing synthetic case tears its fixture down before stop, despite worker code 0.",
+    "Server plugin spans are same-controller timestamped log boundaries around the existing kill/join command. No assumed PID mapping, no child tree proof, no changed shutdown policy.",
+    "No whole-suite Vitest callback or framework-wide production phase partition; no benchmark saving, push or new GitHub run."
+  ],
+  "review": {
+    "dockerExit": 0,
+    "oomKilled": false,
+    "resource": "network none, 1 CPU/1 GiB/64 PID, 45s+5s cap",
+    "hostSyntaxPreflightExit": 1,
+    "hostCorrectionSHA256": "3d964fbb8a4f2cd99b27e0775aa7da8d6346cc064e2a40cea5dc0b9e3a2cbfd9",
+    "validatedAt": "2026-12-11",
+    "rawRoot": "/tmp/perf01-worker-retirement-2QMSzt"
+  },
+  "status": {
+    "criterion": "PERF-01",
+    "result": "PARTIAL",
+    "done": 32,
+    "total": 35
+  }
+}

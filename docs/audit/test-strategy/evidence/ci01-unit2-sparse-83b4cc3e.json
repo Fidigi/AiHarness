@@ -1,0 +1,1003 @@
+{
+  "checkpoint": 196,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-14T07:59:29.668Z",
+    "revision": "83b4cc3e79bef7cf42e59a09381a7e5b94dc8338",
+    "tree": "9a404798331ed5e9d960e6086ad2ebc62716df95",
+    "scope": "Read only eight retained unit ZIPs and verified workflow metadata. Reconcile native timings/outcomes with exact stock ownership and model one sparse four-lane whole-file relocation. No GitHub reads, body/listing/merge replay or executable changes.",
+    "limits": {
+      "archives": 8,
+      "maxZipMiB": 96,
+      "maxInflatedZipMiB": 256,
+      "containerCpu": 1,
+      "containerMemoryMiB": 1024,
+      "timeoutSeconds": 60
+    },
+    "policy": {
+      "maxMoves": 3,
+      "oneIncomingFilePerDestination": true,
+      "donorLane": 2,
+      "keepInstalledOwnerOnLane": 2,
+      "installedOwner": "tests/functional-parity/installed-executable.test.ts",
+      "selection": "Freeze from training once: at each move choose the eligible file and unused recipient yielding earliest modeled last unit finish; tie by bytewise file path then destination. Stop on first modeled workflow improvement of at least 120 seconds or after three moves or no improvement.",
+      "nominalWorkflowImprovementSeconds": 120,
+      "stress": {
+        "creditMovedModuleWeight": 0.75,
+        "chargeMovedModuleWeight": 1.25,
+        "additionalMergeSeconds": 60
+      },
+      "success": "Informational model only. Same owner union in both cohorts, nominal >=120 s gain and stressed positive gain in both to justify considering a separate qualification; otherwise stop. Never infer measured performance or authorize execution."
+    },
+    "arms": {
+      "training": {
+        "run": 49161606008,
+        "root": "/tmp/ci01-browser4-49161606008-nkrkJz",
+        "browserJobs": 4
+      },
+      "holdout": {
+        "run": 49229705359,
+        "root": "/tmp/ci01-browser6-49229705359-RsTHI3",
+        "browserJobs": 6
+      }
+    }
+  },
+  "authority": {
+    "unitArchives": 8,
+    "wholeFiles": 703,
+    "terminalUnits": 12373,
+    "ownerTierPreserved": true,
+    "executedBodies": 0,
+    "requiredGatesUnchanged": true
+  },
+  "cohorts": {
+    "training": {
+      "run": {
+        "id": 49161606008,
+        "attempt": 1,
+        "event": "workflow_dispatch",
+        "conclusion": "success",
+        "started": "2026-12-13T20:45:20Z",
+        "terminal": "2026-12-13T21:33:47Z"
+      },
+      "artifacts": [
+        {
+          "id": 16698460718,
+          "name": "unit-results-partition-2-attempt-1",
+          "sha256": "sha256:a5a3701be8d35cfbac4c151ee616f92d307364ef9453888ab3daa079ef08a021",
+          "bytes": 6819273
+        },
+        {
+          "id": 16697047508,
+          "name": "unit-results-partition-4-attempt-1",
+          "sha256": "sha256:28b15d330101ebeaeb05b86e266c0281f99519e8c301fb509223e3de09c934e0",
+          "bytes": 6642743
+        },
+        {
+          "id": 16696718769,
+          "name": "unit-results-partition-1-attempt-1",
+          "sha256": "sha256:e30b4118fe2f1d5b8a6b701d73215566fbb17dd1d06138e8277213c34a233dea",
+          "bytes": 6782958
+        },
+        {
+          "id": 16696204687,
+          "name": "unit-results-partition-3-attempt-1",
+          "sha256": "sha256:ee2617a4bcce2a2d8544e1b27a258f448ad3f80f079fd79892ecae2819a3265a",
+          "bytes": 6845421
+        }
+      ],
+      "nativeCatalogSha256": "7ef8c7d7dd27e2e7b405f71181ebb8e17687a703421748adeb4751408afa0b89",
+      "wallSeconds": 2907,
+      "rawJobSeconds": 16843,
+      "stock": [
+        {
+          "lane": 1,
+          "files": 176,
+          "cases": 3030,
+          "moduleSeconds": 732.934165722,
+          "caseDiagnosticSeconds": 731.511819729,
+          "diagnosticTotals": {
+            "environmentSetupDuration": {
+              "seconds": 0.03021074799999991,
+              "missing": 0
+            },
+            "prepareDuration": {
+              "seconds": 2.055623338,
+              "missing": 0
+            },
+            "collectDuration": {
+              "seconds": 161.518003563,
+              "missing": 0
+            },
+            "setupDuration": {
+              "seconds": 0,
+              "missing": 0
+            }
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "create": [
+                3.19
+              ],
+              "runner": [
+                959.67
+              ],
+              "inspect": [
+                0.04
+              ],
+              "report-transport": [
+                0.11
+              ],
+              "accounting": [
+                0.58
+              ],
+              "retirement": [
+                0.03
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "mergeInputFileBytes": {
+            "export.json": 186,
+            "container.json": 226,
+            "outcomes.json": 1126897,
+            "coverage/shard.json": 47970,
+            "coverage/blob.json": 26796291,
+            "vitest.json": 18570461
+          },
+          "jobSeconds": 1276,
+          "startedFromRunSeconds": 17,
+          "finishedFromRunSeconds": 1293,
+          "outsideModuleResidualSeconds": 543.065834278,
+          "containerRunnerSeconds": 959.67,
+          "outsideContainerRunnerResidualSeconds": 316.33000000000004
+        },
+        {
+          "lane": 2,
+          "files": 176,
+          "cases": 3384,
+          "moduleSeconds": 2036.919097549,
+          "caseDiagnosticSeconds": 1950.7895533290002,
+          "diagnosticTotals": {
+            "environmentSetupDuration": {
+              "seconds": 0.023706933999999947,
+              "missing": 0
+            },
+            "prepareDuration": {
+              "seconds": 1.671500024,
+              "missing": 0
+            },
+            "collectDuration": {
+              "seconds": 152.216059829,
+              "missing": 0
+            },
+            "setupDuration": {
+              "seconds": 0,
+              "missing": 0
+            }
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "create": [
+                8.6
+              ],
+              "runner": [
+                2254.55
+              ],
+              "inspect": [
+                0.03
+              ],
+              "report-transport": [
+                0.15
+              ],
+              "accounting": [
+                0.48
+              ],
+              "retirement": [
+                0.05
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "mergeInputFileBytes": {
+            "export.json": 186,
+            "container.json": 225,
+            "outcomes.json": 1278214,
+            "coverage/shard.json": 47992,
+            "coverage/blob.json": 27353593,
+            "vitest.json": 18739634
+          },
+          "jobSeconds": 2579,
+          "startedFromRunSeconds": 17,
+          "finishedFromRunSeconds": 2596,
+          "outsideModuleResidualSeconds": 542.0809024509999,
+          "containerRunnerSeconds": 2254.55,
+          "outsideContainerRunnerResidualSeconds": 324.4499999999998
+        },
+        {
+          "lane": 3,
+          "files": 176,
+          "cases": 3590,
+          "moduleSeconds": 1064.89390576,
+          "caseDiagnosticSeconds": 1063.1738004949998,
+          "diagnosticTotals": {
+            "environmentSetupDuration": {
+              "seconds": 0.029999976999999917,
+              "missing": 0
+            },
+            "prepareDuration": {
+              "seconds": 1.998119172,
+              "missing": 0
+            },
+            "collectDuration": {
+              "seconds": 150.37684931,
+              "missing": 0
+            },
+            "setupDuration": {
+              "seconds": 0,
+              "missing": 0
+            }
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "create": [
+                3.03
+              ],
+              "runner": [
+                1275.77
+              ],
+              "inspect": [
+                0.03
+              ],
+              "report-transport": [
+                0.11
+              ],
+              "accounting": [
+                0.56
+              ],
+              "retirement": [
+                0.03
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "mergeInputFileBytes": {
+            "export.json": 186,
+            "container.json": 226,
+            "outcomes.json": 1440960,
+            "coverage/shard.json": 48010,
+            "coverage/blob.json": 27558438,
+            "vitest.json": 18988165
+          },
+          "jobSeconds": 1590,
+          "startedFromRunSeconds": 18,
+          "finishedFromRunSeconds": 1608,
+          "outsideModuleResidualSeconds": 525.10609424,
+          "containerRunnerSeconds": 1275.77,
+          "outsideContainerRunnerResidualSeconds": 314.23
+        },
+        {
+          "lane": 4,
+          "files": 175,
+          "cases": 2369,
+          "moduleSeconds": 1306.0481693,
+          "caseDiagnosticSeconds": 1297.274286591,
+          "diagnosticTotals": {
+            "environmentSetupDuration": {
+              "seconds": 0.026199928999999983,
+              "missing": 0
+            },
+            "prepareDuration": {
+              "seconds": 2.007386433,
+              "missing": 0
+            },
+            "collectDuration": {
+              "seconds": 151.96220841,
+              "missing": 0
+            },
+            "setupDuration": {
+              "seconds": 0,
+              "missing": 0
+            }
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "create": [
+                3.32
+              ],
+              "runner": [
+                1519.85
+              ],
+              "inspect": [
+                0.03
+              ],
+              "report-transport": [
+                0.12
+              ],
+              "accounting": [
+                0.46
+              ],
+              "retirement": [
+                0.05
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "mergeInputFileBytes": {
+            "export.json": 186,
+            "container.json": 225,
+            "outcomes.json": 880152,
+            "coverage/shard.json": 47980,
+            "coverage/blob.json": 26175715,
+            "vitest.json": 18274992
+          },
+          "jobSeconds": 1839,
+          "startedFromRunSeconds": 17,
+          "finishedFromRunSeconds": 1856,
+          "outsideModuleResidualSeconds": 532.9518307000001,
+          "containerRunnerSeconds": 1519.85,
+          "outsideContainerRunnerResidualSeconds": 319.1500000000001
+        }
+      ],
+      "installed": {
+        "file": "tests/functional-parity/installed-executable.test.ts",
+        "lane": 2,
+        "cases": 459,
+        "moduleSeconds": 1302.9104847170001,
+        "caseDiagnosticSeconds": 1220.6549807200001,
+        "environmentSetupDuration": 0.00012804400000000272,
+        "prepareDuration": 0.009279991999999992,
+        "collectDuration": 11.048170914999998,
+        "setupDuration": 0
+      },
+      "topLane2": [
+        {
+          "file": "tests/functional-parity/installed-executable.test.ts",
+          "lane": 2,
+          "cases": 459,
+          "moduleSeconds": 1302.9104847170001,
+          "caseDiagnosticSeconds": 1220.6549807200001,
+          "environmentSetupDuration": 0.00012804400000000272,
+          "prepareDuration": 0.009279991999999992,
+          "collectDuration": 11.048170914999998,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/cli/package-command.test.ts",
+          "lane": 2,
+          "cases": 31,
+          "moduleSeconds": 83.11548892500001,
+          "caseDiagnosticSeconds": 83.10652202300001,
+          "environmentSetupDuration": 0.00012877399999999283,
+          "prepareDuration": 0.009514162,
+          "collectDuration": 1.2631933319999997,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/cli/codex-process.test.ts",
+          "lane": 2,
+          "cases": 27,
+          "moduleSeconds": 77.65296512,
+          "caseDiagnosticSeconds": 77.647729199,
+          "environmentSetupDuration": 0.00013053800000000139,
+          "prepareDuration": 0.009240802999999999,
+          "collectDuration": 0.011541433999999995,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/cli/bedrock-profile-process.test.ts",
+          "lane": 2,
+          "cases": 6,
+          "moduleSeconds": 72.069939192,
+          "caseDiagnosticSeconds": 72.06770854999999,
+          "environmentSetupDuration": 0.00012502999999999532,
+          "prepareDuration": 0.00948107300000001,
+          "collectDuration": 0.020738637999999993,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/providers/provider-runtime.test.ts",
+          "lane": 2,
+          "cases": 61,
+          "moduleSeconds": 41.012616511,
+          "caseDiagnosticSeconds": 41.009809146,
+          "environmentSetupDuration": 0.00012739899999999693,
+          "prepareDuration": 0.009238523,
+          "collectDuration": 1.3609987230000002,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/cli/resource-scoped-selectors-process.test.ts",
+          "lane": 2,
+          "cases": 50,
+          "moduleSeconds": 40.216823503,
+          "caseDiagnosticSeconds": 40.208212188000005,
+          "environmentSetupDuration": 0.00015609800000000008,
+          "prepareDuration": 0.009639083999999997,
+          "collectDuration": 1.21043291,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/core/src/plugins/plugin-service.test.ts",
+          "lane": 2,
+          "cases": 40,
+          "moduleSeconds": 31.061990846,
+          "caseDiagnosticSeconds": 31.059368017000008,
+          "environmentSetupDuration": 0.00013273900000000083,
+          "prepareDuration": 0.009447147000000001,
+          "collectDuration": 1.358710018,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/cli/xai-oauth-process.test.ts",
+          "lane": 2,
+          "cases": 3,
+          "moduleSeconds": 29.990376595,
+          "caseDiagnosticSeconds": 29.988335669,
+          "environmentSetupDuration": 0.00013170300000000168,
+          "prepareDuration": 0.009383944,
+          "collectDuration": 1.216867614,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/cli/codemode-intrinsics-process.test.ts",
+          "lane": 2,
+          "cases": 34,
+          "moduleSeconds": 29.864518342,
+          "caseDiagnosticSeconds": 29.858210910000004,
+          "environmentSetupDuration": 0.00012585699999999634,
+          "prepareDuration": 0.00956723199999999,
+          "collectDuration": 0.011362849999999994,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/cli/offline-mode-process.test.ts",
+          "lane": 2,
+          "cases": 29,
+          "moduleSeconds": 28.607040595,
+          "caseDiagnosticSeconds": 28.601260305999993,
+          "environmentSetupDuration": 0.00013007399999999337,
+          "prepareDuration": 0.009532329000000004,
+          "collectDuration": 1.212364236,
+          "setupDuration": 0
+        }
+      ],
+      "fixedNonUnitFinishSeconds": 2555,
+      "heldMergeTailSeconds": 306,
+      "nominal": {
+        "unitFinishSeconds": [
+          1376.115488925,
+          2435.231545955,
+          1685.65296512,
+          1856
+        ],
+        "mergeFinishSeconds": 2741.231545955,
+        "wallSeconds": 2746.231545955,
+        "workflowImprovementSeconds": 160.768454045,
+        "rawJobSeconds": 16843,
+        "lastBranch": "unit/merge"
+      },
+      "stress": {
+        "unitFinishSeconds": [
+          1396.89436115625,
+          2475.42365946625,
+          1705.0662064,
+          1856
+        ],
+        "mergeFinishSeconds": 2841.42365946625,
+        "wallSeconds": 2846.42365946625,
+        "workflowImprovementSeconds": 60.576340533750226,
+        "rawJobSeconds": 16983.3842270225,
+        "lastBranch": "unit/merge"
+      }
+    },
+    "holdout": {
+      "run": {
+        "id": 49229705359,
+        "attempt": 1,
+        "event": "workflow_dispatch",
+        "conclusion": "success",
+        "started": "2026-12-14T06:46:30Z",
+        "terminal": "2026-12-14T07:37:26Z"
+      },
+      "artifacts": [
+        {
+          "id": 16726537680,
+          "name": "unit-results-partition-2-attempt-1",
+          "sha256": "sha256:f9a6557b280e6f9b34e75b6da64b78c4572403606b7bb6c2168f66fbdbb3217a",
+          "bytes": 6821390
+        },
+        {
+          "id": 16726071080,
+          "name": "unit-results-partition-4-attempt-1",
+          "sha256": "sha256:ba73523a4efb0f9700bd88042f14a882cecfe2037888215e380e3c3b8caaacb7",
+          "bytes": 6639838
+        },
+        {
+          "id": 16725502739,
+          "name": "unit-results-partition-3-attempt-1",
+          "sha256": "sha256:0f1dd2fed47d206d4be18a8e8fb046da44b935dc5fddfa1e94b5eda37a2e6578",
+          "bytes": 6841997
+        },
+        {
+          "id": 16724518870,
+          "name": "unit-results-partition-1-attempt-1",
+          "sha256": "sha256:80d9bd771465978db468c0643ec15f2fc8c7295a5c0bf53a311ebb6e1a0625ca",
+          "bytes": 6787014
+        }
+      ],
+      "nativeCatalogSha256": "7ef8c7d7dd27e2e7b405f71181ebb8e17687a703421748adeb4751408afa0b89",
+      "wallSeconds": 3056,
+      "rawJobSeconds": 17068,
+      "stock": [
+        {
+          "lane": 1,
+          "files": 176,
+          "cases": 3030,
+          "moduleSeconds": 672.735048056,
+          "caseDiagnosticSeconds": 671.3833458790001,
+          "diagnosticTotals": {
+            "environmentSetupDuration": {
+              "seconds": 0.024062118000000056,
+              "missing": 0
+            },
+            "prepareDuration": {
+              "seconds": 1.769328354,
+              "missing": 0
+            },
+            "collectDuration": {
+              "seconds": 146.686138924,
+              "missing": 0
+            },
+            "setupDuration": {
+              "seconds": 0,
+              "missing": 0
+            }
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "create": [
+                8.56
+              ],
+              "runner": [
+                882.06
+              ],
+              "inspect": [
+                0.03
+              ],
+              "report-transport": [
+                0.15
+              ],
+              "accounting": [
+                0.48
+              ],
+              "retirement": [
+                0.03
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "mergeInputFileBytes": {
+            "export.json": 186,
+            "container.json": 226,
+            "outcomes.json": 1126646,
+            "coverage/shard.json": 47970,
+            "coverage/blob.json": 26796376,
+            "vitest.json": 18570464
+          },
+          "jobSeconds": 1212,
+          "startedFromRunSeconds": 28,
+          "finishedFromRunSeconds": 1240,
+          "outsideModuleResidualSeconds": 539.264951944,
+          "containerRunnerSeconds": 882.06,
+          "outsideContainerRunnerResidualSeconds": 329.94000000000005
+        },
+        {
+          "lane": 2,
+          "files": 176,
+          "cases": 3384,
+          "moduleSeconds": 2131.588001769,
+          "caseDiagnosticSeconds": 2042.9459307149991,
+          "diagnosticTotals": {
+            "environmentSetupDuration": {
+              "seconds": 0.02420217900000003,
+              "missing": 0
+            },
+            "prepareDuration": {
+              "seconds": 1.786952325,
+              "missing": 0
+            },
+            "collectDuration": {
+              "seconds": 162.722735716,
+              "missing": 0
+            },
+            "setupDuration": {
+              "seconds": 0,
+              "missing": 0
+            }
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "create": [
+                8.26
+              ],
+              "runner": [
+                2364.12
+              ],
+              "inspect": [
+                0.37
+              ],
+              "report-transport": [
+                0.14
+              ],
+              "accounting": [
+                0.51
+              ],
+              "retirement": [
+                0.06
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "mergeInputFileBytes": {
+            "export.json": 186,
+            "container.json": 226,
+            "outcomes.json": 1278125,
+            "coverage/shard.json": 47992,
+            "coverage/blob.json": 27354259,
+            "vitest.json": 18739652
+          },
+          "jobSeconds": 2691,
+          "startedFromRunSeconds": 28,
+          "finishedFromRunSeconds": 2719,
+          "outsideModuleResidualSeconds": 559.4119982309999,
+          "containerRunnerSeconds": 2364.12,
+          "outsideContainerRunnerResidualSeconds": 326.8800000000001
+        },
+        {
+          "lane": 3,
+          "files": 176,
+          "cases": 3590,
+          "moduleSeconds": 880.600358388,
+          "caseDiagnosticSeconds": 879.1666487599999,
+          "diagnosticTotals": {
+            "environmentSetupDuration": {
+              "seconds": 0.019701627000000017,
+              "missing": 0
+            },
+            "prepareDuration": {
+              "seconds": 1.4541207550000002,
+              "missing": 0
+            },
+            "collectDuration": {
+              "seconds": 115.514610886,
+              "missing": 0
+            },
+            "setupDuration": {
+              "seconds": 0,
+              "missing": 0
+            }
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "create": [
+                7.47
+              ],
+              "runner": [
+                1045.57
+              ],
+              "inspect": [
+                0.02
+              ],
+              "report-transport": [
+                0.15
+              ],
+              "accounting": [
+                2.78
+              ],
+              "retirement": [
+                0.05
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "mergeInputFileBytes": {
+            "export.json": 186,
+            "container.json": 226,
+            "outcomes.json": 1440931,
+            "coverage/shard.json": 48010,
+            "coverage/blob.json": 27557154,
+            "vitest.json": 18988104
+          },
+          "jobSeconds": 1343,
+          "startedFromRunSeconds": 28,
+          "finishedFromRunSeconds": 1371,
+          "outsideModuleResidualSeconds": 462.399641612,
+          "containerRunnerSeconds": 1045.57,
+          "outsideContainerRunnerResidualSeconds": 297.43000000000006
+        },
+        {
+          "lane": 4,
+          "files": 175,
+          "cases": 2369,
+          "moduleSeconds": 949.275934921,
+          "caseDiagnosticSeconds": 941.218462005,
+          "diagnosticTotals": {
+            "environmentSetupDuration": {
+              "seconds": 0.018227914000000057,
+              "missing": 0
+            },
+            "prepareDuration": {
+              "seconds": 1.327907274,
+              "missing": 0
+            },
+            "collectDuration": {
+              "seconds": 101.65166167299999,
+              "missing": 0
+            },
+            "setupDuration": {
+              "seconds": 0,
+              "missing": 0
+            }
+          },
+          "collectorSpans": {
+            "secondsByPhase": {
+              "create": [
+                6.06
+              ],
+              "runner": [
+                1097.26
+              ],
+              "inspect": [
+                0.02
+              ],
+              "report-transport": [
+                0.07
+              ],
+              "accounting": [
+                1.79
+              ],
+              "retirement": [
+                0.02
+              ]
+            },
+            "unclosedPhases": []
+          },
+          "mergeInputFileBytes": {
+            "export.json": 186,
+            "container.json": 226,
+            "outcomes.json": 879939,
+            "coverage/shard.json": 47980,
+            "coverage/blob.json": 26175496,
+            "vitest.json": 18274755
+          },
+          "jobSeconds": 1333,
+          "startedFromRunSeconds": 28,
+          "finishedFromRunSeconds": 1361,
+          "outsideModuleResidualSeconds": 383.72406507899996,
+          "containerRunnerSeconds": 1097.26,
+          "outsideContainerRunnerResidualSeconds": 235.74
+        }
+      ],
+      "installed": {
+        "file": "tests/functional-parity/installed-executable.test.ts",
+        "lane": 2,
+        "cases": 459,
+        "moduleSeconds": 1351.5689037360003,
+        "caseDiagnosticSeconds": 1267.124549401999,
+        "environmentSetupDuration": 0.00017363799999999685,
+        "prepareDuration": 0.011925025000000006,
+        "collectDuration": 11.640014303,
+        "setupDuration": 0
+      },
+      "topLane2": [
+        {
+          "file": "tests/functional-parity/installed-executable.test.ts",
+          "lane": 2,
+          "cases": 459,
+          "moduleSeconds": 1351.5689037360003,
+          "caseDiagnosticSeconds": 1267.124549401999,
+          "environmentSetupDuration": 0.00017363799999999685,
+          "prepareDuration": 0.011925025000000006,
+          "collectDuration": 11.640014303,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/cli/package-command.test.ts",
+          "lane": 2,
+          "cases": 31,
+          "moduleSeconds": 89.318475454,
+          "caseDiagnosticSeconds": 89.31106924000002,
+          "environmentSetupDuration": 0.00013579900000000578,
+          "prepareDuration": 0.010238774000000006,
+          "collectDuration": 1.4125407749999999,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/cli/codex-process.test.ts",
+          "lane": 2,
+          "cases": 27,
+          "moduleSeconds": 81.73807009400001,
+          "caseDiagnosticSeconds": 81.73237609499999,
+          "environmentSetupDuration": 0.00013299600000000566,
+          "prepareDuration": 0.009628566000000007,
+          "collectDuration": 0.012118767000000006,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/cli/bedrock-profile-process.test.ts",
+          "lane": 2,
+          "cases": 6,
+          "moduleSeconds": 73.85150064,
+          "caseDiagnosticSeconds": 73.84909790900001,
+          "environmentSetupDuration": 0.00013504299999999602,
+          "prepareDuration": 0.010163978999999998,
+          "collectDuration": 0.028600983999999996,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/providers/provider-runtime.test.ts",
+          "lane": 2,
+          "cases": 61,
+          "moduleSeconds": 44.28304383099999,
+          "caseDiagnosticSeconds": 44.280062258,
+          "environmentSetupDuration": 0.00012646500000001028,
+          "prepareDuration": 0.009971367,
+          "collectDuration": 1.46464501,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/cli/resource-scoped-selectors-process.test.ts",
+          "lane": 2,
+          "cases": 50,
+          "moduleSeconds": 41.875049248,
+          "caseDiagnosticSeconds": 41.86440069700001,
+          "environmentSetupDuration": 0.00013085099999999273,
+          "prepareDuration": 0.009866635000000002,
+          "collectDuration": 1.3050289560000001,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/core/src/plugins/plugin-service.test.ts",
+          "lane": 2,
+          "cases": 40,
+          "moduleSeconds": 33.548058038,
+          "caseDiagnosticSeconds": 33.545226167000024,
+          "environmentSetupDuration": 0.00013179900000000088,
+          "prepareDuration": 0.009640136999999997,
+          "collectDuration": 1.388857236,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/cli/xai-oauth-process.test.ts",
+          "lane": 2,
+          "cases": 3,
+          "moduleSeconds": 32.329492454000004,
+          "caseDiagnosticSeconds": 32.327240691,
+          "environmentSetupDuration": 0.00013068699999999468,
+          "prepareDuration": 0.010137672000000009,
+          "collectDuration": 1.290512748,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/cli/codemode-intrinsics-process.test.ts",
+          "lane": 2,
+          "cases": 34,
+          "moduleSeconds": 32.097929757,
+          "caseDiagnosticSeconds": 32.091254082000006,
+          "environmentSetupDuration": 0.00013540700000000072,
+          "prepareDuration": 0.010074281,
+          "collectDuration": 0.012720890999999995,
+          "setupDuration": 0
+        },
+        {
+          "file": "packages/cli/src/cli/offline-mode-process.test.ts",
+          "lane": 2,
+          "cases": 29,
+          "moduleSeconds": 30.422356246,
+          "caseDiagnosticSeconds": 30.41590023700001,
+          "environmentSetupDuration": 0.00013688299999999742,
+          "prepareDuration": 0.010219729999999998,
+          "collectDuration": 1.32468071,
+          "setupDuration": 0
+        }
+      ],
+      "fixedNonUnitFinishSeconds": 2030,
+      "heldMergeTailSeconds": 332,
+      "nominal": {
+        "unitFinishSeconds": [
+          1329.318475454,
+          2547.943454452,
+          1452.738070094,
+          1361
+        ],
+        "mergeFinishSeconds": 2879.943454452,
+        "wallSeconds": 2884.943454452,
+        "workflowImprovementSeconds": 171.05654554800003,
+        "rawJobSeconds": 17068,
+        "lastBranch": "unit/merge"
+      },
+      "stress": {
+        "unitFinishSeconds": [
+          1351.6480943175,
+          2590.707590839,
+          1473.1725876175,
+          1361
+        ],
+        "mergeFinishSeconds": 2982.707590839,
+        "wallSeconds": 2987.707590839,
+        "workflowImprovementSeconds": 68.2924091609998,
+        "rawJobSeconds": 17213.528272774,
+        "lastBranch": "unit/merge"
+      }
+    }
+  },
+  "frozen": {
+    "moves": [
+      {
+        "file": "packages/cli/src/cli/package-command.test.ts",
+        "sourceLane": 2,
+        "destinationLane": 1,
+        "cases": 31,
+        "moduleSeconds": {
+          "training": 83.11548892500001,
+          "holdout": 89.318475454
+        }
+      },
+      {
+        "file": "packages/cli/src/cli/codex-process.test.ts",
+        "sourceLane": 2,
+        "destinationLane": 3,
+        "cases": 27,
+        "moduleSeconds": {
+          "training": 77.65296512,
+          "holdout": 81.73807009400001
+        }
+      }
+    ],
+    "moveListSHA256": "ce6ae6c3386d57e73e56ced3e8685867f72808a7c963000e723b11cae12e2160",
+    "layoutSHA256": "0df4d21cdd6dc3c19d299fc235c685eaa9fae757e6a091b4890219c34ec63116",
+    "lanes": [
+      {
+        "lane": 1,
+        "files": 177,
+        "cases": 3061,
+        "filesSHA256": "28320082eae727ed9e33d61833c6578d9829de39ad9f1e749a58d0b8628a0ea1"
+      },
+      {
+        "lane": 2,
+        "files": 174,
+        "cases": 3326,
+        "filesSHA256": "32232b93f87e97e060eba0ff6b45502cda583dd8d650f622e789bab89d9933d2"
+      },
+      {
+        "lane": 3,
+        "files": 177,
+        "cases": 3617,
+        "filesSHA256": "4a5c2af8e639a55705e78818f862e9a5fac5a14e37e45220317e96895ca35d72"
+      },
+      {
+        "lane": 4,
+        "files": 175,
+        "cases": 2369,
+        "filesSHA256": "dee82932177c37727cdf2ffdccad1fd7dc37780ef9121b64b2f0e2cefbc492c1"
+      }
+    ]
+  },
+  "informationalModelMeetsScreen": true,
+  "limits": [
+    "Native module durations can include hooks. Case, setup and container clocks are separate, not additive. Residuals are not isolated setup/export.",
+    "Planning model holds other job timings, starts and merge/final tails fixed; no artifact/counter equivalence, queue, retry or critical-path gain measured for the candidate.",
+    "Stress values are declared assumptions, not statistical bounds. Two cohorts share source but have different browser width.",
+    "Only analytical ranking and assignment; no selector installation, CI execution, rollout or width-8 permission."
+  ],
+  "reader": {
+    "exit": 0,
+    "oomKilled": false,
+    "image": "sha256:c9a13496840a240bee68d816c9f917a50406d96ffe5fc4fd683f990b8b925e25",
+    "sourceSha256": "14276cd254540b0409b2882218a8accbba4157be9c4b37687ff916c58454807f"
+  },
+  "disposition": "Retain one analytical candidate: two whole-file moves, 701 files unchanged, installed 459-case owner stays in stock lane 2. Require separate qualification before any dispatch, particularly because package-command.test.ts had an earlier reload child SIGSEGV in the failed dense layout (§164). Stock CI remains unchanged; no positive candidate bodies, merge, or speedup measured.",
+  "rawLocalRoot": "/tmp/ci01-unit2-stock-83b4cc3e-g4i42t"
+}

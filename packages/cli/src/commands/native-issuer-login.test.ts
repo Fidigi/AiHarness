@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
-import { EncryptedCredentialStore, JsonlSessionStore, MockProvider, ProviderCredentialService, SessionManager, type ProviderOAuthCredential } from '@ai-harness/core';
+import { AgentRuntime, ExtensionRegistry, EncryptedCredentialStore, JsonlSessionStore, MockProvider, ProviderCredentialService, SessionManager, type ProviderOAuthCredential } from '@ai-harness/core';
 import { CommandHandler } from './handler.js';
 import type { TerminalUI } from '../tui/terminal-ui.js';
 import * as kimiLogin from '../security/kimi-login.js';
@@ -14,13 +14,13 @@ import * as openrouterLogin from '../security/openrouter-login.js';
 const roots: string[] = [], gateway = 'https://synthetic-command-issuer.test';
 const tokens = () => Response.json({ access_token: 'private-native-access', refresh_token: 'private-native-refresh', expires_in: 3600 });
 afterEach(async () => { vi.restoreAllMocks(); vi.unstubAllEnvs(); await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
-async function fixture(persistent = true, hold = false) {
+async function fixture(persistent = true, hold = false, registry?:ExtensionRegistry) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-issuer-command-')); roots.push(root); vi.stubEnv('KIMI_CODE_OAUTH_HOST', gateway);
   for (const name of ['KIMI_CODING_API_KEY', 'AI_HARNESS_KIMI_CODING_API_KEY', 'AI_HARNESS_KIMI_CODING_API_KEY_COMMAND']) vi.stubEnv(name, undefined);
   const file = path.join(root, 'credentials.enc'), credentials = new ProviderCredentialService({ ...(persistent ? { store: new EncryptedCredentialStore(file, 'synthetic-native-master-key') } : {}) }); await credentials.load();
   const messages: string[] = [], errors: string[] = [], host = new AbortController(), caller = new AbortController(), mock = new MockProvider({ type: 'mock' });
   const handler = new CommandHandler(new SessionManager(), new JsonlSessionStore(root), { writeOutput: (message: string) => messages.push(message), showError: (message: string) => errors.push(message) } as unknown as TerminalUI,
-    undefined, undefined, { cwd: root, providers: new Map([['mock', mock]]), credentialService: credentials, providerLifetime: host.signal }); handler.getContext().signal = caller.signal;
+    registry, undefined, { cwd: root, providers: new Map([['mock', mock]]), credentialService: credentials, providerLifetime: host.signal }); handler.getContext().signal = caller.signal;
   let release!: (value: Response) => void, ready!: () => void; const reached = new Promise<void>(resolve => { ready = resolve; }), held = new Promise<Response>(resolve => { release = resolve; });
   const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async url => {
     if (String(url) === gateway + '/api/oauth/device_authorization') return Response.json({ device_code: 'private-native-device', user_code: 'VISIBLE-CODE', verification_uri: 'https://synthetic-login.test/device', verification_uri_complete: 'https://synthetic-login.test/device?code=VISIBLE-CODE', expires_in: 600, interval: 0.001 });
@@ -28,6 +28,15 @@ async function fixture(persistent = true, hold = false) {
   });
   return { handler, credentials, messages, errors, host, caller, mock, fetch, file, reached, release: () => release(tokens()) };
 }
+it('selects an exact extension OAuth provider, requiring confirmation and an empty encrypted slot',async()=>{
+ const registry=new ExtensionRegistry(),f=await fixture(true,false,registry),ctx=f.handler.getContext(),source=await ctx.sessionManager.create({cwd:ctx.cwd});ctx.currentSessionId=source.id;
+ const login=vi.fn(async()=>({version:1 as const,type:'oauth' as const,accessToken:'synthetic-chooser-access'}));
+ await registry.load('chooser',api=>{api.registerProvider('synthetic-choice',{defaultConfig:{},create:config=>new MockProvider(config)});for(const id of ['mock','synthetic-choice'])api.registerOAuthProvider(id,{name:'Synthetic',login,refreshToken:login,getApiKey:c=>c.accessToken});});
+ const runtime=new AgentRuntime({sessionManager:ctx.sessionManager,extensionRegistry:registry,resolveProvider:()=>f.mock,resolveHostControlCwd:async cwd=>cwd,isProjectTrusted:()=>true,resolveHostControlRequest:async()=>({provider:'mock'})});ctx.createHostControl=signal=>runtime.createHostControl(source.id,signal);
+ let confirm=false;ctx.requestInteraction=async req=>{if(req.kind==='select'){expect(req.options?.map(row=>row.value)).toEqual(['synthetic-choice']);return {cancelled:false,value:'synthetic-choice'};}expect(req.kind).toBe('confirm');return {cancelled:false,value:confirm};};
+ try{await f.handler.execute('/login');expect(login).not.toHaveBeenCalled();expect(f.credentials.list()).toEqual([]);confirm=true;await f.handler.execute('/login');expect(f.errors).toEqual([]);expect(login).toHaveBeenCalledOnce();expect((await f.credentials.resolve('synthetic-choice',{env:{}}))?.credential).toMatchObject({accessToken:'synthetic-chooser-access'});
+ await f.handler.execute('/login');expect(login).toHaveBeenCalledOnce();expect(ctx.provider).toBe(f.mock);expect(f.messages.join('\n')+await readFile(f.file,'utf8')).not.toContain('synthetic-chooser-access');expect(f.fetch).not.toHaveBeenCalled();}finally{runtime.closeTerminalComponentHost();await registry.unloadAll();}
+});
 async function xaiFixture(hold = false) {
   const f = await fixture(); for (const name of ['XAI_API_KEY', 'AI_HARNESS_XAI_API_KEY', 'AI_HARNESS_XAI_API_KEY_COMMAND']) vi.stubEnv(name, undefined); vi.stubEnv('XAI_BASE_URL', 'https://synthetic-interactive-xai.test/v1'); vi.stubEnv('XAI_MODEL', 'grok-4.3'); let entered!: () => void, cancel = 0; const ready = new Promise<void>(resolve => { entered = resolve; });
   f.fetch.mockImplementation(async url => {

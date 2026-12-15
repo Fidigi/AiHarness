@@ -1,0 +1,180 @@
+{
+  "profile": {
+    "container": {
+      "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+      "state": {
+        "Dead": false,
+        "Error": "",
+        "ExitCode": 0,
+        "FinishedAt": "2026-12-11T23:55:03.381132657Z",
+        "OOMKilled": false,
+        "Paused": false,
+        "Pid": 0,
+        "Restarting": false,
+        "Running": false,
+        "StartedAt": "2026-12-11T23:54:06.615111822Z",
+        "Status": "exited"
+      },
+      "cpus": 2000000000,
+      "memory": 8589934592,
+      "swap": 8589934592,
+      "network": "none",
+      "pids": 512
+    },
+    "setupDeadlineMs": 110000,
+    "hookBudgetMs": 120000,
+    "workers": 1,
+    "retries": 0
+  },
+  "source": {
+    "originalSHA256": "6f21e1686689e133c838a0064a6b2d3b20a354aed3fc1c212a19c50b9f8f56a1",
+    "overlaySHA256": "09251d192d5f55f47d9bcd4ee6b20d5e27ca8940129e0394cf4e21460fba0927",
+    "diffSHA256": "1e38db06769d34a1ebe56dd390c0b8018cd7f5d4f18420620786b9acf4963d52",
+    "planSHA256": "e48f77c236389b479b1fd884b655c989680a17c93f068c147783547adbaf9800",
+    "base": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+    "reviewHead": "ed116916f8490cefacd50e1d8dedf1bdbd7280fe",
+    "owner": "tests/functional-parity/installed-executable.test.ts",
+    "disposableOverlayOnly": true
+  },
+  "native": {
+    "actualSelectedPasses": 2,
+    "filteredNotRun": 457,
+    "selectedUnreported": 0,
+    "plannedRegistered": 459,
+    "invocation": "d8172104-fca9-4567-9d6a-46bf879b14f1",
+    "module": {
+      "file": "/app/tests/functional-parity/installed-executable.test.ts",
+      "state": "passed",
+      "errors": 0,
+      "nativeDiagnostic": {
+        "environmentSetupDuration": 0.0750590000000031,
+        "prepareDuration": 3.793213999999999,
+        "collectDuration": 1856.499526,
+        "setupDuration": 0,
+        "duration": 54507.421151999995
+      }
+    }
+  },
+  "phaseEvidence": [
+    {
+      "phase": "beforeAll",
+      "pid": 45,
+      "start": 1922.483402,
+      "end": 53196.686264,
+      "ms": 51274.202862000006
+    },
+    {
+      "phase": "body",
+      "pid": 45,
+      "start": 53197.988286,
+      "end": 55148.108338,
+      "ms": 1950.1200519999984,
+      "testId": "989839312_0_0",
+      "name": "CLI-RUN-01 genuine locally packed installed executable > enforces the Core API 2 utility removal in installed declarations and runtime",
+      "nativeLocalCaseMs": 1951.2159400000019,
+      "signedLocalNativeLessDirectMs": 1.0958880000034696,
+      "oldHostedNativeCaseMs": 2108.562493999998
+    },
+    {
+      "phase": "body",
+      "pid": 45,
+      "start": 55148.990387,
+      "end": 56109.795014,
+      "ms": 960.804627000005,
+      "testId": "989839312_0_3",
+      "name": "CLI-RUN-01 genuine locally packed installed executable > loads a saved native package and executes its tool through the installed PATH-bin",
+      "nativeLocalCaseMs": 961.1371999999974,
+      "signedLocalNativeLessDirectMs": 0.33257299999240786,
+      "oldHostedNativeCaseMs": 1293.9306360000046
+    },
+    {
+      "phase": "afterAll",
+      "pid": 45,
+      "start": 56112.794482,
+      "end": 56427.65495,
+      "ms": 314.86046799999895
+    }
+  ],
+  "hosts": {
+    "reference": {
+      "partition": 2,
+      "archive": {
+        "id": 16552805159,
+        "name": "unit-results-partition-2-attempt-1",
+        "sha256": "sha256:5a907b1375b6820242a2f899411bfa965961c5811223b5f43d16fcc1bfa9c9cc",
+        "bytes": 343461
+      },
+      "nativeOutcomeSHA256": "ec181f50cf60fa4115b94ff198b81d4c9d04145e65d1903bd26f65033183fa80",
+      "module": {
+        "file": "/app/tests/functional-parity/installed-executable.test.ts",
+        "state": "passed",
+        "errors": 0,
+        "nativeDiagnostic": {
+          "environmentSetupDuration": 0.09082700000000443,
+          "prepareDuration": 6.982274000000004,
+          "collectDuration": 2067.828839,
+          "setupDuration": 0,
+          "duration": 977544.660898
+        }
+      },
+      "fixtureTimingLogSHA256": "a57543b4f76aa6404d80671978376e999d3ef73ae42d1513c5bd738405b3d8aa",
+      "fixturePhases": [
+        {
+          "phase": "setup",
+          "elapsedMs": 54343.327932,
+          "executionBudgetMs": 110000,
+          "hookBudgetMs": 120000
+        },
+        {
+          "phase": "cleanup",
+          "elapsedMs": 933.4046660000458
+        }
+      ],
+      "run": {
+        "id": 48832475965,
+        "attempt": 1,
+        "event": "workflow_dispatch",
+        "head": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+        "checkout": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+        "conclusion": "success",
+        "start": "2026-12-11T17:06:17Z",
+        "updated": "2026-12-11T17:45:13Z"
+      },
+      "pairedHostedCases": 459,
+      "nativeCaseSumMs": 922221.534234999
+    }
+  },
+  "proofLimits": [
+    "Direct body from inside only the two actual installed callbacks, not worker bookkeeping, process CPU, entire-module callback authority or any other test.",
+    "Local operation includes child/own I/O as the case actually does. Shared fixture prepare and afterAll are not case-body intervals.",
+    "Existing full hosted owner retains native case and shared fixture timings, but there are no direct hosted body intervals. Local and hosted numbers are not a paired comparison."
+  ],
+  "hashes": {
+    "review.mjs": "8ceb24f18bf812afbdf48d91b6498edbd52220841af4a14c18fec959011ed30c",
+    "heritage.py": "8f247eab9c19bdbd144af712a09b588f4c00222b80d84fdffdcaee8e1ac96930",
+    "hosted.json": "d1a02d4d90aac94ddc5b8df2f8a6ba513d1facabd2e3a02b1deafce715daf8ae",
+    "artifacts/container.json": "6b7fcc42b33e9ef4a429a5184364f91dff92e3fa3843c155b5d528477fd073fe",
+    "artifacts/native.log": "c21ef4cca3a74815d83fc37b76ed505b0a615f34aa79b7854e398616d5f649d1",
+    "artifacts/vitest.json": "cc12edb69e495c0382fc929c4a6903bff9e2b77a1b1b5ef72744eea7e9792ad2",
+    "artifacts/outcomes.json": "8b33c9d5a712a81f2b935cc46c94a7c04aa02ae0caeebdd0e77c8a2b8aadf7ba",
+    "artifacts/progress.jsonl": "1607581378db97f38ad122d178d592fcbf210e1d7923fd0f45f97273383d5991",
+    "artifacts/client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  },
+  "review": {
+    "dockerExit": 0,
+    "oomKilled": false,
+    "resource": "network none, 1 CPU/1 GiB/64 PID, 45s+5s cap",
+    "firstMetadataExit": 1,
+    "metadataError": "Hashed progress.json instead of progress.jsonl at output. Corrected reader only; no native bodies or build repeated.",
+    "firstErrorSHA256": "4e72d141c279d8d3ab63e0ab1948bff9aaaaea810cccf740d0816f973e473e0c",
+    "firstReaderSHA256": "f39bb7920b760a0a658e531406a3e0b9e86ed8ad50f937dab160132430387a1c",
+    "declaredAt": "2026-12-11T23:54:06Z",
+    "rawRoot": "/tmp/perf01-installed-body-SZKEt5"
+  },
+  "status": {
+    "criterion": "PERF-01",
+    "result": "PARTIAL",
+    "done": 32,
+    "total": 35
+  }
+}

@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { SessionManager } from '@ai-harness/core';
 import {
   JsonlSessionStore,
+  readSideChat,
   type Session,
 } from '@ai-harness/core';
 import type { CliArguments } from '../cli/args.js';
@@ -157,10 +158,10 @@ export async function resolveStartupSession(options: ResolveStartupSessionOption
     if (!options.interactive || !options.chooseSession) {
       throw new Error('--resume requires an interactive terminal; use --session in headless mode.');
     }
-    selected = await options.chooseSession(manager.list());
+    selected = await options.chooseSession(manager.list().filter(session => readSideChat(session) === undefined));
     if (!selected) throw new StartupSessionSelectionCancelledError();
   } else if (args.continueSession) {
-    selected = manager.list().find(session => currentWorkspaceSession(session, cwd));
+    selected = manager.list().find(session => readSideChat(session) === undefined && currentWorkspaceSession(session, cwd));
     selected ??= await manager.create({ title: startupName ?? 'Nouvelle conversation', cwd, workspaceId });
   } else if (args.sessionId) {
     selected = manager.get(args.sessionId);
@@ -169,6 +170,7 @@ export async function resolveStartupSession(options: ResolveStartupSessionOption
     selected = await manager.create({ title: startupName ?? 'Nouvelle conversation', cwd, workspaceId });
   }
 
+  if (readSideChat(selected) !== undefined) throw new Error('Side chats must be opened in the Web panel.');
   if (startupName && selected.title !== startupName) {
     selected = await manager.update(selected.id, { title: startupName }) ?? selected;
   }

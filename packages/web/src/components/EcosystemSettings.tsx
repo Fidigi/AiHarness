@@ -9,6 +9,7 @@ import type {
 import { useI18n } from '../hooks/useI18n';
 import { ProviderRenamePanel } from './ProviderRenamePanel';
 import { CacheNoticeSettings } from './CacheNoticeSettings';
+import { ExtensionOAuthSettings } from './ExtensionOAuthSettings';
 import { OAuthPastePanel } from './OAuthPastePanel';
 import { isRenameableProvider, type ProviderRenameResult } from '../services/provider-lifecycle';
 import { providerSettingsMessage, type ProviderSettingsMessage } from './provider-settings-messages';
@@ -333,6 +334,7 @@ export function ProviderLifecycleSettings({ presented, onCanonicalReload, onProv
   };
   return <section className="settings-section" id="provider-lifecycle">
     <h3>{t('settings.providerLifecycle')}</h3>
+    {presented && origin.activeSessionId && origin.sessions.some(row=>row.id===origin.activeSessionId && !row.draft) && <ExtensionOAuthSettings key={origin.activeSessionId} sessionId={origin.activeSessionId} />}
     <CacheNoticeSettings />
     {loaded && (position?.group || position?.selection) && !selected && <p role="status">{providerContextMessage(locale, 'unavailable')}</p>}
     <div className="provider-context">

@@ -1,0 +1,215 @@
+{
+  "checkpoint": 182,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "hostedReference": 49112723530,
+  "source": "867ea7edab8d995ca091c9099c75724d6d583a68",
+  "image": "sha256:f8a191f40f0065383ef73e9d561cc1d11008de3559942c787b2b7ae3c710905c",
+  "exactCandidate": {
+    "file": "e2e/model-cache-live.spec.ts",
+    "sha256": "20918beb8ccbe89d27a5d0642107d8b6e53a59b4fba06d358dd4d80e14389cef",
+    "scope": "Test-only before:cache:warm hook leaves the real first economic decision unchanged and stops subsequent refreshes after a successfully admitted mock warm. Canonical browser assertions, plan, billing inputs and deadlines are unchanged."
+  },
+  "controls": {
+    "baseline-selected": {
+      "role": "baseline-selected",
+      "exit": 1,
+      "cases": [
+        {
+          "id": "1bf6a7ba1e83f855f302-7fc38cd9f81c6f6f7b6d",
+          "title": "en/light: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+          "project": "chromium",
+          "status": "failed",
+          "retry": 0,
+          "totalDurationMs": 13040,
+          "timeoutMs": 30000,
+          "firstWarm": {
+            "cacheCalls": [
+              null,
+              1
+            ],
+            "status": {
+              "state": "scheduled",
+              "nextWarmAt": 1797171387255,
+              "decision": {
+                "phase": "streaming",
+                "warmCost": 0.00003485,
+                "missCost": 3.10622515,
+                "continuationProbability": 1,
+                "expectedSavings": 3.1061903,
+                "economicsAvailable": true,
+                "action": "warm"
+              }
+            },
+            "model": "mock-model",
+            "messages": [
+              {
+                "role": "user"
+              }
+            ]
+          },
+          "held": {
+            "calls": [
+              null,
+              1,
+              1
+            ],
+            "state": {
+              "state": "scheduled",
+              "nextWarmAt": 1797171388271,
+              "decision": {
+                "phase": "streaming",
+                "warmCost": 0.00003485,
+                "missCost": 3.10622515,
+                "continuationProbability": 1,
+                "expectedSavings": 3.1061903,
+                "economicsAvailable": true,
+                "action": "warm"
+              }
+            },
+            "usage": {
+              "requests": 2,
+              "inputTokens": 0,
+              "outputTokens": 2,
+              "cacheReadTokens": 2000,
+              "cacheWriteTokens": 0,
+              "totalTokens": 2002,
+              "costUsd": 0.00004
+            }
+          },
+          "failedAssertion": "expected 2 requests/1000 cache-read tokens, received 3/2000"
+        }
+      ],
+      "buildDurationMs": 33659.329722,
+      "browserDurationMs": 20393.052566000006,
+      "chromium": "156.0.8078.129-1~deb12u1",
+      "playwright": "1.63.0",
+      "specSha256": "2f54328c57ecef25782778e97a750e55b253576b5f3ca353a1c4a1c5c45a4c10",
+      "planSha256": "6496551f31271e7147ad501f8345eaf9fd94f70eef63a873d4a2ff4c1bddd48e",
+      "nativeReportSha256": "ed10ad7bb536f615281c99aa9148fdafdad299e1dde7678451eb9ab607495a5b",
+      "canonicalReceiptSha256": "70ef1d5e6d262471e4463153d81f7933b85a4b2c2b6fe9e956353d23dad8e94a",
+      "verifiedBaseInputs": 1381
+    },
+    "contrast": {
+      "role": "contrast",
+      "exit": 0,
+      "cases": [
+        {
+          "id": "1bf6a7ba1e83f855f302-7fc38cd9f81c6f6f7b6d",
+          "title": "en/light: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically",
+          "project": "chromium",
+          "status": "passed",
+          "retry": 0,
+          "totalDurationMs": 13332,
+          "timeoutMs": 30000,
+          "firstWarm": {
+            "cacheCalls": [
+              null,
+              1
+            ],
+            "status": {
+              "state": "scheduled",
+              "nextWarmAt": 1797171511794,
+              "decision": {
+                "phase": "streaming",
+                "warmCost": 0.00003485,
+                "missCost": 3.10622515,
+                "continuationProbability": 1,
+                "expectedSavings": 3.1061903,
+                "economicsAvailable": true,
+                "action": "warm"
+              }
+            },
+            "model": "mock-model",
+            "messages": [
+              {
+                "role": "user"
+              }
+            ]
+          },
+          "held": {
+            "calls": [
+              null,
+              1
+            ],
+            "state": {
+              "state": "inactive",
+              "reason": "extension decision",
+              "decision": {
+                "phase": "streaming",
+                "warmCost": 0.00003485,
+                "missCost": 3.10622515,
+                "continuationProbability": 1,
+                "expectedSavings": 3.1061903,
+                "economicsAvailable": true,
+                "action": "warm"
+              },
+              "extensionOverride": true
+            },
+            "usage": {
+              "requests": 1,
+              "inputTokens": 0,
+              "outputTokens": 1,
+              "cacheReadTokens": 1000,
+              "cacheWriteTokens": 0,
+              "totalTokens": 1001,
+              "costUsd": 0.00002
+            }
+          },
+          "failedAssertion": null
+        }
+      ],
+      "buildDurationMs": 33113.403305,
+      "browserDurationMs": 20470.242675,
+      "chromium": "156.0.8078.129-1~deb12u1",
+      "playwright": "1.63.0",
+      "specSha256": "355568322b982346a35ec6bf6742e87b1ddbcf42303becf2a157393483881757",
+      "planSha256": "8010605015fb61e27bd04109c77a2953bbe1a2fc37c6ba91a64f24c8b2f062cc",
+      "nativeReportSha256": "e54848b539d4401768551bc017a2bdaca1b88f4e28041a64f8b38d84c0c5f5a1",
+      "canonicalReceiptSha256": "c26e0e689a72667f503a7108e069da2de4bc39842360df6ef5ecc829f3e24d26",
+      "verifiedBaseInputs": 1381
+    }
+  },
+  "discoveryStops": [
+    {
+      "kind": "initial negative selector",
+      "nativeExit": 1,
+      "bodiesStarted": 0,
+      "logSha256": "11d02a81ccd2bb10777e0b4c30491565724938be275f829ded8bf5365f1b5f80",
+      "what": "Anchored grep filtered the full title. Selector-only correction admitted the previously unrun negative."
+    },
+    {
+      "kind": "uninstrumented candidate discovery",
+      "nativeExit": 139,
+      "signal": "SIGSEGV",
+      "oomKilled": false,
+      "bodiesStarted": 0,
+      "consoleSha256": "ed55d2ed1a7cf905bfc83e9e4dee907bf345f575afef0b89b29d000f112667d4",
+      "what": "Stopped before focused runner; neither ordinary variant executed; no discovery replay."
+    }
+  ],
+  "fresh": {
+    "tree": "048143616afa327faff764351c927464df670fa2",
+    "freshPlanSha256": "9af59a856ddccb517c61b52d7ae2b489699d4eded296716d3e0fe509523520c7",
+    "archiveSha256": "f30d0722660606b7aefc90f0812095705a1f0ba8fd8ef5cfedccd1e191d13c54",
+    "imageInputsSha256": "cc97c0c64dd0dd455262aca371f490755756b501ffba0384e475dff8f6526130",
+    "packagingPasses": 10,
+    "nodeControlPasses": 129,
+    "nodeControlFailures": 1,
+    "makeExit": 2,
+    "candidateImage": null,
+    "buildLogSha256": "c3fab3e43e19959c9911ad31c90a82cafbf9024c740aa8bd9a50957e7b49327f",
+    "location": ".docker/unit-inventory.test.mjs:148:14",
+    "control": "native collection failures retain associated error/cause without executing hooks or bodies",
+    "child": {
+      "code": null,
+      "signal": "SIGSEGV",
+      "killed": false,
+      "expectedExit": 1
+    },
+    "normalBodies": "NOT RUN",
+    "noRebuild": true
+  },
+  "interpretation": "Matched private causal contrast proves the scenario can bill a second warm under the held foreground and that this test-only policy prevents it. Both production code and the 30,000 ms parent remain unchanged. Two distinct local native signals prevent normal/full candidate qualification; no common cause or host production cure claimed. No hosted launch, retry, deadline change or numeric comparison.",
+  "rawLocalRoot": "/tmp/ci01-cache-warm-CLHNsq"
+}

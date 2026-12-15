@@ -1,11 +1,11 @@
-import { crc32, deflateRawSync } from 'node:zlib';
+import { crc32, deflateRawSync, deflateSync } from 'node:zlib';
 
 // Small deterministic ZIP fixtures, not a production archive writer.
-export function documentZip(entries: Array<[string, string]>, deflate = false): Buffer {
+export function documentZip(entries: Array<[string, string | Buffer]>, deflate = false): Buffer {
   const local: Buffer[] = [], directory: Buffer[] = [];
   let offset = 0;
   for (const [name, text] of entries) {
-    const filename = Buffer.from(name), bytes = Buffer.from(text);
+    const filename = Buffer.from(name), bytes = typeof text === 'string' ? Buffer.from(text) : text;
     const data = deflate ? deflateRawSync(bytes) : bytes;
     const header = Buffer.alloc(30);
     header.writeUInt32LE(0x04034b50); header.writeUInt16LE(20, 4);
@@ -34,6 +34,39 @@ export function docxDocument(body?: string): Buffer {
     ['word/_rels/document.xml.rels', '<Relationships><Relationship Target="https://external.invalid/never-fetch" TargetMode="External"/></Relationships>'],
   ]);
 }
+export function embeddedDocxPng(comment = 'fixture metadata'): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const name = Buffer.from(type), result = Buffer.alloc(data.length + 12);
+    result.writeUInt32BE(data.length, 0); name.copy(result, 4); data.copy(result, 8);
+    result.writeUInt32BE(crc32(Buffer.concat([name, data])), data.length + 8);
+    return result;
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(2, 0); header.writeUInt32BE(1, 4); header[8] = 8; header[9] = 6;
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', header),
+    chunk('tEXt', Buffer.from(`Comment\0${comment}`)), chunk('IDAT', deflateSync(Buffer.from([0, 30, 90, 200, 255, 200, 60, 40, 255]))),
+    chunk('IEND', Buffer.alloc(0))]);
+}
+
+export function richDocxDocument(image = embeddedDocxPng()): Buffer {
+  const imageType = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image';
+  const drawing = (id: string) => `<w:drawing><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${id}"/></a:graphicData></a:graphic></w:drawing>`;
+  const p = (text: string, props = '') => `<w:p>${props}<w:r><w:t>${text}</w:t></w:r></w:p>`;
+  const numbering = '<w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="7"/></w:numPr></w:pPr>';
+  return documentZip([
+    ['word/document.xml', wordDocument(p('Field report', '<w:pPr><w:pStyle w:val="Heading2"/></w:pPr>')
+      + p('First observation', numbering) + p('Second observation', numbering)
+      + p('Unordered note', '<w:pPr><w:pStyle w:val="ListBullet"/></w:pPr>')
+      + `<w:tbl><w:tr><w:tc>${p('Count')}</w:tc><w:tc>${p('42')}</w:tc></w:tr></w:tbl>`
+      + '<w:p><w:hyperlink><w:r><w:t>&lt;script&gt;literal&lt;/script&gt;</w:t></w:r></w:hyperlink></w:p>'
+      + `<w:p><w:r>${drawing('rPicture')}${drawing('rExternal')}${drawing('rWrongFormat')}${drawing('rOutside')}</w:r></w:p>`)],
+    ['word/numbering.xml', '<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum><w:num w:numId="7"><w:abstractNumId w:val="0"/></w:num></w:numbering>'],
+    ['word/_rels/document.xml.rels', `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rPicture" Type="${imageType}" Target="media/image1.png"/><Relationship Id="rExternal" Type="${imageType}" Target="https://external.invalid/docx-image" TargetMode="External"/><Relationship Id="rWrongFormat" Type="${imageType}" Target="media/fake.png"/><Relationship Id="rOutside" Type="${imageType}" Target="../fake.png"/></Relationships>`],
+    ['word/media/image1.png', image], ['word/media/fake.png', '<svg xmlns="http://www.w3.org/2000/svg"/>'], ['fake.png', image],
+    ['word/vbaProject.bin', 'INERT-FIXTURE-MACRO-PART'],
+  ]);
+}
+
 export function pdfDocument(pages = 2): Buffer {
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R /OpenAction << /S /JavaScript /JS (globalThis.web04Executed=true) >> >>',

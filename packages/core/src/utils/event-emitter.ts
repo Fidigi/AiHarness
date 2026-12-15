@@ -2,13 +2,20 @@
 // Event Emitter - Typed lifecycle hooks for core and extensions
 // ============================================================
 
+import type { ExtensionProviderResponseEvent, ExtensionProviderStreamEvent } from '../extensions/provider-transport-hooks.js';
+
 export type EventHandler<T = void> = (data: T) => void | Promise<void>;
 
 export interface EventMap {
+  'session:activate': { sessionId: string; reason: 'startup' | 'reload' | 'resume' }
+    | { sessionId: string; reason: 'new' | 'switch' | 'fork' | 'clone'; previousSessionId: string };
+  'session:deactivate': { sessionId: string; reason: 'quit' | 'reload' | 'idle' }
+    | { sessionId: string; reason: 'new' | 'switch' | 'fork' | 'clone'; nextSessionId: string };
   'session:create': { sessionId: string; title?: string };
   'session:delete': { sessionId: string };
   'session:update': { sessionId: string; messageCount: number };
   'session:switch': { fromId?: string; toId: string };
+  'session:tree': { readonly sessionId: string; readonly previousEntryId: string | null; readonly entryId: string; readonly summaryEntryId?: string };
   'message:add': { sessionId: string; role: string; contentLength: number };
   'message:clear': { sessionId: string };
   'compaction:start': { sessionId: string; automatic?: boolean; tokensBefore?: number };
@@ -21,9 +28,13 @@ export interface EventMap {
     tokensSaved?: number;
   };
   'compaction:error': { sessionId: string; error: string; automatic?: boolean; cancelled?: boolean };
+  'selection:model': Readonly<{ sessionId: string; provider: string; model: string; previousProvider: string; previousModel: string | null }>;
+  'selection:thinking': Readonly<{ sessionId: string; level: string; previousLevel: string }>;
   'agent:start': { sessionId: string; provider: string };
   'agent:end': { sessionId: string; contentLength: number };
   'agent:error': { sessionId: string; error: string };
+  'provider:transport:response': ExtensionProviderResponseEvent;
+  'provider:transport:event': ExtensionProviderStreamEvent;
   'provider:call:start': { provider: string; model?: string };
   'provider:call:end': { provider: string; tokensUsed?: number; durationMs: number };
   'provider:call:error': { provider: string; error: string };
@@ -33,6 +44,8 @@ export interface EventMap {
   'system:ready': void;
   'system:shutdown': void;
 }
+
+export type SessionLifecycleEvent = Extract<keyof EventMap, `session:${string}` | `message:${string}` | `compaction:${string}`>;
 
 type StoredHandler = EventHandler<unknown>;
 

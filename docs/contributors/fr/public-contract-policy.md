@@ -88,5 +88,5 @@ Ne copiez pas de sorties, schémas, déclarations ou fixtures depuis un package 
 
 - [Développement d’extensions CLI](./extensions-cli.md)
 - [Vue d’ensemble de l’architecture](./architecture-overview.md)
-- [Référence CLI pour agents IA](../../ai/topics/cli-reference.md)
-- [Sessions et persistance](../../ai/topics/sessions.md)
+- [Référence CLI pour agents IA](../../ai/topics/cli/cli-reference.md)
+- [Sessions et persistance](../../ai/topics/sessions/sessions.md)

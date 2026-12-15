@@ -1,0 +1,91 @@
+{
+  "scope": "Completed unfiltered local Docker command on an older frozen image. Failure, not fresh CI or qualification of later repairs. Two workers aborted; their unreported cases are not inferred. No raw channels, environments, personal paths or screenshots are embedded.",
+  "run": {
+    "command": "make test IMAGE_TEST_RUN=ai-harness:fix-integration-root",
+    "imageSha256": "d0f698d6c9a6ad589dfa51c792db9ab2c8b52597ac41dc5300e355c5dcf4ee0a",
+    "conclusion": "failure",
+    "makeExitCode": 2,
+    "durationSeconds": 3834.67,
+    "logSha256": "82a346b82a7b175d5926b98e5567a515ce72fb17cc4b1211e0d5b69b2f8d0b3b",
+    "node": "24.15.0",
+    "npm": "12.1.0",
+    "vitest": "5.0.3"
+  },
+  "vitest": {
+    "files": { "passed": 692, "failed": 7, "aborted": 2, "total": 701 },
+    "cases": { "passed": 12287, "failed": 16, "reportedTotal": 12303 },
+    "workerErrors": 2,
+    "failedGroups": [
+      {
+        "file": "tests/functional-parity/installed-executable.test.ts",
+        "failedCases": 1,
+        "scenario": "extension-default-only MiniMax RPC continuation, MiniMax-M2.7-highspeed",
+        "kind": "native-child-exit",
+        "code": null,
+        "signal": "SIGSEGV",
+        "records": 0,
+        "repairStatus": "open"
+      },
+      {
+        "file": "tests/functional-parity/installed-executable.test.ts",
+        "failedCases": 4,
+        "scenario": "terminal branch cancellation: regular/fullscreen, memory/durable",
+        "kind": "5000ms-parent-timeout",
+        "focusedRepairEvidence": { "commit": "f9a69ee4", "auditSection": 31 },
+        "repairStatus": "focused-only; original root remains failed"
+      },
+      {
+        "file": "packages/cli/src/cli/codemode-intrinsics-process.test.ts",
+        "failedCases": 1,
+        "scenario": "print/schema",
+        "kind": "native-child-exit",
+        "code": null,
+        "signal": "SIGSEGV",
+        "repairStatus": "open"
+      },
+      {
+        "file": "packages/cli/src/cli/extension-selectors-process.test.ts",
+        "failedCases": 1,
+        "scenario": "public readonly selector declaration and emitted Core reload outside checkout",
+        "kind": "compiler-child-failure; raw code/signal not printed",
+        "repairStatus": "unclassified; a diagnostic-only run passed and does not replace the root failure"
+      },
+      {
+        "file": "packages/cli/src/cli/session-branch-terminal-process.test.ts",
+        "failedCases": 4,
+        "scenario": "regular/fullscreen, memory/durable",
+        "kind": "synthetic summary veto/hold consumed by earlier branch hook",
+        "focusedRepairEvidence": { "commit": "f9a69ee4", "auditSection": 31 },
+        "repairStatus": "focused-only; original root remains failed"
+      },
+      {
+        "file": "packages/core/src/sessions/session-compaction-admission.test.ts",
+        "failedCases": 1,
+        "scenario": "manual-compaction while automatic summarization is pending",
+        "kind": "oracle conflates manual completion with late automatic verdict",
+        "focusedRepairEvidence": { "commit": "40af379c", "auditSection": 32 },
+        "repairStatus": "focused-only; original root remains failed"
+      },
+      {
+        "file": "packages/core/src/sessions/session-compaction-generation-preparation.test.ts",
+        "failedCases": 3,
+        "scenario": "initial-source-accessor: memory, native and borrowed structural store",
+        "kind": "runtime lifecycle capture reads identity before own-data admission",
+        "focusedRepairEvidence": { "commit": "66a26c90", "auditSection": 34 },
+        "repairStatus": "focused-only; original root remains failed"
+      },
+      {
+        "file": "packages/web/src/components/workspace-panel-boundary.test.ts",
+        "failedCases": 1,
+        "scenario": "existing open-pane call site and workspace/session/navigation reset",
+        "kind": "old source assertion omits the approved final-host mount gate",
+        "focusedRepairEvidence": { "auditSection": 35 },
+        "repairStatus": "focused-only; original root remains failed"
+      }
+    ],
+    "abortedWorkers": [
+      { "file": "packages/core/src/providers/cerebras.test.ts", "state": "started", "signal": "SIGSEGV", "repairStatus": "open" },
+      { "file": "packages/cli/src/utils/settings-schema.test.ts", "state": "started", "signal": "SIGSEGV", "repairStatus": "open" }
+    ]
+  }
+}

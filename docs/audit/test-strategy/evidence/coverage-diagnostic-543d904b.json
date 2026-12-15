@@ -1,0 +1,349 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "baseCommit": "543d904be12a4f8ea24d31457bca26d054973b6b",
+  "kind": "diagnostic-unit-coverage-with-failed-tests-remains-red",
+  "authorization": "User approves diagnostic coverage publication and preparation only of a bounded GitHub native diagnostic; no dispatch/push.",
+  "source": {
+    ".docker/coverage-ci.mjs": "1d374abf61642d55cc7025e0984e69aa0acef3867200b2f1b7df77faafaf2f03",
+    ".docker/coverage-ci.test.mjs": "77b53552d5f116e4c77dcbfc37119af1b7ad8a6a871653c84f67b332f23f31fa",
+    ".github/workflows/ci.yml": "999627864706224145b05fac8fb46b2856de94e80e9c6aea9f79633d2d9a8b7c"
+  },
+  "policy": {
+    "allowed": "exact four source/context-bound shards with complete paired terminal cases; producer exit1 must match corroborated failed cases",
+    "refused": "missing/pending/inconsistent/unhandled evidence, OOM or lost unit-runner receipts/non-test exit1, signal-style producer exits",
+    "nativeExitAuthority": "producer exits unchanged; actual merge code/signal retained and final exit nonzero whenever any producer has failed cases",
+    "thresholds": {
+      "statements": 68,
+      "branches": 55,
+      "functions": 70,
+      "lines": 70
+    },
+    "defaultCoverage": false,
+    "ordinaryPrInstrumentation": false,
+    "workflowPermissions": "contents:read",
+    "retentionDays": 7,
+    "hostedPublicationQualified": false
+  },
+  "regression": {
+    "expectedExitCode": 1,
+    "error": "ERR_ASSERTION actual1/expected0 against original validator",
+    "logSha256": "127c6f0bae182556740a09af128015ab0ef3913dc4eff3d7baab6422767c3ec4"
+  },
+  "focusedControls": {
+    "tests": 9,
+    "passed": 9,
+    "exitCode": 0,
+    "profile": "retained Make image with exact helper/test/workflow overlays;2CPU/8GiB/network-none",
+    "logSha256": "f02a0c3953199d3b00d2a6fafb36fe22b559c9a47d499a81f7fadd0447179ce0"
+  },
+  "freshMake": {
+    "attempts": 1,
+    "makeExitCode": 2,
+    "workspaceBuilds": "all four PASS",
+    "packaging": {
+      "passed": 10
+    },
+    "launcherGate": {
+      "namedPassed": 52,
+      "fileFailures": 1,
+      "unreportedDeclaredResults": 19,
+      "failedFile": ".docker/e2e-suites.test.mjs",
+      "nodeParentExitCode": 1,
+      "childCode": null,
+      "childSignal": null,
+      "cause": "unknown, not assumed SIGSEGV"
+    },
+    "candidateImageAvailable": false,
+    "noRebuild": true,
+    "sourceHashesStable": true,
+    "logSha256": "cb37bbf7372cf5958cfbc321d27c72856ef636d62d4d4267e83aad579b562aae"
+  },
+  "nativeFixtures": {
+    "profile": "two tiny derived fixtures on retained ai-harness:coverage-ci-candidate-yzxtim, exact current helpers/config and4test/5source bodies;not a fresh product image or product coverage baseline",
+    "unitBodyExecutions": 8,
+    "mergeInvocations": 2,
+    "retries": 0,
+    "resources": "normal collector Docker defaults,CI one worker;no load/cap/profile changes to product runs",
+    "profiles": [
+      {
+        "profile": "pass",
+        "image": "sha256:686e5c955d1f012c78f9d73bde3ad8c3fb56246745a3415dac62ca9e8362d6b4",
+        "shards": [
+          {
+            "partition": 1,
+            "nativeExitCode": 0,
+            "failedTests": 0,
+            "terminalState": "passed",
+            "sourceDigest": "2b180a80a179f14112de80de5fa2b77c2c2c8a126b30546f7e351c7f1d03296d",
+            "blobSha256": "918f2ba24a144b1422d3795c2304aea01ba4760a7d21c4740d15bb915548db34"
+          },
+          {
+            "partition": 2,
+            "nativeExitCode": 0,
+            "failedTests": 0,
+            "terminalState": "passed",
+            "sourceDigest": "2b180a80a179f14112de80de5fa2b77c2c2c8a126b30546f7e351c7f1d03296d",
+            "blobSha256": "0a483b4c61277a04d9ce4254ccd928d3a5c2f1f0dbab1250225615fc8cfa4fa0"
+          },
+          {
+            "partition": 3,
+            "nativeExitCode": 0,
+            "failedTests": 0,
+            "terminalState": "passed",
+            "sourceDigest": "2b180a80a179f14112de80de5fa2b77c2c2c8a126b30546f7e351c7f1d03296d",
+            "blobSha256": "43b03e1807a447066b1884bf3d264ce7a4fb37a93426f26d55c22438deff136d"
+          },
+          {
+            "partition": 4,
+            "nativeExitCode": 0,
+            "failedTests": 0,
+            "terminalState": "passed",
+            "sourceDigest": "2b180a80a179f14112de80de5fa2b77c2c2c8a126b30546f7e351c7f1d03296d",
+            "blobSha256": "3f90770dbb06d599eb8cf5922b90c8498095dd0120271af06b3eed6fd2bd7659"
+          }
+        ],
+        "merge": {
+          "kind": "coverage-merge-replay",
+          "context": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:987:1",
+          "code": 0,
+          "signal": null,
+          "spawnFailed": false,
+          "exitCode": 0,
+          "diagnostic": false,
+          "failedTerminalCases": 0,
+          "elapsedSeconds": 0.236,
+          "reportedTerminalCases": 4,
+          "timings": [
+            {
+              "partition": 1,
+              "runnerExitCode": 0,
+              "failedCases": 0,
+              "containerSeconds": 0.637
+            },
+            {
+              "partition": 2,
+              "runnerExitCode": 0,
+              "failedCases": 0,
+              "containerSeconds": 0.576
+            },
+            {
+              "partition": 3,
+              "runnerExitCode": 0,
+              "failedCases": 0,
+              "containerSeconds": 0.588
+            },
+            {
+              "partition": 4,
+              "runnerExitCode": 0,
+              "failedCases": 0,
+              "containerSeconds": 0.547
+            }
+          ]
+        },
+        "export": {
+          "kind": "coverage-merge-replay",
+          "runnerExitCode": 0,
+          "coverage": "copied",
+          "exportFailed": false
+        },
+        "retainedFiles": [
+          "coverage-final.json",
+          "coverage-summary.json",
+          "index.html",
+          "lcov.info",
+          "summary.md",
+          "merge.json"
+        ],
+        "syntheticCoverageOnly": {
+          "lines": {
+            "total": 5,
+            "covered": 4,
+            "skipped": 0,
+            "pct": 80
+          },
+          "statements": {
+            "total": 10,
+            "covered": 8,
+            "skipped": 0,
+            "pct": 80
+          },
+          "functions": {
+            "total": 5,
+            "covered": 4,
+            "skipped": 0,
+            "pct": 80
+          },
+          "branches": {
+            "total": 8,
+            "covered": 8,
+            "skipped": 0,
+            "pct": 100
+          },
+          "branchesTrue": {
+            "total": 0,
+            "covered": 0,
+            "skipped": 0,
+            "pct": 100
+          }
+        },
+        "summarySha256": "aa203363c5f106839cd680e25418054a3f197ad90d9ec9f4a4d8f3b05753387c",
+        "mergeLogSha256": "8255cabaec79773aa2ab29d690ef08fee0e3016dfa893fd84b79654d6411c90e"
+      },
+      {
+        "profile": "fail",
+        "image": "sha256:f61f9e1a3a66855fe5dc0f751ff471371db77530901fb933abefcbee4bc3cc8f",
+        "shards": [
+          {
+            "partition": 1,
+            "nativeExitCode": 0,
+            "failedTests": 0,
+            "terminalState": "passed",
+            "sourceDigest": "6ac817c3c8cd64683682207357bb52a51ad23f1a32d12258a672276909f834f5",
+            "blobSha256": "c195aa92e1797b0f918407d01dbaaa5744a8764af1e7f16914b039eb692befd7"
+          },
+          {
+            "partition": 2,
+            "nativeExitCode": 1,
+            "failedTests": 1,
+            "terminalState": "failed",
+            "sourceDigest": "6ac817c3c8cd64683682207357bb52a51ad23f1a32d12258a672276909f834f5",
+            "blobSha256": "b671ee6701ca0b2dfca0e5e10d1ad8732f812ea2cf66fb2234379a1f1998ae60"
+          },
+          {
+            "partition": 3,
+            "nativeExitCode": 0,
+            "failedTests": 0,
+            "terminalState": "passed",
+            "sourceDigest": "6ac817c3c8cd64683682207357bb52a51ad23f1a32d12258a672276909f834f5",
+            "blobSha256": "b4697f442410ae21603c125006071f567df882b8ee190dd09107716d5c155e53"
+          },
+          {
+            "partition": 4,
+            "nativeExitCode": 0,
+            "failedTests": 0,
+            "terminalState": "passed",
+            "sourceDigest": "6ac817c3c8cd64683682207357bb52a51ad23f1a32d12258a672276909f834f5",
+            "blobSha256": "2327b9b5358205b13aeb34c7f6020e3d4ccbaa306b2e2aa8b874c2eeef7a7b75"
+          }
+        ],
+        "merge": {
+          "kind": "coverage-merge-replay",
+          "context": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:987:1",
+          "code": 1,
+          "signal": null,
+          "spawnFailed": false,
+          "exitCode": 1,
+          "diagnostic": true,
+          "failedTerminalCases": 1,
+          "elapsedSeconds": 0.233,
+          "reportedTerminalCases": 4,
+          "timings": [
+            {
+              "partition": 1,
+              "runnerExitCode": 0,
+              "failedCases": 0,
+              "containerSeconds": 0.548
+            },
+            {
+              "partition": 2,
+              "runnerExitCode": 1,
+              "failedCases": 1,
+              "containerSeconds": 0.561
+            },
+            {
+              "partition": 3,
+              "runnerExitCode": 0,
+              "failedCases": 0,
+              "containerSeconds": 0.541
+            },
+            {
+              "partition": 4,
+              "runnerExitCode": 0,
+              "failedCases": 0,
+              "containerSeconds": 0.548
+            }
+          ]
+        },
+        "export": {
+          "kind": "coverage-merge-replay",
+          "runnerExitCode": 1,
+          "coverage": "copied",
+          "exportFailed": false
+        },
+        "retainedFiles": [
+          "coverage-final.json",
+          "coverage-summary.json",
+          "index.html",
+          "lcov.info",
+          "summary.md",
+          "merge.json"
+        ],
+        "syntheticCoverageOnly": {
+          "lines": {
+            "total": 5,
+            "covered": 4,
+            "skipped": 0,
+            "pct": 80
+          },
+          "statements": {
+            "total": 10,
+            "covered": 8,
+            "skipped": 0,
+            "pct": 80
+          },
+          "functions": {
+            "total": 5,
+            "covered": 4,
+            "skipped": 0,
+            "pct": 80
+          },
+          "branches": {
+            "total": 8,
+            "covered": 8,
+            "skipped": 0,
+            "pct": 100
+          },
+          "branchesTrue": {
+            "total": 0,
+            "covered": 0,
+            "skipped": 0,
+            "pct": 100
+          }
+        },
+        "summarySha256": "fa0d71ad541c2274d8eecb8c498421d374ea45dcb50a93941e384eef5f4c7fd2",
+        "mergeLogSha256": "5dc3cf78b0178a69289f8c751f40fc35229d1cc99ccc9e2c8cc7297195752f98"
+      }
+    ]
+  },
+  "workflowLint": {
+    "actionlint": "1.7.7",
+    "exitCode": 0
+  },
+  "diagnosticPlan": {
+    "file": "docs/audit/test-strategy/native-diagnostic-plan.md",
+    "status": "prepared protocol,not installed workflow or dispatched campaign",
+    "sha256": "740f25d22991eb3c4899108461f944ea8207167050e1d67f243e4321fa03b7ba",
+    "selectedProductCases": 5,
+    "commands": 2,
+    "builds": 1,
+    "calibrationsAtMost": 2,
+    "launchAuthorized": false,
+    "coreDumpsAuthorized": false
+  },
+  "remaining": [
+    "fresh full launcher gate/image qualification",
+    "hosted diagnostic coverage artifact/summary/gate integration",
+    "actual product global/per-package coverage baseline and complete overhead",
+    "GitHub PTY exception and MCP SIGSEGV causes"
+  ],
+  "tracker": {
+    "done": 23,
+    "partial": 12,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 65.7
+  },
+  "noPushOrDispatch": true,
+  "noRealBlobMerge": true
+}

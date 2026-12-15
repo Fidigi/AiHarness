@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { ProjectTrustManager, WorkspaceManager } from '@ai-harness/core';
@@ -21,11 +21,10 @@ async function fixture() {
   await workspaces.initialize();
   const trust = new ProjectTrustManager(path.join(data, 'trust.json'));
   await trust.load();
-  const skillCatalog = {
-    getCatalog: vi.fn().mockResolvedValue({ skills: [] }), invalidate: vi.fn(),
-  } as unknown as SkillCatalogService;
+  const getCatalog = vi.fn().mockResolvedValue({ skills: [] });
+  const skillCatalog = { getCatalog, invalidate: vi.fn() } as unknown as SkillCatalogService;
   const service = new SkillRegistryService(workspaces, trust, skillCatalog, data, 'http://registry.test/index.json');
-  return { root, project, data, workspaces, trust, skillCatalog, service };
+  return { root, project, data, workspaces, trust, skillCatalog, service, getCatalog };
 }
 
 function registry(content = validSkill, expectedDigest = digest) {
@@ -77,6 +76,40 @@ describe('SkillRegistryService', () => {
     const invalid = await invalidFixture.service.search({ refresh: true });
     expect(invalid.entries).toEqual([]);
     expect(invalid.error).toContain('SHA-256');
+  });
+
+  it('updates only outdated skills in the selected scope and retains a failed sibling', async () => {
+    const { project, trust, getCatalog, service } = await fixture();
+    const skills = [
+      { name: 'first', scope: 'project', version: '1.0.0' },
+      { name: 'second', scope: 'project', version: '1.0.0' },
+      { name: 'global', scope: 'global', version: '1.0.0' },
+      { name: 'current', scope: 'project', version: '2.0.0' },
+    ];
+    const body = (name: string, version: string) => `---\nname: ${name}\ndescription: Check scope\nversion: ${version}\n---\nReview carefully.`;
+    const index = skills.map(({ name }) => ({ id: name, name, version: '2.0.0',
+      sha256: createHash('sha256').update(body(name, '2.0.0')).digest('hex'),
+      downloadUrl: `http://registry.test/${name}.md`,
+    }));
+    getCatalog.mockResolvedValue({ skills });
+    const downloaded: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === 'http://registry.test/index.json') return Response.json({ skills: index });
+      downloaded.push(url);
+      if (url === 'http://registry.test/first.md') return new Response(body('first', '2.0.0'));
+      return new Response('unavailable', { status: 503 });
+    }));
+    const prior = path.join(project, '.ai-harness', 'skills', 'second');
+    await mkdir(prior, { recursive: true });
+    await writeFile(path.join(prior, 'SKILL.md'), body('second', '1.0.0'));
+    await trust.trust(project);
+
+    await expect(service.updateAll({ scope: 'project', cwd: project })).resolves.toEqual([
+      { id: 'first', updated: true }, { id: 'second', updated: false, error: 'Registry request failed (503).' },
+    ]);
+    expect(downloaded).toEqual(['http://registry.test/first.md', 'http://registry.test/second.md']);
+    expect(await readFile(path.join(prior, 'SKILL.md'), 'utf8')).toBe(body('second', '1.0.0'));
+    expect(await readFile(path.join(prior, '..', 'first', 'SKILL.md'), 'utf8')).toBe(body('first', '2.0.0'));
   });
 
   it('rejects a symlink in the project destination ancestry', async () => {

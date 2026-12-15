@@ -261,7 +261,7 @@ function toolResultContent(result: ToolExecutionResult): {
  * tool, and persistence behavior remains in the shared Core loop.
  */
 export class JsonEventStream {
-  private pendingUser?: JsonMessage;
+  private pendingInputs: JsonMessage[] = [];
   private assistant?: AssistantState;
   private turnAssistant?: JsonMessage;
   private turnToolResults: JsonMessage[] = [];
@@ -285,8 +285,23 @@ export class JsonEventStream {
     }));
   }
 
-  startAgent(input: string, blocks: MessageContentBlock[] | undefined): Promise<void> {
-    this.pendingUser = userMessage(input, blocks);
+  private inputMessages(input: string, blocks: MessageContentBlock[] | undefined,
+    inputs?: ReadonlyArray<{ content: string; blocks?: MessageContentBlock[]; customType?: string }>): JsonMessage[] {
+    return (inputs ?? [{ content: input, blocks, customType: undefined }]).map(item => item.customType
+      ? { role: 'custom', customType: item.customType, content: item.content, ...(item.blocks?.length?{blocks:item.blocks}:{}), display: true, timestamp: Date.now() }
+      : userMessage(item.content, item.blocks));
+  }
+
+  async customMessage(content: string, customType: string, blocks?:MessageContentBlock[]): Promise<void> {
+    const [message] = this.inputMessages(content, blocks, [{ content, customType,blocks }]);
+    await this.emit({ type: 'message_start', message });
+    await this.emit({ type: 'message_end', message });
+    if (this.runOpen) this.runMessages.push(message!);
+  }
+
+  startAgent(input: string, blocks: MessageContentBlock[] | undefined,
+    inputs?: ReadonlyArray<{ content: string; blocks?: MessageContentBlock[]; customType?: string }>): Promise<void> {
+    this.pendingInputs = this.inputMessages(input, blocks, inputs);
     this.assistant = undefined;
     this.turnAssistant = undefined;
     this.turnToolResults = [];
@@ -297,10 +312,11 @@ export class JsonEventStream {
     return Promise.resolve(this.emit({ type: 'agent_start' }));
   }
 
-  /** Queue another user message inside the currently open agent lifecycle. */
-  continueAgent(input: string, blocks: MessageContentBlock[] | undefined): void {
+  /** Queue already-prepared native inputs inside the currently open agent lifecycle. */
+  continueAgent(input: string, blocks: MessageContentBlock[] | undefined,
+    inputs?: ReadonlyArray<{ content: string; blocks?: MessageContentBlock[]; customType?: string }>): void {
     if (!this.runOpen) return;
-    this.pendingUser = userMessage(input, blocks);
+    this.pendingInputs = this.inputMessages(input, blocks, inputs);
   }
 
   startTurn(): Promise<void> {
@@ -309,12 +325,12 @@ export class JsonEventStream {
     this.turnAssistant = undefined;
     this.turnToolResults = [];
     const writes: Array<void | Promise<void>> = [this.emit({ type: 'turn_start' })];
-    if (this.pendingUser) {
-      writes.push(this.emit({ type: 'message_start', message: this.pendingUser }));
-      writes.push(this.emit({ type: 'message_end', message: this.pendingUser }));
-      this.runMessages.push(this.pendingUser);
-      this.pendingUser = undefined;
+    for (const message of this.pendingInputs) {
+      writes.push(this.emit({ type: 'message_start', message }));
+      writes.push(this.emit({ type: 'message_end', message }));
+      this.runMessages.push(message);
     }
+    this.pendingInputs = [];
     return Promise.all(writes.map(write => Promise.resolve(write))).then(() => undefined);
   }
 

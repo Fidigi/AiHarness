@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MockProvider, OpenAiProvider, ProviderFactory, TypesafeProvider, type AiProvider } from './index.js';
 import { SpecializedModels, validateGeneratedImages } from './specialized-models.js';
+import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=';
 
@@ -35,6 +36,15 @@ describe('credential-private specialized model SDK', () => {
     const result = await bridge.classify({ model: 'openai::gpt-4o:classifier', input: 'Approve', labels: ['yes'] });
     expect(result.usage?.costUsd).toBeUndefined();
     expect(classify.mock.calls[0][1]).not.toHaveProperty('api');
+    vi.spyOn(auxiliary, 'classifyQuestions').mockResolvedValue({ answers: { approved: {
+      value: true, probabilities: [{ value: true, probability: 1 }, { value: false, probability: 0 }],
+    } }, usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 } });
+    const questions = await bridge.classifyQuestions({ model: 'openai::gpt-4o:classifier', state: {},
+      questions: { approved: { type: 'boolean', prompt: 'Approved?' } } });
+    for (const usage of [result.usage, questions.usage]) {
+      expect(Object.hasOwn(usage!, 'costUsd')).toBe(false);
+      expect(copySessionCustomValue(usage)).toEqual({ inputTokens: 1, outputTokens: 1, totalTokens: 2 });
+    }
   });
 
   it('revalidates auxiliary ownership after hooks and refuses withdrawn authority before effects', async () => {

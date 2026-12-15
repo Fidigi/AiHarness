@@ -12,6 +12,8 @@ import { closeSettings } from './fixtures/settings-navigation';
 for (const dialect of ['anthropic', 'google', 'vertex', 'responses', 'azure-responses', 'bedrock', 'minimax', 'minimax-cn'] as const)
 for (const selectedModel of dialect === 'minimax' || dialect === 'minimax-cn' ? [undefined, 'MiniMax-M2.7-highspeed', 'MiniMax-M3'] : [undefined])
 test(`native signed ${dialect}${selectedModel ? `/${selectedModel}` : ''} blocks survive server restart, replay and guarded export`, async ({ page }) => {
+  // Preserve the cumulative lifetime: the 30s parent preempted its final reload poll.
+  if (dialect === 'minimax' && selectedModel === 'MiniMax-M3') test.setTimeout(60_000);
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-signed-web-'));
   const responses = dialect === 'responses' || dialect === 'azure-responses', bedrock = dialect === 'bedrock';
   const minimax = dialect === 'minimax' || dialect === 'minimax-cn', anthropic = dialect === 'anthropic' || minimax;

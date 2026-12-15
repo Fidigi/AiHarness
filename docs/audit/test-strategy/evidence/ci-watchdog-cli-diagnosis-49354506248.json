@@ -1,0 +1,374 @@
+{
+  "kind": "post-closure-ci-diagnosis",
+  "date": "2026-12-14",
+  "plan": {
+    "declaredAt": "2026-12-14T18:51:54.356Z",
+    "source": "a30d22a325f8d154f8d3aa1d2d09e02397a31bd6",
+    "image": "sha256:5e23858b396840e0bf9319b0a4efd8578f933668cc45c4cf2a90ab0a9a56e481",
+    "scope": "Local synthetic process-only watchdog signal routing plus single/duplicate TERM contrast, then one focused instrumented Vitest CLI trust case with four original calls. Exact owner bytes verified before the timing-only overlay. No repository executable edit, deadline increase, product rerun, hosted request or push.",
+    "limits": {
+      "watchdogContainerSeconds": 40,
+      "cliContainerSeconds": 45,
+      "cpus": 2,
+      "memoryGiB": 4,
+      "network": "none",
+      "workerCount": 1,
+      "retry": 0,
+      "expectedParents": 1
+    },
+    "watchdog": "Watch GNU timeout send signals to a synthetic child using a private kill observation shim; compare original CLI behavior with one and two spaced real SIGTERMs after Git-stub readiness. Retire only owned child and container. This is a mechanism contrast, not the hosted signal trace.",
+    "cli": "One focused unchanged assertion body under native Istanbul partial configuration. Capture four labelled await spans, setup, body and observed cleanup. Unknown/unfinished spans remain explicit; do not extend 5000ms parent."
+  },
+  "hosted": {
+    "run": {
+      "id": 49354506248,
+      "attempt": 1,
+      "event": "pull_request",
+      "conclusion": "failure",
+      "started": "2026-12-14T17:59:15Z",
+      "terminal": "2026-12-14T18:44:41Z"
+    },
+    "checkout": {
+      "sha": "c8afb612259672e5c8d3c49530b3a8fc11389000",
+      "tree": "fd93a62932ef09e4b1380b77b200c9f347a5210f",
+      "parents": [
+        "b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba",
+        "a30d22a325f8d154f8d3aa1d2d09e02397a31bd6"
+      ],
+      "head": "a30d22a325f8d154f8d3aa1d2d09e02397a31bd6",
+      "authority": "GitHub Git commit endpoint",
+      "pushedTree": "fd93a62932ef09e4b1380b77b200c9f347a5210f"
+    },
+    "logArchiveSha256": "60bfb7fc8a40d4a8fe64020ceb6b82de8e654e11bdb8c06a4a14fe33140c88a4",
+    "artifacts": [
+      {
+        "id": 16796610246,
+        "name": "unit-coverage-attempt-1",
+        "sha256": "sha256:8ea566151db07b2dc442742f7643095a1209558f0994ae416321509b58b3940d",
+        "bytes": 10437235
+      },
+      {
+        "id": 16795711018,
+        "name": "unit-results-partition-3-attempt-1",
+        "sha256": "sha256:57dd063dc715ea3451edb2a34ca72d049fefefde80e08dd3aafeb57ff49a4f10",
+        "bytes": 6844670
+      },
+      {
+        "id": 16795498558,
+        "name": "unit-results-partition-2-attempt-1",
+        "sha256": "sha256:69ac837bc6a159533331723345bf0698aab58b4949f95152fd2c17112d6c6a6d",
+        "bytes": 6790228
+      },
+      {
+        "id": 16795019306,
+        "name": "playwright-report-partition-2-attempt-1",
+        "sha256": "sha256:27f7f73a9bcc238c29686702204607b0b9264d2887c0e7873380b55d8f77b0bb",
+        "bytes": 13134541
+      },
+      {
+        "id": 16794561536,
+        "name": "playwright-report-partition-3-attempt-1",
+        "sha256": "sha256:1bb82ca395a03e1968afb2a1ad83a5beeb4e8b8a3ec569bcdf697d5072ed81b3",
+        "bytes": 17995062
+      },
+      {
+        "id": 16794395461,
+        "name": "unit-results-partition-1-attempt-1",
+        "sha256": "sha256:9b7b107bf39d1d10d5a4f4dbfeb003e5a2d56fa5636279adadbb840800bcaddc",
+        "bytes": 6778199
+      },
+      {
+        "id": 16794244551,
+        "name": "playwright-report-partition-4-attempt-1",
+        "sha256": "sha256:990d3a293d34c2b3e1bc2023ccbd6f02cbda6d910b99a29368f4025c39528c86",
+        "bytes": 11486211
+      },
+      {
+        "id": 16792389835,
+        "name": "unit-results-partition-4-attempt-1",
+        "sha256": "sha256:43d852a603d7373a5f363bf26507dddb616ebfad7ccab03a6f8098f401a205c2",
+        "bytes": 6639477
+      },
+      {
+        "id": 16791698260,
+        "name": "playwright-report-partition-1-attempt-1",
+        "sha256": "sha256:d948edf4a841632c79244d09ea28573b6c6625def78688c8b0087f32345c27dc",
+        "bytes": 562
+      }
+    ],
+    "watchdogByJob": {
+      "1_Merge unit coverage.txt": {
+        "passDurationsMs": [
+          1192.140883
+        ],
+        "failedMarker": false
+      },
+      "2_E2E tests (partition 2_4).txt": {
+        "passDurationsMs": [
+          1222.198873
+        ],
+        "failedMarker": false
+      },
+      "3_E2E tests (partition 1_4).txt": {
+        "passDurationsMs": [],
+        "failedMarker": true
+      },
+      "4_Unit tests (partition 3_4).txt": {
+        "passDurationsMs": [
+          1127.081066
+        ],
+        "failedMarker": false
+      },
+      "5_Unit tests (partition 4_4).txt": {
+        "passDurationsMs": [
+          1090.034156
+        ],
+        "failedMarker": false
+      },
+      "6_Typecheck.txt": {
+        "passDurationsMs": [
+          1088.20944
+        ],
+        "failedMarker": false
+      },
+      "8_Unit tests (partition 2_4).txt": {
+        "passDurationsMs": [
+          1084.622935
+        ],
+        "failedMarker": false
+      },
+      "9_Unit tests (partition 1_4).txt": {
+        "passDurationsMs": [
+          1072.476391
+        ],
+        "failedMarker": false
+      },
+      "10_E2E tests (partition 4_4).txt": {
+        "passDurationsMs": [
+          1107.351772
+        ],
+        "failedMarker": false
+      },
+      "11_E2E tests (partition 3_4).txt": {
+        "passDurationsMs": [
+          1079.140926
+        ],
+        "failedMarker": false
+      }
+    },
+    "unitPassed": 12372,
+    "unitFailed": 1,
+    "e2ePassed": 666,
+    "e2eNotAdmitted": 250,
+    "coverage": {
+      "diagnostic": true,
+      "exit": 1,
+      "sourceFiles": 546
+    },
+    "watchdogFailure": "E2E 1/4 Docker build, timing-comparison.test.mjs:196:49, expected one command, got zero"
+  },
+  "watchdog": {
+    "gnuRouting": {
+      "monitorPid": 24,
+      "monitoredPid": 25,
+      "exit": 124,
+      "sends": [
+        {
+          "target": 25,
+          "signal": 15,
+          "result": 0
+        },
+        {
+          "target": 0,
+          "signal": 15,
+          "result": 0
+        },
+        {
+          "target": 25,
+          "signal": 18,
+          "result": 0
+        },
+        {
+          "target": 0,
+          "signal": 18,
+          "result": 0
+        }
+      ]
+    },
+    "contrasts": [
+      {
+        "termSignals": 1,
+        "gitPid": 47,
+        "firstTermAcknowledged": true,
+        "exit": {
+          "code": 124,
+          "signal": null
+        },
+        "afterFirstAckToCloseMs": 1012.3825789999999,
+        "receipt": {
+          "commands": [
+            {
+              "index": 1,
+              "command": [
+                "git",
+                "rev-parse",
+                "HEAD",
+                "HEAD^{tree}"
+              ],
+              "status": 124,
+              "signal": "SIGKILL",
+              "timedOut": true,
+              "durationMs": 1022.6012780000001
+            }
+          ],
+          "complete": false,
+          "finalExitCode": 124,
+          "passes": [
+            {
+              "index": 1,
+              "disposition": "not-run",
+              "nativeExitCode": null,
+              "controllerExitCode": null,
+              "plannedCases": null,
+              "durationMs": null
+            },
+            {
+              "index": 2,
+              "disposition": "not-run",
+              "nativeExitCode": null,
+              "controllerExitCode": null,
+              "plannedCases": null,
+              "durationMs": null
+            },
+            {
+              "index": 3,
+              "disposition": "not-run",
+              "nativeExitCode": null,
+              "controllerExitCode": null,
+              "plannedCases": null,
+              "durationMs": null
+            }
+          ]
+        },
+        "stubLiveAtCliClose": false
+      },
+      {
+        "termSignals": 2,
+        "gitPid": 65,
+        "firstTermAcknowledged": true,
+        "exit": {
+          "code": null,
+          "signal": "SIGTERM"
+        },
+        "afterFirstAckToCloseMs": 0.5434299999999439,
+        "receipt": {
+          "commands": [],
+          "complete": false,
+          "finalExitCode": null,
+          "passes": [
+            {
+              "index": 1,
+              "disposition": "not-run",
+              "nativeExitCode": null,
+              "controllerExitCode": null,
+              "plannedCases": null,
+              "durationMs": null
+            },
+            {
+              "index": 2,
+              "disposition": "not-run",
+              "nativeExitCode": null,
+              "controllerExitCode": null,
+              "plannedCases": null,
+              "durationMs": null
+            },
+            {
+              "index": 3,
+              "disposition": "not-run",
+              "nativeExitCode": null,
+              "controllerExitCode": null,
+              "plannedCases": null,
+              "durationMs": null
+            }
+          ]
+        },
+        "stubLiveAtCliClose": true
+      }
+    ],
+    "lesson": "GNU targets child and group; two actual spaced deliveries reproduce the earlier receipt boundary, not the hosted delivery count.",
+    "bootstrap": {
+      "exit": 1,
+      "reason": "First private Git-ready stub used a malformed newline escape. No TERM contrast was admitted; only the diagnostic script was corrected."
+    },
+    "probeSha256": "69e34416f72dcc628128fc3e601ea960e0a3dad45a3dd87b1e4a922befe0f61a",
+    "routingShimSha256": "0f5d9b81402dcadec1fc6f6e0bb4e6210ed15f19cc16c5c356e6920ad0a938cb",
+    "disposition": "The once-only CLI listener can be removed before the second delivery, causing default termination before the command checkpoint. The actual hosted delivery count is not recoverable. The surviving synthetic stub was retired by the diagnostic."
+  },
+  "invocation": {
+    "historical": {
+      "candidate": {
+        "run": 49354506248,
+        "file": "/app/packages/cli/src/cli/invocation.test.ts",
+        "id": "1540592504_0_9",
+        "state": "failed",
+        "diagnostic": {
+          "durationMs": 5015.048928999997,
+          "startTime": 1797271601619,
+          "retryCount": 0,
+          "repeatCount": 0
+        },
+        "archive": "sha256:57dd063dc715ea3451edb2a34ca72d049fefefde80e08dd3aafeb57ff49a4f10"
+      },
+      "previous": {
+        "run": 49332468254,
+        "file": "/app/packages/cli/src/cli/invocation.test.ts",
+        "id": "1540592504_0_9",
+        "state": "passed",
+        "diagnostic": {
+          "durationMs": 4801.942967999996,
+          "startTime": 1797265406755,
+          "retryCount": 0,
+          "repeatCount": 0
+        },
+        "archive": "sha256:87fc190a65138a61cea4c4b2c966fb6f7464514e6043303380c364acfb3f2b09"
+      }
+    },
+    "caseTimeoutMs": 5000,
+    "selectedPasses": 1,
+    "filteredNotRun": 19,
+    "nativeDurationMs": 3219.082994,
+    "setupMs": 1.6669260000000037,
+    "bodyMs": 3216.816566,
+    "spans": [
+      {
+        "label": "untrusted",
+        "elapsedMs": 1127.327314,
+        "code": 0
+      },
+      {
+        "label": "approve",
+        "elapsedMs": 754.8515440000001,
+        "code": 0
+      },
+      {
+        "label": "global-always",
+        "elapsedMs": 686.6481970000002,
+        "code": 0
+      },
+      {
+        "label": "no-approve",
+        "elapsedMs": 643.3331239999998,
+        "code": 0
+      }
+    ],
+    "callSumMs": 3212.160179,
+    "outsideCallsMs": 4.656386999999995,
+    "cleanupMs": 0.8897919999999431,
+    "instrumentedTestSha256": "798a5fff6905be77f1426bbde46c514a5736d7e945727de70ffb79e68a13a723",
+    "nativeReportSha256": "31023efa3efdeddd5fd9d76ffcb546919b027c75cf9d32e8c17d1828b044e15c",
+    "phaseLogSha256": "9210aaf6413c434111835e190d0ca1f08a1ee927e05a4098b2b7d313d3bdf14d",
+    "scope": "One timing-only retained-image observation under partial Istanbul. Spans include process startup/execution/close, not exclusive TypeScript or product CPU. Does not reproduce the hosted timeout or identify its slow child."
+  },
+  "disposition": "No source repair applied. Recommend a repeat-safe shutdown handler with a controlled two-delivery regression first. Keep the 5 s CLI timeout; use observed subprocess costs for any further scoped redesign. No hosted replay, push, audit reopening or counter waiver.",
+  "rawLocalRoot": "/tmp/ci-watchdog-cli-diagnose-H5EhVF"
+}

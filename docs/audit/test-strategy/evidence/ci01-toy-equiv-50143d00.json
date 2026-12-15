@@ -1,0 +1,955 @@
+{
+  "checkpoint": 162,
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "plan": {
+    "declaredAt": "2026-12-12T06:51:57.869Z",
+    "reviewHead": "76a7898730f8614b6103243c8f2c4fed30949833",
+    "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+    "source": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+    "tree": "e6a537ac0f64b5a7cb971a004a68c65a123b6111",
+    "manifestSourceVerifiedAgainst": "7f9c14e65a01e6fc4d666c06894b4f52ceca52f4",
+    "fixture": "8 synthetic test modules, 16 passing callbacks per positive layout, one covered TS and one unimported type-only TSX source; direct Vitest Node child and canonical Istanbul merge under a private instrumented copy. Adapter records for per-shard export/container state are not real Docker inspect receipts.",
+    "planned": [
+      [
+        "stock",
+        4,
+        "real stock shard children; exact case and raw coverage witness"
+      ],
+      [
+        "weighted",
+        4,
+        "sealed explicit four-lane toy assignment; same bodies and global gates"
+      ],
+      [
+        "merge",
+        2,
+        "one real native replay per positive layout"
+      ],
+      [
+        "guard",
+        4,
+        "missing merge lane, disjoint but swapped owners, stale digest, wrong digest before test entry"
+      ]
+    ],
+    "limits": {
+      "cpus": 2,
+      "memGiB": 4,
+      "pids": 256,
+      "network": "none",
+      "workerCount": 1,
+      "retry": 0,
+      "perChildSeconds": 16,
+      "wholeSeconds": 115,
+      "maxCollectedBytes": 16777216
+    },
+    "stop": "First unexpected setup/native/final exit, mismatch, timeout or evidence refusal. No repeat of passing/failing bodies, broader capture, source workflow changes, production suite or hosted dispatch."
+  },
+  "qualifiedCorrection": {
+    "parent": {
+      "declaredAt": "2026-12-12T06:51:57.869Z",
+      "reviewHead": "76a7898730f8614b6103243c8f2c4fed30949833",
+      "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+      "source": "50143d00d3401d79dbfd48e73609a05c8fb49207",
+      "tree": "e6a537ac0f64b5a7cb971a004a68c65a123b6111",
+      "manifestSourceVerifiedAgainst": "7f9c14e65a01e6fc4d666c06894b4f52ceca52f4",
+      "fixture": "8 synthetic test modules, 16 passing callbacks per positive layout, one covered TS and one unimported type-only TSX source; direct Vitest Node child and canonical Istanbul merge under a private instrumented copy. Adapter records for per-shard export/container state are not real Docker inspect receipts.",
+      "planned": [
+        [
+          "stock",
+          4,
+          "real stock shard children; exact case and raw coverage witness"
+        ],
+        [
+          "weighted",
+          4,
+          "sealed explicit four-lane toy assignment; same bodies and global gates"
+        ],
+        [
+          "merge",
+          2,
+          "one real native replay per positive layout"
+        ],
+        [
+          "guard",
+          4,
+          "missing merge lane, disjoint but swapped owners, stale digest, wrong digest before test entry"
+        ]
+      ],
+      "limits": {
+        "cpus": 2,
+        "memGiB": 4,
+        "pids": 256,
+        "network": "none",
+        "workerCount": 1,
+        "retry": 0,
+        "perChildSeconds": 16,
+        "wholeSeconds": 115,
+        "maxCollectedBytes": 16777216
+      },
+      "stop": "First unexpected setup/native/final exit, mismatch, timeout or evidence refusal. No repeat of passing/failing bodies, broader capture, source workflow changes, production suite or hosted dispatch."
+    },
+    "declaredAt": "2026-12-12T06:53:02.614Z",
+    "scope": "Correct exact-class load for the independent private weighted reporter via Node createRequire used by the configuration. Preserve the stock four children and native merge from profile 1. No test body ran in the failed weighted slot. Admit only remaining four weighted toy shards, one real merge and four negative guards, with identical fixture sources, coverage constraints, caps and original manifests.",
+    "slots": 9,
+    "stop": "Any unexpected exit, failed known sequencer check, manifest discrepancy, timeout or unknown phase. Do not retry unchanged product or toy bodies, alter assertions, expand resource caps, or change CI."
+  },
+  "receipts": {
+    "first": {
+      "id": "012d174b22527e2472d3be064d815b7aa132881778db515924e81fafde44ae09",
+      "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+      "network": "none",
+      "exit": 1,
+      "oomKilled": false,
+      "cpus": 2000000000,
+      "memory": 4294967296,
+      "startedAt": "2026-12-12T06:51:57.98536181Z",
+      "finishedAt": "2026-12-12T06:52:01.536929655Z",
+      "phases": [
+        {
+          "name": "stock-1",
+          "code": 0,
+          "signal": null,
+          "error": null,
+          "elapsedMs": 634.503857,
+          "startedAt": "2026-12-12T06:51:58.327Z",
+          "finishedAt": "2026-12-12T06:51:58.961Z",
+          "logSha256": "187c3e37d1aab5d84adfaeda68b6ff8d70b5c43d651e173ad881b5e5b7ff4ab3"
+        },
+        {
+          "name": "stock-2",
+          "code": 0,
+          "signal": null,
+          "error": null,
+          "elapsedMs": 568.603544,
+          "startedAt": "2026-12-12T06:51:58.963Z",
+          "finishedAt": "2026-12-12T06:51:59.531Z",
+          "logSha256": "bc5ff8bbbc974d004dde8ab3fc8c1e6f3515e0310a4a523b31938769e6d650c7"
+        },
+        {
+          "name": "stock-3",
+          "code": 0,
+          "signal": null,
+          "error": null,
+          "elapsedMs": 570.0483589999999,
+          "startedAt": "2026-12-12T06:51:59.532Z",
+          "finishedAt": "2026-12-12T06:52:00.102Z",
+          "logSha256": "095822044e33f657a07e151eb6655c662827e1a92796714601a595b04c944adb"
+        },
+        {
+          "name": "stock-4",
+          "code": 0,
+          "signal": null,
+          "error": null,
+          "elapsedMs": 576.0769470000002,
+          "startedAt": "2026-12-12T06:52:00.103Z",
+          "finishedAt": "2026-12-12T06:52:00.679Z",
+          "logSha256": "c06b945f77ad9677f0c7a9c1a8ff4c3c22a97b9fd6b683555fe4cbbb010ef2f6"
+        },
+        {
+          "name": "stock-merge",
+          "code": 0,
+          "signal": null,
+          "error": null,
+          "elapsedMs": 485.2679039999998,
+          "startedAt": "2026-12-12T06:52:00.680Z",
+          "finishedAt": "2026-12-12T06:52:01.165Z",
+          "logSha256": "c75215d4f0a68c0d918fc59b1381b12da32e9284991a3ea805f1494dc274391f"
+        },
+        {
+          "name": "weighted-1",
+          "code": 1,
+          "signal": null,
+          "error": null,
+          "elapsedMs": 364.3881690000003,
+          "startedAt": "2026-12-12T06:52:01.166Z",
+          "finishedAt": "2026-12-12T06:52:01.530Z",
+          "logSha256": "2d82f5d13310eb0e7b94cdd28c0fdc73f3e539ab69e4fcb36678ae530f3641f1"
+        }
+      ],
+      "unexpectedFailure": "Exact configured sequencer class object differed between config and reporter loaders; weighted slot 1 refused before a toy body."
+    },
+    "corrected": {
+      "id": "95529dac348ed61d2261af9ec7e9430998d7611664b7020a0ed690fbeeaabd1b",
+      "image": "sha256:2f6fed76b060992f7fe6b4d5ff0fed49a6b7e9fae4b177e7217a7b9ef2b97c77",
+      "network": "none",
+      "exit": 0,
+      "oomKilled": false,
+      "cpus": 2000000000,
+      "memory": 4294967296,
+      "startedAt": "2026-12-12T06:53:02.729194701Z",
+      "finishedAt": "2026-12-12T06:53:06.470111734Z",
+      "phases": [
+        {
+          "name": "weighted-1",
+          "code": 0,
+          "signal": null,
+          "error": null,
+          "elapsedMs": 766.948864,
+          "startedAt": "2026-12-12T06:53:02.960Z",
+          "finishedAt": "2026-12-12T06:53:03.728Z",
+          "logSha256": "f61b645d3a508ad0e9e16bdc135904b0121673a7effabe97f1c3d00893e4a7df"
+        },
+        {
+          "name": "weighted-2",
+          "code": 0,
+          "signal": null,
+          "error": null,
+          "elapsedMs": 484.0704609999999,
+          "startedAt": "2026-12-12T06:53:03.729Z",
+          "finishedAt": "2026-12-12T06:53:04.213Z",
+          "logSha256": "4c8d22f92d668c63b740fa162fd81ecfac4a250238bab1cc024caf25cd8b8ce3"
+        },
+        {
+          "name": "weighted-3",
+          "code": 0,
+          "signal": null,
+          "error": null,
+          "elapsedMs": 483.6502089999999,
+          "startedAt": "2026-12-12T06:53:04.214Z",
+          "finishedAt": "2026-12-12T06:53:04.697Z",
+          "logSha256": "522ac0d650d904836953d1ebe9a081ec5f9a5fab3961947cdd75f4c8c564e204"
+        },
+        {
+          "name": "weighted-4",
+          "code": 0,
+          "signal": null,
+          "error": null,
+          "elapsedMs": 484.8162419999999,
+          "startedAt": "2026-12-12T06:53:04.698Z",
+          "finishedAt": "2026-12-12T06:53:05.183Z",
+          "logSha256": "32d4ea32e761d70b2a278dfc0b5b454804a44201972c38fc6c48924c9b447fb9"
+        },
+        {
+          "name": "weighted-merge",
+          "code": 0,
+          "signal": null,
+          "error": null,
+          "elapsedMs": 463.8367330000001,
+          "startedAt": "2026-12-12T06:53:05.184Z",
+          "finishedAt": "2026-12-12T06:53:05.647Z",
+          "logSha256": "9f2819dc9c0d5fcea1a45f9cc535eb45dba4057da28a9e9fec5bf21511383b42"
+        },
+        {
+          "name": "deny-missing",
+          "code": 1,
+          "signal": null,
+          "error": null,
+          "elapsedMs": 152.88740300000018,
+          "startedAt": "2026-12-12T06:53:05.650Z",
+          "finishedAt": "2026-12-12T06:53:05.803Z",
+          "logSha256": "b640e52d7a98814629f552dd3e6b383dcd0070892195bb7070e0ab9b69f93744"
+        },
+        {
+          "name": "deny-wrong-lane",
+          "code": 1,
+          "signal": null,
+          "error": null,
+          "elapsedMs": 155.716899,
+          "startedAt": "2026-12-12T06:53:05.812Z",
+          "finishedAt": "2026-12-12T06:53:05.968Z",
+          "logSha256": "b640e52d7a98814629f552dd3e6b383dcd0070892195bb7070e0ab9b69f93744"
+        },
+        {
+          "name": "deny-stale",
+          "code": 1,
+          "signal": null,
+          "error": null,
+          "elapsedMs": 154.20009400000026,
+          "startedAt": "2026-12-12T06:53:05.970Z",
+          "finishedAt": "2026-12-12T06:53:06.124Z",
+          "logSha256": "b640e52d7a98814629f552dd3e6b383dcd0070892195bb7070e0ab9b69f93744"
+        },
+        {
+          "name": "deny-plan-sha",
+          "code": 1,
+          "signal": null,
+          "error": null,
+          "elapsedMs": 338.5288230000001,
+          "startedAt": "2026-12-12T06:53:06.124Z",
+          "finishedAt": "2026-12-12T06:53:06.463Z",
+          "logSha256": "374dc4f773fed28f152e7b490a76eb27d332dec3ccb1a27cbf895bcf30511e35"
+        }
+      ],
+      "stockReplayed": false,
+      "sourceCorrection": "Load the same audited toy module from both config and outcomes reporter using Node createRequire; keep exact class-identity check."
+    }
+  },
+  "bindings": {
+    "basis": {
+      "bindings": {
+        "test-accounting.mjs": {
+          "original": "554fec77813771c64e83297fcca0ac07b6283ae9df98a09234f3ece0bdad6697",
+          "executed": "554fec77813771c64e83297fcca0ac07b6283ae9df98a09234f3ece0bdad6697",
+          "replacementCount": 0
+        },
+        "unit-inventory.mjs": {
+          "original": "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb",
+          "executed": "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb",
+          "replacementCount": 0
+        },
+        "unit-outcomes.mjs": {
+          "original": "e917e0fa825647ca958adc039e998a69a73775b9a13ab40dc3b625d73c12426a",
+          "executed": "a7757ec8b8cfdebeb890574497f73f0d0d3ef71dc94efbdd10dcad5c8811d674",
+          "replacementCount": 3
+        },
+        "coverage-shard.mjs": {
+          "original": "f5380a69b4c0147fde17ea41a9706b5071447a375403d375e7e0ce4c536a842a",
+          "executed": "2ccb733eeddbd479e13076f34ff5798b819bad2844ac7fa27907315560c385e7",
+          "replacementCount": 2
+        },
+        "coverage-ci.mjs": {
+          "original": "ba6687c46acbb1b033b728130281dc49fa8160e63cae825f7509a893e92fa119",
+          "executed": "025d18e4c065aa8e1090ec0a19555764956a973499e6e6f69b76362d083aab74",
+          "replacementCount": 4
+        }
+      },
+      "planSha256": "8c904fd7781aea2d371c589102ba2a05b57f9f493748fc38ed9eec5290c9d07b",
+      "fixtureFiles": [
+        "packages/core/src/case-1.test.ts",
+        "packages/core/src/case-2.test.ts",
+        "packages/core/src/case-3.test.ts",
+        "packages/core/src/case-4.test.ts",
+        "packages/core/src/case-5.test.ts",
+        "packages/core/src/case-6.test.ts",
+        "packages/core/src/case-7.test.ts",
+        "packages/core/src/case-8.test.ts"
+      ]
+    },
+    "revision": {
+      "bindings": {
+        "test-accounting.mjs": {
+          "original": "554fec77813771c64e83297fcca0ac07b6283ae9df98a09234f3ece0bdad6697",
+          "executed": "554fec77813771c64e83297fcca0ac07b6283ae9df98a09234f3ece0bdad6697",
+          "replacementCount": 0
+        },
+        "unit-inventory.mjs": {
+          "original": "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb",
+          "executed": "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb",
+          "replacementCount": 0
+        },
+        "unit-outcomes.mjs": {
+          "original": "e917e0fa825647ca958adc039e998a69a73775b9a13ab40dc3b625d73c12426a",
+          "executed": "295c46686c27e28142fc6db0def9f81ca319ee5b7f128a2db39c92f5ec3817f0",
+          "replacementCount": 3
+        },
+        "coverage-shard.mjs": {
+          "original": "f5380a69b4c0147fde17ea41a9706b5071447a375403d375e7e0ce4c536a842a",
+          "executed": "2ccb733eeddbd479e13076f34ff5798b819bad2844ac7fa27907315560c385e7",
+          "replacementCount": 2
+        },
+        "coverage-ci.mjs": {
+          "original": "ba6687c46acbb1b033b728130281dc49fa8160e63cae825f7509a893e92fa119",
+          "executed": "025d18e4c065aa8e1090ec0a19555764956a973499e6e6f69b76362d083aab74",
+          "replacementCount": 4
+        }
+      },
+      "planSha256": "8c904fd7781aea2d371c589102ba2a05b57f9f493748fc38ed9eec5290c9d07b",
+      "fixtureFiles": [
+        "packages/core/src/case-1.test.ts",
+        "packages/core/src/case-2.test.ts",
+        "packages/core/src/case-3.test.ts",
+        "packages/core/src/case-4.test.ts",
+        "packages/core/src/case-5.test.ts",
+        "packages/core/src/case-6.test.ts",
+        "packages/core/src/case-7.test.ts",
+        "packages/core/src/case-8.test.ts"
+      ]
+    },
+    "commonSourceFingerprint": "b9554031a26392e92b2ac808a2b98a2e99daafe3956a1660042cce9f9c3f38a5"
+  },
+  "observations": {
+    "stock": {
+      "owners": [
+        {
+          "ordinal": 1,
+          "files": [
+            "packages/core/src/case-2.test.ts",
+            "packages/core/src/case-7.test.ts"
+          ],
+          "cases": 4,
+          "accountingComplete": true,
+          "nativeBlobSha256": "49e3e1b2a5a0ffaa8eede84d23d2c998d452410526968ef23a1196f775af1e3c",
+          "nativeReportSha256": "a53028d8c323d8ae722dae568fdde5898ee01c59cf3bf36c79bfc2cc3082336d"
+        },
+        {
+          "ordinal": 2,
+          "files": [
+            "packages/core/src/case-3.test.ts",
+            "packages/core/src/case-4.test.ts"
+          ],
+          "cases": 4,
+          "accountingComplete": true,
+          "nativeBlobSha256": "adbac5e0e2c493d1b3733369e2d3a5d5d68db33f7e1f947485d29f766411d54c",
+          "nativeReportSha256": "4ae018e65354bd385eb9c0b17c7b05abc1446a1afe376a3f5aaca41e78e7513f"
+        },
+        {
+          "ordinal": 3,
+          "files": [
+            "packages/core/src/case-5.test.ts",
+            "packages/core/src/case-8.test.ts"
+          ],
+          "cases": 4,
+          "accountingComplete": true,
+          "nativeBlobSha256": "251607d2e3ff92355cd3284101198c51247906c1e9c14fb191c13e4015eaea0a",
+          "nativeReportSha256": "bdab662ec84499b4efe62866768955a077aca350c2cdc2e9323a1d58d705eb6a"
+        },
+        {
+          "ordinal": 4,
+          "files": [
+            "packages/core/src/case-1.test.ts",
+            "packages/core/src/case-6.test.ts"
+          ],
+          "cases": 4,
+          "accountingComplete": true,
+          "nativeBlobSha256": "f954f0b5870ef40bbad423b5ea9085136f8284bb5b1cf9bba9c36bff911849ea",
+          "nativeReportSha256": "5a8d1cd419043f46eb97592e9039353616b0053f208c65b940124d61837120c9"
+        }
+      ],
+      "catalog": [
+        [
+          "/app/ci01-fixture/packages/core/src/case-8.test.ts",
+          "1082888255_0",
+          "synthetic positive 8",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-8.test.ts",
+          "1082888255_1",
+          "synthetic negative 8",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-1.test.ts",
+          "179309222_0",
+          "synthetic positive 1",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-1.test.ts",
+          "179309222_1",
+          "synthetic negative 1",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-2.test.ts",
+          "308391941_0",
+          "synthetic positive 2",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-2.test.ts",
+          "308391941_1",
+          "synthetic negative 2",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-3.test.ts",
+          "437474660_0",
+          "synthetic positive 3",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-3.test.ts",
+          "437474660_1",
+          "synthetic negative 3",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-4.test.ts",
+          "566557379_0",
+          "synthetic positive 4",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-4.test.ts",
+          "566557379_1",
+          "synthetic negative 4",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-5.test.ts",
+          "695640098_0",
+          "synthetic positive 5",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-5.test.ts",
+          "695640098_1",
+          "synthetic negative 5",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-6.test.ts",
+          "824722817_0",
+          "synthetic positive 6",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-6.test.ts",
+          "824722817_1",
+          "synthetic negative 6",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-7.test.ts",
+          "953805536_0",
+          "synthetic positive 7",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-7.test.ts",
+          "953805536_1",
+          "synthetic negative 7",
+          "run",
+          "passed"
+        ]
+      ],
+      "merge": {
+        "kind": "coverage-merge-replay",
+        "context": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:162:1",
+        "code": 0,
+        "signal": null,
+        "spawnFailed": false,
+        "exitCode": 0,
+        "diagnostic": false,
+        "integrity": {
+          "valid": true,
+          "issueCount": 0,
+          "partitions": [
+            {
+              "partition": 1,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 2,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 3,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 4,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            }
+          ],
+          "merged": {
+            "valid": true,
+            "issueCount": 0,
+            "samples": [],
+            "truncated": false
+          }
+        },
+        "failedTerminalCases": 0,
+        "elapsedSeconds": 0.315,
+        "reportedTerminalCases": 16,
+        "timings": [
+          {
+            "partition": 1,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.634
+          },
+          {
+            "partition": 2,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.568
+          },
+          {
+            "partition": 3,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.57
+          },
+          {
+            "partition": 4,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.576
+          }
+        ]
+      },
+      "reportHashes": {
+        "coverage-final.json": "6e768ce4f2a369d4710421ef55b4a848d911096bc8d1eb5f8a2564e341689969",
+        "coverage-summary.json": "fe18112b4cf20f99fb8bb179067a47045d684381979fdd0d67a7f63f206c7d2f",
+        "lcov.info": "00731a46a8b640fd856d5d93c342441750dd93a2d60bb9ceb3b46fa8ea8be078",
+        "index.html": "fe8fba661dfc2e2876e03c08eb9764d40fea97900cce570b82ff7acd0d83a249",
+        "summary.md": "a23f595f25e4c2a7b1195b2438b540673bdd86f650588ab237343eb48008d8c5"
+      }
+    },
+    "weighted": {
+      "owners": [
+        {
+          "ordinal": 1,
+          "files": [
+            "packages/core/src/case-1.test.ts",
+            "packages/core/src/case-2.test.ts",
+            "packages/core/src/case-3.test.ts",
+            "packages/core/src/case-4.test.ts",
+            "packages/core/src/case-5.test.ts"
+          ],
+          "cases": 10,
+          "accountingComplete": true,
+          "nativeBlobSha256": "1f043fd730acd9751627e0b890e80d7a4bd7775991d634386eebd185c85ebec8",
+          "nativeReportSha256": "a79c7dc2a3534e15b166ffd725e5ce5b9206f7ded56adeb6640eab8cfe59b260"
+        },
+        {
+          "ordinal": 2,
+          "files": [
+            "packages/core/src/case-6.test.ts"
+          ],
+          "cases": 2,
+          "accountingComplete": true,
+          "nativeBlobSha256": "758c98a4ae6d536c93bc692d8d0839b7dde68f1c12b224679f08a4c29e9e5bc0",
+          "nativeReportSha256": "21c6b3b72ddfaba6fbbd382b0d20a5407997fa2b08891201a0883c4759cb7ee3"
+        },
+        {
+          "ordinal": 3,
+          "files": [
+            "packages/core/src/case-7.test.ts"
+          ],
+          "cases": 2,
+          "accountingComplete": true,
+          "nativeBlobSha256": "fb0fcc79dede6627613ab5dfc84ca89a3e24f482dc07cf1d5f3c0e0465e6c494",
+          "nativeReportSha256": "f7b5439ccd3cbeac4c915e47a9af048ac64dcb092d9207cff129a9d7b1e6b04c"
+        },
+        {
+          "ordinal": 4,
+          "files": [
+            "packages/core/src/case-8.test.ts"
+          ],
+          "cases": 2,
+          "accountingComplete": true,
+          "nativeBlobSha256": "e3e0cd960ecff12c7e0296ffa24d13b9e4ae25f392d797c714f14988c2cca8e6",
+          "nativeReportSha256": "a98a941883a4c3836b23a0dd543805d0c6a5ad0aa2ec185bdbc7848b975e5a8c"
+        }
+      ],
+      "catalog": [
+        [
+          "/app/ci01-fixture/packages/core/src/case-8.test.ts",
+          "1082888255_0",
+          "synthetic positive 8",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-8.test.ts",
+          "1082888255_1",
+          "synthetic negative 8",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-1.test.ts",
+          "179309222_0",
+          "synthetic positive 1",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-1.test.ts",
+          "179309222_1",
+          "synthetic negative 1",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-2.test.ts",
+          "308391941_0",
+          "synthetic positive 2",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-2.test.ts",
+          "308391941_1",
+          "synthetic negative 2",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-3.test.ts",
+          "437474660_0",
+          "synthetic positive 3",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-3.test.ts",
+          "437474660_1",
+          "synthetic negative 3",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-4.test.ts",
+          "566557379_0",
+          "synthetic positive 4",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-4.test.ts",
+          "566557379_1",
+          "synthetic negative 4",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-5.test.ts",
+          "695640098_0",
+          "synthetic positive 5",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-5.test.ts",
+          "695640098_1",
+          "synthetic negative 5",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-6.test.ts",
+          "824722817_0",
+          "synthetic positive 6",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-6.test.ts",
+          "824722817_1",
+          "synthetic negative 6",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-7.test.ts",
+          "953805536_0",
+          "synthetic positive 7",
+          "run",
+          "passed"
+        ],
+        [
+          "/app/ci01-fixture/packages/core/src/case-7.test.ts",
+          "953805536_1",
+          "synthetic negative 7",
+          "run",
+          "passed"
+        ]
+      ],
+      "merge": {
+        "kind": "coverage-merge-replay",
+        "context": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:162:2",
+        "code": 0,
+        "signal": null,
+        "spawnFailed": false,
+        "exitCode": 0,
+        "diagnostic": false,
+        "integrity": {
+          "valid": true,
+          "issueCount": 0,
+          "partitions": [
+            {
+              "partition": 1,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 2,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 3,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 4,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            }
+          ],
+          "merged": {
+            "valid": true,
+            "issueCount": 0,
+            "samples": [],
+            "truncated": false
+          }
+        },
+        "failedTerminalCases": 0,
+        "elapsedSeconds": 0.297,
+        "reportedTerminalCases": 16,
+        "timings": [
+          {
+            "partition": 1,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.768
+          },
+          {
+            "partition": 2,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.484
+          },
+          {
+            "partition": 3,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.483
+          },
+          {
+            "partition": 4,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.485
+          }
+        ]
+      },
+      "reportHashes": {
+        "coverage-final.json": "6e768ce4f2a369d4710421ef55b4a848d911096bc8d1eb5f8a2564e341689969",
+        "coverage-summary.json": "fe18112b4cf20f99fb8bb179067a47045d684381979fdd0d67a7f63f206c7d2f",
+        "lcov.info": "00731a46a8b640fd856d5d93c342441750dd93a2d60bb9ceb3b46fa8ea8be078",
+        "index.html": "997408f17098d6e646e953ae5d7c381e38b65dc777d865cf108e2b47b6a844ef",
+        "summary.md": "ee21289b2cccdd5fdcd8dbc4c6f3c741e01a45f4e14867b8a3a9f701db2ebeae"
+      }
+    }
+  },
+  "counters": {
+    "unimportedEmptyRetained": true,
+    "sourceCounters": {
+      "/app/ci01-fixture/packages/core/src/unimported.tsx": {
+        "s": {},
+        "f": {},
+        "b": {}
+      },
+      "/app/ci01-fixture/packages/core/src/value.ts": {
+        "s": {
+          "0": 16,
+          "1": 8,
+          "2": 8
+        },
+        "f": {
+          "0": 16
+        },
+        "b": {
+          "0": [
+            8,
+            8
+          ]
+        }
+      }
+    },
+    "byteIdentical": [
+      "coverage-final.json",
+      "coverage-summary.json",
+      "lcov.info"
+    ],
+    "thresholds": {
+      "statements": 68,
+      "branches": 55,
+      "functions": 70,
+      "lines": 70
+    },
+    "summary": {
+      "lines": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 3,
+        "covered": 3,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": "Unknown"
+      }
+    }
+  },
+  "guardControls": {
+    "missing": {
+      "exit": 1,
+      "replayAdmitted": false,
+      "legacyUnionAccepted": null
+    },
+    "wrong-lane": {
+      "exit": 1,
+      "replayAdmitted": false,
+      "legacyUnionAccepted": true
+    },
+    "stale": {
+      "exit": 1,
+      "replayAdmitted": false,
+      "legacyUnionAccepted": null
+    },
+    "wrong-plan-before-body": {
+      "exit": 1,
+      "bodyEntryWitness": false
+    }
+  },
+  "limits": [
+    "32 synthetic callback executions across 16 identities, not product tests or a timing benchmark",
+    "serial children in two outer containers; per-shard collector/inspect receipts are emulated from native child observations",
+    "the private fixture seal was selected from trusted local setup, not an installed workflow or authority for a fork-generated manifest",
+    "stock/weighted coverage raw map/summary and LCOV match in this small fixture only; candidate product coverage and report sizes not known",
+    "current CI width, native installed owner, deadlines, artifact limits and ordinary merge remain unchanged"
+  ],
+  "rawRoot": "/tmp/ci01-toy-EWAsaY/"
+}

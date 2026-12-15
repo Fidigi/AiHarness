@@ -9,10 +9,17 @@ import { fixture as rowCopyFixture, openMenu as openRowCopyMenu, openNavigation 
 // A real on-disk extension executes in Core, behind the production Express API.
 // Only the upstream model endpoint is deterministic. No intercepted product API,
 // fake React renderer, fake run snapshot, SSE fixture or browser progress cache.
-const extension = `import { access, writeFile } from 'node:fs/promises';
+const extension = `import { access, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 export default function(api) {
   const batches = new Map();
+  api.before('before:session:compaction:prepare', async event => {
+    const marker = new URL('../../' + event.sessionId + '-compaction-veto', import.meta.url);
+    let action;
+    try { action=await readFile(marker,'utf8'); } catch { return; }
+    await writeFile(new URL(marker.href + '-seen'), event.reason);
+    return action==='supplied' ? {summary:'Browser extension summary'} : false;
+  });
   api.registerTool({ name: 'arbitrary_custom', description: 'Real generic progress probe', parameters: {
     type: 'object', properties: { token: { type: 'string' }, mode: { type: 'string' } }, required: ['token', 'mode'] },
     execute: async (input, context, signal) => {
@@ -20,7 +27,7 @@ export default function(api) {
       // Core deliberately omits the optional generic sink for code-mode nested
       // calls. Ordinary host-issued invocations must still report through it.
       const report = update => context.toolCallId === undefined ? Promise.resolve() : context.onProgress(update);
-      const wait = async name => { while (!signal?.aborted) { try { await access(file(name)); return; } catch {} await new Promise(r => setTimeout(r, 25)); } };
+      const wait = async (name, lifetime = signal) => { while (!lifetime?.aborted) { try { await access(file(name)); return; } catch {} await new Promise(r => setTimeout(r, 25)); } };
       if (input.mode === 'legacy') return { content: 'Legacy custom result without progress' };
       if (input.mode === 'truncation') {
         await writeFile(file('executed'), String(input.value));
@@ -42,6 +49,7 @@ export default function(api) {
       }
       await report({ version: 2, content: 'UNKNOWN VERSION MUST NOT APPEAR' });
       await report({ version: 1, content: 'Preparing custom work', details: { phase: 'prepare' } });
+      if (input.mode === 'held-stop') await wait('release-stop', AbortSignal.timeout(20_000));
       await wait('latest');
       if (!signal?.aborted) {
         await report({ version: 1, details: { oversized: 'x'.repeat(100000), many: Array(1000).fill(true) } });
@@ -83,7 +91,7 @@ let root: string;
 const probes = new WeakMap<Page, string>();
 let modelServer: Server;
 let modelPort: number;
-const modelRequests: Array<{ messages: Array<{ role: string; content?: unknown }> }> = [];
+const modelRequests: Array<{ stream?: boolean; messages: Array<{ role: string; content?: unknown }> }> = [];
 const provider = `generic-progress-probe-${process.pid}`;
 
 test.describe.configure({ mode: 'default', timeout: 60_000 });
@@ -336,6 +344,53 @@ test('stop durably cancels, ignores real late extension updates/results and relo
   await page.reload(); await expect(card).toHaveAttribute('data-status', 'cancelled');
   await expect(page.locator('.message.tool')).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Stop tool', exact: true })).toHaveCount(0);
+});
+
+test('Stop stays nonterminal through slow cleanup and does not send recalled or abandoned queue entries', async ({ page }) => {
+  const probe = await begin(page, 'held-stop');
+  const runPath = `/api/agent/runs/${probe.runId}`;
+  const runStart = (input: string) => page.request.post('/api/agent/runs', { data: { sessionId: probe.sessionId,
+    cwd: root, provider, model: 'progress-model', input, toolPreset: 'full', autoCompaction: false, maxRetries: 0 } });
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  const queue = page.getByRole('region', { name: 'Pending agent messages', exact: true });
+  const card = page.getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true });
+  try {
+    await expect(card).toContainText('Preparing custom work');
+    for (const [kind, content] of [['steer', 'local recalled draft'], ['follow-up', 'abandoned follow-up']]) {
+      expect((await page.request.post(`${runPath}/queue`, { data: { kind, content } })).status()).toBe(202);
+    }
+    await queue.getByRole('button', { name: 'local recalled draft', exact: true }).click();
+    await expect(composer).toHaveValue('local recalled draft');
+    const response = page.waitForResponse(reply => reply.url().endsWith(`${runPath}/stop`) && reply.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Stop tool', exact: true }).click();
+    await expect(queue).toHaveCount(0);
+    const first = await response;
+    expect(first.status()).toBe(202);
+    const ack = await first.json();
+    expect(ack).toMatchObject({ id: probe.runId, phase: 'tool', steerQueue: [], followUpQueue: [] });
+    expect(ack.completedAt).toBeUndefined();
+    const repeated = await page.request.post(`${runPath}/stop`);
+    expect(repeated.status()).toBe(202);
+    expect(await repeated.json()).toMatchObject({ id: probe.runId, phase: 'tool', steerQueue: [], followUpQueue: [] });
+    const premature = await runStart('must not start while cleaning');
+    expect(premature.status()).toBe(409);
+    expect(await premature.json()).toMatchObject({ code: 'SESSION_BUSY' });
+    const pending = await state(page.request, probe.sessionId);
+    expect(pending.run).toMatchObject({ id: probe.runId, phase: 'tool' });
+    expect(pending.session.messages.some(message => message.role === 'tool')).toBe(false);
+    await expect(composer).toHaveValue('local recalled draft');
+    await probe.gate('release-stop');
+    await expect.poll(async () => (await state(page.request, probe.sessionId)).run.phase).toBe('stopped');
+    await expect(card).toHaveAttribute('data-status', 'cancelled');
+    const replacement = await runStart(`after-stop:${probe.token}`);
+    expect(replacement.status()).toBe(202);
+    const { run } = await replacement.json();
+    await expect.poll(async () => (await state(page.request, probe.sessionId)).run).toMatchObject({ id: run.id, phase: 'completed' });
+    const seen = modelRequests.filter(request => request.messages.some(message => message.content === `held-stop:${probe.token}`));
+    expect(seen).toHaveLength(2);
+    expect(JSON.stringify(seen)).not.toMatch(/local recalled draft|abandoned follow-up|must not start while cleaning|LATE RESULT/);
+    await expect(composer).toHaveValue('local recalled draft');
+  } finally { await probe.gate('release-stop'); }
 });
 
 test('siblings keep host IDs independent, clear content/details are authoritative, and legacy tools load no progress card', async ({ page }) => {
@@ -757,9 +812,13 @@ test('cached-failed genuine process controls retain native output and never disa
   await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toBeEnabled();
 });
 
-test('real automatic compaction snapshot keeps policy/cancel reachable and blocks Send after reload', async ({ page }) => {
+for (const action of ['native','veto','supplied']) test(action==='native'
+  ? 'real automatic compaction snapshot keeps policy/cancel reachable and blocks Send after reload'
+  : `owned automatic compaction ${action} keeps the real Web turn running`, async ({ page }) => {
   const created = await page.request.post('/api/sessions', { data: { cwd: root, title: 'Actual pending automatic compaction' } });
   expect(created.status()).toBe(201); const session = await created.json() as { id: string }; probes.set(page, session.id);
+  const marker=path.join(root,`${session.id}-compaction-veto`);
+  if(action==='veto')await writeFile(marker,action);
   for (let index = 0; index < 4; index++) {
     const added = await page.request.post(`/api/sessions/${session.id}/messages`, { data: {
       role: index % 2 === 0 ? 'user' : 'assistant', content: `prior context ${index} ` + 'context detail '.repeat(6_000),
@@ -775,14 +834,27 @@ test('real automatic compaction snapshot keeps policy/cancel reachable and block
   await page.goto(`/chat/${session.id}?cwd=${encodeURIComponent(root)}`);
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
   await expect(composer).toBeVisible(); await composer.fill('Preserve this unsent draft');
+  const token=action==='native'?'actual':action, before=modelRequests.length;
+  if(action==='supplied')await writeFile(marker,action);
+  if(action!=='native')await rm(`${marker}-seen`,{force:true});
   const started = await page.request.post('/api/agent/runs', { data: { sessionId: session.id, cwd: root,
-    provider, model: 'progress-model', input: 'auto-phase:actual', autoCompaction: true, maxRetries: 0 } });
+    provider, model: 'progress-model', input: `auto-phase:${token}`, autoCompaction: true, maxRetries: 0 } });
   expect(started.status(), await started.text()).toBe(202);
   const run = (await started.json() as { run: AgentRunSnapshot }).run;
   // The shared loop checks automatic compaction after a completed tool result.
   await expect.poll(async () => (await state(page.request, session.id)).run.phase).toBe('tool');
-  await writeFile(path.join(root, 'actual-latest'), 'go');
-  await writeFile(path.join(root, 'actual-finish'), 'go');
+  await writeFile(path.join(root, `${token}-latest`), 'go');
+  await writeFile(path.join(root, `${token}-finish`), 'go');
+  if(action!=='native'){
+    await expect.poll(async () => (await state(page.request, session.id)).run.phase).toBe('completed');
+    expect(await readFile(`${marker}-seen`,'utf8')).toBe('threshold');
+    const calls=modelRequests.slice(before);
+    expect(calls.map(request=>request.stream)).toEqual([true,true]);
+    if(action==='supplied')expect(JSON.stringify(calls[1].messages)).toContain('Browser extension summary');
+    await expect(composer).toHaveValue('Preserve this unsent draft');
+    await expect(page.getByRole('button', {name:'Cancel compaction',exact:true})).toHaveCount(0);
+    return;
+  }
   await expect.poll(async () => (await state(page.request, session.id)).run.phase).toBe('compacting');
   const pending = await state(page.request, session.id);
   expect(pending.session.messagePage!.total).toBe(seededTotal + 3);

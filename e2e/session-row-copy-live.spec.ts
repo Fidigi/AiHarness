@@ -36,6 +36,22 @@ for (const scenario of [
     await assertCopy(f, copy.id); expect(await readFile(f.file)).toEqual(f.bytes);
     expect(f.mutations).toEqual([{ pathname: `/api/sessions/${f.source.id}/clone`, body: { entryId: f.target, expectedCwd: f.cwd } }]); expect(f.quota).toEqual([]);
     await page.reload(); await expect(page.getByRole('log')).toContainText('ROW_FIRST_BODY'); await assertCopy(f, copy.id);
+    const expectedReads = new Map<string, { cwd: string; sessionId: string; messageId: string; epoch: string }>();
+    for (const id of [f.probe.id, copy.id]) {
+      const state = await page.request.get(`/api/agent/sessions/${id}/state`); expect(state.status()).toBe(200);
+      const session = (await state.json()).session;
+      expect(typeof session.messagePage.readEpoch).toBe('string'); expect(session.messagePage.readEpoch).not.toBe('');
+      expectedReads.set(id, { cwd: f.cwd, sessionId: id, messageId: session.messages.at(-1).id, epoch: session.messagePage.readEpoch });
+    }
+    expect(f.reading.length).toBeGreaterThan(0);
+    for (const request of f.reading) {
+      if ([f.probe.id, copy.id].some(id => request.pathname === `/api/agent/sessions/${id}/lease`)) expect(request.body).toBeNull();
+      else {
+        expect(request.pathname).toBe('/api/sessions/ui-state/read');
+        const body = request.body as { sessionId: string };
+        expect(expectedReads.has(body.sessionId)).toBe(true); expect(body).toEqual(expectedReads.get(body.sessionId));
+      }
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   } finally { await f.cleanup(); }
 });

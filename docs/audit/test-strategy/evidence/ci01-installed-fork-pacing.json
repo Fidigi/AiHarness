@@ -1,0 +1,604 @@
+{
+  "checkpoint": 180,
+  "reviewDate": "2026-12-13",
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "disposition": "Test-only pacing correction locally qualified. Requires ordinary maintainer integration; no numeric browser arm admitted.",
+  "fixture": "packages/cli/src/cli/fixtures/extension-host-control-main.mjs",
+  "fixtureSha256": "e2e48a170964511e1e55a89eb225b4d51df4e02768234d664c9acb7b21a55e86",
+  "sourceOwner": "fork-only TTY mock overlay; real installed/emitted CLI, event shapes, abort checks, lifecycle and assertions unchanged",
+  "hostedReference": {
+    "version": "5.0.3",
+    "blobSha256": "4ee1824c8fee3c36c4e062499979fc2d221bf54f00fd4d8bb9122939ab5f19df",
+    "blobBytes": 27112981,
+    "nativeCasesCrossChecked": 3384,
+    "failure": {
+      "id": "989839312_0_380",
+      "file": "/app/tests/functional-parity/installed-executable.test.ts",
+      "state": "failed",
+      "nativeTaskTimeoutMs": 5000,
+      "caseDurationMs": 4839.0878850000445,
+      "caseStartedAt": "2026-12-13T09:15:31.685Z",
+      "firstError": "Process deadline: child execution.",
+      "ownedChild": {
+        "phase": "deadline",
+        "code": null,
+        "signal": "SIGKILL",
+        "retired": true,
+        "reapedDescendants": 0,
+        "executionMs": 4785.229855999887,
+        "cleanupMs": 21.39082300004702
+      }
+    },
+    "meaning": "Owner deadline precedes requested stop; recorded termination signal, if any, is not a native crash cause. This does not distinguish the last unfinished fork fixture step."
+  },
+  "diagnostic": {
+    "turns": [
+      {
+        "input": "NATIVE_NAV_NEW_PROMPT",
+        "startOffsetMs": 720.630722001195,
+        "elapsedMs": 252.28278099000454
+      },
+      {
+        "input": "NATIVE_TREE_ABANDONED",
+        "startOffsetMs": 1024.1423499882221,
+        "elapsedMs": 277.26994600892067
+      },
+      {
+        "input": "NATIVE_TREE_AFTER",
+        "startOffsetMs": 1431.4731529951096,
+        "elapsedMs": 284.2935069948435
+      },
+      {
+        "input": "NATIVE_TREE_AFTER_FORK",
+        "startOffsetMs": 1804.9594779908657,
+        "elapsedMs": 231.39126200973988
+      },
+      {
+        "input": "NATIVE_TREE_AFTER_FORK_COPY",
+        "startOffsetMs": 2150.2075279951096,
+        "elapsedMs": 265.446147993207
+      },
+      {
+        "input": "NATIVE_CLONE_AFTER",
+        "startOffsetMs": 2600.8690899908543,
+        "elapsedMs": 249.07289600372314
+      }
+    ],
+    "turnElapsedSumMs": 1559.7565400004387,
+    "events": [
+      {
+        "side": "fixture",
+        "phase": "fixture-start",
+        "offsetMs": 0
+      },
+      {
+        "side": "fixture",
+        "phase": "pty-spawn",
+        "offsetMs": 21.074201002717018
+      },
+      {
+        "side": "fixture",
+        "phase": "editor-ready",
+        "offsetMs": 382.2210370004177
+      },
+      {
+        "side": "fixture",
+        "phase": "command-start",
+        "detail": "nav-veto-on",
+        "offsetMs": 382.3148679882288
+      },
+      {
+        "side": "fixture",
+        "phase": "command-end",
+        "detail": "nav-veto-on",
+        "offsetMs": 434.8648789972067
+      },
+      {
+        "side": "fixture",
+        "phase": "command-start",
+        "detail": "nav-veto-new",
+        "offsetMs": 434.9136879891157
+      },
+      {
+        "side": "fixture",
+        "phase": "command-end",
+        "detail": "nav-veto-new",
+        "offsetMs": 468.4585800021887
+      },
+      {
+        "side": "fixture",
+        "phase": "command-start",
+        "detail": "nav-veto-switch",
+        "offsetMs": 468.5051039904356
+      },
+      {
+        "side": "fixture",
+        "phase": "command-end",
+        "detail": "nav-veto-switch",
+        "offsetMs": 502.0042520016432
+      },
+      {
+        "side": "fixture",
+        "phase": "command-start",
+        "detail": "nav-veto-off",
+        "offsetMs": 561.1161939948797
+      },
+      {
+        "side": "fixture",
+        "phase": "command-end",
+        "detail": "nav-veto-off",
+        "offsetMs": 587.650253996253
+      },
+      {
+        "side": "fixture",
+        "phase": "command-start",
+        "detail": "nav-new",
+        "offsetMs": 588.4040329903364
+      },
+      {
+        "side": "fixture",
+        "phase": "command-end",
+        "detail": "nav-new",
+        "offsetMs": 627.270722001791
+      },
+      {
+        "side": "fixture",
+        "phase": "command-start",
+        "detail": "nav-context",
+        "offsetMs": 627.3246439993382
+      },
+      {
+        "side": "fixture",
+        "phase": "command-end",
+        "detail": "nav-context",
+        "offsetMs": 652.8335019946098
+      },
+      {
+        "side": "provider",
+        "phase": "turn-start",
+        "detail": "NATIVE_NAV_NEW_PROMPT",
+        "offsetMs": 720.630722001195
+      },
+      {
+        "side": "provider",
+        "phase": "turn-end",
+        "offsetMs": 972.9135029911995
+      },
+      {
+        "side": "provider",
+        "phase": "turn-start",
+        "detail": "NATIVE_TREE_ABANDONED",
+        "offsetMs": 1024.1423499882221
+      },
+      {
+        "side": "provider",
+        "phase": "turn-end",
+        "detail": "NATIVE_TREE_ABANDONED",
+        "offsetMs": 1301.4122959971428
+      },
+      {
+        "side": "fixture",
+        "phase": "command-start",
+        "detail": "nav-tree-veto",
+        "offsetMs": 1304.751226991415
+      },
+      {
+        "side": "fixture",
+        "phase": "command-end",
+        "detail": "nav-tree-veto",
+        "offsetMs": 1348.0300360023975
+      },
+      {
+        "side": "fixture",
+        "phase": "command-start",
+        "detail": "nav-tree",
+        "offsetMs": 1348.1052289903164
+      },
+      {
+        "side": "fixture",
+        "phase": "command-end",
+        "detail": "nav-tree",
+        "offsetMs": 1393.024069994688
+      },
+      {
+        "side": "provider",
+        "phase": "turn-start",
+        "detail": "NATIVE_TREE_AFTER",
+        "offsetMs": 1431.4731529951096
+      },
+      {
+        "side": "provider",
+        "phase": "turn-end",
+        "detail": "NATIVE_TREE_AFTER",
+        "offsetMs": 1715.766659989953
+      },
+      {
+        "side": "fixture",
+        "phase": "command-start",
+        "detail": "nav-fork",
+        "offsetMs": 1728.6943520009518
+      },
+      {
+        "side": "fixture",
+        "phase": "command-end",
+        "detail": "nav-fork",
+        "offsetMs": 1779.065875992179
+      },
+      {
+        "side": "provider",
+        "phase": "turn-start",
+        "detail": "NATIVE_TREE_AFTER_FORK",
+        "offsetMs": 1804.9594779908657
+      },
+      {
+        "side": "provider",
+        "phase": "turn-end",
+        "detail": "NATIVE_TREE_AFTER_FORK",
+        "offsetMs": 2036.3507400006056
+      },
+      {
+        "side": "fixture",
+        "phase": "command-start",
+        "detail": "nav-fork-copy",
+        "offsetMs": 2041.3415479958057
+      },
+      {
+        "side": "fixture",
+        "phase": "command-end",
+        "detail": "nav-fork-copy",
+        "offsetMs": 2104.5823479890823
+      },
+      {
+        "side": "provider",
+        "phase": "turn-start",
+        "detail": "NATIVE_TREE_AFTER_FORK_COPY",
+        "offsetMs": 2150.2075279951096
+      },
+      {
+        "side": "provider",
+        "phase": "turn-end",
+        "detail": "NATIVE_TREE_AFTER_FORK_COPY",
+        "offsetMs": 2415.6536759883165
+      },
+      {
+        "side": "fixture",
+        "phase": "command-start",
+        "detail": "nav-clone",
+        "offsetMs": 2429.2808239907026
+      },
+      {
+        "side": "fixture",
+        "phase": "command-end",
+        "detail": "nav-clone",
+        "offsetMs": 2480.616103991866
+      },
+      {
+        "side": "fixture",
+        "phase": "command-start",
+        "detail": "nav-clone-context",
+        "offsetMs": 2480.657887995243
+      },
+      {
+        "side": "fixture",
+        "phase": "command-end",
+        "detail": "nav-clone-context",
+        "offsetMs": 2533.7794889956713
+      },
+      {
+        "side": "provider",
+        "phase": "turn-start",
+        "detail": "NATIVE_CLONE_AFTER",
+        "offsetMs": 2600.8690899908543
+      },
+      {
+        "side": "provider",
+        "phase": "turn-end",
+        "detail": "NATIVE_CLONE_AFTER",
+        "offsetMs": 2849.9419859945774
+      },
+      {
+        "side": "fixture",
+        "phase": "command-start",
+        "detail": "nav-return",
+        "offsetMs": 2856.8641519993544
+      },
+      {
+        "side": "fixture",
+        "phase": "command-end",
+        "detail": "nav-return",
+        "offsetMs": 2913.261032998562
+      },
+      {
+        "side": "fixture",
+        "phase": "command-start",
+        "detail": "nav-verify",
+        "offsetMs": 2913.313266992569
+      },
+      {
+        "side": "fixture",
+        "phase": "command-end",
+        "detail": "nav-verify",
+        "offsetMs": 2970.819880992174
+      },
+      {
+        "side": "fixture",
+        "phase": "quit",
+        "offsetMs": 2971.8635379970074
+      },
+      {
+        "side": "fixture",
+        "phase": "pty-exit",
+        "offsetMs": 3008.1072129905224
+      },
+      {
+        "side": "fixture",
+        "phase": "fixture-finished",
+        "offsetMs": 3028.230986997485
+      }
+    ],
+    "scope": "Six before:provider to agent:end spans, not exclusive mock time. Only one selected passing local case; cannot diagnose the specific hosted last unfinished step.",
+    "rawPhasesSha256": "dcfb5059e6c4b2377c311871d4ddcb9cdf83d3494db1ed91a79ce716387e986e"
+  },
+  "arms": [
+    {
+      "role": "baseline",
+      "plan": {
+        "declaredAt": "2026-12-13T12:50:46.608Z",
+        "source": "ff3e18aa3fbc03308ce205fa039cc44fd9cc413e",
+        "sourceTree": "a480f2e8815708833dad991d26c8fbaef0934a8f",
+        "image": "sha256:adc398bab2436828ba448adac61c7fd64a6865549d3268e2b28881c259f33b99",
+        "purpose": "One instrumented installed fullscreen fork. Separate model turn waits from fork commands, startup and quit. Preserve native first outcome. No deadline or assertion change, no hosted replay.",
+        "hostedReference": 49089201942,
+        "caseId": "989839312_0_380",
+        "resources": {
+          "cpus": 2,
+          "memoryBytes": 8589934592,
+          "pids": 384,
+          "init": true,
+          "network": "none",
+          "mounts": [],
+          "innerSeconds": 155,
+          "outerSeconds": 175,
+          "worker": 1,
+          "retry": 0,
+          "parentTimeoutMs": 5000
+        },
+        "scope": "Exactly one installed case; packaging and synthetic loopback fixture setup retained. All siblings filtered. No coverage merge, JIT or credentials change. Stop on prep/signal/deadline/invalid data."
+      },
+      "container": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-13T12:50:46.71926176Z",
+        "FinishedAt": "2026-12-13T12:51:47.846804541Z"
+      },
+      "nativeExit": 0,
+      "attachExit": 0,
+      "registered": 459,
+      "selectedPasses": [
+        {
+          "file": "/app/tests/functional-parity/installed-executable.test.ts",
+          "id": "989839312_0_380",
+          "name": "CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (fullscreen)",
+          "mode": "run",
+          "state": "passed",
+          "nativeDiagnostic": {
+            "durationMs": 3305.576125000007,
+            "startTime": 1797166304159,
+            "retryCount": 0,
+            "repeatCount": 0
+          }
+        }
+      ],
+      "filtered": 458,
+      "sourceChecks": 1381,
+      "moduleSpans": [
+        {
+          "file": "/app/tests/functional-parity/installed-executable.test.ts",
+          "durationMs": 58556.788758
+        }
+      ],
+      "rawFilesSha256": {
+        "plan.json": "8c200b63246d2f80fcf507d7d0b66b4c4f7a7d9cf301caf72bde80165474dafc",
+        "admission.sha": "c0fe5b3446f2d7982ff7069c1f155e33d74fb877bf515e5c70aea27d59d539c8",
+        "proof/vitest.json": "af4bb9b5e82ce9bfecc95369de2c22353c4e1bcaa78938fa7a95f0331c112d16",
+        "proof/outcomes.json": "86c81b3ed796509eccc329ae4563044abd3d9a4f8edcd4832e03c23397172a37",
+        "proof/native.log": "9e3fb992c1ad353aad2b52df3bb52b05348e8a26f726c2ae3c3fe979facbdcda",
+        "proof/image-inputs.log": "243553d12d3420b793b4d23855a702a6486e9765bf27199e63f9b7d06cd3c2b8"
+      }
+    },
+    {
+      "role": "candidate",
+      "plan": {
+        "declaredAt": "2026-12-13T12:53:08.223Z",
+        "source": "ff3e18aa3fbc03308ce205fa039cc44fd9cc413e",
+        "image": "sha256:adc398bab2436828ba448adac61c7fd64a6865549d3268e2b28881c259f33b99",
+        "overlay": {
+          "packages/cli/src/cli/fixtures/extension-host-control-main.mjs": "e2e48a170964511e1e55a89eb225b4d51df4e02768234d664c9acb7b21a55e86"
+        },
+        "evidence": "One instrumented baseline observed six before:provider-to-agent:end intervals totaling 1559.757ms in one passing 3305.576ms installed fullscreen fork test. Not the failed hosted subprocess.",
+        "scope": "One exact candidate invocation of four existing cases: installed and emitted regular/fullscreen forks. No observer overlay, timeout/assertion changes, test inventory changes or network. Stop on first unplanned failure; do not broaden selection or retry.",
+        "resources": {
+          "cpus": 2,
+          "memoryBytes": 8589934592,
+          "pids": 384,
+          "worker": 1,
+          "retry": 0,
+          "innerSeconds": 165,
+          "outerSeconds": 185
+        }
+      },
+      "container": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-13T12:53:08.331364199Z",
+        "FinishedAt": "2026-12-13T12:54:04.747268866Z"
+      },
+      "nativeExit": 0,
+      "attachExit": 0,
+      "registered": 493,
+      "selectedPasses": [
+        {
+          "file": "/app/tests/functional-parity/installed-executable.test.ts",
+          "id": "989839312_0_379",
+          "name": "CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (regular)",
+          "mode": "run",
+          "state": "passed",
+          "nativeDiagnostic": {
+            "durationMs": 1243.077433999999,
+            "startTime": 1797166441007,
+            "retryCount": 0,
+            "repeatCount": 0
+          }
+        },
+        {
+          "file": "/app/tests/functional-parity/installed-executable.test.ts",
+          "id": "989839312_0_380",
+          "name": "CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (fullscreen)",
+          "mode": "run",
+          "state": "passed",
+          "nativeDiagnostic": {
+            "durationMs": 1984.9885159999976,
+            "startTime": 1797166442250,
+            "retryCount": 0,
+            "repeatCount": 0
+          }
+        }
+      ],
+      "filtered": 491,
+      "sourceChecks": 1381,
+      "moduleSpans": [
+        {
+          "file": "/app/tests/functional-parity/installed-executable.test.ts",
+          "durationMs": 54141.082762
+        },
+        {
+          "file": "/app/packages/cli/src/cli/extension-execution-process.test.ts",
+          "durationMs": 0
+        }
+      ],
+      "rawFilesSha256": {
+        "plan.json": "dfe58eefd1ecfd752d9ffb61e0e9b13c08033aee16e86e3ea66c7d343f7a3215",
+        "admission.sha": "3c7746c111a4e9b74292782fa3f7110cbc5e56661fc5a03267e6b3745e2727ea",
+        "proof/vitest.json": "ef38b244aa78136014788a79ef853a4346d28d14cc45c1fde754bf0c79baf048",
+        "proof/outcomes.json": "4b1a7da451ea0122a2762f971b09ce2d8ac16b6710b0a3ef6da5cdc3ecefc351",
+        "proof/native.log": "6feb2c24ef5067abcc56dae06db849e493744770a5345552b5c97cc015c52729",
+        "proof/image-inputs.log": "243553d12d3420b793b4d23855a702a6486e9765bf27199e63f9b7d06cd3c2b8"
+      }
+    },
+    {
+      "role": "emitted",
+      "plan": {
+        "declaredAt": "2026-12-13T12:55:12.282Z",
+        "source": "ff3e18aa3fbc03308ce205fa039cc44fd9cc413e",
+        "image": "sha256:adc398bab2436828ba448adac61c7fd64a6865549d3268e2b28881c259f33b99",
+        "scope": "Only two emitted fork bodies that the first candidate name filter skipped. Native catalog confirmed the truncated registered labels; unchanged candidate bytes and timeouts. Do not execute installed cases again.",
+        "firstCandidateReportSha256": "ef38b244aa78136014788a79ef853a4346d28d14cc45c1fde754bf0c79baf048",
+        "candidateOverlayManifestSha256": "bfb38216e2b890137392528e8e6ff5f356918802e6f604ee47756cec8c7f595c",
+        "resources": {
+          "cpus": 2,
+          "memoryBytes": 8589934592,
+          "pids": 384,
+          "worker": 1,
+          "retry": 0,
+          "innerSeconds": 60,
+          "outerSeconds": 75
+        }
+      },
+      "container": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-13T12:55:12.414410458Z",
+        "FinishedAt": "2026-12-13T12:55:16.034247956Z"
+      },
+      "nativeExit": 0,
+      "attachExit": 0,
+      "registered": 34,
+      "selectedPasses": [
+        {
+          "file": "/app/packages/cli/src/cli/extension-execution-process.test.ts",
+          "id": "-1329110190_9",
+          "name": "owned native session forks in emitted r…",
+          "mode": "run",
+          "state": "passed",
+          "nativeDiagnostic": {
+            "durationMs": 1238.431368,
+            "startTime": 1797166512813,
+            "retryCount": 0,
+            "repeatCount": 0
+          }
+        },
+        {
+          "file": "/app/packages/cli/src/cli/extension-execution-process.test.ts",
+          "id": "-1329110190_10",
+          "name": "owned native session forks in emitted f…",
+          "mode": "run",
+          "state": "passed",
+          "nativeDiagnostic": {
+            "durationMs": 1964.5555590000001,
+            "startTime": 1797166514052,
+            "retryCount": 0,
+            "repeatCount": 0
+          }
+        }
+      ],
+      "filtered": 32,
+      "sourceChecks": 1381,
+      "moduleSpans": [
+        {
+          "file": "/app/packages/cli/src/cli/extension-execution-process.test.ts",
+          "durationMs": 3204.122991
+        }
+      ],
+      "rawFilesSha256": {
+        "plan.json": "c0b069c8c13493ee4b5acce3e59cf476bad72dcb1d3a7f53d2acf9f5729eb78f",
+        "admission.sha": "ac845f10fa90ee715d4df9e9900ee3c573f255915e2408323dab9186260e41ca",
+        "proof/vitest.json": "cc9327c4effa6992fea231ec038fd598c5927af01816501296de7b16fc9b2ded",
+        "proof/outcomes.json": "cca313bc57cf27c28cca47e4fa8e9e20b34be956fec7658d6f4ab6059dff6430",
+        "proof/native.log": "874c442dc62f5319cfe4f31bbf0493bf08ecbfc131661e4719cc694fe77b5035",
+        "proof/image-inputs.log": "243553d12d3420b793b4d23855a702a6486e9765bf27199e63f9b7d06cd3c2b8"
+      }
+    }
+  ],
+  "selectionAddendum": "First candidate invocation executed only installed regular/fullscreen; Vitest truncates emitted table labels to r… and f…, so requested exact full names were filtered. The separate emitted invocation ran only those two unexecuted bodies. No duplicate installed execution.",
+  "fresh": {
+    "declaredAt": "2026-12-13T12:55:47.664Z",
+    "tree": "86ebeae2e491ab3785beece1418532e84db4e516",
+    "archiveSha256": "847bade821189d943288971780ce9a00e96080f04a37ee37379dfce7b9a899eb",
+    "pinnedJarSha256": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e",
+    "imageInputsSha256": "cc97c0c64dd0dd455262aca371f490755756b501ffba0384e475dff8f6526130",
+    "image": "ai-harness:ci01-installed-fork-fqjqsy",
+    "scope": "One clean canonical Make build, offline pinned JAR, dependency cache permitted, max 600 seconds. Packaging and build controls only, no full suite or selected-case replay.",
+    "imageId": "sha256:f8a191f40f0065383ef73e9d561cc1d11008de3559942c787b2b7ae3c710905c",
+    "verifiedInputs": 1381,
+    "nodeControlPasses": 130,
+    "packagingPasses": 10,
+    "buildLogSha256": "2a9b536687f3698801e0cb4f0e40e3e1ea2459b79f95787081535e7f3193ee1f"
+  },
+  "limitations": [
+    "Distinct observer/candidate contexts; observed local case durations are not a controlled hosted speedup or a reliability guarantee.",
+    "No product code, timeout, global MockProvider or reproduction campaign changes. No assistant push or hosted launch."
+  ],
+  "rawLocalRoot": "/tmp/ci01-installed-fork-fqjQSy"
+}

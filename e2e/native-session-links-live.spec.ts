@@ -25,10 +25,14 @@ async function exercise(page: Page, prefix: string, locale: string, theme: strin
   const snapshots: unknown[] = [];
   const mutations: string[] = [], quotaFailures: string[] = [];
   const validationReads: Array<string | null> = [];
+  const reading: Array<{ method: string; pathname: string; body: string | null }> = [];
+  const isReading = (method: string, pathname: string) => method === 'POST' && (pathname === '/api/sessions/ui-state/read'
+    || ids.some(id => pathname === `/api/agent/sessions/${id}/lease`));
   const record = (request: { method(): string; url(): string; postData(): string | null }) => {
     const pathname = new URL(request.url()).pathname;
     // Existing canonical metadata read, not a trust/session mutation.
     if (request.method() === 'POST' && pathname === '/api/workspaces/validate') validationReads.push(request.postData());
+    else if (isReading(request.method(), pathname)) reading.push({ method: request.method(), pathname, body: request.postData() });
     else if (request.method() !== 'GET' && pathname.startsWith('/api/')) mutations.push(request.url());
   };
   const quota = (response: { status(): number; url(): string }) => {
@@ -50,6 +54,10 @@ async function exercise(page: Page, prefix: string, locale: string, theme: strin
       const snapshot = await page.request.get(`/api/sessions/${session.id}`);
       expect(snapshot.status()).toBe(200); snapshots.push(await snapshot.json());
     }
+    const state = await page.request.get(`/api/agent/sessions/${ids[0]}/state`);
+    expect(state.status()).toBe(200);
+    const readEpoch = (await state.json()).session.messagePage.readEpoch;
+    expect(typeof readEpoch).toBe('string'); expect(readEpoch).not.toBe('');
     relay?.startRead();
     page.context().on('request', record); page.context().on('response', quota);
     await page.addInitScript(({ locale, theme }) => {
@@ -141,12 +149,28 @@ async function exercise(page: Page, prefix: string, locale: string, theme: strin
       await page.reload(); await expect(page.locator('.chat-empty[role="alert"]')).toBeVisible(); expect(page.url()).toBe(missing.href);
       await expect(page.getByRole('log')).toHaveCount(0); await expect(page.locator('.input-container textarea')).toHaveCount(0);
     }
+    const assertReading = (requests: typeof reading) => {
+      expect(requests.length).toBeGreaterThan(0);
+      for (const request of requests) {
+        expect(request.method).toBe('POST');
+        if (ids.some(id => request.pathname === `/api/agent/sessions/${id}/lease`)) expect(request.body).toBeNull();
+        else {
+          expect(request.pathname).toBe('/api/sessions/ui-state/read');
+          const body = JSON.parse(request.body ?? 'null');
+          const index = ids.indexOf(body?.sessionId); expect(index).toBeGreaterThanOrEqual(0);
+          expect(body).toEqual({ cwd, sessionId: ids[index], messageId: messageIds[index], epoch: readEpoch });
+        }
+      }
+    };
+    assertReading(reading);
     expect(quotaFailures).toEqual([]); expect(mutations).toEqual([]);
     expect(validationReads.length).toBeGreaterThan(0); expect(validationReads).toEqual(validationReads.map(() => JSON.stringify({ cwd })));
     if (relay) {
       expect(relay.quota).toEqual([]); expect(relay.errors).toEqual([]);
-      expect(relay.writes.filter(write => write.method !== 'POST' || write.pathname !== '/api/workspaces/validate')).toEqual([]);
-      expect(relay.writes.map(write => write.body)).toEqual(relay.writes.map(() => JSON.stringify({ cwd })));
+      assertReading(relay.writes.filter(write => isReading(write.method, write.pathname)).map(write => ({ ...write, body: write.body || null })));
+      const validation = relay.writes.filter(write => !isReading(write.method, write.pathname));
+      expect(validation.filter(write => write.method !== 'POST' || write.pathname !== '/api/workspaces/validate')).toEqual([]);
+      expect(validation.map(write => write.body)).toEqual(validation.map(() => JSON.stringify({ cwd })));
     }
     for (const [index, id] of ids.entries()) {
       const snapshot = await page.request.get(`/api/sessions/${id}`);
@@ -206,10 +230,24 @@ async function subpathServer(): Promise<{ prefix: string; stop(): Promise<void> 
   } catch (error) { console.error('[native-link-fixture] Readiness failure; bounded child output.', output); await stop(); throw error; }
 }
 const prefixTest = test.extend<{ nativeRelay: NativeFrontendRelay }>({
-  nativeRelay: async ({ baseURL }, use) => {
+  nativeRelay: async ({ baseURL }, use, testInfo) => {
     const child = await subpathServer(); let relay: NativeFrontendRelay | undefined;
     try { relay = await nativeFrontendRelay(baseURL!, child.prefix); await use(relay); }
-    finally { try { await relay?.close(); } finally { await child.stop(); } }
+    finally {
+      const start = process.env.PERF_TIMING === '1' ? performance.now() : undefined;
+      try { await relay?.close(); } finally {
+        const childStart = start === undefined ? undefined : performance.now();
+        try { await child.stop(); } finally {
+          if (start !== undefined && childStart !== undefined) {
+            console.info('[native-prefix-cleanup-phase]', JSON.stringify({
+              testId: testInfo.testId, retry: testInfo.retry,
+              relayCloseMs: relay ? childStart - start : null,
+              directChildStopAndCacheMs: performance.now() - childStart,
+            }));
+          }
+        }
+      }
+    }
   },
   // New fixture transport only. Real browser origin stays localhost:3080; no
   // API/CSRF/Origin rewrite or page-route fulfilment. Native first documents go

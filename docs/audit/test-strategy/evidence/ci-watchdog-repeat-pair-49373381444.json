@@ -1,0 +1,307 @@
+{
+  "kind": "post-closure-ci-maintenance-repeat",
+  "date": "2026-12-15",
+  "checkout": {
+    "sha": "02dc6a559f8b134fb529b27cdf710906d2265c59",
+    "tree": "c805d9af413c78c1f6b133f2d1125dee7806a02f",
+    "parents": [
+      "b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba",
+      "d3a769ada498e97ce0b3926ae0ed6db9b0ec6e04"
+    ],
+    "head": "d3a769ada498e97ce0b3926ae0ed6db9b0ec6e04",
+    "authority": "GitHub Git commit endpoint"
+  },
+  "attempts": [
+    {
+      "run": {
+        "id": 49373381444,
+        "attempt": 1,
+        "event": "pull_request",
+        "conclusion": "success",
+        "started": "2026-12-14T19:30:30Z",
+        "terminal": "2026-12-14T20:14:41Z"
+      },
+      "cost": {
+        "seconds": 2651,
+        "rawElapsedJobSeconds": 16024,
+        "rawRunnerMinutes": 267.06666666666666
+      },
+      "watchdogBuildControls": {
+        "1_Merge unit coverage.txt": {
+          "passDurationsMs": [
+            1067.581321
+          ],
+          "failedMarker": false
+        },
+        "3_E2E tests (partition 3_4).txt": {
+          "passDurationsMs": [
+            1067.489797
+          ],
+          "failedMarker": false
+        },
+        "4_Unit tests (partition 1_4).txt": {
+          "passDurationsMs": [
+            1107.716118
+          ],
+          "failedMarker": false
+        },
+        "6_E2E tests (partition 1_4).txt": {
+          "passDurationsMs": [
+            1095.44516
+          ],
+          "failedMarker": false
+        },
+        "7_Typecheck.txt": {
+          "passDurationsMs": [
+            1109.70244
+          ],
+          "failedMarker": false
+        },
+        "8_E2E tests (partition 2_4).txt": {
+          "passDurationsMs": [
+            1117.18206
+          ],
+          "failedMarker": false
+        },
+        "10_Unit tests (partition 4_4).txt": {
+          "passDurationsMs": [
+            1117.239614
+          ],
+          "failedMarker": false
+        },
+        "11_E2E tests (partition 4_4).txt": {
+          "passDurationsMs": [
+            1142.275902
+          ],
+          "failedMarker": false
+        },
+        "12_Unit tests (partition 3_4).txt": {
+          "passDurationsMs": [
+            1138.785012
+          ],
+          "failedMarker": false
+        },
+        "13_Unit tests (partition 2_4).txt": {
+          "passDurationsMs": [
+            1144.366892
+          ],
+          "failedMarker": false
+        }
+      },
+      "logArchiveSha256": "df71fd4906619a656c7306d4cd767cf236291ae5ea236d810123ded6f4a9c496",
+      "availability": "Terminal jobs and attempt logs retained. No attempt-1 ZIPs listed in post-repeat inventory, so no attempt-1 native archive equivalence is claimed.",
+      "reportedUnitPasses": [
+        3030,
+        3384,
+        3590,
+        2369
+      ],
+      "trustConsoleDurationMs": 4541,
+      "trustConsoleNominalMarginMs": 459
+    },
+    {
+      "run": {
+        "id": 49373381444,
+        "attempt": 2,
+        "event": "pull_request",
+        "conclusion": "success",
+        "started": "2026-12-15T06:17:20Z",
+        "terminal": "2026-12-15T07:01:46Z"
+      },
+      "cost": {
+        "seconds": 2666,
+        "rawElapsedJobSeconds": 15084,
+        "rawRunnerMinutes": 251.4
+      },
+      "watchdogBuildControls": {
+        "1_Merge unit coverage.txt": {
+          "passDurationsMs": [
+            1065.750692
+          ],
+          "failedMarker": false
+        },
+        "3_E2E tests (partition 3_4).txt": {
+          "passDurationsMs": [
+            1068.707256
+          ],
+          "failedMarker": false
+        },
+        "4_Unit tests (partition 1_4).txt": {
+          "passDurationsMs": [
+            1125.004313
+          ],
+          "failedMarker": false
+        },
+        "5_Unit tests (partition 3_4).txt": {
+          "passDurationsMs": [
+            1067.77682
+          ],
+          "failedMarker": false
+        },
+        "6_E2E tests (partition 2_4).txt": {
+          "passDurationsMs": [
+            1155.390582
+          ],
+          "failedMarker": false
+        },
+        "8_Unit tests (partition 4_4).txt": {
+          "passDurationsMs": [
+            1153.524561
+          ],
+          "failedMarker": false
+        },
+        "9_E2E tests (partition 4_4).txt": {
+          "passDurationsMs": [
+            1086.64593
+          ],
+          "failedMarker": false
+        },
+        "10_Unit tests (partition 2_4).txt": {
+          "passDurationsMs": [
+            1168.27066
+          ],
+          "failedMarker": false
+        },
+        "11_E2E tests (partition 1_4).txt": {
+          "passDurationsMs": [
+            1182.462963
+          ],
+          "failedMarker": false
+        },
+        "12_Typecheck.txt": {
+          "passDurationsMs": [
+            1102.533077
+          ],
+          "failedMarker": false
+        }
+      },
+      "logArchiveSha256": "83171a357d50dc0bd758136155b7bce69fe0e8df0d6781315efc26e852983402",
+      "artifacts": [
+        {
+          "id": 16853685648,
+          "name": "unit-coverage-attempt-2",
+          "sha256": "sha256:d5e1c470a6c261a160ed3aa87122a86bc99bf9c83a4a00b92f340738af1edd6b",
+          "bytes": 10437482
+        },
+        {
+          "id": 16852930107,
+          "name": "playwright-report-partition-2-attempt-2",
+          "sha256": "sha256:8461487eac36cbf25b78b9bfc94c1644c96b6c8506c50362be9f7d907f888f4b",
+          "bytes": 12991483
+        },
+        {
+          "id": 16852760397,
+          "name": "playwright-report-partition-1-attempt-2",
+          "sha256": "sha256:e56b03aa515f5b32e576ca035aad2fda8a4b295c35166669d14d0559b5ee4a15",
+          "bytes": 5548211
+        },
+        {
+          "id": 16852635612,
+          "name": "unit-results-partition-2-attempt-2",
+          "sha256": "sha256:706a7b01b200ec8fa8d40ab3f022ef964583cceb7ca3a1a6caa494e67a16e9f7",
+          "bytes": 6792085
+        },
+        {
+          "id": 16852481265,
+          "name": "playwright-report-partition-4-attempt-2",
+          "sha256": "sha256:18c8fd0a85be2d1717bb4c57060de0b56aa9e96f33d146d3485a4e057762023d",
+          "bytes": 11481340
+        },
+        {
+          "id": 16852052199,
+          "name": "unit-results-partition-4-attempt-2",
+          "sha256": "sha256:fb9a4b6402cb408113235460bddcdc23886c74dc4879634ff936098c2eda1bb2",
+          "bytes": 6639746
+        },
+        {
+          "id": 16851947552,
+          "name": "playwright-report-partition-3-attempt-2",
+          "sha256": "sha256:4683e14f37945285c394e22f0f3c02e8d827693c783e5ddca8d8931790d0573c",
+          "bytes": 18004893
+        },
+        {
+          "id": 16851076638,
+          "name": "unit-results-partition-1-attempt-2",
+          "sha256": "sha256:7a8fc95b004e90954bbc588b6b6686261204676f616ac6b1e324f8dfdc07dfe7",
+          "bytes": 6784137
+        },
+        {
+          "id": 16850244121,
+          "name": "unit-results-partition-3-attempt-2",
+          "sha256": "sha256:e9b8139b89f06fe268303d3163ccf886746d2d2d535bec72fabb88d03b2f785a",
+          "bytes": 6840681
+        }
+      ],
+      "nativeCases": {
+        "unit": 12373,
+        "browser": 916
+      },
+      "unitCatalogSha256": "7ef8c7d7dd27e2e7b405f71181ebb8e17687a703421748adeb4751408afa0b89",
+      "browserCatalogSha256": "1831301fec9ebff4609fc682a8313854bfa118a019defef5beadeaf9a02eca2c",
+      "actualTrustCase": {
+        "partition": 3,
+        "file": "/app/packages/cli/src/cli/invocation.test.ts",
+        "id": "1540592504_0_9",
+        "name": "CLI invocation contract > applies one-process trust overrides and the global headless trust policy without persisting overrides",
+        "mode": "run",
+        "state": "passed",
+        "nativeDiagnostic": {
+          "durationMs": 3583.8873540000022,
+          "startTime": 1797315773270,
+          "retryCount": 0,
+          "repeatCount": 0
+        }
+      },
+      "trustNativeNominalMarginMs": 1416.1126459999978,
+      "coverage": {
+        "sources": 546,
+        "totals": {
+          "lines": {
+            "total": 55684,
+            "covered": 41945,
+            "skipped": 0,
+            "pct": 75.32
+          },
+          "statements": {
+            "total": 76039,
+            "covered": 54250,
+            "skipped": 0,
+            "pct": 71.34
+          },
+          "functions": {
+            "total": 14146,
+            "covered": 9908,
+            "skipped": 0,
+            "pct": 70.04
+          },
+          "branches": {
+            "total": 74444,
+            "covered": 50240,
+            "skipped": 0,
+            "pct": 67.48
+          },
+          "branchesTrue": {
+            "total": 0,
+            "covered": 0,
+            "skipped": 0,
+            "pct": 100
+          }
+        },
+        "nativeExit": 0,
+        "finalExit": 0,
+        "integrityIssues": 0
+      }
+    }
+  ],
+  "collector": {
+    "minimumClockGate": {
+      "utc": 313.003,
+      "monotonic": 300.006
+    },
+    "nativeReaderExit": 0,
+    "inventoryAfterRepeatSha256": "17277cc74cd400ddf2fe65936dec4bef1abfdfce0eb0e3a3f725b4a23f44737d",
+    "limits": "One terminal read batch; discrete samples, not continuity. First local summary assumed a merge receipt on attempt 1 and failed on null. Corrected reader preserves unavailable artifacts and uses the separately retained console witness."
+  },
+  "disposition": "Two ordinary successful dispositions on the same checkout; 20 build-control passes across two attempts, not independent samples. Exact native outcome and coverage archive proof is available for attempt 2 only. The CLI witness passes both; no claim of general stability or a flake-rate estimate. No third attempt, source changes, CI mode change, threshold change, or audit reopening.",
+  "rawLocalRoot": "/tmp/ci-repeat-pair-d3a769ad-IXD4yV"
+}

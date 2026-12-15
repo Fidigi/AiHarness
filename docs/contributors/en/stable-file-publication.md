@@ -47,4 +47,4 @@ This is not an OS-atomic compare-and-swap, hostile-writer exclusion, complete pr
 
 `packages/core/src/security/stable-file.test.ts` and `stable-file-receipt.test.ts` exercise real files, before/after-publication failures, caller-option mutation, owned/foreign inode and observable in-place ABA, parent changes, opaque one-use guards, descriptor disposal and capacity. Validate in Docker and through the genuine built root, not only source aliases.
 
-Related: [security boundaries](../../ai/topics/security.md), [public contract policy](./public-contract-policy.md), [French reference](../fr/stable-file-publication.md).
+Related: [security boundaries](../../ai/topics/security/security.md), [public contract policy](./public-contract-policy.md), [French reference](../fr/stable-file-publication.md).

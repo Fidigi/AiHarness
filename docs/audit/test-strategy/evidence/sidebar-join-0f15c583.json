@@ -1,0 +1,161 @@
+{
+  "date": "2026-12-08",
+  "scope": "Approvednarrowjoinimplementationin3source/controlfiles;qualificationINCOMPLETEafterfreshcandidateWebSIGSEGV. No candidatebody/typeadmissionsafterfailure.",
+  "source": {
+    "head": "0f15c5833a3172c6eac456199dd8789a9eb218f5",
+    "files": [
+      {
+        "file": "packages/server/src/index.ts",
+        "beforeSHA256": "375ab7acd522c61d5fd4ac42a1ea0c7ebcf57caf76e61a89342e1a375a9f5146",
+        "afterSHA256": "785fb4287383f98c61ec5219e725368073dd249bbe49329c7f21f879cd454f09",
+        "bytes": 85600
+      },
+      {
+        "file": "packages/server/src/api/sidebar-routes.ts",
+        "beforeSHA256": "e427ba7d80ebbcf6a9573ccede0303c1b781fd1b3327f17e21d548cbb21aec3f",
+        "afterSHA256": "7caac96f04c0a9cb9fc75f70134a4f39a6bedc937fa90efd3acc5ea7cc2aeee1",
+        "bytes": 4979
+      },
+      {
+        "file": "packages/server/src/api/sidebar-http.test.ts",
+        "beforeSHA256": "b824b4ee71ba0b544043af63734db65aaadd7ac4d41737a66646c9e9e6b9dfd6",
+        "afterSHA256": "9341d3b90c04fd4f0076bb3bca39e18b80c4458cc4b595e95705a606337fc325",
+        "bytes": 17957
+      }
+    ],
+    "baselineImage": "sha256:3edcfee470804ecd2150e36fbc4f2d20e8928e68b62d6680aa37e4df1241ba6c",
+    "includedInputs": 2077,
+    "unchangedInputs": 2074,
+    "changedInputs": 3,
+    "candidateContextCheckedBeforeFirstBuild": true,
+    "baselineContextCheckedOnlyAfterBuild": true,
+    "baselineAllPhysicalBytesCheckedBeforeNegative": true,
+    "candidateImage": null
+  },
+  "implementation": {
+    "router": "Per-routerclosedadmission/pendingpromisesforreadackandmutations;closeawaitsallsettledacceptedwrites",
+    "server": "Retiredrouterpromisesretainedacrossapplicationreplacement/concurrentstop;stopawaits6000msboundedjoininparallelwithexistingcleanup/HTTPbounds;rejectsifjoinincomplete",
+    "durability": "Nocancel/rollback/dropofadmittedwrite,normretry,unchangedauth/tail/epoch/lock/stablefilechecks;nonewpublicDTO/SDK/dependency/globalall-workguarantee",
+    "tests": "Twoexisting-fileHTTPregressionsadded:clientdisconnect+join/concurrentstopsanddeadlinefailurepreservingpublication. Originalfourcasesretained;candidate6+2ownerprofileNOTRUN.",
+    "newRegistrations": 2,
+    "fullCurrentUnitCatalogCount": null,
+    "originalHostedCaseCountNotReusedAsCurrentCatalog": true
+  },
+  "negative": {
+    "kind": "PREDECLARED_EXPECTED_OLD_SOURCE_FAILURE",
+    "runner": 1,
+    "container": 1,
+    "oomKilled": false,
+    "selectedFailedBodies": 1,
+    "filteredNotRun": 5,
+    "executedSkips": 0,
+    "unhandledErrors": 0,
+    "failure": "Expectedstopsettledfalsewhilepublicationheld,actualtrue.",
+    "nativeCase": {
+      "title": "real HTTP sidebar state, distinct from session journals joins an admitted read publication after client disconnect before concurrent stops resolve",
+      "failureMessages": [
+        "AssertionError: expected true to be false // Object.is equality\n    at /app/packages/server/src/api/sidebar-http.test.ts:248:23\n    at file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+      ]
+    },
+    "nativeAttempt": {
+      "invocationId": "2819874e-549b-42ce-9f11-c9b7dce7608f",
+      "contextValid": true,
+      "context": {
+        "source": "0f15c5833a3172c6eac456199dd8789a9eb218f5",
+        "runId": "1",
+        "runAttempt": "1"
+      }
+    },
+    "notCandidateQualification": true
+  },
+  "builds": {
+    "baseline": {
+      "native": 0,
+      "image": "sha256:3edcfee470804ecd2150e36fbc4f2d20e8928e68b62d6680aa37e4df1241ba6c",
+      "nodeControls": 123,
+      "packagingControls": 10,
+      "actuallyObservedLogExecutions": true,
+      "sequencingCompliant": false,
+      "preBuildVerificationClaim": false,
+      "start": "2026-12-08T18:43:55Z",
+      "end": "2026-12-08T18:46:45Z"
+    },
+    "candidate": {
+      "native": 2,
+      "buildkitRunExit": 1,
+      "compiler": {
+        "owner": "Web/Vite",
+        "code": null,
+        "signal": "SIGSEGV",
+        "spawnFailed": false,
+        "OOM": "UNKNOWN"
+      },
+      "freshImage": null,
+      "mandatoryNodeGateExecuted": false,
+      "packagingGateExecuted": false,
+      "laterOwnersAndTypes": "NOT-RUN",
+      "start": "2026-12-08T18:49:37Z",
+      "end": "2026-12-08T18:50:37Z",
+      "noUnchangedRebuild": true
+    }
+  },
+  "failures": {
+    "purgedHistoricalImageAndTmp": {
+      "historicalTmpEvidence": "/tmp/aih-close-fix was absent before this fresh workspace",
+      "historicalImage": "sha256:c08726dda521da2633e8ee2958558a7e7336f7b42acc36d54c4e2d5875353306 unavailable: Error: No such image",
+      "individualInspectExit": "Not separately captured;surrounding metadata-only batch completed0 after version/status/listing",
+      "productAdmissionsBeforeFallback": 0,
+      "correction": "Source-distinct clean baseline and candidate snapshots/actual Docker-filtered context checks before build;historical versioned receipts unchanged/not relabelled;verified existing pinned JAR, no new acquisition"
+    },
+    "metadataENOBUFSAndFailureToStopBeforeBaseline": {
+      "failure": "Host metadata per-file git show exceeded execFileSync default stdout buffer on tests/fixtures/anthropic-tool-results-reference.json: ENOBUFS/statusnull/signalSIGTERM;Node reader terminated with an uncaught exception before baseline-inputs.json existed;its separate native exit was not captured.",
+      "sequencingViolation": "The executed combined bash command enabled set -euo pipefail only AFTER the Node here-document. Baseline Make build therefore ran after failed precheck and exited0. This is NOT a pre-build-qualified baseline, and later checks cannot repair the chronology.",
+      "retainedBuild": "baseline-build.log/exit/start/end/image;no unchanged rebuild/retry. Mandatory gates may be counted only from actual log execution;source check happens later, explicitly post-build.",
+      "paused": [
+        "old negative",
+        "candidate image build",
+        "candidate owner bodies",
+        "types"
+      ],
+      "understoodMetadataCorrection": "Use bounded git ls-tree metadata and compute each actual file's Git blob SHA1 in Node, avoiding git show stdout for large files. Execute new source-distinct reader under top-of-script fail-fast BEFORE any remaining profile. Verify all2077 baseline image bytes in a separate metadata-only container before retained-image negative admission.",
+      "sourceDistinctAdmission": "Completed baseline is only a retained-source boundary with explicit failed sequencing;not a clean fresh/prechecked baseline. The negative adds only the new selected test overlay after source verification. Candidate three-file source differs and receives its own actual filtered context check before its first build. No failed test/native gate is rerun, no green union, no claim of restored old chronology.",
+      "stopping": "Any new unexpected metadata/setup/native/assertion/type failure stops all remaining admissions. Only expected old-source negative1 may precede the separately predeclared candidate. No further fallback/retry or broad campaign."
+    },
+    "metadataGuardCorrection": "Boundedls-tree+computedGitblobSHA1avoidslargegitshowstdout;newreader0/post-baselinecheck0/physicalcheck0beforeoldnegative. Doesnotrepairoriginalchronology. Candidateactualcontextguard0BEFOREitsfirstbuild.",
+    "candidateNativeFailure": "ExplicitlocalWebSIGSEGVremainsFAIL;notGitHubwaiver/notPASS/nottypeorproductcauseproof. Allremainingcandidateowner/typeadmissionsstopped."
+  },
+  "decision": {
+    "implementation": "WRITTEN_NOT_QUALIFIED",
+    "candidateOwningTests": "NOT-RUN",
+    "workspaceAndStrictTypes": "NOT-RUN",
+    "wholeCI": "Latestreviewed48072398594stillFAILURE/ENOTEMPTYon12062ab6",
+    "hostedENOTEMPTYCause": "UNKNOWN",
+    "previousImageAssertion": "Unresolved/failed;notreplayed",
+    "next": "Separatefiniteapprovalcouldqualifyexact3-sourceoverlayonnewretainedbaselineimageusingHTTPowners/typeswithoutrebuildingWeb. Notfreshcandidateintegrationorrepairingfailedbuild. No automaticfallback/retry/push/CI/performancecampaign."
+  },
+  "statusCounts": {
+    "done": 30,
+    "partial": 5,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 85.7
+  },
+  "verification": {
+    "metadataOnly": true,
+    "frozenInputs": 42,
+    "allInputsSHA256Verified": true,
+    "inputManifestSHA256": "2d26a9ba6a19e3e3ea0c866b7e27922d0bf377c6d19cb69e843f17a5fa7df84d",
+    "executedReaderSHA256": "ee865366bbc4ce7aebff3612d7e8b34201f1db3d68e3be2b3df5256bf3fb4187",
+    "productBodyReplaysByMetadataReader": 0,
+    "metadataNative": 0,
+    "metadataImage": "sha256:3edcfee470804ecd2150e36fbc4f2d20e8928e68b62d6680aa37e4df1241ba6c",
+    "metadataNonOOM": true,
+    "all42FrozenInputsUnchanged": true
+  },
+  "documentationPreparation": {
+    "atomicEditRejected": true,
+    "error": "Found 2 occurrences of edits[11] in docs/audit/test-strategy/AUDIT-1.md. Each oldText must be unique.",
+    "effect": "No partial source/index changes;removed redundant non-unique target and used exact final-section anchor;documentation-only correction after all product admissions stopped.",
+    "auditedBy": "Final exact staged-tree/documentation validation,not the earlier42-inputproduct-metadatareader"
+  }
+}

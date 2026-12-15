@@ -1,5 +1,10 @@
+import { retireScheduledSessionWarm } from '../providers/cache-warmer.js';
+import { TerminalComponentHost } from './terminal-component-host.js';
+import type { TerminalComponentRequester } from '../extensions/terminal-component.js';
 import type { AiProvider, ChatResponse, ChatToolDefinition, ThinkingBudgets } from '../providers/index.js';
 import { prepareMessageImages, resolveRoutedImageTarget } from '../media/message-images.js';
+import { processExtensionInput } from '../extensions/input-hooks.js';
+import { ownMessageBlocks, type InputMessageBlock } from '../sessions/message-blocks.js';
 import { copyThinkingBudgets } from '../providers/thinking-budgets.js';
 import type { CredentialRedactionStream } from '../providers/credentials.js';
 import type { SpecializedProviderSource } from '../providers/specialized-models.js';
@@ -13,9 +18,11 @@ import type {
 } from '../extensions/extension-registry.js';
 import type { Message, MessageContentBlock, Session } from '../types/index.js';
 import type { SessionManager } from '../sessions/session-manager.js';
+import { readSideChat, readSideChatOwnEntries } from '../sessions/side-chat.js';
+import { selectSideChatTools } from '../tools/workspace-tools.js';
 import type { AgentQueueMode } from '../config/agent-settings.js';
 import type { McpSessionHost, PreparedMcpTools } from '../mcp/session-host.js';
-import { toChatToolDefinitions } from '../tools/tool-selection.js';
+import { toChatToolDefinitions, type RegisteredAgentTool } from '../tools/tool-selection.js';
 import {
   collectToolSearchLoadedNames,
   createAgentToolLoadout,
@@ -36,21 +43,32 @@ import {
   type AgentEvent,
   type AgentEventType,
   type AgentPhase,
+  type ActiveToolSnapshot,
   type AgentRunSnapshot,
   type AgentStateSnapshot,
   type ExtensionInteractionSnapshot,
   type QueuedAgentMessage,
 } from './events.js';
 
+import { createExtensionHostActivity } from '../extensions/host-activity.js';
+import { readExtensionCatalogue, type ExtensionHostCatalogueState } from '../extensions/extension-catalogue.js';
+import { createExtensionHostContext, type ExtensionHostSettings } from '../extensions/host-context.js';
+import { createExtensionHostSelection, readExtensionToolMetadata, type ExtensionHostSelectionState, type ExtensionHostSelectionChange } from '../extensions/host-selection.js';
+import { createExtensionHostControl, type ExtensionHostControl, type ExtensionHostMessage, type ExtensionHostScope } from '../extensions/host-control.js';
 import { copyAgentRunTrigger, type AgentRunTrigger } from '../extensions/execution-hooks.js';
 import type { CodemodeSettings } from '../tools/codemode.js';
 import { assertInteractionCapacity, interactionHandle, interactionTimeout } from './interaction-handle.js';
 
 export interface StartAgentRunRequest {
   sessionId: string;
+  /** Optional exact journal position required for a staged history resend. */
+  expectedActiveLeafId?: string | null;
+  expectedTreeRevision?: string;
   cwd: string;
   /** Caller-owned cancellation across pending admission and the admitted run. */
   signal?: AbortSignal;
+  /** Trusted host control: caller owns admission only; accepted work transfers to the run. */
+  admissionOnly?: boolean;
   workspaceId?: string;
   provider: string;
   input: string;
@@ -79,9 +97,23 @@ export interface StartAgentRunRequest {
 }
 
 export interface AgentRuntimeOptions {
+  /** Explicit host composition; no automatic SDK/provider/default discovery. */
+  resolveHostControlRequest?(session: Session, signal: AbortSignal): Promise<Omit<StartAgentRunRequest, 'sessionId' | 'cwd' | 'input' | 'trigger' | 'signal' | 'admissionOnly'>>;
+  resolveHostControlCwd?(cwd: string): Promise<string>;
+  readHostCatalogue?(session: Session): ExtensionHostCatalogueState;
+  readHostSettings?(session: Session): ExtensionHostSettings;
+  /** Explicit native display composition; facade/default runtimes never invoke renderers. */
+  enableMarkdownDisplay?:boolean;
+  resolveHostSelection?(session: Session, signal: AbortSignal, current?: Pick<ExtensionHostSelectionState,'provider'|'model'>): Promise<ExtensionHostSelectionState & {supportsTools?:boolean}>;
+  /** Recheck signal/isCurrent immediately before native publication after asynchronous lookup. */
+  applyHostSelection?(session: Session, change: ExtensionHostSelectionChange, signal: AbortSignal, current?: Pick<ExtensionHostSelectionState,'provider'|'model'>, isCurrent?: () => boolean): Promise<boolean>;
+  /** Explicit Node headless component host; SDK/CLI runtimes do not acquire it implicitly. */
+  terminalComponents?: boolean;
+  /** Host allowed-root/canonical workspace admission, independent of the saved trust decision. */
+  resolveTerminalComponentCwd?(cwd: string): Promise<string>;
   sessionManager: SessionManager;
   extensionRegistry: ExtensionRegistry;
-  resolveProvider(name: string): AiProvider | undefined | Promise<AiProvider | undefined>;
+  resolveProvider(name: string, registry: ExtensionRegistry): AiProvider | undefined | Promise<AiProvider | undefined>;
   /** Explicit auxiliary model providers, separate from conversation selection. */
   specializedProviders?: SpecializedProviderSource;
   /** Resolve live reasoning immediately before each model turn; never mutates an in-flight request. */
@@ -96,6 +128,9 @@ export interface AgentRuntimeOptions {
   redactText?(value: string): string;
   redactJson?<T>(value: T): T;
   createTextRedactor?(): CredentialRedactionStream;
+  enrollProviderCredential?(value: string): void;
+  /** Explicit Web-only side-chat admission; check the canonical root and fresh trust. */
+  authorizeSideChat?(cwd: string): Promise<boolean>;
   /** Optional shared persistent MCP host used by CLI/RPC/Web adapters. */
   mcpHost?: McpSessionHost;
 }
@@ -103,14 +138,19 @@ export interface AgentRuntimeOptions {
 type AgentDelegationPolicy = Pick<StartAgentRunRequest,
   'model' | 'thinking' | 'thinkingBudgets' | 'toolPreset' | 'allowedTools' | 'excludedTools' | 'allowedSkills' | 'allowedExtensions' | 'codemode'>;
 
+type WidgetFrame={name:string;placement:'header'|'status';content:string;extensionId:string};
 interface ActiveRun {
+  registry: ExtensionRegistry;
+  componentLifetime?: AbortController;
   snapshot: AgentRunSnapshot;
   delegationPolicy: AgentDelegationPolicy;
   controller: AbortController;
   completion: Promise<void>;
   resolveCompletion(): void;
   settled: boolean;
-  queue: AgentMessageQueue<QueuedAgentMessage>;
+  preparedTools?: PreparedRunTools;
+  sideChat?: { tools: string[]; authorize: () => Promise<boolean> };
+  queue: AgentMessageQueue<NativeQueuedMessage>;
 }
 
 interface PendingInteraction {
@@ -120,8 +160,13 @@ interface PendingInteraction {
   settle(response: ExtensionInteractionResponse): boolean;
 }
 
+type NativeCustomPresentation = { display?: boolean; details?: unknown };
+type NativeQueuedMessage = QueuedAgentMessage & { customPresentation?: NativeCustomPresentation };
+
 interface PreparedRunTools {
-  definitions(): ChatToolDefinition[];
+  definitions(selected?: Iterable<string>): ChatToolDefinition[];
+  availableTools(): string[];
+  toolCatalogue(): { admitted: RegisteredAgentTool[]; declared: string[] };
   canExecuteInParallel(name: string): boolean;
   execute(
     name: string,
@@ -238,11 +283,27 @@ export class AgentRuntime {
   readonly journal: AgentEventJournal;
   private readonly runs = new Map<string, ActiveRun>();
   private readonly sessionRuns = new Map<string, string>();
-  private readonly starting = new Set<string>();
+  private readonly starting = new Map<string,Promise<void>>();
+  private readonly treeEpochs = new WeakMap<Session,string|null>();
   private readonly interactions = new Map<string, PendingInteraction>();
   private interactionEpoch = 0;
+  private readonly componentHost?: TerminalComponentHost;
+  private readonly hostControlOptions: Pick<AgentRuntimeOptions, 'resolveHostControlRequest' | 'resolveHostControlCwd' | 'resolveHostSelection' | 'applyHostSelection' | 'readHostCatalogue' | 'readHostSettings'>;
+  private readonly hostControlSessions = new Map<string, { session: Session; cwd: string; lifetime: AbortController; next: AgentMessageQueue<NativeQueuedMessage>; tools?: Set<string>; availableTools?: string[]; model?: {provider:string;model:string} }>();
+  private hostControlLifetime = new AbortController();
+  private readonly sessionExtensionEpochs = new WeakMap<Session, {controller:AbortController;revision:number}>();
+  private readonly markdownInstance=crypto.randomUUID();
+  private readonly markdownEnabled:boolean;
+  private readonly widgetFrames=new Map<string,{current:()=>boolean;rows:WidgetFrame[]}>();
+  private detachWidgets?:()=>void;
+  private readonly markdownCache=new Map<string,{session:Session;cwd:string;messageId:string;text:string;content:string;kind:'assistant'|'tool'|'call'|'custom';name?:string;callId?:string;sequence?:number;revision:string;bytes:number}>();
+  private markdownBytes=0;
+  private detachMarkdown?:()=>void;
+  private hostControlsClosed = false;
+  private detachComponentEvents?: () => void;
   private readonly sessionManager: SessionManager;
   private readonly extensionRegistry: ExtensionRegistry;
+  private readonly sessionRegistries = new Map<Session, {registry:ExtensionRegistry;cwd:string;workspaceId?:string;suspended:boolean;detach():void}>();
   private readonly resolveProvider: AgentRuntimeOptions['resolveProvider'];
   private readonly specializedProviders?: SpecializedProviderSource;
   private readonly resolveThinking: NonNullable<AgentRuntimeOptions['resolveThinking']>;
@@ -253,11 +314,17 @@ export class AgentRuntime {
   private readonly redactText: (value: string) => string;
   private readonly redactJson: <T>(value: T) => T;
   private readonly createTextRedactor?: () => CredentialRedactionStream;
+  private readonly enrollProviderCredential?: AgentRuntimeOptions['enrollProviderCredential'];
   private readonly mcpHost?: McpSessionHost;
+  private readonly authorizeSideChat?: AgentRuntimeOptions['authorizeSideChat'];
 
   constructor(options: AgentRuntimeOptions) {
     this.sessionManager = options.sessionManager;
+    this.hostControlOptions = {readHostCatalogue:options.readHostCatalogue, readHostSettings:options.readHostSettings, resolveHostControlRequest: options.resolveHostControlRequest, resolveHostControlCwd: options.resolveHostControlCwd, resolveHostSelection: options.resolveHostSelection, applyHostSelection: options.applyHostSelection };
     this.extensionRegistry = options.extensionRegistry;
+    this.markdownEnabled=options.enableMarkdownDisplay===true;
+    if(this.markdownEnabled)this.detachWidgets=this.extensionRegistry.onUIChange(()=>this.clearWidgets(this.extensionRegistry));
+    if(this.markdownEnabled)this.detachMarkdown=this.extensionRegistry.onMarkdownChange(()=>this.clearMarkdown(this.extensionRegistry));
     this.resolveProvider = options.resolveProvider;
     this.specializedProviders = options.specializedProviders;
     this.resolveImageOptions = options.resolveImageOptions;
@@ -269,21 +336,70 @@ export class AgentRuntime {
     this.redactText = options.redactText ?? (value => value);
     this.redactJson = options.redactJson ?? (value => value);
     this.createTextRedactor = options.createTextRedactor;
+    this.enrollProviderCredential = options.enrollProviderCredential;
     this.mcpHost = options.mcpHost;
+    this.authorizeSideChat = options.authorizeSideChat;
+    const resolveComponentCwd = options.resolveTerminalComponentCwd;
+    if (options.terminalComponents) this.componentHost = new TerminalComponentHost({
+      authorize: async sessionId => {
+        const cwd = this.sessionManager.get(sessionId)?.cwd;
+        if (!cwd) throw Object.assign(new Error('Session not found.'), { status: 404, code: 'SESSION_NOT_FOUND' });
+        if (resolveComponentCwd && await resolveComponentCwd(cwd) !== cwd) {
+          throw Object.assign(new Error('Session workspace changed.'), { status: 409, code: 'SESSION_CHANGED' });
+        }
+        if (!await this.isProjectTrusted(cwd)) throw Object.assign(new Error('Project trust required.'), { status: 403, code: 'PROJECT_TRUST_REQUIRED' });
+        if (this.sessionManager.get(sessionId)?.cwd !== cwd) throw Object.assign(new Error('Session changed.'), { status: 409, code: 'SESSION_CHANGED' });
+        return cwd;
+      },
+      others: sessionId => this.getSessionRun(sessionId)?.extensionRequests ?? [],
+      publish: (sessionId, event) => { this.journal.publish(sessionId, 'extension.component', event); },
+      redact: this.redactText,
+    });
+    {
+      const deleted = ({ sessionId }: { sessionId: string }) => {
+        for(const [source,binding] of this.sessionRegistries) if(source.id===sessionId && this.sessionManager.get(sessionId)!==source){
+          binding.detach();this.sessionRegistries.delete(source);
+        }
+        this.componentHost?.cancel(sessionId);
+        this.hostControlSessions.get(sessionId)?.lifetime.abort(); this.hostControlSessions.delete(sessionId);
+      };
+      this.sessionManager.on('session:delete', deleted);
+      this.detachComponentEvents = () => this.sessionManager.off('session:delete', deleted);
+    }
   }
 
   async start(request: StartAgentRunRequest): Promise<AgentRunSnapshot> {
+    return this.startRun(request);
+  }
+
+  private async startRun(request: StartAgentRunRequest, customPresentation?: NativeCustomPresentation): Promise<AgentRunSnapshot> {
     // Capture values and borrowed signal before any host await; later caller
     // mutation cannot change the approved workspace or selected capabilities.
     request = { ...request };
     if (!request.input.trim()) throw new Error('Le message ne peut pas être vide.');
     const session = this.sessionManager.get(request.sessionId);
     if (!session) throw new Error('Session introuvable.');
+    const side = readSideChat(session);
+    const sideUnavailable = () => Object.assign(new Error('Side chat scope or tool ceiling is unavailable.'), { status: 409, code: 'SIDE_CHAT_UNAVAILABLE' });
+    if (side === false || side && !this.authorizeSideChat) throw sideUnavailable();
+    const parent = side && session.parentId ? this.sessionManager.get(session.parentId) : undefined;
+    const sideCwd = session.cwd, sideWorkspace = session.workspaceId;
+    const sideCurrent = () => !side || Boolean(parent && session.parentId === parent.id && this.sessionManager.get(parent.id) === parent
+      && this.sessionManager.get(session.id) === session && parent.cwd === sideCwd && session.cwd === sideCwd
+      && parent.workspaceId === sideWorkspace && session.workspaceId === sideWorkspace && sideCwd === request.cwd
+      && (sideWorkspace === undefined || request.workspaceId === undefined || request.workspaceId === sideWorkspace)
+      && readSideChat(parent) === undefined && parent.metadata?.subagent !== true && !parent.parentAgentId
+      && JSON.stringify(readSideChat(session)) === JSON.stringify(side));
+    if (!sideCurrent()) throw sideUnavailable();
+    const authorizeSide = async () => !!sideCwd && sideCurrent() && await this.authorizeSideChat!(sideCwd) && sideCurrent();
     const existingId = this.sessionRuns.get(session.id);
     const existing = existingId ? this.runs.get(existingId) : undefined;
     if (this.starting.has(session.id) || (existing && (
       !existing.settled))) {
-      throw new Error('Un agent est déjà actif pour cette session.');
+      throw Object.assign(new Error('Un agent est déjà actif pour cette session.'), { status: 409, code: 'SESSION_BUSY' });
+    }
+    if (this.sessionRegistries.get(session)?.suspended) {
+      throw Object.assign(new Error('Session extensions must be resumed first.'), { status: 409, code: 'SESSION_EXTENSIONS_INACTIVE' });
     }
     const effectiveRequest: StartAgentRunRequest = {
       ...request,
@@ -300,8 +416,13 @@ export class AgentRuntime {
       allowedSkills: request.allowedSkills?.map(value => this.redactText(value)),
       allowedExtensions: request.allowedExtensions?.map(value => this.redactText(value)),
     };
-    if (effectiveRequest.trigger?.kind === 'custom' && effectiveRequest.blocks?.length) {
-      throw new Error('Custom triggers accept text only.');
+    if (effectiveRequest.trigger?.kind === 'custom' && effectiveRequest.blocks) {
+      effectiveRequest.blocks = ownMessageBlocks(effectiveRequest.blocks);
+    }
+    const registry = this.registryFor(session);
+    const sameTree = request.expectedActiveLeafId !== undefined ? this.captureTreeEpoch(session) : undefined;
+    if(registry!==this.extensionRegistry && (session.cwd!==request.cwd || request.workspaceId!==undefined && session.workspaceId!==request.workspaceId)) {
+      throw new Error('Session extension workspace changed.');
     }
     const controller = new AbortController();
     const callerSignal = request.signal;
@@ -310,8 +431,19 @@ export class AgentRuntime {
     const current = (): void => {
       if (controller.signal.aborted) throw new AgentAbortError();
       if (this.sessionManager.get(session.id) !== session) throw new Error('Session introuvable.');
+      if (registry!==this.registryFor(session)) throw new AgentAbortError();
+      if (request.expectedActiveLeafId !== undefined && ((session.activeLeafId ?? null) !== request.expectedActiveLeafId || !sameTree?.()
+        || request.expectedTreeRevision !== this.sessionTreeRevision(session))) {
+        throw Object.assign(new Error('The conversation branch changed before sending.'), { status: 409, code: 'SESSION_BRANCH_CHANGED' });
+      }
+      if (!sideCurrent()) throw sideUnavailable();
     };
-    this.starting.add(session.id);
+    let settleAdmission!:(completion?:Promise<void>)=>void;
+    this.starting.set(session.id,new Promise<void>(resolve=>{settleAdmission=resolve;}));
+    const widgetRevision=registry.getUIRevision(),widgetEpoch=this.captureSessionExtensionSignal(session);
+    const sourceCwd=session.cwd, sourceWorkspace=session.workspaceId;
+    const hookWorkspace={cwd:sourceCwd===effectiveRequest.cwd?sourceCwd:undefined,
+      current:()=>this.sessionManager.get(session.id)===session && session.cwd===sourceCwd && session.workspaceId===sourceWorkspace};
     const releaseAdmission = retainAgentWork();
     let admitted = false;
     try {
@@ -325,25 +457,35 @@ export class AgentRuntime {
           code: 'PROJECT_TRUST_REQUIRED', status: 409,
         });
       }
-      const hook = await awaitAgentAdmission(() => this.extensionRegistry.runBefore('before:agent', {
+      if (side) {
+        const entries = await awaitAgentAdmission(() => this.sessionManager.getRawEntries(session.id), controller.signal);
+        if (!readSideChatOwnEntries(entries, session.activeLeafId, side.boundaryEntryId)
+          || !await awaitAgentAdmission(authorizeSide, controller.signal)) throw sideUnavailable();
+        effectiveRequest.persistSettings = false;
+        effectiveRequest.codemode = { enabled: false };
+        effectiveRequest.cacheWarming = 'off';
+        current();
+      }
+      const hook = await awaitAgentAdmission(() => registry.runBefore('before:agent', {
         sessionId: effectiveRequest.sessionId,
         provider: effectiveRequest.provider,
         input: effectiveRequest.input,
         trigger: Object.freeze({ ...effectiveRequest.trigger! }),
         signal: controller.signal,
-      }), controller.signal);
+      }, controller.signal, hookWorkspace), controller.signal);
       current();
       if (hook.cancelled) throw new Error(this.redactText(hook.reason || "Exécution annulée par une extension."));
       hook.data = this.redactJson(hook.data);
       effectiveRequest.input = hook.data.input;
       const providerName = hook.data.provider;
       effectiveRequest.model ??= session.model;
-      const provider = await awaitAgentAdmission(async () => await this.resolveProvider(providerName)
-        ?? this.extensionRegistry.getVirtualProvider(providerName)
-        ?? (await resolveVirtualModelFallback(this.sessionManager, session.id, this.extensionRegistry.virtualModels,
-          this.resolveProvider, { provider: providerName, id: effectiveRequest.model }, controller.signal))?.provider, controller.signal);
+      const provider = await awaitAgentAdmission(async () => await this.resolveProvider(providerName,registry)
+        ?? registry.getVirtualProvider(providerName)
+        ?? (await resolveVirtualModelFallback(this.sessionManager, session.id, registry.virtualModels,
+          name=>this.resolveProvider(name,registry), { provider: providerName, id: effectiveRequest.model }, controller.signal))?.provider, controller.signal);
       current();
       if (!provider?.validateConfig()) throw new Error(`Provider indisponible : ${providerName}`);
+      if (side && !await awaitAgentAdmission(authorizeSide, controller.signal)) throw sideUnavailable();
       current();
 
       const runId = crypto.randomUUID();
@@ -363,7 +505,8 @@ export class AgentRuntime {
         lastSequence: this.journal.lastSequence(session.id),
       };
       const active: ActiveRun = {
-        snapshot, controller, completion, resolveCompletion, settled: false,
+        snapshot, controller, completion, resolveCompletion, settled: false, registry,
+        ...(side ? { sideChat: { tools: side.tools, authorize: authorizeSide } } : {}),
         delegationPolicy: structuredClone({
           model: snapshot.model, thinking: effectiveRequest.thinking, thinkingBudgets: effectiveRequest.thinkingBudgets,
           toolPreset: effectiveRequest.toolPreset, allowedTools: effectiveRequest.allowedTools,
@@ -378,8 +521,7 @@ export class AgentRuntime {
       // Once admitted to storage, an update must physically settle; cancellation
       // prevents subsequent run/message/provider publication, not write rollback.
       await this.sessionManager.update(session.id, {
-        cwd: effectiveRequest.cwd,
-        workspaceId: effectiveRequest.workspaceId,
+        ...(side ? {} : { cwd: effectiveRequest.cwd, workspaceId: effectiveRequest.workspaceId }),
         agentId: effectiveRequest.agentId ?? runId,
         ...(effectiveRequest.persistSettings === false ? {} : {
           model: effectiveRequest.model,
@@ -393,15 +535,19 @@ export class AgentRuntime {
       current();
       this.runs.set(runId, active);
       this.sessionRuns.set(session.id, runId);
+      const hostState=this.hostControlSessions.get(session.id);if(hostState){hostState.model=undefined;hostState.availableTools=undefined;}
       admitted = true;
-      this.publish(active, 'run.queued', { input: hook.data.input });
+      settleAdmission(completion);
+      if (request.admissionOnly) detach();
+      this.publish(active, 'run.queued', customPresentation?.display === false ? {} : { input: hook.data.input });
       const releaseWork = retainAgentWork();
-      void this.execute(active, effectiveRequest, provider).catch(error => {
+      void this.execute(active, effectiveRequest, provider,widgetRevision,widgetEpoch,customPresentation).catch(error => {
         // Even cleanup failures belong to this run, never to an unobserved task.
         active.snapshot.error = this.redactText(error instanceof Error ? error.message : String(error));
         this.setPhase(active, 'failed');
         this.publish(active, 'run.failed', { message: active.snapshot.error });
       }).finally(() => {
+        active.registry=this.extensionRegistry;
         detach();
         active.settled = true;
         active.resolveCompletion();
@@ -411,7 +557,7 @@ export class AgentRuntime {
     } finally {
       releaseAdmission();
       this.starting.delete(session.id);
-      if (!admitted) detach();
+      if (!admitted) { settleAdmission();detach(); }
     }
   }
 
@@ -423,6 +569,20 @@ export class AgentRuntime {
   getSessionRun(sessionId: string): AgentRunSnapshot | undefined {
     const runId = this.sessionRuns.get(sessionId);
     return runId ? this.getRun(runId) : undefined;
+  }
+
+  /** Passive parent tool snapshot; never prepare MCP or activate a deferred tool. */
+  captureSideChatTools(session: Session, fallback: AgentDelegationPolicy): string[] {
+    if (this.sessionManager.get(session.id) !== session || readSideChat(session) !== undefined) return [];
+    const registry = this.registryFor(session), runId = this.sessionRuns.get(session.id);
+    const run = runId ? this.runs.get(runId) : undefined;
+    const active = run && !run.settled ? run : undefined;
+    const policy = active?.delegationPolicy ?? fallback;
+    const admitted = active?.preparedTools?.toolCatalogue().declared ?? this.createToolLoadout(session.id, {
+      preset: policy.toolPreset, allowedTools: policy.allowedTools, excludedTools: policy.excludedTools, codemode: policy.codemode,
+    }).getTools().map(tool => tool.name);
+    const selected = this.hostControlSessions.get(session.id)?.tools;
+    return selectSideChatTools(registry, selected ? admitted.filter(name => selected.has(name)) : admitted, undefined, session.cwd);
   }
 
   /** Owned selection for host delegation; never grants authority from persisted metadata. */
@@ -477,18 +637,456 @@ export class AgentRuntime {
       : interactionHandle(crypto.randomUUID(), Promise.resolve({ cancelled: true }), () => false, () => false);
   }
 
+  private clearWidgets(registry?:ExtensionRegistry){
+    for(const id of [...this.widgetFrames.keys()]) if(!registry || this.registryFor(this.sessionManager.get(id))===registry){
+      this.widgetFrames.delete(id);this.journal.publish(id,'extension.widgets',{});
+    }
+  }
+  /** Capture inert rows; HTTP must admit canonical cwd and fresh trust before publishing them. */
+  captureWidgetRead(id:string):(()=>WidgetFrame[])|undefined{
+    const frames=this.widgetFrames.get(id);if(!frames || !frames.current())return;
+    return ()=> this.widgetFrames.get(id)===frames && frames.current()?this.redactJson(structuredClone(frames.rows)):[];
+  }
+  private async renderRunWidgets(run:ActiveRun,revision:number,epoch:AbortSignal){
+    const registry=run.registry;
+    if(!this.markdownEnabled || epoch.aborted || revision!==registry.getUIRevision())return;
+    const {sessionId:id,cwd,provider,id:runId}=run.snapshot,session=this.sessionManager.get(id),resolve=this.hostControlOptions.resolveHostControlCwd;
+    if(!session || !resolve)return;
+    const tree=this.captureTreeEpoch(session),workspace=session.workspaceId,selection=session.providerConfig?.type;
+    const current=()=>!epoch.aborted && tree() && this.sessionManager.get(id)===session && session.cwd===cwd && session.workspaceId===workspace && session.providerConfig?.type===selection && this.sessionRuns.get(id)===runId && this.registryFor(session)===registry && registry.getUIRevision()===revision;
+    const allowed=async()=>!run.controller.signal.aborted && current() && await resolve(cwd)===cwd && await this.isProjectTrusted(cwd) && current();
+    const rows:WidgetFrame[]=[];let bytes=0;
+    try{
+      for(const panel of registry.getUIComponents().filter(panel=>panel.placement === undefined || panel.placement === 'status' || panel.placement === 'header').slice(0,32)){
+        if(!await allowed() || !current() || run.controller.signal.aborted)return;
+        try{const row:WidgetFrame={name:this.redactText(panel.name),extensionId:this.redactText(panel.extensionId),placement:panel.placement==='header'?'header':'status',content:this.redactText(panel.render({currentSessionId:id,provider}))};
+          const size=Buffer.byteLength(JSON.stringify(row));if(bytes+size<=65536){bytes+=size;rows.push(row);}
+        }catch{/* A failed presenter does not veto model work. */}
+      }
+      if(!rows.length || !await allowed() || !current() || run.controller.signal.aborted)return;
+      this.widgetFrames.delete(id);this.widgetFrames.set(id,{current,rows});
+      if(this.widgetFrames.size>64){const oldest=this.widgetFrames.keys().next().value!;this.widgetFrames.delete(oldest);this.journal.publish(oldest,'extension.widgets',{});}
+      // The owning run's normal canonical resync carries the new frame; no extra GET.
+    }catch{/* Unavailable presentation is not an agent failure. */}
+  }
+  private clearMarkdown(registry?:ExtensionRegistry):void{
+    const sessions=new Set<string>();
+    for(const [key,entry] of this.markdownCache) if(!registry || this.registryFor(entry.session)===registry){
+      this.markdownCache.delete(key);this.markdownBytes-=entry.bytes;sessions.add(entry.session.id);
+    }
+    for(const sessionId of sessions)this.journal.publish(sessionId,'extension.presentation',{revision:this.markdownRevision(sessionId)});
+  }
+  private markdownRevision(sessionId:string):string {
+    const source=this.sessionManager.get(sessionId);
+    const registry=this.registryFor(source);
+    return `${this.markdownInstance}:${registry===this.extensionRegistry?'shared':'isolated'}:${registry.getMarkdownRevision()}:${source ? this.sessionExtensionEpochs.get(source)?.revision ?? 0 : 0}`;
+  }
+  private markdownSnapshot(sessionId:string):NonNullable<AgentStateSnapshot['markdown']>{
+    const revision=this.markdownRevision(sessionId),session=this.sessionManager.get(sessionId),messages=new Map(session?.messages.map(message=>[message.id,message])??[]),items:Array<{messageId:string;text:string}>=[];let bytes=0;
+    const calls:NonNullable<NonNullable<AgentStateSnapshot['markdown']>['calls']>=[];
+    const id=this.sessionRuns.get(sessionId),run=id?this.runs.get(id):undefined;
+    const active=run&&!run.settled&&!run.controller.signal.aborted?run.snapshot.activeTools??[run.snapshot.activeTool]:[];
+    for(const entry of [...this.markdownCache.values()].reverse()){
+      if(entry.kind==='call'){
+        if(entry.session!==session||entry.cwd!==session?.cwd||entry.revision!==revision||!active.some(tool=>tool?.presentationId===entry.messageId&&tool.id===entry.callId&&tool.name===entry.name&&(entry.sequence===undefined||tool.progress?.sequence===entry.sequence)))continue;
+        const row={presentationId:entry.messageId,text:this.redactText(entry.text),...(entry.sequence!==undefined?{sequence:entry.sequence}:{})},cost=Buffer.byteLength(JSON.stringify(row));
+        if(bytes+cost<=512*1024 && calls.length+items.length<256){bytes+=cost;calls.push(row);}continue;
+      }
+      if(entry.kind==='custom')continue; // Needs independent active-ancestry and trust admission.
+      const message=messages.get(entry.messageId);
+      if(entry.session!==session||entry.cwd!==session?.cwd||entry.revision!==revision||message?.content!==entry.content||message.role!==entry.kind||message.name!==entry.name||message.toolCallId!==entry.callId)continue;
+      const text=this.redactText(entry.text),cost=Buffer.byteLength(JSON.stringify({messageId:entry.messageId,text}));if(bytes+cost>512*1024||items.length+calls.length>=256)continue;bytes+=cost;items.push({messageId:entry.messageId,text});
+    }
+    return {cwd:session?.cwd??'',revision,items,...(calls.length?{calls}:{})};
+  }
+  private dropActiveDisplay(sessionId:string,tool?:ActiveToolSnapshot):void {
+    if(!tool?.presentationId)return;
+    const key=JSON.stringify([sessionId,'active',tool.presentationId]);
+    this.markdownBytes-=this.markdownCache.get(key)?.bytes??0;this.markdownCache.delete(key);
+  }
+  private async admitMarkdown(run:ActiveRun,messageId:string|undefined,content:string,kind:'assistant'|'tool',name?:string,expectedCallId?:string):Promise<void>{
+    const resolve=this.hostControlOptions.resolveHostControlCwd;if(!this.markdownEnabled||!resolve||!messageId)return;
+    const sessionId=run.snapshot.sessionId,cwd=run.snapshot.cwd,session=this.sessionManager.get(sessionId),epoch=this.hostControlLifetime.signal,signal=AbortSignal.any([run.controller.signal,epoch]);
+    const message=session?.messages.find(message=>message.id===messageId);if(!message||message.content!==content||message.role!==kind||message.name!==name||message.toolCallId!==expectedCallId)return;
+    const registry=run.registry,callId=message.toolCallId,rendererRevision=registry.getMarkdownRevision();
+    const current=()=>session?.messages.includes(message)===true&&message.toolCallId===callId&&message.content===content&&message.role===kind&&message.name===name&&!signal.aborted&&!this.hostControlsClosed&&this.runs.get(run.snapshot.id)===run&&this.sessionManager.get(sessionId)===session&&session?.cwd===cwd;
+    const host={scope:{sessionId,cwd},signal,authorize:async()=>current()&&await resolve(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()};
+    const raw=this.redactText(content);
+    const display=kind==='tool'&&name&&callId
+      ? await registry.renderToolResult(this.redactText(name),this.redactText(callId),raw,host,this.redactText)
+      : await registry.renderMarkdown(raw,{...host,kind,name});
+    if(!display||!current()||this.registryFor(session)!==registry||display.revision!==registry.getMarkdownRevision()||display.revision!==rendererRevision)return;
+    this.cacheDisplay(session!,messageId,content,this.redactText(display.text),kind,name,callId);
+  }
+  /** Read only after the transcript host has admitted a visible active-ancestry row. */
+  customDisplayText(session:Session,row:{id:string;customType:string;content:string}):string|undefined {
+    const cached=this.markdownCache.get(JSON.stringify([session.id,'message',row.id]));
+    return cached?.kind==='custom' && cached.session===session && cached.cwd===session.cwd && cached.name===row.customType && cached.content===row.content && cached.revision===this.markdownRevision(session.id)?cached.text:undefined;
+  }
+  private captureCustomDisplay(sessionId:string,caller:AbortSignal){
+    const resolve=this.hostControlOptions.resolveHostControlCwd,source=this.sessionManager.get(sessionId),cwd=source?.cwd;
+    if(!this.markdownEnabled || !resolve || !source || !cwd)return;
+    const registry=this.registryFor(source),revision=registry.getMarkdownRevision(),signal=AbortSignal.any([caller,this.captureSessionExtensionSignal(source)]),sameTree=this.captureTreeEpoch(source);
+    return async(row:{id:string;customType:string;content:string})=>{
+      const current=()=>!signal.aborted && sameTree() && this.sessionManager.get(sessionId)===source && source.cwd===cwd && source.activeLeafId===row.id && this.registryFor(source)===registry && revision===registry.getMarkdownRevision();
+      if(current()){
+        const display=await registry.renderCustomMessage(row.customType,this.redactText(row.content),{scope:{sessionId,cwd},signal,
+          authorize:async()=>current() && await resolve(cwd)===cwd && await this.isProjectTrusted(cwd) && current()});
+        if(display && current()){this.cacheDisplay(source,row.id,row.content,this.redactText(display.text),'custom',row.customType);return;}
+      }
+      if(this.sessionManager.get(sessionId)===source)this.publishSessionEvent(sessionId,'extension.presentation',{});
+    };
+  }
+  private cacheDisplay(session:Session,messageId:string,content:string,text:string,kind:'assistant'|'tool'|'call'|'custom',name?:string,callId?:string,sequence?:number):void{
+    const sessionId=session.id,cwd=session.cwd!,key=JSON.stringify([sessionId,kind==='call'?'active':'message',messageId]),revision=this.markdownRevision(sessionId),bytes=Buffer.byteLength(text)+Buffer.byteLength(content)+Buffer.byteLength(key)+Buffer.byteLength(callId??'');
+    this.markdownBytes-=this.markdownCache.get(key)?.bytes??0;this.markdownCache.delete(key);this.markdownCache.set(key,{session:session!,cwd,messageId,text,content,kind,name,callId,sequence,revision,bytes});this.markdownBytes+=bytes;
+    const evicted=new Set<string>();
+    while(this.markdownBytes>16*1024*1024||this.markdownCache.size>1000){const [old,entry]=this.markdownCache.entries().next().value!;this.markdownCache.delete(old);this.markdownBytes-=entry.bytes;evicted.add(entry.session.id);}
+    for(const oldSessionId of evicted)if(oldSessionId!==sessionId)this.journal.publish(oldSessionId,'extension.presentation',{revision:this.markdownRevision(oldSessionId)});
+    this.journal.publish(sessionId,'extension.presentation',{revision,...(sequence!==undefined?{progress:true}:{})});
+  }
+
+  private retireHostControls(): void {
+    this.clearWidgets();this.clearMarkdown();    this.hostControlLifetime.abort(); this.hostControlLifetime = new AbortController();
+    for (const state of this.hostControlSessions.values()) state.lifetime.abort();
+    this.hostControlSessions.clear();
+  }
+
+  private captureSessionExtensionSignal(source?: Session): AbortSignal {
+    if (!source) return this.hostControlLifetime.signal;
+    let epoch=this.sessionExtensionEpochs.get(source);
+    if (!epoch) { epoch={controller:new AbortController(),revision:0}; this.sessionExtensionEpochs.set(source,epoch); }
+    return AbortSignal.any([this.hostControlLifetime.signal,epoch.controller.signal]);
+  }
+
+  /** Capture executable epoch before an adapter awaits session/workspace preparation. */
+  captureHostControl(caller?: AbortSignal, source?:Session): (sessionId: string) => ExtensionHostControl | undefined {
+    const epoch=this.captureSessionExtensionSignal(source);
+    const signal = caller ? AbortSignal.any([epoch,caller]) : epoch;
+    return sessionId => source && (signal.aborted || this.sessionManager.get(sessionId)!==source)
+      ? undefined : this.createHostControl(sessionId, signal);
+  }
+
+  /** Explicit host composition; every call captures its current run before asynchronous authorization. */
+  createHostControl(sessionId: string, caller?: AbortSignal): ExtensionHostControl | undefined {
+    const resolveRequest = this.hostControlOptions.resolveHostControlRequest, resolveCwd = this.hostControlOptions.resolveHostControlCwd;
+    const session = this.sessionManager.get(sessionId), cwd = session?.cwd;
+    if (!resolveRequest || !resolveCwd || !session || !cwd || this.hostControlsClosed) return undefined;
+    let state = this.hostControlSessions.get(sessionId);
+    if (state?.session !== session || state?.cwd !== cwd) {
+      state?.lifetime.abort();
+      state = { session, cwd, lifetime: new AbortController(), next: new AgentMessageQueue() };
+      this.hostControlSessions.set(sessionId, state);
+    }
+    const owned = state, registry=this.registryFor(session);
+    const signal = AbortSignal.any([this.captureSessionExtensionSignal(session), owned.lifetime.signal, ...(caller ? [caller] : [])]);
+    const current = () => !signal.aborted && this.sessionManager.get(sessionId) === session && session.cwd === cwd && this.registryFor(session)===registry;
+    const active = () => { const id = this.sessionRuns.get(sessionId), run = id ? this.runs.get(id) : undefined; return run && !run.settled ? run : undefined; };
+    const scope = Object.freeze({ sessionId, cwd });
+    const invoke = (message: ExtensionHostMessage | undefined, options?: {signal?: AbortSignal}, refresh = false) => {
+      const captured = active(), capturedId=this.sessionRuns.get(sessionId);
+      const display=!captured && message!==undefined?this.captureCustomDisplay(sessionId,options?.signal?AbortSignal.any([signal,options.signal]):signal):undefined;
+      const control = createExtensionHostControl({ scope, signal,
+        authorize: async (_scope, actionSignal) => {
+          if (!current() || actionSignal.aborted || await resolveCwd(cwd) !== cwd) return false;
+          const trusted = await this.isProjectTrusted(cwd);
+          return trusted && current() && !actionSignal.aborted;
+        },
+        ...(this.mcpHost?{refreshMcp:async(_scope:ExtensionHostScope,actionSignal:AbortSignal)=>{
+          const valid=()=>current()&&!actionSignal.aborted&&active()===captured&&this.sessionRuns.get(sessionId)===capturedId&&!this.starting.has(sessionId)&&!captured?.controller.signal.aborted;
+          if(!valid())return false;const policy=await resolveRequest(session,actionSignal);
+          if(readSideChat(session)!==undefined||!valid()||captured?.delegationPolicy.toolPreset==='chat-only'||captured?.delegationPolicy.allowedTools?.length===0||policy.toolPreset==='chat-only'||policy.allowedTools?.length===0||await resolveCwd(cwd)!==cwd||!await this.isProjectTrusted(cwd)||!valid())return false;
+          await this.mcpHost!.prepareForPrompt({sessionId,cwd,preset:policy.toolPreset,signal:actionSignal,
+            ...(registry!==this.extensionRegistry?{registeredServers:registry.mcpServers}:{})});
+          if (!valid()) return false;
+          if (!captured) this.mcpHost!.finishPrompt(sessionId);
+          return true;
+        }}:{}),
+        stop: () => {
+          if (!current() || !captured || captured.snapshot.cwd !== cwd || active() !== captured || captured.controller.signal.aborted || ['completed','failed','stopped'].includes(captured.snapshot.phase)) return false;
+          owned.next.clear(); this.stop(captured.snapshot.id); return true;
+        },
+        send: async (value, _scope, actionSignal) => {
+          if (!current() || actionSignal.aborted || active() !== captured || this.sessionRuns.get(sessionId)!==capturedId || this.starting.has(sessionId) || captured?.controller.signal.aborted
+            || captured && (captured.snapshot.cwd !== cwd || ['completed','failed','stopped'].includes(captured.snapshot.phase))) return false;
+          let content=value.content,blocks=value.blocks;
+          if(value.kind==='user'){
+            const hostControl=this.createHostControl(sessionId,actionSignal);
+            const processed=await processExtensionInput(registry,{sessionId,cwd,source:'extension',signal:actionSignal,...(value.delivery?{delivery:value.delivery}:{}),
+              input:{content,...(blocks?{blocks:blocks as InputMessageBlock[]}:{})},
+              context:{sessionManager:this.sessionManager,currentSessionId:sessionId,cwd,notify:(message,level='info')=>this.publishSessionEvent(sessionId,'notice',{message,level}),...(hostControl?{hostControl}:{})}},
+              async()=>current()&&!actionSignal.aborted&&active()===captured&&this.sessionRuns.get(sessionId)===capturedId&&!this.starting.has(sessionId)
+                &&await resolveCwd(cwd)===cwd&&await this.isProjectTrusted(cwd)===true&&current());
+            if(processed.status==='handled')return true;
+            if(!current()||actionSignal.aborted||active()!==captured||this.sessionRuns.get(sessionId)!==capturedId||this.starting.has(sessionId))return false;
+            content=processed.input.content;blocks=processed.input.blocks?[...processed.input.blocks]:undefined;
+          }
+          const customPresentation = value.kind === 'custom' ? {display:value.display,details:value.details} : undefined;
+          const queued: NativeQueuedMessage = { id: crypto.randomUUID(), kind: value.delivery === 'followUp' ? 'follow-up' : 'steer',
+            content: this.redactText(content), createdAt: new Date().toISOString(),
+            ...(blocks?{blocks:this.redactJson(structuredClone(blocks))}:{}),
+            ...(value.kind === 'custom' ? { customType: value.type, triggerTurn: value.triggerTurn, customPresentation } : {}) };
+          if (value.kind === 'custom' && value.delivery === 'nextTurn') {
+            if (owned.next.size() + (captured?.queue.size() ?? 0) >= 100) return false;
+            owned.next.enqueue('follow-up', queued); return true;
+          }
+          if (captured) {
+            if (value.kind === 'user' && value.delivery === undefined || captured.queue.size() + owned.next.size() >= 100) return false;
+            if (value.kind === 'custom' && value.triggerTurn === false) queued.kind = 'follow-up';
+            captured.queue.enqueue(queued.kind, queued); this.publishQueue(captured); return true;
+          }
+          if (value.kind === 'custom' && !value.triggerTurn) {
+            let prepared={content:queued.content,blocks:queued.blocks};
+            if(queued.blocks?.some(block=>block.type==='image')){
+              const policy=await resolveRequest(session,actionSignal);
+              if(!current()||actionSignal.aborted||active()!==captured||this.starting.has(sessionId)||await resolveCwd(cwd)!==cwd||!await this.isProjectTrusted(cwd))return false;
+              prepared=await this.prepareSessionImages(sessionId,cwd,policy.provider,policy.model,queued.content,queued.blocks,actionSignal,registry);
+            }
+            if(await resolveCwd(cwd)!==cwd||!await this.isProjectTrusted(cwd)||!current()||actionSignal.aborted||active()!==captured||this.sessionRuns.get(sessionId)!==capturedId||this.starting.has(sessionId))return false;
+            const entry=await this.sessionManager.appendCustomMessage(sessionId, value.type, prepared.content, { ...customPresentation,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{}) }, { signal: actionSignal });
+            if(entry?.display)await display?.(entry);
+            return true;
+          }
+          const policy = await resolveRequest(session, actionSignal);
+          if (!current() || actionSignal.aborted || active() !== captured || this.starting.has(sessionId)
+            || await resolveCwd(cwd) !== cwd || !await this.isProjectTrusted(cwd)) return false;
+          if (!current() || actionSignal.aborted || active() !== captured || this.sessionRuns.get(sessionId)!==capturedId || this.starting.has(sessionId)) return false;
+          await this.startRun({ ...policy, sessionId, cwd, input: queued.content, blocks:queued.blocks,
+            trigger: value.kind === 'custom' ? { kind: 'custom', type: value.type } : { kind: 'user' }, signal: actionSignal, admissionOnly: true }, customPresentation);
+          return true;
+        },
+      });
+      return refresh?control.refreshMcp!(options):message === undefined ? control.stop(options) : control.send(message, options);
+    };
+    const resolveSelection=this.hostControlOptions.resolveHostSelection,applySelection=this.hostControlOptions.applyHostSelection;
+    const selectionBase=()=>{const run=active();return run?owned.model??{provider:run.snapshot.provider,model:run.snapshot.model}:undefined;};
+    const selection=resolveSelection&&applySelection?createExtensionHostSelection({scope,signal,
+      authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await resolveCwd(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()&&!actionSignal.aborted,
+      read:async(_scope,actionSignal)=>{
+        const run=active(), modelSelection=owned.model, toolSelection=owned.tools, prepared=run?.preparedTools;
+        const {supportsTools,...snapshot}=await resolveSelection(session,actionSignal,selectionBase());
+        if(!current()||actionSignal.aborted||active()!==run||run?.preparedTools!==prepared||owned.model!==modelSelection||owned.tools!==toolSelection)return undefined;
+        const catalogue = supportsTools===false ? undefined : prepared?.toolCatalogue();
+        const available=supportsTools===false?[]:catalogue?.admitted.map(tool=>tool.name)??owned.availableTools??[...snapshot.availableTools];
+        const declared=catalogue?.declared??(owned.tools?available:snapshot.activeTools);
+        const toolMetadata=supportsTools===false?[]:catalogue
+          ? readExtensionToolMetadata(catalogue.admitted,available,row=>this.redactJson(row))
+          : snapshot.toolMetadata?.filter(row=>available.includes(row.name)).map(row=>this.redactJson(row));
+        const model=owned.model?.model??run?.snapshot.model??snapshot.model;
+        return{...snapshot,...(run?{provider:owned.model?.provider??run.snapshot.provider}:{}),...(model===undefined?{}:{model}),availableTools:available,...(toolMetadata ? {toolMetadata} : {}),activeTools:declared.filter(name=>available.includes(name)&&(!owned.tools||owned.tools.has(name)))};
+      },
+      apply:async(change,_scope,actionSignal)=>{
+        const captured=active(),capturedId=this.sessionRuns.get(sessionId);const valid=()=>current()&&!actionSignal.aborted&&active()===captured&&this.sessionRuns.get(sessionId)===capturedId&&!this.starting.has(sessionId)
+          &&(!captured||!captured.controller.signal.aborted&&!['completed','failed','stopped'].includes(captured.snapshot.phase));
+        if(!valid())return false;
+        if(change.kind==='tools'){
+          const snapshot=await resolveSelection(session,actionSignal,selectionBase());if(!valid())return false;
+          const prepared=captured?.preparedTools;
+          const allowed=new Set(snapshot.supportsTools===false?[]:prepared?.availableTools()??owned.availableTools??snapshot.availableTools);owned.tools=new Set(change.names.filter(name=>allowed.has(name)));prepared?.definitions(owned.tools);this.publishSessionEvent(sessionId,'extension.selection',{});return true;
+        }
+        const accepted=await applySelection(session,change,actionSignal,selectionBase(),valid);
+        if(accepted&&change.kind==='model')owned.model={provider:change.provider,model:change.model};
+        if(accepted)this.publishSessionEvent(sessionId,'extension.selection',{});
+        return accepted;
+      },
+    }):undefined;
+    const activity=createExtensionHostActivity({scope,signal,
+      authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await resolveCwd(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()&&!readSignal.aborted,
+      read:()=>{if(!current())return undefined;const run=active();return{idle:!run&&!this.starting.has(sessionId),steering:run?.queue.size('steer')??0,followUp:run?.queue.size('follow-up')??0,nextTurn:owned.next.size()};},
+    });
+    const context=createExtensionHostContext({scope,signal,
+      authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await resolveCwd(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()&&!readSignal.aborted,
+      read:()=>{if(!current())return undefined;const prompt=session.metadata&&Object.getOwnPropertyDescriptor(session.metadata,'systemPrompt')?.value;
+        const settings=this.hostControlOptions.readHostSettings?.(session);
+        return{catalogue:this.hostControlOptions.readHostCatalogue?.(session)??readExtensionCatalogue(registry),...(typeof prompt==='string'?{systemPrompt:prompt}:{}),
+          ...(settings ? {settings} : {}),tokens:this.sessionManager.estimateContextTokens(sessionId),contextWindow:this.sessionManager.getCompactionContextWindow(sessionId)??null};},
+    });
+    return Object.freeze({ scope, activity, context, ...(this.mcpHost?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}), ...(selection?{selection}:{}), send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
+      if (message === undefined) return Promise.resolve({ status: 'refused' as const });
+      return invoke(message, options);
+    }, stop: (options?: {signal?: AbortSignal}) => invoke(undefined, options) });
+  }
+
+  createTerminalComponentRequester(sessionId: string, signal?: AbortSignal): TerminalComponentRequester {
+    const source=this.sessionManager.get(sessionId);
+    if (!this.componentHost) return async () => ({ status: 'cancelled' });
+    const epoch=this.captureSessionExtensionSignal(source);
+    const request=this.componentHost.bind(sessionId,signal ? AbortSignal.any([epoch,signal]) : epoch);
+    return (factory,options)=>!source || this.sessionManager.get(sessionId)===source ? request(factory,options) : Promise.resolve({status:'cancelled'});
+  }
+
+  async inputTerminalComponent(sessionId: string, id: string, input: import('./events.js').TerminalComponentInput): Promise<AgentStateSnapshot> {
+    if (!this.componentHost) throw Object.assign(new Error('Terminal components unavailable.'), { status: 404 });
+    await this.componentHost.input(sessionId, id, input);
+    return this.snapshot(sessionId);
+  }
+
+  cancelTerminalComponents(sessionId?: string): void { this.componentHost?.cancel(sessionId); }
+  closeTerminalComponentHost(): void {
+    this.componentHost?.shutdown(); this.detachComponentEvents?.(); this.detachComponentEvents = undefined;
+    for(const binding of this.sessionRegistries.values())binding.detach();
+    this.sessionRegistries.clear();
+    this.hostControlsClosed = true;this.detachWidgets?.();this.detachWidgets=undefined;this.detachMarkdown?.();this.detachMarkdown=undefined; this.retireHostControls();
+  }
+
   /** Call only after a successful executable/tool generation commit, never on failed rebuilds. */
   clearExtensionInteractions(): void {
     this.interactionEpoch++;
+    this.retireHostControls();
+    this.componentHost?.cancel();
     for (const run of this.runs.values()) this.cancelInteractions(run);
+  }
+
+  /** Native admission lease for an exact, already published isolated generation. */
+  captureSessionExtensionLease(source:Session,registry:ExtensionRegistry):AbortSignal|undefined {
+    if(this.hostControlsClosed || registry===this.extensionRegistry || this.sessionManager.get(source.id)!==source
+      || this.registryFor(source)!==registry)return;
+    return this.captureSessionExtensionSignal(source);
+  }
+
+  /** Passive lookup of the registry for an addressed, already loaded session. */
+  getSessionExtensionRegistry(sessionId: string): ExtensionRegistry {
+    return this.registryFor(this.sessionManager.get(sessionId));
+  }
+
+  private registryFor(source?:Session):ExtensionRegistry {
+    const binding=source && this.sessionRegistries.get(source);
+    return binding && source?.cwd===binding.cwd && source.workspaceId===binding.workspaceId ? binding.registry : this.extensionRegistry;
+  }
+
+  /** Publish an already prepared registry to one idle source; the caller owns loading and disposal. */
+  bindSessionExtensionRegistry(source:Session, registry:ExtensionRegistry):boolean {
+    if(this.capturePendingAgentWork(source.id))return false;
+    return this.publishSessionExtensionRegistry(source,registry);
+  }
+
+  reserveSessionExtensionReload(source:Session): {publish(registry:ExtensionRegistry, suspended?:boolean):boolean;release():void}|undefined {
+    const release=this.reserveManualCompaction(source);
+    if(!release)return;
+    const pending=this.starting.get(source.id);
+    let published=false;
+    return {release,publish:(registry,suspended)=>{
+      if(published || this.starting.get(source.id)!==pending)return false;
+      return published=this.publishSessionExtensionRegistry(source,registry,suspended);
+    }};
+  }
+
+  private publishSessionExtensionRegistry(source:Session,registry:ExtensionRegistry,suspended=false):boolean {
+    const cwd=source.cwd, previous=this.sessionRegistries.get(source);
+    if(!cwd || this.hostControlsClosed || this.sessionManager.get(source.id)!==source
+      || source.commands?.some(row=>row.status==='running'||row.status==='queued') || registry===this.extensionRegistry
+      || [...this.sessionRegistries].some(([session,binding])=>session!==source && binding.registry===registry))return false;
+    if(previous?.registry===registry)return this.registryFor(source)===registry;
+    const workspaceId=source.workspaceId;
+    const detachUI=this.markdownEnabled?registry.onUIChange(()=>this.clearWidgets(registry)):undefined;
+    const detachMarkdown=this.markdownEnabled?registry.onMarkdownChange(()=>this.clearMarkdown(registry)):undefined;
+    previous?.detach();
+    this.sessionRegistries.set(source,{registry,cwd,workspaceId,suspended,detach:()=>{detachUI?.();detachMarkdown?.();}});
+    return this.retireSessionExtensionInteractions(source);
+  }
+
+  /** After an isolated generation commits, retire the addressed idle source only. */
+  retireSessionExtensionInteractions(source: Session): boolean {
+    const id=source.id, runId=this.sessionRuns.get(id);
+    if (this.hostControlsClosed || this.sessionManager.get(id)!==source || runId && !this.runs.get(runId)?.settled) return false;
+    const epoch=this.sessionExtensionEpochs.get(source),state=this.hostControlSessions.get(id);
+    this.sessionExtensionEpochs.set(source,{controller:new AbortController(),revision:(epoch?.revision??0)+1});
+    this.hostControlSessions.delete(id);
+    const widgets=this.widgetFrames.delete(id);
+    for (const [key,entry] of this.markdownCache) if (entry.session===source) {
+      this.markdownBytes-=entry.bytes;this.markdownCache.delete(key);
+    }
+    this.componentHost?.cancel(id);
+    epoch?.controller.abort();state?.lifetime.abort();
+    if(widgets)this.journal.publish(id,'extension.widgets',{});
+    if(this.markdownEnabled)this.journal.publish(id,'extension.presentation',{revision:this.markdownRevision(id)});
+    return true;
   }
 
   snapshot(sessionId: string): AgentStateSnapshot {
     return {
       sessionId,
       lastSequence: this.journal.lastSequence(sessionId),
+      ...(this.markdownEnabled?{markdown:this.markdownSnapshot(sessionId)}:{}),
+      ...(this.componentHost ? { components: this.componentHost.snapshots(sessionId) } : {}),
       run: this.getSessionRun(sessionId),
     };
+  }
+
+  /** Request-local view effects may not publish across an admitted same-object branch change. */
+  captureTreeEpoch(session:Session):()=>boolean {
+    const epoch=this.treeEpochs.get(session);
+    return ()=>epoch!==null && this.treeEpochs.get(session)===epoch;
+  }
+
+  sessionTreeRevision(session: Session): string | null {
+    return this.treeEpochs.get(session) ?? null;
+  }
+
+  /** Native same-journal navigation. Keep the exact tool selection, not the old branch's queue/authority. */
+  async navigateHostTree(session:Session,entryId:string,caller:AbortSignal,authorize:()=>Promise<boolean>,commit:()=>void,summary?:Pick<import('../sessions/branch-summarization.js').BranchNavigationOptions,'summarizer'|'contextWindow'|'reserveTokens'|'customInstructions'>,
+    beforeUser = false):Promise<boolean> {
+    const id=session.id, owned=this.hostControlSessions.get(id), runId=this.sessionRuns.get(id), leaf=session.activeLeafId;
+    if(!owned || owned.session!==session)return false;
+    const signal=AbortSignal.any([owned.lifetime.signal,caller]);
+    let reservation:Promise<void>|undefined,release:(()=>void)|undefined,physical:Promise<unknown>|undefined;
+    let committing=false;
+    const reserve=()=>{release=this.reserveSessionMutation(id);reservation=this.starting.get(id);};
+    const current=()=>!signal.aborted && this.hostControlSessions.get(id)===owned && this.sessionManager.get(id)===session
+      && session.cwd===owned.cwd && session.activeLeafId===leaf && this.sessionRuns.get(id)===runId && this.starting.get(id)===reservation
+      && (!runId || this.runs.get(runId)?.settled===true) && !session.commands?.some(row=>row.status==='running'||row.status==='queued');
+    try {
+      if(!current())return false;
+      if(summary){
+        if(!retireScheduledSessionWarm(this.sessionManager,id))return false;
+        reserve();
+      }
+      const summarize=summary?.summarizer;
+      const admission = { authorize: async () => current() && await authorize() && current(), commit: () => {
+        if(!current() || !retireScheduledSessionWarm(this.sessionManager,id))throw Error('Tree navigation unavailable.');
+        commit();if(!reservation)reserve();committing=true;this.treeEpochs.set(session,null);
+      } };
+      const moved = beforeUser ? Boolean(await this.sessionManager.branchBeforeEntry(id, entryId, { signal }, admission))
+        : (await this.sessionManager.navigateTree(id,entryId,{...summary,summarize:!!summary,signal,
+          ...(summarize?{summarizer:request=>{
+            if(!current())throw new AgentAbortError();
+            const work=summarize(request);physical=work;return work;
+          }}:{})},admission)).status === 'navigated';
+      if (!moved) return false;
+      if(this.hostControlSessions.get(id)===owned){
+        this.hostControlSessions.set(id,{session,cwd:owned.cwd,tools:owned.tools,lifetime:new AbortController(),next:new AgentMessageQueue()});
+        owned.lifetime.abort();this.componentHost?.cancel(id);
+      }
+      this.publishSessionEvent(id,'session.tree',{});return true;
+    } finally {
+      // The journal ticket can withdraw before an ignored provider settles.
+      if(physical)await physical.catch(()=>{});
+      if(committing)this.treeEpochs.set(session,crypto.randomUUID());
+      release?.();
+    }
+  }
+
+  /** Reserve the exact session against new runs and other branch mutations until physical settlement. */
+  reserveManualCompaction(session:Session):(()=>void)|undefined {
+    const id=session.id, runId=this.sessionRuns.get(id),run=runId?this.runs.get(runId):undefined;
+    if(this.hostControlsClosed || this.sessionManager.get(id)!==session || this.starting.has(id) || run && !run.settled
+      || session.commands?.some(row=>row.status==='running'||row.status==='queued') || !retireScheduledSessionWarm(this.sessionManager,id))return;
+    return this.reserveSessionMutation(id);
+  }
+
+  private reserveSessionMutation(id:string):()=>void {
+    let settle!:()=>void;
+    const pending=new Promise<void>(resolve=>{settle=resolve;});this.starting.set(id,pending);
+    return ()=>{if(this.starting.get(id)===pending)this.starting.delete(id);settle();};
+  }
+
+  /** Capture this session's current startup/run or reserved mutation settlement only. */
+  capturePendingAgentWork(sessionId:string):Promise<void>|undefined {
+    const id=this.sessionRuns.get(sessionId), run=id?this.runs.get(id):undefined;
+    const work=this.starting.get(sessionId) ?? (run && !run.settled ? run.completion : undefined);
+    const lifetime=this.hostControlSessions.get(sessionId)?.lifetime.signal;
+    // Wake the command for its final ownership check if the session/host retires mid-wait.
+    return work && lifetime ? awaitAgentAdmission(()=>work,lifetime).catch(()=>{}) : work;
   }
 
   async wait(runId: string): Promise<AgentRunSnapshot | undefined> {
@@ -514,6 +1112,7 @@ export class AgentRuntime {
       createdAt: new Date().toISOString(),
     };
     try {
+      if (run.queue.size() + (this.hostControlSessions.get(run.snapshot.sessionId)?.next.size() ?? 0) >= 100) throw new Error('Agent message queue is full (100 entries).');
       run.queue.enqueue(kind, message);
     } catch (error) {
       throw Object.assign(error instanceof Error ? error : new Error(String(error)), {
@@ -560,9 +1159,12 @@ export class AgentRuntime {
       return this.redactJson({ ...cloneSnapshot(pending.snapshot), phase: 'stopped' });
     }
     const run = this.requireActive(runId);
+    this.hostControlSessions.get(run.snapshot.sessionId)?.next.clear();
     run.controller.abort();
+    if (run.queue.clear().ordered.length) this.publishQueue(run);
     this.cancelInteractions(run);
     run.snapshot.retry = undefined;
+    for(const tool of run.snapshot.activeTools??[run.snapshot.activeTool])this.dropActiveDisplay(run.snapshot.sessionId,tool);
     run.snapshot.activeTool = undefined;
     if (run.snapshot.activeTools) run.snapshot.activeTools = undefined;
     run.snapshot.extensionRequest = undefined;
@@ -575,6 +1177,9 @@ export class AgentRuntime {
     run: ActiveRun,
     request: StartAgentRunRequest,
     provider: AiProvider,
+    widgetRevision:number,
+    widgetEpoch:AbortSignal,
+    customPresentation?: NativeCustomPresentation,
   ): Promise<void> {
     let failure: unknown;
     let failed = false;
@@ -583,24 +1188,35 @@ export class AgentRuntime {
     this.publish(run, 'run.started', { cwd: run.snapshot.cwd, provider: run.snapshot.provider });
 
     try {
+      if (!run.sideChat) await this.renderRunWidgets(run,widgetRevision,widgetEpoch);
       let hasPrompt = true;
       let initial = true;
-      let queued: QueuedAgentMessage[] = [];
+      let queued: NativeQueuedMessage[] = [];
       while (hasPrompt) {
         if (run.controller.signal.aborted) throw new AgentAbortError();
         const preparedTools = await this.prepareRunTools(run, request);
+        run.preparedTools=preparedTools;
         if (run.controller.signal.aborted) throw new AgentAbortError();
         if (initial) {
-          await this.persistInitial(run, request);
+          const pending = this.hostControlSessions.get(run.snapshot.sessionId);
+          if (pending && pending.session === this.sessionManager.get(run.snapshot.sessionId) && pending.cwd === run.snapshot.cwd) await this.persistQueued(run, request, pending.next.clear().ordered);
+          await this.persistInitial(run, request, customPresentation);
           initial = false;
         } else {
           await this.persistQueued(run, request, queued);
-          request = { ...request, trigger: { kind: 'user' } };
+          const triggering = [...queued].reverse().find(message => message.triggerTurn !== false);
+          request = { ...request, trigger: triggering?.customType ? { kind: 'custom', type: triggering.customType } : { kind: 'user' } };
           queued = [];
         }
         await this.executePrompt(run, request, provider, preparedTools);
         if (run.controller.signal.aborted) throw new AgentAbortError();
-        const batch = this.takeNextQueued(run);
+        await this.flushQuietCustom(run, request);
+        let batch = this.takeNextQueued(run);
+        while (batch && batch.items.every(message => message.customType && message.triggerTurn === false)) {
+          await this.persistQueued(run, request, batch.items);
+          if (run.controller.signal.aborted) throw new AgentAbortError();
+          batch = this.takeNextQueued(run);
+        }
         if (batch) {
           queued = batch.items;
           this.setPhase(run, 'prompting');
@@ -625,20 +1241,23 @@ export class AgentRuntime {
         ? new AggregateError([failure, error], 'Agent execution and cleanup failed.') : error;
       failed = true;
     }
+    run.componentLifetime?.abort();
     run.snapshot.completedAt = new Date().toISOString();
     run.snapshot.retry = undefined;
+    for(const tool of run.snapshot.activeTools??[run.snapshot.activeTool])this.dropActiveDisplay(run.snapshot.sessionId,tool);
     run.snapshot.activeTool = undefined;
     if (run.snapshot.activeTools) run.snapshot.activeTools = undefined;
     run.snapshot.extensionRequest = undefined;
     this.cancelInteractions(run);
     const stopped = !cleanupFailed && (run.controller.signal.aborted || failure instanceof AgentAbortError);
+    if (stopped) this.hostControlSessions.get(run.snapshot.sessionId)?.next.clear();
     const phase = stopped ? 'stopped' : failed ? 'failed' : 'completed';
     if (failed && !stopped) run.snapshot.error = this.redactText(failure instanceof Error ? failure.message : String(failure));
     this.setPhase(run, phase);
     this.publish(run, `run.${phase}`, phase === 'failed'
       ? { message: run.snapshot.error } : { completedAt: run.snapshot.completedAt });
     // Notifications are isolated observers, not work extending the run lifetime.
-    if (phase !== 'stopped') void Promise.resolve().then(() => this.onNotification?.(
+    if (!run.sideChat && phase !== 'stopped') void Promise.resolve().then(() => this.onNotification?.(
       phase === 'completed' ? 'completion' : 'attention', this.redactJson(cloneSnapshot(run.snapshot)),
     )).catch(() => undefined);
   }
@@ -649,18 +1268,25 @@ export class AgentRuntime {
     provider: AiProvider,
     preparedTools: PreparedRunTools,
   ): Promise<void> {
+    const registry=run.registry;
     let latestMessageId: string | undefined;
+    const liveDisplays=new WeakMap<ActiveToolSnapshot,(stage:'call'|'progress',text:string,sequence?:number)=>Promise<void>>();
+    const selectedDefinitions=()=>{
+      const owned=this.hostControlSessions.get(run.snapshot.sessionId),definitions=preparedTools.definitions(owned?.tools);
+      if(owned){owned.availableTools=preparedTools.availableTools();return definitions.filter(tool=>!owned.tools||owned.tools.has(tool.name));}
+      return definitions;
+    };
     await runToolLoop({
       sessionManager: this.sessionManager,
       sessionId: run.snapshot.sessionId,
-      extensionRegistry: this.extensionRegistry,
+      extensionRegistry: registry,
       toolContext: await this.toolContext(run, provider, request),
       provider: run.snapshot.provider,
-      resolveImageProvider: name => this.resolveProvider(name),
+      resolveImageProvider: name => this.resolveProvider(name,registry),
       imageAutoResize: (await awaitAgentAdmission(() => Promise.resolve(this.resolveImageOptions?.(run.snapshot.cwd)), run.controller.signal))?.autoResize,
       trigger: request.trigger,
-      tools: preparedTools.definitions(),
-      resolveTools: () => preparedTools.definitions(),
+      tools: selectedDefinitions(),
+      resolveTools: selectedDefinitions,
       canExecuteInParallel: name => preparedTools.canExecuteInParallel(name),
       executeTool: (name, input, context, signal) => preparedTools.execute(
         name, input, context, signal,
@@ -678,18 +1304,40 @@ export class AgentRuntime {
           ...(response.stopReason === 'length' ? { stopReason: 'length' } : {}),
         });
       },
-      onToolCall: call => {
-        const tool = { id: call.id, name: call.name, input: structuredClone(call.input), startedAt: new Date().toISOString() };
+      onToolCall: async call => {
+        const name=this.redactText(call.name),resolve=this.hostControlOptions.resolveHostControlCwd;
+        const callDisplay=this.markdownEnabled&&registry.hasToolRenderer(name,'call');
+        const progressDisplay=this.markdownEnabled&&registry.hasToolRenderer(name,'progress');
+        const present=resolve&&(callDisplay||progressDisplay);
+        const sessionId=run.snapshot.sessionId,cwd=run.snapshot.cwd,source=present?this.sessionManager.get(sessionId):undefined;
+        const revision=registry.getMarkdownRevision(),epoch=this.captureSessionExtensionSignal(source);
+        const tool:ActiveToolSnapshot = { ...(present?{presentationId:crypto.randomUUID()}:{}),id: call.id, name: call.name, input: structuredClone(call.input), startedAt: new Date().toISOString() };
         if (run.snapshot.activeTool) run.snapshot.activeTools = [...(run.snapshot.activeTools ?? [run.snapshot.activeTool]), tool];
         run.snapshot.activeTool = run.snapshot.activeTools?.[0] ?? tool;
         this.setPhase(run, 'tool');
         this.publish(run, 'tool.started', call);
+        if(present && tool.presentationId){
+          const signal=AbortSignal.any([run.controller.signal,epoch]);
+          const current=()=>!signal.aborted && revision===registry.getMarkdownRevision() && this.registryFor(source)===registry && !this.hostControlsClosed && source?.cwd===cwd && this.sessionManager.get(sessionId)===source
+            && (run.snapshot.activeTool===tool||run.snapshot.activeTools?.includes(tool)===true);
+          if(!current())return;
+          const token=tool.presentationId;
+          const render=async(stage:'call'|'progress',text:string,sequence?:number)=>{
+            const valid=()=>current()&&(sequence===undefined||tool.progress?.sequence===sequence);
+            if(!valid())return;
+            const display=await registry.renderToolDisplay(name,stage,this.redactText(tool.id),this.redactText(text),{scope:{sessionId,cwd},signal,authorize:async()=>valid()&&await resolve(cwd)===cwd&&await this.isProjectTrusted(cwd)&&valid()});
+            if(display && valid() && display.revision===revision)this.cacheDisplay(source!,token,'',this.redactText(display.text),'call',tool.name,tool.id,sequence);
+          };
+          if(progressDisplay)liveDisplays.set(tool,render);
+          if(callDisplay){let raw:string;try{raw=`${name}(${JSON.stringify(tool.input)})`;}catch{return;}await render('call',raw);}
+        }
       },
-      onToolProgress: progress => {
+      onToolProgress: async progress => {
         const tool = run.snapshot.activeTools?.find(tool => tool.id === progress.toolCallId) ?? run.snapshot.activeTool;
         if (!tool || tool.id !== progress.toolCallId || run.controller.signal.aborted) return;
         tool.progress = structuredClone(progress);
         this.publish(run, 'tool.progress', { kind: 'tool', ...progress });
+        if(progress.content)await liveDisplays.get(tool)?.('progress',progress.content,progress.sequence);
       },
       onCodemodeProgress: progress => {
         const tool = run.snapshot.activeTool;
@@ -706,7 +1354,9 @@ export class AgentRuntime {
           completionTokens: usage.outputTokens ?? 0, totalTokens: usage.totalTokens ?? 0,
           cacheReadTokens: usage.cacheReadTokens, cacheWriteTokens: usage.cacheWriteTokens, costUsd: usage.costUsd });
       },
-      onToolResult: result => {
+      onToolResult: async (result,messageId) => {
+        await this.admitMarkdown(run,messageId,result.content,'tool',result.call.name,result.call.id);
+        for(const tool of run.snapshot.activeTools??[run.snapshot.activeTool])if(tool?.id===result.call.id)this.dropActiveDisplay(run.snapshot.sessionId,tool);
         if (run.snapshot.activeTools) {
           run.snapshot.activeTools = run.snapshot.activeTools.filter(tool => tool.id !== result.call.id);
           run.snapshot.activeTool = run.snapshot.activeTools[0];
@@ -719,8 +1369,10 @@ export class AgentRuntime {
         const costUsd = this.onUsage?.(response.provider ?? run.snapshot.provider, response.model ?? request.model, response.usage);
         if (costUsd !== undefined) response.usage.costUsd = costUsd;
       },
-      onFinalResponse: (content, response) => {
+      onContinuationDisplay:this.captureCustomDisplay(run.snapshot.sessionId,run.controller.signal),
+      onFinalResponse: async (content, response, messageId) => {
         if (response.stopReason === 'length') return; // Already checkpointed before possible recovery.
+        await this.admitMarkdown(run,messageId,content,'assistant');
         this.publish(run, 'message.completed', {
           messageId: latestMessageId,
           content,
@@ -737,37 +1389,46 @@ export class AgentRuntime {
         const currentMessages = this.effectiveMessages(run.snapshot.sessionId);
         const session = this.sessionManager.get(run.snapshot.sessionId);
         if (!session) throw new Error('Session introuvable.');
+        const selected=this.hostControlSessions.get(run.snapshot.sessionId)?.model;
+        const resolveSelection=this.hostControlOptions.resolveHostSelection;
+        const selection=resolveSelection?await awaitAgentAdmission(()=>resolveSelection(session,run.controller.signal,selected??{provider:run.snapshot.provider,model:request.model}),run.controller.signal):undefined;
+        const selectedName=selected?.provider??run.snapshot.provider,selectedModel=selected?.model??request.model;
+        const selectedProvider=selected?await awaitAgentAdmission(async()=>await this.resolveProvider(selectedName,registry)??registry.getVirtualProvider(selectedName),run.controller.signal):provider;
+        if(!selectedProvider)throw new Error('Selected provider unavailable.');
         const level = this.resolveThinking(session, request.thinking);
-        const thinking = level === 'max' ? 'xhigh' : level;
+        const thinking = selection ? level : level === 'max' ? 'xhigh' : level;
         let messageId = '';
         let content = '';
         let reasoning = '';
-        let providerModel: string | undefined, physicalProvider = run.snapshot.provider;
+        let providerModel: string | undefined, physicalProvider = selectedName;
         const contextBudget = captureManagerProviderBudget(this.sessionManager);
         const response = await streamProviderTurn({
-          provider,
-          providerName: run.snapshot.provider,
-          model: request.model,
+          provider:selectedProvider,
+          providerName:selectedName,
+          model:selectedModel,
           blockImages: (await awaitAgentAdmission(() => Promise.resolve(this.resolveImageOptions?.(run.snapshot.cwd)), run.controller.signal))?.blockImages,
           sessionId: run.snapshot.sessionId,
           sessionManager: this.sessionManager,
           messages: currentMessages.length ? currentMessages : messages,
           contextBudget,
-          tools: definitions,
+          tools: selection?.supportsTools===false?[]:definitions,
           systemPrompt: request.systemPrompt,
           thinking,
           thinkingBudgets: request.thinkingBudgets,
           cacheWarming: request.cacheWarming,
-          resolveProvider: name => this.resolveProvider(name),
+          resolveProvider: name => this.resolveProvider(name,registry),
           routeReason: recovery ? 'retry' : currentMessages.at(-1)?.role === 'user' ? 'user' : 'continuation',
           signal: run.controller.signal,
-          extensionRegistry: this.extensionRegistry,
+          extensionRegistry: registry,
           maxRetries: request.maxRetries ?? 2,
           retryDelayMs: 500,
           retryMaxDelayMs: 5_000,
           redactText: this.redactText,
           redactJson: this.redactJson,
           createTextRedactor: this.createTextRedactor,
+          enrollProviderCredential: this.enrollProviderCredential,
+          authorizeProviderTransport: async () => (await this.resolveProvider(selectedName,registry) ?? registry.getVirtualProvider(selectedName)) === selectedProvider
+            && await this.isProjectTrusted(request.cwd) && (!run.sideChat || await run.sideChat.authorize()),
           onStart: (providerName, model) => {
             physicalProvider = providerName; providerModel = model;
             this.setPhase(run, 'streaming');
@@ -829,22 +1490,37 @@ export class AgentRuntime {
         // The shared loop publishes authoritative checkpoints after output hooks.
         run.snapshot.partialMessage = undefined;
         run.snapshot.retry = undefined;
-        return response;
+        // The loop's admitted provider is only a fallback for ordinary turns; an owned
+        // selection must retain this turn's physical identity for persistence/accounting.
+        return selected?{...response,provider:response.provider??physicalProvider,model:response.model??providerModel??selectedModel}:response;
       },
     });
   }
 
+  private async flushQuietCustom(run: ActiveRun, request: StartAgentRunRequest): Promise<void> {
+    const snapshot = run.queue.snapshot();
+    if (![...snapshot.steering, ...snapshot.followUp].some(message => message.customType && message.triggerTurn === false)) return;
+    const ordered = run.queue.clear().ordered;
+    const quiet = ordered.filter(message => message.customType && message.triggerTurn === false);
+    for (const message of ordered) if (!quiet.includes(message)) run.queue.enqueue(message.kind, message);
+    this.publishQueue(run);
+    await this.persistQueued(run, request, quiet);
+  }
+
   private async flushSteering(run: ActiveRun, request: StartAgentRunRequest): Promise<void> {
+    await this.flushQuietCustom(run, request);
     await this.persistQueued(run, request, this.takeQueued(run, 'steer'));
   }
 
-  private async persistInitial(run: ActiveRun, request: StartAgentRunRequest): Promise<void> {
+  private async persistInitial(run: ActiveRun, request: StartAgentRunRequest, customPresentation?: NativeCustomPresentation): Promise<void> {
+    const display=request.trigger?.kind==='custom'?this.captureCustomDisplay(run.snapshot.sessionId,run.controller.signal):undefined;
+    const prepared = await this.prepareUserImages(run, request, request.input, request.blocks);
     if (request.trigger?.kind === 'custom') {
-      await this.sessionManager.appendCustomMessage(run.snapshot.sessionId, request.trigger.type, request.input,
-        { display: true }, { signal: run.controller.signal });
+      const entry=await this.sessionManager.appendCustomMessage(run.snapshot.sessionId, request.trigger.type, prepared.content,
+        { ...customPresentation, ...(prepared.blocks ? { blocks: ownMessageBlocks(prepared.blocks) } : {}) }, { signal: run.controller.signal });
+      if(entry?.display)await display?.(entry);
       return;
     }
-    const prepared = await this.prepareUserImages(run, request, request.input, request.blocks);
     await this.sessionManager.addMessage(run.snapshot.sessionId, {
       role: 'user',
       content: prepared.content,
@@ -857,10 +1533,17 @@ export class AgentRuntime {
   private async persistQueued(
     run: ActiveRun,
     request: StartAgentRunRequest,
-    queued: QueuedAgentMessage[],
+    queued: NativeQueuedMessage[],
   ): Promise<void> {
     for (const message of queued) {
+      const display=message.customType?this.captureCustomDisplay(run.snapshot.sessionId,run.controller.signal):undefined;
       const prepared = await this.prepareUserImages(run, request, message.content, message.blocks);
+      if (message.customType) {
+        const entry=await this.sessionManager.appendCustomMessage(run.snapshot.sessionId, message.customType, prepared.content,
+          { ...message.customPresentation, ...(prepared.blocks ? { blocks: ownMessageBlocks(prepared.blocks) } : {}) }, { signal: run.controller.signal });
+        if(entry?.display)await display?.(entry);
+        continue;
+      }
       await this.sessionManager.addMessage(run.snapshot.sessionId, {
         role: 'user',
         content: prepared.content,
@@ -872,25 +1555,30 @@ export class AgentRuntime {
   }
 
   private async prepareUserImages(run: ActiveRun, request: StartAgentRunRequest, content: string, blocks?: MessageContentBlock[]) {
-    if (!blocks?.some(block => block.type === 'image')) return { content, blocks };
-    const provider = await awaitAgentAdmission(async () => await this.resolveProvider(run.snapshot.provider)
-      ?? this.extensionRegistry.getVirtualProvider(run.snapshot.provider), run.controller.signal);
-    const model = request.model ?? provider?.getConfiguredModel();
-    if (!provider) return { content, blocks };
-    const routed = this.extensionRegistry.virtualModels.get(run.snapshot.provider, model)
-      ? await resolveRoutedImageTarget(this.sessionManager, run.snapshot.sessionId, this.extensionRegistry.virtualModels,
-        name => this.resolveProvider(name), run.controller.signal) : undefined;
-    const options = await awaitAgentAdmission(() => Promise.resolve(this.resolveImageOptions?.(run.snapshot.cwd)), run.controller.signal);
-    return prepareMessageImages(routed?.provider ?? provider, routed?.model ?? model, content, blocks, 'prompt', options, run.controller.signal);
+    return this.prepareSessionImages(run.snapshot.sessionId,run.snapshot.cwd,run.snapshot.provider,request.model,content,blocks,run.controller.signal,run.registry);
   }
 
-  private takeQueued(run: ActiveRun, kind: AgentMessageQueueKind): QueuedAgentMessage[] {
+  private async prepareSessionImages(sessionId:string,cwd:string,initialProvider:string,initialModel:string|undefined,content:string,blocks:MessageContentBlock[]|undefined,signal:AbortSignal,registry:ExtensionRegistry) {
+    if (!blocks?.some(block => block.type === 'image')) return { content, blocks };
+    const selected=this.hostControlSessions.get(sessionId)?.model,name=selected?.provider??initialProvider;
+    const provider = await awaitAgentAdmission(async () => await this.resolveProvider(name,registry)
+      ?? registry.getVirtualProvider(name), signal);
+    const model = selected?.model??initialModel ?? provider?.getConfiguredModel();
+    if (!provider) return { content, blocks };
+    const routed = registry.virtualModels.get(name, model)
+      ? await resolveRoutedImageTarget(this.sessionManager, sessionId, registry.virtualModels,
+        name => this.resolveProvider(name,registry), signal) : undefined;
+    const options = await awaitAgentAdmission(() => Promise.resolve(this.resolveImageOptions?.(cwd)), signal);
+    return prepareMessageImages(routed?.provider ?? provider, routed?.model ?? model, content, blocks, 'prompt', options, signal);
+  }
+
+  private takeQueued(run: ActiveRun, kind: AgentMessageQueueKind): NativeQueuedMessage[] {
     const queued = run.queue.take(kind);
     if (queued.length) this.publishQueue(run);
     return queued;
   }
 
-  private takeNextQueued(run: ActiveRun): AgentMessageQueueBatch<QueuedAgentMessage> | undefined {
+  private takeNextQueued(run: ActiveRun): AgentMessageQueueBatch<NativeQueuedMessage> | undefined {
     const queued = run.queue.takeNext();
     if (queued) this.publishQueue(run);
     return queued;
@@ -898,8 +1586,10 @@ export class AgentRuntime {
 
   private publishQueue(run: ActiveRun): void {
     const queued = run.queue.snapshot();
-    run.snapshot.steerQueue = queued.steering;
-    run.snapshot.followUpQueue = queued.followUp;
+    const visible = (items: NativeQueuedMessage[]) => items.flatMap(({customPresentation, ...message}) =>
+      customPresentation?.display === false ? [] : [message]);
+    run.snapshot.steerQueue = visible(queued.steering);
+    run.snapshot.followUpQueue = visible(queued.followUp);
     this.publish(run, 'queue.updated', {
       steer: run.snapshot.steerQueue,
       followUp: run.snapshot.followUpQueue,
@@ -956,18 +1646,29 @@ export class AgentRuntime {
     },
     mcp?: PreparedMcpTools,
     initialLoadedTools?: Iterable<string>,
+    projectCwd = sessionId ? this.sessionManager.get(sessionId)?.cwd : undefined,
+    registry = this.registryFor(sessionId ? this.sessionManager.get(sessionId) : undefined),
   ) {
     const loaded = initialLoadedTools ?? (sessionId
       ? collectToolSearchLoadedNames(this.sessionManager.getEffectiveContext(sessionId))
       : []);
+    const session = sessionId ? this.sessionManager.get(sessionId) : undefined;
+    const side = session ? readSideChat(session) : undefined;
+    const staticTools = () => {
+      const tools = registry.getTools({ projectCwd });
+      if (side === undefined) return tools;
+      const allowed = new Set(side && this.authorizeSideChat
+        ? selectSideChatTools(registry, tools.map(tool => tool.name), side.tools, projectCwd) : []);
+      return tools.filter(tool => allowed.has(tool.name));
+    };
     return createAgentToolLoadout({
-      staticTools: this.extensionRegistry.getTools(),
-      currentStaticTools: () => this.extensionRegistry.getTools(),
-      codemode: selection.codemode,
+      staticTools: staticTools(),
+      currentStaticTools: staticTools,
+      codemode: side === undefined ? selection.codemode : { enabled: false },
       redactText: this.redactText,
       selection,
       initialLoadedTools: loaded,
-      dynamicSource: mcp ? {
+      dynamicSource: mcp && side === undefined ? {
         directTools: mcp.tools,
         hasPotentialSearchableTools: mcp.hasPotentialDiscoverableTools ?? false,
         currentSearchableTools: () => mcp.currentDiscoverableTools?.() ?? mcp.discoverableTools ?? [],
@@ -983,12 +1684,13 @@ export class AgentRuntime {
     request: StartAgentRunRequest,
   ): Promise<PreparedRunTools> {
     let mcp: PreparedMcpTools | undefined;
-    if (this.mcpHost && request.toolPreset !== 'chat-only' && request.allowedTools?.length !== 0) {
+    if (!run.sideChat && this.mcpHost && request.toolPreset !== 'chat-only' && request.allowedTools?.length !== 0) {
       mcp = await this.mcpHost.prepareForPrompt({
         sessionId: run.snapshot.sessionId,
         cwd: run.snapshot.cwd,
         preset: request.toolPreset,
         signal: run.controller.signal,
+        ...(run.registry!==this.extensionRegistry?{registeredServers:run.registry.mcpServers}:{}),
       });
     }
     const session = this.sessionManager.get(run.snapshot.sessionId);
@@ -1002,14 +1704,17 @@ export class AgentRuntime {
       excludedTools: request.excludedTools,
       allowedExtensions: request.allowedExtensions,
       codemode: request.codemode,
-    }, mcp, loadedTools);
-    const execute: PreparedRunTools['execute'] = (name, input, context, signal) => {
+    }, mcp, loadedTools, run.snapshot.cwd,run.registry);
+    const execute: PreparedRunTools['execute'] = async (name, input, context, signal) => {
+        if (run.sideChat && (!await run.sideChat.authorize() || signal?.aborted
+          || !selectSideChatTools(run.registry, [name], run.sideChat.tools, run.snapshot.cwd).includes(name)
+          || !loadout.getTools().some(tool => tool.name === name))) throw new Error('Side chat tool is not authorized.');
         if (loadout.isCodemode(name)) {
-          return this.extensionRegistry.executeHostedTool(name, input, context,
+          return run.registry.executeHostedTool(name, input, context,
             (hostInput, hostContext, hostSignal) => loadout.executeCodemode(hostInput, hostContext, execute, hostSignal), signal);
         }
         if (loadout.isToolSearch(name)) {
-          return this.extensionRegistry.executeHostedTool(
+          return run.registry.executeHostedTool(
             name,
             input,
             context,
@@ -1020,7 +1725,7 @@ export class AgentRuntime {
           );
         }
         if (mcp && loadout.isDynamicTool(name)) {
-          return this.extensionRegistry.executeHostedTool(
+          return run.registry.executeHostedTool(
             name,
             input,
             context,
@@ -1030,11 +1735,13 @@ export class AgentRuntime {
             signal,
           );
         }
-        return this.extensionRegistry.executeTool(name, input, context, signal);
+        return run.registry.executeTool(name, input, context, signal);
     };
     return {
-      definitions: () => toChatToolDefinitions(loadout.getTools()),
-      canExecuteInParallel: name => !loadout.isDynamicTool(name) && this.extensionRegistry.getTools()
+      definitions: selected => {if(selected)loadout.activateTools(selected);return toChatToolDefinitions(loadout.getTools());},
+      availableTools: () => loadout.getAvailableTools().map(tool=>tool.name),
+      toolCatalogue: () => ({admitted:loadout.getAvailableTools(), declared:loadout.getTools(false).map(tool=>tool.name)}),
+      canExecuteInParallel: name => !loadout.isDynamicTool(name) && run.registry.getTools({ projectCwd: run.snapshot.cwd })
         .some(tool => tool.name.toLowerCase() === name.toLowerCase() && tool.readOnly === true),
       execute,
       resultMetadata: (name, result) => loadout.resultMetadata(name, result),
@@ -1048,6 +1755,9 @@ export class AgentRuntime {
     request: StartAgentRunRequest,
   ): Promise<ExtensionRuntimeContext> {
     const interactionEpoch = this.interactionEpoch;
+    if (this.componentHost || this.hostControlOptions.resolveHostControlRequest) run.componentLifetime ??= new AbortController();
+    const bindControl = this.hostControlOptions.resolveHostControlRequest
+      ? this.captureHostControl(AbortSignal.any([run.controller.signal, run.componentLifetime!.signal])) : undefined;
     return {
       sessionManager: this.sessionManager,
       currentSessionId: run.snapshot.sessionId,
@@ -1062,7 +1772,9 @@ export class AgentRuntime {
       projectTrusted: await this.isProjectTrusted(run.snapshot.cwd),
       isProjectTrusted: cwd => this.isProjectTrusted(cwd),
       notify: (message, level = 'info') => this.publish(run, 'notice', { message, level }),
-      requestInteraction: request => this.requestInteraction(run, request, interactionEpoch),
+      ...(!run.sideChat ? { requestInteraction: (request: ExtensionInteractionRequest) => this.requestInteraction(run, request, interactionEpoch) } : {}),
+      ...(bindControl && !run.sideChat ? { hostControl: bindControl(run.snapshot.sessionId) } : {}),
+      ...(this.componentHost && !run.sideChat ? { requestTerminalComponent: this.componentHost.bind(run.snapshot.sessionId, AbortSignal.any([run.controller.signal, run.componentLifetime!.signal])) } : {}),
     };
   }
 
@@ -1080,7 +1792,8 @@ export class AgentRuntime {
     const snapshot: ExtensionInteractionSnapshot = {
       ...interactionRequest(request, this.redactText), id, createdAt: new Date().toISOString(),
     };
-    assertInteractionCapacity(run.snapshot.extensionRequests ?? [], snapshot);
+    assertInteractionCapacity<ExtensionInteractionSnapshot | import('./events.js').TerminalComponentSnapshot>(
+      [...(run.snapshot.extensionRequests ?? []), ...(this.componentHost?.snapshots(run.snapshot.sessionId) ?? [])], snapshot);
     let resolve!: (response: ExtensionInteractionResponse) => void;
     const response = new Promise<ExtensionInteractionResponse>(done => { resolve = done; });
     let settled = false;
@@ -1112,7 +1825,8 @@ export class AgentRuntime {
       const next: ExtensionInteractionSnapshot = {
         ...interactionRequest(replacement, this.redactText), id, createdAt: snapshot.createdAt,
       };
-      assertInteractionCapacity(run.snapshot.extensionRequests ?? [], next, id);
+      assertInteractionCapacity<ExtensionInteractionSnapshot | import('./events.js').TerminalComponentSnapshot>(
+        [...(run.snapshot.extensionRequests ?? []), ...(this.componentHost?.snapshots(run.snapshot.sessionId) ?? [])], next, id);
       pending.request = next;
       run.snapshot.extensionRequests = (run.snapshot.extensionRequests ?? []).map(item => item.id === id ? next : item);
       run.snapshot.extensionRequest = run.snapshot.extensionRequests[0];

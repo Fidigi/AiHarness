@@ -34,7 +34,7 @@ async function fixture() {
           return { content: 'tool result' };
         } });
       api.registerProvider('progress', { defaultConfig: { model: 'progress-model' }, create(config) {
-        return { config, validateConfig() { return true; }, getProviderType() { return 'progress'; },
+        return { config, validateConfig() { return true; }, canDiscoverModels() { return false; }, getProviderType() { return 'progress'; },
           getConfiguredModel() { return config.model; }, setConfiguredModel(model) { config.model = model; },
           async chat() { return { content: 'unused' }; },
           async streamChat(messages, _chunk, complete, _error, options) {

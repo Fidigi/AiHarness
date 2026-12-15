@@ -1,0 +1,340 @@
+{
+  "checkpoint": 174,
+  "reviewDate": "2026-12-13",
+  "scope": "Reconcile two existing Playwright DOM traces; not a new selected body.",
+  "caseId": "da745c8282536a1c80ed-e69c841572de505ea667",
+  "hostedRun": {
+    "id": 49015681642,
+    "attempt": 1,
+    "artifactId": 16635838159,
+    "outcome": "failed"
+  },
+  "source": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+  "localReference": "§172 same-case positive under the smaller observer",
+  "reader": {
+    "implementation": "Depth/budget-limited per-frame replay of serialized subtree references, following installed Playwright 1.63.0 node indexing. No saved HTML/JS executed.",
+    "playwrightVersion": "1.63.0",
+    "installedCoreBundleSha256": "549070af3acabb3efcc4f55bfe6210f9f7c2fcf633cf7eaa59bfe60719969171",
+    "firstExit": 1,
+    "firstError": "Attribute-less tag shorthand was not handled, before output; adapter only.",
+    "correctedExit": 0,
+    "state": "0 false sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+    "copies": [
+      "hosted raw artifact and embedded trace digest verified",
+      "local native trace digest verified"
+    ]
+  },
+  "hosted": {
+    "sha256": "f10954d622521436efa8080cc5a64d2772fc24f9fcdf2e7a343f636661ec9a57",
+    "totalFrameSnapshots": 9,
+    "resolvedSubtrees": 452,
+    "actions": {
+      "edit": {
+        "call": "call@25093",
+        "retvalErrored": false,
+        "clickPoint": {
+          "x": 935.45,
+          "y": 174.5
+        },
+        "start": 706751.528,
+        "end": 707144.301,
+        "snapshots": [
+          {
+            "traceMs": 706756.556,
+            "phase": "before",
+            "referencesResolved": 28,
+            "stage": [],
+            "composer": [],
+            "targets": [],
+            "editButtons": 0
+          },
+          {
+            "traceMs": 707117.691,
+            "phase": "input",
+            "referencesResolved": 30,
+            "stage": [],
+            "composer": [
+              {
+                "value": "empty",
+                "disabled": false
+              }
+            ],
+            "targets": [
+              {
+                "tag": "button",
+                "label": "Edit from here",
+                "nativeDisabled": false,
+                "rect": null
+              }
+            ],
+            "editButtons": 1
+          },
+          {
+            "traceMs": 707159.888,
+            "phase": "after",
+            "referencesResolved": 48,
+            "stage": [],
+            "composer": [
+              {
+                "value": "empty",
+                "disabled": false
+              }
+            ],
+            "targets": [
+              {
+                "tag": "button",
+                "label": "Edit from here",
+                "nativeDisabled": false,
+                "rect": null
+              }
+            ],
+            "editButtons": 1
+          }
+        ]
+      },
+      "send": {
+        "call": "call@25097",
+        "retvalErrored": false,
+        "clickPoint": {
+          "x": 1075.7,
+          "y": 657.4
+        },
+        "start": 707199.019,
+        "end": 707238.348,
+        "snapshots": [
+          {
+            "traceMs": 707200.497,
+            "phase": "before",
+            "referencesResolved": 62,
+            "stage": [],
+            "composer": [
+              {
+                "value": "edited fixture input",
+                "disabled": false
+              }
+            ],
+            "targets": [],
+            "editButtons": 1
+          },
+          {
+            "traceMs": 707225.966,
+            "phase": "input",
+            "referencesResolved": 62,
+            "stage": [],
+            "composer": [
+              {
+                "value": "edited fixture input",
+                "disabled": false
+              }
+            ],
+            "targets": [
+              {
+                "tag": "button",
+                "label": "Send",
+                "nativeDisabled": false,
+                "rect": null
+              }
+            ],
+            "editButtons": 1
+          },
+          {
+            "traceMs": 707240.176,
+            "phase": "after",
+            "referencesResolved": 58,
+            "stage": [],
+            "composer": [
+              {
+                "value": "empty",
+                "disabled": true
+              }
+            ],
+            "targets": [
+              {
+                "tag": "button",
+                "label": "other button",
+                "nativeDisabled": true,
+                "rect": null
+              }
+            ],
+            "editButtons": 1
+          }
+        ]
+      }
+    }
+  },
+  "local": {
+    "sha256": "3829de2b7284f2fe86d1dffbf2fcfff30292045faa8b276ca313b34598f4206f",
+    "totalFrameSnapshots": 12,
+    "resolvedSubtrees": 710,
+    "actions": {
+      "edit": {
+        "call": "call@58",
+        "retvalErrored": false,
+        "clickPoint": {
+          "x": 935.45,
+          "y": 187.28
+        },
+        "start": 7915.191,
+        "end": 8302.037,
+        "snapshots": [
+          {
+            "traceMs": 7917.12,
+            "phase": "before",
+            "referencesResolved": 28,
+            "stage": [],
+            "composer": [],
+            "targets": [],
+            "editButtons": 0
+          },
+          {
+            "traceMs": 8268.099,
+            "phase": "input",
+            "referencesResolved": 30,
+            "stage": [],
+            "composer": [
+              {
+                "value": "empty",
+                "disabled": false
+              }
+            ],
+            "targets": [
+              {
+                "tag": "button",
+                "label": "Edit from here",
+                "nativeDisabled": false,
+                "rect": null
+              }
+            ],
+            "editButtons": 1
+          },
+          {
+            "traceMs": 8303.442,
+            "phase": "after",
+            "referencesResolved": 47,
+            "stage": [
+              {
+                "role": "status",
+                "cancel": true
+              }
+            ],
+            "composer": [
+              {
+                "value": "original seed",
+                "disabled": false
+              }
+            ],
+            "targets": [
+              {
+                "tag": "button",
+                "label": "Edit from here",
+                "nativeDisabled": false,
+                "rect": null
+              }
+            ],
+            "editButtons": 1
+          }
+        ]
+      },
+      "send": {
+        "call": "call@62",
+        "retvalErrored": false,
+        "clickPoint": {
+          "x": 1075.7,
+          "y": 657.4
+        },
+        "start": 8314.942,
+        "end": 8356.864,
+        "snapshots": [
+          {
+            "traceMs": 8315.796,
+            "phase": "before",
+            "referencesResolved": 57,
+            "stage": [
+              {
+                "role": "status",
+                "cancel": true
+              }
+            ],
+            "composer": [
+              {
+                "value": "edited fixture input",
+                "disabled": false
+              }
+            ],
+            "targets": [],
+            "editButtons": 1
+          },
+          {
+            "traceMs": 8350.42,
+            "phase": "input",
+            "referencesResolved": 57,
+            "stage": [
+              {
+                "role": "status",
+                "cancel": true
+              }
+            ],
+            "composer": [
+              {
+                "value": "edited fixture input",
+                "disabled": false
+              }
+            ],
+            "targets": [
+              {
+                "tag": "button",
+                "label": "Send",
+                "nativeDisabled": false,
+                "rect": null
+              }
+            ],
+            "editButtons": 1
+          },
+          {
+            "traceMs": 8357.995,
+            "phase": "after",
+            "referencesResolved": 62,
+            "stage": [
+              {
+                "role": "status",
+                "cancel": true
+              }
+            ],
+            "composer": [
+              {
+                "value": "edited fixture input",
+                "disabled": true
+              }
+            ],
+            "targets": [
+              {
+                "tag": "button",
+                "label": "other button",
+                "nativeDisabled": true,
+                "rect": null
+              }
+            ],
+            "editButtons": 1
+          }
+        ]
+      }
+    }
+  },
+  "observedBoundaries": {
+    "badEditAfterMs": 707159.888,
+    "goodEditAfterMs": 8303.442,
+    "badEditAfterWithoutStageAndSeed": true,
+    "goodEditAfterWithStageAndSeed": true,
+    "badSendInputWithoutStage": true,
+    "goodSendInputWithStage": true
+  },
+  "interpretation": "The first observed divergence is already in the after-edit snapshot, before fill, not only at submit. The hosted edit target is recorded, not proof of React handler execution. The ordinary view-reset effect clears the stage but does not restore an empty draft; missing seed weakens a reset-only explanation. A brief transition between discrete snapshots or another draft writer is not excluded. No product cause claimed.",
+  "rawInputsSha256": {
+    "dom.py": "d07f2361c1c29effb918fd6f7cd6b81f230b25e98c5266518b6de4b0118d43e6",
+    "dom-first.py": "670ba0138761f0b6cccbe59d36a04e1b47ad06c9127b2e2ce962fe9b04f4cf13",
+    "first-reader.err": "55307514cd32157665e2adbf5eb749ce6bac553537c9b064f95eb15ecf8b2088",
+    "result.json": "1389068a65fc65f453d69f4e3d4603133a3a43df9aebe78e6bfaadecb1cb9ac6",
+    "admission.sha": "b6a1f04cc0e933231a2e370872c117a840fa0d09ce9a494ece59ff84d5f27006"
+  },
+  "rawLocalRoot": "/tmp/ci01-stage-dom-z4kxq3"
+}

@@ -1,0 +1,913 @@
+{
+  "date": "2026-12-08",
+  "criterion": "PERF-01",
+  "status": "PARTIAL",
+  "sourceHead": "005fcffffaa372a7e2f29793237f67459ac9718c",
+  "measuredRun": 48011998837,
+  "measuredSource": "1ba46c6ed205b515ee3ed63b2e6f6cf79ce71088",
+  "measuredTree": "72cf0389ee61865c854d4ec644d8eefd918b76f2",
+  "scope": "SOURCE/RETAINED-METADATA DIAGNOSTIC ONLY; no API/build/test/type/dynamic collection/CI/dispatch/push or executable source edits",
+  "validation": {
+    "native": 0,
+    "inputs": 58,
+    "inputManifestSHA256": "ee95c0a7ce1ece6bcadadec0c34fb0b4ebd8fe664d08f27028fc0f36623ae195",
+    "executedReaderSHA256": "903b6c72c0fbc16a917017a031c5005b6fbbd34cb7039fd0fd47f9796a40668f",
+    "htmlReports": 12,
+    "pairedNativeCases": 916,
+    "newProductExecutions": 0,
+    "inflatedBytes": 74501225,
+    "browserCaseWindowSHA256": "712a659788aea76cd2f01a51081a5e3235f66b8e908e2e0e12fb14ef495ce14a",
+    "containerImage": "sha256:80e321d859e45a09a1e07244708490f70f595adc8ab983519a9b591f36fbf038",
+    "resourceProfile": {
+      "network": "none",
+      "cpuNano": 2000000000,
+      "memoryBytes": 8589934592,
+      "pidsLimit": 256,
+      "init": true,
+      "publishedPorts": {}
+    },
+    "allFrozenInputsUnchanged": true,
+    "metadataProfileNotBodyResourceEquivalence": true
+  },
+  "reports": [
+    {
+      "partition": 1,
+      "owner": "interactions",
+      "cases": 70,
+      "htmlSHA256": "d84eab78d93e593394751ed6c5e6277e986d787f602c4f29985e1c4a02fdbe5e",
+      "nativeJSONSHA256": "47f69f398346f247ad8b0ea8b5858c42480affc869943c90ad931c078f8bfa23",
+      "zipBytes": 88898,
+      "inflatedBytes": 1581984,
+      "zipEntries": 5,
+      "beforeHooks": {
+        "count": 70,
+        "sumMs": 15657,
+        "minMs": 15,
+        "maxMs": 7040
+      },
+      "afterHooks": {
+        "count": 70,
+        "sumMs": 1661,
+        "minMs": 8,
+        "maxMs": 46
+      },
+      "workerCleanup": {
+        "count": 0,
+        "sumMs": null,
+        "minMs": null,
+        "maxMs": null
+      },
+      "postSetupPreCleanupCorridor": {
+        "count": 70,
+        "sumMs": 50482,
+        "minMs": 392,
+        "maxMs": 3163
+      },
+      "beforeHooksExceedsChargedDuration": 1,
+      "negativeCorridors": [],
+      "quotaSteps": {
+        "count": 70,
+        "sumMs": 7564,
+        "minMs": 6,
+        "maxMs": 6930
+      },
+      "quotaAttachments": 70,
+      "unendedNativeSteps": 0,
+      "chargedDuration": {
+        "count": 70,
+        "sumMs": 59044,
+        "minMs": 512,
+        "maxMs": 3279
+      }
+    },
+    {
+      "partition": 1,
+      "owner": "standard",
+      "cases": 180,
+      "htmlSHA256": "70bbe06f3de0c2edd716d42e72525429937102f6f2b9524f0a82fc5889057215",
+      "nativeJSONSHA256": "57a136c49bd844cbf251585ab38367c209ab738128db3f938aeabbcec35086fd",
+      "zipBytes": 1118787,
+      "inflatedBytes": 18720409,
+      "zipEntries": 26,
+      "beforeHooks": {
+        "count": 180,
+        "sumMs": 1098592,
+        "minMs": 3,
+        "maxMs": 57923
+      },
+      "afterHooks": {
+        "count": 180,
+        "sumMs": 5132,
+        "minMs": 6,
+        "maxMs": 147
+      },
+      "workerCleanup": {
+        "count": 0,
+        "sumMs": null,
+        "minMs": null,
+        "maxMs": null
+      },
+      "postSetupPreCleanupCorridor": {
+        "count": 180,
+        "sumMs": 831725,
+        "minMs": 9,
+        "maxMs": 19710
+      },
+      "beforeHooksExceedsChargedDuration": 22,
+      "negativeCorridors": [],
+      "quotaSteps": {
+        "count": 179,
+        "sumMs": 706328,
+        "minMs": 6,
+        "maxMs": 57756
+      },
+      "quotaAttachments": 179,
+      "unendedNativeSteps": 0,
+      "chargedDuration": {
+        "count": 180,
+        "sumMs": 856710,
+        "minMs": 20,
+        "maxMs": 19859
+      }
+    },
+    {
+      "partition": 2,
+      "owner": "linked",
+      "cases": 45,
+      "htmlSHA256": "09dd7f34403b55f52fdf5c2adcb0b8e17a18176a066e3f4fec473bba50e14190",
+      "nativeJSONSHA256": "425611b01a112be40caeaa171f99b21e33f7e1a20d4c85a8d12d624cf964c397",
+      "zipBytes": 122130,
+      "inflatedBytes": 1923134,
+      "zipEntries": 3,
+      "beforeHooks": {
+        "count": 45,
+        "sumMs": 108379,
+        "minMs": 100,
+        "maxMs": 54292
+      },
+      "afterHooks": {
+        "count": 45,
+        "sumMs": 2716,
+        "minMs": 17,
+        "maxMs": 102
+      },
+      "workerCleanup": {
+        "count": 0,
+        "sumMs": null,
+        "minMs": null,
+        "maxMs": null
+      },
+      "postSetupPreCleanupCorridor": {
+        "count": 45,
+        "sumMs": 48694,
+        "minMs": 48,
+        "maxMs": 3115
+      },
+      "beforeHooksExceedsChargedDuration": 2,
+      "negativeCorridors": [],
+      "quotaSteps": {
+        "count": 45,
+        "sumMs": 102736,
+        "minMs": 4,
+        "maxMs": 54160
+      },
+      "quotaAttachments": 45,
+      "unendedNativeSteps": 0,
+      "chargedDuration": {
+        "count": 45,
+        "sumMs": 56290,
+        "minMs": 162,
+        "maxMs": 3282
+      }
+    },
+    {
+      "partition": 2,
+      "owner": "pane",
+      "cases": 19,
+      "htmlSHA256": "e7176b47e65bcf35835150a22618796f0566531a5e6835d00ff33646a041acd3",
+      "nativeJSONSHA256": "bbd2f6744d1dc66e2fd0acea7e670704422c62df9975e3682d216e2c919cf00a",
+      "zipBytes": 55930,
+      "inflatedBytes": 848570,
+      "zipEntries": 2,
+      "beforeHooks": {
+        "count": 19,
+        "sumMs": 2704,
+        "minMs": 105,
+        "maxMs": 395
+      },
+      "afterHooks": {
+        "count": 19,
+        "sumMs": 357,
+        "minMs": 16,
+        "maxMs": 24
+      },
+      "workerCleanup": {
+        "count": 0,
+        "sumMs": null,
+        "minMs": null,
+        "maxMs": null
+      },
+      "postSetupPreCleanupCorridor": {
+        "count": 19,
+        "sumMs": 27110,
+        "minMs": 478,
+        "maxMs": 6394
+      },
+      "beforeHooksExceedsChargedDuration": 0,
+      "negativeCorridors": [],
+      "quotaSteps": {
+        "count": 19,
+        "sumMs": 242,
+        "minMs": 8,
+        "maxMs": 43
+      },
+      "quotaAttachments": 19,
+      "unendedNativeSteps": 0,
+      "chargedDuration": {
+        "count": 19,
+        "sumMs": 29519,
+        "minMs": 610,
+        "maxMs": 6578
+      }
+    },
+    {
+      "partition": 2,
+      "owner": "standard",
+      "cases": 174,
+      "htmlSHA256": "b3f22c1b78f3cfafd1238c4141fd0ac60d767bf0103400bff68c33560d547870",
+      "nativeJSONSHA256": "8241fa1bdc7813f0cd3ec99d91509b6168a05a438e1ceefa1495679077dcf690",
+      "zipBytes": 1266521,
+      "inflatedBytes": 20144936,
+      "zipEntries": 28,
+      "beforeHooks": {
+        "count": 174,
+        "sumMs": 1041230,
+        "minMs": 11,
+        "maxMs": 56670
+      },
+      "afterHooks": {
+        "count": 174,
+        "sumMs": 4722,
+        "minMs": 4,
+        "maxMs": 120
+      },
+      "workerCleanup": {
+        "count": 0,
+        "sumMs": null,
+        "minMs": null,
+        "maxMs": null
+      },
+      "postSetupPreCleanupCorridor": {
+        "count": 174,
+        "sumMs": 718475,
+        "minMs": 2,
+        "maxMs": 22867
+      },
+      "beforeHooksExceedsChargedDuration": 21,
+      "negativeCorridors": [],
+      "quotaSteps": {
+        "count": 174,
+        "sumMs": 1018685,
+        "minMs": 6,
+        "maxMs": 56507
+      },
+      "quotaAttachments": 174,
+      "unendedNativeSteps": 0,
+      "chargedDuration": {
+        "count": 174,
+        "sumMs": 743283,
+        "minMs": 4,
+        "maxMs": 22988
+      }
+    },
+    {
+      "partition": 3,
+      "owner": "locale",
+      "cases": 11,
+      "htmlSHA256": "c532f29339cd279011f39376c357d2e72d3af3324dbc41da779a7bbf43b55a35",
+      "nativeJSONSHA256": "11d40c7fab6bc374de54ddd6b612d5f4563db82bf49edd81308fcb0789478117",
+      "zipBytes": 32165,
+      "inflatedBytes": 404768,
+      "zipEntries": 2,
+      "beforeHooks": {
+        "count": 11,
+        "sumMs": 2027,
+        "minMs": 140,
+        "maxMs": 433
+      },
+      "afterHooks": {
+        "count": 11,
+        "sumMs": 332,
+        "minMs": 25,
+        "maxMs": 35
+      },
+      "workerCleanup": {
+        "count": 0,
+        "sumMs": null,
+        "minMs": null,
+        "maxMs": null
+      },
+      "postSetupPreCleanupCorridor": {
+        "count": 11,
+        "sumMs": 34354,
+        "minMs": 1357,
+        "maxMs": 10921
+      },
+      "beforeHooksExceedsChargedDuration": 0,
+      "negativeCorridors": [],
+      "quotaSteps": {
+        "count": 11,
+        "sumMs": 163,
+        "minMs": 10,
+        "maxMs": 44
+      },
+      "quotaAttachments": 11,
+      "unendedNativeSteps": 0,
+      "chargedDuration": {
+        "count": 11,
+        "sumMs": 36171,
+        "minMs": 1512,
+        "maxMs": 11144
+      }
+    },
+    {
+      "partition": 3,
+      "owner": "standard",
+      "cases": 177,
+      "htmlSHA256": "83b81d3d48547e90fd44a86388b428708a9f2f39d7bd30501e3ebffb35a45a48",
+      "nativeJSONSHA256": "ada67ed89bb4d40da54fb214e25ee0187cbbbcd6309a2f80c9004b3bb122c68a",
+      "zipBytes": 958496,
+      "inflatedBytes": 16193261,
+      "zipEntries": 16,
+      "beforeHooks": {
+        "count": 177,
+        "sumMs": 289076,
+        "minMs": 142,
+        "maxMs": 54720
+      },
+      "afterHooks": {
+        "count": 177,
+        "sumMs": 6803,
+        "minMs": 23,
+        "maxMs": 177
+      },
+      "workerCleanup": {
+        "count": 0,
+        "sumMs": null,
+        "minMs": null,
+        "maxMs": null
+      },
+      "postSetupPreCleanupCorridor": {
+        "count": 177,
+        "sumMs": 1037606,
+        "minMs": 906,
+        "maxMs": 26410
+      },
+      "beforeHooksExceedsChargedDuration": 5,
+      "negativeCorridors": [],
+      "quotaSteps": {
+        "count": 177,
+        "sumMs": 261483,
+        "minMs": 8,
+        "maxMs": 54564
+      },
+      "quotaAttachments": 177,
+      "unendedNativeSteps": 0,
+      "chargedDuration": {
+        "count": 177,
+        "sumMs": 1068449,
+        "minMs": 1065,
+        "maxMs": 26567
+      }
+    },
+    {
+      "partition": 3,
+      "owner": "title",
+      "cases": 2,
+      "htmlSHA256": "7676eedab4413faa20ef8a1d71f0dcfa3170baffd9021e8e8c9e369601d3d8c0",
+      "nativeJSONSHA256": "9f4f3bec1e8cac4bad83c5a01977374d12bffc172e2169633861802d81b09f0e",
+      "zipBytes": 4218,
+      "inflatedBytes": 44766,
+      "zipEntries": 2,
+      "beforeHooks": {
+        "count": 2,
+        "sumMs": 552,
+        "minMs": 165,
+        "maxMs": 387
+      },
+      "afterHooks": {
+        "count": 2,
+        "sumMs": 61,
+        "minMs": 28,
+        "maxMs": 33
+      },
+      "workerCleanup": {
+        "count": 0,
+        "sumMs": null,
+        "minMs": null,
+        "maxMs": null
+      },
+      "postSetupPreCleanupCorridor": {
+        "count": 2,
+        "sumMs": 2030,
+        "minMs": 1000,
+        "maxMs": 1030
+      },
+      "beforeHooksExceedsChargedDuration": 0,
+      "negativeCorridors": [],
+      "quotaSteps": {
+        "count": 0,
+        "sumMs": null,
+        "minMs": null,
+        "maxMs": null
+      },
+      "quotaAttachments": 0,
+      "unendedNativeSteps": 0,
+      "chargedDuration": {
+        "count": 2,
+        "sumMs": 2435,
+        "minMs": 1175,
+        "maxMs": 1260
+      }
+    },
+    {
+      "partition": 3,
+      "owner": "workspace",
+      "cases": 17,
+      "htmlSHA256": "42b325d687aee297c8927e3125736dc9d09b47424752cb453dd57c0477a0363d",
+      "nativeJSONSHA256": "aa02177f1a7956333b329292f980a687c26c12bcb0dbdda10bc95cca2c291e5f",
+      "zipBytes": 31149,
+      "inflatedBytes": 458256,
+      "zipEntries": 2,
+      "beforeHooks": {
+        "count": 17,
+        "sumMs": 3012,
+        "minMs": 144,
+        "maxMs": 435
+      },
+      "afterHooks": {
+        "count": 17,
+        "sumMs": 523,
+        "minMs": 26,
+        "maxMs": 41
+      },
+      "workerCleanup": {
+        "count": 0,
+        "sumMs": null,
+        "minMs": null,
+        "maxMs": null
+      },
+      "postSetupPreCleanupCorridor": {
+        "count": 17,
+        "sumMs": 23651,
+        "minMs": 865,
+        "maxMs": 2790
+      },
+      "beforeHooksExceedsChargedDuration": 0,
+      "negativeCorridors": [],
+      "quotaSteps": {
+        "count": 17,
+        "sumMs": 257,
+        "minMs": 10,
+        "maxMs": 46
+      },
+      "quotaAttachments": 17,
+      "unendedNativeSteps": 0,
+      "chargedDuration": {
+        "count": 17,
+        "sumMs": 26415,
+        "minMs": 1034,
+        "maxMs": 2937
+      }
+    },
+    {
+      "partition": 4,
+      "owner": "demo",
+      "cases": 8,
+      "htmlSHA256": "96780e6b395189d3574538358914a45624e85f99f563cf3d991b76f01d0fc085",
+      "nativeJSONSHA256": "b50b776bcc850b69f0f6b430d6e10e2c3e4453cd6dba8c38272c4c9b8aee9187",
+      "zipBytes": 28605,
+      "inflatedBytes": 698768,
+      "zipEntries": 2,
+      "beforeHooks": {
+        "count": 8,
+        "sumMs": 1464,
+        "minMs": 129,
+        "maxMs": 412
+      },
+      "afterHooks": {
+        "count": 8,
+        "sumMs": 225,
+        "minMs": 23,
+        "maxMs": 48
+      },
+      "workerCleanup": {
+        "count": 0,
+        "sumMs": null,
+        "minMs": null,
+        "maxMs": null
+      },
+      "postSetupPreCleanupCorridor": {
+        "count": 8,
+        "sumMs": 55014,
+        "minMs": 1862,
+        "maxMs": 12931
+      },
+      "beforeHooksExceedsChargedDuration": 0,
+      "negativeCorridors": [],
+      "quotaSteps": {
+        "count": 0,
+        "sumMs": null,
+        "minMs": null,
+        "maxMs": null
+      },
+      "quotaAttachments": 0,
+      "unendedNativeSteps": 0,
+      "chargedDuration": {
+        "count": 8,
+        "sumMs": 56327,
+        "minMs": 2042,
+        "maxMs": 13085
+      }
+    },
+    {
+      "partition": 4,
+      "owner": "progress",
+      "cases": 37,
+      "htmlSHA256": "874511b68fcb531c124053ec4da7930e78a6983280d901e0a77c6537ebdec605",
+      "nativeJSONSHA256": "71150b59bed8a208cd1999e3675671c3ab1739cc4c04aeef801480c8196fd37d",
+      "zipBytes": 283564,
+      "inflatedBytes": 5073134,
+      "zipEntries": 2,
+      "beforeHooks": {
+        "count": 37,
+        "sumMs": 850335,
+        "minMs": 141,
+        "maxMs": 55658
+      },
+      "afterHooks": {
+        "count": 37,
+        "sumMs": 1680,
+        "minMs": 24,
+        "maxMs": 286
+      },
+      "workerCleanup": {
+        "count": 0,
+        "sumMs": null,
+        "minMs": null,
+        "maxMs": null
+      },
+      "postSetupPreCleanupCorridor": {
+        "count": 37,
+        "sumMs": 129981,
+        "minMs": 1395,
+        "maxMs": 13300
+      },
+      "beforeHooksExceedsChargedDuration": 16,
+      "negativeCorridors": [],
+      "quotaSteps": {
+        "count": 37,
+        "sumMs": 843073,
+        "minMs": 8,
+        "maxMs": 55508
+      },
+      "quotaAttachments": 37,
+      "unendedNativeSteps": 0,
+      "chargedDuration": {
+        "count": 37,
+        "sumMs": 137358,
+        "minMs": 1688,
+        "maxMs": 13455
+      }
+    },
+    {
+      "partition": 4,
+      "owner": "standard",
+      "cases": 176,
+      "htmlSHA256": "f251bc403131d374bcdd28196157b8c98e18c4c72259a70d386dc1489130eea9",
+      "nativeJSONSHA256": "3c5b24bcf2ddf6c0632a7427a0067541e4b59e7ff6a8e1ea550c40c82e8872c3",
+      "zipBytes": 501564,
+      "inflatedBytes": 8409239,
+      "zipEntries": 13,
+      "beforeHooks": {
+        "count": 176,
+        "sumMs": 297374,
+        "minMs": 132,
+        "maxMs": 57090
+      },
+      "afterHooks": {
+        "count": 176,
+        "sumMs": 9007,
+        "minMs": 23,
+        "maxMs": 209
+      },
+      "workerCleanup": {
+        "count": 0,
+        "sumMs": null,
+        "minMs": null,
+        "maxMs": null
+      },
+      "postSetupPreCleanupCorridor": {
+        "count": 176,
+        "sumMs": 648517,
+        "minMs": 1103,
+        "maxMs": 12953
+      },
+      "beforeHooksExceedsChargedDuration": 5,
+      "negativeCorridors": [],
+      "quotaSteps": {
+        "count": 176,
+        "sumMs": 266104,
+        "minMs": 7,
+        "maxMs": 56935
+      },
+      "quotaAttachments": 176,
+      "unendedNativeSteps": 0,
+      "chargedDuration": {
+        "count": 176,
+        "sumMs": 684473,
+        "minMs": 1267,
+        "maxMs": 13101
+      }
+    }
+  ],
+  "installedOwner": {
+    "scope": "ordinary",
+    "partition": 2,
+    "file": "/app/tests/functional-parity/installed-executable.test.ts",
+    "nativeDiagnostic": {
+      "environmentSetupDuration": 0.09431099999999759,
+      "prepareDuration": 3.8013440000000074,
+      "collectDuration": 2067.765393,
+      "setupDuration": 0,
+      "duration": 1023346.090128
+    },
+    "nativeCaseCount": 459,
+    "nativeCaseLifetimeSumMs": 965928.6239360017,
+    "moduleMinusCaseSignedMs": 57417.466191998334,
+    "explicitSetupCleanup": [
+      {
+        "job": "Unit tests (partition 2/4)",
+        "family": "installed-fixture-phase",
+        "phase": "setup",
+        "elapsedMs": 57107.309930999996,
+        "executionBudgetMs": 110000,
+        "hookBudgetMs": 120000
+      },
+      {
+        "job": "Unit tests (partition 2/4)",
+        "family": "installed-fixture-phase",
+        "phase": "cleanup",
+        "elapsedMs": 238.36834500008263
+      }
+    ],
+    "moduleMinusCaseMinusExplicitHelpersSignedMs": 71.7879159982549
+  },
+  "sourceFiles": [
+    {
+      "file": ".docker/unit-outcomes.mjs",
+      "bytes": 3911,
+      "sha256": "e917e0fa825647ca958adc039e998a69a73775b9a13ab40dc3b625d73c12426a"
+    },
+    {
+      "file": ".docker/test-accounting.mjs",
+      "bytes": 8217,
+      "sha256": "554fec77813771c64e83297fcca0ac07b6283ae9df98a09234f3ece0bdad6697"
+    },
+    {
+      "file": ".docker/run-unit.sh",
+      "bytes": 6358,
+      "sha256": "7f644aad7b939e33f06f7c42dfc34e52dae477da2b71e87f42788c72e6928b53"
+    },
+    {
+      "file": ".docker/e2e-artifacts.mjs",
+      "bytes": 17297,
+      "sha256": "ee38952773471f1eadd4864273f5ac8f696d49b44ade0e8eb1942da2b6ab4eff"
+    },
+    {
+      "file": ".docker/e2e-suites.mjs",
+      "bytes": 8923,
+      "sha256": "334e12779d7372811bc2e9d4e30988b06c31693e0583f372b05382f7728c6eae"
+    },
+    {
+      "file": ".docker/test-accounting.test.mjs",
+      "bytes": 6801,
+      "sha256": "02f694dd1e4705ea89cf0e90e755f66f2e8bc2dc21425d59acfc4edac2a9513e"
+    },
+    {
+      "file": ".docker/e2e-artifacts.test.mjs",
+      "bytes": 19139,
+      "sha256": "e0328c789532a0995799f3205385f7769a62e87b6ff6297fa3ad6bd29a5daa29"
+    },
+    {
+      "file": ".docker/test-build.test.mjs",
+      "bytes": 7374,
+      "sha256": "d154d8dca8cf86733a1bbac640da3296c930109ede63faa92983f8fca397d308"
+    },
+    {
+      "file": ".docker/timing-comparison.mjs",
+      "bytes": 16596,
+      "sha256": "682e814bd927828bc1ab0da162eef636174f9254eee11d50c01de320a9e98c7a"
+    },
+    {
+      "file": ".docker/timing-comparison.test.mjs",
+      "bytes": 13471,
+      "sha256": "2714d026219b93e79ad1546d30815ae9e16fe0e470588cbc20cade469bf86ff8"
+    },
+    {
+      "file": "tests/functional-parity/installed-executable.test.ts",
+      "bytes": 648717,
+      "sha256": "6f21e1686689e133c838a0064a6b2d3b20a354aed3fc1c212a19c50b9f8f56a1"
+    },
+    {
+      "file": "tests/functional-parity/installed-process.ts",
+      "bytes": 3341,
+      "sha256": "f9df1585a8ecf4bc456ec2fb9c0ed2f236fe85ea3fc530448e36cd600c7532d1"
+    },
+    {
+      "file": "tests/functional-parity/harness.ts",
+      "bytes": 16270,
+      "sha256": "70d0619859e3c8738b6c76b11bc4625f0e6993840d7e82388c27b0b42ed9884e"
+    },
+    {
+      "file": "tests/functional-parity/functional-parity.test.ts",
+      "bytes": 8119,
+      "sha256": "516ebccbaf1dffcf16f30928e442772d35b8dbde0672916fdc89b62741bb4b4c"
+    },
+    {
+      "file": "tests/fixtures/owned-process.mjs",
+      "bytes": 3076,
+      "sha256": "b98fc623ab2d5bcb48df6b929ffd51cee8e5241732380497d8e484d7fa6ce643"
+    },
+    {
+      "file": "packages/cli/src/cli/anthropic-thinking-process.test.ts",
+      "bytes": 53518,
+      "sha256": "f46778eaab7f8588cd20093dda7ec3367782b49ec0a8ea7117ea4e9df35fcd5b"
+    },
+    {
+      "file": "packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+      "bytes": 9736,
+      "sha256": "477e3ff141cc62aa530977b21326adb4e3b4c26eb189ecd237794d5c83419e02"
+    },
+    {
+      "file": "e2e/fixtures/test-budget.ts",
+      "bytes": 2810,
+      "sha256": "067aef06375b7762f05cb659724a380c4d413e66bf01e7327b0b6e51ef3c9992"
+    },
+    {
+      "file": "e2e/fixtures/api-budget.ts",
+      "bytes": 2693,
+      "sha256": "058d0288fd83cee84e56bc609b7dc61ef80ca4b55344125edf5d5b633c364953"
+    },
+    {
+      "file": "e2e/tool-progress.spec.ts",
+      "bytes": 78129,
+      "sha256": "a3fadd55105466b1198b94d296ee7339eee3868a7575ed76a96b73a18e3f6b33"
+    },
+    {
+      "file": "e2e/tool-progress.config.ts",
+      "bytes": 1144,
+      "sha256": "aaf6a641a3a24a71b13bb2aad69a0c3f7741de93d143c0076b320dd3a058e368"
+    },
+    {
+      "file": "playwright.config.ts",
+      "bytes": 3162,
+      "sha256": "5d8cc6dbb2418e03c1462c002530629f28bd39012f98f4ae7ffbf559ec9fc83e"
+    },
+    {
+      "file": "vitest.config.ts",
+      "bytes": 1849,
+      "sha256": "55ea645fb3f87f792b3198d910550302c21414cadf42a39e43cb68aba8ea0f8f"
+    }
+  ],
+  "authority": {
+    "playwrightResultDuration": "Native worker default-timeout-slot elapsed + after-hook-slot elapsed, integer ms; NOT complete worker-wall attempt lifetime. Independent fixture/all-hook slots may be excluded. Stock JSON filters non-test.step groups.",
+    "htmlHookGroups": "Already retained native worker-wall startTime/duration for Before Hooks/After Hooks; category/id/parent-category are lost in HTML schema, leaf dedupe may collapse repeated operations. Current native group labels are source-bound, not arbitrary future-title proof.",
+    "corridor": "Before-Hooks-end to After-Hooks-start same-worker wall corridor. Includes callback plus intervening runner bookkeeping; not exact callback-only time/body CPU. Zero does not prove callback entry/nonentry; signed values remain unmodified.",
+    "overlap": "Never add nested quota/fixture/native parent groups or subtract HTML wall groups from charged-duration result. Cross-owner sums are not critical path.",
+    "workerCleanup": "Missing Worker Cleanup group is unobserved, not proof of no worker/server/global cleanup. Job/container/collector windows remain separate.",
+    "vitest": "runTest duration includes beforeEach, callback, afterEach, fixture/onFinished cleanup and runner work. Reporter hook events are throttled with no timestamp in ReportedHookContext; arrival deltas are not hook duration. Module setupDuration is setup-file import.",
+    "installed": "Existing explicit beforeAll setup/afterAll cleanup already explain most module-minus-case residual. Signed remainder is unattributed, not a pure hook/CPU estimate."
+  },
+  "decision": {
+    "PERF01": "PARTIAL; actual repetition remains qualified. Reuse existing browser hook-group evidence before proposing more instrumentation. General exact callback/fixture exclusivity and unobserved whole-worker cleanup remain open.",
+    "noNewInstrumentationImplemented": true,
+    "noNewTestsAddedOrRun": true,
+    "noNewCI": true,
+    "noPush": true,
+    "minimalNext": "Do NOT add a Playwright reporter just to regain already-retained native before/after hook groups. Reuse offline HTML/native pairing now. If exact Vitest callback-only or complete worker/server cleanup is essential, that still needs a separately approved owner/worker measurement scope; it cannot be inferred from reporter arrival or current process-only clocks."
+  },
+  "priorExplorationFailure": {
+    "nativeExit": 1,
+    "kind": "Host metadata require.resolve MODULE_NOT_FOUND for @vitest/runner and yauzl",
+    "meaning": "Host dependency layout is not canonical installed-image authority. No package install/fallback/live request. Source inspection will use retained exact test image and its existing Python3stdlib instead; no metadata body profile had been admitted."
+  },
+  "statusCounts": {
+    "done": 30,
+    "partial": 5,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 85.7
+  },
+  "librarySources": [
+    {
+      "file": "library/playwright/package.json",
+      "bytes": 1359,
+      "sha256": "8bc2ddebe8d9b051b9ecb87d62c6c63877e59d08617f32c3215681ca8bb70998"
+    },
+    {
+      "file": "library/playwright/runner.js",
+      "bytes": 315445,
+      "sha256": "7a2e4e1114d3237d61b87723b4d86a37944c9143f3ce2fb0b2e8867e0c612a5e"
+    },
+    {
+      "file": "library/playwright/worker.js",
+      "bytes": 76013,
+      "sha256": "3d6676ca271c075b1e7c8e2cd6ad5331430cf29a3332d1f621054ff7d8e06478"
+    },
+    {
+      "file": "library/vitest-dist/chunks/plugin.d.BsjqSb4-.d.ts",
+      "bytes": 148533,
+      "sha256": "2f6c3ffdacc06be06f7eb0547e6816adac64c63f203c6df27f1aa5a9dd63db89"
+    },
+    {
+      "file": "library/vitest-dist/chunks/run.BTlFXlnv.js",
+      "bytes": 165869,
+      "sha256": "950469eb28cec3faa51f30c3203e1ab3099b54a52e3282b05f388930e7769717"
+    },
+    {
+      "file": "library/vitest-dist/traces.js",
+      "bytes": 6067,
+      "sha256": "3180c9bca5229eb521764ef953e4a614fb3490bfe72c6dd04b5d35cbd57087b1"
+    },
+    {
+      "file": "library/vitest-package.json",
+      "bytes": 5709,
+      "sha256": "df72ec137c86d8454d129967ed88c640012fa8db7950d58f79cee8a94df437f1"
+    }
+  ],
+  "documentationSources": [
+    {
+      "library": "Vitest5.0.3",
+      "url": "https://github.com/vitest-dev/vitest/blob/v5.0.3/docs/api/advanced/reporters.md",
+      "finding": "ReportedHookContext contains name/entity, not execution timestamps."
+    },
+    {
+      "library": "Vitest5.0.3",
+      "url": "https://github.com/vitest-dev/vitest/blob/v5.0.3/docs/guide/open-telemetry.md",
+      "finding": "Experimental tracing exists; documented SDK initialization/dependency and performance overhead. Not enabled or proposed as a free passive substitute."
+    },
+    {
+      "library": "Playwright1.63.0",
+      "url": "https://github.com/microsoft/playwright/blob/v1.63.0/docs/src/test-reporter-api/class-testresult.md",
+      "finding": "Public TestResult and TestStep API, interpreted with exact installed worker/serializer implementation."
+    }
+  ],
+  "totals": {
+    "retainedBrowserCases": 916,
+    "newProductExecutions": 0,
+    "beforeHookGroups": 916,
+    "afterHookGroups": 916,
+    "beforeHookGroupSumMs": 3710402,
+    "afterHookGroupSumMs": 33219,
+    "postSetupPreCleanupCorridorSumMs": 3607639,
+    "beforeHooksExceedChargedDurationCases": 72,
+    "nativeQuotaSteps": 905,
+    "negativeCorridors": 0,
+    "workerCleanupGroupsObserved": 0,
+    "workerCleanupCostUnobserved": null
+  },
+  "semanticCorrection": {
+    "previousDisplay": "Earlier nativeAttemptLifetimeSum/nativeattempt-lifetime labels were too broad for Playwright.",
+    "correct": "Keep original JSON, hashes, numeric durations and previous receipts unchanged. Playwright1.63 TestResult.duration is default-slot + after-hooks-slot charged elapsed, not the entire attempt wall lifetime. Native HTML hook-wall windows cannot be subtracted from it to infer body.",
+    "notAProductOrConverterRepair": true
+  },
+  "proposedSmallestExecutableIncrement": {
+    "status": "PROPOSALONLY/notimplemented/notauthorizedforCI",
+    "target": "The largest observed unit owner:installed-executable459/module1023.346s,caseaggregate965.929s;already-measuredmodule setup57.107s/cleanup0.238s.",
+    "reuse": "tests/fixtures/owned-process.mjs already returns supervisor executionMs/cleanupMs. tests/functional-parity/installed-process.ts run currently returns only legacy {code,stdout,stderr} on success, discarding both timing fields.",
+    "scope": [
+      "Optionally forward only the existing PERF_TIMING=1 marker into canonical unit worker containers; do not dump/forward arbitrary host environment. Default remains off.",
+      "On successful/failed owned process settlement, retain only bounded numeric native execution/cleanup observations associated with the existing invocation/case identity; preserve native code/signal/retirement authority and exact legacy Result/channel values. No callback replacement, new process owner, dependency, service, timeout or parent increase.",
+      "Reuse .docker/run-unit.test.mjs and tests/functional-parity/installed-process.test.ts existing scenarios; add only missing opt-in timing-publication/default-off/native-failure/incomplete-evidence checks if implementation is approved. No current new test/body/type/build execution."
+    ],
+    "nonClaim": "Measures child execution/owned descendant cleanup, not FS/provider setup inside each callback, full Vitest hook/callback-only partition, worker/server cleanup, CPU or a saving. Does NOT automatically close PERF01.",
+    "validationProposal": "Separate finite Docker-only synthetic helper/collector controls and a selected existing owner command must be reviewed before admission. Do not replay all459 or the3x48CI automatically."
+  },
+  "rejectedShortcuts": [
+    "No reporter wall-arrival deltas for Vitest throttled hook notifications.",
+    "No TestResult.duration-minus-HTML-hooks arithmetic:72actualcasesalreadyshowBeforeHooks>chargedDuration.",
+    "No sum of nested quota/fixture/native parent windows; no arbitrary residual attribution or clamping.",
+    "No generic custom test runner, callback monkeypatch, global profiler, new OTel SDK/service/dependency or always-on trace campaign.",
+    "Public Playwright TestStep can expose category,parent tree,startTime(Date),duration; it does NOT expose worker-monotonic timestamps or public native step IDs. A local sequence is not a native ID."
+  ],
+  "coverageReview": {
+    "existing": [
+      ".docker/test-accounting.test.mjs:terminal/native failure/unknown timing/null counters;not exclusive body/hook clocks.",
+      ".docker/e2e-artifacts.test.mjs:opt-in collector spans/required report/native failure retention;not interpretation of HTML hook groups.",
+      "tests/functional-parity/installed-process.test.ts:owned process failure/retirement controls;successful timing fields are not currently published by the installed helper."
+    ],
+    "addedTests": 0,
+    "runTests": 0
+  }
+}

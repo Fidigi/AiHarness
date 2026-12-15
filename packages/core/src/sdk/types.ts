@@ -10,6 +10,7 @@ import type { AgentResourceLoader } from './resource-loader.js';
 import type { ResourceInventoryItem } from '../resources/resource-manager.js';
 import type { SessionStore } from './session-store.js';
 import type { SessionContextEdit } from '../sessions/session-context-state.js';
+import type { TerminalTheme, ThemeInventoryItem } from '../themes/theme-manager.js';
 
 export type AgentModel = ModelCatalogEntry;
 export type AgentCredential = ProviderCredential;
@@ -19,7 +20,9 @@ export type AgentBuiltinProvider = 'openai' | 'anthropic' | 'google' | 'cerebras
 export type AgentProviderConfig = ProviderConfig & { type: AgentBuiltinProvider };
 export type AgentProvider =
   | { kind: 'config'; config: AgentProviderConfig }
-  | { kind: 'instance'; name: string; provider: AiProvider };
+  | { kind: 'instance'; name: string; provider: AiProvider }
+  /** Explicit caller-owned live graph; only this name is admitted, never discovered or constructed by the facade. */
+  | { kind: 'host'; name: string; providers: ReadonlyMap<string, AiProvider> };
 
 /** No implicit environment/command/store credential resolution or OAuth login. */
 export interface AgentAuthOptions {
@@ -84,6 +87,48 @@ export interface AgentSessionCapabilities {
   mcpHosting: false;
 }
 
+export interface ConfiguredAgentSessionCapabilities extends Omit<AgentSessionCapabilities, 'persistence' | 'resources' | 'executableLoading' | 'modelDiscovery'> {
+  persistence: 'sdk-store';
+  resources: 'configured-loader';
+  executableLoading: true;
+  modelDiscovery: 'configured-catalog';
+}
+
+export interface ConfiguredAgentSessionOwnership extends Omit<AgentSessionOwnership, 'store' | 'resourceLoader'> {
+  store: 'sdk';
+  resourceLoader: 'sdk';
+}
+
+export interface ConfiguredAgentModel {
+  provider: string;
+  id: string;
+  name: string;
+  thinkingLevel?: Session['thinking'];
+}
+
+/** Zero-argument SDK composition; the trust grant is not shared with other hosts. */
+export interface ConfiguredAgentSession extends Omit<AgentSession, 'capabilities' | 'ownership' | 'fork' | 'clone' | 'setModel'> {
+  readonly capabilities: Readonly<ConfiguredAgentSessionCapabilities>;
+  readonly ownership: Readonly<ConfiguredAgentSessionOwnership>;
+  /** Local configured scope; no network model discovery is triggered by this read. */
+  models(): readonly ConfiguredAgentModel[];
+  /** Owned native theme projection; does not render or open a terminal. */
+  theme(): TerminalTheme;
+  themes(): readonly ThemeInventoryItem[];
+  setModel(model: string | Pick<ConfiguredAgentModel, 'provider' | 'id'>, options?: { persist?: boolean }): Promise<void>;
+  cycleModel(direction?: 'forward' | 'backward', options?: { persist?: boolean }): Promise<ConfiguredAgentModel | undefined>;
+  /** Replace this handle after settling its run. A hook veto leaves it untouched. */
+  newSession(): Promise<ConfiguredAgentSession | undefined>;
+  /** Resume an entry in the configured store for this workspace, not an arbitrary file. */
+  switchSession(sessionId: string): Promise<ConfiguredAgentSession | undefined>;
+  /** Copy a native JSONL journal from inside the owned workspace into a fresh session and switch to it. */
+  importSession(file: string): Promise<ConfiguredAgentSession | undefined>;
+  /** Fork and retire this handle. The independent-copy fork() remains available. */
+  forkSession(entryId: string, options?: { title?: string; before?: boolean }): Promise<ConfiguredAgentSession | undefined>;
+  fork(entryId: string, options?: { title?: string; before?: boolean }): Promise<ConfiguredAgentSession>;
+  clone(title?: string): Promise<ConfiguredAgentSession>;
+}
+
 export interface AgentSessionOwnership {
   runtime: 'sdk';
   manager: 'sdk';
@@ -109,6 +154,8 @@ export interface AgentSession {
   exportSession(): SerializedSession;
   /** Snapshots options at admission. Terminal phases/events do NOT replace wait. */
   prompt(input: string, options?: AgentPromptOptions): Promise<AgentRunSnapshot>;
+  /** User-input preflight with an explicit no-run handled outcome; low-level steer/followUp remain synchronous. */
+  submit(input: string, options?: AgentPromptOptions & {delivery?:'steer'|'followUp'}): Promise<{disposition:'handled'}|{disposition:'started'|'queued';run:AgentRunSnapshot}>;
   promptAndWait(input: string, options?: AgentPromptOptions): Promise<AgentRunSnapshot>;
   wait(): Promise<AgentRunSnapshot | undefined>;
   /** Cancellation acknowledgement only. Await wait() for durable accounting. */

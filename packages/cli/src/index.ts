@@ -3,8 +3,26 @@
 // AiHarness CLI - Regular readline and fullscreen TUI entry point
 // ============================================================
 
+import { presentPackageReleaseNotes } from './cli/package-release-notes.js';
 import {
   AgentMessageQueue,
+  processExtensionInput,
+  type InputMessageBlock,
+  interceptExtensionShell,
+  createExtensionHostControl,
+  createExtensionHostSelection,
+  createExtensionHostActivity,
+  createExtensionHostContext,
+  readExtensionHostSettings,
+  createExtensionHostEditor,
+  normalizeExtensionShortcut,
+  readExtensionCatalogue,
+  resolveModelScope,
+  createExtensionHostSession,
+  AgentAbortError,
+  agentToolExposure,
+  readExtensionToolMetadata,
+  isDeclaredToolExposure,
   retainAgentWork,
   assertCompactionTranscript,
   getSummaryModelMessages,
@@ -20,10 +38,13 @@ import {
   EncryptedCredentialStore,
   ExtensionRegistry,
   getSupportedThinkingLevels,
+  isNativeAnthropicOAuthProvider,
   inspectMcpConfig,
   JsonlSessionStore,
   loadAgentSettings,
   prepareMessageImages,
+  prepareRasterPreview,
+  ownMessageBlocks,
   resolveRoutedImageTarget,
   loadPromptFiles,
   McpOAuthCredentialManager,
@@ -48,6 +69,9 @@ import {
 import type {
   AgentMessageQueueKind,
   AiProvider,
+  ExtensionHostControl,
+  ExtensionHostMessage,
+  Message,
   MessageContentBlock,
   PluginResourceKind,
   ResolvedAgentSettings,
@@ -57,17 +81,21 @@ import type {
   ToolCall,
 } from '@ai-harness/core';
 import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { lstat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import readline from 'readline';
 import chalk from 'chalk';
-import { CommandHandler } from './commands/handler.js';
+import { CommandHandler, applyCommandSessionAction, availableCommandModels, selectCommandModel } from './commands/handler.js';
 import { TerminalUI } from './tui/terminal-ui.js';
+import { terminalPresentation, TerminalProgress } from './tui/terminal-presentation.js';
 import { FullscreenUI } from './tui/fullscreen-ui.js';
 import { FullscreenInput } from './tui/fullscreen-input.js';
+import { TerminalInteractions } from './tui/terminal-interactions.js';
+import { SessionSelector } from './tui/session-selector.js';
 import { EditorState } from './tui/editor-state.js';
-import { unsupportedCliSettings } from './tui/terminal-settings.js';
-import { cliCacheNotices } from './tui/cache-notices.js';
+import { boundedCompletionCandidates, unsupportedCliSettings } from './tui/terminal-settings.js';
+import { cliCacheNotices, formatCliCacheNotices } from './tui/cache-notices.js';
 import { KeypressFilteredInput } from './utils/keypress-gate.js';
 import { configuredThemeSelection, configuredThemeSources } from './cli/theme-sources.js';
 import {
@@ -79,14 +107,14 @@ import { KeyBindingManager } from './utils/keybinding-manager.js';
 import { HotkeyView } from './utils/hotkey-view.js';
 import { resolveKeybindingSource } from './utils/keybinding-source.js';
 import { EDITOR_ACTION_KEYS, TERMINAL_ACTIONS, type TerminalActionId } from './utils/terminal-actions.js';
-import { configuredBuiltinExtensions, configuredExtensionSelectors, explicitExtensionFiles, ExtensionLoader } from './extensions/extension-loader.js';
+import { configuredBuiltinExtensions, configuredExtensionSelectors, explicitExtensionFiles, temporaryPackageSources, ExtensionLoader } from './extensions/extension-loader.js';
 import { runToolLoop } from './agent/tool-loop.js';
 import { streamProviderTurn } from './agent/provider-turn.js';
 import { parseResourceCommandLine, ResourceManager } from './resources/resource-manager.js';
 import { createTerminalStatus } from './tui/status.js';
 import { PromptBoundaryRefresh } from './tui/status-prompt-refresh.js';
 import { terminalText } from './tui/terminal-text.js';
-import { editInExternalEditor } from './utils/system-integration.js';
+import { copyToClipboard, editInExternalEditor } from './utils/system-integration.js';
 import { runRpcMode } from './rpc/rpc-server.js';
 import { resolveVirtualModelFallback } from '@ai-harness/core';
 import {
@@ -142,6 +170,7 @@ interface InputDriver {
   getValue(): string;
   replaceValue(value: string, cursor?: number): void;
   getCursor?(): number;
+  getRevision?(): number;
   suspendDraft?(): () => void;
   performAction?(action: TerminalActionId, event?: readline.Key): boolean | Promise<boolean>;
 }
@@ -149,6 +178,19 @@ interface InputDriver {
 interface InteractiveQueuedInput {
   content: string;
   imageBlocks?: MessageContentBlock[];
+  customType?: string;
+  customPresentation?: { display?: boolean; details?: unknown };
+  triggerTurn?: boolean;
+}
+interface CliInputOptions {
+  inputProcessed?: boolean;
+  allowCommands?: boolean;
+  imageBlocks?: MessageContentBlock[];
+  customType?: string;
+  customPresentation?: InteractiveQueuedInput['customPresentation'];
+  admissionSignal?: AbortSignal;
+  onAdmission?(accepted: boolean): void;
+  validateAdmission?(): Promise<boolean>;
 }
 
 function coreThinkingLevel(level: CliThinkingLevel | undefined): ThinkingLevel | undefined {
@@ -183,6 +225,11 @@ function formatAgentSettingsSummary(resolved: ResolvedAgentSettings): string {
     ['retry.maxRetries', resolved.settings.retry?.maxRetries ?? 3, 'retry.maxRetries'],
     ['theme (saved)', resolved.settings.theme ?? 'auto', 'theme'],
     ['tuiMode (saved; restart)', resolved.settings.tuiMode ?? 'fullscreen', 'tuiMode'],
+    ['hideThinkingBlock', resolved.settings.hideThinkingBlock ?? false, 'hideThinkingBlock'],
+    ['editorPaddingX', resolved.settings.editorPaddingX ?? 0, 'editorPaddingX'],
+    ['outputPad', resolved.settings.outputPad ?? 1, 'outputPad'],
+    ['autocompleteMaxVisible', resolved.settings.autocompleteMaxVisible ?? 5, 'autocompleteMaxVisible'],
+    ['showHardwareCursor (fullscreen)', resolved.settings.showHardwareCursor ?? false, 'showHardwareCursor'],
   ];
   return [
     `Agent settings: ${resolved.paths.global}`,
@@ -384,6 +431,7 @@ async function main(): Promise<void> {
       noMcp: cliArguments.noMcp,
       extensionRegistry: extensionStartup?.registry,
       extensionLoader: extensionStartup?.loader,
+      packageService: extensionStartup?.packages,
       skills: cliArguments.skills,
       promptTemplates: cliArguments.promptTemplates,
       noSkills: cliArguments.noSkills,
@@ -519,10 +567,12 @@ async function main(): Promise<void> {
     undefined,
     resolvePluginOptions(),
   );
+  let packageStartupAdopted = false;
   const refreshPluginService = async (): Promise<void> => {
     const npmOptions = resolvePluginOptions();
     const commandKey = JSON.stringify(npmOptions);
     if (pluginServiceAgentDir !== settingsResolution.agentDir || pluginCommandKey !== commandKey) {
+      const previous=pluginService,sameProfile=pluginServiceAgentDir===settingsResolution.agentDir;
       pluginServiceAgentDir = settingsResolution.agentDir;
       pluginCommandKey = commandKey;
       pluginService = new PluginService(
@@ -533,16 +583,26 @@ async function main(): Promise<void> {
         undefined,
         npmOptions,
       );
+      if(sameProfile) pluginService.adoptRuntimePackages(previous);
     }
-    if (settingsResolution.agentDirTrusted) await pluginService.load();
+    if (settingsResolution.agentDirTrusted) {
+      await pluginService.load();
+      if (extensionStartup && !packageStartupAdopted) {
+        pluginService.adoptRuntimePackages(extensionStartup.packages);packageStartupAdopted=true;
+      } else {
+        const warnings=await pluginService.resolveRuntimePackages(settingsResolution,{offline,projectTrusted:cliArguments.projectTrust??sessionProjectTrust,
+          temporarySources:temporaryPackageSources(cliArguments.extensions)});
+        for(const warning of warnings) process.stderr.write(outputCredentialRedactor.redact(`Warning: Package ${warning.source}: ${warning.reason}\n`));
+      }
+    }
   };
   await refreshPluginService();
-  type PackagePaths = Record<PluginResourceKind, { global: string[]; project: string[] }>;
+  type PackagePaths = Record<PluginResourceKind, { global: string[]; project: string[]; temporary: string[] }>;
   const emptyPackagePaths = (): PackagePaths => ({
-    extension: { global: [], project: [] },
-    skill: { global: [], project: [] },
-    prompt: { global: [], project: [] },
-    theme: { global: [], project: [] },
+    extension: { global: [], project: [], temporary: [] },
+    skill: { global: [], project: [], temporary: [] },
+    prompt: { global: [], project: [], temporary: [] },
+    theme: { global: [], project: [], temporary: [] },
   });
   const loadPackagePaths = async (): Promise<PackagePaths> => {
     const result = emptyPackagePaths();
@@ -554,7 +614,7 @@ async function main(): Promise<void> {
           projectId: workspaceDescriptor.id,
           projectTrusted: mayLoadProjectResources(),
         });
-        for (const location of locations) result[kind][location.scope].push(location.path);
+        for (const location of locations) result[kind][location.temporary?'temporary':location.scope].push(location.path);
       }));
     } catch (error) {
       process.stderr.write(`${outputCredentialRedactor.redact(
@@ -584,6 +644,7 @@ async function main(): Promise<void> {
     activeThemeSelection = 'dark';
     return ThemeManager.load('dark');
   });
+  let extensionTheme: {selection:string; palette:typeof theme} | undefined;
   const fullscreenSupported = !printMode && FullscreenUI.isSupported();
   const terminalMode = resolveTerminalMode(
     rawArguments,
@@ -592,15 +653,32 @@ async function main(): Promise<void> {
     settingsResolution.settings.tuiMode,
   );
   const startupDisplay = resolveStartupDisplay(settingsResolution.settings.quietStartup, cliArguments.verbose);
+  const terminalTitleEnabled=applicationMode==='interactive' && process.stdin.isTTY===true && process.stdout.isTTY===true;
+  const terminalProgress = new TerminalProgress(sequence => process.stdout.write(sequence));
+  const terminalImage = () => {
+    const settings = settingsResolution.settings.terminal;
+    const protocol = terminalTitleEnabled && terminalPresentation(process.env, settings).images;
+    return protocol ? { protocol, cells: settings?.imageWidthCells ?? 60 } : undefined;
+  };
   const terminalOptions = {
     title: `AiHarness CLI v${cliVersion()}`,
     startupDetails: startupDisplay.details,
     theme,
     redactText: (value: string) => outputCredentialRedactor.redact(value),
     createTextRedactor: () => outputCredentialRedactor.createStream(),
+    terminalLinks: () => terminalTitleEnabled && terminalPresentation(process.env, settingsResolution.settings.terminal).links,
+    terminalImage,
+    layoutSettings: terminalTitleEnabled ? () => settingsResolution.settings : undefined,
+  };
+  let publishedTitle:string|undefined;
+  const publishTerminalTitle=(title?:string):void=>{
+    if(!terminalTitleEnabled || title===publishedTitle)return;
+    publishedTitle=title;
+    // The host owns the one OSC sequence; guest text can never supply its terminator.
+    process.stdout.write(`\x1b]2;${title??terminalOptions.title}\x1b\\`);
   };
   const fullscreenTerminal = !printMode && terminalMode === 'fullscreen'
-    ? new FullscreenUI(terminalOptions)
+    ? new FullscreenUI({ ...terminalOptions, mouse: true, viewportSettings: () => settingsResolution.settings, copySelection: copyToClipboard })
     : null;
   const terminal: TerminalUI = fullscreenTerminal ?? new TerminalUI(terminalOptions);
   let streamWriter: ReturnType<TerminalUI['startStreaming']> | null = null;
@@ -608,14 +686,37 @@ async function main(): Promise<void> {
   let isMultiLineMode = false;
   let shuttingDown = false;
   let conversationRunning = false;
+  const refreshTerminalProgress = (): void => terminalProgress.set(terminalTitleEnabled && !shuttingDown && !externalEditorOpen
+    && conversationRunning && settingsResolution.settings.terminal?.showTerminalProgress === true);
   let outputLimitReached = false;
   let foregroundInputRunning = false;
   const inputWork = new Set<Promise<void>>();
   let activeAbortController: AbortController | null = null;
+  let conversationRun: {controller: AbortController; accepting: boolean; done:Promise<void>;settle():void} | undefined;
+  let hostControlLifetime = new AbortController();
+  let shortcutController: AbortController | undefined;
+  let pasteController: AbortController | undefined;
+  const cancelEditorPaste=()=>{const pending=pasteController;pasteController=undefined;pending?.abort();};
+  let completionController: AbortController | undefined;
+  const cancelDraftCompletion=()=>{completionController?.abort();completionController=undefined;};
+  let externalEditorOpen=false;
+  let executableReloadRunning=false;
+  let activeSessionNavigation: object | undefined;
+  let sessionSelectorController: AbortController | undefined;
+  let lastIdleEscape: number | undefined;
+  let selectionRevision = 0;
+  let selectionObservation = Symbol();
+  let selectedToolNames: Set<string> | undefined;
+  let selectionAvailableTools: string[] | undefined;
+  let selectionToolLoadout: Pick<ReturnType<typeof createAgentToolLoadout>,'getTools'|'getAvailableTools'|'activateTools'> | undefined;
+  const nextTurnMessages = new AgentMessageQueue<InteractiveQueuedInput>();
+  let nextTurnScope: {session: Session; cwd: string} | undefined;
   let systemThemeProbe: SystemThemeProbe | undefined;
   let filteredTerminalInput: KeypressFilteredInput | undefined;
   const keyBindings = new KeyBindingManager(redactOutput);
   let hotkeyView: HotkeyView | undefined;
+  let terminalInteractions: TerminalInteractions | undefined;
+  let componentResizeListener: (() => void) | undefined;
   let hotkeyDraft = { value: '', cursor: 0 };
   let restoreHotkeyDraft: (() => void) | undefined;
   let selectedKeybindingPath: string | undefined;
@@ -623,23 +724,25 @@ async function main(): Promise<void> {
   const activateSystemThemeProbe = async (): Promise<void> => {
     systemThemeProbe?.close();
     systemThemeProbe = undefined;
-    if (printMode || activeThemeSelection !== 'system') return;
+    if (printMode || (extensionTheme?.selection ?? activeThemeSelection) !== 'system') return;
+    const preview = extensionTheme;
+    const apply = (detected:typeof theme) => {
+      if (systemThemeProbe !== probe || extensionTheme !== preview || shuttingDown) return;
+      if (preview) preview.palette = detected;
+      else theme = detected;
+      terminal.setTheme(detected);
+    };
     const probe = startSystemThemeProbe({
-      input: process.stdin,
-      output: process.stdout,
-      environment: process.env,
-      onTheme: detected => {
-        if (systemThemeProbe !== probe || activeThemeSelection !== 'system' || shuttingDown) return;
-        theme = detected;
-        terminal.setTheme(detected);
-      },
+      input: process.stdin, output: process.stdout, environment: process.env, onTheme: apply,
     });
     systemThemeProbe = probe;
-    const detected = await probe.initial;
-    if (systemThemeProbe === probe && activeThemeSelection === 'system') {
-      theme = detected;
-      terminal.setTheme(detected);
-    }
+    apply(await probe.initial);
+  };
+  const clearExtensionTheme = () => {
+    if (!extensionTheme) return;
+    extensionTheme = undefined;
+    terminal.setTheme(theme);
+    void activateSystemThemeProbe();
   };
   const interactiveQueue = new AgentMessageQueue<InteractiveQueuedInput>({
     steeringMode: settingsResolution.settings.steeringMode,
@@ -671,6 +774,8 @@ async function main(): Promise<void> {
     projectSkillSelectors: resolveAgentResourceSelectors(settingsResolution, 'skills', undefined, 'project'),
     globalPromptSelectors: resolveAgentResourceSelectors(settingsResolution, 'prompts', undefined, 'global'),
     projectPromptSelectors: resolveAgentResourceSelectors(settingsResolution, 'prompts', undefined, 'project'),
+    temporaryPackageSkillPaths: packagePaths.skill.temporary,
+    temporaryPackagePromptPaths: packagePaths.prompt.temporary,
     globalPackageSkillPaths: packagePaths.skill.global,
     projectPackageSkillPaths: packagePaths.skill.project,
     globalPackagePromptPaths: packagePaths.prompt.global,
@@ -686,7 +791,8 @@ async function main(): Promise<void> {
   for (const error of resourceLoadResult.errors) reportError(`Ressource : ${error.message}`);
 
   const extensionRegistry = extensionStartup?.registry ?? new ExtensionRegistry();
-  extensionRegistry.attachSessionManager(sessionManager);
+  extensionRegistry.attachSessionManager(sessionManager, async cwd =>
+    await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd));
   const mcpOAuth = process.env.AI_HARNESS_MASTER_KEY && settingsResolution.agentDirTrusted
     ? new McpOAuthCredentialManager(
       new EncryptedCredentialStore(
@@ -782,28 +888,35 @@ async function main(): Promise<void> {
     await cleanupEarlyExit();
     return;
   }
-  const runtimeExtensionPaths = async (): Promise<string[]> => [
-      ...(settingsResolution.agentDirTrusted && !cliArguments.noExtensions ? [path.join(settingsResolution.agentDir, 'extensions') + path.sep] : []),
-      ...explicitExtensionFiles(cliArguments.extensions),
-      ...(settingsResolution.agentDirTrusted && !cliArguments.noExtensions ? await pluginService.getEnabledExtensionFiles({
+  let rejectInvalidPackageExtensions = false;
+  let runtimePackageFiles: string[] = [];
+  const runtimeExtensionPaths = async (): Promise<string[]> => {
+    runtimePackageFiles = settingsResolution.agentDirTrusted ? await pluginService.getEnabledExtensionFiles({
         cwd: workspaceCwd,
         projectId: workspaceDescriptor.id,
         projectTrusted: mayLoadProjectResources(),
-      }).catch(error => {
+      }, { rejectInvalid: rejectInvalidPackageExtensions, onlyTemporary:cliArguments.noExtensions }).catch(error => {
+        if (rejectInvalidPackageExtensions) throw error;
         process.stderr.write(`${outputCredentialRedactor.redact(
           `Warning: Package extensions ignored: ${error instanceof Error ? error.message : String(error)}`,
         )}\n`);
         return [];
-      }) : []),
+      }) : [];
+    return [
+      ...runtimePackageFiles,
+      ...(settingsResolution.agentDirTrusted && !cliArguments.noExtensions ? [path.join(settingsResolution.agentDir, 'extensions') + path.sep] : []),
+      ...explicitExtensionFiles(cliArguments.extensions),
     ];
+  };
   const runtimeExtensionSelectors = () => configuredExtensionSelectors(settingsResolution, cliArguments.noExtensions);
-  extensionStartup?.setDiscovery(runtimeExtensionPaths, mayLoadProjectResources, runtimeExtensionSelectors);
+  extensionStartup?.setDiscovery(runtimeExtensionPaths, mayLoadProjectResources, runtimeExtensionSelectors, async () => runtimePackageFiles);
   const extensionLoader = extensionStartup?.loader ?? new ExtensionLoader(extensionRegistry, {
     cwd: workspaceCwd,
     includeGlobalLocation: false,
     includeProjectLocation: !cliArguments.noExtensions,
     includeEnvironmentPaths: !cliArguments.noExtensions,
     paths: runtimeExtensionPaths,
+    isolatedPackageFiles: () => runtimePackageFiles,
     selectors: runtimeExtensionSelectors,
     isProjectTrusted: mayLoadProjectResources,
   });
@@ -832,6 +945,16 @@ async function main(): Promise<void> {
   };
 
   extensionRegistry.setReloadHandler(async () => {
+    const commandContext = commandHandler.getContext();
+    const sessionId = commandContext.currentSessionId, cwd = workspaceCwd;
+    const source = sessionId ? sessionManager.get(sessionId) : undefined;
+    const leaf = source?.activeLeafId, workspaceId = source?.workspaceId;
+    const previousEpoch = hostControlLifetime.signal;
+    const identity = source?.cwd === cwd ? await lstat(cwd).catch(() => undefined) : undefined;
+    const sameSource = () => !!source && !shuttingDown && !providerHost.signal.aborted
+      && currentSessionId === sessionId && commandContext.currentSessionId === sessionId
+      && sessionManager.get(source.id) === source && workspaceCwd === cwd && source.cwd === cwd
+      && source.workspaceId === workspaceId && source.activeLeafId === leaf;
     await reloadAgentSettings();
     await reloadKeybindings();
     await mcpHost.setEnabled(builtinExtensions.mcp);
@@ -864,7 +987,6 @@ async function main(): Promise<void> {
       xaiOAuth: refreshedRuntime.xaiOAuth,
       network: refreshedRuntime.network,
     });
-    const commandContext = commandHandler.getContext();
     for (const name of [...configuredProviders.keys()]) {
       if (!commandContext.extensionProviderNames.has(name)) configuredProviders.delete(name);
     }
@@ -881,9 +1003,11 @@ async function main(): Promise<void> {
       models: cliArguments.models,
       apiKey: cliArguments.apiKey,
     }, settingsResolution.settings);
+    commandHandler.refreshExtensionProviders();
     const refreshedStartup = await resolveStartupProvider(configuredProviders, { ...refreshedModelSettings.selection, offline }, process.env, extensionRegistry.virtualModels, refreshedRuntime);
     refreshedStartup.scopeDiagnostics?.forEach(() => process.stderr.write('Warning: A model scope entry could not be resolved.\n'));
     commandContext.provider = refreshedStartup.provider;
+    commandContext.providerKey = refreshedStartup.providerName;
     commandContext.modelPatterns = refreshedModelSettings.modelPatterns;
     const refreshedModel = refreshedStartup.model ?? refreshedStartup.provider.getConfiguredModel();
     commandContext.thinkingLevel = clampPublishedThinkingLevel(
@@ -922,7 +1046,7 @@ async function main(): Promise<void> {
         process.env,
         { cwd: workspaceCwd, projectTrusted: mayLoadProjectResources() },
       );
-      terminal.setTheme(theme);
+      terminal.setTheme(extensionTheme?.palette ?? theme);
       await activateSystemThemeProbe();
     } catch (error) {
       reportError(`Thème ignoré : ${error instanceof Error ? error.message : String(error)}`);
@@ -931,20 +1055,39 @@ async function main(): Promise<void> {
     const resources = await resourceManager.loadAll();
     resourceDiagnosticCount = resources.errors.length;
     for (const error of resources.errors) reportError(`Ressource : ${error.message}`);
+    const departure=extensionLoader.captureReloadDeparture();
     const result = await extensionLoader.reload();
     extensionDiagnosticCount = result.errors.length;
+    const activate = result.committed && !previousEpoch.aborted && sameSource();
     if (result.committed) {
+      retireHostControls(true);
+      terminalInteractions?.cancel();
       cliArguments = parseCliArguments(rawArguments, extensionRegistry.getOptions());
       extensionRegistry.setOptionValues(cliArguments.extensionOptions);
     }
     for (const failure of result.errors) {
       reportError(`Extension ${failure.path}: ${failure.error.message}`);
     }
+    const epoch = hostControlLifetime.signal;
     await registerSkillTool();
+    if (activate && sessionId && identity?.isDirectory()) {
+      // A physical reload that committed owns activation, not the now-retired command handle.
+      const scope={
+        cwd, current: () => !epoch.aborted && sameSource(),
+        authorize: async () => {
+          if (await workspaceManager.resolve(cwd, {kind:'directory'}) !== cwd || !await checkProjectTrust(cwd)) return false;
+          const root = await lstat(cwd);
+          return root.isDirectory() && root.dev === identity.dev && root.ino === identity.ino;
+        },
+      };
+      await departure(scope,sessionId);
+      if(scope.current()) await extensionRegistry.emitScoped('session:activate',scope,{sessionId,reason:'reload'});
+    }
   });
   const extensionLoadResult = extensionStartup
     ? { errors: [] }
     : await extensionLoader.loadAll();
+  rejectInvalidPackageExtensions = true;
   extensionDiagnosticCount = extensionLoadResult.errors.length;
   for (const failure of extensionLoadResult.errors) {
     reportError(`Extension ${failure.path}: ${failure.error.message}`);
@@ -1046,6 +1189,7 @@ async function main(): Promise<void> {
       credentialService: providerRuntime.credentials,
       providerLifetime: providerRuntime.signal,
       providerCredentialValues: providerRuntime.values,
+      enrollProviderCredential: value => outputCredentialRedactor.add(value),
       allowCredentialReveal: applicationMode === 'interactive'
         && process.stdin.isTTY === true && process.stdout.isTTY === true,
       providerNetwork: providerRuntime.network,
@@ -1081,9 +1225,9 @@ async function main(): Promise<void> {
       redactText: redactOutput,
       redactJson: value => outputCredentialRedactor.redactJson(value),
       themeControl: {
-        current: () => theme.name,
+        current: () => terminal.getThemeName(),
         list: async () => {
-          const active = theme;
+          const active = extensionTheme?.palette ?? theme;
           const inventory = await ThemeManager.inventory(
             themeSources,
             active.provenance.path,
@@ -1107,6 +1251,7 @@ async function main(): Promise<void> {
           );
           activeThemeSelection = selection;
           themeSelectedInteractively = true;
+          extensionTheme = undefined;
           theme = selected;
           terminal.setTheme(selected);
           await activateSystemThemeProbe();
@@ -1138,6 +1283,7 @@ async function main(): Promise<void> {
     const startup = await resolveStartupProvider(ctx.providers, { ...effectiveModelSettings.selection, offline }, process.env, extensionRegistry.virtualModels, providerRuntime);
     startup.scopeDiagnostics?.forEach(() => process.stderr.write('Warning: A model scope entry could not be resolved.\n'));
     ctx.provider = startup.provider;
+    ctx.providerKey = startup.providerName;
     const startupModel = startup.model ?? startup.provider.getConfiguredModel();
     const requestedThinking = coreThinkingLevel(cliArguments.thinking)
       ?? startup.thinkingLevel
@@ -1232,6 +1378,13 @@ async function main(): Promise<void> {
     return;
   }
   let currentSessionId = startupSession.id;
+  let selectedByExtension: {destination:Session; reason:'new'|'switch'|'fork'|'clone'} | undefined;
+  const takeOwnedSelection = () => { const selected=selectedByExtension;selectedByExtension=undefined;return selected; };
+  const selectedName = (provider:AiProvider,saved?:string):string => {
+    const key=ctx.providerKey;
+    if (key && ctx.providers.get(key)===provider) return key;
+    return saved && ctx.providers.get(saved)===provider ? saved : provider.getProviderType();
+  };
   let statusRevision = 0;
   let effectiveStatusModel: { provider: string; model?: string } | undefined;
   const refreshTerminalStatus = async (): Promise<void> => {
@@ -1271,7 +1424,7 @@ async function main(): Promise<void> {
     assertCompactionTranscript(toCompact);
     const messages = getSummaryModelMessages(compactionMessagesFromEntries(toCompact));
     assertCompactionTranscript(messages);
-    const chat: AiProvider['chat'] = (messages, options) => extensionRegistry.chat(provider, messages, options, name => ctx.providers.get(name));
+    const chat: AiProvider['chat'] = (messages, options) => extensionRegistry.chat(provider, messages, options, name => ctx.providers.get(name),options?.signal?ctx.createDirectChatHost?.(provider,options.sessionId):undefined);
     const providerName = provider.getProviderType(), model = provider.getConfiguredModel();
     const thinking = ctx.thinkingLevel;
     const rawResponse = await chat(messages, {
@@ -1326,29 +1479,167 @@ async function main(): Promise<void> {
   });
 
   ctx.currentSessionId = currentSessionId;
+  terminal.setDisplayRevisionSource(()=>extensionRegistry.getMarkdownRevision());
+  const detachMarkdown=extensionRegistry.onMarkdownChange(()=>fullscreenTerminal?.render());
+  providerHost.signal.addEventListener('abort',detachMarkdown,{once:true});
+  ctx.createHostControl = (signal,command) => createHostControl(signal,command);
+  if (!printMode) ctx.captureSelectionChange = captureSelectionChange;
+  if (!printMode) ctx.captureSessionSelection = caller => {
+    const id=currentSessionId, source=sessionManager.get(id), cwd=workspaceCwd;
+    if (!source || source.cwd!==cwd) return;
+    const {workspaceId,activeLeafId}=source, context=ctx;
+    const action=caller??context.signal;
+    const signal=AbortSignal.any([hostControlLifetime.signal,providerHost.signal,...(action?[action]:[])]);
+    const current=()=>!shuttingDown&&ctx===context&&currentSessionId===id&&context.currentSessionId===id
+      &&workspaceCwd===cwd&&sessionManager.get(id)===source&&source.cwd===cwd
+      &&source.workspaceId===workspaceId&&source.activeLeafId===activeLeafId;
+    return extensionRegistry.captureSessionSelection({cwd,current,authorize:async()=>
+      await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)},signal);
+  };
+  if(applicationMode==='interactive'&&process.stdin.isTTY&&process.stdout.isTTY)ctx.captureCommandDraft=(ownsCommand,projectCwd)=>{
+    const driver=inputDriver,revision=driver.getRevision?.(),id=currentSessionId,source=sessionManager.get(id),cwd=workspaceCwd;
+    const epoch=hostControlLifetime.signal,caller=ctx.signal,workspace=source?.workspaceId;
+    if(revision===undefined||!caller||!source||source.cwd!==cwd||projectCwd&&projectCwd!==cwd)return;
+    const initialText=driver.getValue(),initialCursor=driver.getCursor?.();
+    const current=()=>!shuttingDown&&!epoch.aborted&&!caller.aborted&&ownsCommand()&&currentSessionId===id&&ctx.currentSessionId===id
+      &&sessionManager.get(id)===source&&source.cwd===cwd&&source.workspaceId===workspace&&ctx.cwd===cwd&&driver===inputDriver
+      &&driver.getRevision?.()===revision&&driver.getValue()===initialText&&driver.getCursor?.()===initialCursor
+      &&!activeSessionNavigation&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active;
+    if(!current())return;
+    let text=initialText,cursor=initialCursor??text.length,changed=false;
+    const stage=(next:string,caret:number)=>{
+      if(Buffer.byteLength(next)<=65_536){text=next;cursor=caret;changed=true;}
+    };
+    return {
+      replace:next=>stage(next,next.length),
+      paste:chunk=>stage(text.slice(0,cursor)+chunk+text.slice(cursor),cursor+chunk.length),
+      publish:async()=>{
+        if(!changed||!current()||await workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined)!==cwd
+          ||!await checkProjectTrust(cwd).catch(()=>false)||!current())return;
+        const safe=redactOutput(text),before=redactOutput(text.slice(0,cursor));
+        if(Buffer.byteLength(safe)<=65_536&&!/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(safe))driver.replaceValue(safe,safe.startsWith(before)?before.length:safe.length);
+      },
+    };
+  };
+  ctx.createDirectChatHost = (provider,sessionId) => {
+    if(!sessionId)return undefined;
+    const source=sessionManager.get(sessionId),cwd=source?.cwd,epoch=hostControlLifetime.signal;
+    if(!source||cwd!==workspaceCwd)return undefined;
+    const selectionProvider=selectedName(provider,source.providerConfig?.type);
+    const current=()=>!epoch.aborted&&!shuttingDown&&currentSessionId===sessionId&&ctx.currentSessionId===sessionId&&ctx.provider===provider
+      &&sessionManager.get(sessionId)===source&&source.cwd===cwd&&selectedName(provider,source.providerConfig?.type)===selectionProvider;
+    return{sessionManager,selectionProvider,authorize:async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current(),enroll:value=>outputCredentialRedactor.add(value)};
+  };
   const activeSession = sessionManager.get(currentSessionId);
   if (!activeSession) throw new Error('Aucune session active.');
-  fullscreenTerminal?.setPanelProvider(() => extensionRegistry.getUIComponents().map(component => {
-    try {
-      return component.render({
-        currentSessionId,
-        provider: String((ctx.provider as unknown as { config?: { type?: string } } | undefined)?.config?.type ?? 'unknown'),
-      });
-    } catch (error) {
-      return `[${component.name}] Erreur: ${error instanceof Error ? error.message : String(error)}`;
+  const retireDeletedHostScope = ({sessionId}: {sessionId: string}) => { if (sessionId === currentSessionId) retireHostControls(true); };
+  sessionManager.on('session:delete',retireDeletedHostScope);
+  providerHost.signal.addEventListener('abort',()=>sessionManager.off('session:delete',retireDeletedHostScope),{once:true});
+  let panelCache:{current:()=>boolean;lines:string[];header?:string;footer?:string}|undefined;
+  fullscreenTerminal?.setPanelProvider(()=>panelCache?.current()?panelCache:undefined);
+  if(fullscreenTerminal || terminalTitleEnabled){
+    const detachPanels=extensionRegistry.onUIChange(()=>{publishTerminalTitle();fullscreenTerminal?.render();});
+    providerHost.signal.addEventListener('abort',()=>{detachPanels();publishTerminalTitle();},{once:true});
+  }
+  async function refreshToolOutputView(signal?: AbortSignal): Promise<void> {
+    if (applicationMode !== 'interactive' || !process.stdin.isTTY || !process.stdout.isTTY) return;
+    const id = currentSessionId, cwd = workspaceCwd, source = sessionManager.get(id), workspaceId = source?.workspaceId;
+    const epoch = hostControlLifetime.signal, view = extensionRegistry.captureToolOutputView(cwd);
+    const current = () => !shuttingDown && !epoch.aborted && currentSessionId === id && workspaceCwd === cwd
+      && sessionManager.get(id) === source && source?.cwd === cwd && source.workspaceId === workspaceId && view?.current() === true;
+    if (!view || signal?.aborted || !current()) { terminal.setToolOutputView(); return; }
+    const allowed = await workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined) === cwd
+      && await checkProjectTrust(cwd).catch(()=>false);
+    if (current() && !signal?.aborted) terminal.setToolOutputView(allowed ? () => current() ? view.expanded : undefined : undefined);
+  }
+  async function refreshPanels(){
+    await refreshToolOutputView();
+    if(!fullscreenTerminal && !terminalTitleEnabled)return;
+    if(!panelCache?.current())publishTerminalTitle();
+    panelCache=undefined;
+    const panels=extensionRegistry.getUIComponents().filter(panel=>panel.placement==='title'?terminalTitleEnabled:panel.placement!=='working'&&panel.placement!=='hidden-thinking'&&!!fullscreenTerminal).slice(0,32);
+    if(!panels.length)return;
+    const revision=extensionRegistry.getUIRevision(),epoch=hostControlLifetime.signal,id=currentSessionId,cwd=workspaceCwd,session=sessionManager.get(id),provider=ctx.provider,providerKey=ctx.providerKey;
+    const current=()=>!shuttingDown&&!epoch.aborted&&revision===extensionRegistry.getUIRevision()&&workspaceCwd===cwd&&currentSessionId===id&&ctx.currentSessionId===id&&sessionManager.get(id)===session&&session?.cwd===cwd&&ctx.provider===provider&&ctx.providerKey===providerKey;
+    const authorized=async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined)===cwd&&await checkProjectTrust(cwd).catch(()=>false)&&current();
+    const lines:string[]=[];let bytes=0,header:string|undefined,footer:string|undefined,title:string|undefined;
+    for(const panel of panels){
+      if(panel.placement==='header' && header || panel.placement==='footer' && footer || panel.placement==='title' && title)continue;
+      if(!await authorized()||!current()){publishTerminalTitle();return;}
+      try{
+        const line=terminalText(redactOutput(panel.render({currentSessionId:id,provider:providerKey}))),size=Buffer.byteLength(line);
+        if(line.trim() && bytes+size<=65536){
+          if(panel.placement==='header')header=line;
+          else if(panel.placement==='footer')footer=line;
+          else if(panel.placement==='title'){
+            const safeTitle=redactOutput(line); // Filtering controls can join fragments of a known secret.
+            if(!safeTitle.trim() || Buffer.byteLength(safeTitle)>1024 || /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(safeTitle))continue;
+            title=safeTitle;
+          } else lines.push(line);
+          bytes+=size;
+        }
+      }catch{/* Omit a failed frame; guest errors are not terminal content. */}
     }
-  }));
+    if(await authorized()&&current()){panelCache={current,lines,header,footer};publishTerminalTitle(title);}
+    else publishTerminalTitle();
+  }
+  async function captureStreamFrame(placement: 'working' | 'hidden-thinking', signal: AbortSignal):
+    Promise<{ read: (step?: number) => string | undefined; readHistory: () => string | undefined; animated: boolean } | undefined> {
+    if (applicationMode !== 'interactive' || !process.stdin.isTTY || !process.stdout.isTTY || signal.aborted) return;
+    const revision = extensionRegistry.getUIRevision(), id = currentSessionId, cwd = workspaceCwd;
+    const source = sessionManager.get(id), workspaceId = source?.workspaceId, epoch = hostControlLifetime.signal;
+    const provider = ctx.provider, providerKey = ctx.providerKey;
+    const panels = extensionRegistry.getUIComponents().filter(panel => panel.placement === placement
+      && (panel.projectCwd === undefined || panel.projectCwd === cwd));
+    if (!panels.length || !source || source.cwd !== cwd) return;
+    const ownsFrame = () => !epoch.aborted && !shuttingDown && revision === extensionRegistry.getUIRevision()
+      && id === currentSessionId && cwd === workspaceCwd && sessionManager.get(id) === source && source.cwd === cwd
+      && source.workspaceId === workspaceId && ctx.provider === provider && ctx.providerKey === providerKey;
+    const current = () => !signal.aborted && ownsFrame();
+    const authorize = async () => current() && await workspaceManager.resolve(cwd, {kind:'directory'}).catch(()=>undefined) === cwd
+      && await checkProjectTrust(cwd).catch(()=>false) && current();
+    if (!await authorize()) return;
+    for (const panel of panels) {
+      if (!current()) return;
+      try {
+        const raw = panel.render({ currentSessionId:id, provider:providerKey });
+        const text = redactOutput(terminalText(redactOutput(raw)));
+        if (!(placement === 'working' && raw === '') && (!text.trim() || Buffer.byteLength(text) > 256
+          || /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(text))) continue;
+        const frames = text ? panel.frames?.map(frame => redactOutput(`${frame} ${text}`)) : undefined;
+        if (await authorize()) return {
+          read: (step = 0) => current() ? (frames?.length ? frames[step % frames.length] : text) : undefined,
+          readHistory: () => ownsFrame() ? text : undefined,
+          animated: (frames?.length ?? 0) > 1,
+        };
+        return;
+      } catch { /* Keep the native status when a panel fails. */ }
+    }
+    return undefined;
+  }
   await extensionRegistry.emit('system:ready');
+  if (!printMode && activeSession) await observeSessionActivation(activeSession, {reason:'startup'});
+  await refreshPanels();
+  const hasHiddenThinking = (message: Message) => message.role === 'assistant' && message.blocks?.some(block => block.type === 'reasoning');
+  const startupThinking = !printMode && activeSession.messages.some(hasHiddenThinking)
+    ? await captureStreamFrame('hidden-thinking', hostControlLifetime.signal) : undefined;
 
   // Seed the TUI viewport with the active persisted conversation and shell history.
-  const startupCacheNotices = printMode ? [] : await cliCacheNotices(sessionManager, currentSessionId,
-    settingsResolution.settings.showCacheMissNotices !== false);
+  const startupEntries=printMode?[]:await sessionManager.getActiveBranchEntries(currentSessionId).catch(()=>[]);
+  const startupCacheNotices = settingsResolution.settings.showCacheMissNotices===false?[]:formatCliCacheNotices(startupEntries);
+  // History projection is passive. Restore visible custom text and already admitted presentation only.
+  const visibleCustom=startupEntries.flatMap(row=>row.type==='custom_message'&&row.display===true?[row]:[]).slice(-500);
+  const restoreCustom=activeSession.cwd===workspaceCwd && visibleCustom.length>0
+    && await workspaceManager.resolve(workspaceCwd,{kind:'directory'}).catch(()=>undefined)===workspaceCwd && await checkProjectTrust(workspaceCwd).catch(()=>false)
+    && sessionManager.get(currentSessionId)===activeSession && activeSession.cwd===workspaceCwd && activeSession.activeLeafId===startupEntries.at(-1)?.id;
   const shownCacheNotices = new Set(startupCacheNotices.map(notice => `${currentSessionId}:${notice.id}`));
   const startupHistory = [
+    ...(restoreCustom?visibleCustom.map(row=>({type:'system' as const,content:terminalText(redactOutput(row.content)),timestamp:new Date(row.timestamp)})):[]),
     ...(sessionManager.get(currentSessionId)?.messages ?? []).flatMap(message => [{
       type: message.role === 'user' || message.role === 'assistant' ? message.role : 'system' as const,
       content: redactOutput(message.content),
       timestamp: message.timestamp,
+      ...(startupThinking && hasHiddenThinking(message) ? {hiddenThinking:startupThinking.readHistory} : {}),
     }, ...startupCacheNotices.filter(notice => notice.afterEntryId === message.id).map(notice => ({
       type: 'system' as const, content: notice.content, timestamp: message.timestamp,
     }))]),
@@ -1359,7 +1650,8 @@ async function main(): Promise<void> {
     })),
   ].sort((left, right) => left.timestamp.getTime() - right.timestamp.getTime());
   for (const entry of startupHistory) {
-    terminal.addTranscriptEntry({ type: entry.type, content: entry.content });
+    terminal.addTranscriptEntry({ type: entry.type, content: entry.content,
+      ...('hiddenThinking' in entry ? { hiddenThinking: entry.hiddenThinking } : {}) });
   }
 
   const shellController = new InteractiveShellController(sessionManager, terminal, {
@@ -1369,6 +1661,18 @@ async function main(): Promise<void> {
     reportError,
     redactText: redactOutput,
   }, {
+    intercept: operation => {
+      const session = sessionManager.get(operation.sessionId), hostControl = createHostControl(operation.signal);
+      return interceptExtensionShell(extensionRegistry, operation, {
+        sessionManager, currentSessionId: operation.sessionId, cwd: operation.cwd,
+        notify: (message, level) => { if (level === 'error') reportError(message); else reportOutput(message); },
+        ...(hostControl ? {hostControl} : {}),
+      }, async () => {
+        const current = () => !shuttingDown && currentSessionId === operation.sessionId && workspaceCwd === operation.cwd
+          && !!session && sessionManager.get(operation.sessionId) === session && session.cwd === operation.cwd;
+        return current() && await checkProjectTrust() === true && current();
+      });
+    },
     shellPath: () => settingsResolution.settings.shellPath,
     commandPrefix: () => settingsResolution.settings.shellCommandPrefix,
     redactText: redactOutput,
@@ -1382,8 +1686,19 @@ async function main(): Promise<void> {
     return title ? `${terminalText(redactOutput(title)).replace(/\s+/g, ' ')}: ` : '> ';
   };
 
+  let anthropicWarningShown = false;
+  const warnAboutAnthropicSubscription = (): void => {
+    if (anthropicWarningShown || printMode || applicationMode !== 'interactive' || !process.stdin.isTTY || !process.stdout.isTTY
+      || settingsResolution.settings.warnings?.anthropicExtraUsage === false) return;
+    const provider = ctx.provider;
+    if (!provider || selectedName(provider) !== 'anthropic' || !isNativeAnthropicOAuthProvider(provider)) return;
+    anthropicWarningShown = true;
+    reportOutput('Warning: Anthropic subscription usage through AiHarness may be billed per token as extra usage, outside your Claude plan limits. Manage extra usage at https://claude.ai/settings/usage. Set warnings.anthropicExtraUsage to false to hide this warning.');
+  };
+
   const promptBoundary = new PromptBoundaryRefresh();
   const refreshPrompt = (): void => {
+    if(executableReloadRunning)return;
     const sessionId = currentSessionId;
     void promptBoundary.refresh(sessionId, async () => {
       await refreshTerminalStatus();
@@ -1400,6 +1715,7 @@ async function main(): Promise<void> {
     },
       id => id === currentSessionId && !printMode && !shuttingDown && !conversationRunning && !isStreaming,
       () => {
+        warnAboutAnthropicSubscription();
         terminal.displayStatus();
         inputDriver.setPrompt(sessionPrompt());
         // Status I/O may finish after draft/history edits; never reset their caret.
@@ -1413,7 +1729,7 @@ async function main(): Promise<void> {
     previouslyTaken: InteractiveQueuedInput[] = [],
   ): string | undefined => {
     const cleared = interactiveQueue.clear();
-    const pending = [...previouslyTaken, ...cleared.ordered];
+    const pending = [...previouslyTaken, ...cleared.ordered].filter(item => !item.customType);
     if (pending.length === 0) return undefined;
     const restored = [...pending.map(item => item.content), currentInput]
       .filter(Boolean)
@@ -1424,23 +1740,43 @@ async function main(): Promise<void> {
 
   const shutdown = (message: string, exitCode?: number): void => {
     if (shuttingDown) return;
+    const id=currentSessionId, source=sessionManager.get(id), cwd=workspaceCwd, workspaceId=source?.workspaceId;
+    const epoch=hostControlLifetime.signal;
+    const current=()=>!!source&&!epoch.aborted&&currentSessionId===id&&ctx.currentSessionId===id&&sessionManager.get(id)===source
+      &&workspaceCwd===cwd&&source.cwd===cwd&&source.workspaceId===workspaceId;
     shuttingDown = true;
+    if (componentResizeListener) process.stdout.off('resize', componentResizeListener);
+    terminalInteractions?.close();
+    shortcutController?.abort();
     providerHost.abort();
     providerRuntime.close();
     keybindingGeneration++;
     keyBindings.clearAll();
     hotkeyView = undefined;
     promptBoundary.close();
+    filteredTerminalInput?.stopKeyboard();
+    terminalProgress.set(false);
     statusRevision++;
     sessionManager.off('session:update', onTerminalSessionUpdate);
     sessionManager.off('compaction:end', onTerminalSessionUpdate);
     activeAbortController?.abort();
     shellController.abort();
     streamWriter?.cancel();
-    terminal.exitMessage(message);
+    if (fullscreenTerminal) {
+      const file = store.getSessionFilePath(id), directory = file && path.dirname(file);
+      const resume = !cliArguments.noSession && file && directory && !/[\x00-\x1f\x7f-\x9f]/u.test(directory) && existsSync(file)
+        ? `ai-harness --session-dir '${directory.replace(/'/gu, "'\\''")}' --session-id ${id}` : undefined;
+      fullscreenTerminal.exitMessage(message, settingsResolution.settings.fullscreenExitOutput, resume);
+    } else terminal.exitMessage(message);
     // A TTY exit owns the same durable barrier as headless execution. In
     // particular, /quit must not force-exit across an admitted journal append.
-    void Promise.allSettled([...inputWork]).then(() => cleanupEarlyExit([() => shellController.close()])).then(() => {
+    void Promise.allSettled([...inputWork]).then(async () => {
+      try {
+        if (current()) await extensionRegistry.emitScoped('session:deactivate',{cwd,current,
+          authorize:async()=>await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd),
+        },{sessionId:id,reason:'quit'});
+      } finally { await cleanupEarlyExit([() => shellController.close()]); }
+    }).then(() => {
       if (exitCode !== undefined) process.exitCode = exitCode;
     }, error => {
       reportError(error instanceof Error ? error.message : String(error));
@@ -1455,6 +1791,7 @@ async function main(): Promise<void> {
     }
 
     if (activeAbortController) {
+      retireHostControls();
       const restored = restoreQueuedInput(inputDriver.getValue());
       if (restored !== undefined) inputDriver.replaceValue(restored);
       activeAbortController.abort();
@@ -1478,20 +1815,352 @@ async function main(): Promise<void> {
   };
 
   const interrupt = (): void => {
+    const shortcut=shortcutController;shortcut?.abort();
+    terminalInteractions?.cancel();
     closeHotkeys();
     if (cancelActiveOperation()) return;
+    if(shortcut||executableReloadRunning){refreshPrompt();return;}
     shutdown('Au revoir ! 👋', terminalMode === 'fullscreen' ? 0 : undefined);
   };
 
-  const escapeInterrupt = (): void => {
+  const escapeInterrupt = (presses: readonly number[] = []): void => {
+    const previous = lastIdleEscape;
+    lastIdleEscape = undefined;
+    if (terminalInteractions?.active) { terminalInteractions.key({ name: 'escape' }); return; }
     if (hotkeyView) { closeHotkeys(); return; }
-    cancelActiveOperation();
+    if (cancelActiveOperation() || !presses.length || !idleSessionEscape()) return;
+    const action = settingsResolution.settings.doubleEscapeAction ?? 'tree';
+    if (action === 'none') return;
+    const last = presses.at(-1)!;
+    const first = presses.length === 2 ? presses[0] : previous;
+    if (first !== undefined && last - first < 500) void runSessionSelector(action);
+    else lastIdleEscape = last;
   };
+
+  async function observeSessionActivation(source:Session, selection:{reason:'startup'} |
+    {reason:'new'|'switch'|'fork'|'clone';previousSessionId:string}, previous?:Session):Promise<void> {
+    const {id,workspaceId,activeLeafId}=source, cwd=workspaceCwd, epoch=hostControlLifetime.signal;
+    const current=()=>!shuttingDown&&!epoch.aborted&&currentSessionId===id&&ctx.currentSessionId===id
+      &&sessionManager.get(id)===source&&workspaceCwd===cwd&&source.cwd===cwd
+      &&source.workspaceId===workspaceId&&source.activeLeafId===activeLeafId;
+    const authorize=async()=>await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd);
+    if (previous && selection.reason!=='startup') {
+      const oldWorkspace=previous.workspaceId, oldLeaf=previous.activeLeafId;
+      const stillDeparting=()=>current()&&sessionManager.get(previous.id)===previous&&previous.cwd===cwd
+        &&previous.workspaceId===oldWorkspace&&previous.activeLeafId===oldLeaf;
+      if(stillDeparting()) await extensionRegistry.emitScoped('session:deactivate',{cwd,current:stillDeparting,authorize},
+        {sessionId:previous.id,nextSessionId:id,reason:selection.reason});
+    }
+    if (current()) await extensionRegistry.emitScoped('session:activate',{cwd,current,authorize},{sessionId:id,...selection});
+  }
+
+  function captureSelectionChange(caller?: AbortSignal): (() => Promise<void>) | undefined {
+    const id = currentSessionId, source = sessionManager.get(id), cwd = workspaceCwd, context = ctx;
+    if (!source || source.cwd !== cwd || !context.provider || caller?.aborted) return;
+    const {workspaceId, activeLeafId} = source, epoch = hostControlLifetime.signal;
+    const revision = selectionObservation = Symbol();
+    const previousProvider = selectedName(context.provider,source.providerConfig?.type);
+    const previousModel = context.provider.getConfiguredModel() ?? null, previousLevel = context.thinkingLevel;
+    const valid = () => !shuttingDown && !epoch.aborted && !caller?.aborted && selectionObservation === revision
+      && ctx === context && ctx.currentSessionId === id && currentSessionId === id && workspaceCwd === cwd
+      && sessionManager.get(id) === source && source.cwd === cwd && source.workspaceId === workspaceId && source.activeLeafId === activeLeafId;
+    let published: { provider: AiProvider; name: string; model: string | undefined; level: ThinkingLevel } | undefined;
+    const current = () => valid() && !!published && context.provider === published.provider
+      && selectedName(published.provider,source.providerConfig?.type) === published.name
+      && published.provider.getConfiguredModel() === published.model && context.thinkingLevel === published.level;
+    const emit = extensionRegistry.captureSelectionObservers({cwd,current,authorize:async()=>current()
+      && await workspaceManager.resolve(cwd,{kind:'directory'}) === cwd && await checkProjectTrust(cwd) && current()});
+    return async () => {
+      if (!valid() || !context.provider) return;
+      const provider = context.provider, name = selectedName(provider,source.providerConfig?.type);
+      const model = provider.getConfiguredModel(), level = context.thinkingLevel;
+      published = {provider,name,model,level};
+      if (model && (name !== previousProvider || model !== previousModel)) await emit('selection:model',{
+        sessionId:id,provider:redactOutput(name),model:redactOutput(model),previousProvider:redactOutput(previousProvider),
+        previousModel:previousModel === null ? null : redactOutput(previousModel),
+      });
+      if (level !== previousLevel && current()) await emit('selection:thinking',{sessionId:id,level,previousLevel});
+    };
+  }
+
+  function retireHostControls(resetSelection = false): void {
+    cancelEditorPaste();
+    cancelDraftCompletion();
+    shortcutController?.abort();
+    if (resetSelection) {selectionRevision++;selectedToolNames=undefined;selectionAvailableTools=undefined;selectionToolLoadout=undefined;}
+    hostControlLifetime.abort(); hostControlLifetime = new AbortController();
+    clearExtensionTheme();
+    publishTerminalTitle();
+    nextTurnMessages.clear(); nextTurnScope = undefined;
+  }
+
+  async function preflightInput(content:string,blocks:MessageContentBlock[]|undefined,caller:AbortSignal,source:'terminal'|'print'|'json'|'extension',delivery?:'steer'|'followUp') {
+    const sessionId=currentSessionId,cwd=workspaceCwd,session=sessionManager.get(sessionId),signal=AbortSignal.any([hostControlLifetime.signal,caller]);
+    const control=createHostControl(signal);
+    return processExtensionInput(extensionRegistry,{sessionId,cwd,source,signal,...(delivery?{delivery}:{}),input:{content,...(blocks?{blocks:blocks as InputMessageBlock[]}:{})},
+      context:{sessionManager,currentSessionId:sessionId,cwd,notify:(message,level)=>{if(level==='error')reportError(message);else reportOutput(message);},...(control?{hostControl:control}:{})}},
+      async()=>{
+        const current=()=>!shuttingDown&&currentSessionId===sessionId&&workspaceCwd===cwd&&sessionManager.get(sessionId)===session&&session?.cwd===cwd;
+        return current()&&await checkProjectTrust()===true&&current();
+      });
+  }
+
+  function enqueueInput(kind: AgentMessageQueueKind, input: InteractiveQueuedInput): void {
+    if (interactiveQueue.size() + nextTurnMessages.size() >= 100) throw new Error('Agent message queue is full (100 entries).');
+    interactiveQueue.enqueue(kind,input);
+  }
+
+  async function publishCustomInput(input: InteractiveQueuedInput, signal: AbortSignal): Promise<void> {
+    const display=captureCustomDisplay(signal);
+    const sessionId=currentSessionId,cwd=ctx.cwd,session=sessionManager.get(sessionId);let prepared={content:input.content,blocks:input.imageBlocks};
+    if(input.imageBlocks?.some(block=>block.type==='image')){
+      const provider=ctx.provider;if(!provider)throw new Error('Selected provider unavailable.');
+      const saved=sessionManager.get(sessionId)?.providerConfig?.type,name=saved&&ctx.providers.get(saved)===provider?saved:provider.getProviderType(),model=provider.getConfiguredModel();
+      const routed=extensionRegistry.virtualModels.get(name,model)?await resolveRoutedImageTarget(sessionManager,sessionId,extensionRegistry.virtualModels,key=>ctx.providers.get(key),signal):undefined;
+      prepared=await prepareMessageImages(routed?.provider??provider,routed?.model??model,input.content,input.imageBlocks,'prompt',settingsResolution.settings.images,signal);
+    }
+    if(await workspaceManager.resolve(cwd,{kind:'directory'})!==cwd||!await checkProjectTrust(cwd)||currentSessionId!==sessionId||ctx.currentSessionId!==sessionId||ctx.cwd!==cwd||sessionManager.get(sessionId)!==session||session?.cwd!==cwd)throw new Error('Extension admission withdrawn.');signal.throwIfAborted();
+    const written=await sessionManager.appendCustomMessage(sessionId,input.customType!,prepared.content,{...input.customPresentation,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal});
+    if (written?.display) {
+      await jsonOutput?.events.customMessage(prepared.content,input.customType!,prepared.blocks);
+      await display?.(written);
+    }
+  }
+
+  function captureCustomDisplay(caller:AbortSignal){
+    if(printMode)return undefined;
+    const sessionId=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(sessionId),epoch=hostControlLifetime.signal;
+    const revision=extensionRegistry.getMarkdownRevision(),signal=AbortSignal.any([caller,epoch]);
+    const current=()=>!shuttingDown&&!epoch.aborted&&currentSessionId===sessionId&&workspaceCwd===cwd&&sessionManager.get(sessionId)===source&&source?.cwd===cwd;
+    return async(entry:{id:string;customType:string;content:string})=>{
+      if(!current())return;
+      const content=terminalText(redactOutput(entry.content));
+      const ownsEntry=()=>current()&&revision===extensionRegistry.getMarkdownRevision()&&source?.activeLeafId===entry.id;
+      const result=await extensionRegistry.renderCustomMessage(entry.customType,content,{scope:{sessionId,cwd},signal,
+        authorize:async()=>ownsEntry()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&ownsEntry()});
+      if(!current())return;
+      const display=result&&ownsEntry()&&!signal.aborted&&result.revision===extensionRegistry.getMarkdownRevision()?{text:terminalText(redactOutput(result.text)),revision:result.revision}:undefined;
+      terminal.addTranscriptEntry({type:'system',content,...(display?{display}:{})});
+      if(!fullscreenTerminal)terminal.writeOutput(display?.text??content);
+    };
+  }
+
+  function extensionThemeChoices() {
+    const choices=new Map<string,{path:string;source?:typeof themeSources[number]}>(['auto','dark','light','system'].map(name=>[name,{path:name}]));
+    for (const source of themeSources.slice(0,512)) {
+      const name=path.basename(source.path,path.extname(source.path));
+      if (name && Buffer.byteLength(name)<=128 && !/[\x00-\x1f\x7f-\x9f\\/]/u.test(name)
+        && redactOutput(name)===name && !choices.has(name)) choices.set(name,{path:source.path,source});
+    }
+    return choices;
+  }
+
+  function createHostControl(caller?: AbortSignal, command = false): ExtensionHostControl | undefined {
+    const sessionId = ctx.currentSessionId ?? currentSessionId, session = sessionManager.get(sessionId), cwd = workspaceCwd;
+    if (!session || session.cwd !== cwd || shuttingDown || providerHost.signal.aborted) return undefined;
+    const scope = Object.freeze({sessionId,cwd});
+    const signal = AbortSignal.any([hostControlLifetime.signal,providerHost.signal,...(caller?[caller]:[])]);
+    const scopeCurrent = () => !signal.aborted && !shuttingDown && currentSessionId === sessionId && ctx.currentSessionId === sessionId
+      && sessionManager.get(sessionId) === session && session.cwd === cwd && ctx.cwd === cwd;
+    const current = () => !activeSessionNavigation && scopeCurrent();
+    const invoke = (message: ExtensionHostMessage | undefined, options?: {signal?:AbortSignal}, refresh = false) => {
+      const captured = conversationRun;
+      const control = createExtensionHostControl({scope,signal,
+        authorize: async (_scope,actionSignal) => current() && !actionSignal.aborted
+          && await workspaceManager.resolve(cwd,{kind:'directory'}) === cwd && await checkProjectTrust(cwd) && current() && !actionSignal.aborted,
+        ...(builtinExtensions.mcp?{refreshMcp:async(_scope:unknown,actionSignal:AbortSignal)=>{
+          if(!current()||actionSignal.aborted||cliToolsDisabled(cliArguments)||session.toolPreset==='chat-only')return false;
+          await mcpHost.prepareForPrompt({sessionId,cwd,preset:session.toolPreset,signal:actionSignal});return true;
+        }}:{}),
+        stop: () => {
+          if (!current() || !captured || conversationRun !== captured || !captured.accepting || captured.controller.signal.aborted) return false;
+          nextTurnMessages.clear(); captured.accepting = false; captured.controller.abort(); streamWriter?.cancel(); return true;
+        },
+        send: async (value,_scope,actionSignal) => {
+          const available = () => current() && !actionSignal.aborted && conversationRun === captured
+            && conversationRunning === Boolean(captured) && (!captured || captured.accepting && !captured.controller.signal.aborted);
+          if (!available()) return false;
+          let content=value.content,blocks=value.blocks;
+          if(value.kind==='user'){
+            const processed=await preflightInput(content,blocks?[...blocks]:undefined,actionSignal,'extension',value.delivery);
+            if(processed.status==='handled')return true;
+            if(!available())return false;
+            content=processed.input.content;blocks=processed.input.blocks?[...processed.input.blocks]:undefined;
+          }
+          const queued: InteractiveQueuedInput = {content:redactOutput(content),...(blocks?{imageBlocks:outputCredentialRedactor.redactJson(structuredClone(blocks))}:{}),...(value.kind==='custom'?{customType:value.type,triggerTurn:value.triggerTurn,customPresentation:{display:value.display,details:value.details}}:{})};
+          if (value.kind==='custom' && value.delivery==='nextTurn') {
+            if (interactiveQueue.size()+nextTurnMessages.size() >= 100) return false;
+            nextTurnScope={session,cwd};nextTurnMessages.enqueue('follow-up',queued);return true;
+          }
+          if (captured) {
+            if (value.kind==='user' && value.delivery===undefined) return false;
+            enqueueInput(value.kind==='custom' && value.triggerTurn===false || value.delivery==='followUp'?'follow-up':'steer',queued);return true;
+          }
+          if (value.kind==='custom' && !value.triggerTurn) {await publishCustomInput(queued,actionSignal);return true;}
+          let resolve!: (accepted:boolean)=>void;const admitted = new Promise<boolean>(done=>{resolve=done;});
+          void processInput(queued.content,{allowCommands:false,inputProcessed:true,imageBlocks:queued.imageBlocks,customType:queued.customType,customPresentation:queued.customPresentation,admissionSignal:actionSignal,onAdmission:resolve,
+            validateAdmission:async()=>current() && !actionSignal.aborted && await workspaceManager.resolve(cwd,{kind:'directory'})===cwd && await checkProjectTrust(cwd) && current() && !actionSignal.aborted})
+            .catch(error=>{reportError(error instanceof Error?error.message:String(error));process.exitCode=1;});
+          return admitted;
+        },
+      });
+      return refresh?control.refreshMcp!(options):message===undefined?control.stop(options):control.send(message,options);
+    };
+    const admittedTools=()=>selectionToolLoadout?.getAvailableTools()??selectedTools().filter(tool=>agentToolExposure(tool)!=='hidden');
+    const toolNames=()=>selectionToolLoadout?admittedTools().map(tool=>tool.name):selectionAvailableTools??admittedTools().map(tool=>tool.name);
+    const selection=createExtensionHostSelection({scope,signal,
+      authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!actionSignal.aborted,
+      read:()=>{
+        if (!current() || !ctx.provider) return undefined;
+        const tools=admittedTools(), availableTools=tools.map(tool=>tool.name);
+        const declared=selectionToolLoadout?.getTools(false)??tools.filter(tool=>isDeclaredToolExposure(agentToolExposure(tool))||selectedToolNames?.has(tool.name));
+        return {provider:selectedName(ctx.provider,session.providerConfig?.type),model:ctx.provider.getConfiguredModel(),thinking:ctx.thinkingLevel,
+          availableTools,activeTools:declared.map(tool=>tool.name).filter(name=>!selectedToolNames||selectedToolNames.has(name)),
+          toolMetadata:readExtensionToolMetadata(tools,availableTools,row=>outputCredentialRedactor.redactJson(row))};
+      },
+      apply:async(change,_scope,actionSignal)=>{
+        const run=conversationRun,revision=selectionRevision;
+        const valid=()=>current()&&!actionSignal.aborted&&conversationRun===run&&revision===selectionRevision&&(!run||run.accepting&&!run.controller.signal.aborted);
+        if(!valid()||!ctx.provider)return false;
+        if(change.kind==='model'){
+          const sources=new Map(ctx.providers),models=await availableCommandModels(ctx),model=models.find(model=>model.provider===change.provider&&model.id===change.model);
+          if(!valid()||sources.size!==ctx.providers.size||[...sources].some(([name,provider])=>ctx.providers.get(name)!==provider)||!model||!ctx.providers.get(change.provider)?.validateConfig())return false;
+          if(await workspaceManager.resolve(cwd,{kind:'directory'})!==cwd||!await checkProjectTrust(cwd)||!valid())return false;
+          const observe = captureSelectionChange(actionSignal);
+          selectionRevision++;await selectCommandModel(ctx,model);
+          const committed = ctx.provider, level = ctx.thinkingLevel;
+          await sessionManager.update(sessionId,{model:change.model,providerConfig:{type:change.provider,model:change.model},thinking:level});
+          if (ctx.provider === committed && ctx.thinkingLevel === level && committed?.getConfiguredModel() === change.model) await observe?.();
+        }else if(change.kind==='thinking'){
+          const observe = captureSelectionChange(actionSignal);
+          selectionRevision++;ctx.thinkingLevel=clampPublishedThinkingLevel(change.level,getSupportedThinkingLevels(selectedName(ctx.provider,session.providerConfig?.type),ctx.provider.getConfiguredModel(),extensionRegistry.virtualModels,ctx.provider));
+          const level = ctx.thinkingLevel;
+          await sessionManager.update(sessionId,{thinking:level});
+          if (ctx.thinkingLevel === level) await observe?.();
+        }else{selectionRevision++;const allowed=new Set(toolNames());selectedToolNames=new Set(change.names.filter(name=>allowed.has(name)));selectionToolLoadout?.activateTools(selectedToolNames);}
+        return true;
+      },
+    });
+    const activity=createExtensionHostActivity({scope,signal,
+      authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!readSignal.aborted,
+      read:()=>current()?{idle:!conversationRunning,steering:interactiveQueue.size('steer'),followUp:interactiveQueue.size('follow-up'),nextTurn:nextTurnMessages.size()}:undefined,
+    });
+    const catalogue=()=>{
+      const cached=ctx.cachedModels,valid=cached&&cached.sources.size===ctx.providers.size&&[...cached.sources].every(([name,provider])=>ctx.providers.get(name)===provider);
+      const models=valid?(ctx.modelPatterns?.length?resolveModelScope(ctx.modelPatterns,cached.models).models:cached.models.map(model=>({model,thinkingLevel:undefined}))).map(({model,thinkingLevel})=>({provider:model.provider,id:model.id,name:model.name,...(thinkingLevel?{thinkingLevel}:{})})):null;
+      const commands=commandHandler.getCommandCatalogue(),names=new Set(commands.map(row=>row.name));
+      return readExtensionCatalogue(extensionRegistry,models,ctx.modelPatterns??[],[...commands,...resourceManager.listPrompts().filter(row=>!names.has(row.name)).map(row=>({name:row.name,description:row.description??'',source:'prompt' as const})),...(settingsResolution.settings.enableSkillCommands===false?[]:resourceManager.listSkills().map(row=>({name:'skill:'+row.name,description:row.description??'',source:'skill' as const})))]);
+    };
+    const context=createExtensionHostContext({scope,signal,
+      authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!readSignal.aborted,
+      read:()=>{
+        if (!current()) return undefined;
+        const settings = settingsResolution.settings;
+        return {catalogue:catalogue(), ...(instructionSystemPrompt!==undefined?{systemPrompt:instructionSystemPrompt}:{}),
+          tokens:sessionManager.estimateContextTokens(sessionId),contextWindow:sessionManager.getCompactionContextWindow(sessionId)??null,
+          settings:readExtensionHostSettings({toolPreset:session.toolPreset ?? 'default',
+            autoCompaction:session.autoCompaction !== false && Object.getOwnPropertyDescriptor(sessionManager.getCompactionSettings(), 'enabled')?.value === true,
+            steeringMode:interactiveQueue.getMode('steer'), followUpMode:interactiveQueue.getMode('follow-up'),
+            cacheWarming:settings.cacheWarming, codemodeMode:settings.codemode?.mode,
+            branchSummarySkipPrompt:settings.branchSummary?.skipPrompt === true,
+            showCacheMissNotices:settings.showCacheMissNotices !== false, blockImages:settings.images?.blockImages})};
+      },
+    });
+    const driver=inputDriver;
+    const editor=driver.getRevision?createExtensionHostEditor({scope,signal,
+      authorize:async(_scope,caller)=>current()&&!caller.aborted&&driver===inputDriver&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!caller.aborted&&driver===inputDriver&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active,
+      read:()=>current()?{text:driver.getValue(),cursor:driver.getCursor?.()??driver.getValue().length,revision:driver.getRevision!()}:undefined,
+      apply:(action,caller)=>{
+        if(!current()||caller.aborted||driver!==inputDriver||externalEditorOpen||hotkeyView||terminalInteractions?.active||driver.getRevision!()!==action.revision)return false;
+        const value=driver.getValue(),cursor=driver.getCursor?.()??value.length;
+        const next=action.kind==='replace'?action.text:value.slice(0,cursor)+action.text+value.slice(cursor);
+        if(Buffer.byteLength(next)>65536)return false;
+        driver.replaceValue(next,action.kind==='replace'?next.length:cursor+action.text.length);return true;
+      },
+    }):undefined;
+    const navigation = command ? createExtensionHostSession({scope,capturePending:()=>conversationRun?.done,
+      signal:AbortSignal.any([providerHost.signal,...(caller?[caller]:[])]),scopeSignal:hostControlLifetime.signal,
+      authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!actionSignal.aborted,
+      apply:async(action,_scope,actionSignal,accept)=>{
+        if (!current() || actionSignal.aborted || conversationRunning || conversationRun) return undefined;
+        const owner = {}, commandContext = commandHandler.getContext(), draftRevision=driver.getRevision?.();let destination: Session|undefined;let forkDraft:string|undefined;
+        const canRestoreDraft=(text:string)=>draftRevision!==undefined&&!actionSignal.aborted&&driver===inputDriver&&driver.getRevision?.()===draftRevision&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&Buffer.byteLength(text)<=65536&&!/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(text);
+        const check=()=>{if(actionSignal.aborted||activeSessionNavigation!==owner||!scopeCurrent()||conversationRunning||conversationRun
+          ||commandHandler.getContext()!==commandContext||destination&&(sessionManager.get(destination.id)!==destination||destination.cwd!==cwd))throw new AgentAbortError();};
+        let finishReload:(()=>void)|undefined;
+        const release=()=>{if(activeSessionNavigation===owner)activeSessionNavigation=undefined;};
+        activeSessionNavigation=owner;actionSignal.addEventListener('abort',release,{once:true});
+        try {const targetId=await applyCommandSessionAction(commandContext,action,{signal:actionSignal,check,canRestoreDraft:text=>{forkDraft=text;return canRestoreDraft(text);},restoreDraft:text=>{if(canRestoreDraft(text))driver.replaceValue(text,text.length);},commit:()=>{check();if((action.kind==='forkBefore'||action.kind==='fork')&&(forkDraft===undefined||!canRestoreDraft(forkDraft)))throw new AgentAbortError();accept();if(action.kind==='reload'){
+            executableReloadRunning=true;fullscreenTerminal?.setInputBusy(true);
+            actionSignal.removeEventListener('abort',release);
+            let finish!:()=>void;const done=new Promise<void>(resolve=>{finish=resolve;}),releaseWork=retainAgentWork();inputWork.add(done);
+            finishReload=()=>{executableReloadRunning=false;fullscreenTerminal?.setInputBusy(foregroundInputRunning);inputWork.delete(done);finish();releaseWork();};
+          }},target:async target=>{
+          destination=target;check();if(target.cwd!==cwd||await workspaceManager.resolve(cwd,{kind:'directory'})!==cwd||!await checkProjectTrust(cwd))throw new AgentAbortError();check();
+        }});
+          if (targetId && (action.kind==='navigate'||action.kind==='forkBefore') && currentSessionId===sessionId && ctx.currentSessionId===sessionId) retireHostControls(true);
+          if (targetId && destination && destination.id===ctx.currentSessionId && destination.id!==sessionId
+            && (action.kind==='new'||action.kind==='switch'||action.kind==='fork'||action.kind==='clone')) {
+            selectedByExtension={destination,reason:action.kind};
+          }
+          return targetId;
+        } catch(error) {if(error instanceof AgentAbortError)return undefined;throw error;}
+        finally {actionSignal.removeEventListener('abort',release);release();if(finishReload){finishReload();refreshPrompt();}}
+      },
+    }) : undefined;
+    const authorizeTheme = async (valid:()=>boolean) => valid()
+      && await workspaceManager.resolve(cwd,{kind:'directory'})===cwd && await checkProjectTrust(cwd) && valid();
+    const themeControl: ExtensionHostControl['theme'] = command && !printMode ? {
+      read: async options => {
+        try {
+          const cancelled=()=>signal.aborted||options?.signal?.aborted;
+          if (!await authorizeTheme(()=>current()&&!cancelled())) return {status:cancelled()?'cancelled':'refused'};
+          return Object.freeze({status:'accepted',current:terminalText(redactOutput(terminal.getThemeName())),names:Object.freeze([...extensionThemeChoices().keys()])});
+        } catch { return {status:'failed'}; }
+      },
+      select: async (name,options) => {
+        const cancelled=()=>signal.aborted || options?.signal?.aborted;
+        if (cancelled()) return {status:'cancelled'};
+        const sources=themeSources, previous=extensionTheme, base=activeThemeSelection;
+        const valid=()=>current()&&!cancelled()&&sources===themeSources&&previous===extensionTheme&&base===activeThemeSelection;
+        const selection=extensionThemeChoices().get(name);
+        if (!valid() || !selection) return {status:'refused'};
+        try {
+          const root=await lstat(cwd);
+          if (!root.isDirectory() || !await authorizeTheme(valid)) return {status:cancelled()?'cancelled':'refused'};
+          const palette=await ThemeManager.load(selection.path,selection.source?[selection.source]:[],process.env,{cwd,projectTrusted:true});
+          if (!await authorizeTheme(valid)) return {status:cancelled()?'cancelled':'refused'};
+          const actual=await lstat(cwd);
+          if (!valid() || !actual.isDirectory() || actual.dev!==root.dev || actual.ino!==root.ino) return {status:cancelled()?'cancelled':'refused'};
+          extensionTheme={selection:name,palette};
+          terminal.setTheme(palette);
+          await activateSystemThemeProbe();
+          return {status:'accepted'};
+        } catch { return {status:cancelled()?'cancelled':'failed'}; }
+      },
+    } : undefined;
+    return Object.freeze({scope,selection,activity,context,...(editor?{editor}:{}),...(themeControl?{theme:themeControl}:{}),...(navigation?{session:navigation}:{}),...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
+      ?Promise.resolve({status:'refused' as const}):invoke(message,options),stop:(options?:{signal?:AbortSignal})=>invoke(undefined,options)});
+  }
+
+  function extensionShortcut(key:readline.Key):boolean {
+    if(shuttingDown||externalEditorOpen)return false;
+    let chord:string;try{chord=normalizeExtensionShortcut([...(key.ctrl?['ctrl']:[]),...(key.meta?['alt']:[]),...(key.shift?['shift']:[]),key.name??''].join('+'));}catch{return false;}
+    const shortcut=extensionRegistry.getShortcut(chord);if(!shortcut)return false;
+    if(shortcutController)return true;
+    const controller=new AbortController();shortcutController=controller;
+    let finish!:()=>void;const done=new Promise<void>(resolve=>{finish=resolve;}),releaseWork=retainAgentWork();inputWork.add(done);
+    let released=false;const release=()=>{if(released)return;released=true;if(shortcutController===controller)shortcutController=undefined;inputWork.delete(done);finish();releaseWork();};
+    controller.signal.addEventListener('abort',release,{once:true});
+    void commandHandler.executeShortcut(shortcut,controller.signal,{requestInteraction:terminalInteractions?.bind(controller.signal),requestTerminalComponent:terminalInteractions?.bindComponents(controller.signal)})
+      .catch(error=>{if(!controller.signal.aborted&&!(error instanceof AgentAbortError))reportError(error instanceof Error?error.message:String(error));}).finally(()=>{controller.abort();release();});
+    return true;
+  }
 
   /** Reserve physical input ownership before callbacks can initiate shutdown. */
   async function processInput(
     input: string,
-    options: { allowCommands?: boolean; imageBlocks?: MessageContentBlock[] } = {},
+    options: CliInputOptions = {},
   ): Promise<string | undefined> {
     if (shuttingDown) return undefined;
     let release!: () => void;
@@ -1499,18 +2168,19 @@ async function main(): Promise<void> {
     inputWork.add(done);
     const releaseWork = retainAgentWork();
     try { return await performInput(input, options); }
-    finally { inputWork.delete(done); release(); releaseWork(); }
+    finally { options.onAdmission?.(false); inputWork.delete(done); release(); releaseWork(); }
   }
 
   /** Process a command or conversation message within its owned input lifetime. */
   async function performInput(
     input: string,
-    options: { allowCommands?: boolean; imageBlocks?: MessageContentBlock[] },
+    options: CliInputOptions,
   ): Promise<string | undefined> {
+    if (activeSessionNavigation) {reportError('Session navigation is processing.');refreshPrompt();return undefined;}
     // Invalidate before EVERY branch/await: empty input, commands, shell and provider.
     promptBoundary.invalidate();
     statusRevision++;
-    let trimmed = input.trim();
+    let trimmed = options.customType ? input : input.trim();
     const unprocessedQueuedInputs: InteractiveQueuedInput[] = [];
     if (!trimmed) {
       if (!printMode) inputDriver.prompt();
@@ -1532,7 +2202,7 @@ async function main(): Promise<void> {
         refreshPrompt();
         return undefined;
       }
-      const [resourceCommand = '', ...resourceArgs] = resourceParts;
+      const [resourceCommand = ''] = resourceParts;
       if (resourceCommand === 'skills') {
         const skills = resourceManager.listSkills();
         reportOutput(skills.length
@@ -1557,40 +2227,43 @@ async function main(): Promise<void> {
         refreshPrompt();
         return undefined;
       }
-      if (resourceCommand.startsWith('skill:')) {
-        if (settingsResolution.settings.enableSkillCommands === false) {
-          reportError('Les commandes de skill sont désactivées par enableSkillCommands.');
-          refreshPrompt();
-          return undefined;
-        }
-        try {
-          trimmed = resourceManager.invokeSkill(resourceCommand.slice('skill:'.length), resourceArgs.join(' '));
-        } catch (error) {
-          reportError(error instanceof Error ? error.message : String(error));
-          refreshPrompt();
-          return undefined;
-        }
-      } else {
+      if (!resourceCommand.startsWith('skill:')) {
         const prompt = resourceManager.getPrompt(resourceCommand);
-        if (prompt && !commandHandler.hasCommand(resourceCommand)) {
-          trimmed = resourceManager.expandPrompt(resourceCommand, resourceArgs);
-        } else {
+        if (!prompt || commandHandler.hasCommand(resourceCommand)) {
+          takeOwnedSelection();
+          const outgoing=sessionManager.get(currentSessionId);
           if (trimmed === '/help') terminal.showHelp();
-          else if (resourceCommand === 'navigate' || resourceCommand === 'fork' || resourceCommand === 'clone' || resourceCommand === 'mcp'
-            || resourceCommand === 'login') {
+          else if (resourceCommand === 'new' || resourceCommand === 'switch' || resourceCommand === 'compact' || resourceCommand === 'navigate' || resourceCommand === 'fork' || resourceCommand === 'clone' || resourceCommand === 'mcp'
+            || resourceCommand === 'login' || resourceCommand === 'tool' || extensionRegistry.getCommand(resourceCommand)) {
             const controller = new AbortController();
             const commandContext = commandHandler.getContext();
             activeAbortController = controller;
             commandContext.signal = controller.signal;
+            commandContext.requestInteraction = terminalInteractions?.bind(controller.signal);
+            if(resourceCommand==='login')commandContext.requestPrivateInput=terminalInteractions?.bindPrivateInput(controller.signal);
+            commandContext.requestTerminalComponent = terminalInteractions?.bindComponents(controller.signal);
             try { await commandHandler.execute(trimmed); }
             finally {
+              controller.abort();
+              delete commandContext.requestInteraction;
+              delete commandContext.requestPrivateInput;
+              delete commandContext.requestTerminalComponent;
               if (commandContext.signal === controller.signal) delete commandContext.signal;
               if (activeAbortController === controller) activeAbortController = null;
             }
           } else await commandHandler.execute(trimmed);
 
           ctx = commandHandler.getContext();
+          const previousSession = currentSessionId;
           currentSessionId = ctx.currentSessionId ?? currentSessionId;
+          const ownedSelection=takeOwnedSelection();
+          if (currentSessionId !== previousSession) {
+            const source=sessionManager.get(currentSessionId);
+            const reason=ownedSelection && ownedSelection.destination===source ? ownedSelection.reason : resourceCommand==='new' ? 'new' : 'switch';
+            retireHostControls(true);
+            if (source) await observeSessionActivation(source,{previousSessionId:previousSession,reason},outgoing?.id===previousSession?outgoing:undefined);
+          }
+          if (resourceCommand==='trust' && extensionTheme && !await checkProjectTrust()) clearExtensionTheme();
 
           if (commandHandler.isExiting()) shutdown('Au revoir ! 👋');
           else refreshPrompt();
@@ -1599,9 +2272,43 @@ async function main(): Promise<void> {
       }
     }
 
-    const provider = ctx.provider;
+    if (!options.customType && !options.inputProcessed) {
+      const controller=new AbortController(),previous=activeAbortController;
+      activeAbortController=controller;
+      try {
+        const signal=options.admissionSignal?AbortSignal.any([controller.signal,options.admissionSignal]):controller.signal;
+        const processed=await preflightInput(trimmed,options.imageBlocks,signal,printMode?(jsonOutput?'json':'print'):'terminal');
+        if(processed.status==='handled'){options.onAdmission?.(true);refreshPrompt();return undefined;}
+        trimmed=processed.input.content;
+        options={...options,inputProcessed:true,imageBlocks:processed.input.blocks?[...processed.input.blocks]:undefined};
+      } catch(error) {reportError(error instanceof Error?error.message:String(error));refreshPrompt();return undefined;}
+      finally {controller.abort();if(activeAbortController===controller)activeAbortController=previous;}
+    }
+    const beforeExpansion=trimmed;
+    if(options.allowCommands!==false&&trimmed.startsWith('/')) {
+      try {
+        const [name='',...args]=parseResourceCommandLine(trimmed.slice(1));
+        if(name.startsWith('skill:')) {
+          if(settingsResolution.settings.enableSkillCommands===false)throw new Error('Les commandes de skill sont désactivées par enableSkillCommands.');
+          trimmed=resourceManager.invokeSkill(name.slice('skill:'.length),args.join(' '));
+        } else if(resourceManager.getPrompt(name))trimmed=resourceManager.expandPrompt(name,args);
+      } catch(error) {reportError(error instanceof Error?error.message:String(error));refreshPrompt();return undefined;}
+    }
+
+    if(trimmed!==beforeExpansion&&options.imageBlocks?.some(block=>block.type==='text')){
+      let inserted=false;
+      options={...options,imageBlocks:options.imageBlocks.flatMap((block):MessageContentBlock[]=>{
+        if(block.type!=='text')return[block];
+        if(inserted)return[];inserted=true;return[{type:'text',text:trimmed}];
+      })};
+    }
+
+    let provider: AiProvider;
+    let detachAdmission = (): void => {};
     try {
-      if (!provider) throw new Error('Aucun provider IA configuré. Utilisez /provider.');
+      const configuredProvider = ctx.provider;
+      if (!configuredProvider) throw new Error('Aucun provider IA configuré. Utilisez /provider.');
+      provider = configuredProvider;
       if (!provider.validateConfig()) {
         const name = (provider as unknown as { config?: { type?: string } }).config?.type ?? 'inconnu';
         throw new Error(`Le provider « ${name} » n’est pas configuré.`);
@@ -1612,32 +2319,52 @@ async function main(): Promise<void> {
       if (conversationRunning) throw new Error('Une réponse est déjà en cours.');
 
       conversationRunning = true;
+      refreshTerminalProgress();
       const operationController = new AbortController();
       activeAbortController = operationController;
+      let settle!:()=>void;const done=new Promise<void>(resolve=>{settle=resolve;});
+      const ownedRun = {controller: operationController, accepting: true,done,settle}; conversationRun = ownedRun;
+      const abortAdmission = () => operationController.abort();
+      options.admissionSignal?.addEventListener('abort', abortAdmission, {once:true});
+      if (options.admissionSignal?.aborted) abortAdmission();
+      detachAdmission = () => options.admissionSignal?.removeEventListener('abort',abortAdmission);
       const savedProviderName = sessionManager.get(currentSessionId)?.providerConfig?.type;
-      const providerName = savedProviderName && ctx.providers.get(savedProviderName) === provider
-        ? savedProviderName : provider.getProviderType();
-      const providerModel = (provider as unknown as { config?: { model?: string } }).config?.model;
+      let providerName = selectedName(provider,savedProviderName);
+      let providerModel = (provider as unknown as { config?: { model?: string } }).config?.model;
+      const refreshSelection = (): void => {
+        if (!ctx.provider) throw new Error('Selected provider unavailable.');
+        provider=ctx.provider;const saved=sessionManager.get(currentSessionId)?.providerConfig?.type;
+        providerName=selectedName(provider,saved);providerModel=provider.getConfiguredModel();
+      };
 
       const persistUserInput = async (
         queued: InteractiveQueuedInput,
         queueKind?: AgentMessageQueueKind,
         announceJson = false,
+        inputs?: Array<{content: string; blocks?: MessageContentBlock[]; customType?: string}>,
       ): Promise<boolean> => {
         try {
+          const display=queued.customType?captureCustomDisplay(operationController.signal):undefined;
+          refreshSelection();
+          const sessionId=currentSessionId, source=sessionManager.get(sessionId), workspaceId=source?.workspaceId;
           const agentHook = await extensionRegistry.runBefore('before:agent', {
-            sessionId: currentSessionId,
+            sessionId,
             provider: redactOutput(providerName),
             input: redactOutput(queued.content),
+            trigger: queued.customType ? {kind:'custom',type:queued.customType} : {kind:'user'},
             signal: operationController.signal,
-          });
+          }, operationController.signal, {cwd:source?.cwd===workspaceCwd?workspaceCwd:undefined,
+            current:()=>currentSessionId===sessionId&&ctx.currentSessionId===sessionId&&sessionManager.get(sessionId)===source
+              &&source?.cwd===workspaceCwd&&source.workspaceId===workspaceId});
           if (operationController.signal.aborted) throw new Error('Request interrupted.');
           if (agentHook.cancelled) {
             throw new Error(agentHook.reason ?? "Requête annulée par un hook d'extension.");
           }
           const safeHookData = outputCredentialRedactor.redactJson(agentHook.data);
-          const userInput = safeHookData.input.trim();
-          if (!userInput) throw new Error("Requête annulée : le hook d'extension a produit une entrée vide.");
+          const userInput = queued.customType ? safeHookData.input : safeHookData.input.trim();
+          if (!userInput.trim()) throw new Error("Requête annulée : le hook d'extension a produit une entrée vide.");
+          if (announceJson && options.validateAdmission && !await options.validateAdmission()) throw new Error('Extension admission withdrawn.');
+          if (operationController.signal.aborted) throw new Error('Request interrupted.');
           const userBlocks: MessageContentBlock[] = [
             { type: 'text', text: userInput },
             ...outputCredentialRedactor.redactJson(
@@ -1647,6 +2374,16 @@ async function main(): Promise<void> {
           const routed = userBlocks.some(block => block.type === 'image') && extensionRegistry.virtualModels.get(providerName, providerModel)
             ? await resolveRoutedImageTarget(sessionManager, currentSessionId, extensionRegistry.virtualModels, name => ctx.providers.get(name), operationController.signal) : undefined;
           const prepared = await prepareMessageImages(routed?.provider ?? provider, routed?.model ?? providerModel, userInput, userBlocks, 'prompt', settingsResolution.settings.images, operationController.signal);
+          if (announceJson && options.validateAdmission && !await options.validateAdmission()) throw new Error('Extension admission withdrawn.');
+          operationController.signal.throwIfAborted();
+          if (queued.customType) {
+            const descriptor = {content:prepared.content,blocks:prepared.blocks,customType:queued.customType};
+            const visible = queued.customPresentation?.display !== false;
+            if (announceJson) await jsonOutput?.events.startAgent(prepared.content,prepared.blocks,visible?[descriptor]:[]);
+            const written=await sessionManager.appendCustomMessage(currentSessionId,queued.customType,prepared.content,{...queued.customPresentation,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal:operationController.signal});
+            if (written?.display) { inputs?.push(descriptor); await display?.(written); }
+            return true;
+          }
           if (announceJson) await jsonOutput?.events.startAgent(prepared.content, prepared.blocks);
           await sessionManager.addMessage(currentSessionId, {
             role: 'user',
@@ -1654,6 +2391,7 @@ async function main(): Promise<void> {
             blocks: prepared.blocks,
             ...(queueKind ? { metadata: { queueKind } } : {}),
           }, { signal: operationController.signal });
+          inputs?.push({content:prepared.content,blocks:prepared.blocks});
           if (!printMode) {
             terminal.addTranscriptEntry({ type: 'user', content: userInput });
             terminal.displayUserMessage(userInput);
@@ -1671,23 +2409,53 @@ async function main(): Promise<void> {
         batch: InteractiveQueuedInput[],
       ): Promise<boolean> => {
         let persisted = false;
+        const inputs: Array<{content: string; blocks?: MessageContentBlock[]; customType?: string}> = [];
         for (const queued of batch) {
-          const accepted = await persistUserInput(queued, queueKind);
-          if (!accepted) unprocessedQueuedInputs.push(queued);
+          const accepted = await persistUserInput(queued, queueKind, false, inputs);
+          if (!accepted && !queued.customType) unprocessedQueuedInputs.push(queued);
           persisted = accepted || persisted;
         }
+        if (inputs.length) jsonOutput?.events.continueAgent('',undefined,inputs);
         return persisted;
       };
 
-      await persistUserInput({ content: trimmed, imageBlocks: options.imageBlocks }, undefined, true);
+      const flushQuietCustom = async (): Promise<void> => {
+        const snapshot = interactiveQueue.snapshot();
+        if (!snapshot.followUp.some(input=>input.customType && input.triggerTurn===false)) return;
+        interactiveQueue.clear();
+        for (const queued of snapshot.steering) interactiveQueue.enqueue('steer',queued);
+        for (const queued of snapshot.followUp) {
+          if (queued.customType && queued.triggerTurn===false) await publishCustomInput(queued,operationController.signal);
+          else interactiveQueue.enqueue('follow-up',queued);
+        }
+      };
+      const future = nextTurnMessages.clear().ordered, futureScope = nextTurnScope; nextTurnScope = undefined;
+      if (futureScope?.session === sessionManager.get(currentSessionId) && futureScope?.cwd === workspaceCwd && futureScope.session.cwd === workspaceCwd)
+        for (const pending of future) await publishCustomInput(pending, operationController.signal);
+      await persistUserInput({ content: trimmed, imageBlocks: options.imageBlocks, ...(options.customType ? {customType:options.customType,customPresentation:options.customPresentation} : {}) }, undefined, true);
       if (operationController.signal.aborted) throw new Error('Request interrupted.');
+      detachAdmission(); options.onAdmission?.(true);
       await extensionRegistry.emit('agent:start', { sessionId: currentSessionId, provider: providerName });
 
       let activeToolCall: ToolCall | undefined;
       let activeToolOutput = '';
       let activeToolRedactor = outputCredentialRedactor.createStream();
+      const prepareMarkdownDisplay=async(content:string,kind:'assistant'|'tool',name?:string,tool?:{stage:'call'|'progress'|'result';id:string})=>{
+        const sessionId=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(sessionId),epoch=hostControlLifetime.signal,signal=AbortSignal.any([operationController.signal,epoch]);
+        const current=()=>!signal.aborted&&!shuttingDown&&conversationRun===ownedRun&&currentSessionId===sessionId&&workspaceCwd===cwd&&sessionManager.get(sessionId)===source&&source?.cwd===cwd;
+        const revision=extensionRegistry.getMarkdownRevision(),raw=redactOutput(content);
+        const host={scope:{sessionId,cwd},signal,authorize:async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()};
+        let result=tool&&name
+          ? tool.stage==='result'
+            ? await extensionRegistry.renderToolResult(redactOutput(name),redactOutput(tool.id),raw,host,redactOutput)
+            : await extensionRegistry.renderToolDisplay(redactOutput(name),tool.stage,redactOutput(tool.id),raw,host)
+          : await extensionRegistry.renderMarkdown(raw,{...host,kind,name});
+        if(extensionRegistry.getMarkdownRevision()!==revision)result=undefined;
+        return {current,display:result?Object.freeze({text:redactOutput(result.text),revision:result.revision}):undefined};
+      };
       let finalContent = '';
       let continueConversation = true;
+      let turnThinking: (() => string | undefined) | undefined;
       while (continueConversation) {
         if (operationController.signal.aborted) throw new Error('Request interrupted.');
         const currentSession = sessionManager.get(currentSessionId);
@@ -1753,16 +2521,23 @@ async function main(): Promise<void> {
           }
           return extensionRegistry.executeTool(name, input, context, signal);
         };
+        selectionToolLoadout=toolLoadout;
+        const resolveSelectedTools = () => {
+          if(selectedToolNames)toolLoadout.activateTools(selectedToolNames);
+          const admitted=toolLoadout.getTools();selectionAvailableTools=toolLoadout.getAvailableTools().map(tool=>tool.name);
+          return toChatToolDefinitions(admitted.filter(tool=>!selectedToolNames||selectedToolNames.has(tool.name)));
+        };
         let streamedAssistantContent = '';
         finalContent = await runToolLoop({
+        onContinuationDisplay:captureCustomDisplay(operationController.signal),
         ...(savedProviderName && ctx.providers.get(savedProviderName) === provider ? { provider: providerName } : {}),
         sessionManager,
         sessionId: currentSessionId,
         extensionRegistry,
         imageAutoResize: settingsResolution.settings.images?.autoResize,
         resolveImageProvider: name => ctx.providers.get(name),
-        tools: toChatToolDefinitions(toolLoadout.getTools()),
-        resolveTools: () => toChatToolDefinitions(toolLoadout.getTools()),
+        tools: resolveSelectedTools(),
+        resolveTools: resolveSelectedTools,
         executeTool: executeSelectedTool,
         canExecuteInParallel: name => !toolLoadout.isDynamicTool(name) && extensionRegistry.getTools()
           .some(tool => tool.name.toLowerCase() === name.toLowerCase() && tool.readOnly === true),
@@ -1773,12 +2548,15 @@ async function main(): Promise<void> {
           currentSessionId,
           provider,
           specializedProviders: () => getConfiguredSpecializedProviders(ctx.providers),
-          providerName,
+          // Legacy tool context reports the transport type without an explicit saved selection.
+          // A registration key routes model requests; it does not rename a borrowed tool provider.
+          providerName: savedProviderName && ctx.providers.get(savedProviderName)===provider ? savedProviderName : provider.getProviderType(),
           toolPreset: currentSession?.toolPreset,
           cwd: workspaceCwd,
           workspaceId: workspaceDescriptor.id,
           projectTrusted: isProjectTrusted(),
           isProjectTrusted: checkProjectTrust,
+          hostControl: createHostControl(operationController.signal),
           onProcessOutput: chunk => {
             if (!activeToolCall) return;
             const safeChunk = activeToolRedactor.push(chunk);
@@ -1786,6 +2564,8 @@ async function main(): Promise<void> {
             activeToolOutput = truncateToolTail(activeToolOutput + safeChunk).content;
             return jsonOutput?.events.toolExecutionUpdate(activeToolCall, activeToolOutput);
           },
+          ...(terminalInteractions ? { requestInteraction: terminalInteractions.bind(operationController.signal),
+            requestTerminalComponent: terminalInteractions.bindComponents(operationController.signal) } : {}),
           notify: (message, level = 'info') => {
             if (level === 'error') reportError(message);
             else reportOutput(message);
@@ -1793,10 +2573,13 @@ async function main(): Promise<void> {
         },
         onTurnStart: () => jsonOutput?.events.startTurn(),
         streamTurn: async (messages, tools) => {
+          refreshSelection();
           const turnSessionId = currentSessionId;
+          turnThinking = undefined;
           let partialContent = '', partialReasoning = '';
           streamedAssistantContent = '';
           let turnProvider = providerName, turnModel = providerModel;
+          const transportProvider = provider, transportSession = currentSessionId, transportCwd = workspaceCwd, transportName = providerName;
           return streamProviderTurn({
           provider,
           providerName,
@@ -1820,6 +2603,12 @@ async function main(): Promise<void> {
           redactText: redactOutput,
           redactJson: value => outputCredentialRedactor.redactJson(value),
           createTextRedactor: () => outputCredentialRedactor.createStream(),
+          enrollProviderCredential: value => outputCredentialRedactor.add(value),
+          authorizeProviderTransport: async () => {
+            const current = () => !shuttingDown && currentSessionId === transportSession && workspaceCwd === transportCwd && ctx.provider === transportProvider
+              && selectedName(transportProvider,sessionManager.get(transportSession)?.providerConfig?.type)===transportName;
+            return current() && await checkProjectTrust(transportCwd) && current();
+          },
           onStart: async (effectiveProvider, effectiveModel) => {
             turnProvider = effectiveProvider;
             turnModel = effectiveModel;
@@ -1827,30 +2616,41 @@ async function main(): Promise<void> {
             effectiveStatusModel = { provider: effectiveProvider, model: effectiveModel };
             await refreshTerminalStatus();
             if (shuttingDown || operationController.signal.aborted) return;
-            streamWriter = printMode ? null : terminal.startStreaming();
+            const workingFrame = printMode ? undefined : await captureStreamFrame('working', operationController.signal);
+            if (shuttingDown || operationController.signal.aborted) return;
+            streamWriter = printMode ? null : terminal.startStreaming(workingFrame?.read, workingFrame?.animated, operationController.signal);
             isStreaming = true;
             keyBindings.setStreaming(true);
             return jsonOutput?.events.startAssistant(effectiveProvider, effectiveModel);
           },
-          onTextDelta: chunk => {
+          onTextDelta: async chunk => {
             partialContent += chunk;
             streamedAssistantContent = partialContent;
             if (!isStreaming) return;
-            streamWriter?.write(chunk);
+            await streamWriter?.write(chunk);
             return jsonOutput?.events.textDelta(chunk);
           },
-          onReasoningDelta: delta => {
+          onReasoningDelta: async delta => {
+            const writer = !partialReasoning && isStreaming ? streamWriter : null;
             partialReasoning += delta;
-            return isStreaming ? jsonOutput?.events.reasoningDelta(delta) : undefined;
+            if (writer) {
+              const frame = await captureStreamFrame('hidden-thinking', operationController.signal);
+              if (frame && !operationController.signal.aborted && isStreaming && writer === streamWriter) {
+                turnThinking = frame.readHistory;
+                writer.showHiddenThinking(frame.read);
+              }
+            }
+            if (isStreaming) await jsonOutput?.events.reasoningDelta(delta);
           },
           onComplete: () => {
             isStreaming = false;
             keyBindings.setStreaming(false);
-            streamWriter?.finish();
+            return streamWriter?.finish();
           },
           onError: async error => {
             isStreaming = false;
             keyBindings.setStreaming(false);
+            if (terminal.isCurrentlyStreaming()) streamWriter?.cancel();
             // The shared loop cannot save a response from a rejected turn. Retain
             // only delivered, already-redacted output; never pending tool calls,
             // invented usage, cancelled work or an automatic compaction request.
@@ -1877,28 +2677,36 @@ async function main(): Promise<void> {
         },
         onToolProgress: async progress => {
           if (jsonOutput) await jsonOutput.events.toolProgress(progress);
-          else if (!printMode && progress.content) reportOutput(`[${progress.toolName}] ${progress.content}`);
+          else if (!printMode && progress.content) {
+            const raw=`[${progress.toolName}] ${progress.content}`,view=await prepareMarkdownDisplay(progress.content,'tool',progress.toolName,{stage:'progress',id:progress.toolCallId});
+            if(view.current()&&view.display){
+              const display={text:`[${progress.toolName}] ${view.display.text}`,revision:view.display.revision};
+              terminal.addTranscriptEntry({type:'command',content:raw,display});if(!fullscreenTerminal)reportOutput(display.text);
+            }else reportOutput(raw);
+          }
         },
         onCodemodeProgress: progress => {
           if (jsonOutput) void jsonOutput.events.codemodeProgress(progress).catch(error => reportError(String(error)));
           else reportOutput(`[codemode ${progress.call.id}] ${progress.call.name}: ${progress.call.state}`);
         },
-        onAssistantResponse: response => {
+        onAssistantResponse: async response => {
           // Regular output cannot rewrite previously streamed lines. Show the
           // accepted final replacement explicitly; fullscreen redraws history.
           if (!printMode && !fullscreenTerminal && response.content !== streamedAssistantContent) {
-            terminal.displayAssistantMessage(response.content);
+            const display = await terminal.projectMermaid(response.content, operationController.signal);
+            if (!operationController.signal.aborted && !shuttingDown) terminal.displayAssistantMessage(display);
           }
           return jsonOutput?.events.finishAssistant(response);
         },
-        onToolCall: call => {
+        onToolCall: async call => {
           activeToolCall = call;
           activeToolOutput = '';
           activeToolRedactor = outputCredentialRedactor.createStream();
           const event = jsonOutput?.events.toolExecutionStart(call);
           if (!printMode) {
             terminal.addTranscriptEntry({ type: 'command', content: `[Tool] ${call.name}` });
-            terminal.displayCommand('tool', `${call.name}(${JSON.stringify(call.input)})`);
+            const raw=`${call.name}(${JSON.stringify(call.input)})`,view=await prepareMarkdownDisplay(raw,'tool',call.name,{stage:'call',id:call.id});
+            terminal.displayCommand('tool',raw,view.current()?view.display:undefined);
           }
           return event;
         },
@@ -1911,22 +2719,55 @@ async function main(): Promise<void> {
           const event = await jsonOutput?.events.toolExecutionEnd(result);
           activeToolCall = undefined;
           activeToolOutput = '';
-          if (!printMode) terminal.displayCommand(result.call.name, result.content);
+          if (!printMode) {
+            const view = await prepareMarkdownDisplay(result.content,'tool',result.call.name,{stage:'result',id:result.call.id});
+            await refreshToolOutputView(operationController.signal);
+            terminal.displayCommand(result.call.name,result.content,view.current()?view.display:undefined,true);
+            const image = result.blocks?.[0];
+            if (image && !result.isError && terminalTitleEnabled && !terminal.toolOutputCollapsed()) {
+              const id = currentSessionId, source = sessionManager.get(id), epoch = hostControlLifetime.signal;
+              const scope = () => !epoch.aborted && !shuttingDown && currentSessionId === id && sessionManager.get(id) === source;
+              const admitted = () => scope() && !operationController.signal.aborted && !externalEditorOpen
+                && conversationRun === ownedRun && !terminal.toolOutputCollapsed();
+              if (admitted()) {
+                const preview = terminalImage() ? await prepareRasterPreview(image, operationController.signal) : undefined;
+                if (admitted()) terminal.displayToolImage(preview, scope);
+              }
+            }
+          }
           return event;
         },
           onTurnEnd: () => jsonOutput?.events.endTurn(),
           beforeNextTurn: async () => {
+            await flushQuietCustom();
             await persistQueuedBatch('steer', interactiveQueue.take('steer'));
           },
-          onFinalResponse: (content, response) => {
+          onFinalResponse: async (content, response, messageId) => {
             if (printMode && response.stopReason === 'length') outputLimitReached = true;
-            if (!printMode && content) terminal.addTranscriptEntry({ type: 'assistant', content });
+            const hasReasoning = response.blocks ? response.blocks.some(block => block.type === 'reasoning') : !!response.reasoning;
+            if (!printMode && (content || messageId && hasReasoning)) {
+              if (messageId && hasReasoning && !turnThinking && !operationController.signal.aborted) {
+                turnThinking = (await captureStreamFrame('hidden-thinking', operationController.signal))?.readHistory;
+              }
+              const view = content ? await prepareMarkdownDisplay(content,'assistant') : undefined;
+              const owned = view?.current() ? view.display : undefined;
+              const hiddenThinking = messageId && hasReasoning && !operationController.signal.aborted ? turnThinking : undefined;
+              if (!content && !hiddenThinking) return;
+              if (fullscreenTerminal && content) {
+                const id = currentSessionId, source = sessionManager.get(id), epoch = hostControlLifetime.signal;
+                await fullscreenTerminal.rememberMermaid(owned?.text ?? content, operationController.signal,
+                  () => !shuttingDown && !epoch.aborted && conversationRun === ownedRun && currentSessionId === id && sessionManager.get(id) === source);
+              }
+              terminal.addTranscriptEntry({type:'assistant',content,...(owned?{display:owned}:{}),hiddenThinking});
+              if(owned&&owned.revision===extensionRegistry.getMarkdownRevision()&&!fullscreenTerminal&&owned.text!==content)terminal.displayAssistantMessage(owned.text);
+            }
           },
           signal: operationController.signal,
           redactText: redactOutput,
         });
 
         if (operationController.signal.aborted) throw new Error('Request interrupted.');
+        await flushQuietCustom();
         await extensionRegistry.emit('agent:end', {
           sessionId: currentSessionId,
           contentLength: finalContent.length,
@@ -1942,6 +2783,7 @@ async function main(): Promise<void> {
         }
       }
 
+      ownedRun.accepting = false;
       if (jsonOutput) await jsonOutput.events.endAgent(false);
       return finalContent;
     } catch (error) {
@@ -1952,6 +2794,8 @@ async function main(): Promise<void> {
       if (!isStreaming && !activeAbortController?.signal.aborted) reportError(errorMessage);
       return undefined;
     } finally {
+      detachAdmission();
+      if (conversationRun) { conversationRun.accepting = false; if (conversationRun.controller.signal.aborted) nextTurnMessages.clear(); }
       if (activeAbortController?.signal.aborted) await mcpHost.releaseSession(currentSessionId);
       else mcpHost.finishPrompt(currentSessionId);
       await jsonOutput?.events.settleAgent();
@@ -1961,8 +2805,11 @@ async function main(): Promise<void> {
       }
       isStreaming = false;
       streamWriter = null;
+      terminalInteractions?.cancel();
       activeAbortController = null;
       conversationRunning = false;
+      terminalProgress.set(false);
+      conversationRun?.settle();conversationRun = undefined;
       keyBindings.setStreaming(false);
       effectiveStatusModel = undefined;
       if (!printMode && !shuttingDown) refreshPrompt();
@@ -1985,7 +2832,12 @@ async function main(): Promise<void> {
         return;
       }
       try {
-        interactiveQueue.enqueue(submission, { content: trimmed });
+        const captured=conversationRun;
+        if(!captured)throw new Error('Agent is settling.');
+        const processed=await preflightInput(trimmed,undefined,captured.controller.signal,'terminal',submission==='steer'?'steer':'followUp');
+        if(processed.status==='handled'){inputDriver.prompt();return;}
+        if(conversationRun!==captured||!captured.accepting||captured.controller.signal.aborted)throw new Error('Agent run changed while admitting input.');
+        enqueueInput(submission, {content:processed.input.content,...(processed.input.blocks?{imageBlocks:[...processed.input.blocks]}:{})});
         const queued = interactiveQueue.snapshot();
         reportOutput(`[${submission === 'steer' ? 'Steering' : 'Follow-up'} en file · ${queued.steering.length + queued.followUp.length}]`);
       } catch (error) {
@@ -2029,6 +2881,107 @@ async function main(): Promise<void> {
     await processInput(input);
   }
 
+  function sessionSelectorAvailable(): boolean {
+    return !shuttingDown && !conversationRunning && !conversationRun && !activeSessionNavigation && !foregroundInputRunning
+      && !activeAbortController && !shortcutController && !executableReloadRunning && !externalEditorOpen
+      && !hotkeyView && !isMultiLineMode && !terminalInteractions?.active;
+  }
+
+  function idleSessionEscape(): boolean {
+    return Boolean(terminalInteractions) && sessionSelectorAvailable() && !inputDriver.getValue().trim();
+  }
+
+  async function runSessionSelector(kind: 'tree' | 'fork'): Promise<void> {
+    const dialogs = terminalInteractions;
+    if (!dialogs || !sessionSelectorAvailable()) return;
+    const id = currentSessionId, source = sessionManager.get(id), cwd = workspaceCwd, driver = inputDriver;
+    if (!source || source.cwd !== cwd || ctx.currentSessionId !== id) return;
+    const { activeLeafId: leaf, workspaceId, updatedAt } = source;
+    const commandContext = ctx, provider = ctx.provider, revision = selectionRevision;
+    const controller = new AbortController(), owner = {};
+    const signal = AbortSignal.any([controller.signal, hostControlLifetime.signal, providerHost.signal]);
+    const current = () => !signal.aborted && !shuttingDown && activeSessionNavigation === owner && driver === inputDriver
+      && !conversationRunning && !conversationRun && ctx === commandContext && ctx.currentSessionId === id && currentSessionId === id
+      && sessionManager.get(id) === source && source.cwd === cwd && source.workspaceId === workspaceId && source.activeLeafId === leaf
+      && source.updatedAt === updatedAt && workspaceCwd === cwd && ctx.cwd === cwd && ctx.provider === provider && selectionRevision === revision;
+    const check = () => { if (!current()) throw new AgentAbortError(); };
+    let finish!: () => void;
+    const done = new Promise<void>(resolve => { finish = resolve; });
+    inputWork.add(done);
+    const releaseWork = retainAgentWork();
+    activeSessionNavigation = owner;
+    sessionSelectorController = controller;
+    activeAbortController = controller;
+    lastIdleEscape = undefined;
+    terminal.finishStartup();
+    fullscreenTerminal?.setInputBusy(true);
+    try {
+      const root = await lstat(cwd);
+      const trusted = await checkProjectTrust(cwd);
+      const entries = await sessionManager.getNavigationEntries(id);
+      check();
+      if (!entries.length) { reportOutput('No entries in session.'); return; }
+      const selector = new SessionSelector(kind, entries, leaf, settingsResolution.settings.treeFilterMode ?? 'default', redactOutput);
+      let entryId: string | undefined, summarize = false, instructions: string | undefined;
+      while (current()) {
+        entryId = await dialogs.selectSession(selector, signal);
+        if (!entryId) return;
+        check();
+        if (kind === 'fork') break;
+        if (entryId === leaf) { reportOutput('Already at this point.'); return; }
+        if (settingsResolution.settings.branchSummary?.skipPrompt === true) break;
+        const reply = await dialogs.request({ kind: 'select', title: 'Summarize branch?', signal, options: [
+          { label: 'No summary', value: 'no' }, { label: 'Summarize', value: 'yes' },
+          { label: 'Summarize with custom prompt', value: 'custom' },
+        ] });
+        if (reply.cancelled) continue;
+        summarize = reply.value !== 'no';
+        if (reply.value === 'custom') {
+          const prompt = await dialogs.request({ kind: 'editor', title: 'Custom summarization instructions', signal });
+          if (prompt.cancelled) continue;
+          if (typeof prompt.value === 'string' && prompt.value.trim()) instructions = prompt.value;
+        }
+        break;
+      }
+      check();
+      if (!entryId) return;
+      const draftRevision = driver.getRevision?.();
+      const canRestoreDraft = (text: string) => current() && draftRevision === driver.getRevision?.()
+        && Buffer.byteLength(text) <= 65_536 && terminalText(redactOutput(text)) === text;
+      const result = await applyCommandSessionAction(commandContext, kind === 'tree' ? { kind: 'navigate', entryId, summarize, instructions }
+        : { kind: 'fork', entryId }, {
+        signal, check, commit: check, canRestoreDraft,
+        restoreDraft: text => { if (draftRevision === driver.getRevision?.()) driver.replaceValue(text, text.length); },
+        target: async target => {
+          check();
+          if (target.cwd !== cwd || target.workspaceId !== workspaceId || sessionManager.get(target.id) !== target
+            || await workspaceManager.resolve(cwd, { kind: 'directory' }) !== cwd || await checkProjectTrust(cwd) !== trusted) throw new AgentAbortError();
+          const actual = await lstat(cwd);
+          if (!root.isDirectory() || !actual.isDirectory() || actual.dev !== root.dev || actual.ino !== root.ino
+            || sessionManager.get(target.id) !== target || target.cwd !== cwd || target.workspaceId !== workspaceId) throw new AgentAbortError();
+          check();
+        },
+      });
+      if (!result) { if (!signal.aborted) reportOutput(kind === 'tree' ? 'Navigation cancelled.' : 'Fork cancelled.'); return; }
+      const destination = sessionManager.get(commandContext.currentSessionId!);
+      if (destination && destination.id !== id) {
+        currentSessionId = destination.id;
+        retireHostControls(true);
+        await observeSessionActivation(destination, { reason: 'fork', previousSessionId: id }, source);
+      } else retireHostControls(true);
+      reportOutput(kind === 'tree' ? `Navigated to ${entryId}.` : 'Forked to new session.');
+    } catch (error) {
+      if (!signal.aborted && !shuttingDown) reportError(error instanceof AgentAbortError ? 'Session navigation withdrawn.' : error instanceof Error ? error.message : String(error));
+    } finally {
+      if (activeAbortController === controller) activeAbortController = null;
+      if (sessionSelectorController === controller) sessionSelectorController = undefined;
+      if (activeSessionNavigation === owner) activeSessionNavigation = undefined;
+      fullscreenTerminal?.setInputBusy(foregroundInputRunning || executableReloadRunning);
+      controller.abort(); inputWork.delete(done); finish(); releaseWork();
+      if (!shuttingDown) refreshPrompt();
+    }
+  }
+
   async function dispatchLine(input: string, submission: AgentMessageQueueKind = 'steer'): Promise<void> {
     if (shuttingDown) return;
     if (hotkeyView) {
@@ -2048,14 +3001,85 @@ async function main(): Promise<void> {
       return;
     }
 
+    if (input.trim() === '/tree' && terminalInteractions && !isMultiLineMode) {
+      if (!sessionSelectorAvailable()) { inputDriver.replaceValue(input); reportError('Session navigation is busy.'); return; }
+      await runSessionSelector('tree'); return;
+    }
     foregroundInputRunning = true;
     fullscreenTerminal?.setInputBusy(true);
     try {
       await handleLine(input, submission);
+      if(input.trim()){
+        await refreshPanels();
+        fullscreenTerminal?.onDraftChange?.(inputDriver.getValue(),inputDriver.getCursor?.()??0);
+      }
     } finally {
       foregroundInputRunning = false;
-      fullscreenTerminal?.setInputBusy(false);
+      fullscreenTerminal?.setInputBusy(executableReloadRunning);
     }
+  }
+
+  function editPhysicalPaste(text:string):boolean {
+    if(!text||!process.stdin.isTTY||!process.stdout.isTTY||hotkeyView||externalEditorOpen||shuttingDown)return false;
+    const registration=extensionRegistry.captureEditorPaste();
+    const id=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(id),driver=inputDriver;
+    const revision=driver.getRevision?.(),draft=driver.getValue(),cursor=driver.getCursor?.();
+    if(!registration||registration.signal.aborted||revision===undefined||cursor===undefined||source?.cwd!==cwd
+      ||registration.projectCwd&&registration.projectCwd!==cwd)return false;
+    const controller=new AbortController();pasteController=controller;
+    const signal=AbortSignal.any([controller.signal,registration.signal,hostControlLifetime.signal]);
+    const aborted=Object.getOwnPropertyDescriptor(AbortSignal.prototype,'aborted')!.get!.bind(signal);
+    const {transform}=registration;
+    const current=()=>!aborted()&&!shuttingDown&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&!activeSessionNavigation
+      &&currentSessionId===id&&sessionManager.get(id)===source&&source.cwd===cwd&&driver===inputDriver
+      &&driver.getRevision?.()===revision&&driver.getValue()===draft&&driver.getCursor?.()===cursor;
+    const authorize=async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined)===cwd
+      &&await checkProjectTrust(cwd).catch(()=>false)&&current();
+    const insert=(value:string)=>{if(value&&current())driver.replaceValue(draft.slice(0,cursor)+value+draft.slice(cursor),cursor+value.length);};
+    void (async()=>{
+      if(!await authorize()){insert(text);return;}
+      if(!current())return;
+      let result:string|undefined;
+      try{result=await transform(Object.freeze({text:redactOutput(text),sessionId:id,cwd,signal}));}catch{/* Retain native input for an invalid or failed edit. */}
+      if(!await authorize()){insert(text);return;}
+      if(typeof result!=='string'||Buffer.byteLength(result)>65_536){insert(text);return;}
+      const safe=redactOutput(result),next=draft.slice(0,cursor)+safe+draft.slice(cursor);
+      if(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(safe)||Buffer.byteLength(next)>65_536||redactOutput(next)!==next){insert(text);return;}
+      insert(safe);
+    })().catch(()=>{}).finally(()=>{if(pasteController===controller)pasteController=undefined;controller.abort();});
+    return true;
+  }
+
+  const isCompletionKey=(key:readline.Key)=>key.name==='tab'&&!key.ctrl&&!key.meta&&!key.shift;
+  function completeDraft():boolean {
+    if(shuttingDown||activeSessionNavigation||externalEditorOpen||hotkeyView||terminalInteractions?.active)return false;
+    const driver=inputDriver,text=driver.getValue(),cursor=driver.getCursor?.(),revision=driver.getRevision?.();
+    // Command, shell and native option drafts retain their existing editor paths.
+    if(cursor===undefined||revision===undefined||/^[/!-]/.test(text.trimStart())||Buffer.byteLength(text)>65_536)return false;
+    const token=/\S+$/.exec(text.slice(0,cursor))?.[0];
+    const registration=token && extensionRegistry.captureDraftCompletion(token);
+    const sessionId=currentSessionId,session=sessionManager.get(sessionId),cwd=session?.cwd;
+    if(!registration||registration.signal.aborted||!session||!cwd||cwd!==workspaceCwd||registration.projectCwd&&registration.projectCwd!==cwd)return false;
+    if(completionController)return true;
+    const controller=new AbortController();completionController=controller;
+    const signal=AbortSignal.any([controller.signal,registration.signal,hostControlLifetime.signal]);
+    const aborted=Object.getOwnPropertyDescriptor(AbortSignal.prototype,'aborted')!.get!.bind(signal);
+    const {complete}=registration;
+    const current=()=>!aborted()&&!shuttingDown&&!activeSessionNavigation&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active
+      && inputDriver===driver&&driver.getRevision?.()===revision&&driver.getValue()===text&&driver.getCursor?.()===cursor
+      && currentSessionId===sessionId&&sessionManager.get(sessionId)===session&&session.cwd===cwd&&workspaceCwd===cwd;
+    const authorize=async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current();
+    const safe=(value:string)=>!/[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(value);
+    const release=()=>{if(completionController===controller)completionController=undefined;};
+    signal.addEventListener('abort',release,{once:true});
+    void (async()=>{
+      if(!safe(text.replace(/[\n\t]/g,''))||!await authorize()||!current()||redactOutput(text)!==text)return;
+      const result=await complete(Object.freeze({text,cursor,sessionId,cwd,signal}));
+      if(typeof result!=='string'||!result||Buffer.byteLength(result)>4096||!safe(result)||!await authorize()||!current())return;
+      const insertion=redactOutput(result),next=text.slice(0,cursor)+insertion+text.slice(cursor);
+      if(safe(insertion)&&Buffer.byteLength(insertion)<=4096&&Buffer.byteLength(next)<=65_536&&redactOutput(next)===next)driver.replaceValue(next,cursor+insertion.length);
+    })().catch(()=>{}).finally(()=>{signal.removeEventListener('abort',release);release();controller.abort();});
+    return true;
   }
 
   const completeCommands = (input: string): string[] => {
@@ -2144,10 +3168,13 @@ async function main(): Promise<void> {
     if (shuttingDown) return;
     if (hotkeyView) { closeHotkeys(); return; }
     promptBoundary.invalidate();
+    stopEditorKeys();
     const value = inputDriver.getValue();
     hotkeyDraft = { value, cursor: inputDriver.getCursor?.() ?? value.length };
     restoreHotkeyDraft = inputDriver.suspendDraft?.();
-    hotkeyView = new HotkeyView(() => keyBindings.getActionViews(), redactOutput);
+    hotkeyView = new HotkeyView(() => {
+      const native=keyBindings.getActionViews();return [...native,...extensionRegistry.getShortcuts().map(row=>({id:`extension:${row.extensionId}:${row.chord}`,description:row.description,keys:[row.chord],registered:true,conditional:native.some(action=>action.registered&&action.keys.some(key=>key.split('+').sort().join('+')===row.chord.split('+').sort().join('+'))),reserved:false}))];
+    }, redactOutput);
     inputDriver.replaceValue('');
     renderHotkeys();
   }
@@ -2172,74 +3199,222 @@ async function main(): Promise<void> {
       handler: async context => {
         if (action.id === 'app.hotkeys') { toggleHotkeys(); return; }
         if (action.id === 'app.help') { terminal.displayUserMessage('/help'); terminal.showHelp(); inputDriver.prompt(true); return; }
+        if (action.id === 'editor.complete' && completeDraft()) return;
         await inputDriver.performAction?.(action.id, context.event as readline.Key | undefined);
       },
     });
   }
-  fullscreenTerminal?.setViewProvider(() => hotkeyView?.render(
+  let restoreDialogDraft: (() => void) | undefined;
+  terminalInteractions = process.stdin.isTTY && process.stdout.isTTY ? new TerminalInteractions(() => {
+    if (shuttingDown) return;
+    promptBoundary.invalidate();
+    if (terminalInteractions!.active && !restoreDialogDraft) {
+      stopEditorKeys();
+      closeHotkeys();
+      restoreDialogDraft = inputDriver.suspendDraft?.();
+      inputDriver.replaceValue('');
+    }
+    if (!terminalInteractions!.active) { restoreDialogDraft?.(); restoreDialogDraft = undefined; }
+    const lines = terminalInteractions!.render();
+    if (lines && !fullscreenTerminal) terminal.displayCommand(terminalInteractions!.selectingSession ? 'session' : 'extension', lines.join('\n'));
+    inputDriver.setPrompt(lines ? terminalInteractions!.selectingSession ? 'Session> ' : 'Extension> ' : sessionPrompt());
+    inputDriver.prompt(true);
+  }, redactOutput) : undefined;
+  componentResizeListener = () => terminalInteractions?.resize();
+  if (terminalInteractions) process.stdout.on('resize', componentResizeListener);
+  fullscreenTerminal?.setViewProvider(() => terminalInteractions?.render() ?? hotkeyView?.render(
     process.stdout.columns ?? 80, Math.max(1, (process.stdout.rows ?? 24) - 8),
   ));
   await refreshTerminalStatus();
   await activateSystemThemeProbe();
   const keyInput = new KeypressFilteredInput(process.stdin);
   filteredTerminalInput = keyInput;
+  const startTerminalKeyboard = (): void => {
+    if (process.stdin.isTTY && process.stdout.isTTY && process.env.TERM && process.env.TERM !== 'dumb') {
+      keyInput.startKeyboard(sequence => process.stdout.write(sequence));
+    }
+  };
+  process.once('exit', () => { keyInput.stopKeyboard(); terminalProgress.set(false); });
+  const ownsEditorFocus=()=>!shuttingDown&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&!activeSessionNavigation;
+  const newKeyQueue=()=>({tail:Promise.resolve(),size:0,lifetime:new AbortController()});
+  let keyQueue=newKeyQueue(), replayingKey=false;
+  const stopEditorKeys=()=>{keyQueue.lifetime.abort();keyQueue=newKeyQueue();};
+  const enqueueEditorInput=(work:(current:()=>boolean,signal:AbortSignal)=>Promise<void>):void=>{
+    const queue=keyQueue, driver=inputDriver,id=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(id),workspace=source?.workspaceId;
+    if(queue.size>=256)return;
+    queue.size++;
+    const signal=AbortSignal.any([queue.lifetime.signal,hostControlLifetime.signal,providerHost.signal]);
+    const current=()=>!signal.aborted&&ownsEditorFocus()&&inputDriver===driver&&currentSessionId===id&&ctx.currentSessionId===id
+      &&workspaceCwd===cwd&&sessionManager.get(id)===source&&source?.cwd===cwd&&source.workspaceId===workspace;
+    queue.tail=queue.tail.then(async()=>{if(current())await work(current,signal);})
+      .catch(()=>{/* The native editor must survive unusable events. */}).finally(()=>{queue.size--;});
+  };
+  function deferEditorKey(text:string,key:readline.Key):boolean {
+    if(replayingKey)return false;
+    if(!ownsEditorFocus()||key.name==='escape'||key.ctrl&&key.name==='c'){if(keyQueue.size)stopEditorKeys();return false;}
+    const entry=process.stdout.isTTY&&process.stdin.isTTY?extensionRegistry.captureEditorInput():undefined;
+    if(!entry&&!keyQueue.size)return false;
+    const name=key.name??'', printable=Boolean(text&&!key.ctrl&&!key.meta&&!/[\x00-\x1f\x7f-\x9f]/u.test(text));
+    const chord=[...(key.ctrl?['ctrl']:[]),...(key.meta?['alt']:[]),...(key.shift?['shift']:[]),name].sort().join('+');
+    const candidate=entry && (!entry.projectCwd||entry.projectCwd===workspaceCwd)
+      && (printable||/^(left|right|up|down|home|end|backspace|delete)$/.test(name)||key.ctrl&&name==='u')
+      && !keyBindings.getBindings().some(binding=>binding.keys.join('+')===chord&&!binding.action?.startsWith('editor.'));
+    if(!candidate&&!keyQueue.size)return false;
+    cancelEditorPaste();
+    if(!isCompletionKey(key))cancelDraftCompletion();
+    enqueueEditorInput(async(current,queueSignal)=>{
+      cancelEditorPaste();
+      if(!isCompletionKey(key))cancelDraftCompletion();
+      const driver=inputDriver,id=currentSessionId,cwd=workspaceCwd,draft=driver.getValue(),cursor=driver.getCursor?.(),revision=driver.getRevision?.();
+      const typed=cursor===undefined||!printable?draft:draft.slice(0,cursor)+text+draft.slice(cursor);
+      if(candidate&&cursor!==undefined&&revision!==undefined&&!entry.signal.aborted&&!/^[/!-]/.test(draft.trimStart())&&!/^[/!-]/.test(typed.trimStart())
+        &&Buffer.byteLength(draft)<=65_536&&Buffer.byteLength(text)<=4096){
+        const signal=AbortSignal.any([queueSignal,entry.signal]);
+        const aborted=Object.getOwnPropertyDescriptor(AbortSignal.prototype,'aborted')!.get!.bind(signal);
+        const sameDraft=()=>current()&&!aborted()&&driver.getRevision?.()===revision&&driver.getValue()===draft&&driver.getCursor?.()===cursor;
+        try {
+          const identity=await lstat(cwd);
+          const authorized=async()=>{
+            if(!identity.isDirectory()||!sameDraft()||await workspaceManager.resolve(cwd,{kind:'directory'})!==cwd||!await checkProjectTrust(cwd))return false;
+            const root=await lstat(cwd);
+            return root.isDirectory()&&root.dev===identity.dev&&root.ino===identity.ino&&sameDraft();
+          };
+          if(redactOutput(draft)===draft&&redactOutput(text)===text&&await authorized()){
+            const reduce=entry.reduce;
+            const next=reduce(Object.freeze({text:draft,cursor,cwd,sessionId:id,signal,
+              key:Object.freeze({name,text:printable?text:'',ctrl:!!key.ctrl,alt:!!key.meta,shift:!!key.shift})}));
+            if(next&&typeof next==='object'&&Reflect.ownKeys(next).length===2){
+              const value=Object.getOwnPropertyDescriptor(next,'text')?.value, caret=Object.getOwnPropertyDescriptor(next,'cursor')?.value;
+              if(typeof value==='string'&&Buffer.byteLength(value)<=65_536&&Number.isInteger(caret)&&caret>=0&&caret<=value.length
+                &&!/^[/!-]/.test(value.trimStart())&&!/[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(value)
+                &&redactOutput(value)===value&&await authorized()) {driver.replaceValue(value,caret);return;}
+            }
+          }
+        }catch{ /* A failed reducer leaves native input available. */ }
+      }
+      if(!current()||driver.getRevision?.()!==revision||driver.getValue()!==draft||driver.getCursor?.()!==cursor)return;
+      replayingKey=true;
+      try{keyInput.emit('keypress',text,key);}finally{replayingKey=false;}
+    });
+    return true;
+  }
+  const onPhysicalPaste=(native:(value:string|undefined)=>void)=>(value:string|undefined):void=>{
+    if(keyQueue.size&&ownsEditorFocus())enqueueEditorInput(async()=>native(value));
+    else native(value);
+  };
+  function captureEditorFrames(publish:(frame?:{value:string;cursor:number},current?:()=>boolean)=>void) {
+    let operation:AbortController|undefined;
+    return (draft:string,cursor:number):void=>{
+      operation?.abort();
+      operation=undefined;
+      publish();
+      const entry=extensionRegistry.captureEditorRenderer();
+      const id=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(id),workspace=source?.workspaceId,driver=inputDriver;
+      if(!entry||entry.signal.aborted||source?.cwd!==cwd||entry.projectCwd&&entry.projectCwd!==cwd
+        ||Buffer.byteLength(draft)>65_536||/^[!/]/.test(draft.trimStart()))return;
+      const active=new AbortController();operation=active;
+      const signal=AbortSignal.any([entry.signal,active.signal,hostControlLifetime.signal,providerHost.signal]);
+      const aborted=Object.getOwnPropertyDescriptor(AbortSignal.prototype,'aborted')!.get!.bind(signal);
+      const current=()=>!aborted()&&!shuttingDown&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&!activeSessionNavigation
+        &&currentSessionId===id&&ctx.currentSessionId===id&&sessionManager.get(id)===source&&source.cwd===cwd&&source.workspaceId===workspace
+        &&inputDriver===driver&&driver.getValue()===draft&&driver.getCursor?.()===cursor;
+      const authorized=async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current();
+      const {render}=entry;
+      queueMicrotask(()=>{void (async()=>{
+        if(!await authorized())return;
+        const text=redactOutput(draft),visibleCursor=redactOutput(draft.slice(0,cursor)).length;
+        const frame=render(Object.freeze({text,cursor:Math.min(visibleCursor,text.length),cwd,sessionId:id,signal}));
+        if(!frame||typeof frame!=='object'||Reflect.ownKeys(frame).length!==2)return;
+        const before=Object.getOwnPropertyDescriptor(frame,'before')?.value,after=Object.getOwnPropertyDescriptor(frame,'after')?.value;
+        if(typeof before!=='string'||typeof after!=='string'||Buffer.byteLength(before)+Buffer.byteLength(after)>16_384)return;
+        const left=redactOutput(before),value=left+redactOutput(after);
+        if(!value||Buffer.byteLength(value)>16_384||redactOutput(value)!==value||/[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(value))return;
+        if(!await authorized())return;
+        signal.addEventListener('abort',()=>publish(),{once:true,signal:active.signal});
+        publish({value,cursor:left.length},current);
+      })().catch(()=>{/* Failed or withdrawn presentations leave the native input frame. */});});
+    };
+  }
   if (fullscreenTerminal) {
     const fullscreenInput = new FullscreenInput(fullscreenTerminal, {
       onLine: dispatchLine,
       onInterrupt: interrupt,
       onEscape: escapeInterrupt,
+      idleEscape: idleSessionEscape,
       onExit: () => shutdown('Au revoir ! 👋', 0),
       onError: error => terminal.showError(error.message),
       complete: completeCommands,
       onDequeue: currentInput => restoreQueuedInput(currentInput),
-      recordHistory: () => !hotkeyView,
+      recordHistory: () => !hotkeyView && !terminalInteractions?.active,
       onExternalEditor: async currentInput => {
+        keyInput.stopKeyboard();
         process.stdout.write('\x1b[?2004l');
-        fullscreenTerminal.leave();
+        fullscreenTerminal.leave();externalEditorOpen=true;
+        refreshTerminalProgress();
         try {
           return await editInExternalEditor(currentInput, settingsResolution.settings.externalEditor);
         } finally {
-          if (!shuttingDown) { fullscreenTerminal.enter(); process.stdout.write('\x1b[?2004h'); }
+          externalEditorOpen=false;
+          if (!shuttingDown) { fullscreenTerminal.enter(); process.stdout.write('\x1b[?2004h'); startTerminalKeyboard(); refreshTerminalProgress(); }
         }
       },
     }, keyInput);
-    keyInput.setPasteHandler(value => {
+    keyInput.setPasteHandler(onPhysicalPaste(value => {
+      lastIdleEscape = undefined;
+      fullscreenInput.cancelPendingEscape();
+      cancelEditorPaste();
+      cancelDraftCompletion();
+      if (terminalInteractions?.active && value !== undefined) { terminalInteractions.insert(value); return; }
+      if (sessionSelectorController) return;
       if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
-      else fullscreenInput.insertText(value);
-    });
-    const releaseGate = keyInput.setKeypressGate((_text, key) => {
+      else if(!editPhysicalPaste(value))fullscreenInput.insertText(value);
+    }));
+    keyInput.setMouseHandler(event => { if (ownsEditorFocus()) fullscreenTerminal.mouse(event); });
+    const releaseGate = keyInput.setKeypressGate((text, key) => {
+      if (key.name !== 'escape' || key.ctrl || key.shift || terminalInteractions?.active || hotkeyView) lastIdleEscape = undefined;
+      if(deferEditorKey(text,key))return true;
+      cancelEditorPaste();
       const effective = fullscreenInput.keyForBindings(key);
+      if(!isCompletionKey(effective))cancelDraftCompletion();
+      if (terminalInteractions?.key(effective, text)) { fullscreenInput.cancelPendingEscape(); return true; }
+      if (sessionSelectorController && key.name !== 'escape' && !(key.ctrl && key.name === 'c')) return true;
       const modal = hotkeyViewKey(effective);
       if (modal !== undefined) return modal;
       if ((!key.ctrl && !key.shift && key.name === 'escape')
         || (key.ctrl && !key.meta && !key.shift && (key.name === 'c' || key.name === 'd'))) return false;
       const handled = keyBindings.handleKeypress(effective, { currentInput: fullscreenInput.getValue() });
       if (handled) fullscreenInput.cancelPendingEscape();
+      if(!handled&&extensionShortcut(effective)){fullscreenInput.cancelPendingEscape();return true;}
+      if (!handled && effective.ctrl && !effective.shift && !effective.meta && effective.name === 'x' && ownsEditorFocus()
+        && fullscreenTerminal.copyManualSelection()) { fullscreenInput.cancelPendingEscape(); return true; }
       return handled;
     });
     const resize = (): void => fullscreenTerminal.render();
     process.stdout.on('resize', resize);
     inputDriver = {
       prompt: () => fullscreenInput.prompt(),
-      close: () => { process.stdout.off('resize', resize); releaseGate(); fullscreenInput.close(); },
+      close: () => { stopEditorKeys(); process.stdout.off('resize', resize); releaseGate(); fullscreenInput.close(); },
       setPrompt: prompt => fullscreenInput.setPrompt(prompt),
       getValue: () => fullscreenInput.getValue(),
       getCursor: () => fullscreenInput.getCursor(),
+      getRevision: () => fullscreenInput.getRevision(),
       suspendDraft: () => fullscreenInput.suspendDraft(),
       replaceValue: (value, cursor) => fullscreenInput.replaceValue(value, cursor),
       performAction: action => fullscreenInput.performAction(action),
     };
+    fullscreenTerminal.onDraftChange=captureEditorFrames(frame=>fullscreenTerminal.setEditorFrame(frame));
     // The operational screen must exist even when the welcome is suppressed.
     fullscreenTerminal.enter();
     if (startupDisplay.header) terminal.welcome();
     fullscreenInput.setPrompt(sessionPrompt());
     fullscreenInput.start();
   } else {
+    const padPrompt = (prompt: string): string => ' '.repeat(terminalTitleEnabled ? settingsResolution.settings.editorPaddingX ?? 0 : 0) + prompt;
     const rl = readline.createInterface({
       input: filteredTerminalInput,
       output: process.stdout,
-      prompt: sessionPrompt(),
-      completer: (line: string): [string[], string] => [completeCommands(line), line],
+      prompt: padPrompt(sessionPrompt()),
+      completer: (line: string): [string[], string] => [boundedCompletionCandidates(completeCommands(line), settingsResolution.settings.autocompleteMaxVisible ?? 5), line],
       escapeCodeTimeout: TERMINAL_ESCAPE_CODE_TIMEOUT_MS,
       // Node 24's native history normalizes/reverses multiline entries. Own exact drafts instead.
       historySize: 0,
@@ -2255,24 +3430,59 @@ async function main(): Promise<void> {
     let regularClosed = false;
     let regularEditing = false;
     const editor = new EditorState();
+    let editorFrame:{value:string;cursor:number}|undefined, frameCurrent:(()=>boolean)|undefined;
+    const drawPrompt = (preserveCursor = true):void=>{
+      if(regularClosed||shuttingDown||regularEditing)return;
+      if(!editorFrame||!frameCurrent?.()) {rl.prompt(preserveCursor);return;}
+      const {line,cursor}=rl, prompt=rl.getPrompt();
+      // Let Readline calculate wrapping and caret placement without editing the canonical draft.
+      try {rl.setPrompt('');Object.assign(rl,{line:editorFrame.value,cursor:editorFrame.cursor});rl.prompt(true);}
+      finally {Object.assign(rl,{line,cursor});rl.setPrompt(prompt);}
+    };
+    const resizeEditor=()=>{if(editorFrame)drawPrompt();};
+    process.stdout.on('resize',resizeEditor);
+    const updateFrame=captureEditorFrames((frame,current)=>{
+      const hadFrame=editorFrame!==undefined;
+      editorFrame=frame;frameCurrent=current;
+      if(frame||hadFrame)drawPrompt();
+    });
+    let frameQueued=false, frameDraft=rl.line, frameCursor=rl.cursor;
+    const draftChanged=():void=>{
+      if(!rl.terminal||frameQueued)return;
+      frameQueued=true;
+      queueMicrotask(()=>{
+        frameQueued=false;
+        if(regularClosed||shuttingDown)return;
+        if(frameDraft!==rl.line||frameCursor!==rl.cursor) {
+          frameDraft=rl.line;frameCursor=rl.cursor;updateFrame(frameDraft,frameCursor);
+        } else if(editorFrame)drawPrompt();
+      });
+    };
     const replaceReadlineValue = (value: string, cursor = value.length): void => {
       if (regularClosed || shuttingDown) return;
       const index = Number.isFinite(cursor) ? Math.max(0, Math.min(value.length, cursor)) : value.length;
       // Node 24 exposes writable line/cursor state (typed readonly by @types/node).
       // write(value) would submit embedded LF; publish the owned draft before the public redraw.
+      editor.replace(value,index);
       Object.assign(rl, { line: value, cursor: index });
-      rl.prompt(true);
+      drawPrompt();draftChanged();
     };
     const insertRegularText = (text: string): void => {
       if (regularClosed || regularEditing || shuttingDown) return;
       editor.replace(rl.line, rl.cursor); editor.insert(text);
       const draft = editor.snapshot(); replaceReadlineValue(draft.value, draft.cursor);
     };
-    keyInput.setPasteHandler(value => {
-      if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
-      else insertRegularText(value);
-    });
     const escapeSequence = new TerminalEscapeSequence(escapeInterrupt);
+    keyInput.setPasteHandler(onPhysicalPaste(value => {
+      lastIdleEscape = undefined;
+      escapeSequence.cancel();
+      cancelEditorPaste();
+      cancelDraftCompletion();
+      if (terminalInteractions?.active && value !== undefined) { terminalInteractions.insert(value); return; }
+      if (sessionSelectorController) return;
+      if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
+      else if(!editPhysicalPaste(value))insertRegularText(value);
+    }));
     const submitRegularFollowUp = (): void => {
       const currentInput = rl.line;
       rememberRegularLine(currentInput); editor.reset();
@@ -2281,10 +3491,19 @@ async function main(): Promise<void> {
         .catch(error => terminal.showError(error instanceof Error ? error.message : String(error)));
     };
     const releaseGate = keyInput.setKeypressGate((text, key) => {
-      if (regularClosed || shuttingDown) return true;
+      if (key.name !== 'escape' || key.ctrl || key.shift || terminalInteractions?.active || hotkeyView) lastIdleEscape = undefined;
+      if (regularClosed || shuttingDown || deferEditorKey(text,key)) return true;
+      // Native key handling must start from native screen coordinates, not the projected frame.
+      if(editorFrame)rl.prompt(true);
+      draftChanged();
+      cancelEditorPaste();
+      if(!isCompletionKey(key))cancelDraftCompletion();
+      editor.replace(rl.line,rl.cursor);
+      if (terminalInteractions?.key(key, text)) { escapeSequence.cancel(); return true; }
       if (key.name === 'escape' && !key.ctrl && !key.shift) {
-        escapeSequence.deferEscape(); return true;
+        escapeSequence.deferEscape(key.sequence, idleSessionEscape()); return true;
       }
+      if (sessionSelectorController && !(key.ctrl && key.name === 'c')) { escapeSequence.cancel(); return true; }
       const escapedEnter = escapeSequence.consumeFollowingKey(key);
       const effective = escapedEnter ? { ...key, name: 'enter', meta: true } : key;
       const modal = hotkeyViewKey(effective);
@@ -2295,23 +3514,25 @@ async function main(): Promise<void> {
         return false;
       }
       if (keyBindings.handleKeypress(effective, { currentInput: rl.line })) return true;
+      if(extensionShortcut(effective)){escapeSequence.cancel();return true;}
       if (text && !key.ctrl && !key.meta && [...text].every(character => character >= ' ' && character !== '\x7f')) {
         insertRegularText(text); return true;
       }
       return false;
     });
     inputDriver = {
-      prompt: (preserveCursor = false) => { if (!regularClosed) rl.prompt(preserveCursor); },
-      close: () => { regularClosed = true; releaseGate(); escapeSequence.cancel(); rl.close(); },
-      setPrompt: prompt => rl.setPrompt(prompt),
+      prompt: (preserveCursor = false) => drawPrompt(preserveCursor),
+      close: () => { regularClosed = true; stopEditorKeys(); process.stdout.off('resize',resizeEditor); releaseGate(); escapeSequence.cancel(); rl.close(); },
+      setPrompt: prompt => rl.setPrompt(padPrompt(prompt)),
       getValue: () => rl.line,
       getCursor: () => rl.cursor,
+      getRevision: () => editor.revision,
       suspendDraft: () => {
         editor.replace(rl.line, rl.cursor);
         const restore = editor.suspend();
         return () => { restore(); const draft = editor.snapshot(); replaceReadlineValue(draft.value, draft.cursor); };
       },
-      replaceValue: replaceReadlineValue,
+      replaceValue: (value,cursor)=>{editor.replace(value,cursor);const draft=editor.snapshot();replaceReadlineValue(draft.value,draft.cursor);},
       performAction: async (action, event) => {
         if (regularClosed || shuttingDown) return false;
         escapeSequence.cancel();
@@ -2339,9 +3560,11 @@ async function main(): Promise<void> {
         }
         if (action === 'input.externalEditor') {
           if (regularEditing) return false;
-          regularEditing = true;
+          regularEditing = true;externalEditorOpen=true;
+          refreshTerminalProgress();
           const draft = rl.line, cursor = rl.cursor;
           replaceReadlineValue('');
+          keyInput.stopKeyboard();
           process.stdout.write('\x1b[?2004l');
           try {
             const content = await editInExternalEditor(draft, settingsResolution.settings.externalEditor);
@@ -2349,8 +3572,8 @@ async function main(): Promise<void> {
           } catch (error) {
             if (!regularClosed && !shuttingDown) { replaceReadlineValue(draft, cursor); reportError(error instanceof Error ? error.message : String(error)); }
           } finally {
-            regularEditing = false;
-            if (!regularClosed && !shuttingDown) { process.stdout.write('\x1b[?2004h'); rl.prompt(true); }
+            regularEditing = false;externalEditorOpen=false;
+            if (!regularClosed && !shuttingDown) { process.stdout.write('\x1b[?2004h'); startTerminalKeyboard(); refreshTerminalProgress(); rl.prompt(true); }
           }
           return true;
         }
@@ -2358,7 +3581,7 @@ async function main(): Promise<void> {
         if (!key) return false;
         const native = action === 'input.submit' && (event?.name === 'enter' || event?.name === 'return')
           ? { ...key, name: event.name, sequence: event.sequence } : key;
-        rl.write(null, native); return true;
+        rl.write(null, native); draftChanged(); return true;
       },
     };
     terminal.setReadline(rl);
@@ -2373,7 +3596,20 @@ async function main(): Promise<void> {
     rl.prompt();
   }
 
+  warnAboutAnthropicSubscription();
+  if (applicationMode === 'interactive' && process.stdout.isTTY && process.stdin.isTTY) {
+    try {
+      await presentPackageReleaseNotes({ service: pluginService, cwd: workspaceCwd, projectTrusted: cliArguments.projectTrust ?? sessionProjectTrust,
+        fresh: startupSession.messages.length === 0 && !(cliArguments.session || cliArguments.continueSession || cliArguments.resume || cliArguments.fork),
+        condensed: settingsResolution.settings.collapseChangelog === true,
+        write: async text => {
+          terminal.writeOutput(redactOutput(text));
+          await new Promise<void>((resolve, reject) => process.stdout.write('', error => error ? reject(error) : resolve()));
+        } });
+    } catch { reportError('Package release notes could not be presented or acknowledged.'); }
+  }
   process.stdout.write('\x1b[?2004h');
+  startTerminalKeyboard();
 
   if (initialPrompts.length) {
     void (async () => {

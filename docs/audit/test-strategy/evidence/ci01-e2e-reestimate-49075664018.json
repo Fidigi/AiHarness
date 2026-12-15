@@ -1,0 +1,1152 @@
+{
+  "checkpoint": 177,
+  "reviewDate": "2026-12-13",
+  "criterion": "CI-01",
+  "status": "PARTIAL",
+  "disposition": "Retained E2E timing model only. No candidate runs, workflow change, admission or closure. Consider six E2E jobs before eight or more unit jobs if a new bounded measurement is explicitly approved.",
+  "decision": {
+    "fixed4ModeledHoldoutSavingSeconds": 22.850926010999956,
+    "sixE2eHoldoutMedianSavingSeconds": 178,
+    "sixE2eHoldoutMedianRawRunnerMinutesDelta": 23.150409002891685,
+    "eightE2eHoldoutMedianAdditionalCostVersusSix": 33.8974004919333,
+    "eightE2eHoldoutMedianAdditionalSavingVersusSix": 0,
+    "limits": "No new budget is granted. Only measured comparable isolated layouts can satisfy the original comparison; not measuring width 8 leaves that original deliverable open."
+  },
+  "plan": {
+    "declaredAt": "2026-12-13T07:10:19.886Z",
+    "purpose": "Read-only E2E critical-path and ownership model from the two latest clean ordinary PR CI attempts. No product body, new Playwright listing, CI action, push or numeric campaign.",
+    "cohorts": {
+      "train": {
+        "runId": 49008248288,
+        "checkout": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf",
+        "tree": "533c4ec63b18f10fa4650da1453caa06415b1947"
+      },
+      "holdout": {
+        "runId": 49075664018,
+        "checkout": "57802a578e4dc260fd48b35deb0fb45c352113c2",
+        "tree": "87aafa776ddbd9962f57e1f1a1e411d4e34552df"
+      }
+    },
+    "scope": {
+      "expectedAttempts": 1,
+      "expectedArtifactZipsPerCohort": 4,
+      "zipExtractCapMiB": 512,
+      "expectedBrowserIdentities": 916,
+      "expectedStandardIdentities": 707,
+      "expectedDedicatedOwners": 8,
+      "expectedListReports": 16,
+      "unchangedUnitWidth": 4
+    },
+    "policy": {
+      "ordinaryFloor": "Hold all observed non-E2E required completions (including the four unit shards and coverage merge) and post-prerequisite dispatch/gate tail fixed within each cohort. Observed finish gap bounds savings only under those assumptions.",
+      "four": "Keep the four actual Standard shard allocations and permute the four complete existing dedicated bundles. Evaluate 24 in training; freeze earliest deterministic tie at minimal wall critical time then browser finish. Evaluate chosen permutation only on holdout. Keep per-job observed start offsets/outer residual and Standard controller waits.",
+      "wide": "For six and eight E2E jobs, reuse the archived native 5/7 Standard lists and give progress its own job. Freeze other whole owner assignments by longest-owner-first using training Standard native charge plus dedicated controller wait. Use low/median/high quantiles of observed paired job residuals within each cohort and separate Standard versus standalone residuals. Same per-cohort median job-start offset for new lanes. No optimization on holdout.",
+      "claimLimits": "Estimates only; owner spans can include fixtures/setup; summed charge is not worker wall and residuals are not isolated phases. No billing estimate, speedup or rollout from these data."
+    },
+    "limits": {
+      "network": "none",
+      "cpus": 2,
+      "memoryBytes": 2147483648,
+      "pids": 64,
+      "watchdogSeconds": 90
+    }
+  },
+  "cohorts": {
+    "train": {
+      "run": {
+        "id": 49008248288,
+        "attempt": 1,
+        "event": "pull_request",
+        "conclusion": "success",
+        "started": "2026-12-12T18:10:15Z",
+        "terminal": "2026-12-12T18:53:43Z"
+      },
+      "checkout": {
+        "sha": "2c42cf7e70b8d7eb983c4f792f9b28c1b9d41bbf",
+        "tree": "533c4ec63b18f10fa4650da1453caa06415b1947",
+        "parents": [
+          "b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba",
+          "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226"
+        ],
+        "head": "c9ea824bf6e1d80d5b1e1c8ed51232c5dc590226",
+        "authority": "GitHub Git commit endpoint"
+      },
+      "sourceBoundary": {
+        "unitFiles": 703,
+        "coverageSources": 546
+      },
+      "digests": [
+        {
+          "id": 16633580062,
+          "name": "playwright-report-partition-4-attempt-1",
+          "sha256": "sha256:edfcba010bbbd570a679fbe4e51a60b26fe80f9f878f0131ed58da2c6432aa3e",
+          "bytes": 11478498
+        },
+        {
+          "id": 16633347064,
+          "name": "playwright-report-partition-1-attempt-1",
+          "sha256": "sha256:6db535abd770092f6bf1cd2a4f65174625e72f6f7d69f85148f92dee1f556f87",
+          "bytes": 5549635
+        },
+        {
+          "id": 16632928182,
+          "name": "playwright-report-partition-2-attempt-1",
+          "sha256": "sha256:6cde92d214407e2f0e05f0eca8697690aa8c883469fb8579d844ab6a0ee9a691",
+          "bytes": 13037796
+        },
+        {
+          "id": 16631794435,
+          "name": "playwright-report-partition-3-attempt-1",
+          "sha256": "sha256:6e80bfb2104083bb6979a66f5466b54b124341f30c72380772e0520a4e596ca9",
+          "bytes": 17991988
+        }
+      ],
+      "chromiumPackage": [
+        "156.0.8078.149-1~deb12u1"
+      ],
+      "wallSeconds": 2608,
+      "rawJobElapsedSeconds": 15246,
+      "fixedOutsideBrowserElapsedSeconds": 6572,
+      "lastE2ePartition": 2,
+      "lastE2eFinishOffsetSeconds": 2601,
+      "fixedPrerequisite": "Merge unit coverage",
+      "fixedFinishOffsetSeconds": 2177,
+      "modeledMaximumWallSavingSeconds": 424,
+      "observedFinalTailSeconds": 7,
+      "e2e": {
+        "1": {
+          "jobElapsedSeconds": 2545,
+          "jobStartOffsetSeconds": 16,
+          "jobFinishOffsetSeconds": 2561,
+          "owners": {
+            "standard": {
+              "cases": 180,
+              "chargedSeconds": 999.2830000000004,
+              "controllerWaitSeconds": 2082.7408624040004,
+              "waitMinusChargeSeconds": 1083.457862404
+            },
+            "interactions": {
+              "cases": 70,
+              "chargedSeconds": 73.804,
+              "controllerWaitSeconds": 87.37640128799994,
+              "waitMinusChargeSeconds": 13.572401287999938
+            }
+          },
+          "buildControllerWaitSeconds": 59.84846176,
+          "outsideOwnerWaitResidualSeconds": 374.8827363079995
+        },
+        "2": {
+          "jobElapsedSeconds": 2584,
+          "jobStartOffsetSeconds": 17,
+          "jobFinishOffsetSeconds": 2601,
+          "owners": {
+            "standard": {
+              "cases": 174,
+              "chargedSeconds": 926.9150000000002,
+              "controllerWaitSeconds": 1982.226280349,
+              "waitMinusChargeSeconds": 1055.3112803489998
+            },
+            "pane": {
+              "cases": 19,
+              "chargedSeconds": 36.605000000000004,
+              "controllerWaitSeconds": 47.87038973199995,
+              "waitMinusChargeSeconds": 11.265389731999946
+            },
+            "linked": {
+              "cases": 45,
+              "chargedSeconds": 69.79800000000002,
+              "controllerWaitSeconds": 172.4312096360002,
+              "waitMinusChargeSeconds": 102.63320963600019
+            }
+          },
+          "buildControllerWaitSeconds": 60.667920082,
+          "outsideOwnerWaitResidualSeconds": 381.47212028299964
+        },
+        "3": {
+          "jobElapsedSeconds": 1327,
+          "jobStartOffsetSeconds": 16,
+          "jobFinishOffsetSeconds": 1343,
+          "owners": {
+            "standard": {
+              "cases": 177,
+              "chargedSeconds": 767.1869999999994,
+              "controllerWaitSeconds": 974.241427384,
+              "waitMinusChargeSeconds": 207.05442738400052
+            },
+            "locale": {
+              "cases": 11,
+              "chargedSeconds": 30.702,
+              "controllerWaitSeconds": 38.40760250700009,
+              "waitMinusChargeSeconds": 7.705602507000091
+            },
+            "workspace": {
+              "cases": 17,
+              "chargedSeconds": 18.515,
+              "controllerWaitSeconds": 26.38770286800014,
+              "waitMinusChargeSeconds": 7.87270286800014
+            },
+            "title": {
+              "cases": 2,
+              "chargedSeconds": 1.5830000000000002,
+              "controllerWaitSeconds": 3.5216086889998985,
+              "waitMinusChargeSeconds": 1.9386086889998984
+            }
+          },
+          "buildControllerWaitSeconds": 41.411601137,
+          "outsideOwnerWaitResidualSeconds": 284.4416585519998
+        },
+        "4": {
+          "jobElapsedSeconds": 2218,
+          "jobStartOffsetSeconds": 16,
+          "jobFinishOffsetSeconds": 2234,
+          "owners": {
+            "standard": {
+              "cases": 176,
+              "chargedSeconds": 499.1549999999999,
+              "controllerWaitSeconds": 806.445380138,
+              "waitMinusChargeSeconds": 307.2903801380001
+            },
+            "progress": {
+              "cases": 37,
+              "chargedSeconds": 99.155,
+              "controllerWaitSeconds": 1048.259441037,
+              "waitMinusChargeSeconds": 949.104441037
+            },
+            "demo": {
+              "cases": 8,
+              "chargedSeconds": 41.996,
+              "controllerWaitSeconds": 43.38030646399991,
+              "waitMinusChargeSeconds": 1.3843064639999056
+            }
+          },
+          "buildControllerWaitSeconds": 39.258979781,
+          "outsideOwnerWaitResidualSeconds": 319.9148723610001
+        }
+      },
+      "duplicateIdentitiesAcrossOwners": 11,
+      "largestStandardFiles": [
+        {
+          "file": "visual.spec.ts",
+          "cases": 129,
+          "chargedSeconds": 339.4469999999999
+        },
+        {
+          "file": "settings.spec.ts",
+          "cases": 65,
+          "chargedSeconds": 213.77100000000002
+        },
+        {
+          "file": "reasoning-budgets-live.spec.ts",
+          "cases": 14,
+          "chargedSeconds": 204.13199999999998
+        },
+        {
+          "file": "settings-drafts.spec.ts",
+          "cases": 27,
+          "chargedSeconds": 193.946
+        },
+        {
+          "file": "extension-execution-live.spec.ts",
+          "cases": 12,
+          "chargedSeconds": 160.681
+        },
+        {
+          "file": "native-session-links-live.spec.ts",
+          "cases": 35,
+          "chargedSeconds": 141.72499999999997
+        },
+        {
+          "file": "accessibility.spec.ts",
+          "cases": 16,
+          "chargedSeconds": 123.30799999999998
+        },
+        {
+          "file": "provider-settings.spec.ts",
+          "cases": 24,
+          "chargedSeconds": 118.528
+        }
+      ]
+    },
+    "holdout": {
+      "run": {
+        "id": 49075664018,
+        "attempt": 1,
+        "event": "pull_request",
+        "conclusion": "success",
+        "started": "2026-12-13T06:14:57Z",
+        "terminal": "2026-12-13T06:57:38Z"
+      },
+      "checkout": {
+        "sha": "57802a578e4dc260fd48b35deb0fb45c352113c2",
+        "tree": "87aafa776ddbd9962f57e1f1a1e411d4e34552df",
+        "parents": [
+          "b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba",
+          "d5e75e1390fbc37be9b8b813df5c09fdd7b59158"
+        ],
+        "head": "d5e75e1390fbc37be9b8b813df5c09fdd7b59158",
+        "authority": "GitHub Git commit endpoint"
+      },
+      "sourceBoundary": {
+        "unitFiles": 703,
+        "coverageSources": 546
+      },
+      "digests": [
+        {
+          "id": 16661845772,
+          "name": "playwright-report-partition-4-attempt-1",
+          "sha256": "sha256:7b53ac3c916765c94c53c7e7f3bbf913119334f69494a549307a7b72bdcfba88",
+          "bytes": 11482766
+        },
+        {
+          "id": 16661647425,
+          "name": "playwright-report-partition-1-attempt-1",
+          "sha256": "sha256:53862c78df40543bacc29cb4d4092691d84bd37eb7c280edc750c5305405896e",
+          "bytes": 5550074
+        },
+        {
+          "id": 16661432284,
+          "name": "playwright-report-partition-2-attempt-1",
+          "sha256": "sha256:7a80d3b6dfd2ea8a4493ea5b9d7895929eeeff7d3c46b43a440b5ed7bd5249ed",
+          "bytes": 12973871
+        },
+        {
+          "id": 16660384393,
+          "name": "playwright-report-partition-3-attempt-1",
+          "sha256": "sha256:2d457af7330571b79567230f2c366ee2d8842fa2dad46f74c744b4c6c808ab70",
+          "bytes": 18002764
+        }
+      ],
+      "chromiumPackage": [
+        "156.0.8078.149-1~deb12u1"
+      ],
+      "wallSeconds": 2561,
+      "rawJobElapsedSeconds": 15445,
+      "fixedOutsideBrowserElapsedSeconds": 7030,
+      "lastE2ePartition": 1,
+      "lastE2eFinishOffsetSeconds": 2554,
+      "fixedPrerequisite": "Merge unit coverage",
+      "fixedFinishOffsetSeconds": 2376,
+      "modeledMaximumWallSavingSeconds": 178,
+      "observedFinalTailSeconds": 7,
+      "e2e": {
+        "1": {
+          "jobElapsedSeconds": 2537,
+          "jobStartOffsetSeconds": 17,
+          "jobFinishOffsetSeconds": 2554,
+          "owners": {
+            "standard": {
+              "cases": 180,
+              "chargedSeconds": 1002.0819999999997,
+              "controllerWaitSeconds": 2071.695040153,
+              "waitMinusChargeSeconds": 1069.6130401530002
+            },
+            "interactions": {
+              "cases": 70,
+              "chargedSeconds": 74.24499999999999,
+              "controllerWaitSeconds": 88.72427149099997,
+              "waitMinusChargeSeconds": 14.479271490999977
+            }
+          },
+          "buildControllerWaitSeconds": 60.276932505000005,
+          "outsideOwnerWaitResidualSeconds": 376.58068835600034
+        },
+        "2": {
+          "jobElapsedSeconds": 2266,
+          "jobStartOffsetSeconds": 17,
+          "jobFinishOffsetSeconds": 2283,
+          "owners": {
+            "standard": {
+              "cases": 174,
+              "chargedSeconds": 721.9970000000001,
+              "controllerWaitSeconds": 1791.846089653,
+              "waitMinusChargeSeconds": 1069.849089653
+            },
+            "pane": {
+              "cases": 19,
+              "chargedSeconds": 31.94700000000001,
+              "controllerWaitSeconds": 39.64287837300007,
+              "waitMinusChargeSeconds": 7.695878373000063
+            },
+            "linked": {
+              "cases": 45,
+              "chargedSeconds": 53.988,
+              "controllerWaitSeconds": 158.33850702699996,
+              "waitMinusChargeSeconds": 104.35050702699996
+            }
+          },
+          "buildControllerWaitSeconds": 32.724861001,
+          "outsideOwnerWaitResidualSeconds": 276.17252494700006
+        },
+        "3": {
+          "jobElapsedSeconds": 1320,
+          "jobStartOffsetSeconds": 18,
+          "jobFinishOffsetSeconds": 1338,
+          "owners": {
+            "standard": {
+              "cases": 177,
+              "chargedSeconds": 709.9980000000002,
+              "controllerWaitSeconds": 973.545585019,
+              "waitMinusChargeSeconds": 263.5475850189998
+            },
+            "locale": {
+              "cases": 11,
+              "chargedSeconds": 32.036,
+              "controllerWaitSeconds": 38.609715991000066,
+              "waitMinusChargeSeconds": 6.573715991000064
+            },
+            "workspace": {
+              "cases": 17,
+              "chargedSeconds": 17.169999999999998,
+              "controllerWaitSeconds": 23.946033322999952,
+              "waitMinusChargeSeconds": 6.776033322999954
+            },
+            "title": {
+              "cases": 2,
+              "chargedSeconds": 1.5,
+              "controllerWaitSeconds": 3.317596166000003,
+              "waitMinusChargeSeconds": 1.817596166000003
+            }
+          },
+          "buildControllerWaitSeconds": 32.644936802000004,
+          "outsideOwnerWaitResidualSeconds": 280.581069501
+        },
+        "4": {
+          "jobElapsedSeconds": 2292,
+          "jobStartOffsetSeconds": 22,
+          "jobFinishOffsetSeconds": 2314,
+          "owners": {
+            "standard": {
+              "cases": 176,
+              "chargedSeconds": 564.0550000000003,
+              "controllerWaitSeconds": 873.356761886,
+              "waitMinusChargeSeconds": 309.30176188599967
+            },
+            "progress": {
+              "cases": 37,
+              "chargedSeconds": 110.22999999999999,
+              "controllerWaitSeconds": 990.3406527289999,
+              "waitMinusChargeSeconds": 880.1106527289999
+            },
+            "demo": {
+              "cases": 8,
+              "chargedSeconds": 48.156,
+              "controllerWaitSeconds": 49.78193235500017,
+              "waitMinusChargeSeconds": 1.6259323550001739
+            }
+          },
+          "buildControllerWaitSeconds": 49.331388044,
+          "outsideOwnerWaitResidualSeconds": 378.52065302999995
+        }
+      },
+      "duplicateIdentitiesAcrossOwners": 11,
+      "largestStandardFiles": [
+        {
+          "file": "visual.spec.ts",
+          "cases": 129,
+          "chargedSeconds": 397.0930000000002
+        },
+        {
+          "file": "settings.spec.ts",
+          "cases": 65,
+          "chargedSeconds": 198.68800000000005
+        },
+        {
+          "file": "reasoning-budgets-live.spec.ts",
+          "cases": 14,
+          "chargedSeconds": 180.664
+        },
+        {
+          "file": "settings-drafts.spec.ts",
+          "cases": 27,
+          "chargedSeconds": 173.36
+        },
+        {
+          "file": "extension-execution-live.spec.ts",
+          "cases": 12,
+          "chargedSeconds": 159.79700000000003
+        },
+        {
+          "file": "accessibility.spec.ts",
+          "cases": 16,
+          "chargedSeconds": 123.674
+        },
+        {
+          "file": "copilot-subscription-live.spec.ts",
+          "cases": 6,
+          "chargedSeconds": 108.416
+        },
+        {
+          "file": "native-session-links-live.spec.ts",
+          "cases": 35,
+          "chargedSeconds": 101.00499999999998
+        }
+      ]
+    }
+  },
+  "exactNativeIdentityAndCurrentOwnershipMatch": true,
+  "listedStandardOwnership": {
+    "4": [
+      {
+        "shard": "1/4",
+        "cases": 180,
+        "identitiesSha256": "d0d604cddf0aa4d7edc200d8d4e3b29f6054df9d6ee127c8f34865a402c044f8",
+        "nativeListReportSha256": "20f4fd3056dc19e3337ebbd0f3712071a024bfc0ff7470397af9ba293bb82d58"
+      },
+      {
+        "shard": "2/4",
+        "cases": 174,
+        "identitiesSha256": "4e35000bdc4a2eab7869b6976c752588ab1d1322120e78cd7aae9460f88abb0c",
+        "nativeListReportSha256": "02df049401a10ea6069259aa259e52d12d5da632283ed1286ececb8c934664de"
+      },
+      {
+        "shard": "3/4",
+        "cases": 177,
+        "identitiesSha256": "f426303a80c1a0bfc43d7815ef5cc2d3e2af432e11188aea26211ddaa8e4d37c",
+        "nativeListReportSha256": "929cbb00a4567b9ca1c5233fa0377e2add95cf4842be87aa90aa001cdf311fcb"
+      },
+      {
+        "shard": "4/4",
+        "cases": 176,
+        "identitiesSha256": "7a1abf0f84d53861eaebf5883839631dbdb1f8f926d94d3567e2aa14cdd22692",
+        "nativeListReportSha256": "8b1f49cc6ab42bce8ec5f394a1d3b512888860453992b1f284993675638245c0"
+      }
+    ],
+    "5": [
+      {
+        "shard": "1/5",
+        "cases": 142,
+        "identitiesSha256": "92517897986d884d27c8f8d0b90fb441dde35be5b5ff3cca0a28357f21c42f29",
+        "nativeListReportSha256": "5adf9d68a446edc9d94c42cd81d734fdb9d8b41d1699fa05268e4d3ba48bdbc0"
+      },
+      {
+        "shard": "2/5",
+        "cases": 142,
+        "identitiesSha256": "4164387689997fef2e26effd406d16b256feb50cc7058c12e15e85f96354d5af",
+        "nativeListReportSha256": "78264ae07b8c4a97361de8b954050e4594aa56d90a0649c0cce19cb5e5dafda4"
+      },
+      {
+        "shard": "3/5",
+        "cases": 141,
+        "identitiesSha256": "5ad70928da825f104c006611c9205b48d7374371f68ca1ec2a19f534af91c328",
+        "nativeListReportSha256": "e7dc835406cdc6defc4f8f346f56a8cc0f4d3a7326917f3cdf434fae2d6635e5"
+      },
+      {
+        "shard": "4/5",
+        "cases": 141,
+        "identitiesSha256": "29eed6761f3cc184d395368c85314b9b8e03276989b1bb1463261fb99b233e13",
+        "nativeListReportSha256": "55ba72faff936381a38a9970c638eac29b165459bde7ff2a0f5e95fba782b03a"
+      },
+      {
+        "shard": "5/5",
+        "cases": 141,
+        "identitiesSha256": "945ea37aca95a13b07bd31ba623fb6395e97736651399f14dc1a701d0a48aaf4",
+        "nativeListReportSha256": "d56a3d02b0cd49e6312ce60f4c8fa9a7e79e06f1ac5147fef6c5b7ddf11f056d"
+      }
+    ],
+    "7": [
+      {
+        "shard": "1/7",
+        "cases": 102,
+        "identitiesSha256": "023e3455b23d11a158fafb8933948a15ec8bed21eb0b66e19f42d73e3f475f21",
+        "nativeListReportSha256": "24a6bc30618dd253d56c073ca4db5089d0299eddd7927c67c6dd0407f936955f"
+      },
+      {
+        "shard": "2/7",
+        "cases": 100,
+        "identitiesSha256": "9ec3ebea0ab5d3b91b29d6f12d153bdf33d8eefdb524164e5fac1a185c1b8b06",
+        "nativeListReportSha256": "dfd578569062b0fdf379df944568756ce5dc03f410a18880129c6a525af79e2b"
+      },
+      {
+        "shard": "3/7",
+        "cases": 101,
+        "identitiesSha256": "4454a750f50a769b2bd352e0e98ade78ef837e67b3687c0a5afa097ad5ad9301",
+        "nativeListReportSha256": "43d03384e9d956b6b3ebf7c786a89b6093cb62235da40ccabeeed7b6c43a7d06"
+      },
+      {
+        "shard": "4/7",
+        "cases": 101,
+        "identitiesSha256": "27dae0cae56d28187189bb55253442e20a7355a2e1ada086cb6e0afe243288ff",
+        "nativeListReportSha256": "d5c13490a2e352b56fb3d5af991011f6f6e77736de2c46140cde68369c78c99d"
+      },
+      {
+        "shard": "5/7",
+        "cases": 101,
+        "identitiesSha256": "4476b2d332c23c7a8f0b4fad3f97f47a7c3d629396767b8259ab43400ec8fe08",
+        "nativeListReportSha256": "666fa022e0604bb2815ef936160515a562ca67ac7e420d32d9bb2478780048bd"
+      },
+      {
+        "shard": "6/7",
+        "cases": 101,
+        "identitiesSha256": "12b06bb909ce1421b99df7a514df8aef6ed2d761d4eca9b8953644f5bd4b5a92",
+        "nativeListReportSha256": "439309d2578c6517d80ffc76682f48cee04406c378e920b1ae6bf4c0c037aff4"
+      },
+      {
+        "shard": "7/7",
+        "cases": 101,
+        "identitiesSha256": "86e337c1b46defd8722f64a75ff2336e46937a4944e0c3f3adba0661cb04a274",
+        "nativeListReportSha256": "71dd2a72f7a1a8ea04d3027a99dfec40024de7e1f0594e51072ac44eb2386f90"
+      }
+    ]
+  },
+  "fixedWidth": {
+    "considered": 24,
+    "frozenAssignment": [
+      [
+        "locale",
+        "workspace",
+        "title"
+      ],
+      [
+        "interactions"
+      ],
+      [
+        "pane",
+        "linked"
+      ],
+      [
+        "progress",
+        "demo"
+      ]
+    ],
+    "training": {
+      "model": "four same standard shards, dedicated bundle permutation",
+      "wallSeconds": 2548.940512776,
+      "wallSavingSeconds": 59.059487223999895,
+      "rawRunnerMinutes": 254.1,
+      "rawRunnerMinutesDelta": 0,
+      "browserFinishOffsetSeconds": 2541.940512776,
+      "critical": "browser",
+      "lanes": [
+        {
+          "partition": 1,
+          "standardShard": "1/4",
+          "dedicated": [
+            "locale",
+            "workspace",
+            "title"
+          ],
+          "jobSeconds": 2525.940512776,
+          "finishOffsetSeconds": 2541.940512776
+        },
+        {
+          "partition": 2,
+          "standardShard": "2/4",
+          "dedicated": [
+            "interactions"
+          ],
+          "jobSeconds": 2451.0748019199996,
+          "finishOffsetSeconds": 2468.0748019199996
+        },
+        {
+          "partition": 3,
+          "standardShard": "3/4",
+          "dedicated": [
+            "pane",
+            "linked"
+          ],
+          "jobSeconds": 1478.9846853039999,
+          "finishOffsetSeconds": 1494.9846853039999
+        },
+        {
+          "partition": 4,
+          "standardShard": "4/4",
+          "dedicated": [
+            "progress",
+            "demo"
+          ],
+          "jobSeconds": 2218,
+          "finishOffsetSeconds": 2234
+        }
+      ]
+    },
+    "holdout": {
+      "model": "four same standard shards, dedicated bundle permutation",
+      "wallSeconds": 2538.149073989,
+      "wallSavingSeconds": 22.850926010999956,
+      "rawRunnerMinutes": 257.4166666666667,
+      "rawRunnerMinutesDelta": 0,
+      "browserFinishOffsetSeconds": 2531.149073989,
+      "critical": "browser",
+      "lanes": [
+        {
+          "partition": 1,
+          "standardShard": "1/4",
+          "dedicated": [
+            "locale",
+            "workspace",
+            "title"
+          ],
+          "jobSeconds": 2514.149073989,
+          "finishOffsetSeconds": 2531.149073989
+        },
+        {
+          "partition": 2,
+          "standardShard": "2/4",
+          "dedicated": [
+            "interactions"
+          ],
+          "jobSeconds": 2156.742886091,
+          "finishOffsetSeconds": 2173.742886091
+        },
+        {
+          "partition": 3,
+          "standardShard": "3/4",
+          "dedicated": [
+            "pane",
+            "linked"
+          ],
+          "jobSeconds": 1452.10803992,
+          "finishOffsetSeconds": 1470.10803992
+        },
+        {
+          "partition": 4,
+          "standardShard": "4/4",
+          "dedicated": [
+            "progress",
+            "demo"
+          ],
+          "jobSeconds": 2292,
+          "finishOffsetSeconds": 2314
+        }
+      ]
+    },
+    "trainingScenarioRangeSeconds": [
+      2548.940512776,
+      3572.2633462129997
+    ]
+  },
+  "widerE2e": {
+    "6": {
+      "assignment": [
+        {
+          "standardShard": "1/5",
+          "standardCases": 142,
+          "dedicated": []
+        },
+        {
+          "standardShard": "2/5",
+          "standardCases": 142,
+          "dedicated": [
+            "demo",
+            "title"
+          ]
+        },
+        {
+          "standardShard": "3/5",
+          "standardCases": 141,
+          "dedicated": []
+        },
+        {
+          "standardShard": "4/5",
+          "standardCases": 141,
+          "dedicated": [
+            "pane",
+            "locale"
+          ]
+        },
+        {
+          "standardShard": "5/5",
+          "standardCases": 141,
+          "dedicated": [
+            "linked",
+            "interactions",
+            "workspace"
+          ]
+        },
+        {
+          "standardShard": null,
+          "standardCases": 0,
+          "dedicated": [
+            "progress"
+          ]
+        }
+      ],
+      "train": {
+        "observedProfilesSeconds": {
+          "standard": [
+            627.2052524990002,
+            1458.3405987119995,
+            1436.7834006319995,
+            491.4960859360003
+          ],
+          "outside": [
+            319.9148723610001,
+            374.8827363079995,
+            381.47212028299964,
+            284.4416585519998
+          ]
+        },
+        "medianJobStartOffsetSeconds": 16,
+        "estimates": {
+          "low": {
+            "model": "6 E2E / 4 unit",
+            "wallSeconds": 2184,
+            "wallSavingSeconds": 424,
+            "rawRunnerMinutes": 232.90161250755003,
+            "rawRunnerMinutesDelta": -21.19838749244997,
+            "browserFinishOffsetSeconds": 1348.9720859360004,
+            "critical": "fixed non-browser",
+            "jobSecondsByLane": [
+              1332.9720859360004,
+              1145.5830010890002,
+              1294.513085936,
+              1147.4480781750003,
+              1148.8793997280006,
+              1332.7010995889998
+            ]
+          },
+          "median": {
+            "model": "6 E2E / 4 unit",
+            "wallSeconds": 2184,
+            "wallSavingSeconds": 424,
+            "rawRunnerMinutes": 278.99241832304995,
+            "rawRunnerMinutesDelta": 24.89241832304997,
+            "browserFinishOffsetSeconds": 1889.4703265654998,
+            "critical": "fixed non-browser",
+            "jobSecondsByLane": [
+              1873.4703265654998,
+              1686.0812417184995,
+              1835.0113265654993,
+              1687.9463188044997,
+              1689.3776403575,
+              1395.6582453714998
+            ]
+          },
+          "high": {
+            "model": "6 E2E / 4 unit",
+            "wallSeconds": 2322.8165987119996,
+            "wallSavingSeconds": 285.18340128800037,
+            "rawRunnerMinutes": 315.0891629343999,
+            "rawRunnerMinutesDelta": 60.989162934399914,
+            "browserFinishOffsetSeconds": 2315.8165987119996,
+            "critical": "browser",
+            "jobSecondsByLane": [
+              2299.8165987119996,
+              2112.427513864999,
+              2261.3575987119993,
+              2114.2925909509995,
+              2115.7239125039996,
+              1429.7315613199996
+            ]
+          }
+        }
+      },
+      "holdout": {
+        "observedProfilesSeconds": {
+          "standard": [
+            687.8224149159996,
+            1446.1937285090005,
+            1346.0216146,
+            544.1286545199998
+          ],
+          "outside": [
+            378.52065302999995,
+            376.58068835600034,
+            276.17252494700006,
+            280.581069501
+          ]
+        },
+        "medianJobStartOffsetSeconds": 17.5,
+        "estimates": {
+          "low": {
+            "model": "6 E2E / 4 unit",
+            "wallSeconds": 2383,
+            "wallSavingSeconds": 178,
+            "rawRunnerMinutes": 240.2941564167,
+            "rawRunnerMinutesDelta": -17.122510249966673,
+            "browserFinishOffsetSeconds": 1404.6806545200002,
+            "critical": "fixed non-browser",
+            "jobSecondsByLane": [
+              1387.1806545200002,
+              1082.591183041,
+              1233.12365452,
+              1171.588248884,
+              1246.6524663609998,
+              1266.513177676
+            ]
+          },
+          "median": {
+            "model": "6 E2E / 4 unit",
+            "wallSeconds": 2383,
+            "wallSavingSeconds": 178,
+            "rawRunnerMinutes": 280.56707566955833,
+            "rawRunnerMinutesDelta": 23.150409002891685,
+            "browserFinishOffsetSeconds": 1877.474014758,
+            "critical": "fixed non-browser",
+            "jobSecondsByLane": [
+              1859.974014758,
+              1555.3845432790001,
+              1705.917014758,
+              1644.381609122,
+              1719.4458265989997,
+              1318.9215316575
+            ]
+          },
+          "high": {
+            "model": "6 E2E / 4 unit",
+            "wallSeconds": 2383,
+            "wallSavingSeconds": 178,
+            "rawRunnerMinutes": 317.1720480505,
+            "rawRunnerMinutesDelta": 59.755381383833324,
+            "browserFinishOffsetSeconds": 2306.745728509001,
+            "critical": "fixed non-browser",
+            "jobSecondsByLane": [
+              2289.245728509001,
+              1984.6562570300007,
+              2135.1887285090006,
+              2073.6533228730004,
+              2148.7175403500005,
+              1368.8613057589998
+            ]
+          }
+        }
+      }
+    },
+    "8": {
+      "assignment": [
+        {
+          "standardShard": "1/7",
+          "standardCases": 102,
+          "dedicated": [
+            "demo"
+          ]
+        },
+        {
+          "standardShard": "2/7",
+          "standardCases": 100,
+          "dedicated": []
+        },
+        {
+          "standardShard": "3/7",
+          "standardCases": 101,
+          "dedicated": []
+        },
+        {
+          "standardShard": "4/7",
+          "standardCases": 101,
+          "dedicated": []
+        },
+        {
+          "standardShard": "5/7",
+          "standardCases": 101,
+          "dedicated": []
+        },
+        {
+          "standardShard": "6/7",
+          "standardCases": 101,
+          "dedicated": [
+            "interactions",
+            "pane",
+            "locale"
+          ]
+        },
+        {
+          "standardShard": "7/7",
+          "standardCases": 101,
+          "dedicated": [
+            "linked",
+            "workspace",
+            "title"
+          ]
+        },
+        {
+          "standardShard": null,
+          "standardCases": 0,
+          "dedicated": [
+            "progress"
+          ]
+        }
+      ],
+      "train": {
+        "observedProfilesSeconds": {
+          "standard": [
+            627.2052524990002,
+            1458.3405987119995,
+            1436.7834006319995,
+            491.4960859360003
+          ],
+          "outside": [
+            319.9148723610001,
+            374.8827363079995,
+            381.47212028299964,
+            284.4416585519998
+          ]
+        },
+        "medianJobStartOffsetSeconds": 16,
+        "estimates": {
+          "low": {
+            "model": "8 E2E / 4 unit",
+            "wallSeconds": 2184,
+            "wallSavingSeconds": 424,
+            "rawRunnerMinutes": 249.28481537208336,
+            "rawRunnerMinutesDelta": -4.815184627916642,
+            "browserFinishOffsetSeconds": 1348.7010995889998,
+            "critical": "fixed non-browser",
+            "jobSecondsByLane": [
+              973.6003924000001,
+              1127.7030859360002,
+              974.1470859360004,
+              1034.0450859360003,
+              996.2920859360004,
+              977.3244794630004,
+              969.2756071290006,
+              1332.7010995889998
+            ]
+          },
+          "median": {
+            "model": "8 E2E / 4 unit",
+            "wallSeconds": 2184,
+            "wallSavingSeconds": 424,
+            "rawRunnerMinutes": 313.3922292085666,
+            "rawRunnerMinutesDelta": 59.29222920856664,
+            "browserFinishOffsetSeconds": 1684.2013265654996,
+            "critical": "fixed non-browser",
+            "jobSecondsByLane": [
+              1514.0986330294995,
+              1668.2013265654996,
+              1514.6453265654998,
+              1574.5433265654997,
+              1536.7903265654998,
+              1517.8227200924998,
+              1509.7738477584999,
+              1395.6582453714998
+            ]
+          },
+          "high": {
+            "model": "8 E2E / 4 unit",
+            "wallSeconds": 2184,
+            "wallSavingSeconds": 424,
+            "rawRunnerMinutes": 363.7005162247999,
+            "rawRunnerMinutesDelta": 109.60051622479993,
+            "browserFinishOffsetSeconds": 2110.5475987119994,
+            "critical": "fixed non-browser",
+            "jobSecondsByLane": [
+              1940.4449051759993,
+              2094.5475987119994,
+              1940.9915987119996,
+              2000.8895987119995,
+              1963.1365987119996,
+              1944.1689922389996,
+              1936.1201199049997,
+              1429.7315613199996
+            ]
+          }
+        }
+      },
+      "holdout": {
+        "observedProfilesSeconds": {
+          "standard": [
+            687.8224149159996,
+            1446.1937285090005,
+            1346.0216146,
+            544.1286545199998
+          ],
+          "outside": [
+            378.52065302999995,
+            376.58068835600034,
+            276.17252494700006,
+            280.581069501
+          ]
+        },
+        "medianJobStartOffsetSeconds": 17.5,
+        "estimates": {
+          "low": {
+            "model": "8 E2E / 4 unit",
+            "wallSeconds": 2383,
+            "wallSavingSeconds": 178,
+            "rawRunnerMinutes": 258.43177823403335,
+            "rawRunnerMinutesDelta": 1.0151115673666633,
+            "browserFinishOffsetSeconds": 1284.013177676,
+            "critical": "fixed non-browser",
+            "jobSecondsByLane": [
+              1033.018586875,
+              1158.4956545200002,
+              901.7096545199998,
+              1016.0026545199996,
+              1006.0476545199997,
+              1042.7665203749998,
+              1051.3527910359999,
+              1266.513177676
+            ]
+          },
+          "median": {
+            "model": "8 E2E / 4 unit",
+            "wallSeconds": 2383,
+            "wallSavingSeconds": 178,
+            "rawRunnerMinutes": 314.46447616149163,
+            "rawRunnerMinutesDelta": 57.04780949482495,
+            "browserFinishOffsetSeconds": 1648.7890147580001,
+            "critical": "fixed non-browser",
+            "jobSecondsByLane": [
+              1505.8119471129999,
+              1631.2890147580001,
+              1374.5030147579998,
+              1488.7960147579997,
+              1478.8410147579998,
+              1515.559880613,
+              1524.1461512739997,
+              1318.9215316575
+            ]
+          },
+          "high": {
+            "model": "8 E2E / 4 unit",
+            "wallSeconds": 2383,
+            "wallSavingSeconds": 178,
+            "rawRunnerMinutes": 365.37850566746675,
+            "rawRunnerMinutesDelta": 107.96183900080008,
+            "browserFinishOffsetSeconds": 2078.060728509001,
+            "critical": "fixed non-browser",
+            "jobSecondsByLane": [
+              1935.0836608640006,
+              2060.560728509001,
+              1803.7747285090004,
+              1918.0677285090003,
+              1908.1127285090004,
+              1944.8315943640005,
+              1953.4178650250005,
+              1368.8613057589998
+            ]
+          }
+        }
+      }
+    }
+  },
+  "rawMetadataSha256": {
+    "plan.json": "8adcabc8844b2c881e6b8f2707bdaefc37b85b431e1e5cae85845fa454d1b23e",
+    "train/result.json": "9d6c34641c85f815ba0086800afb94b84930d1494532249b2067788fda2285d1",
+    "holdout/result.json": "a1c9165a67c13287a7faabf19cd930b8fd41997020eafe92378ac261501143b5",
+    "native/standard-1-of-4.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/standard-1-of-5.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/standard-1-of-7.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/standard-2-of-4.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/standard-2-of-5.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/standard-2-of-7.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/standard-3-of-4.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/standard-3-of-5.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/standard-3-of-7.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/standard-4-of-4.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/standard-4-of-5.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/standard-4-of-7.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/standard-5-of-5.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/standard-5-of-7.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/standard-6-of-7.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/standard-7-of-7.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  },
+  "notes": [
+    "Four-unit-only modeled intervention cannot improve these exact observed readiness schedules if E2E jobs do not change; not a claim about a different future run.",
+    "Residual sensitivities use sample extremes, not confidence intervals. Whole dedicated owner waits and Standard charged durations are transported weights, not fresh execution measurements.",
+    "Four-shard work and elapsed sum are held fixed in the permutation by construction. Matching Chromium packages and case identities do not guarantee runner equivalence."
+  ],
+  "reader": {
+    "exit": 0,
+    "dockerState": "0 false sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+    "image": "sha256:e9416db5afcde30029af3338c8e119671988c1ec3a8e24c7710991d338fb5714",
+    "rawFilesSha256": {
+      "plan.json": "8adcabc8844b2c881e6b8f2707bdaefc37b85b431e1e5cae85845fa454d1b23e",
+      "model.py": "9f19749666b1adf87a0d2ad4b196006697e794c2bdfd4dc56973a64c56c6168a",
+      "admission.sha": "03cb35fdb4273cbcdccf48666e688bad35a0a40d02b9d24f305700aba871eaac",
+      "result.json": "ba6b378a7018a62a72523b3bb00b0ab9959da4fe2f14232488e3b22217406192"
+    }
+  },
+  "rawLocalRoot": "/tmp/ci01-e2e-reestimate-Ivz2xt"
+}

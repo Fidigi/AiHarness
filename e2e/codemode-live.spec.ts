@@ -10,6 +10,7 @@ const codes = {
   timeout: 'store("rollback",true); /(a+)+$/.test("a".repeat(10000)+"!");',
   output: 'store("rollback",true); text("x".repeat(257));',
   stop: 'store("rollback",true); await tools.proof_hold({});',
+  queue: 'await tools.proof_effect({}); store("cursor",7); return "admitted";',
 };
 const specialized = 'const result=await models.generateImages({model:"mock-image",prompt:"pixel"}); const classification=await models.classify({model:"native-code-model:classifier",input:"pixel?",labels:["yes","no"],images:result.images}); text(classification.label); text((await models.classifyQuestions({model:"native-code-model:classifier",state:{pixel:"unhooked"},questions:{pixel:{type:"boolean",prompt:"Pixel?"}},images:result.images})).answers.pixel.value); await image(result.images[0]); await tools.proof_effect({requested:true}); store("cursor",7);';
 class NativeCodeProvider extends MockProvider {
@@ -35,7 +36,7 @@ class NativeCodeProvider extends MockProvider {
 
 // Unlike codemode.spec.ts (intercepted Settings/replay), use a disposable emitted
 // server/static bundle, an explicitly host-configured provider, loaded hooks and a real worker.
-for (const input of ['success', 'error', 'output', 'timeout', 'stop']) test(`native code ${input}: limits, images, cancellation and exact usage survive browser replay`, async ({ page }) => {
+for (const input of ['success', 'error', 'output', 'timeout', 'stop', 'queue']) test(`native code ${input}: limits, images, cancellation and exact usage survive browser replay`, async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-code-browser-')), cwd = path.join(root, 'work');
   const effects = path.join(cwd, 'effects.jsonl'), extension = path.join(root, 'data/extensions/codemode-live.mjs');
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN'] as const, previous = names.map(name => process.env[name]);
@@ -63,14 +64,31 @@ for (const input of ['success', 'error', 'output', 'timeout', 'stop']) test(`nat
     const base = `http://127.0.0.1:${server.port}`;
     expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd, confirm: true } })).status()).toBe(200);
     const settings = { enabledTools: ['codemode', 'proof_effect', 'proof_hold'], toolPreset: 'default', powershellEnabled: false,
-      codemodeEnabled: true, codemodeMode: 'only', codemodeLimits: { outputBytes: 256, timeoutMs: 1000, calls: 8, memoryBytes: 16 * 1024 * 1024 } };
+      codemodeEnabled: true, codemodeMode: 'only', codemodeLimits: { outputBytes: 256, timeoutMs: input === 'queue' ? 10_000 : 1000, calls: 8, memoryBytes: 16 * 1024 * 1024 } };
     const saved = await page.request.patch(`${base}/api/tools`, { data: settings });
     expect(saved.ok(), await saved.text()).toBe(true); expect((await saved.json()).codemode.limits).toEqual(settings.codemodeLimits);
     expect((await page.request.patch(`${base}/api/tools`, { data: { ...settings, codemodeLimits: { calls: 65 } } })).status()).toBe(400);
-    const started = await page.request.post(`${base}/api/agent/runs`, { data: { cwd, provider: 'native-code-proof', input, autoCompaction: false } });
-    expect(started.status(), await started.text()).toBe(202);
-    const { session, run } = await started.json() as { session: { id: string }; run: { id: string } };
-    const stateUrl = `${base}/api/agent/sessions/${session.id}/state`;
+    const startRun = async (prompt: string) => {
+      const started = await page.request.post(`${base}/api/agent/runs`, { data: { cwd, provider: 'native-code-proof', input: prompt, autoCompaction: false } });
+      expect(started.status(), await started.text()).toBe(202);
+      const { session, run } = await started.json() as { session: { id: string }; run: { id: string } };
+      return { session, run, stateUrl: `${base}/api/agent/sessions/${session.id}/state` };
+    };
+    const readState = (url: string) => page.request.get(url).then(response => response.json());
+    const holders = input === 'queue' ? await Promise.all(Array.from({ length: 8 }, () => startRun('stop'))) : [];
+    if (holders.length) await expect.poll(async () => (await Promise.all(holders.map(item => readState(item.stateUrl))))
+      .filter(state => state.run.activeTool?.nestedCalls?.[0]?.state === 'running').length).toBe(8);
+    const { session, run, stateUrl } = await startRun(input);
+    if (input === 'queue') {
+      const retired = await startRun('queue');
+      for (const url of [stateUrl, retired.stateUrl]) {
+        await expect.poll(async () => (await readState(url)).run.activeTool?.name).toBe('codemode');
+        expect((await readState(url)).run.activeTool?.nestedCalls ?? []).toEqual([]);
+      }
+      expect((await page.request.post(`${base}/api/agent/runs/${retired.run.id}/stop`)).status()).toBe(202);
+      await expect.poll(async () => (await readState(retired.stateUrl)).run.phase).toBe('stopped');
+      expect((await page.request.post(`${base}/api/agent/runs/${holders[0]!.run.id}/stop`)).status()).toBe(202);
+    }
     if (input === 'stop') {
       await expect.poll(async () => page.request.get(stateUrl).then(response => response.json()).then(state => state.run.activeTool?.nestedCalls?.[0]?.state)).toBe('running');
       expect((await page.request.post(`${base}/api/agent/runs/${run.id}/stop`)).status()).toBe(202);
@@ -81,8 +99,8 @@ for (const input of ['success', 'error', 'output', 'timeout', 'stop']) test(`nat
     expect(replay.status(), await replay.text()).toBe(200);
     expect((await replay.json()).messages).toHaveLength(input === 'stop' ? 3 : 4);
     const tool = state.session.messages.find((message: { role: string }) => message.role === 'tool');
-    expect(tool.isError).toBe(input !== 'success');
-    expect(tool.metadata.codemode.store).toEqual(input === 'success' ? { cursor: 7 } : undefined);
+    expect(tool.isError).toBe(input !== 'success' && input !== 'queue');
+    expect(tool.metadata.codemode.store).toEqual(input === 'success' || input === 'queue' ? { cursor: 7 } : undefined);
     if (input === 'success' || input === 'error') {
       expect(tool.usage.totalTokens).toBe(12); expect(state.session.usage.totalTokens).toBe(18);
       expect(tool.metadata.codemode.nestedCalls.map((call: { kind: string }) => call.kind)).toEqual(['image', 'classifier', 'classifier', 'tool']);
@@ -91,10 +109,15 @@ for (const input of ['success', 'error', 'output', 'timeout', 'stop']) test(`nat
       await expect(page.locator('.message.tool img')).toHaveCount(1);
       await expect.poll(() => page.locator('.message.tool img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1);
       await page.reload(); await expect(page.locator('.message.tool img')).toHaveCount(1); await expect(page.locator('.message.tool')).toHaveCount(1);
+    } else if (input === 'queue') {
+      await page.goto(`${base}/chat/${session.id}?cwd=${encodeURIComponent(cwd)}`);
+      await expect(page.getByRole('region', { name: 'Code mode · QuickJS' })).toContainText('admitted');
+      await page.reload();
+      await expect(page.locator('.message.tool')).toHaveCount(1);
     } else expect(tool.content).toContain(input === 'timeout' ? 'deadline exceeded' : input === 'stop' ? 'interrupted' : 'output limit exceeded');
     // The error case still performs its external effect; only the guest store rolls back.
     const recorded = await readFile(effects, 'utf8').catch(error => { if (error.code === 'ENOENT') return ''; throw error; });
-    expect(recorded.trim().split('\n').filter(Boolean).map(line => JSON.parse(line))).toEqual(['success', 'error'].includes(input) ? [{ transformed: true }] : []);
+    expect(recorded.trim().split('\n').filter(Boolean).map(line => JSON.parse(line))).toEqual(['success', 'error', 'queue'].includes(input) ? [{ transformed: true }] : []);
   } finally {
     await page.goto('about:blank').catch(() => undefined); await stop();
     for (const [index, name] of names.entries()) { if (previous[index] === undefined) delete process.env[name]; else process.env[name] = previous[index]; }

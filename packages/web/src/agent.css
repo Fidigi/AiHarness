@@ -122,6 +122,7 @@
 .branch-panel button { padding: .45rem; border: 0; border-radius: 3px; color: var(--text-primary); background: transparent; text-align: left; cursor: pointer; }
 .branch-panel button.active { color: var(--text-primary); background: var(--surface-selected); box-shadow: inset 3px 0 var(--text-link); }
 .session-info { position: absolute; z-index: 8; top: 64px; right: max(1rem, calc((100vw - 1180px) / 2)); width: min(420px, calc(100vw - 2rem)); max-height: 70vh; overflow: auto; padding: 1rem; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface-panel); box-shadow: 0 12px 35px #0008; }
+.extension-interaction-pending { position: relative; flex-shrink: 0; max-height: min(30vh, 220px); overflow: auto; overflow-wrap: anywhere; margin: .5rem 1.5rem 0; padding: 1rem; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface-panel); }
 .session-info .info-close { float: right; border: 0; color: var(--text-secondary); background: none; cursor: pointer; }
 .session-info dl { display: grid; grid-template-columns: minmax(100px, auto) 1fr; gap: .55rem 1rem; margin-bottom: 1rem; }
 .session-info dt { color: var(--text-secondary); }

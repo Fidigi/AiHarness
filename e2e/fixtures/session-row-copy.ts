@@ -65,14 +65,16 @@ export async function fixture(page: Page, locale = 'en', theme = 'light', width 
   await expect(page.getByRole('log')).toContainText('ROW_VIEW_BODY'); await openNavigation(page);
   const row = page.locator('.sidebar-nav .session-row').filter({ has: page.locator('a.session-main', { hasText: 'ROW_TARGET' }) });
   await expect(row).toHaveCount(1);
-  const mutations: Array<{ pathname: string; body: unknown }> = [], quota: string[] = [];
+  const mutations: Array<{ pathname: string; body: unknown }> = [], reading: typeof mutations = [], quota: string[] = [];
   const record = (request: { method(): string; url(): string; postDataJSON(): unknown }) => {
     const pathname = new URL(request.url()).pathname;
-    if (request.method() !== 'GET' && pathname.startsWith('/api/') && pathname !== '/api/workspaces/validate') mutations.push({ pathname, body: request.postDataJSON() });
+    if (request.method() === 'POST' && (pathname === '/api/sessions/ui-state/read' || /^\/api\/agent\/sessions\/[^/]+\/lease$/.test(pathname))) {
+      reading.push({ pathname, body: request.postDataJSON() });
+    } else if (request.method() !== 'GET' && pathname.startsWith('/api/') && pathname !== '/api/workspaces/validate') mutations.push({ pathname, body: request.postDataJSON() });
   };
   const refused = (response: { status(): number; url(): string }) => { if (response.status() === 429 && new URL(response.url()).pathname.startsWith('/api/')) quota.push(response.url()); };
   page.context().on('request', record); page.context().on('response', refused);
-  return { cwd, source, probe, store, writer, target: entry!.id, file, bytes, row, mutations, quota, presentationTime,
+  return { cwd, source, probe, store, writer, target: entry!.id, file, bytes, row, mutations, reading, quota, presentationTime,
     async cleanup(extraCwds: string[] = []) {
       page.context().off('request', record); page.context().off('response', refused);
       for (const directory of [cwd, ...extraCwds]) {

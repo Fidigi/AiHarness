@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { stripVTControlCharacters } from './fixtures/terminal-output.mjs';
 import { spawn as spawnPty } from 'node-pty';
 import { PluginService, ProjectTrustManager, WorkspaceManager } from '@ai-harness/core';
 import { describe, expect, it, vi } from 'vitest';
@@ -122,8 +123,14 @@ describe('emitted built-in extension selection', () => {
       const prompt = async (count: number) => {
         output = ''; terminal!.write('Hello.\r');
         await vi.waitFor(async () => expect((await test.records()).filter(record => record.kind === 'turn')).toHaveLength(count), { timeout: 10_000 });
-        await vi.waitFor(() => expect(output).toContain('editor ready · Enter send'), { timeout: 10_000 });
-        await vi.waitFor(() => expect(output).toContain('builtin-probe: '), { timeout: 10_000 });
+        await vi.waitFor(() => {
+          // Input echoes can retain ready/prompt text before this response ends.
+          const text = stripVTControlCharacters(output), reply = text.lastIndexOf('[Mock AI Response]');
+          expect(reply).toBeGreaterThanOrEqual(0);
+          const ready = text.indexOf('editor ready · Enter send', reply);
+          expect(ready).toBeGreaterThan(reply);
+          expect(text.indexOf('builtin-probe: ', ready)).toBeGreaterThan(ready);
+        }, { timeout: 10_000 });
       };
       const reload = async () => {
         output = ''; terminal!.write('/reload\r');

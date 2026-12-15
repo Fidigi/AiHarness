@@ -29,7 +29,7 @@ async function seed(redactText?: (value: string) => string) {
   await manager.update(session.id, { autoCompaction: true });
   const events: Array<{ phase: string; cancelled?: boolean; error?: string }> = [];
   manager.on('compaction:start', () => { events.push({ phase: 'start' }); });
-  manager.on('compaction:end', () => { events.push({ phase: 'end' }); });
+  manager.on('compaction:end', event => { if (event.automatic) events.push({ phase: 'end' }); });
   manager.on('compaction:error', event => { events.push({ phase: 'error', cancelled: event.cancelled, error: event.error }); });
   const bytes = () => readFile(path.join(root, `${session.id}.jsonl`));
   return { manager, store, session, events, bytes };
@@ -141,6 +141,8 @@ describe('automatic compaction admission', () => {
   it.each(['branch', 'manual-compaction', 'session-disabled', 'thresholds', 'replacement-session', 'callback-replaced'] as const)(
     'rejects stale output after %s while summarization was pending', async change => {
       const fixture = await seed();
+      const completions: unknown[] = [];
+      fixture.manager.on('compaction:end', event => { completions.push(event); });
       const held = holdSummary(fixture.manager);
       const run = fixture.manager.checkAndTriggerCompaction(fixture.session.id);
       await held.started.promise;
@@ -165,6 +167,8 @@ describe('automatic compaction admission', () => {
       const errorOutput = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       held.finish.resolve();
       expect(await run).toBe(false);
+      expect(completions).toEqual(change === 'manual-compaction'
+        ? [expect.objectContaining({ sessionId: fixture.session.id, automatic: false })] : []);
       expect(fixture.events).toEqual([
         { phase: 'start' }, { phase: 'error', cancelled: false, error: 'Compaction context or policy changed.' },
       ]);

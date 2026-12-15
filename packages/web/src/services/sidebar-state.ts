@@ -1,5 +1,14 @@
-import type { SidebarChange, SidebarMutationResult, SidebarState } from '@ai-harness/core';
+import type { SidebarChange, SidebarMutationResult, SidebarReadReceipt, SidebarState } from '@ai-harness/core';
 import { apiFetch, type ApiResponse } from './api.js';
+
+export async function acknowledgeSidebarRead(body: Pick<SidebarReadReceipt, 'sessionId' | 'messageId' | 'epoch'> & { cwd: string }, signal: AbortSignal): Promise<SidebarReadReceipt | undefined> {
+  try {
+    const response = await apiFetch('/api/sessions/ui-state/read', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
+    });
+    return response.ok ? await response.json() as SidebarReadReceipt : undefined;
+  } catch { return undefined; }
+}
 
 export async function sidebarRequest(body?: { revision: string; change?: SidebarChange; undoToken?: string }, signal?: AbortSignal): Promise<ApiResponse<SidebarMutationResult>> {
   try {

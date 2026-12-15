@@ -156,6 +156,7 @@
       "criteria": ["CLI-AUT-05"],
       "args": ["--mode", "rpc", "--no-session", "--session-id", "contract-rpc", "--approve"],
       "stdinFixture": "transcripts/rpc-bash.input.jsonl",
+      "waitForResponseId": "bash-contract",
       "expected": {
         "exitCode": 0,
         "stdout": "goldens/rpc-bash.stdout.jsonl",

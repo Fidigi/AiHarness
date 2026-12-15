@@ -1,0 +1,432 @@
+{
+  "plan": {
+    "declaredUTC": "2026-12-11T11:14:54.333Z",
+    "reviewHead": "481618d41caba8ed1da528e4f7f41631378e840f",
+    "artifact": {
+      "image": "sha256:6f151a684702cc5b83b76a4a0a86e68430761ba007b3be65d200d95cbb471da7",
+      "runtime": "24.15.0",
+      "vitest": "5.0.3",
+      "traceApi": "1.9.0",
+      "sdkTraceNode": "2.2.0"
+    },
+    "slots": [
+      {
+        "profile": "reference",
+        "tracing": false,
+        "selected": 2,
+        "expectedNative": 1,
+        "expectedCases": "one pass; one original deliberate assertion failure"
+      },
+      {
+        "profile": "traced",
+        "tracing": true,
+        "selected": 2,
+        "expectedNative": 1,
+        "expectedCases": "same pass and deliberate assertion failure; record native/fixture spans"
+      },
+      {
+        "profile": "interrupt",
+        "tracing": true,
+        "selected": 1,
+        "expectedNative": 1,
+        "expectedCases": "same failure-case worker self-SIGKILL before assertion or cleanup; selected case incomplete/unreported, not an assertion fail or skip"
+      }
+    ],
+    "scope": "Only two synthetic fixture registrations, all 3 invocations once, no product tests/typechecks/builds or GitHub access. Bounded offline local JSONL span exporter, no timestamps from main reporter callbacks as hook authority.",
+    "resources": {
+      "network": "none",
+      "cpus": 2,
+      "ramAndSwapBytes": 2147483648,
+      "pids": 96,
+      "workers": 1,
+      "retries": 0,
+      "runtimeTimeoutSeconds": 45,
+      "outerAttachTimeoutSeconds": 70,
+      "wholeLaunchTimeoutSeconds": 250,
+      "spanRecordsPerProcess": 384,
+      "artifactBytesPerSlot": 1048576
+    },
+    "stop": "First unexpected native/setup/assertion/transport stop; preserve original outcomes and omitted slots; no replacement invocation. Only isolated same-test fork may terminate itself using deliberate SIGKILL."
+  },
+  "frozen": {
+    "plan.json": "910f4554a101ac619de7f503251dfe9a7549018035ec11dee00efa1eae3ffbe0",
+    "launch.sh": "c96cc3726c95062777032883c25d4582fa1a42e4bafa8f3c8d4c92c61135f3c8",
+    "input/dependencies.tar": "5bd8817a5846a39ab4663170808b89a4ac8023c75045a40dc8b1f81c82615d30",
+    "input/lifecycle.test.mjs": "71a3bdda80aaeec7cd0988ff122a0ae31553952bb2cbe504889f14dd73ce5fd0",
+    "input/sdk.mjs": "474f04d10749e828380cecbb853cf9fe39f89c4b0e3c9bb1c7d89b6ab986e786",
+    "input/supervise.py": "900e9198c51930067fc8d463686b1f216392d9852c402320ed359c10ff20a911",
+    "input/vitest.config.mjs": "5373e32b5dc517320009cbabc35cfa750928ab3e1d02f44fc75f8160f7ca3ade",
+    "dependencies-lock.json": "08db43bba48f2770088cc088b95012c8bee4dfaf726bf9d2b12c74320f772a6f",
+    "vitest-traces.js": "3180c9bca5229eb521764ef953e4a614fb3490bfe72c6dd04b5d35cbd57087b1",
+    "vitest-run.js": "950469eb28cec3faa51f30c3203e1ab3099b54a52e3282b05f388930e7769717",
+    "NodeTracerProvider.js": "07ffdf097940662c1c85b0ed0321feeb926d43fef9e321d56191c252b962f958"
+  },
+  "installed": [
+    {
+      "name": "@opentelemetry/api",
+      "version": "1.9.0",
+      "integrity": "sha512-3giAOQvZiH5F9bMlMiv8+GSPMeqg0dbaeo58/0SlA9sxSqZhnUtxzX9/2FzyhS9sWQf5S0GJE0AKBrFqjpeYcg=="
+    },
+    {
+      "name": "@opentelemetry/context-async-hooks",
+      "version": "2.2.0",
+      "integrity": "sha512-qRkLWiUEZNAmYapZ7KGS5C4OmBLcP/H2foXeOEaowYCR0wi89fHejrfYfbuLVCMLp/dWZXKvQusdbUEZjERfwQ=="
+    },
+    {
+      "name": "@opentelemetry/core",
+      "version": "2.2.0",
+      "integrity": "sha512-FuabnnUm8LflnieVxs6eP7Z383hgQU4W1e3KJS6aOG3RxWxcHyBxH8fDMHNgu/gFx/M2jvTOW/4/PHhLz6bjWw=="
+    },
+    {
+      "name": "@opentelemetry/resources",
+      "version": "2.2.0",
+      "integrity": "sha512-1pNQf/JazQTMA0BiO5NINUzH0cbLbbl7mntLa4aJNmCCXSj0q03T5ZXXL0zw4G55TjdL9Tz32cznGClf+8zr5A=="
+    },
+    {
+      "name": "@opentelemetry/sdk-trace-base",
+      "version": "2.2.0",
+      "integrity": "sha512-xWQgL0Bmctsalg6PaXExmzdedSp3gyKV8mQBwK/j9VGdCDu2fmXIb2gAehBKbkXCpJ4HPkgv3QfoJWRT4dHWbw=="
+    },
+    {
+      "name": "@opentelemetry/sdk-trace-node",
+      "version": "2.2.0",
+      "integrity": "sha512-+OaRja3f0IqGG2kptVeYsrZQK9nKRSpfFrKtRBq4uh6nIB8bTBgaGvYQrQoRrQWQMA5dK5yLhDMDc0dvYvCOIQ=="
+    },
+    {
+      "name": "@opentelemetry/semantic-conventions",
+      "version": "1.45.0",
+      "integrity": "sha512-aOP45mbcOKbQVvFWfQmgoOPT8R2iwbbbgl83k4CujGV9BrJhFr3qG55MFpwFs4YLabpuW3HhzUY9eQxPlDqaZw=="
+    }
+  ],
+  "readerSHA256": "3c6fbc8481d07dcc1ff4f0981a415a64637305b7977301f7cfb42dc7de6426eb",
+  "dependencyPreparation": {
+    "firstExit": 1,
+    "initial": {
+      "dependencies.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "dependencies.log": "250e369d730a46c4d41df37449a5c58c169b4b1d2ab546951a8bed0285805a95",
+      "dependency-plan.txt": "ea127c94b7f1a7d7ce1d4f4397e403674c0cf8ebfac9ee655a26938ebde19a91"
+    },
+    "fixedExit": 0,
+    "stderrSHA256": "302eea1c004f990f00a85a848a568e7da6a9db4cfa00b0ecc283ce72a809bcf0",
+    "scope": "seven pinned-lock integrity-bound packages in disposable registry-only container; no package scripts or repository lockfile edits."
+  },
+  "slots": [
+    {
+      "profile": "reference",
+      "runner": {
+        "profile": "reference",
+        "command": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "--config=/tmp/calibration/vitest.config.mjs",
+          "--reporter=default",
+          "--reporter=json",
+          "--outputFile.json=/tmp/calibration/out/native.json"
+        ],
+        "pid": 14,
+        "code": 1,
+        "signal": null,
+        "durationMs": 670.231435,
+        "watchdog": false
+      },
+      "dockerCode": 1,
+      "oomKilled": false,
+      "selected": 2,
+      "pairedPasses": 1,
+      "pairedAssertionFailures": 1,
+      "unreportedSelected": 0,
+      "filtered": 0,
+      "nativeModuleStatus": "failed",
+      "nativeAssertionStates": [
+        {
+          "title": "successful lifecycle",
+          "status": "passed",
+          "durationMs": 104.34501800000001
+        },
+        {
+          "title": "intentional assertion failure",
+          "status": "failed",
+          "durationMs": 109.21866500000002
+        }
+      ],
+      "trace": {
+        "files": 0,
+        "starts": 0,
+        "ends": 0,
+        "unmatched": [],
+        "shutdown": [],
+        "pids": [
+          14,
+          50
+        ],
+        "initMs": []
+      },
+      "joins": [],
+      "rawSHA256": {
+        "client.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "container.id": "a5445b556c8d4159ad9dd94e2ace9f8ca9c1c751edb019e73bcc46aedc2cd8fb",
+        "container.json": "51f4562e80905d8279d46bc107ebc14249ced9f19413267947c20b1c15d84844",
+        "copy.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "disposition.json": "8726ea77cf1637bcea2893fd3ff3484a00fa123df6acba8a5576898694d8908a",
+        "native.json": "b11ef6f1ca959999da320df0f8b906d5e30c41ae1c998107039c6df1ed5e65c4",
+        "native.log": "2f6b9abd7b067fd784a2ab41c9270741a6b0f103704c5c824cb8482061af91f0",
+        "removal.log": "2acfb51702d60988167a5ef828ba488369afb22a8f133dd806ce6f3e36ff47a9",
+        "witness.jsonl": "3cddd9758731c48fd73ab424bbe3ce0b19f3ba96a603c3b4c48add32a2f78bad"
+      }
+    },
+    {
+      "profile": "traced",
+      "runner": {
+        "profile": "traced",
+        "command": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "--config=/tmp/calibration/vitest.config.mjs",
+          "--reporter=default",
+          "--reporter=json",
+          "--outputFile.json=/tmp/calibration/out/native.json"
+        ],
+        "pid": 14,
+        "code": 1,
+        "signal": null,
+        "durationMs": 680.62534,
+        "watchdog": false
+      },
+      "dockerCode": 1,
+      "oomKilled": false,
+      "selected": 2,
+      "pairedPasses": 1,
+      "pairedAssertionFailures": 1,
+      "unreportedSelected": 0,
+      "filtered": 0,
+      "nativeModuleStatus": "failed",
+      "nativeAssertionStates": [
+        {
+          "title": "successful lifecycle",
+          "status": "passed",
+          "durationMs": 105.361333
+        },
+        {
+          "title": "intentional assertion failure",
+          "status": "failed",
+          "durationMs": 108.41253900000001
+        }
+      ],
+      "trace": {
+        "files": 2,
+        "starts": 51,
+        "ends": 51,
+        "unmatched": [],
+        "shutdown": [
+          14,
+          50
+        ],
+        "pids": [
+          14,
+          50
+        ],
+        "initMs": [
+          32.964539
+        ]
+      },
+      "joins": [
+        {
+          "case": "successful lifecycle",
+          "nativeCallbackMs": 26.663802,
+          "nativeBeforeEachMs": 13.239272,
+          "nativeAfterEachMs": 13.207799,
+          "nativeReturnedHookCleanupMs": 13.011981,
+          "nativeWholeCaseSpanMs": 105.76569,
+          "fixtureSetupWitnessMs": 12.787936,
+          "bodyWitnessMs": 12.870431,
+          "fixtureCleanupWitnessMs": 12.319222,
+          "fixtureCleanupActiveCallbackAlreadyEnded": true,
+          "signedSDKBoundaryMs": {
+            "callbackEndToAfterEachStart": 0.336198,
+            "afterEachEndToReturnedCleanupStart": -0.207799
+          },
+          "independentWitnessClock": "same worker hrtime and synchronous emission order; duration separate from SDK projected timestamps. Stale active context is not temporal containment."
+        },
+        {
+          "case": "intentional assertion failure",
+          "nativeCallbackMs": 28.381033,
+          "nativeBeforeEachMs": 12.897889,
+          "nativeAfterEachMs": 13.201975,
+          "nativeReturnedHookCleanupMs": 12.937669,
+          "nativeWholeCaseSpanMs": 108.471408,
+          "fixtureSetupWitnessMs": 12.857022,
+          "bodyWitnessMs": 12.851152,
+          "fixtureCleanupWitnessMs": 12.813115,
+          "fixtureCleanupActiveCallbackAlreadyEnded": true,
+          "signedSDKBoundaryMs": {
+            "callbackEndToAfterEachStart": 1.618967,
+            "afterEachEndToReturnedCleanupStart": 0.798025
+          },
+          "independentWitnessClock": "same worker hrtime and synchronous emission order; duration separate from SDK projected timestamps. Stale active context is not temporal containment."
+        }
+      ],
+      "rawSHA256": {
+        "client.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "container.id": "1ff50058a662598d075fde9bc2f1bd585eb1b0363aea6955a78dfa02855bf891",
+        "container.json": "d72149c5980e6a9c0441ba1b82b8c4b7ca73e2cc856beaa3412feca37ae64a4c",
+        "copy.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "disposition.json": "e6fb49c60aa52a02c257a699ab5fd0a65527da904b22a05a7b3303ad55c223ff",
+        "native.json": "c74befcc23c3623cf63a8705050640dd27a4ceb1afdf19b53e8757aeebbbb0fe",
+        "native.log": "b75755b652fe26cd3f1602cf50afa2b1db124b4d33fdad78701a3621ada29fbd",
+        "removal.log": "8fd980895391d37a4d2758f9d076d5c60551c8e45558b565f934d7eb71bf1b7a",
+        "trace-14.jsonl": "c4c699e1c451b525b93fb6a417bd82b5d37c061f33d7fbaccd93544c2cb9beb4",
+        "trace-50.jsonl": "4ee0df400ae3687005a8f0c9a10f1b3ed4b6c23f1570ae4a2e7b7f63d7ee40ee",
+        "witness.jsonl": "3d3e69939237e3b4f563c096785a487aeddd7c2ba75db449bfdda4ec56c12124"
+      }
+    },
+    {
+      "profile": "interrupt",
+      "runner": {
+        "profile": "interrupt",
+        "command": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "--config=/tmp/calibration/vitest.config.mjs",
+          "--reporter=default",
+          "--reporter=json",
+          "--outputFile.json=/tmp/calibration/out/native.json",
+          "-t",
+          "intentional assertion failure"
+        ],
+        "pid": 14,
+        "code": 1,
+        "signal": null,
+        "durationMs": 469.63439,
+        "watchdog": false
+      },
+      "dockerCode": 1,
+      "oomKilled": false,
+      "selected": 1,
+      "pairedPasses": 0,
+      "pairedAssertionFailures": 0,
+      "unreportedSelected": 1,
+      "filtered": 1,
+      "nativeModuleStatus": "passed",
+      "nativeAssertionStates": [
+        {
+          "title": "successful lifecycle",
+          "status": "skipped",
+          "durationMs": null
+        },
+        {
+          "title": "intentional assertion failure",
+          "status": "pending",
+          "durationMs": null
+        }
+      ],
+      "trace": {
+        "files": 2,
+        "starts": 37,
+        "ends": 29,
+        "unmatched": [
+          {
+            "pid": 14,
+            "name": "vitest.worker",
+            "id": "7072b5f6e66469e6"
+          },
+          {
+            "pid": 50,
+            "name": "vitest.runtime.run",
+            "id": "a20302760496462d"
+          },
+          {
+            "pid": 50,
+            "name": "vitest.test.runner.run",
+            "id": "1cb7f58b83266306"
+          },
+          {
+            "pid": 50,
+            "name": "vitest.test.runner.run.module",
+            "id": "55418b9565f19167"
+          },
+          {
+            "pid": 50,
+            "name": "vitest.test.runner.run.spec",
+            "id": "85b61c05643d2ae9"
+          },
+          {
+            "pid": 50,
+            "name": "vitest.test.runner.run.suite",
+            "id": "ee35af607d2dc387"
+          },
+          {
+            "pid": 50,
+            "name": "vitest.test.runner.run.test",
+            "id": "f0d77a91929bbd7b"
+          },
+          {
+            "pid": 50,
+            "name": "vitest.test.runner.test.callback",
+            "id": "662ad46f8bdda15f"
+          }
+        ],
+        "shutdown": [
+          14
+        ],
+        "pids": [
+          14,
+          50
+        ],
+        "initMs": [
+          29.849021
+        ]
+      },
+      "joins": [],
+      "rawSHA256": {
+        "client.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "container.id": "3a0c295a36aac340d6c1f97aa9761d23756715deaf8270dfe542524be6c8e59e",
+        "container.json": "3a728615b267601de2f28cd5d6da958a886bc5fd7ebc76860f96636197e49ef6",
+        "copy.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "disposition.json": "0349a5c7e04443f9d43b4daeb0456ed8b602a3a460e9f1289ac655a9bb4d67bc",
+        "native.json": "22c002b82aeca9aa99620019b419683571de6568911ca4a157587b66d312a6cf",
+        "native.log": "156be349845362f64d50a8f0203dd319451361c22125feb3a500d18bc1bf2918",
+        "removal.log": "18fe04a6c85a1b4d931e34bf17b26258a558d5e4cbf007580748542068c455ef",
+        "trace-14.jsonl": "17fe9802de3ad91cae791824ea90136c1ef59a609843f5ad4224908aa44bc4b1",
+        "trace-50.jsonl": "bc83a0b27ddcc0d9e99178e39d7b682f34c25c6bdb700fe7bf5c8e17f70bcd82",
+        "witness.jsonl": "0cdfb5a327ac309a74041d677a49cdcbea5426dbabc1402c45f2bd1e0ad983d8"
+      }
+    }
+  ],
+  "initialReaderFailure": {
+    "exit": 1,
+    "reason": "Projected SDK endpoints overlap -0.207799 ms despite sequential worker emission. Retain the signed boundary, use synchronous ordered onStart/onEnd and fixture hrtime for causal order; do not make an exclusive arithmetic partition.",
+    "retained": {
+      "result.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review.err": "1481d34bdc3aefd50f6491fd9665dab4f0eb5e5401f75d4387ebc318904f62c2",
+      "review.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "review.mjs": "335ee44a7d3355fb7f2f03e97657a585e43a314d488cd1dbb2af4bfb6b56548e"
+    }
+  },
+  "observation": {
+    "onePairRunnerDeltaMs": 10.393905000000018,
+    "meaning": "Single ordered pair includes startup, tests, failure rendering, report and shutdown; not a stable overhead estimate. SDK initialization span is nested."
+  },
+  "conclusions": {
+    "workerHookAndCallbackSpansVerified": true,
+    "callbackSpanExclusiveProductBody": false,
+    "contextProvesContainment": false,
+    "interruptedSelectedDisposition": "unreported-terminal-worker-SIGKILL, body entry independently witnessed",
+    "productionIntegration": false,
+    "status": "PARTIAL"
+  },
+  "review": {
+    "date": "2026-12-11",
+    "metadataDockerExit": 0,
+    "oomKilled": false,
+    "resource": "network none, 1 CPU/1 GiB/64 PID, 45s+5s cap",
+    "rawRoot": "/tmp/perf01-otel-calibration-vsaTN3"
+  },
+  "audit": {
+    "done": 32,
+    "partial": 3,
+    "total": 35
+  }
+}

@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 
 export interface ImageResizeLimits { maxWidth: number; maxHeight: number; maxBytes: number; jpegQuality: number }
-export interface ImageProcessingInput { bytes: Uint8Array; mimeType: string; limits: ImageResizeLimits; autoResize: boolean }
+export interface ImageProcessingInput { bytes: Uint8Array; mimeType: string; limits: ImageResizeLimits; autoResize: boolean; preview?: true }
 export interface ProcessedImage { data: string; mimeType: string; width?: number; height?: number; originalWidth?: number; originalHeight?: number; resized: boolean; hints: string[] }
 const supported = new Map([['png', 'image/png'], ['jpeg', 'image/jpeg'], ['gif', 'image/gif'], ['webp', 'image/webp']]);
 const normalizeMime = (mime: string) => mime.split(';')[0].trim().toLowerCase().replace(/^image\/jpg$/u, 'image/jpeg');
@@ -17,7 +17,14 @@ export async function processImageBytes(input: ImageProcessingInput): Promise<Pr
     || /^GIF8[79]a/u.test(ascii) || ascii.startsWith('RIFF') && ascii.slice(8) === 'WEBP'
     || signature.subarray(0, 4).equals(Buffer.from([73, 73, 42, 0])) || signature.subarray(0, 4).equals(Buffer.from([77, 77, 0, 42]))
     || ascii.slice(4, 8) === 'ftyp' && /^(?:avif|avis|heic|heix|hevc|hevx|mif1|msf1)$/u.test(ascii.slice(8)))) return null;
-  const image = () => sharp(bytes, { limitInputPixels: 40_000_000, pages: 1, failOn: 'warning' });
+  const image = () => sharp(bytes, { limitInputPixels: input.preview ? 8_000_000 : 40_000_000, pages: 1, failOn: 'warning' });
+  if (input.preview) {
+    if (supported.get((await image().metadata()).format ?? '') !== mime) return null;
+    const result = await image().rotate().resize(limits.maxWidth, limits.maxHeight, { fit: 'inside', withoutEnlargement: true })
+      .png({ palette: true }).toBuffer({ resolveWithObject: true });
+    const encoded = encode(result.data, 'image/png');
+    return encoded.data.length <= limits.maxBytes ? { ...encoded, width: result.info.width, height: result.info.height, resized: true, hints: [] } : null;
+  }
   const metadata = await image().metadata();
   if (!metadata.width || !metadata.height || !metadata.format || ![...supported.keys(), 'tiff', 'heif', 'avif'].includes(metadata.format)) return null;
   const rotated = (metadata.orientation ?? 1) >= 5;

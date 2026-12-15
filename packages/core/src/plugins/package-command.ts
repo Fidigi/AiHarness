@@ -132,6 +132,7 @@ export function capturePluginNpmCommandOptions(input: PluginNpmCommandOptions): 
 export function pluginNpmInvocation(options: PluginNpmCommandOptions, args: readonly string[]): {
   executable: string;
   args: string[];
+  manager: string;
 } {
   if (options.npmCommandBlocked) throw invalidCommand();
   const command = captureCommand(options.npmCommand === undefined ? ['npm'] : options.npmCommand);
@@ -147,7 +148,19 @@ export function pluginNpmInvocation(options: PluginNpmCommandOptions, args: read
   const prefixArgs = command.slice(1);
   if (Buffer.byteLength(executable, 'utf8') + prefixArgs.reduce((bytes, item) => bytes + Buffer.byteLength(item, 'utf8'), 0)
     > MAX_COMMAND_BYTES) throw invalidCommand();
-  return { executable, args: [...prefixArgs, ...args] };
+  // Match pinned Pi's direct/wrapped manager selection without evaluating a shell.
+  const name = (value: string): string => path.basename(value).replace(/\.(cmd|exe)$/i, '');
+  const supported = new Set(['npm', 'pnpm', 'bun']);
+  const direct = name(executable);
+  const separator = prefixArgs.lastIndexOf('--');
+  let manager = direct;
+  if (separator >= 0) manager = prefixArgs[separator + 1] ? name(prefixArgs[separator + 1]!) : direct;
+  else if (!supported.has(direct)) {
+    const candidates = [...new Set(prefixArgs.map(name).filter(value => supported.has(value)))];
+    if (candidates.length > 1) throw invalidCommand();
+    manager = candidates[0] ?? direct;
+  }
+  return { executable, args: [...prefixArgs, ...args], manager };
 }
 
 /**
@@ -201,7 +214,6 @@ export function pluginCommandEnvironment(): NodeJS.ProcessEnv {
   const allowed = /^(?:PATH|HOME|USERPROFILE|HOMEDRIVE|HOMEPATH|TMPDIR|TMP|TEMP|SYSTEMROOT|WINDIR|LANG|LC_ALL|LC_CTYPE|TZ)$/i;
   return {
     ...Object.fromEntries(Object.entries(safe).filter(([name]) => allowed.test(name))),
-    npm_config_ignore_scripts: 'true',
     npm_config_audit: 'false',
     npm_config_fund: 'false',
     npm_config_update_notifier: 'false',

@@ -1,0 +1,104 @@
+{
+  "scope": "Controlled owner-timeout/admission diagnosis and file-transfer fixture isolation. This reproduces a possible cascade mechanism, not the original CI latency or every reported429. Production limits, handler, cancellation semantics and Node profiles stay unchanged.",
+  "declaration": {
+    "beforeImageDigest": "3213d6305978891e1d419c57e2556c55922c18cfcb1a086640e936f80299a40b",
+    "nativePlanSha256": "e3a8cc15ad43bf11f2462cc7b9592f3b37e32618895d895625361c3ae5c3e59c",
+    "candidatePlanSha256": "6f0ed465e74987e1a84db35853a3703f13b3dff31fb608eba6b07837de57c68d",
+    "beforeOverlaySha256": "2cc235037515efaca1677f23b279dab16c14b9f0759fbc9baad0a73770768cb7",
+    "afterOverlaySha256": "e378f678e6ef7c07e390f5b9a892fa93b59f92622a055f0b8dbfb54fb1007dc3",
+    "invalidInitialOverlaySha256": "6998ee0c085aac7a57e034397c49463ad714eb528935ff7c0f6b8487228f2912",
+    "probeDriverSha256": "833df10c01a9ee5896b98b3d4e1db6640a383ebc8e456ed01339558019398fbb",
+    "sampleDriverSha256": "13a8526f23674aa53f61da5551422e8015a05dd0ddc865710852267ab86188e6",
+    "rawReceiptDirectory": "/tmp/aih-close-fix/file-transfer-timeout/",
+    "diagnosticSelection": "Existing104857599/104857600-byte single-upload cases; both retain their5000ms parents and201 assertions,10 other cases unselected.",
+    "fault": "Test-only spy calls the real native multipart parser and holds its first result before handler publication. The held promise honors the real request AbortSignal; otherwise only second-case cleanup releases it. Cleanup joins the first body before suite teardown.",
+    "resources": { "cpuQuota": 2, "memoryBytes": 8589934592, "memoryAndSwapBytes": 8589934592, "sharedMemoryBytes": 1073741824, "network": "none", "workers": 1, "retries": 0 },
+    "phaseClock": "Phase JSON uses Date.now wall timestamps; only append order/state is used for lifetime conclusions, not elapsed intervals. Framework-reported case durations are retained separately.",
+    "safety": "Exactly one corrected before diagnostic and one after diagnostic;120s whole-container safety+10s retirement allowance. Three planned ordinary12-case candidate samples use180s external safety. No test/hook deadline changes or added repetitions."
+  },
+  "before": {
+    "exitCode": 1,
+    "selectedPassed": 0,
+    "selectedFailed": 2,
+    "unselected": 10,
+    "first": { "status": "failed", "durationMs": 5005, "failure": "Test timed out in5000ms" },
+    "second": { "status": "failed", "durationMs": 2219, "failure": "expected429 to be201; duration includes diagnostic cleanup joining first body" },
+    "keyPhaseOrder": [
+      { "event": "first-parser-held" },
+      { "event": "first-test-aborted" },
+      { "event": "first-framework-case-ended", "testAborted": true, "requestAborted": false, "bodyFinished": false },
+      { "event": "second-case-entered" },
+      { "event": "second-response", "status": 429, "body": "{\"error\":\"Un téléversement est déjà actif.\"}" },
+      { "event": "second-framework-case-ended", "testAborted": true, "requestAborted": false, "bodyFinished": false },
+      { "event": "deliberate-release-from-second-cleanup" },
+      { "event": "first-parser-released", "requestAborted": false },
+      { "event": "first-response-after-timeout", "status": 201 },
+      { "event": "first-body-finally-and-join" }
+    ],
+    "logSha256": "fad668cea524e1f76b0eb5113cedb50999134f85397c2ce74e09bdd2135b8c64",
+    "reportSha256": "23f95c8e971abf9e9c11cc3ad5a82c559e4a650a16cb1c872d6aafba18e29edb",
+    "phaseSha256": "89e498bbaea97c6cc500f639cf9ae1f8d0e60b5850665f1259feb6def8cfc2a4"
+  },
+  "correction": {
+    "file": "packages/server/src/api/file-transfer-http.test.ts",
+    "inputSha256": "aecff7c66601c3dca7c647a9d99b149384b591696058bd14f792e27207d2f278",
+    "imageDigest": "c5c8afaaaebb23ae2e5691f6d0a7e860e0948e2fe9c0ed63f264a756bc6e295d",
+    "changes": [
+      "Pass each owning Vitest AbortSignal explicitly to upload/read fetch, Node HTTP requests, the100MiB write pipeline and streamed file hashing.",
+      "Combine explicit per-request cancellation with the owner signal; manual cancellation does not detach the owner.",
+      "Wrap the actual native sessionCopyRequest lifetime transparently and join its disposal in afterEach before admitting the next test. Real signals and cleanup are never faked.",
+      "Make cancellation-test admission/settlement gates observe owner cancellation so finally releases the producer and restores its parser observer.",
+      "Use documented it.for for two primitive numeric tables to receive TestContext; names/rows/assertions/count remain unchanged.",
+      "Discard native parser result arguments when resolving the existing void settlement marker, correcting a pre-existing strict function-variance diagnostic."
+    ],
+    "unchanged": "Application source, native100MiB/batch/envelope/count/privacy/auth/path/collision assertions, production upload admission limit, all test/hook deadlines, profiles, screenshots and tolerances.",
+    "byteIdenticalBeforeAfterEmittedEntries": {
+      "packages/cli/dist/index.js": "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd",
+      "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+      "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb",
+      "packages/web/dist/index.html": "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c"
+    }
+  },
+  "afterControlledFault": {
+    "exitCode": 1,
+    "selectedPassed": 1,
+    "selectedFailed": 1,
+    "unselected": 10,
+    "first": { "status": "failed", "durationMs": 5010, "failure": "Test timed out in5000ms; remains a failure, not waived" },
+    "second": { "status": "passed", "durationMs": 2514, "responseStatus": 201 },
+    "keyPhaseOrder": [
+      { "event": "first-parser-held" },
+      { "event": "first-test-aborted" },
+      { "event": "first-body-finally" },
+      { "event": "first-framework-case-ended", "testAborted": true, "requestAborted": false, "bodyFinished": true },
+      { "event": "first-request-aborted" },
+      { "event": "first-native-lifetime-disposed", "aborted": true },
+      { "event": "second-case-entered" },
+      { "event": "second-native-lifetime-disposed", "aborted": false },
+      { "event": "second-response", "status": 201 },
+      { "event": "second-framework-case-ended", "testAborted": true, "requestAborted": true, "bodyFinished": true },
+      { "event": "deliberate-release-from-second-cleanup-and-join" }
+    ],
+    "interpretation": "Actual request cancellation and native scope disposal precede second-case admission, while the initial intentional timeout stays visible. No first201 response is observed after that timeout. The old held result is not manually released until the second case has already passed.",
+    "logSha256": "04f6556e4303777608f773e2380168333fb0f9117dc930d6e18192198886d20b",
+    "reportSha256": "6963fcf5ca20926d81b36852ec2e40560d29597438c329c470ddfead140c975e",
+    "phaseSha256": "6adb4508e21dd25aa7060826a0ecdd57107824e24531be0cb77c28010f778bf1"
+  },
+  "qualification": {
+    "owningAndNativeSignalControls": { "passed": 17, "failed": 0, "durationSeconds": 20.4, "logSha256": "b523090657889f67939e89dbed4d25903aeceac9ed35f9b2985d0351549a7c7f" },
+    "workspaceParityTypecheck": { "exitCode": 0, "logSha256": "05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec" },
+    "strictModifiedRoot": { "exitCode": 0, "runtimeLibs": "ES2024,DOM,DOM.Iterable,DOM.AsyncIterable; targetES2022; strict/no-unused unchanged", "output": "empty" },
+    "fixedSamples": [
+      { "slot": 1, "exitCode": 0, "passed": 12, "failed": 0, "unselected": 0, "oomKilled": false, "watchdogTriggered": false, "logSha256": "78d0805492c9c58f5eb5d2398afcc59e973fd5ac29bb2ad48805a8112058c9af", "reportSha256": "746c48d62374055b411ea7b4dc5c0b4239df4c050f05ffb048f3197bbcb8cebd", "telemetrySha256": "f20971f632f82bb97d992c014d1c76bb901b6af6ec2e4d626e61b9536be7a59e" },
+      { "slot": 2, "exitCode": 0, "passed": 12, "failed": 0, "unselected": 0, "oomKilled": false, "watchdogTriggered": false, "logSha256": "03f915eb7410425e92789668188ebfeac373d95763fe641d04637efc2a42adb4", "reportSha256": "646d6a639516a714ece3e90e0757bc5b4cc0e7d1f5a456d9f4403f5263220396", "telemetrySha256": "601b39eb21fa736f3b4f435eb327111605c94b5be0d316bca998177e4ad4aa46" },
+      { "slot": 3, "exitCode": 0, "passed": 12, "failed": 0, "unselected": 0, "oomKilled": false, "watchdogTriggered": false, "logSha256": "a0e7259d0859a4f22554ab3b698ee67070148c8a3c113973b81d75bfe20251f2", "reportSha256": "4da84585439e689d6ac12c6c19612c2ed8fd1a07651cadfd28c27af85dc695c5", "telemetrySha256": "fde9f9327330f719135aacde65d637498bcd287ed915b2e9b696009992da8324" }
+    ],
+    "fixedSampleTotals": { "passed": 36, "failed": 0, "unreported": 0 }
+  },
+  "preservedMeasurementFailures": [
+    "Initial diagnostic incorrectly expected TestContext as an it.each callback argument; its TypeError and subsequent cleanup error are retained and not classified as transfer evidence. Corrected probe uses documented it.for.",
+    "Initial explicit strict invocation omitted the runtime Promise.withResolvers/DOM async-iterator libraries. With correct runtime libraries, a pre-existing void-marker callback variance diagnostic remained; it was corrected before the final image was rebuilt and requalified. Earlier image710cdc55 owning greens are not promoted to final-image proof.",
+    "Initial evidence-validator bind mount was unavailable to the external Docker daemon; no validator/test executed. A disposable container with explicit docker cp inputs validates the same frozen JSON/phase summary successfully. Both receipts remain retained."
+  ],
+  "boundary": "Owner-scoped timeout isolation, not a cure for the initial CI transfer latency, configuration-defaults mock recursion/cleanup, PlantUML timeout, browser anchor drift, native exits or full-suite reliability. No workflow rerun or global FIX closure."
+}

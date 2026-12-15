@@ -4,7 +4,8 @@ import { link, lstat, open, rename, rm, type FileHandle } from 'node:fs/promises
 import path from 'node:path';
 import { openStableDirectoryHandle } from './stable-directory.js';
 
-const MAX_STABLE_FILE_BYTES = 64 * 1024 * 1024;
+const DEFAULT_STABLE_FILE_BYTES = 64 * 1024 * 1024;
+const MAX_STABLE_FILE_BYTES = 100 * 1024 * 1024;
 // Includes in-flight opt-in writes; each retains at most one file and one parent fd.
 const MAX_PUBLICATION_RECEIPTS = 64;
 let heldPublications = 0;
@@ -45,6 +46,8 @@ export interface AtomicStableFileOptions {
   overwrite?: boolean;
   maxBytes?: number;
   mode?: number;
+  /** Retire unpublished work; an admitted link or rename is not rolled back. */
+  signal?: AbortSignal;
   /** Revalidate caller-owned state after staging, before target inspection/publication. */
   beforeCommit?(): Promise<void>;
   /** One-use guard for replacing exactly an owned publication. Requires overwrite. */
@@ -147,10 +150,12 @@ async function writeStableFile(
       overwrite: originalOptions.overwrite,
       maxBytes: originalOptions.maxBytes,
       mode: originalOptions.mode,
+      signal: originalOptions.signal,
       expectedPublication: originalOptions.expectedPublication,
       beforeCommit: beforeCommit ? () => beforeCommit.call(originalOptions) : undefined,
     });
-    const maxBytes = options.maxBytes ?? MAX_STABLE_FILE_BYTES;
+    options.signal?.throwIfAborted();
+    const maxBytes = options.maxBytes ?? DEFAULT_STABLE_FILE_BYTES;
     if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MAX_STABLE_FILE_BYTES) {
       throw new StableFileError('invalid-content', 'The file size limit is invalid.');
     }
@@ -204,6 +209,7 @@ async function writeStableFile(
       || (existing && (!current || !sameIdentity(existing, current))) || (!existing && current)) {
       throw new StableFileError('target-changed', 'The destination changed before commit.');
     }
+    options.signal?.throwIfAborted();
     publication = 'uncertain';
     if (options.overwrite) {
       await rename(stagingPath, target);

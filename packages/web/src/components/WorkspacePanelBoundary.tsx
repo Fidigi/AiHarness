@@ -14,7 +14,7 @@ function loadPanel() {
     .then(([module]) => module.default);
 }
 
-export default function WorkspacePanelBoundary({ onRequestClose, explorerHost }: { onRequestClose: () => void; explorerHost?: HTMLElement | null }) {
+export default function WorkspacePanelBoundary({ onRequestClose, explorerHost, placementReady }: { onRequestClose: () => void; explorerHost?: HTMLElement | null; placementReady: boolean }) {
   const { t, locale } = useI18n();
   const [Panel, setPanel] = useState<ComponentType<PanelProps>>();
   const [failed, setFailed] = useState(false);
@@ -66,12 +66,12 @@ export default function WorkspacePanelBoundary({ onRequestClose, explorerHost }:
     // No optimistic cached-success flag: both real imports must succeed. Vite
     // awaits the stylesheet fetch before resolving it, so mounting is styled.
     void loadPanel().then(component => {
-      if (current) setPanel(() => component);
+      if (current && placementReady) setPanel(() => component);
     }, () => { if (current) setFailed(true); });
     // Import fetches cannot be aborted, but a closed/rekeyed boundary no longer
     // owns their completion. File retrieval/trust/watch cleanup stay in Panel.
     return () => { current = false; };
-  }, []);
+  }, [placementReady]);
 
   if (Panel) return <Panel isOpen onRequestClose={onRequestClose} explorerHost={explorerHost} />;
   const copy = workspacePanelMessages(locale);

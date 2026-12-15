@@ -1,0 +1,264 @@
+{
+  "reviewDate": "2026-12-09",
+  "workflow": "CI",
+  "runId": 48148217458,
+  "attempt": 1,
+  "head": "b1520b575b9fe9634d551bf71f3be0f88c249cce",
+  "checkout": {
+    "sha": "99b651e0e1a4eb1418827e434cde594775c55d5a",
+    "tree": "429cf5ec1545b5129d554ac21c1a228148077ff7"
+  },
+  "summary": {
+    "units": [
+      3024,
+      3370,
+      3588,
+      2369
+    ],
+    "unitTotal": 12351,
+    "files": 701,
+    "browsers": [
+      250,
+      238,
+      207,
+      221
+    ],
+    "browserTotal": 916,
+    "HTML": 12,
+    "sidebar": [
+      "joins an admitted read publication after client disconnect before concurrent stops resolve",
+      "rejects a shutdown that exhausts its sidebar join bound without cancelling the admitted publication"
+    ],
+    "openai": [
+      "explicit OpenAI R/D Settings retains the native dialect, static import and private R history for the shared ID"
+    ],
+    "checkout": {
+      "sha": "99b651e0e1a4eb1418827e434cde594775c55d5a",
+      "tree": "429cf5ec1545b5129d554ac21c1a228148077ff7"
+    },
+    "checkoutLogs": 11,
+    "gates": 9
+  },
+  "unitShards": [
+    {
+      "partition": 1,
+      "files": 176,
+      "pairedPass": 3024,
+      "invocation": "35df72be-e8f9-4b7b-8c87-5da148162aaa"
+    },
+    {
+      "partition": 2,
+      "files": 175,
+      "pairedPass": 3370,
+      "invocation": "bf4dd13e-f2c2-4785-a1d3-0109af1a3342"
+    },
+    {
+      "partition": 3,
+      "files": 175,
+      "pairedPass": 3588,
+      "invocation": "65384d41-fc0d-4450-b9ae-f44f78815ea2"
+    },
+    {
+      "partition": 4,
+      "files": 175,
+      "pairedPass": 2369,
+      "invocation": "06ff2e72-5ab6-4442-959b-4f101cc64e52"
+    }
+  ],
+  "browserPartitions": [
+    {
+      "partition": 1,
+      "passed": 250,
+      "reports": [
+        "standard",
+        "interactions"
+      ],
+      "invocation": "75e3911b-116a-420a-9c16-d7cea8f2412b",
+      "phases": 3
+    },
+    {
+      "partition": 2,
+      "passed": 238,
+      "reports": [
+        "standard",
+        "pane",
+        "linked"
+      ],
+      "invocation": "49947dae-3e4e-47e4-b2f2-269c0ddf61bc",
+      "phases": 4
+    },
+    {
+      "partition": 3,
+      "passed": 207,
+      "reports": [
+        "standard",
+        "locale",
+        "workspace",
+        "title"
+      ],
+      "invocation": "e1427e66-2b73-4e79-b3ac-31fb764ee44c",
+      "phases": 5
+    },
+    {
+      "partition": 4,
+      "passed": 221,
+      "reports": [
+        "standard",
+        "progress",
+        "demo"
+      ],
+      "invocation": "b0971cc5-4b40-48fc-aca1-1a498072974b",
+      "phases": 8
+    }
+  ],
+  "runnerAndFinalExitCodes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "oomKilled": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "archivedRunnerAccountingMatchesRecomputed": true,
+  "testArchivesAgainstGitHubDigests": [
+    {
+      "id": 16211224770,
+      "name": "playwright-report-partition-1-attempt-1",
+      "sha256": "ad66a8b4c9edaa52fc085a8d08db6e8dfb4f92448f428800cd1e68426f76d84f",
+      "bytes": 5543053
+    },
+    {
+      "id": 16212905903,
+      "name": "playwright-report-partition-2-attempt-1",
+      "sha256": "2c60318c1fc6aa462ff95fb9b2d2bf5e29af8ab77f73e6793faf4523331b2e28",
+      "bytes": 12716859
+    },
+    {
+      "id": 16210852698,
+      "name": "playwright-report-partition-3-attempt-1",
+      "sha256": "7ab400dde0ad83ab588da2500a96a88eb6f22d2dbec266d7dfa5903a4f03be3c",
+      "bytes": 18006288
+    },
+    {
+      "id": 16214020242,
+      "name": "playwright-report-partition-4-attempt-1",
+      "sha256": "a987dc906d3d98cb615be5887bd52a05baad601f978cd07dd7de90b152b9b30c",
+      "bytes": 11485921
+    },
+    {
+      "id": 16209158683,
+      "name": "unit-results-partition-1-attempt-1",
+      "sha256": "7505178e97b3a68172104702c07bb3ebec62c9f4799268d43e23d15be3af002a",
+      "bytes": 329650
+    },
+    {
+      "id": 16214115223,
+      "name": "unit-results-partition-2-attempt-1",
+      "sha256": "21fb366f5bcdb2df091d0e612a8f7502a73e6294df392cf8752776fde0b18127",
+      "bytes": 342671
+    },
+    {
+      "id": 16210922011,
+      "name": "unit-results-partition-3-attempt-1",
+      "sha256": "9a996bb3c60eb9fbee91c2fb579877e37f42a7c96b24c4901177ad9ea262ab23",
+      "bytes": 361092
+    },
+    {
+      "id": 16211208097,
+      "name": "unit-results-partition-4-attempt-1",
+      "sha256": "ca1532ded158d53527f5a869ab8ceba07234d320710cb6e60532053d3f62dc9c",
+      "bytes": 273142
+    }
+  ],
+  "readerInputs": {
+    "check.py": {
+      "bytes": 3121,
+      "sha256": "32a867ac618126ebe05fc82907d9a444d7302b9c514c10d890216e1e5a75aab2"
+    },
+    "checkout.json": {
+      "bytes": 101,
+      "sha256": "46cc8970982f821ca1cfa130adcc2ef48dd28eee6e775d275befdebf66e922b7"
+    },
+    "head-tree": {
+      "bytes": 41,
+      "sha256": "fb1e36b8b22a7c89a3c77ef7bac0cbeb6ceb3b54d4cad6a32fa214de4e9b810b"
+    },
+    "inventory.json": {
+      "bytes": 6395,
+      "sha256": "9bd5d0cb997f8f12fa82f1dcdc22aa60e97031f90c72452c89ff83ee6f00c24d"
+    },
+    "logs.zip": {
+      "bytes": 688874,
+      "sha256": "72718681ccdc4606b6dfa3fbd51cf80e5c1e7396a7968085e701bdcf94774787"
+    },
+    "playwright-report-partition-1-attempt-1.zip": {
+      "bytes": 5543053,
+      "sha256": "ad66a8b4c9edaa52fc085a8d08db6e8dfb4f92448f428800cd1e68426f76d84f"
+    },
+    "playwright-report-partition-2-attempt-1.zip": {
+      "bytes": 12716859,
+      "sha256": "2c60318c1fc6aa462ff95fb9b2d2bf5e29af8ab77f73e6793faf4523331b2e28"
+    },
+    "playwright-report-partition-3-attempt-1.zip": {
+      "bytes": 18006288,
+      "sha256": "7ab400dde0ad83ab588da2500a96a88eb6f22d2dbec266d7dfa5903a4f03be3c"
+    },
+    "playwright-report-partition-4-attempt-1.zip": {
+      "bytes": 11485921,
+      "sha256": "a987dc906d3d98cb615be5887bd52a05baad601f978cd07dd7de90b152b9b30c"
+    },
+    "reconcile.mjs": {
+      "bytes": 923,
+      "sha256": "a66254073c2347f9a9f494650a85afe56789b5c3f31f7dadba1bce9273b7a56c"
+    },
+    "review.py": {
+      "bytes": 4024,
+      "sha256": "15cd54cacdc62064d282240a2244c15e74f7458c9a11dbd2eeacfc624e121ad5"
+    },
+    "summary.json": {
+      "bytes": 718,
+      "sha256": "d89c147660ba56efa29e2473e7f4a315057ba853f62947ca8b9192136170d7b3"
+    },
+    "test-accounting.mjs": {
+      "bytes": 8217,
+      "sha256": "554fec77813771c64e83297fcca0ac07b6283ae9df98a09234f3ece0bdad6697"
+    },
+    "unit-inventory.mjs": {
+      "bytes": 7052,
+      "sha256": "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb"
+    },
+    "unit-results-partition-1-attempt-1.zip": {
+      "bytes": 329650,
+      "sha256": "7505178e97b3a68172104702c07bb3ebec62c9f4799268d43e23d15be3af002a"
+    },
+    "unit-results-partition-2-attempt-1.zip": {
+      "bytes": 342671,
+      "sha256": "21fb366f5bcdb2df091d0e612a8f7502a73e6294df392cf8752776fde0b18127"
+    },
+    "unit-results-partition-3-attempt-1.zip": {
+      "bytes": 361092,
+      "sha256": "9a996bb3c60eb9fbee91c2fb579877e37f42a7c96b24c4901177ad9ea262ab23"
+    },
+    "unit-results-partition-4-attempt-1.zip": {
+      "bytes": 273142,
+      "sha256": "ca1532ded158d53527f5a869ab8ceba07234d320710cb6e60532053d3f62dc9c"
+    }
+  },
+  "limitations": [
+    "Retrospective main-workflow report review. No new GitHub requests, test executions or timing campaign in this verification.",
+    "Standalone Static Demo status was reported in \u00a7132; its separate artifacts and logs were not used here.",
+    "Reported passes do not establish the historical ENOTEMPTY cause or remove private strict diagnostics. No retroactive collection-progress evidence."
+  ]
+}

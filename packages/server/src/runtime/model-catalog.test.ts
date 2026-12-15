@@ -19,6 +19,9 @@ describe('ModelCatalogService', () => {
     const catalog = new ModelCatalogService(proxy);
     const available = async () => (await catalog.getCatalog()).find(row => row.provider === 'account-test')!.models.filter(model => model.available).map(model => model.id);
     expect(await available()).toEqual(['gpt-5-mini']);
+    const passive=()=>catalog.readSessionCatalog().find(row=>row.provider==='account-test')?.models.filter(model=>model.available).map(model=>model.id);
+    expect(passive()).toEqual(['gpt-5-mini']);
+    expect(source).toHaveBeenCalledTimes(1);
     current = undefined;
     expect(await available()).toEqual([]);
     current = { version: 1, type: 'oauth', accessToken: 'private-subscription-token', expiresAt: Date.now() + 120000,
@@ -26,6 +29,7 @@ describe('ModelCatalogService', () => {
     expect(await available()).toEqual(['claude-fable-5']);
     source.mockRejectedValueOnce(new Error('private-credential-error'));
     expect(await available()).toEqual([]);
+    expect(passive()).toEqual([]);
     expect(source).toHaveBeenCalledTimes(4);
     expect(catalog.getPricing('account-test', 'claude-fable-5')).toBeUndefined();
   });

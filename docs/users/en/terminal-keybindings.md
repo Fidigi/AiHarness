@@ -62,7 +62,7 @@ The view displays at most eight actions per page, fewer on short screens. Querie
 | `app.hotkeys` | F1, Alt+K |
 | `terminal.clear` | Ctrl+L |
 | `input.submit` | Enter: submit, or steer during an active response |
-| `input.newline` | Alt+J: insert a newline without submitting |
+| `input.newline` | Alt+J or Shift+Enter (when distinguishable): insert a newline without submitting |
 | `input.followUp` | Alt+Enter, Ctrl+Q |
 | `input.dequeue` | Alt+Up: restore queued input, otherwise scroll older |
 | `input.externalEditor` | Ctrl+G |

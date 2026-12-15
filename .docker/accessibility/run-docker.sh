@@ -21,6 +21,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+make prepare-plantuml
 docker build -f .docker/Dockerfile.test --target test-runner -t "$base" . 2>&1 | tee "$output/build-base.log"
 docker build -f .docker/Dockerfile.accessibility --build-arg "TEST_IMAGE=$base" -t "$image" . 2>&1 | tee "$output/build-desktop.log"
 docker image inspect --format '{{.Id}}' "$base" "$image" > "$output/image-ids.txt"

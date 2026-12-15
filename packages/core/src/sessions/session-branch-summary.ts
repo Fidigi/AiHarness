@@ -1,6 +1,6 @@
 import type { Message } from '../types/index.js';
 import type { BranchSummaryAccounting } from './session-manager.js';
-import type { BranchSummaryEvent, BranchSummaryOutput } from './branch-summarization.js';
+import type { BranchSummaryEvent, BranchSummaryInstructions, BranchSummaryOutput } from './branch-summarization.js';
 
 /** Shared validation for manual, provider-generated and extension-overridden provenance. */
 export function copyBranchSummaryAccounting(value: BranchSummaryAccounting): BranchSummaryAccounting {
@@ -56,7 +56,18 @@ export function copyBranchSummaryOutput(value: unknown, maxBytes: number): Branc
   return { summary, ...copyBranchSummaryAccounting(accounting) };
 }
 
-/** Primitive model-visible transcript only: no private journal data/details or rewrite capability. */
+export function copyBranchSummaryOverride(value: unknown, maxBytes: number): BranchSummaryOutput | BranchSummaryInstructions {
+  if (!value || typeof value !== 'object' || !Object.hasOwn(value, 'customInstructions')) return copyBranchSummaryOutput(value, maxBytes);
+  const instructions = Object.getOwnPropertyDescriptor(value, 'customInstructions');
+  const replace = Object.getOwnPropertyDescriptor(value, 'replaceInstructions');
+  if (Array.isArray(value) || Reflect.ownKeys(value).some(key => key !== 'customInstructions' && key !== 'replaceInstructions')
+    || typeof instructions?.value !== 'string' || instructions.value.length > 32_768
+    || Buffer.byteLength(instructions.value) > 32_768 || instructions.value.includes('\0') || !instructions.value.trim()
+    || replace && (!('value' in replace) || typeof replace.value !== 'boolean')) throw new Error('Branch summary instructions are invalid.');
+  return { customInstructions: instructions.value, replaceInstructions: replace?.value ?? false };
+}
+
+/** Primitive model-visible transcript only: no private journal data/details or transcript rewrite capability. */
 export function copyBranchSummaryEvent(value: BranchSummaryEvent): Readonly<BranchSummaryEvent> {
   const fail = (): never => { throw new Error('Branch summary event is invalid.'); };
   if (!value || typeof value !== 'object' || Array.isArray(value)) return fail();

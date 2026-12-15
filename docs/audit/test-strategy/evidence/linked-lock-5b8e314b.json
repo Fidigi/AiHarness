@@ -1,0 +1,448 @@
+{
+  "date": "2026-12-05",
+  "base": "5b8e314b37d061cc1f0d64a65d7584815bebf1a0",
+  "authorization": "User requests all useful bounded local work before arbitration/push;no new CI/campaign",
+  "rawEvidence": "/tmp/aih-close-fix/e2e-instability-5b8e314b-Q9kKhI",
+  "changes": [
+    {
+      "file": "packages/core/src/security/linked-directory-store.ts",
+      "before": "6e9fcf19cf030b5fbc880fe820335c81d2109692d10dabe580575f5ff3ca98a1",
+      "after": "3e02b9167214d5f9b040d90edc5e70c464806cabe2cd08a3a0fb19f6616bb1c4"
+    },
+    {
+      "file": "packages/core/src/security/linked-directory-consent.test.ts",
+      "before": "48bacf6e45b2191dc3d46aeadd7cb7b9d71e9dd18bb2c77de4546fcda2987551",
+      "after": "7daf07cdf52cbb600d0c1077aa56085cb7a1aa0224a5010f16465f7bdc9d3b91"
+    }
+  ],
+  "sourceOnlyDiff": "StorehandlesonlyENOENT inspectingalockafteractualEEXIST;retain100attempts/20ms/no-follow/privateownership/stalelock/identityguard. Two newparameter rows reuseexisting26-case fixture/mock.",
+  "originalCI": {
+    "run": 47568309730,
+    "linked": {
+      "beforeConsentInventoryStatus": 200,
+      "consentStatus": 200,
+      "firstBrowserInventory": "aborted",
+      "secondBrowserInventoryStatus": 503,
+      "publicCode": "store-unavailable",
+      "failurePhase": "Before initial target browse and revocation",
+      "originalNativeCauseEstablished": false
+    },
+    "scroll": {
+      "capturedAnchor": "scroll-session-message-50",
+      "persistedSequence": [
+        "scroll-session-message-80",
+        "scroll-session-message-72"
+      ],
+      "failurePhase": "FirstsavedScrollassertion before navigation/reload",
+      "originalNativeCauseEstablished": false
+    },
+    "traceSHA256": {
+      "linked": "a22b9d0b61b9bc29281bc528af3b3547be455eb63a52597f5392e5f88fdded40",
+      "scroll": "d1d01309219d9c5019d6c792bbf39e8ff03052f9825083f781654996070a7671"
+    }
+  },
+  "before": {
+    "exit": 1,
+    "counts": {
+      "total": 28,
+      "passed": 1,
+      "failed": 1,
+      "pending": 26
+    },
+    "unhandledErrors": 0,
+    "terminal": {
+      "skipped": 26,
+      "failed": 1,
+      "passed": 1
+    },
+    "failures": [
+      {
+        "name": "linked directory consent boundary handles a retired lock between exclusive-open refusal and inspection",
+        "message": "Error: promise rejected \"Error: ENOENT: no such file or directory,… { …(4) }\" instead of resolving\n    at _Assertion.__VITEST_RESOLVES__ (file:///app/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2434:33)\n    at _Assertion.propertyGetter (file:///app/node_modules/chai/index.js:1570:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///app/node_modules/chai/index.js:1659:22)\n    at /app/packages/core/src/security/linked-directory-consent.test.ts:321:44\n    at file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+      }
+    ],
+    "reportSHA256": "d35685eae0186e2e0c160bedd23f0c0fd345eecfe66f1316da157e11ab81edfc"
+  },
+  "candidate": {
+    "exit": 0,
+    "counts": {
+      "total": 35,
+      "passed": 35,
+      "failed": 0,
+      "pending": 0
+    },
+    "unhandledErrors": 0,
+    "terminal": {
+      "passed": 35
+    },
+    "failures": [],
+    "reportSHA256": "ab8b513e3520812f95d0a31124bb7dd96ca0dc43d38ebbc408cb0f8395d0e7b5"
+  },
+  "build": {
+    "makeExit": 0,
+    "image": "sha256:719262e2d54099d555f97b956159ad6a33c12d8dc40a3b133017dfa45ea613d8",
+    "tag": "ai-harness:e2e-instability-q9kkhi-1",
+    "launcher73": true,
+    "packaging10": true,
+    "frozen": {
+      "trackedFiles": 2524,
+      "jarSHA256": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e",
+      "allStillEqual": true
+    },
+    "freshFilteredContext": true,
+    "qualification": "NormalfreshMakebuild with2524trackedfilebytehashes/JAR frozen;not oldretainedimage equivalence. Original2-case regression alone usesretainedMakeimage+exactowner/store overlays."
+  },
+  "types": {
+    "commandExit": 0,
+    "workspacesAndParityExit": 0,
+    "owningStrictExit": 0
+  },
+  "scrollControl": {
+    "exit": 0,
+    "stats": {
+      "startTime": "2026-12-05T21:56:44.186Z",
+      "duration": 12096.247000000001,
+      "expected": 1,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "cases": 1,
+    "workers": 1,
+    "allRetry0": true,
+    "failures": [],
+    "serialNotRun": [],
+    "passedNames": [
+      "restaure la position de lecture virtualisée après navigation et rechargement"
+    ],
+    "container": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 0,
+      "Error": "",
+      "StartedAt": "2026-12-05T21:56:43.680870643Z",
+      "FinishedAt": "2026-12-05T21:56:56.30738517Z"
+    },
+    "reportSHA256": "a6446d670d14a314c26cdcaa964c9703d706386a5011dc478db03282af273318",
+    "privateFault": "One1200msdelay onaround-message50response;unchanged selectedcase/assertions/30sparent/5000ms predicates",
+    "network": "none",
+    "reproduced": false,
+    "sourceChange": false,
+    "interpretation": "Bounded nonreproduction;no speculativeSessions/Webdriver/productfix andno sameprofile retry."
+  },
+  "ordinaryOwners": {
+    "exit": 1,
+    "stats": {
+      "startTime": "2026-12-05T22:00:28.585Z",
+      "duration": 52215.707,
+      "expected": 18,
+      "skipped": 10,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "cases": 29,
+    "workers": 1,
+    "allRetry0": true,
+    "failures": [
+      {
+        "file": "linked-directories.spec.ts",
+        "name": "desktop-light real metadata, exact consent, scoped files, reload, revocation and focus",
+        "status": "unexpected",
+        "results": [
+          {
+            "status": "failed",
+            "retry": 0,
+            "duration": 0,
+            "error": "Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)"
+          }
+        ]
+      }
+    ],
+    "serialNotRun": [
+      {
+        "file": "linked-directories.spec.ts",
+        "name": "desktop-dark real metadata, exact consent, scoped files, reload, revocation and focus",
+        "status": "skipped",
+        "results": [
+          {
+            "status": "skipped",
+            "retry": 0,
+            "duration": 0
+          }
+        ]
+      },
+      {
+        "file": "linked-directories.spec.ts",
+        "name": "mobile-light real metadata, exact consent, scoped files, reload, revocation and focus",
+        "status": "skipped",
+        "results": [
+          {
+            "status": "skipped",
+            "retry": 0,
+            "duration": 0
+          }
+        ]
+      },
+      {
+        "file": "linked-directories.spec.ts",
+        "name": "mobile-dark real metadata, exact consent, scoped files, reload, revocation and focus",
+        "status": "skipped",
+        "results": [
+          {
+            "status": "skipped",
+            "retry": 0,
+            "duration": 0
+          }
+        ]
+      },
+      {
+        "file": "linked-directories.spec.ts",
+        "name": "real link swap refuses a stale confirmation without reading target body",
+        "status": "skipped",
+        "results": [
+          {
+            "status": "skipped",
+            "retry": 0,
+            "duration": 0
+          }
+        ]
+      },
+      {
+        "file": "linked-directories.spec.ts",
+        "name": "real source trust is independent of consent; direct files, Git, tools and execution stay forbidden",
+        "status": "skipped",
+        "results": [
+          {
+            "status": "skipped",
+            "retry": 0,
+            "duration": 0
+          }
+        ]
+      },
+      {
+        "file": "linked-directories.spec.ts",
+        "name": "real external consent revocation retires stale file content and revision-bound descendants",
+        "status": "skipped",
+        "results": [
+          {
+            "status": "skipped",
+            "retry": 0,
+            "duration": 0
+          }
+        ]
+      },
+      {
+        "file": "linked-directories.spec.ts",
+        "name": "real target replacement invalidates the open browser selector and requires new explicit consent",
+        "status": "skipped",
+        "results": [
+          {
+            "status": "skipped",
+            "retry": 0,
+            "duration": 0
+          }
+        ]
+      },
+      {
+        "file": "linked-directories.spec.ts",
+        "name": "closing a real in-flight file open aborts its retired modal without late content or focus",
+        "status": "skipped",
+        "results": [
+          {
+            "status": "skipped",
+            "retry": 0,
+            "duration": 0
+          }
+        ]
+      },
+      {
+        "file": "linked-directories.spec.ts",
+        "name": "real in-root file links retain ordinary file opening without consent requests",
+        "status": "skipped",
+        "results": [
+          {
+            "status": "skipped",
+            "retry": 0,
+            "duration": 0
+          }
+        ]
+      },
+      {
+        "file": "linked-directories.spec.ts",
+        "name": "real nested directory refresh follows filesystem additions and removals",
+        "status": "skipped",
+        "results": [
+          {
+            "status": "skipped",
+            "retry": 0,
+            "duration": 0
+          }
+        ]
+      }
+    ],
+    "passedNames": [
+      "desktop-dark stages history edits without side effects and restores composer focus on cancel",
+      "desktop-light stages history edits without side effects and restores composer focus on cancel",
+      "mobile-dark stages history edits without side effects and restores composer focus on cancel",
+      "mobile-light stages history edits without side effects and restores composer focus on cancel",
+      "hydrate la liste et ouvre une conversation existante",
+      "préserve puis abandonne proprement un brouillon local sans appel réseau",
+      "filtre, rafraîchit et fait défiler une longue liste de sessions du workspace",
+      "signale les agents de fond, les échecs et l’activité non lue",
+      "génère, renomme puis supprime une conversation avec confirmation",
+      "exige une confirmation distincte avant de supprimer les branches",
+      "recherche le contenu exact côté serveur et navigue vers le message",
+      "charge un historique long par fenêtres, rejoint une entrée exacte et préserve l’ancre",
+      "restaure la dernière conversation et navigue précédent/suivant sans état fantôme",
+      "restaure la position de lecture virtualisée après navigation et rechargement",
+      "retire un deep link supprimé du cache et propose une conversation valide",
+      "affiche les diagnostics complets de session et l’export",
+      "copies a persisted user entry while its source run continues",
+      "renvoie une édition dans la même conversation et permet une copie indépendante"
+    ],
+    "container": {
+      "Dead": false,
+      "Error": "",
+      "ExitCode": 1,
+      "FinishedAt": "2026-12-05T22:01:20.840274145Z",
+      "OOMKilled": false,
+      "Paused": false,
+      "Pid": 0,
+      "Restarting": false,
+      "Running": false,
+      "StartedAt": "2026-12-05T22:00:28.162065787Z",
+      "Status": "exited"
+    },
+    "reportSHA256": "be2e8ae29ea64492e20112237d22d0edfd04718af465ecef7e274e1a9c02b0ae",
+    "network": "bridge",
+    "expectedRegistered": 29,
+    "qualification": "One real29-casestandard-profile command:localworkerSIGSEGVfailsdesktop-light,10seriallinkednotrun,18SessionsPASS. Native1remainsfailed,not29PASS or originalcausecure."
+  },
+  "previouslyUnadmitted": {
+    "exit": 0,
+    "stats": {
+      "startTime": "2026-12-05T22:02:50.492Z",
+      "duration": 138644.921,
+      "expected": 10,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "cases": 10,
+    "workers": 1,
+    "allRetry0": true,
+    "failures": [],
+    "serialNotRun": [],
+    "passedNames": [
+      "desktop-dark real metadata, exact consent, scoped files, reload, revocation and focus",
+      "mobile-light real metadata, exact consent, scoped files, reload, revocation and focus",
+      "mobile-dark real metadata, exact consent, scoped files, reload, revocation and focus",
+      "real link swap refuses a stale confirmation without reading target body",
+      "real source trust is independent of consent; direct files, Git, tools and execution stay forbidden",
+      "real external consent revocation retires stale file content and revision-bound descendants",
+      "real target replacement invalidates the open browser selector and requires new explicit consent",
+      "closing a real in-flight file open aborts its retired modal without late content or focus",
+      "real in-root file links retain ordinary file opening without consent requests",
+      "real nested directory refresh follows filesystem additions and removals"
+    ],
+    "container": {
+      "Dead": false,
+      "Error": "",
+      "ExitCode": 0,
+      "FinishedAt": "2026-12-05T22:05:09.178381703Z",
+      "OOMKilled": false,
+      "Paused": false,
+      "Pid": 0,
+      "Restarting": false,
+      "Running": false,
+      "StartedAt": "2026-12-05T22:02:50.072768404Z",
+      "Status": "exited"
+    },
+    "reportSHA256": "170bde45a4551e3e37c43fac1641d2c39da73a91ab534fb51e0c9c11569551ae",
+    "network": "bridge",
+    "qualification": "Separate one-shot10-casecompletion ofunadmittedlinkedbodies;failed desktop-light excluded,18passedSessionsnotreplayed. FreshbeforeAll data/sameimage/unchangedrefs,retry0. Doesnotgreen original29-command or qualifyfailedfirstcase."
+  },
+  "production": {
+    "makeExit": 0,
+    "image": "sha256:a4e7da971b40003fd132d9a3266977e6c9bd46993f364fc4f26f64b24c8599ff",
+    "tag": "ai-harness:e2e-instability-production-q9kkhi",
+    "compiledModuleExit": 0,
+    "module": {
+      "node": "v26.14.0",
+      "uid": 999,
+      "publicClass": "function",
+      "compiledSHA256": "62eb8bb5d67c7563455cee02e5fcdca90ca0022b50464de148273fd47c20bcc7",
+      "qualification": "Direct compiled public Core module/bytes in production image,not installed or full service proof"
+    }
+  },
+  "resources": {
+    "cpu": 2,
+    "memoryBytes": 8589934592,
+    "browserShmBytes": 1073741824,
+    "unitNetwork": "none",
+    "normalBrowserNetwork": "bridge",
+    "normalApplicationRuntimeFlags": true,
+    "innerLimitsUnchanged": true
+  },
+  "setupFailures": [
+    {
+      "phase": "Trace metadata extraction",
+      "exit": 1,
+      "error": "Removed PlaywrightzipBundle path;no data/body read",
+      "correction": "Existinglockedrootyauzl;metadata extraction0,notproduct/bodyretry"
+    },
+    {
+      "phase": "First hostJSONLmetadatareader",
+      "exit": 1,
+      "error": "UnexpectedendJSON onempty.network",
+      "correction": "Skipemptylines;read-onlyinspection,nobody replay"
+    },
+    {
+      "phase": "First local receipt metadata reconciliation",
+      "exit": 1,
+      "error": "Incorrectlymapped publicskipped→pending although nativeVitest5reportedskipped",
+      "correction": "Compare actual skippedstates directly;originalmetadatafailure retained,correcteddata-onlyrecord0,noproductreplay"
+    }
+  ],
+  "limits": [
+    "OriginalGitHub503couldmaskothercauses;controlledCoreENOENTisconfirmeddefect,notanoriginal-stack diagnosis.",
+    "Scrollcontrolandordinary18casesPASSdo notcureorclassifyoldancrefailure.",
+    "Localhost-onlySIGSEGVwaiverdoesnotwaiveGitHub;originalnative1and10unadmitted retained.",
+    "NoPNG/security/trust/quota/threshold/parentdeadline/retrypolicy/permission/dependency/globalJITchange.",
+    "No push/dispatch/fullRoot/coverage/nativecampaign;currentcoveragebaseline not requalified."
+  ],
+  "status": {
+    "done": 23,
+    "partial": 12,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 65.7
+  },
+  "validation": {
+    "dockerAudit": {
+      "exit": 0,
+      "combinedActualDataFiles": 60,
+      "beforeAndCurrentSourceHashes": true,
+      "nativeUnitPairsAndExpectedEnoentFailure": true,
+      "failedOriginalBrowserCommandPreserved": true,
+      "onlyPreviouslyUnadmittedCasesCompleted": true,
+      "strictAndFreshBuildProductionEvidence": true,
+      "noSpeculativeScrollOrHistoricalCauseClaim": true,
+      "criteriaDone": 23,
+      "criteriaPartial": 12
+    },
+    "docs": {
+      "exit": 0,
+      "markdownFiles": 163,
+      "localLinks": 2215
+    },
+    "diff": {
+      "exit": 0
+    }
+  }
+}

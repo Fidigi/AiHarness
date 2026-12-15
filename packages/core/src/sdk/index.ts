@@ -21,6 +21,10 @@ export type {
   AgentProviderConfig,
   AgentSession,
   AgentSessionCapabilities,
+  ConfiguredAgentModel,
+  ConfiguredAgentSession,
+  ConfiguredAgentSessionCapabilities,
+  ConfiguredAgentSessionOwnership,
   AgentSessionOwnership,
   CreateAgentSessionOptions,
 } from './types.js';

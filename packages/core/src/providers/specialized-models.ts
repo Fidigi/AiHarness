@@ -176,7 +176,8 @@ export class SpecializedModels {
       if (!object(result) || !request.labels.includes(result.label)) throw new Error('Invalid classification result.');
       const usage = safeUsage(result.usage);
       if (usage && usage.costUsd === undefined && usage.inputTokens !== undefined && usage.outputTokens !== undefined) {
-        usage.costUsd = calculatePublishedModelCost(selected.pricingProvider, model.model, usage);
+        const costUsd = calculatePublishedModelCost(selected.pricingProvider, model.model, usage);
+        if (costUsd !== undefined) usage.costUsd = costUsd;
       }
       return { label: this.redact(result.label), usage };
     });
@@ -196,7 +197,8 @@ export class SpecializedModels {
       const answers = copyQuestionAnswers(result.answers, request.questions);
       const usage = safeUsage(result.usage);
       if (usage && usage.costUsd === undefined && usage.inputTokens !== undefined && usage.outputTokens !== undefined) {
-        usage.costUsd = calculatePublishedModelCost(selected.pricingProvider, model.model, usage);
+        const costUsd = calculatePublishedModelCost(selected.pricingProvider, model.model, usage);
+        if (costUsd !== undefined) usage.costUsd = costUsd;
       }
       const scrub = (value: string | number | boolean) => typeof value === 'string' ? this.redact(value) : value;
       return { answers: Object.fromEntries(Object.entries(answers).map(([id, answer]) => [this.redact(id), {

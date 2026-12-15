@@ -2,3 +2,14 @@
 .markdown-content .inline-code {
   color: var(--text-primary);
 }
+
+.plantuml-preview {
+  margin-block: .5rem 1rem;
+}
+
+.plantuml-preview img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-block-start: .5rem;
+}

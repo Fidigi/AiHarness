@@ -49,7 +49,7 @@ Pour plus de détails sur l'application Web, consultez [web-architecture.md](./w
 
 Le runtime manipule des `Date`. `serializeSession()` les convertit en ISO 8601 pour l'API et `deserializeSession()` les hydrate côté client. `JsonlSessionStore` lit aussi les anciens fichiers non versionnés. Les clés de provider ressemblant à des secrets sont retirées avant écriture ou sérialisation.
 
-Un journal JSONL v2 contient les entrées `metadata`, `message`, `command`, `compaction`, `branch_summary`, `custom`, `custom_message`, `context_edit` et `loadout`. La compaction réduit l’historique effectif sans supprimer le journal. Données custom privées et loadouts restent hors des DTO navigateur ; voir [l’état du contexte de session](../../ai/topics/session-context-state.md).
+Un journal JSONL v2 contient les entrées `metadata`, `message`, `command`, `compaction`, `branch_summary`, `custom`, `custom_message`, `context_edit` et `loadout`. La compaction réduit l’historique effectif sans supprimer le journal. Données custom privées et loadouts restent hors des DTO navigateur ; voir [l’état du contexte de session](../../ai/topics/sessions/session-context-state.md).
 
 ### Runtime d'agent partagé
 
@@ -74,7 +74,7 @@ Le Core possède les métadonnées publiées et déclarations des adaptateurs da
 - `WorkspaceManager` : expansion de `~`, canonicalisation par `realpath`, racines autorisées, contrôle de type, détection Git et opérations worktree ;
 - `ProjectTrustManager` : décisions v2 d’autorisation/refus persistées atomiquement, résolues depuis l’ancêtre canonique le plus proche ; les anciennes allow-lists migrent lors d’une mutation.
 
-La résolution de confiance encadre l’exécution séparément de la validation des racines. Le CLI peut admettre pour le processus un dossier sans ressource protégée sans enregistrer d’approbation ; les contenus projet protégés restent soumis à la confiance des ressources. Le Web conserve son approbation explicite des opérations. Refus enregistrés, surcharges de processus et inspection fraîche des ressources restent autoritatifs. La résolution rejette traversées, liens symboliques sortants et destinations hors racine. Voir la [confiance workspace](../../ai/topics/security.md).
+La résolution de confiance encadre l’exécution séparément de la validation des racines. Le CLI peut admettre pour le processus un dossier sans ressource protégée sans enregistrer d’approbation ; les contenus projet protégés restent soumis à la confiance des ressources. Le Web conserve son approbation explicite des opérations. Refus enregistrés, surcharges de processus et inspection fraîche des ressources restent autoritatifs. La résolution rejette traversées, liens symboliques sortants et destinations hors racine. Voir la [confiance workspace](../../ai/topics/security/security.md).
 
 ## CLI (`packages/cli`)
 

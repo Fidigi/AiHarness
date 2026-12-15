@@ -1,0 +1,263 @@
+{
+  "recordedOn": "2026-12-05",
+  "authorization": "User explicitly permits targeted diagnosis to identify error type,not a new fullcoverage attempt.",
+  "source": {
+    "commit": "eed264b562deac8dd39f66ccd761590112fc1723",
+    "tree": "dbb56340d005c99f092aedc31a79881e45138182",
+    "trackedManifestSha256": "cf33d9599869019f51bd0fc4ccccbadba32596cd795223e0a55bc6f964395c5c",
+    "trackedUnchanged": true,
+    "criticalUnchanged": true,
+    "criticalManifestSha256": "2765c47333d9cd0964d0e5b5470e2a794a1efce44188e00a1bc16de8be2808db"
+  },
+  "plan": {
+    "authorization": "User authorizes targeted diagnosis to identify error type,not anotherfullcoverageattempt.",
+    "source": "eed264b562deac8dd39f66ccd761590112fc1723",
+    "order": [
+      "4synthetic sensor calibrations:assertion,uncaughtJS,timeout,intentionalSIGKILL",
+      "up to3fresh diagnostic builds ofonlyoriginal60Nodecontrolgate,cache-reusingunchangedearlierbuildphases;stopatfirstfailure;remainingnot-run",
+      "read-only classification/evidence/docs/localcommit"
+    ],
+    "scope": "Original5Nodecontrolfiles/defaultconcurrency/buildbaseenv,beforeCItrue testrunnerENV. TemporaryDockerfilechangesonlyfinalRUNwithmetadataobserver/supervisor/reporter;noRootVitest/browsercampaign.",
+    "counts": {
+      "syntheticControls": 4,
+      "maxTargetGateInvocations": 3,
+      "targetCasesPerGate": 60,
+      "maxTargetNamedExecutions": 180,
+      "rootCoverageRuns": 0
+    },
+    "observation": "Parent-side ChildProcessspawn/exit/close/error metadata plus publicNode testreporter;externalNode supervisorexit/code/signal. No eventdelay/signalinterception/argv/envdump. Instrumentationcanperturbbehavior;newdiagnosticoutcome doesnotreconstructoldfailure.",
+    "limits": "NormalNode24flags/quotas/timeout/assertions/security unchanged;diagnosticsupervisor180soutsideguardlogsitsownwatchdogseparately. No optimizationflags/privilegedcontainer/retry-until-green/push/dispatch. Stopfirsttargetfailureand classifyratherthanrerun.",
+    "profiles": "Syntheticcalibration usesretainedMake52431260image+temporaryscripts/networknone. Target usesfrozencurrentcontext/normalDockerbuilder andtemporaryMake/Dockerfilederivedfromcanonicalprofile,targetbase;not a candidateimage/alltestsqualification.",
+    "publish": "Onlyselectedcode/signal/type/casecounts/sourcehashes,not arbitraryexception/stderr/environmentdumps. HistoricalMake2/filefailurechildcause remainsunknownunlesslaterindependentproofexists."
+  },
+  "calibration": [
+    {
+      "kind": "assertion",
+      "parent": {
+        "pid": 14,
+        "code": 1,
+        "signal": null,
+        "watchdog": false,
+        "elapsedMs": 63
+      },
+      "error": {
+        "code": "ERR_TEST_FAILURE",
+        "failureType": "testCodeFailure",
+        "exitCode": null,
+        "signal": null,
+        "causeCode": "ERR_ASSERTION"
+      },
+      "intentional": true,
+      "prototypeHookEventsDelivered": false
+    },
+    {
+      "kind": "uncaught",
+      "parent": {
+        "pid": 14,
+        "code": 1,
+        "signal": null,
+        "watchdog": false,
+        "elapsedMs": 51
+      },
+      "error": {
+        "code": "ERR_TEST_FAILURE",
+        "failureType": "testCodeFailure",
+        "exitCode": 1,
+        "signal": null,
+        "causeCode": null
+      },
+      "intentional": true,
+      "prototypeHookEventsDelivered": false
+    },
+    {
+      "kind": "timeout",
+      "parent": {
+        "pid": 14,
+        "code": 1,
+        "signal": null,
+        "watchdog": false,
+        "elapsedMs": 73
+      },
+      "error": {
+        "code": "ERR_TEST_FAILURE",
+        "failureType": "testTimeoutFailure",
+        "exitCode": null,
+        "signal": null,
+        "causeCode": null
+      },
+      "intentional": true,
+      "prototypeHookEventsDelivered": false
+    },
+    {
+      "kind": "signal",
+      "parent": {
+        "pid": 14,
+        "code": 1,
+        "signal": null,
+        "watchdog": false,
+        "elapsedMs": 51
+      },
+      "error": {
+        "code": "ERR_TEST_FAILURE",
+        "failureType": "testCodeFailure",
+        "exitCode": null,
+        "signal": "SIGKILL",
+        "causeCode": null
+      },
+      "intentional": true,
+      "prototypeHookEventsDelivered": false
+    }
+  ],
+  "observerAmendment": {
+    "beforeTarget": true,
+    "reason": "CLIpreloaderprototypehook delivers no NODE_CHILD events in calibration. Public Nodefilefailure metadata and externalparent supervisor correctly identify all4knowncontrols.",
+    "decision": "Remove unused preloader from targetargv;use only calibratedpublicreporterplusparentclose. No optimizationflags or productioneventpatch. Initial4expectednegativecalibrations retained,not rerun.",
+    "targetPublicSignalLimit": "Worker code/signal come from public Node test:fail error metadata,not a separately observed workerPID."
+  },
+  "method": {
+    "gate": "Samefivefiles/60Nodecontrols/defaultconcurrency,originalbasebuildstageenvironment beforeCItrue/Playwright runnerENV. Earlier buildphases cache-reused;no RootVitest/browserbody.",
+    "temporaryFiles": "TemporaryMake target derives canonical build,DockerfilechangesonlyfinalNodegate toseedpublicreporter+externalparent supervisor. Source observer files stayoutsideGit;not permanentpipelinefix.",
+    "observation": "Public Node test:fail error metadata(code/failureType/exitCode/signal/cause) distinguishes controls;externalNode supervisor records actual runnerparent close/code/signal. Initialinactiveprototypehook deliverednoevents andwasremovedbeforetarget;no independentworkerPIDclaim.",
+    "limits": "Instrumentation/reporters/extra supervisor andcache-reusedsetup canperturbbehavior;not cold-host/oldfailureequivalence. No JIT/optimization/assertion/deadline/worker/quotasecurity changes. External180sdiagnosticwatchdog remainsseparateandneverfires.",
+    "inputHashes": [
+      "1f937b4f615224f78e02a82a841d67e32fbc78d757b2fd11c710436663acdf61  /tmp/aih-close-fix/node-gate-diagnostic-WSIviX/observer/observe.mjs",
+      "5d92aebac882784a284e9e49e38bb9bbca2ec2db55f3900cd832fef2bfcdaa7a  /tmp/aih-close-fix/node-gate-diagnostic-WSIviX/observer/reporter.mjs",
+      "84fa5d2c7d2a80a370b7689667d245570eef1d5e04347b30eeb1d606685a3cf1  /tmp/aih-close-fix/node-gate-diagnostic-WSIviX/observer/supervise.mjs",
+      "83e295148e69a8950e4f5243a3c8bc852dd127513e9b37d676ff484533cf25dc  /tmp/aih-close-fix/node-gate-diagnostic-WSIviX/Dockerfile.diagnostic",
+      "270e01176bf7b98cc8d25e12730bac7b7cf92036076555638907b4b4e44cbc00  /tmp/aih-close-fix/node-gate-diagnostic-WSIviX/diagnostic.mk",
+      "009ea55709afa51eb5e6e6056fcf9e1deede88f277173d6bd391211c30c42e1d  .docker/e2e-suites.test.mjs",
+      "79e8d940c1ea3e3a5d47c4831b594e77b513544b1d0af8d1468e2d6e3d0b2844  .docker/Dockerfile.test"
+    ]
+  },
+  "slots": [
+    {
+      "slot": 1,
+      "makeExit": 0,
+      "imageId": "sha256:db101ca8736d81310baaf81ef684c33000e72ed6e82e1bcef4f762b69ee9c3a1",
+      "startedAt": "2026-12-05T05:29:12Z",
+      "finishedAt": "2026-12-05T05:29:38Z",
+      "parent": [
+        {
+          "pid": 21,
+          "code": 0,
+          "signal": null,
+          "watchdog": false,
+          "elapsedMs": 5609
+        }
+      ],
+      "terminalPassed": 60,
+      "terminalFailed": 0,
+      "failed": [],
+      "caseNamesMultisetSha256": "a7770c6fb6e1f45950dd14549b9caa582ccdd8955de55f04e20ad660d063ddeb",
+      "cachedEarlierSteps": 17,
+      "printedPass60": true,
+      "printedFail0": true,
+      "logSha256": "f1517a8fa7ede970f04053bf44bd4424f7af6b84f1e9025f7a5c4cea65e4ad6c",
+      "logBytes": 45075
+    },
+    {
+      "slot": 2,
+      "makeExit": 0,
+      "imageId": "sha256:b406b2da75b8f975fd7826575ca8c152f6937406ef2a2197138f835dd3885020",
+      "startedAt": "2026-12-05T05:29:38Z",
+      "finishedAt": "2026-12-05T05:29:45Z",
+      "parent": [
+        {
+          "pid": 21,
+          "code": 0,
+          "signal": null,
+          "watchdog": false,
+          "elapsedMs": 5562
+        }
+      ],
+      "terminalPassed": 60,
+      "terminalFailed": 0,
+      "failed": [],
+      "caseNamesMultisetSha256": "a7770c6fb6e1f45950dd14549b9caa582ccdd8955de55f04e20ad660d063ddeb",
+      "cachedEarlierSteps": 17,
+      "printedPass60": true,
+      "printedFail0": true,
+      "logSha256": "161a975c3ccf3f44187b64f781c563f33d316a1bcb615aad968105f293acac3f",
+      "logBytes": 44985
+    },
+    {
+      "slot": 3,
+      "makeExit": 0,
+      "imageId": "sha256:9e0a6a6df8c435da70f2eebc0010795825307ea2e17891d34f5c51ab98b6106d",
+      "startedAt": "2026-12-05T05:29:45Z",
+      "finishedAt": "2026-12-05T05:29:51Z",
+      "parent": [
+        {
+          "pid": 21,
+          "code": 0,
+          "signal": null,
+          "watchdog": false,
+          "elapsedMs": 5491
+        }
+      ],
+      "terminalPassed": 60,
+      "terminalFailed": 0,
+      "failed": [],
+      "caseNamesMultisetSha256": "a7770c6fb6e1f45950dd14549b9caa582ccdd8955de55f04e20ad660d063ddeb",
+      "cachedEarlierSteps": 17,
+      "printedPass60": true,
+      "printedFail0": true,
+      "logSha256": "6d164128d902a6558ca89d2418b28ed2413a397997dfced085b6e62a2e58d5e5",
+      "logBytes": 44981
+    }
+  ],
+  "summary": {
+    "targetInvocations": 3,
+    "targetDeclaredCasesPerInvocation": 60,
+    "namedPassExecutions": 180,
+    "failedTargetCases": 0,
+    "actualTargetParentCodes": [
+      0,
+      0,
+      0
+    ],
+    "actualTargetParentSignals": [
+      null,
+      null,
+      null
+    ],
+    "watchdogFired": false,
+    "reproducedHistoricalFailure": false,
+    "classification": "NOT REPRODUCED in bounded instrumented scope;historical underlying error type remains UNKNOWN.",
+    "historicalKnownOnly": "Original84reportedfile-level testfailed/Nodeparent1/Make2,with no childcode/signal/cause. Cannot choose assertion/uncaughtJS/timeout/native signal fromthatrawlog.",
+    "notUniversal": "3finitepasses are not a flakerate,reliabilityproof,fixor nativecure;they do notturnoriginalMake2intopass."
+  },
+  "policy": {
+    "maxSlots": 3,
+    "stopAtFirstTargetFailure": true,
+    "capReached": true,
+    "moreRuns": false,
+    "coverageGlobalRuns": 0,
+    "permanentSourceChanges": false,
+    "push": false,
+    "workflowDispatch": false,
+    "rootBrowserOrApplicationCampaign": false
+  },
+  "userWaiverAfterDiagnostic": {
+    "date": "2026-12-05",
+    "basis": "User reports known host instability and explicitly asks to ignore SIGSEGV.",
+    "scope": "Explicitly observed SIGSEGV is nonblocking for subsequent scopedwork;retain actual nativefailed result/evidence.",
+    "convertsNativeFailureToPass": false,
+    "diagnosesHistoricalUnknownError": false,
+    "waivesAssertionsTimeoutsOtherSignalsOrUnknownErrors": false,
+    "authorizesMoreDiagnosticOrGlobalRuns": false,
+    "causalStackRecovered": false
+  },
+  "status": {
+    "done": 23,
+    "partial": 11,
+    "absent": 1,
+    "total": 35,
+    "closurePercent": 65.7,
+    "unchanged": true,
+    "COV02": "PARTIAL",
+    "CI03": "ABSENT"
+  },
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/node-gate-diagnostic-WSIviX",
+  "nextArbitration": "Askuserbeforepersistingvalue-freeNodefileerrorcode/signalmetadataintocanonicalpipelineornewdiagnostic/globalattempt. Currenttemporarydiagnosiscannotrecoveroldcausality."
+}

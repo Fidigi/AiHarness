@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -190,6 +190,9 @@ describe('independent new-session defaults', () => {
       expect(calls.at(-1)).toMatchObject({ model, max_tokens: 64000, stream: true,
         thinking: budget === 'off' ? { type: 'disabled' } : { type: 'enabled', budget_tokens: budget, display: 'summarized' } });
     };
+    // A timeout can finish the test before its async finally restores shared state.
+    const retired = Promise.withResolvers<void>();
+    onTestFinished(() => retired.promise);
     try {
       getProxy().setApiKey('anthropic', 'disposable-legacy-budget-key', undefined, model);
       await services.configurationStore.patch('global', { thinking: 'high' });
@@ -232,13 +235,15 @@ describe('independent new-session defaults', () => {
       await chat('off', 'off');
       expect(calls).toHaveLength(15);
     } finally {
-      transport.mockRestore();
-      await services.trustManager.trust(root);
-      await rm(globalFile, { force: true });
-      await rm(projectFile, { force: true });
-      await services.configurationStore.patch('global', { thinkingBudgets: null, thinking: previousThinking ?? null });
-      await services.configurationStore.patch('project', { thinkingBudgets: null }, projectId);
-      await services.configurationStore.patch('session', { thinkingBudgets: null }, cacheId);
+      try {
+        transport.mockRestore();
+        await services.trustManager.trust(root);
+        await rm(globalFile, { force: true });
+        await rm(projectFile, { force: true });
+        await services.configurationStore.patch('global', { thinkingBudgets: null, thinking: previousThinking ?? null });
+        await services.configurationStore.patch('project', { thinkingBudgets: null }, projectId);
+        await services.configurationStore.patch('session', { thinkingBudgets: null }, cacheId);
+      } finally { retired.resolve(); }
     }
   });
 

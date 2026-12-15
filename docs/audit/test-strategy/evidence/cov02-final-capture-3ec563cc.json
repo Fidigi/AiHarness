@@ -1,0 +1,278 @@
+{
+  "section": 137,
+  "date": "2026-12-09",
+  "scope": "Second and final authorized local owner-file invocation. No CI, third test run or change to thresholds.",
+  "diagnostic": "3ec563cc7d8090bc9e129a323a31f088b79a68af",
+  "executable": "b1520b575b9fe9634d551bf71f3be0f88c249cce",
+  "image": "sha256:3edcfee470804ecd2150e36fbc4f2d20e8928e68b62d6680aa37e4df1241ba6c",
+  "profile": {
+    "network": "none",
+    "cpus": 2,
+    "memoryBytes": 8589934592,
+    "pids": 256,
+    "init": true,
+    "mounts": 0,
+    "outerSeconds": 180,
+    "started": "2026-12-09T19:20:03.460660923Z",
+    "finished": "2026-12-09T19:20:08.411208761Z"
+  },
+  "admission": {
+    "base": "bd35b06e7c4f087450bfca81d29b80ec3ee5eb85f09bd6718ca2add9345d24ae",
+    "current": "8da37632ef6240dbdd8a659c21faee3659d3e59b328b2fce9b9898bf5894439d",
+    "args": [
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "packages/core/src/tools/shell-command-runtime.test.ts",
+      "--coverage",
+      "--maxWorkers=1",
+      "--retry=0",
+      "--bail=1",
+      "--reporter=default",
+      "--reporter=json",
+      "--reporter=/app/.docker/unit-outcomes.mjs",
+      "--reporter=/app/.cov02-capture.mjs",
+      "--outputFile.json=/app/test-results/unit/vitest.json"
+    ],
+    "at": "2026-12-09T19:20:03.876Z",
+    "node": "v24.15.0",
+    "v8": "13.6.233.17-node.48",
+    "observer": "e7dcf1739dbb959f7e3208bc2a4d14a046b3195fad33075b3c3249d1a6173320",
+    "config": "55ea645fb3f87f792b3198d910550302c21414cadf42a39e43cb68aba8ea0f8f",
+    "lock": "87cc982e717346112a5db1ae9ec66db14d36ae4d5c37dd9d0e1d6fbe5e61d7a0"
+  },
+  "context": {
+    "invocationId": "26c71ada-04eb-4d8b-afac-6cbbe8644742",
+    "contextValid": true,
+    "context": {
+      "source": "b1520b575b9fe9634d551bf71f3be0f88c249cce",
+      "runId": "137",
+      "runAttempt": "1"
+    }
+  },
+  "execution": {
+    "cases": 17,
+    "files": 1,
+    "catalogIdentitiesMatch": true,
+    "retries": 0,
+    "repeats": 0,
+    "unhandledErrors": 0,
+    "native": {
+      "code": 1,
+      "signal": null,
+      "error": null
+    },
+    "containerExit": 1,
+    "attachExit": 1,
+    "oom": false,
+    "thresholdErrors": [
+      "ERROR: Coverage for lines (2.71%) does not meet global threshold (70%)",
+      "ERROR: Coverage for functions (1.9%) does not meet global threshold (70%)",
+      "ERROR: Coverage for statements (2.22%) does not meet global threshold (68%)",
+      "ERROR: Coverage for branches (1.09%) does not meet global threshold (55%)"
+    ]
+  },
+  "coverage": {
+    "target": "packages/core/src/tools/shell-command-runtime.ts",
+    "sourceSHA256": "67ad14c176336839aa4dbc51fb51af2bae8f14fbeba0a1fae676aab46066a05e",
+    "manifest": "8e531ac19e300b7045e58ab7e7fe4bfa0af1ef16e3c94053118481795ba0f0d3",
+    "sources": 546,
+    "location": {
+      "start": {
+        "line": 317,
+        "column": 6
+      },
+      "end": {
+        "line": 319,
+        "column": null
+      }
+    },
+    "branchType": "if",
+    "hits": [
+      8,
+      -1
+    ],
+    "nativeJSONsAgree": true,
+    "integrity": {
+      "valid": false,
+      "issueCount": 1,
+      "samples": [
+        {
+          "file": "packages/core/src/tools/shell-command-runtime.ts",
+          "metric": "b",
+          "counter": "42",
+          "branch": 1,
+          "value": -1,
+          "reason": "negative"
+        }
+      ],
+      "truncated": false
+    }
+  },
+  "capture": {
+    "files": [
+      "00-window.json",
+      "01-group.json",
+      "status.json"
+    ],
+    "status": {
+      "firstDrop": {
+        "stage": "remap-input",
+        "reason": "embedded-map"
+      },
+      "inputs": 1,
+      "outputs": 1,
+      "finals": 1,
+      "remappedHits": [
+        8,
+        -1
+      ],
+      "finalHits": [
+        8,
+        -1
+      ]
+    },
+    "rawWindow": {
+      "script": "268",
+      "offset": 209,
+      "functions": 37,
+      "ranges": 126,
+      "min": 0,
+      "max": 64,
+      "group": {
+        "stage": "group",
+        "group": 0,
+        "project": "",
+        "environment": "ssr"
+      },
+      "sha256": "d6632ca86de73828bc2a85a0349c08fa3cbf57b1c43cf92b1ccd0ab15a5e6077",
+      "byteIdenticalToSection135": true
+    },
+    "fullRemapInput": false,
+    "exactTransformReplay": false
+  },
+  "conclusion": "Earliest directly observed negative pair in this execution: return of provider.remapCoverage. Final map preserves it. Raw count values are nonnegative; these are not the same metric. No evidence of the exact generated offset/lookups, original historical inputs or historical refusal cause.",
+  "setupNote": "Host python3 unavailable before admission (exit 127); input digest checks performed with host Node. No test or container start in that precheck.",
+  "review": {
+    "sha256": "61dddda26ab973f0683541103e84452588e8598c50d0735050beb6cec4dfa282",
+    "previousReceiptSHA256": "a12d02c4536e7869e26a6fb6acdf9c3adb35aadcf49bfb92ef0fa7210ad9c4f3",
+    "inputs": [
+      {
+        "file": "attach.exit",
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      {
+        "file": "console.log",
+        "bytes": 49024,
+        "sha256": "25aee5061e59567d63c486a513f2086c947a58a8d4529770429f97ad9f102cf5"
+      },
+      {
+        "file": "container.json",
+        "bytes": 6554,
+        "sha256": "fdfa3f51fb54ce4d4733a786020633f6b92dc3310f5ff38912411759497f63a3"
+      },
+      {
+        "file": "cov02-shell-capture/00-window.json",
+        "bytes": 8526,
+        "sha256": "d6632ca86de73828bc2a85a0349c08fa3cbf57b1c43cf92b1ccd0ab15a5e6077"
+      },
+      {
+        "file": "cov02-shell-capture/01-group.json",
+        "bytes": 60,
+        "sha256": "db218732b47147028e8051e8babadc504ae14368139d6bd7ce3603850dcf9928"
+      },
+      {
+        "file": "cov02-shell-capture/status.json",
+        "bytes": 136,
+        "sha256": "4269c7f43b6101243ab06a7c4fa4956b614e165a64ba0e5d7b77d2e951c0a6a1"
+      },
+      {
+        "file": "coverage-final.json",
+        "bytes": 21903747,
+        "sha256": "3bc11fd8c6574a62f89763e9b6cb6808486fa44f6621fe689f6868e6f92a71d1"
+      },
+      {
+        "file": "executed-admit.mjs",
+        "bytes": 2439,
+        "sha256": "a6ffa3a5ee3f23708ac6bc5b2c05503abdb2e5b1de0993aee16484f6808ccfd5"
+      },
+      {
+        "file": "in/admit.mjs",
+        "bytes": 2439,
+        "sha256": "a6ffa3a5ee3f23708ac6bc5b2c05503abdb2e5b1de0993aee16484f6808ccfd5"
+      },
+      {
+        "file": "in/baseline-inputs.json",
+        "bytes": 389460,
+        "sha256": "bd35b06e7c4f087450bfca81d29b80ec3ee5eb85f09bd6718ca2add9345d24ae"
+      },
+      {
+        "file": "in/calibration.json",
+        "bytes": 7413,
+        "sha256": "367fe9dc9b8fb72eb1c6149fd5f431ca5e4722209b37a55f1c8b5507cb5c922d"
+      },
+      {
+        "file": "in/candidate-inputs.json",
+        "bytes": 389459,
+        "sha256": "8da37632ef6240dbdd8a659c21faee3659d3e59b328b2fce9b9898bf5894439d"
+      },
+      {
+        "file": "in/catalog.json",
+        "bytes": 3784,
+        "sha256": "6d2a98a2153e1005545a4195b1c4773d565bfe54a0014d1da2496ffcea501be1"
+      },
+      {
+        "file": "in/cov02-capture.mjs",
+        "bytes": 5450,
+        "sha256": "e7dcf1739dbb959f7e3208bc2a4d14a046b3195fad33075b3c3249d1a6173320"
+      },
+      {
+        "file": "in/overlay/packages/server/src/api/sidebar-http.test.ts",
+        "bytes": 18072,
+        "sha256": "a686177d193bebe0e85b3d7059fdecd9b816800bcb73a8939c3d524e08f57a67"
+      },
+      {
+        "file": "in/overlay/packages/server/src/api/sidebar-routes.ts",
+        "bytes": 4979,
+        "sha256": "7caac96f04c0a9cb9fc75f70134a4f39a6bedc937fa90efd3acc5ea7cc2aeee1"
+      },
+      {
+        "file": "in/overlay/packages/server/src/index.ts",
+        "bytes": 85600,
+        "sha256": "785fb4287383f98c61ec5219e725368073dd249bbe49329c7f21f879cd454f09"
+      },
+      {
+        "file": "in/revision.json",
+        "bytes": 5163,
+        "sha256": "c0ff9842994b5d9ba5039f9e4a6626d82b3d5d91af1a6d90d3637485d7f58570"
+      },
+      {
+        "file": "out/admission.json",
+        "bytes": 789,
+        "sha256": "703d71bb2bc7b0e3abfffe33213c6227dcf02f7b6f4c6a343123d52d922153ff"
+      },
+      {
+        "file": "out/native.json",
+        "bytes": 37,
+        "sha256": "521ad85839d4565b91d84c4ae3049467932705c2b0f2b2ab74574d05b534887e"
+      },
+      {
+        "file": "unit/outcomes.json",
+        "bytes": 6187,
+        "sha256": "cc1333b06f65ecd592326f0e07c12c385c74b7df710209f5bb1eeed91349a5bb"
+      },
+      {
+        "file": "unit/progress.jsonl",
+        "bytes": 3237,
+        "sha256": "3ef0716f91477d1930f32678376f870c3cea7b3a2275b47a34a0a0bc6c98267d"
+      },
+      {
+        "file": "unit/vitest.json",
+        "bytes": 21909018,
+        "sha256": "876987d0c5da97c0e6a825ab27f79c5878a7d6406ab21c6cc151708af87ea3f8"
+      }
+    ],
+    "containerExit": 0,
+    "oomKilled": false
+  }
+}

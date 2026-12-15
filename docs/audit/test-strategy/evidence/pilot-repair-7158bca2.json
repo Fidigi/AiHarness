@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "baseCommit": "7158bca24d16196d8ef0a967d395627d511eea88",
+  "kind": "copilot-browser-lifetime-split-and-bounded-native-diagnosis",
+  "waiver": {
+    "localHostSigsegv": "nonblocking operational waiver only; native failures retained",
+    "githubSigsegv": "blocking, not waived or diagnosed"
+  },
+  "profile": {
+    "image": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+    "node": "v24.15.0",
+    "cpus": 2,
+    "memoryGiB": 8,
+    "workers": 1,
+    "retries": 0,
+    "qualification": "retained normal Make image plus one test-only source overlay, not fresh Make or hosted integration",
+    "ptyInstrumentation": "private emitted CommandHandler catch capture only; not production code",
+    "browserNetwork": "ordinary bridge; loopback synthetic vendor transports only"
+  },
+  "source": {
+    "file": "e2e/copilot-subscription-live.spec.ts",
+    "oldSha256": "77fbdd49c66b84be51987729415f69686105f408afc152ecc62cd6ccf18c26c9",
+    "candidateSha256": "5e98bd05787f9e6da91b5bee1ff145105e72bd5e274ed1eb26ba4a1de69ff5f1",
+    "expectCallsBefore": 93,
+    "expectCallsAfter": 94
+  },
+  "setupFailure": {
+    "exitCode": 1,
+    "reason": "ambiguous private instrumentation marker",
+    "testBodiesAdmitted": false,
+    "correctedOnceBeforeVitest": true
+  },
+  "originalEvidence": {
+    "run": 47504791434,
+    "pty": {
+      "reloadTyped": true,
+      "terminalResult": "Command failed.",
+      "underlyingCause": "unknown; not proven SIGSEGV or readiness race"
+    },
+    "copilot": {
+      "testDeadlineMs": 30000,
+      "traceEnd": "all three initial/resume paths and logout observed, deadline reached during final denied-run API requests",
+      "lastApiStarts": [
+        {
+          "startMs": 928432.409,
+          "path": "/api/agent/runs"
+        },
+        {
+          "startMs": 928514.065,
+          "path": "/api/agent/runs"
+        }
+      ]
+    },
+    "mcp": {
+      "nativeExitCode": null,
+      "signal": "SIGSEGV",
+      "causalStackAvailable": false,
+      "blocking": true
+    }
+  },
+  "diagnosis": {
+    "pty": {
+      "container": {
+        "image": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+        "exitCode": 0,
+        "oomKilled": false
+      },
+      "cases": [
+        {
+          "name": "CLI discovery suppression retains explicit Markdown resources regular/skill: genuine PTY reload keeps explicit resources, ignores new settings and invokes fresh bytes",
+          "status": "passed",
+          "durationMs": 991.9581680000001
+        },
+        {
+          "name": "CLI discovery suppression retains explicit Markdown resources regular/prompt: genuine PTY reload keeps explicit resources, ignores new settings and invokes fresh bytes",
+          "status": "passed",
+          "durationMs": 870.5309849999999
+        },
+        {
+          "name": "CLI discovery suppression retains explicit Markdown resources fullscreen/skill: genuine PTY reload keeps explicit resources, ignores new settings and invokes fresh bytes",
+          "status": "passed",
+          "durationMs": 930.8232789999997
+        },
+        {
+          "name": "CLI discovery suppression retains explicit Markdown resources fullscreen/prompt: genuine PTY reload keeps explicit resources, ignores new settings and invokes fresh bytes",
+          "status": "passed",
+          "durationMs": 930.3222340000002
+        }
+      ],
+      "capturedCommandErrors": 0
+    },
+    "browserBefore": {
+      "container": {
+        "image": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+        "exitCode": 0,
+        "oomKilled": false
+      },
+      "wallMs": 65324.442,
+      "cases": [
+        {
+          "title": "native Copilot Settings en: encrypted login, private A/C/R restart/replay, cancellation and logout",
+          "durationMs": 19348,
+          "status": "passed"
+        },
+        {
+          "title": "native Copilot Settings fr: encrypted login, private A/C/R restart/replay, cancellation and logout",
+          "durationMs": 18931,
+          "status": "passed"
+        },
+        {
+          "title": "retains an MCP connection for the remaining chat view and reopens after idle expiry without losing the draft",
+          "durationMs": 12111,
+          "status": "passed"
+        }
+      ]
+    },
+    "limits": "Focused local passes do not diagnose or clear either GitHub native failure."
+  },
+  "candidate": {
+    "change": "six EN/FR x A/C/R lifetimes instead of two three-profile lifetimes",
+    "deadlineMsPerCase": 30000,
+    "strictExitCode": 0,
+    "browser": {
+      "container": {
+        "image": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+        "exitCode": 0,
+        "oomKilled": false
+      },
+      "wallMs": 90781.292,
+      "cases": [
+        {
+          "title": "native Copilot Settings en/anthropic-messages: encrypted login, private restart/replay, cancellation and logout",
+          "durationMs": 13392,
+          "status": "passed"
+        },
+        {
+          "title": "native Copilot Settings en/openai-completions: encrypted login, private restart/replay, cancellation and logout",
+          "durationMs": 12276,
+          "status": "passed"
+        },
+        {
+          "title": "native Copilot Settings en/openai-responses: encrypted login, private restart/replay, cancellation and logout",
+          "durationMs": 12931,
+          "status": "passed"
+        },
+        {
+          "title": "native Copilot Settings fr/anthropic-messages: encrypted login, private restart/replay, cancellation and logout",
+          "durationMs": 12815,
+          "status": "passed"
+        },
+        {
+          "title": "native Copilot Settings fr/openai-completions: encrypted login, private restart/replay, cancellation and logout",
+          "durationMs": 12301,
+          "status": "passed"
+        },
+        {
+          "title": "native Copilot Settings fr/openai-responses: encrypted login, private restart/replay, cancellation and logout",
+          "durationMs": 12387,
+          "status": "passed"
+        }
+      ]
+    },
+    "totalProviderRequests": 18,
+    "totalInitialAndResumeAdmissions": 12,
+    "setupLifetimesBefore": 2,
+    "setupLifetimesAfter": 6,
+    "scope": "same physical cases/private replay/export/withdrawal/security assertions, one echo effect and one enterprise continuation per selected API case",
+    "hostedIntegration": false
+  },
+  "unchanged": [
+    "product sources",
+    "CLI/PTy assertions",
+    "MCP assertions",
+    "30s test deadline",
+    "inner deadlines",
+    "V8 thresholds 68/55/70/70",
+    "coverage native-failure refusal",
+    "worker/retry configuration",
+    "quotas and security",
+    "JIT scope",
+    "visual references",
+    "CI workflow and permissions"
+  ],
+  "remaining": [
+    "PTY Command failed cause",
+    "GitHub MCP SIGSEGV cause",
+    "fresh/hosted six-case integration",
+    "global coverage merge/baseline and complete overhead"
+  ],
+  "noPushOrDispatch": true,
+  "noCoverageMergeOrPublication": true,
+  "receipts": {
+    "ptyReport": "4c69c900f302fc93097fcd9fc1f97c3688134e91fbeb3d179c8720176378c524",
+    "browserBefore": "0e475d009614952ec97dec480970cccf9808212bf72237e07325410acae473f3",
+    "browserAfter": "4d877cdae11a5c1ae66cb1aa9d8bfe4ecb777c102e2cd58dab01e69b47b77f8f",
+    "originalTrace": "5c040355156324128d0545506a1f5a1bf7422176b4b89c607f74991a2962d420",
+    "originalPtyLog": "6a9d660cd7409be76e705f1c9a48261c66e11681f48d58a95f3e68d492688d25",
+    "strictLog": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

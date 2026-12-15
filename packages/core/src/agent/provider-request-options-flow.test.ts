@@ -21,7 +21,7 @@ describe('actual requested-output admission and passive options before redaction
   for (const profile of ['identity', 'json', 'credential']) for (const kind of ['stable', 'exact-reserve', 'output-over-window', 'output-accessor', 'legacy-getter', 'inert-toJSON-data']) {
     it(`${profile}: ${kind} conserves ordinary replies or refuses before provider work without getter execution`, async () => {
       const registry = new ExtensionRegistry(), provider = new MockProvider({ type: 'mock' }, ['OK']);
-      const getter = vi.fn(() => 4096), dispatch = vi.spyOn(provider, 'streamChat'), emit = vi.spyOn(registry, 'emit');
+      const getter = vi.fn(() => 4096), dispatch = vi.spyOn(provider, 'streamChat'), emit = vi.spyOn(registry, 'emitScoped');
       const onStart = vi.fn(), onError = vi.fn(), onComplete = vi.fn(), onRetryStart = vi.fn(), signal = new AbortController().signal;
       await registry.load('owned-options', api => api.before('before:provider', data => {
         data.options.maxTokens = kind === 'exact-reserve' ? 900 : kind === 'output-over-window' ? 4096 : 64;
@@ -41,6 +41,7 @@ describe('actual requested-output admission and passive options before redaction
         expect(onStart).toHaveBeenCalledTimes(started); expect(onError).toHaveBeenCalledTimes(kind === 'output-over-window' ? 1 : 0);
         expect(emit.mock.calls.filter(([event]) => event === 'provider:call:start')).toHaveLength(started);
         expect(emit.mock.calls.filter(([event]) => event === 'provider:call:error')).toHaveLength(kind === 'output-over-window' ? 1 : 0);
+        expect(emit.mock.calls.filter(([event]) => event === 'provider:call:end')).toHaveLength(refusal ? 0 : 1);
         if (!refusal) { expect(dispatch.mock.calls[0][4]?.signal).toBe(signal); expect(dispatch.mock.calls[0][4]?.maxTokens).toBe(kind === 'exact-reserve' ? 900 : 64); }
       } finally { await registry.shutdown(); }
     });

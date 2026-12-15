@@ -1,0 +1,1192 @@
+{
+  "reviewedOn": "2026-12-05",
+  "authorization": "User approves continuation of targeted diagnosis,not a new CI/global campaign or threshold/deadline/security/policy change.",
+  "base": "82fa47220ac291492be1eeb9faedc6de4c077498",
+  "productSource": "e9f365122b55ee7189ffaae38c9c5e25ffecf158",
+  "scope": {
+    "image": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+    "profile": "Retained Make image plus exact private test/file-router phase overlays;753Core/Server/root/dependency inputs match before overlays,not full fresh-context qualification.",
+    "resources": {
+      "cpus": 2,
+      "memoryGiB": 8,
+      "network": "none;loopback only",
+      "ciWorkers": 1,
+      "originalTestTimeoutMs": 5000,
+      "httpOuterSeconds": 180
+    },
+    "plannedHttpCommands": 2,
+    "actualHttpCommands": 2,
+    "selectedBodiesPerCommand": 4,
+    "totalHttpBodyExecutions": 8,
+    "converterCommands": 1,
+    "suppliedConverterFixtures": 2,
+    "noRetries": true,
+    "noNewCI": true,
+    "noNativeMerge": true,
+    "noPermanentSourceChange": true,
+    "overlayHashes": {
+      "source": {
+        "routes": "b0cf6d9dd9a06478f604e586ac513737845b7393d1508134b7530cbbdb09fac4",
+        "test": "aecff7c66601c3dca7c647a9d99b149384b591696058bd14f792e27207d2f278"
+      },
+      "overlays": {
+        "routes": "6b01f1468e480095a514edf9640e73615f90ee682e374badc1eaf45a9d926ec2",
+        "test": "eb7e0202b260dc4ff7b83040357a26de7b728827730b3f9f4570eb6169f60ca5"
+      },
+      "scope": "Private synchronous phase observers only;original assertions/deadlines/payloads/security logic preserved."
+    }
+  },
+  "negativeCounters": {
+    "sourceRun": 47541512297,
+    "method": "Read-only comparison of four untouched native JSON coverageMaps to merged output. Match branch type/location/locations,not IDs.",
+    "partitions": [
+      {
+        "partition": 1,
+        "file": "/tmp/aih-close-fix/coverage-pilot-e9f36512-Eqwavq/artifacts/unit-results-partition-1-attempt-1/1796487708790126191/vitest.json",
+        "sha256": "0525a8c16f3f9f942922e66438620bde8b9080a6898b292a4bef26e7ef7cd50d",
+        "negativeCount": 0,
+        "negatives": [],
+        "targetValues": [
+          {
+            "file": "/app/packages/cli/src/commands/handler.ts",
+            "globalId": "253",
+            "slot": 1,
+            "globalValue": -2,
+            "matches": [
+              {
+                "id": "253",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "file": "/app/packages/core/src/agent/runtime.ts",
+            "globalId": "192",
+            "slot": 1,
+            "globalValue": -55,
+            "matches": [
+              {
+                "id": "192",
+                "value": 6
+              }
+            ]
+          },
+          {
+            "file": "/app/packages/core/src/tools/shell-command-runtime.ts",
+            "globalId": "42",
+            "slot": 1,
+            "globalValue": -3,
+            "matches": [
+              {
+                "id": "42",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "partition": 2,
+        "file": "/tmp/aih-close-fix/coverage-pilot-e9f36512-Eqwavq/artifacts/unit-results-partition-2-attempt-1/1796487700349589401/vitest.json",
+        "sha256": "b76090fe067561df018ea5d58853a9d449288f56b148ac2fee00de91ec9a9ee9",
+        "negativeCount": 4,
+        "negatives": [
+          {
+            "file": "/app/packages/core/src/agent/runtime.ts",
+            "id": "192",
+            "index": 1,
+            "value": -13,
+            "map": {
+              "loc": {
+                "start": {
+                  "line": 718,
+                  "column": 4
+                },
+                "end": {
+                  "line": 718,
+                  "column": null
+                }
+              },
+              "type": "if",
+              "locations": [
+                {
+                  "start": {
+                    "line": 718,
+                    "column": 4
+                  },
+                  "end": {
+                    "line": 718,
+                    "column": null
+                  }
+                },
+                {
+                  "start": {},
+                  "end": {}
+                }
+              ],
+              "line": 718
+            }
+          },
+          {
+            "file": "/app/packages/core/src/extensions/extension-registry.ts",
+            "id": "372",
+            "index": 1,
+            "value": -2,
+            "map": {
+              "loc": {
+                "start": {
+                  "line": 1515,
+                  "column": 16
+                },
+                "end": {
+                  "line": 1515,
+                  "column": null
+                }
+              },
+              "type": "if",
+              "locations": [
+                {
+                  "start": {
+                    "line": 1515,
+                    "column": 16
+                  },
+                  "end": {
+                    "line": 1515,
+                    "column": null
+                  }
+                },
+                {
+                  "start": {},
+                  "end": {}
+                }
+              ],
+              "line": 1515
+            }
+          },
+          {
+            "file": "/app/packages/core/src/tools/shell-command-runtime.ts",
+            "id": "42",
+            "index": 1,
+            "value": -1,
+            "map": {
+              "loc": {
+                "start": {
+                  "line": 317,
+                  "column": 6
+                },
+                "end": {
+                  "line": 319,
+                  "column": null
+                }
+              },
+              "type": "if",
+              "locations": [
+                {
+                  "start": {
+                    "line": 317,
+                    "column": 6
+                  },
+                  "end": {
+                    "line": 319,
+                    "column": null
+                  }
+                },
+                {
+                  "start": {},
+                  "end": {}
+                }
+              ],
+              "line": 317
+            }
+          },
+          {
+            "file": "/app/packages/cli/src/commands/handler.ts",
+            "id": "253",
+            "index": 1,
+            "value": -2,
+            "map": {
+              "loc": {
+                "start": {
+                  "line": 916,
+                  "column": 10
+                },
+                "end": {
+                  "line": 922,
+                  "column": null
+                }
+              },
+              "type": "if",
+              "locations": [
+                {
+                  "start": {
+                    "line": 916,
+                    "column": 10
+                  },
+                  "end": {
+                    "line": 922,
+                    "column": null
+                  }
+                },
+                {
+                  "start": {},
+                  "end": {}
+                }
+              ],
+              "line": 916
+            }
+          }
+        ],
+        "targetValues": [
+          {
+            "file": "/app/packages/cli/src/commands/handler.ts",
+            "globalId": "253",
+            "slot": 1,
+            "globalValue": -2,
+            "matches": [
+              {
+                "id": "253",
+                "value": -2
+              }
+            ]
+          },
+          {
+            "file": "/app/packages/core/src/agent/runtime.ts",
+            "globalId": "192",
+            "slot": 1,
+            "globalValue": -55,
+            "matches": [
+              {
+                "id": "192",
+                "value": -13
+              }
+            ]
+          },
+          {
+            "file": "/app/packages/core/src/tools/shell-command-runtime.ts",
+            "globalId": "42",
+            "slot": 1,
+            "globalValue": -3,
+            "matches": [
+              {
+                "id": "42",
+                "value": -1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "partition": 3,
+        "file": "/tmp/aih-close-fix/coverage-pilot-e9f36512-Eqwavq/artifacts/unit-results-partition-3-attempt-1/1796487701874085281/vitest.json",
+        "sha256": "e8b97d3f3110893f8881944640ceb1fd03a02cdb95ce19d8f8b8a2e6ecb49ae8",
+        "negativeCount": 1,
+        "negatives": [
+          {
+            "file": "/app/packages/core/src/agent/runtime.ts",
+            "id": "192",
+            "index": 1,
+            "value": -27,
+            "map": {
+              "loc": {
+                "start": {
+                  "line": 718,
+                  "column": 4
+                },
+                "end": {
+                  "line": 718,
+                  "column": null
+                }
+              },
+              "type": "if",
+              "locations": [
+                {
+                  "start": {
+                    "line": 718,
+                    "column": 4
+                  },
+                  "end": {
+                    "line": 718,
+                    "column": null
+                  }
+                },
+                {
+                  "start": {},
+                  "end": {}
+                }
+              ],
+              "line": 718
+            }
+          }
+        ],
+        "targetValues": [
+          {
+            "file": "/app/packages/cli/src/commands/handler.ts",
+            "globalId": "253",
+            "slot": 1,
+            "globalValue": -2,
+            "matches": [
+              {
+                "id": "253",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "file": "/app/packages/core/src/agent/runtime.ts",
+            "globalId": "192",
+            "slot": 1,
+            "globalValue": -55,
+            "matches": [
+              {
+                "id": "192",
+                "value": -27
+              }
+            ]
+          },
+          {
+            "file": "/app/packages/core/src/tools/shell-command-runtime.ts",
+            "globalId": "42",
+            "slot": 1,
+            "globalValue": -3,
+            "matches": [
+              {
+                "id": "42",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "partition": 4,
+        "file": "/tmp/aih-close-fix/coverage-pilot-e9f36512-Eqwavq/artifacts/unit-results-partition-4-attempt-1/1796487704020047964/vitest.json",
+        "sha256": "72ccd2ff2b641f611f2b8f7187285da164d08efa0465b5823cee871b702d7da9",
+        "negativeCount": 4,
+        "negatives": [
+          {
+            "file": "/app/packages/core/src/providers/index.ts",
+            "id": "922",
+            "index": 1,
+            "value": -18,
+            "map": {
+              "loc": {
+                "start": {
+                  "line": 3481,
+                  "column": 6
+                },
+                "end": {
+                  "line": 3481,
+                  "column": null
+                }
+              },
+              "type": "if",
+              "locations": [
+                {
+                  "start": {
+                    "line": 3481,
+                    "column": 6
+                  },
+                  "end": {
+                    "line": 3481,
+                    "column": null
+                  }
+                },
+                {
+                  "start": {},
+                  "end": {}
+                }
+              ],
+              "line": 3481
+            }
+          },
+          {
+            "file": "/app/packages/core/src/agent/runtime.ts",
+            "id": "192",
+            "index": 1,
+            "value": -21,
+            "map": {
+              "loc": {
+                "start": {
+                  "line": 718,
+                  "column": 4
+                },
+                "end": {
+                  "line": 718,
+                  "column": null
+                }
+              },
+              "type": "if",
+              "locations": [
+                {
+                  "start": {
+                    "line": 718,
+                    "column": 4
+                  },
+                  "end": {
+                    "line": 718,
+                    "column": null
+                  }
+                },
+                {
+                  "start": {},
+                  "end": {}
+                }
+              ],
+              "line": 718
+            }
+          },
+          {
+            "file": "/app/packages/core/src/extensions/extension-registry.ts",
+            "id": "307",
+            "index": 1,
+            "value": -7,
+            "map": {
+              "loc": {
+                "start": {
+                  "line": 1390,
+                  "column": 6
+                },
+                "end": {
+                  "line": 1390,
+                  "column": null
+                }
+              },
+              "type": "if",
+              "locations": [
+                {
+                  "start": {
+                    "line": 1390,
+                    "column": 6
+                  },
+                  "end": {
+                    "line": 1390,
+                    "column": null
+                  }
+                },
+                {
+                  "start": {},
+                  "end": {}
+                }
+              ],
+              "line": 1390
+            }
+          },
+          {
+            "file": "/app/packages/core/src/tools/shell-command-runtime.ts",
+            "id": "42",
+            "index": 1,
+            "value": -2,
+            "map": {
+              "loc": {
+                "start": {
+                  "line": 317,
+                  "column": 6
+                },
+                "end": {
+                  "line": 319,
+                  "column": null
+                }
+              },
+              "type": "if",
+              "locations": [
+                {
+                  "start": {
+                    "line": 317,
+                    "column": 6
+                  },
+                  "end": {
+                    "line": 319,
+                    "column": null
+                  }
+                },
+                {
+                  "start": {},
+                  "end": {}
+                }
+              ],
+              "line": 317
+            }
+          }
+        ],
+        "targetValues": [
+          {
+            "file": "/app/packages/cli/src/commands/handler.ts",
+            "globalId": "253",
+            "slot": 1,
+            "globalValue": -2,
+            "matches": [
+              {
+                "id": "253",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "file": "/app/packages/core/src/agent/runtime.ts",
+            "globalId": "192",
+            "slot": 1,
+            "globalValue": -55,
+            "matches": [
+              {
+                "id": "192",
+                "value": -21
+              }
+            ]
+          },
+          {
+            "file": "/app/packages/core/src/tools/shell-command-runtime.ts",
+            "globalId": "42",
+            "slot": 1,
+            "globalValue": -3,
+            "matches": [
+              {
+                "id": "42",
+                "value": -2
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "negativePartialValues": 9,
+    "uniqueAffectedSlots": 6,
+    "mergedSlots": [
+      {
+        "file": "/app/packages/core/src/agent/runtime.ts",
+        "line": 718,
+        "finalBranchId": "192",
+        "slot": 1,
+        "globalValue": -55
+      },
+      {
+        "file": "/app/packages/core/src/extensions/extension-registry.ts",
+        "line": 1515,
+        "finalBranchId": "372",
+        "slot": 1,
+        "globalValue": 3
+      },
+      {
+        "file": "/app/packages/core/src/tools/shell-command-runtime.ts",
+        "line": 317,
+        "finalBranchId": "42",
+        "slot": 1,
+        "globalValue": -3
+      },
+      {
+        "file": "/app/packages/cli/src/commands/handler.ts",
+        "line": 916,
+        "finalBranchId": "253",
+        "slot": 1,
+        "globalValue": -2
+      },
+      {
+        "file": "/app/packages/core/src/providers/index.ts",
+        "line": 3481,
+        "finalBranchId": "922",
+        "slot": 1,
+        "globalValue": 136
+      },
+      {
+        "file": "/app/packages/core/src/extensions/extension-registry.ts",
+        "line": 1390,
+        "finalBranchId": "307",
+        "slot": 1,
+        "globalValue": 277
+      }
+    ],
+    "threeGlobalSums": {
+      "cliHandler": [
+        0,
+        -2,
+        0,
+        0
+      ],
+      "coreRuntime": [
+        6,
+        -13,
+        -27,
+        -21
+      ],
+      "shellRuntime": [
+        0,
+        -1,
+        0,
+        -2
+      ]
+    },
+    "healthyProducersAlsoContainNegativeValues": true,
+    "mergeIsOrigin": false,
+    "unrecovered": "Original raw V8 range generation/resolution cause not recovered. Stored converted reports and the supplied converter fixtures are not an independently recovered original raw-range/source-map witness.",
+    "converter": {
+      "version": "1.0.7",
+      "commandExit": 0,
+      "imageId": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+      "suppliedFixtures": [
+        {
+          "name": "consistent",
+          "enclosing": 3,
+          "thenCount": 2,
+          "branch": [
+            2,
+            1
+          ],
+          "map": {
+            "loc": {
+              "start": {
+                "line": 1,
+                "column": 32
+              },
+              "end": {
+                "line": 1,
+                "column": 56
+              }
+            },
+            "type": "if",
+            "locations": [
+              {
+                "start": {
+                  "line": 1,
+                  "column": 32
+                },
+                "end": {
+                  "line": 1,
+                  "column": 56
+                }
+              },
+              {
+                "start": {},
+                "end": {}
+              }
+            ],
+            "line": 1
+          },
+          "suppliedFixture": true,
+          "actualRuntimeReproduction": false
+        },
+        {
+          "name": "supplied-enclosing-smaller",
+          "enclosing": 1,
+          "thenCount": 3,
+          "branch": [
+            3,
+            -2
+          ],
+          "map": {
+            "loc": {
+              "start": {
+                "line": 1,
+                "column": 32
+              },
+              "end": {
+                "line": 1,
+                "column": 56
+              }
+            },
+            "type": "if",
+            "locations": [
+              {
+                "start": {
+                  "line": 1,
+                  "column": 32
+                },
+                "end": {
+                  "line": 1,
+                  "column": 56
+                }
+              },
+              {
+                "start": {},
+                "end": {}
+              }
+            ],
+            "line": 1
+          },
+          "suppliedFixture": true,
+          "actualRuntimeReproduction": false
+        }
+      ],
+      "sourceMechanism": "ast-v8-to-istanbul onBranch creates an absent-else count as enclosing=getCount(if.start) minus previous then count. No clamp. Synthetic3-2 gives1;1-3 gives-2 from nonnegative supplied ranges.",
+      "limitation": "Actual installed converter calibrated,not a reproduction of original V8 runtime cause or approval to normalize counts."
+    }
+  },
+  "profiles": [
+    {
+      "name": "plain",
+      "commandExit": 0,
+      "container": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-05T18:04:50.142449009Z",
+        "FinishedAt": "2026-12-05T18:05:01.103230693Z"
+      },
+      "imageId": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+      "inputCheck": {
+        "count": 753,
+        "bad": [],
+        "node": "v24.15.0",
+        "vitest": "5.0.3",
+        "converter": "1.0.7"
+      },
+      "selected": [
+        {
+          "title": "applies the file limit to actual bytes (104857599)",
+          "status": "passed",
+          "duration": 2998.945695
+        },
+        {
+          "title": "applies the file limit to actual bytes (104857601)",
+          "status": "passed",
+          "duration": 150.70105299999977
+        },
+        {
+          "title": "downloads exactly 100 MiB as a byte-identical attachment",
+          "status": "passed",
+          "duration": 2558.6547469999996
+        },
+        {
+          "title": "applies the batch limit before publishing any member (104857599)",
+          "status": "passed",
+          "duration": 2573.021466
+        }
+      ],
+      "nativeCounts": {
+        "passed": 4,
+        "failed": 0,
+        "filteredPending": 8
+      },
+      "terminalSidecar": null,
+      "bodyEntries": [
+        {
+          "case": "single-104857599",
+          "startedAt": 2321.0595,
+          "scans": [
+            {
+              "bytes": 104857599,
+              "ms": 2411.9320460000004,
+              "userMicros": 2291249,
+              "systemMicros": 110125
+            }
+          ],
+          "parse": [
+            {
+              "event": "parse:start",
+              "at": 2329.714903
+            },
+            {
+              "event": "parse:end",
+              "at": 2528.517466,
+              "bytes": 104857599
+            }
+          ],
+          "afterEach": [
+            {
+              "event": "afterEach:start",
+              "at": 5319.359343,
+              "active": 0
+            },
+            {
+              "event": "afterEach:end",
+              "at": 5319.430968,
+              "active": 0
+            }
+          ]
+        },
+        {
+          "case": "single-104857601",
+          "startedAt": 5319.993584,
+          "scans": [],
+          "parse": [
+            {
+              "event": "parse:start",
+              "at": 5330.470862
+            },
+            {
+              "event": "parse:rejected",
+              "at": 5463.290038
+            }
+          ],
+          "afterEach": [
+            {
+              "event": "afterEach:start",
+              "at": 5470.119106,
+              "active": 0
+            },
+            {
+              "event": "afterEach:end",
+              "at": 5470.222309,
+              "active": 0
+            }
+          ]
+        },
+        {
+          "case": "download",
+          "startedAt": 5470.817357,
+          "scans": [
+            {
+              "bytes": 104857600,
+              "ms": 2308.2311609999997,
+              "userMicros": 2242271,
+              "systemMicros": 114269
+            }
+          ],
+          "parse": [],
+          "afterEach": [
+            {
+              "event": "afterEach:start",
+              "at": 8028.790697,
+              "active": 0
+            },
+            {
+              "event": "afterEach:end",
+              "at": 8028.866302,
+              "active": 0
+            }
+          ]
+        },
+        {
+          "case": "batch-104857599",
+          "startedAt": 8029.41326,
+          "scans": [
+            {
+              "bytes": 57671680,
+              "ms": 1278.1607190000004,
+              "userMicros": 1238381,
+              "systemMicros": 63077
+            },
+            {
+              "bytes": 47185919,
+              "ms": 1041.0414,
+              "userMicros": 1030686,
+              "systemMicros": 21910
+            }
+          ],
+          "parse": [
+            {
+              "event": "parse:start",
+              "at": 8037.065847
+            },
+            {
+              "event": "parse:end",
+              "at": 8151.262582,
+              "bytes": 104857599
+            }
+          ],
+          "afterEach": [
+            {
+              "event": "afterEach:start",
+              "at": 10601.908056,
+              "active": 0
+            },
+            {
+              "event": "afterEach:end",
+              "at": 10601.948885,
+              "active": 0
+            }
+          ]
+        }
+      ],
+      "phaseBytes": 1909,
+      "hashes": [
+        {
+          "file": "vitest.json",
+          "sha256": "9e42196134518ff5755a974f3c257bdff5a33e9e9a1c31be98cb1a5c7b314fce"
+        },
+        {
+          "file": "phases.jsonl",
+          "sha256": "c456c320eb9bf68d6ef6c9b7baf01c4caf3fad0c85ca73a9cae1d318235c2fbc"
+        },
+        {
+          "file": "console.log",
+          "sha256": "b3eafc79375960e2f1cae83947d2ef4175bbfacdc724d1dcd70528a306fa3c43"
+        }
+      ],
+      "sidecarLimitation": "Sidecar fixed path was omitted by initial /diag-only export before container removal. Native0/4passed JSON/explicit body/phase evidence remain;no paired-sidecar qualification or rerun."
+    },
+    {
+      "name": "v8",
+      "commandExit": 1,
+      "container": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 1,
+        "Error": "",
+        "StartedAt": "2026-12-05T18:05:56.327762798Z",
+        "FinishedAt": "2026-12-05T18:06:13.254075892Z"
+      },
+      "imageId": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+      "inputCheck": {
+        "count": 753,
+        "bad": [],
+        "node": "v24.15.0",
+        "vitest": "5.0.3",
+        "converter": "1.0.7"
+      },
+      "selected": [
+        {
+          "title": "applies the file limit to actual bytes (104857599)",
+          "status": "passed",
+          "duration": 3946.075061
+        },
+        {
+          "title": "applies the file limit to actual bytes (104857601)",
+          "status": "passed",
+          "duration": 140.41592800000035
+        },
+        {
+          "title": "downloads exactly 100 MiB as a byte-identical attachment",
+          "status": "passed",
+          "duration": 3722.8232590000007
+        },
+        {
+          "title": "applies the batch limit before publishing any member (104857599)",
+          "status": "passed",
+          "duration": 3813.931029000001
+        }
+      ],
+      "nativeCounts": {
+        "passed": 4,
+        "failed": 0,
+        "filteredPending": 8
+      },
+      "terminalSidecar": {
+        "unhandledErrors": 0,
+        "states": {
+          "passed": 4,
+          "skipped": 8
+        }
+      },
+      "bodyEntries": [
+        {
+          "case": "single-104857599",
+          "startedAt": 2405.63594,
+          "scans": [
+            {
+              "bytes": 104857599,
+              "ms": 3530.0511519999995,
+              "userMicros": 3471753,
+              "systemMicros": 104239
+            }
+          ],
+          "parse": [
+            {
+              "event": "parse:start",
+              "at": 2413.977607
+            },
+            {
+              "event": "parse:end",
+              "at": 2643.667339,
+              "bytes": 104857599
+            }
+          ],
+          "afterEach": [
+            {
+              "event": "afterEach:start",
+              "at": 6350.914519,
+              "active": 0
+            },
+            {
+              "event": "afterEach:end",
+              "at": 6350.95378,
+              "active": 0
+            }
+          ]
+        },
+        {
+          "case": "single-104857601",
+          "startedAt": 6351.257346,
+          "scans": [],
+          "parse": [
+            {
+              "event": "parse:start",
+              "at": 6354.640363
+            },
+            {
+              "event": "parse:rejected",
+              "at": 6488.791487
+            }
+          ],
+          "afterEach": [
+            {
+              "event": "afterEach:start",
+              "at": 6491.47955,
+              "active": 0
+            },
+            {
+              "event": "afterEach:end",
+              "at": 6491.522989,
+              "active": 0
+            }
+          ]
+        },
+        {
+          "case": "download",
+          "startedAt": 6491.681624,
+          "scans": [
+            {
+              "bytes": 104857600,
+              "ms": 3459.2077039999995,
+              "userMicros": 3397482,
+              "systemMicros": 102231
+            }
+          ],
+          "parse": [],
+          "afterEach": [
+            {
+              "event": "afterEach:start",
+              "at": 10214.257369,
+              "active": 0
+            },
+            {
+              "event": "afterEach:end",
+              "at": 10214.338961,
+              "active": 0
+            }
+          ]
+        },
+        {
+          "case": "batch-104857599",
+          "startedAt": 10214.544097,
+          "scans": [
+            {
+              "bytes": 57671680,
+              "ms": 1916.2178769999991,
+              "userMicros": 1891874,
+              "systemMicros": 35953
+            },
+            {
+              "bytes": 47185919,
+              "ms": 1563.5574589999997,
+              "userMicros": 1535989,
+              "systemMicros": 31450
+            }
+          ],
+          "parse": [
+            {
+              "event": "parse:start",
+              "at": 10219.634045
+            },
+            {
+              "event": "parse:end",
+              "at": 10381.987963,
+              "bytes": 104857599
+            }
+          ],
+          "afterEach": [
+            {
+              "event": "afterEach:start",
+              "at": 14028.259562,
+              "active": 0
+            },
+            {
+              "event": "afterEach:end",
+              "at": 14028.291937,
+              "active": 0
+            }
+          ]
+        }
+      ],
+      "phaseBytes": 1927,
+      "hashes": [
+        {
+          "file": "vitest.json",
+          "sha256": "35b86c8a2492b83d41ebba8e4857cc0cee21560489bc1a11d47c5edc0265bfd0"
+        },
+        {
+          "file": "phases.jsonl",
+          "sha256": "9be79d5111658814ad5ea9abec19d3f5e57b2b234c5b007fd64d679c8c43ab97"
+        },
+        {
+          "file": "console.log",
+          "sha256": "bafea8b24806480fd880d1ea032624be8624034c2e17eb4ed5437b299caf95b7"
+        }
+      ],
+      "sidecarLimitation": null
+    }
+  ],
+  "transferFindings": {
+    "originalFiveGithubFailuresRemainFailed": true,
+    "localThreeImplicatedRowsPlusOneOversizeControlPerProfile": true,
+    "timeOutReproduced": false,
+    "plainScanMs": [
+      2411.932046,
+      2308.231161,
+      2319.202119
+    ],
+    "v8ScanMs": [
+      3530.051152,
+      3459.207704,
+      3479.775336
+    ],
+    "commonPhase": "Synchronous containsKnownCredential;CPU time tracks scan elapsed. Parsing is shorter and oversize control rejects before scan.",
+    "loop": {
+      "source": "packages/core/src/providers/credentials.ts",
+      "function": "buildStreamMatcher().suffixLength",
+      "statements": [
+        {
+          "line": 442,
+          "hits": 314572798
+        },
+        {
+          "line": 443,
+          "hits": 314572798
+        },
+        {
+          "line": 444,
+          "hits": 314572798
+        }
+      ],
+      "iterations": 314572798,
+      "meaning": "Exactly byte total of the three allowed approximately100MiB payloads;entire pending string is traversed by JS UTF16-unit loop to find suffix. Whole-chunk redaction is separately performed by redactPrefix."
+    },
+    "limits": "Single serial local pair with phase-source overlays;not same runner/order/full-shard equivalence or pureV8 overhead. Eight original owner neighbours percommand are filtered,not executed or new passes. Original five remote failures are not cured or all re-examined."
+  },
+  "nativeAuthority": {
+    "plain": 0,
+    "v8": 1,
+    "v8Reason": "All4selected tests pass;unchanged global coverage thresholds fail on focused scope. Native1 retained,not relabelledPASS.",
+    "focusedPercentagesAreProductBaseline": false,
+    "unhandledV8": 0
+  },
+  "collection": {
+    "firstDriverExit": 1,
+    "firstDriverError": "Post-execution ENOENT on omitted plain outcomes path;not ordinary case failure. Native0/4JSONpasses preserved. No plain rerun.",
+    "remainingCommandExit": 0,
+    "correction": "Copy fixed sidecar path before deleting remaining predeclared V8 container only.",
+    "plainPublicSidecarMissing": true
+  },
+  "proposedArbitration": {
+    "performance": "Approve a scoped suffix-matcher optimization bounded by longest active variant,keeping full credential matching/split/overlap/encoding/limit behavior,original100MiB assertions/5000ms and normal runtime profiles. Prove semantics and target performance before any campaign.",
+    "coverageQuality": "Separately approve explicit partial/global raw-counter integrity diagnostics and failed qualification while retaining native reports;no clamping,dependency update or silent acceptance. Original V8 range cause remains open."
+  },
+  "status": {
+    "done": 23,
+    "partial": 12,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 65.7,
+    "COV02": "PARTIAL",
+    "CI03": "PARTIAL",
+    "changed": false
+  },
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/coverage-diagnosis-82fa4722-aQ6Bqk",
+  "validation": {
+    "dockerEvidenceScopeNativeStatusExit": 0,
+    "documentationCheck": "PASS:163Markdown/2204local links",
+    "gitDiffCheck": "PASS",
+    "noGlobalReplay": true,
+    "noNativeMerge": true,
+    "plainSidecarMissingStillExplicit": true
+  }
+}

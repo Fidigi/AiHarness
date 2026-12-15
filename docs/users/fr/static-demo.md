@@ -43,4 +43,4 @@ Le workflow Pages dédié valide les pull requests sans autorité de déploiemen
 
 L’artefact est borné et vérifié contre des formes de secrets représentatives ; cela ne garantit pas la détection de tout secret arbitraire. Les données synthétiques rédigées et l’absence d’entrées de credentials, d’imports backend et d’exécution hôte constituent la frontière principale. La publication suppose un checkout fiable sans mutation concurrente ; ce n’est pas un bac à sable contre un hôte hostile.
 
-Consultez la [référence d’implémentation, de validation et de maintenance](../../ai/topics/static-demo.md) et le [guide de production](./user-guide.md).
+Consultez la [référence d’implémentation, de validation et de maintenance](../../ai/topics/web/static-demo.md) et le [guide de production](./user-guide.md).

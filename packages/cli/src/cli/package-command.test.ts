@@ -47,10 +47,13 @@ const args = process.argv.slice(2);
 fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ executable: process.argv[1], args }) + '\\n');
 if (args[0] === 'view') console.log('"1.0.0"');
 else {
-  const spec = args.at(-1); const name = spec.startsWith('@demo/') ? spec : '@demo/plugin';
+  const spec = args.at(-1); const match = spec.match(/^(@demo\\/[^@]+)(?:@(.+))?$/); const name = match ? match[1] : '@demo/plugin';
+  const version = match?.[2] || (fs.existsSync(${JSON.stringify(path.join(root, 'version'))}) ? fs.readFileSync(${JSON.stringify(path.join(root, 'version'))}, 'utf8') : '1.0.0');
   const dest = path.join(args[args.indexOf('--prefix') + 1], 'node_modules', ...name.split('/'));
   fs.mkdirSync(dest, { recursive: true });
-  fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ name, version: '1.0.0' }));
+  fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ name, version }));
+  if (fs.existsSync(${JSON.stringify(path.join(root, 'failure'))}) && fs.readFileSync(${JSON.stringify(path.join(root, 'failure'))}, 'utf8') === name) process.exit(7);
+  if (fs.existsSync(${JSON.stringify(path.join(root, 'wait'))}) && fs.readFileSync(${JSON.stringify(path.join(root, 'wait'))}, 'utf8') === name) { fs.writeFileSync(${JSON.stringify(path.join(root, 'started'))}, 'started'); setInterval(()=>{if(!fs.existsSync(${JSON.stringify(path.join(root,'wait'))}))process.exit(7);},25); }
 }
 `;
   for (const executable of [wrapper, path.join(bin, 'npm')]) {
@@ -119,7 +122,7 @@ const [log, literal, ...args] = process.argv.slice(2);
 fs.appendFileSync(log, JSON.stringify({ version: '${version}', args, literal, env: process.env }) + '\\n');
 if (args[0] === 'view') console.log('"${version}"');
 else {
-if (!args.includes('--ignore-scripts')) process.exit(10);
+if (args.includes('--ignore-scripts') || !args.includes('--legacy-peer-deps')) process.exit(10);
 const dest = path.join(args[args.indexOf('--prefix') + 1], 'node_modules', '@demo', 'plugin');
 fs.mkdirSync(dest, { recursive: true });
 fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ name: '@demo/plugin', version: '${version}' }));
@@ -147,7 +150,7 @@ fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ name: '@demo/
       for (const entry of entries) {
         expect(entry.literal).toBe(literal);
         expect(entry.env.OPENAI_API_KEY).toBeUndefined();
-        expect(entry.env.npm_config_ignore_scripts).toBe('true');
+        expect(entry.env.npm_config_ignore_scripts).toBeUndefined();
       }
       await expect(readFile(marker)).rejects.toMatchObject({ code: 'ENOENT' });
       await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ npmCommand: ['./private-missing-executable', 'private-prefix'] }));
@@ -158,6 +161,35 @@ fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ name: '@demo/
       await rm(root, { recursive: true, force: true });
     }
   }, 20000);
+
+  it('prints truthful JSON/text update-all outcomes and exits nonzero after partial success', async () => {
+    const f=await commandBoundaryFixture();
+    try {
+      for(const name of ['a','b','c','pin@1.2.3']) await f.run(['install',`npm:@demo/${name}`,'--global','--no-approve','--json']);
+      await writeFile(path.join(f.root,'version'),'2.0.0');await writeFile(path.join(f.root,'failure'),'@demo/b');
+      const output=await f.run(['update','--global','--json','--no-approve']).then(()=>{throw new Error('Partial update must fail the CLI');},error=>{
+        expect(error).toMatchObject({code:1,stderr:''});return JSON.parse(error.stdout);
+      });
+      expect(output.updateBatch.outcomes.map((item:{state:string})=>item.state)).toEqual(['updated','failed','updated','skipped']);
+      expect(output.packages.map((pkg:{version:string})=>pkg.version)).toEqual(['2.0.0','1.0.0','2.0.0','1.2.3']);
+      const listed=await f.run(['list','--json']);expect(JSON.parse(listed.stdout).updateBatch).toBeUndefined();
+      await writeFile(path.join(f.root,'failure'),'');
+      const text=await f.run(['update','--global','--no-approve']);expect(text.stdout).toContain('npm:@demo/b (global): updated');expect(text.stdout).toContain('npm:@demo/pin@1.2.3 (global): skipped (pinned)');
+      const pinned=await f.run(['update','@demo/pin','--global','--json','--no-approve']);expect(JSON.parse(pinned.stdout).packages.find((pkg:{source:string})=>pkg.source.endsWith('@1.2.3')).version).toBe('1.2.3');
+      for(const [signal,code,version] of [['SIGINT',130,'3.0.0'],['SIGTERM',143,'4.0.0']] as const) {
+      await rm(path.join(f.root,'started'),{force:true});await writeFile(path.join(f.root,'version'),version);await writeFile(path.join(f.root,'wait'),'@demo/b');
+      const executing=promisify(execFile)(process.execPath,[emittedCli,'package','update','--global','--json','--no-approve'],{cwd:path.join(f.root,'project'),env:{...process.env,HOME:f.root,AI_HARNESS_AGENT_DIR:f.agent},timeout:10000});
+      const interrupted=executing.then(()=>{throw new Error('Expected interrupted batch');},error=>error);
+      try {
+        const deadline=Date.now()+5000;while(!(await readFile(path.join(f.root,'started'),'utf8').catch(()=>''))&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,25));
+        expect(await readFile(path.join(f.root,'started'),'utf8')).toBe('started');executing.child.kill(signal);
+        const error=await interrupted;expect(error).toMatchObject({code});
+        expect(JSON.parse(error.stdout).updateBatch).toMatchObject({cancelled:true,outcomes:[{state:'updated'},{state:'cancelled'},{state:'not-attempted'},{state:'not-attempted'}]});
+      } finally {await rm(path.join(f.root,'wait'),{force:true});if(executing.child.exitCode===null)executing.child.kill('SIGKILL');}
+      expect(JSON.parse((await f.run(['list','--json'])).stdout).packages.map((pkg:{version:string})=>pkg.version)).toEqual([version,'2.0.0','2.0.0','1.2.3']);
+      }
+    } finally {await rm(f.root,{recursive:true,force:true});}
+  },30000);
 
   it.each([
     { name: 'global string', global: JSON.stringify({ npmCommand: 'private malformed command' }) },

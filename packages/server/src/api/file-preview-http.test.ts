@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { link, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { link, mkdir, mkdtemp, rename, rm, symlink, truncate, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { start, stop } from '../index.js';
-import { docxDocument, pdfDocument } from '../../../../tests/fixtures/web04-documents.js';
+import { docxDocument, embeddedDocxPng, pdfDocument, richDocxDocument } from '../../../../tests/fixtures/web04-documents.js';
 
 describe('native authenticated document reads', () => {
   let root: string, cwd: string, base: string;
@@ -51,14 +51,128 @@ describe('native authenticated document reads', () => {
       expect(response.status).toBe(422);
       expect(await response.json()).toEqual({ code: 'FILE_PREVIEW_INVALID', error: 'Document preview unavailable.' });
     }
-    await writeFile(path.join(cwd, 'large.pdf'), Buffer.alloc(2 * 1024 * 1024 + 1));
-    expect((await read('large.pdf')).status).toBe(413);
+    for (const file of ['large.pdf', 'large.docx']) {
+      await writeFile(path.join(cwd, file), Buffer.alloc(2 * 1024 * 1024 + 1));
+      expect((await read(file)).status).toBe(413);
+    }
+  });
+
+  it('decodes bounded text previews with BOMs and Unicode replacement without changing binary or download behavior', async () => {
+    expect((await fetch(`${base}/api/workspaces/trust`, { method: 'POST', headers: { Authorization: `Bearer ${admin}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cwd, confirm: true }) })).status).toBe(200);
+    const file = (name: string, route = 'content') => fetch(`${base}/api/files/${route}?${new URLSearchParams({ cwd, path: name })}`, {
+      headers: { Authorization: `Bearer ${user}` },
+    });
+    const text = '你好 😀\n\uFEFFseconde ligne';
+    const le = Buffer.from('\uFEFF' + text, 'utf16le');
+    const be = Buffer.from(le).swap16();
+    const cases = [
+      { name: 'windows-le.log', bytes: le, content: text, lineCount: 2 },
+      { name: 'windows-be.log', bytes: be, content: text, lineCount: 2 },
+      { name: 'odd-le.txt', bytes: Buffer.from([0xff, 0xfe, 0x41, 0x00, 0x42]), content: 'A�', lineCount: 1 },
+      { name: 'unpaired-be.txt', bytes: Buffer.from([0xfe, 0xff, 0xd8, 0x00, 0x00, 0x41]), content: '�A', lineCount: 1 },
+      { name: 'broken-utf8.txt', bytes: Buffer.from([0x41, 0xff, 0x0a, 0xe2, 0x82]), content: 'A�\n�', lineCount: 2 },
+      { name: 'utf8-bom.txt', bytes: Buffer.from('\uFEFFexisting text'), content: 'existing text', lineCount: 1 },
+    ];
+    for (const { name, bytes, content, lineCount } of cases) {
+      await writeFile(path.join(cwd, name), bytes);
+      const response = await file(name);
+      expect(response.status).toBe(200);
+      expect.soft(await response.json(), name).toMatchObject({ binary: false, size: bytes.length, content, lineCount });
+    }
+    await writeFile(path.join(cwd, 'graphic.bin'), Buffer.from([0x41, 0x00, 0xff]));
+    const binary = await file('graphic.bin').then(response => response.json());
+    expect(binary).toMatchObject({ binary: true, size: 3 });
+    expect(binary).not.toHaveProperty('content');
+    expect(binary).not.toHaveProperty('lineCount');
+    await writeFile(path.join(cwd, 'wide.log'), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.alloc(2 * 1024 * 1024)]));
+    const oversized = await file('wide.log');
+    expect(oversized.status).toBe(413);
+    expect(await oversized.json()).toMatchObject({ tooLarge: true, downloadable: true, size: 2 * 1024 * 1024 + 2 });
+    const download = await file('windows-be.log', 'download');
+    expect(download.status).toBe(200);
+    expect(Buffer.from(await download.arrayBuffer())).toEqual(be);
+    await writeFile(path.join(cwd, 'decoded-sensitive.txt'), Buffer.from(`\uFEFFbefore ${admin} after`, 'utf16le'));
+    const sensitive = await file('decoded-sensitive.txt').then(response => response.json());
+    expect.soft(sensitive).toMatchObject({ content: 'before [REDACTED] after', binary: false });
+  });
+
+  it('pages stable large text without splitting Unicode or credentials and refuses old file versions', async () => {
+    expect((await fetch(`${base}/api/workspaces/trust`, { method: 'POST', headers: { Authorization: `Bearer ${admin}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cwd, confirm: true }) })).status).toBe(200);
+    const source = (name: string, options: Record<string, string> = {}) => fetch(`${base}/api/files/source?${new URLSearchParams({ cwd, path: name, ...options })}`, {
+      headers: { Authorization: `Bearer ${user}` },
+    });
+    const chunk = 256 * 1024;
+    const name = 'large-paged.log', other = 'large-utf16.log';
+    const target = path.join(cwd, name);
+    const bytes = Buffer.concat([Buffer.alloc(chunk - 2, 65), Buffer.from('😀'), Buffer.alloc(chunk - 8, 65), Buffer.from(admin), Buffer.alloc(2 * 1024 * 1024, 66)]);
+    await writeFile(target, bytes);
+    await writeFile(path.join(cwd, other), Buffer.from('\uFEFF' + 'A'.repeat(chunk / 2 - 2) + '😀' + 'B'.repeat(1024 * 1024), 'utf16le').swap16());
+    const read = async (file: string, cursor?: string, after?: number) => {
+      const response = await source(file, cursor ? { cursor, after: String(after) } : {});
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    const first = await read(name);
+    expect(first.nextOffset).toBe(chunk);
+    expect(first.content.length).toBe(chunk - 2);
+    const second = await read(name, first.cursor, chunk);
+    expect(second.content.startsWith('😀')).toBe(true);
+    expect(second.content.endsWith(admin.slice(0, 6))).toBe(false);
+    expect(await read(name, first.cursor, chunk)).toEqual(second);
+    const third = await read(name, first.cursor, 2 * chunk);
+    expect(third.content.startsWith('[REDACTED]B')).toBe(true);
+    const foreign = await source(other, { cursor: first.cursor, after: String(third.nextOffset) });
+    expect(foreign.status).toBe(409);
+    expect((await source(name, { cursor: first.cursor, after: String(third.nextOffset + 1) })).status).toBe(409);
+    await writeFile(target + '.replacement', bytes);
+    await rename(target + '.replacement', target);
+    const changed = await source(name, { cursor: first.cursor, after: String(third.nextOffset) });
+    expect(changed.status).toBe(409);
+    expect(await changed.json()).toMatchObject({ code: 'FILE_SOURCE_CHANGED' });
+    const wide = await read(other);
+    expect(wide.content.length).toBe(chunk / 2 - 2);
+    expect((await read(other, wide.cursor, chunk)).content.startsWith('😀B')).toBe(true);
+    await truncate(path.join(cwd, other), 1);
+    expect((await source(other, { cursor: wide.cursor, after: String(2 * chunk) })).status).toBe(409);
+    const oversized = path.join(cwd, 'past-source-limit.log');
+    await writeFile(oversized, '');
+    await truncate(oversized, 64 * 1024 * 1024 + 1);
+    expect((await source(path.basename(oversized))).status).toBe(413);
+  });
+
+  it('returns trusted HTML as a typed optional projection and withholds sensitive decoded text', async () => {
+    await writeFile(path.join(cwd, 'visual.htm'), Buffer.from('\uFEFF<h2>Bonjour 😀</h2><script>document.title="not used"</script>', 'utf16le').swap16());
+    expect((await read('visual.htm', '')).status).toBe(401);
+    expect((await fetch(`${base}/api/workspaces/trust`, { method: 'POST', headers: { Authorization: `Bearer ${admin}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cwd, confirm: true }) })).status).toBe(200);
+    expect((await read('visual.htm', user, cwd, 'https://foreign.invalid')).status).toBe(403);
+    const response = await read('visual.htm', user);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toMatch(/^application\/json/);
+    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(await response.json()).toEqual({ kind: 'html', nodes: [{ tag: 'h2', children: ['Bonjour 😀'] }] });
+    const encoded = [...admin].map(char => `&#${char.codePointAt(0)};`).join('');
+    await writeFile(path.join(cwd, 'protected.html'), `<p>${encoded}</p>`);
+    expect(await (await read('protected.html')).json()).toEqual({ kind: 'html' });
+    await writeFile(path.join(cwd, 'structure-limit.htm'), '<div>'.repeat(16) + 'deep' + '</div>'.repeat(16));
+    expect(await (await read('structure-limit.htm')).json()).toEqual({ kind: 'html' });
+    await writeFile(path.join(cwd, 'oversized.html'), Buffer.alloc(2 * 1024 * 1024 + 1, 65));
+    expect((await read('oversized.html')).status).toBe(413);
   });
 
   it('redacts decoded DOCX text and refuses sensitive PDF bytes, preserving independent attachment downloads', async () => {
-    await writeFile(path.join(cwd, 'secret.docx'), docxDocument(`<w:p><w:r><w:t>Before &#119;${admin.slice(1)} After</w:t></w:r></w:p>`));
-    const text = await read('secret.docx').then(response => response.text());
-    expect(text).toContain('Before'); expect(text).toContain('After'); expect(text).not.toContain(admin);
+    await writeFile(path.join(cwd, 'secret.docx'), docxDocument(`<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Before &#119;</w:t></w:r><w:r><w:t>${admin.slice(1)} After</w:t></w:r></w:p>`));
+    const text = await read('secret.docx').then(response => response.json());
+    expect(text).toEqual({ kind: 'docx', text: 'Before [REDACTED] After' });
+    await writeFile(path.join(cwd, 'image-secret.docx'), richDocxDocument(embeddedDocxPng(admin)));
+    const rich = await read('image-secret.docx', user);
+    expect(rich.status).toBe(200);
+    const dto = await rich.json();
+    expect(dto.blocks.map((block: { kind: string }) => block.kind)).toEqual(['heading', 'list', 'list', 'table', 'paragraph']);
+    expect(JSON.stringify(dto)).not.toContain(admin);
     await writeFile(path.join(cwd, 'secret.pdf'), Buffer.concat([pdfDocument(), Buffer.from(admin)]));
     expect((await read('secret.pdf')).status).toBe(409);
     const download = await fetch(`${base}/api/files/download?${new URLSearchParams({ cwd, path: 'sample.docx' })}`, { headers: { Authorization: `Bearer ${user}` } });

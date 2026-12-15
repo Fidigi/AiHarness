@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "criterion": "REL-03",
+  "date": "2026-12-07",
+  "baseline": "85a326098d525531cdb8947375535a6210088fdf",
+  "scope": {
+    "original": "4d7d3655 REL03/E5:actualaffectedhelpers,ownedprocess-tree retirement,settledcleanup,boundedvalue-free timeout/phase diagnostics,legacyresult compatibility;not universalallfixture/PTY/nativecause proof.",
+    "helpers": [
+      "installed-process.ts:run",
+      "anthropic-tool-history-process.test.ts:launch",
+      "harness.ts:runProcessScenario",
+      "harness.ts:runRuntimeProbe"
+    ],
+    "linuxOnlyCanonicalDocker": true,
+    "mechanism": "ExistingPython3stdlib unprivilegedLinuxsubreaper;controlEOF/withdrawal;kill/reap actualadoptedchildren incldetached sessions;nativewaitstatus replay.",
+    "init": "Canonicalunit/parity/lane/watch/shell Dockerinit reaps the supervisor after ownerhardloss;no newpackage/capability/networkpermission.",
+    "unchangedApplicationAssertions": {
+      "packages/cli/src/cli/anthropic-tool-history-process.test.ts": 30,
+      "tests/functional-parity/installed-executable.test.ts": 406
+    },
+    "unchangedCompilerJITArgs": true,
+    "helperDeadlinesMs": {
+      "installed": 20000,
+      "parityProcess": 20000,
+      "runtimeSDK": 10000,
+      "anthropic": 20000
+    },
+    "installedByteLimit": 1048576
+  },
+  "source": {
+    "files": [
+      {
+        "file": ".docker/run-unit.sh",
+        "sha256": "fbe969ac414a12a4de123648834931739ed4a8aad9f8efcb99939bcc987ee012"
+      },
+      {
+        "file": ".docker/run-unit.test.mjs",
+        "sha256": "4c82c80d69585a52d335fd1b021db7e2cc1b5885c665a59f8b8cdba4fa56064e"
+      },
+      {
+        "file": ".docker/test-build.test.mjs",
+        "sha256": "d154d8dca8cf86733a1bbac640da3296c930109ede63faa92983f8fca397d308"
+      },
+      {
+        "file": "Makefile",
+        "sha256": "15a722fdb75e15e3da5349335f1bdcb6de8b43b95cc2c82462c84b0cfe21bacc"
+      },
+      {
+        "file": "packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+        "sha256": "5a50dfbf3855d20d679b3bba9c2136aba6d1f6b81ce25f46ee7d8336715b4f69"
+      },
+      {
+        "file": "tests/functional-parity/functional-parity.test.ts",
+        "sha256": "3549a37504b6468c80d8193d17628b8bd09062825b76855961872a24bc0fb4d3"
+      },
+      {
+        "file": "tests/functional-parity/harness.ts",
+        "sha256": "072d261de5ad76384455f7043179e2647524ff51f4e705d4a6930945ad8ec067"
+      },
+      {
+        "file": "tests/functional-parity/installed-executable.test.ts",
+        "sha256": "de1962615947f38364d55adbb1792ef2c2291b400373ee9557e241caa12784b5"
+      },
+      {
+        "file": "tests/functional-parity/installed-process.test.ts",
+        "sha256": "52d704d768cfe46488cfbcd31bfe685fb12d1fbfa86b0ed44a556cd555dc81b9"
+      },
+      {
+        "file": "tests/functional-parity/installed-process.ts",
+        "sha256": "1329b4a84d3ae739487954142664bbfa8a72cd5654821d2edaea398c540e0365"
+      },
+      {
+        "file": "tests/fixtures/owned-process.mjs",
+        "sha256": "b98fc623ab2d5bcb48df6b929ffd51cee8e5241732380497d8e484d7fa6ce643"
+      },
+      {
+        "file": "tests/fixtures/owned-process.d.mts",
+        "sha256": "e5f3004f3d30da8c16fab8f1089c58964f22a9e78df074c8f09b2fb408e43fe2"
+      },
+      {
+        "file": "tests/fixtures/owned-process.py",
+        "sha256": "a8b6ac14bb94929f32fc72cdb75353e4f1dae63f2baace4e01a195639d20d8a6"
+      }
+    ],
+    "image": "sha256:7d7247107c23caef6e68d03eb9ad3c2458993e983fd7a344ca780fa399ca37ad",
+    "baseImage": "sha256:d8df2ee117f7b2c375396d76e17a566c794dd318a36fd1d42b25351cef77deba",
+    "actualDockerIncludedInputs": 2075,
+    "unchangedAfterUse": true,
+    "includedDocumentation": [
+      {
+        "file": ".docker/accessibility/README.md",
+        "bytes": 6683,
+        "mode": 420,
+        "sha256": "b3126e922dd0357fc54c7228d520540c73075ec8fcb4a95f73249583dad3ba28"
+      },
+      {
+        "file": "packages/core/src/sdk/README.md",
+        "bytes": 51625,
+        "mode": 420,
+        "sha256": "0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60"
+      }
+    ],
+    "jar": {
+      "file": "build-inputs/plantuml.jar",
+      "bytes": 28037129,
+      "mode": 420,
+      "sha256": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e"
+    }
+  },
+  "qualifications": {
+    "oldDetachedLeakRegression": {
+      "native": 1,
+      "failed": 1,
+      "actualLiveDescendantAfterDeadline": true
+    },
+    "initialCandidate": {
+      "native": 1,
+      "passed": 10,
+      "failed": 5,
+      "cause": "Setting uncatchable SIGKILL handler after successful reaping wrongly returned125;native-consistency guard refused it."
+    },
+    "correctedOwning": {
+      "native": 0,
+      "passed": 15
+    },
+    "canonicalOverlay": {
+      "native": 0,
+      "pairedPassed": 45,
+      "files": 3,
+      "kernelControls": 15,
+      "functionalParityIncludingTwoBoundaryControls": 29,
+      "originalAnthropicLoopbackTLS": 1
+    },
+    "freshKernelControls": {
+      "native": 0,
+      "passed": 15,
+      "init": true,
+      "nonOOM": true
+    },
+    "freshMake": {
+      "native": 0,
+      "launcher": 102,
+      "packaging": 10
+    },
+    "workspaceTypes": 0,
+    "parityTypes": 0,
+    "strictFourOwnedRoots": 0,
+    "production": 0,
+    "newNamedCases": 9,
+    "failedInstalledProfile": {
+      "native": 1,
+      "final": 1,
+      "signal": "SIGSEGV",
+      "phase": "worker-started",
+      "nonOOM": true,
+      "catalog": 459,
+      "filteredNotRun": 458,
+      "unreported": 1,
+      "actualBodyEntry": "unknown",
+      "reportsCopied": true,
+      "waiver": "Existinglocal-host-onlySIGSEGVtolerance;failureNOTPASS/causaldiagnosis;no retry orreselection/greenunion."
+    }
+  },
+  "closureMatrix": [
+    {
+      "requirement": "Actual owned-tree retirement rather than kill-return/directPID proof",
+      "evidence": "Fresh15kernelcontrols:PID/starttime identities disappear for root/child/detachedgrandchild;native0/7,deadline,bytes,abort andNodeownerSIGKILL;init1confirmed."
+    },
+    {
+      "requirement": "Settle cleanup before rejection/next fixture",
+      "evidence": "Kernelcontrols assert reaped descendants beforePromise settles and next child succeeds. Paritycallerwithdrawal rejects onlyaftertree retirement/workspaceremoval. Installedfixture owner closes admission/joins pendingruns before rm;types/source validate composition."
+    },
+    {
+      "requirement": "Bounded value-free timeout/phase diagnostics",
+      "evidence": "2048-byteprivate native receipt,staticdeadline/byte/cancel messages,scalarphase/native code-signal/retirement/elapsed data;no argv/env/command/abortreason dump;existingcapturedchannels remainexact."
+    },
+    {
+      "requirement": "Preserve original native outcomes and legacy results",
+      "evidence": "Original8helpercontrols plus45native pairedcases:exactResult3fields/stdout/stderr,ordinary0/7,SIGTERM/SIGINT,spawnENOENT,compilerargs andsourceassertions unchanged. Initial125maskingfailure retained/fixed,not waived."
+    },
+    {
+      "requirement": "Only implicated helpers;no speculative globalfixture rewrite or inferredleak",
+      "evidence": "One real olddeadline/live-detached-descendant regression;four namednonPTY helpers share a test-only primitive. No productexecution/security or arbitraryotherfixture changes."
+    }
+  ],
+  "limits": [
+    "No all-repository/PTY/platform equivalence,maliciousprivileged process confinement orD-state/kernel failure guarantee.",
+    "No fullinstalledproductacceptance:the extraselectedinstalledprofile remainsfailed/unreported. Thisdoesnot erase its SIGSEGV orprove a nativecausecure.",
+    "Original source/emitted/installed/API/browser authority remainsdistinct;45selected passes are not a fullRoot or passingunion.",
+    "No helperdeadline/globalJIT/coverage threshold/quota/referencePNG change,newCI/push/coverage/native/manual/fullproductcampaign."
+  ],
+  "validation": {
+    "metadataOnly": true,
+    "inputFiles": 55,
+    "inputManifestSHA256": "a3ad6315b25328e7df19a85ad79eb0c8af6c90c346d4ae00269888ffae9b4ac1",
+    "sourceImageInputs": 2075,
+    "node": "v24.15.0",
+    "python": "Python 3.11.2",
+    "exit": 0,
+    "validatorSHA256": "ce912893a4a310bae60fd8758ea5be44b2023788f668f89f09559b7730cc6bc4"
+  },
+  "status": "DONE",
+  "closureScope": "OriginalREL03/E5actualfinitehelpercontract,fouridentifiednonPTYhelpers undercanonicalLinuxDockerinit;notuniversalrepository/process/platform/productacceptance.",
+  "localEvidenceDirectory": "/tmp/aih-close-fix/rel03-retirement-85a32609-3zMTvB",
+  "originalContract": {
+    "commit": "4d7d3655",
+    "blob": "bf6d96aab952deafa7bde316c75390ec4267bc84",
+    "criterion": "| REL-03 | PARTIAL | P0 | Existing helpers preserve some code/signal evidence, but `installed-process.ts` rejects on its deadline immediately after `child.kill('SIGKILL')`, before observing close; signal metadata is logged separately and not in its public legacy result shape. Other process fixtures duplicate helpers with differing receipts. Verify process-tree retirement, settled cleanup and bounded value-free timeout/phase diagnostics for the actual affected helpers; do not infer leaked descendants merely from this static risk (§8 E5). |",
+    "source": "| E5 | `tests/functional-parity/{installed-executable.test,installed-process,installed-process.test}.ts`, `packages/cli/src/cli/anthropic-tool-history-process.test.ts` | Outside-checkout rebuild/pack/install, 120s setup hook, installed declaration warmup/cache, bounded child output and differing deadline/close evidence |",
+    "completion": "`REL-03` should verify deadline cleanup before generalizing helpers: kill/await the owned process tree, settle listeners/timers once and prevent an old fixture from affecting the next test. Change only helpers implicated by evidence and retain public/private result compatibility."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "scope": "Read-only reliability review of the third fresh authorized CI. No test execution, patch, deadline or assertion change, or workflow rerun is part of this receipt. Distinct test failures are not assumed to be independent root causes.",
+  "run": {
+    "id": 46755060337,
+    "attempt": 1,
+    "event": "pull_request",
+    "headSha": "cbfa83001316d416600b53b4dc054e6d2cf90f16",
+    "checkoutMergeSha": "b179c58a5d51843224183c94f5e9ffc92056bb3c",
+    "headAndMergeTree": "73af298e70e22e16a61af9122d66f0542a66b930",
+    "url": "https://github.com/Fidigi/AiHarness/actions/runs/46755060337",
+    "conclusion": "failure"
+  },
+  "unit": {
+    "totals": { "passedCases": 12306, "failedCases": 16, "totalCases": 12322, "passedFiles": 697, "failedFiles": 4, "totalFiles": 701, "additionalSuiteErrors": 1 },
+    "partitions": [
+      { "partition": 1, "jobId": 143028256150, "conclusion": "failure", "passedCases": 3009, "failedCases": 1, "files": 176, "durationSeconds": 794.13, "imageDigest": "4ff31f63fd79c3b35403a1378291e540efa25123e80d99a42851734680d3400e", "logSha256": "0fd5c9fbb84b75dc5559107c455c835ab256e94437a3be1244ae572643c22ff2" },
+      { "partition": 2, "jobId": 143028256037, "conclusion": "success", "passedCases": 3370, "failedCases": 0, "files": 175, "durationSeconds": 1585.53, "imageDigest": "3d4a6544e4f5cf6a866ee2c12926e0fbd467b4e88bdeeed129d2b70c5afa10f4", "logSha256": "633e46e70f3b2252a09c834aaa5a5daffb3c0f309f0d9a022ffd3bcc19f6e83e" },
+      { "partition": 3, "jobId": 143028255842, "conclusion": "failure", "passedCases": 3574, "failedCases": 3, "files": 175, "durationSeconds": 1043.56, "imageDigest": "ddcab3d47db8abf29d1968960fee611502bdf2cfe16e58c2758ebd9969321ea4", "logSha256": "da45229c168d681c77539b86e3ee510f63773884dac42b3207be91fb5d2c7684" },
+      { "partition": 4, "jobId": 143028255915, "conclusion": "failure", "passedCases": 2353, "failedCases": 12, "files": 175, "durationSeconds": 1410.18, "imageDigest": "268079bb3d5e0a10fa5b25ff61270318d20f9191c1fe4a87425e6ec8a689b2c8", "logSha256": "0ded6e44eb75f4deee59d8a846addeae9787d0b507d17aed74a7dc598ec491fb" }
+    ]
+  },
+  "browser": {
+    "totals": { "passedCases": 911, "failedCases": 1, "totalCases": 912, "owningConfigurations": 9 },
+    "partitions": [
+      { "partition": 1, "jobId": 143028255804, "conclusion": "success", "passedCases": 246, "failedCases": 0, "suites": [ { "name": "standard", "passed": 176, "failed": 0 }, { "name": "interactions", "passed": 70, "failed": 0 } ], "imageDigest": "4b49958828fcfb89dc56a8a26c17379aaab472bfb30d406a0d97ff368775017c", "logSha256": "e1afc1e52f0876b8f2bf07200f105b3c4cd08dffd26fddc1b6b110e664cf6473" },
+      { "partition": 2, "jobId": 143028255932, "conclusion": "success", "passedCases": 240, "failedCases": 0, "suites": [ { "name": "standard", "passed": 176, "failed": 0 }, { "name": "pane", "passed": 19, "failed": 0 }, { "name": "linked", "passed": 45, "failed": 0 } ], "imageDigest": "732d0f83f8795137f4eed31235814d358b4351daa19ef16da3bb51c7e98c4324", "logSha256": "cf775502116e692a387566f0be7a1aed7a93cf6033310f97fd421f599a00af66" },
+      { "partition": 3, "jobId": 143028255913, "conclusion": "success", "passedCases": 206, "failedCases": 0, "suites": [ { "name": "standard", "passed": 176, "failed": 0 }, { "name": "locale", "passed": 11, "failed": 0 }, { "name": "workspace", "passed": 17, "failed": 0 }, { "name": "title", "passed": 2, "failed": 0 } ], "imageDigest": "332e18ef4f799f523caa5b00a2106081352bfb4d96c78e49694ac42cc78f6064", "logSha256": "34ef04e04ebd8f849d6ddd1785a909e62524ed04e7e6a297892dbc482e0ed7a6" },
+      { "partition": 4, "jobId": 143028255908, "conclusion": "failure", "passedCases": 219, "failedCases": 1, "suites": [ { "name": "standard", "passed": 174, "failed": 1 }, { "name": "progress", "passed": 37, "failed": 0 }, { "name": "demo", "passed": 8, "failed": 0 } ], "imageDigest": "9d16860da9ff448de1e589d095afe95fdbc6011414514f3868f1c7e115e3f613", "logSha256": "3c6111da61c116c843ecad03b001d1fdb6647f6a6fa7dfda1f7b15e4573587b7" }
+    ]
+  },
+  "incidentGroups": [
+    { "file": "packages/server/src/api/plantuml-http.test.ts", "failedCases": 1, "observed": "Security/budget/error-path case reaches5000ms parent timeout. The log does not identify which awaited operation was outstanding.", "previousRun46739416247": "All3 cases PASS; file2288ms versus11110ms here." },
+    { "file": "packages/cli/src/cli/keybindings-process.test.ts", "failedCases": 1, "observed": "Regular native pass-through/help case gets correct refusal of /quit while response remains active, despite the visual readiness wait; unchanged exit poll then expires.", "previousRun46739416247": "All23 cases PASS. Same shutdown-readiness failure family was already retained in local e660, in another case." },
+    { "file": "packages/server/src/api/configuration-defaults.test.ts", "failedCases": 2, "additionalSuiteErrors": 1, "observed": "claude-sonnet-4-5 hits5000ms parent; following dated model reports recursive actualFetch fallback/RangeError; cleanup reports ENOTEMPTY. Shared mock/server lifetime cascade is a hypothesis, not a controlled diagnosis.", "previousRun46739416247": "All11 cases PASS." },
+    { "file": "packages/server/src/api/file-transfer-http.test.ts", "failedCases": 12, "observed": "Four5000ms timeouts and eight HTTP429 mismatches. Shared Server/upload helper has no default cancellation signal; source exposes an active-upload guard. Continuing requests after timeout are a cascade hypothesis; failed assertions do not capture429 response bodies or admission leases.", "previousRun46739416247": "All12 cases PASS in20974ms; all12 fail in20574ms here. Do not equate12 failed assertions with12 independent root causes." },
+    { "file": "e2e/visual.spec.ts", "failedCases": 1, "title": "desktop-dark garde la mini-carte et les fenêtres lisibles", "observed": "Pagination anchor moves44.78125px against an unchanged less-than3px requirement. Failure precedes screenshot assertion; no PNG regeneration is indicated.", "previousRun46739416247": "Standard shard4/4 passes all175 cases." }
+  ],
+  "comparison": {
+    "previousHead": "d26f4c3a0b6a15cc3b899a539ffd3ce485407148",
+    "changedIncludedTest": "e2e/session-event-lifetime.spec.ts",
+    "otherChangedPaths": "Audit/navigation documents and sanitized evidence only.",
+    "allFiveIncidentFilesAndApplicationSourcesUnchanged": true,
+    "previousFreshRuns": [
+      { "id": 46722960161, "unitFailures": 1, "browserFailures": 6 },
+      { "id": 46739416247, "unitFailures": 0, "browserFailures": 1 }
+    ],
+    "fixedArtifactRepetition": false,
+    "observation": "Both46739416247 and46755060337 export eight distinct independently built test-image digests per run. Digest differences do not prove differing runtime semantics or identify the failure cause, but these are not repetitions of one frozen artifact. No flake-rate estimate is justified."
+  },
+  "otherJobs": [
+    { "jobId": 143028255502, "name": "Typecheck", "conclusion": "success" },
+    { "jobId": 143028256015, "name": "Production image build", "conclusion": "success" },
+    { "jobId": 143053686741, "name": "CI success", "conclusion": "failure" }
+  ],
+  "qualification": "Failed:17 test cases plus one distinct suite-cleanup error. No native test exit is reported by these terminal results; earlier native incidents remain independent. Prior focused greens and the previous one-failure CI do not establish full-suite reproducibility. REL-01/REL-03/REL-05 and OBS-01/REL-04 remain open; do not patch isolated symptoms or rerun until green as a substitute for controlled repeatability evidence."
+}

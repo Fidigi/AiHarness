@@ -1,0 +1,157 @@
+{
+  "recordedOn": "2026-12-04",
+  "sourceStart": "ed046c93",
+  "scope": "Bounded discovery error visibility;targeted collector/controller controls pass. Planned four-catalog qualification stopped before any full-shard invocation after native Vite build failure. No rerun/rebuild until green,remote action or application change.",
+  "inputs": [
+    {
+      "file": ".docker/unit-inventory.mjs",
+      "sha256": "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb"
+    },
+    {
+      "file": ".docker/unit-inventory.test.mjs",
+      "sha256": "2348cb9afae574cac71a92a5012058abe89e3838bc49f559493e5b41b93fff48"
+    }
+  ],
+  "plan": {
+    "objective": "Retain exploitable bounded native discovery error detail,then qualify current four catalogs without running hooks/bodies. Historical shard3failure and14missing registrations remain failed/unclassified unless actual new evidence classifies them.",
+    "baseImage": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+    "scope": "Only private collection diagnostics and focused controls. No product assertion/deadline/runtime flag/quota/trust/PNG change,no ordinary/full-test rerun or remote action.",
+    "existingGap": "Current7 inventory controls cover dynamic collection/final accounting,not module import or collection-worker failures. Raw catalog retains only unhandled count/collectionFailed,top catch discards error cause. Add exactly2Nodecontrols:bounded own-data error projection and real synthetic collection failures (import throw plus explicit SIGKILL),reusing existing fixtures.",
+    "repair": "Include capped own-data name/code/signal/message/stack/cause projection with module/phase association and counts/truncation in existing inventory JSON. Never inspect arbitrary env/args/extra fields or run getters. Raw diagnostic messages may contain test payloads;not a guaranteed secret scrubber. Versioned audit keeps selected classifications/counts/hashes,not arbitrary raw exception text.",
+    "sequence": [
+      "One selected new native collection-error regression on baseline;expectedFAIL on missing details,not setup.",
+      "Focused inventory/controller controls in retained Make image with candidate tool overlay.",
+      "One fresh Make image:expected45launcher controls/9packaging controls. Preserve included untracked PNG unchanged/unstaged.",
+      "One predeclared collection-only sequence,order3,1,2,4,in4fresh same-image containers;CIworker1/defaultbridge/normal Node flags/300s safety per catalog. Stop on first failure/native/OOM/watchdog/setup or incomplete catalog;remaining not-run. No repeat until green.",
+      "Compare complete current catalogs with exact unit JSON/outcomes identities from ordinaryCI47266186316,not a replacement for independent pre-body inventories. Verify all real bodies/hooks remain unexecuted via collector API controls,not simulated application passes.",
+      "Docker evidence/docs/status verification,update audit and commit locally. No push/dispatch/manual3pass campaign."
+    ],
+    "limits": "A new complete catalog is current input/profile evidence,not native-cause diagnosis or retroactive rescue of historical collection. Module collection imports still execute in isolated containers. No real accounts/services."
+  },
+  "historicalGap": {
+    "record": "unit-census-8cade667.json",
+    "partition": 3,
+    "incomplete": true,
+    "unhandledErrors": 1,
+    "missingRegistrations": 14,
+    "missingOwner": "packages/cli/src/tui/terminal-text.test.ts",
+    "cause": "unknown;no old raw error details to recover",
+    "fourthPartition": "not-run"
+  },
+  "repair": {
+    "nativeInventoryFields": [
+      "discoveryErrorCount",
+      "discoveryErrorsTruncated",
+      "discoveryErrors",
+      "modules[].collectionErrors"
+    ],
+    "bounds": {
+      "records": 16,
+      "nameCodeSignalCharacters": 128,
+      "messageCharacters": 2048,
+      "stackCharacters": 4096,
+      "causeDepth": 2
+    },
+    "capture": "Own data-property values only;getters/extra fields/env/args omitted. Hostile descriptor proxy cannot mask original collection failure. Unhandled versus module-collection phase/module attribution preserved. Generic CLI exception now includes same bounded projection.",
+    "privacy": "Raw native message/stack/cause can contain test payloads;this is not a guaranteed secret scrubber. Raw diagnostics stay in normal ignored native inventory/console artifacts;versioned evidence keeps bounded classifications/counts/hashes,not arbitrary exception dumps.",
+    "semantics": "Original unhandled count,complete:false and native1 retained;prepare still stops before bodies. No fake registration,pass,skip or changed normal Node policy."
+  },
+  "qualification": {
+    "baseline": {
+      "image": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+      "newSelectedControlExit": 1,
+      "failed": 1,
+      "reason": "Native import collection fails as before but new assertion confirms missing error detail. Not a setup failure.",
+      "consoleSha256": "30921892c2e7e2312b7eeddf58c311efe9dd7bee4efdfe63e452980ad1446954"
+    },
+    "overlay": {
+      "baseImage": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+      "overlaidFiles": [
+        ".docker/unit-inventory.mjs",
+        ".docker/unit-inventory.test.mjs"
+      ],
+      "exit": 0,
+      "passed": 17,
+      "controlFiles": [
+        ".docker/unit-inventory.test.mjs",
+        ".docker/run-repro.test.mjs"
+      ],
+      "consoleSha256": "dd09b06e3b1905deb1b395cc8b3a1b910d3773d9325106716b8d580fdd7e2ca3",
+      "nativeFaults": "Controlled import Error with cause and explicit own-worker SIGKILL during collection;native1 preserved in each. Hook/body markers absent. Separate bounded/getter/proxy/cycle control passes."
+    },
+    "freshMakeBuild": {
+      "makeExit": 2,
+      "candidateImageBuilt": false,
+      "phase": "Web/Vite",
+      "native": {
+        "code": null,
+        "signal": "SIGSEGV",
+        "spawnFailed": false
+      },
+      "buildStepExit": 1,
+      "oomKilled": null,
+      "plannedLauncherControls": 45,
+      "launcherControlsRun": false,
+      "packagingControlsRun": false,
+      "logSha256": "c87317e7324536d723c60e92e8897a7adaec3610f37ab386ee2452292f2917ab",
+      "cause": "unclassified;no causal link to collector change established. No native stack/image receipt available."
+    },
+    "catalogSequence": {
+      "sequence": "collection-only3,1,2,4",
+      "status": "not-run",
+      "reason": "Fresh Make image build failed in Web Vite with code:null/signal:SIGSEGV;declared stop rule enforced. No catalog container created,no unchanged rebuild.",
+      "catalogs": [
+        {
+          "partition": 3,
+          "status": "not-run"
+        },
+        {
+          "partition": 1,
+          "status": "not-run"
+        },
+        {
+          "partition": 2,
+          "status": "not-run"
+        },
+        {
+          "partition": 4,
+          "status": "not-run"
+        }
+      ],
+      "makeExit": 2,
+      "buildStepExit": 1,
+      "nativeVite": {
+        "code": null,
+        "signal": "SIGSEGV",
+        "spawnFailed": false
+      }
+    }
+  },
+  "sourceScope": {
+    "packageSourceDelta": "",
+    "changedToolFiles": [
+      ".docker/unit-inventory.mjs",
+      ".docker/unit-inventory.test.mjs"
+    ],
+    "unrelatedUntrackedPngUnchanged": true,
+    "unrelatedPngStaged": false,
+    "wholeContextOrImageEqualityClaim": false,
+    "normalFlagsDeadlinesAssertionsSecurityQuotasUnchanged": true
+  },
+  "limits": [
+    "17focused overlay controls are not transferred to45fresh-image controls or fourfull catalogs.",
+    "Historical third-shard cause remains unknown;this increment prevents future count-only diagnostic loss but cannot reconstruct old missing details.",
+    "Four actual catalogs not-run;no new12326-case pre-body qualification,no replacement of prior incomplete collection.",
+    "Latest ordinary CI47266186316 remains successful on91a8bcf2;this later local build failure is a separate input/profile boundary.",
+    "No complete-root/browser/production/typecheck replay,new runtime flags,privilege change,push or remote dispatch."
+  ],
+  "status": {
+    "done": 22,
+    "partial": 11,
+    "absent": 2,
+    "total": 35,
+    "closurePercent": 62.9,
+    "changed": false
+  },
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/census-details-ppJMWZ"
+}
