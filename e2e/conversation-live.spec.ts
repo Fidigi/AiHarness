@@ -283,9 +283,12 @@ for (const outcome of ['success', 'failure', 'stop'] as const) test.describe(`na
     if (outcome === 'success') {
       await page.goto(`${base}/settings#behavior`);
       await page.getByText('Queued message delivery', { exact: true }).click();
-      const steering = page.getByLabel('Steering', { exact: true }), follow = page.getByLabel('Follow-up', { exact: true });
+      const steering = page.getByRole('combobox', { name: 'Steering', exact: true });
+      const follow = page.getByRole('combobox', { name: 'Follow-up', exact: true });
       await steering.selectOption('all'); await expect(steering).toHaveValue('all');
       await follow.selectOption('one-at-a-time'); await expect(follow).toHaveValue('one-at-a-time');
+      await expect(steering).toHaveValue('all');
+      await page.screenshot({ path: testInfo.outputPath('delivery-settings.png') });
     }
     await page.goto(`${base}/chat/${target.id}?cwd=${encodeURIComponent(cwd)}`);
     const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });

@@ -26,7 +26,7 @@ export function QueueDeliverySettings() {
     {error && <p role="alert">{settingsAdminMessage(locale, error)}</p>}
     <div className="preference-grid">
       {([['steeringMode', fr ? 'Redirection' : 'Steering'], ['followUpMode', fr ? 'Suivi' : 'Follow-up']] as const).map(([key, label]) => (
-        <label key={key}>{label}<select value={values?.[key] ?? ''} disabled={!values || busy} onChange={async event => {
+        <label key={key}>{label}<select aria-label={label} value={values?.[key] ?? ''} disabled={!values || busy} onChange={async event => {
           const mode = event.target.value as 'one-at-a-time' | 'all' | '';
           setBusy(true);
           const result = await updateConfigurationScope('global', { [key]: mode || null });
