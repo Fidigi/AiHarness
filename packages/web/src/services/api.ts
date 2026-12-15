@@ -1159,6 +1159,7 @@ export interface WorkspaceFileContent {
   sourcePageable?: boolean;
   lineCount?: number;
   content?: string;
+  edit?: { base: string } | { reason: 'size' | 'encoding' | 'access' | 'redacted' };
 }
 
 export async function listFiles(cwd: string, path = '.', signal?: AbortSignal): Promise<ApiResponse<WorkspaceFileListing>> {
@@ -1169,23 +1170,6 @@ export async function listFiles(cwd: string, path = '.', signal?: AbortSignal): 
     return { success: true, data };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Failed to list files' };
-  }
-}
-
-export async function getFileContent(cwd: string, path: string, signal?: AbortSignal): Promise<ApiResponse<WorkspaceFileContent>> {
-  try {
-    const response = await apiFetch(`${API_BASE}/files/content?cwd=${encodeURIComponent(cwd)}&path=${encodeURIComponent(path)}`, { signal });
-    const data = await response.json().catch(() => ({})) as WorkspaceFileContent & { error?: string; downloadable?: boolean };
-    if (!response.ok) {
-      return {
-        success: false,
-        error: data.error || `HTTP ${response.status}`,
-        ...(data.downloadable && data.path ? { data } : {}),
-      };
-    }
-    return { success: true, data };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Failed to read file' };
   }
 }
 

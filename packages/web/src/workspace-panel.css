@@ -147,6 +147,10 @@
 .viewer-meta { min-width: 0; overflow-wrap: anywhere; color: var(--text-secondary); font-size: .75rem; }
 .file-viewer nav { display: flex; flex-wrap: wrap; }
 .viewer-content { flex: 1; overflow: auto; }
+.file-text-editor { display: flex; flex-direction: column; min-height: 100%; gap: .35rem; padding: .35rem .45rem; }
+.file-text-editor textarea { flex: 1; min-height: 10rem; width: 100%; resize: vertical; padding: .5rem; border: 1px solid var(--border-control); border-radius: 4px; background: var(--surface-input); color: var(--text-primary); font: inherit; font-family: var(--font-mono, monospace); }
+.file-text-editor :focus-visible { outline: 2px solid var(--text-link); outline-offset: 1px; }
+.file-text-editor button:disabled { opacity: .6; cursor: default; }
 .source-view { min-width: max-content; padding: .5rem 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; }
 .source-view > span { display: block; min-height: 1.2rem; }
 .source-view i { display: inline-block; width: 3.5rem; padding-right: .8rem; color: var(--text-secondary); text-align: right; user-select: none; }

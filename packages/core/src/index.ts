@@ -491,6 +491,7 @@ export type {
   StableFilePublicationReceipt,
   StableFilePublicationResult,
 } from './security/stable-file.js';
+export { withWorkspaceFileMutation } from './security/file-mutation.js';
 
 // Explicit source/link-bound read consent; never expands workspace roots or trust.
 export { LinkedDirectoryConsent } from './security/linked-directory-consent.js';

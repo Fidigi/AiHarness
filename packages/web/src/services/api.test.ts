@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from './api';
 import { compactSession } from './compaction-queue';
+import { getFileContent } from './workspace-file-content';
 import {
   appendSessionMessage,
   autoNameSession,
@@ -758,7 +759,7 @@ describe('Web API service', () => {
     ]);
   });
 
-  it('retains a file download descriptor only when the server supplies a downloadable path', async () => {
+  it('keeps bounded file descriptors and distinguishes a trust refusal from a missing editable file', async () => {
     const cwd = '/workspace?owner=one';
     const path = 'notes/ä #1.txt';
     const signal = new AbortController().signal;
@@ -766,11 +767,13 @@ describe('Web API service', () => {
     const descriptor = { downloadable: true, path, size: 12_345, error };
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(Response.json(descriptor, { status: 413 }))
-      .mockResolvedValueOnce(Response.json({ downloadable: true, error }, { status: 413 }));
+      .mockResolvedValueOnce(Response.json({ downloadable: true, error }, { status: 413 }))
+      .mockResolvedValueOnce(Response.json({ error: 'Trust required', code: 'PROJECT_TRUST_REQUIRED' }, { status: 409 }));
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(api.getFileContent(cwd, path, signal)).resolves.toEqual({ success: false, error, data: descriptor });
-    await expect(api.getFileContent(cwd, path, signal)).resolves.toEqual({ success: false, error });
+    await expect(getFileContent(cwd, path, signal)).resolves.toEqual({ success: false, error, data: descriptor });
+    await expect(getFileContent(cwd, path, signal)).resolves.toEqual({ success: false, error });
+    await expect(getFileContent(cwd, path, signal)).resolves.toEqual({ success: false, error: 'Trust required', code: 'FILE_READ_FORBIDDEN' });
     for (const [url, init] of fetchMock.mock.calls) {
       expect(url).toBe('/api/files/content?cwd=%2Fworkspace%3Fowner%3Done&path=notes%2F%C3%A4%20%231.txt');
       expect(init).toMatchObject({ signal, credentials: 'same-origin' });

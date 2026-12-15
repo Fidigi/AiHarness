@@ -5,8 +5,8 @@ import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
 import type { FileUploadProgress, WorkspaceFileContent, WorkspaceFileEntry, WorkspaceFileListing, GitStatusFile } from '../services/api';
+import { getFileContent } from '../services/workspace-file-content';
 import {
-  getFileContent,
   getFileDiff,
   getGitStatus,
   listFiles,
@@ -23,6 +23,7 @@ import { useLocation } from 'react-router-dom';
 import DocumentPreview from './DocumentPreview';
 import { parseDelimited, DelimitedPreviewError } from './delimited-preview';
 import { filePreviewMessages } from './file-preview-messages';
+import FileTextEditor, { dropFileDraft, fileEditMessages, getFileDraft, startFileDraft } from './FileTextEditor';
 import type { FamilyTab, WorkspaceTabHosts } from './WorkspacePanelBoundary';
 import { Icon } from './Icon';
 import { canHighlightSource, sourceGrammar, type SourceToken } from './source-language';
@@ -175,6 +176,10 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const readEpoch = useRef(0);
   const tabId = useId();
   const copy = filePreviewMessages(locale);
+  const editCopy = fileEditMessages(locale);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const [, refreshEditor] = useState(0);
+  const currentDraft = workspace && selected?.edit ? getFileDraft(workspace.cwd, selected.path) : undefined;
   const [viewerTab, setViewerTab] = useState<ViewerTab>('source');
   const [diff, setDiff] = useState('');
   const [diffBinary, setDiffBinary] = useState(false);
@@ -432,12 +437,16 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
       setDiff(diffResult.success ? diffResult.data?.diff ?? '' : '');
       setDiffBinary(Boolean(diffResult.success && diffResult.data?.binary));
     }
+    const existingDraft = getFileDraft(workspace.cwd, filePath);
     if (content.data && (content.success || content.data.tooLarge)) {
       setSelected(content.data);
       setActivePath(content.data.path);
       if (directoryGeneration === directoryIntent.current) revealFile(content.data.path);
       publishTabs(tabsRef.current.map(file => file.path === filePath ? { ...file, path: content.data!.path } : file)
         .filter((file, index, files) => files.findIndex(other => other.path === file.path) === index));
+    } else if (existingDraft && content.code !== 'FILE_READ_FORBIDDEN') {
+      existingDraft.changed = true;
+      setSelected(existingDraft.file);
     } else if (targetTab === 'diff' && diffResult?.success) {
       // Deleted and oversized files can still have a useful Git diff even when source content is unavailable.
       if (directoryGeneration === directoryIntent.current) revealFile(filePath);
@@ -462,6 +471,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   };
 
   const closeFile = (filePath: string) => {
+    if (workspace && !dropFileDraft(workspace.cwd, filePath, editCopy.discard)) return;
     const index = tabsRef.current.findIndex(file => file.path === filePath);
     const remaining = tabsRef.current.filter(file => file.path !== filePath);
     publishTabs(remaining);
@@ -509,6 +519,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
           if (!current || generation !== readEpoch.current) return;
           if (event.type === 'connection.ready') continue;
           if (event.type === 'file.unavailable') {
+            const editor = getFileDraft(workspace.cwd, selected.path);
+            if (editor) { editor.changed = true; refreshEditor(value => value + 1); }
             setError(t('files.watchUnavailable'));
             break;
           }
@@ -518,7 +530,12 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
           ]);
           if (!current || generation !== readEpoch.current) return;
           if (content.data && (content.success || content.data.tooLarge)) setSelected(content.data);
-          else { setSelected(undefined); setError(copy.readFailed); }
+          else {
+            const editor = getFileDraft(workspace.cwd, selected.path);
+            if (editor && content.code !== 'FILE_READ_FORBIDDEN') { editor.changed = true; refreshEditor(value => value + 1); }
+            else setSelected(undefined);
+            setError(copy.readFailed);
+          }
           if (nextDiff.success && nextDiff.data) {
             setDiff(nextDiff.data.diff);
             setDiffBinary(nextDiff.data.binary);
@@ -767,15 +784,31 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
           <header>
             <code className="viewer-path" tabIndex={0}>{selected.path}</code>
             <div className="viewer-meta">{selected.language} · {selected.lineCount ?? '—'} {t('files.lines')} · {formatBytes(selected.size)}</div>
-            <nav>
+            {!currentDraft && <nav>
               <button disabled={reading} className={viewerTab === 'source' ? 'active' : ''} aria-pressed={viewerTab === 'source'} onClick={() => selectMode('source')}>{t('files.source')}</button>
               <button disabled={reading} className={viewerTab === 'preview' ? 'active' : ''} aria-pressed={viewerTab === 'preview'} onClick={() => selectMode('preview')}>{t('files.preview')}</button>
               <button aria-disabled={reading || undefined} className={viewerTab === 'diff' ? 'active' : ''} aria-pressed={viewerTab === 'diff'}
                 onClick={() => { if (!reading) void openFile(selected.path, 'diff'); }}>{t('files.diff')}</button>
-            </nav>
+              {viewerTab === 'source' && selected.edit && <button type="button" ref={editButton}
+                disabled={reading || !('base' in selected.edit)} title={'reason' in selected.edit ? editCopy.reasons[selected.edit.reason] : undefined}
+                onClick={() => {
+                  if (startFileDraft(workspace.cwd, selected)) refreshEditor(value => value + 1);
+                  else setError(editCopy.limit);
+                }}>{editCopy.edit}</button>}
+            </nav>}
           </header>
           <div className="viewer-content">
             {reading ? <p className="panel-empty" role="status">{copy.loading}</p>
+              : currentDraft ? (!familyVisible && <FileTextEditor key={JSON.stringify([workspace.cwd, selected.path])}
+                cwd={workspace.cwd} file={selected} draft={currentDraft} locale={locale} onDone={reload => {
+                  refreshEditor(value => value + 1);
+                  const epoch = readEpoch.current + (reload ? 1 : 0);
+                  void (reload ? openFile(selected.path, 'source') : Promise.resolve()).then(() => {
+                    window.requestAnimationFrame(() => {
+                      if (epoch === readEpoch.current && document.activeElement === document.body) editButton.current?.focus();
+                    });
+                  });
+                }} />)
               : viewerTab === 'diff' ? diffFailed ? <p className="panel-error" role="alert">{copy.diffFailed}</p>
               : diffBinary ? <p className="panel-empty">{t('files.binaryDiff')}</p> : <DiffView diff={diff} emptyLabel={copy.unchanged} />
               : selected.tooLarge ? viewerTab === 'source' && selected.sourcePageable !== false ? <Suspense fallback={<p role="status">{copy.loading}</p>}>
@@ -787,7 +820,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
                   : selected.binary ? <p className="panel-empty">{t('files.binary')}</p>
                     : <SourceView key={selected.path} path={selected.path} content={selected.content ?? ''} language={selected.language} targetLine={targetLine} />}
           </div>
-          {!reading && <footer>
+          {!reading && !currentDraft && <footer>
             <button onClick={() => mention(selected.path)}>@ {t('files.mention')}</button>
             <FileSourceActions key={selected.path} file={selected} downloadUrl={downloadUrl} />
           </footer>}

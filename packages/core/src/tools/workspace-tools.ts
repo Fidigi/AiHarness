@@ -12,6 +12,7 @@ import type {
 import type { ExtensionRegistry } from '../extensions/extension-registry.js';
 import { readStableDirectoryEntries } from '../security/stable-directory.js';
 import { atomicWriteStableFile } from '../security/stable-file.js';
+import { withWorkspaceFileMutation } from '../security/file-mutation.js';
 import type { WorkspaceManager } from '../security/workspace-manager.js';
 import { readBoundedResourceText } from '../resources/resource-manager.js';
 import { readSideChat, SIDE_CHAT_TOOLS } from '../sessions/side-chat.js';
@@ -82,8 +83,6 @@ type ToolExecutor = (
   context: ExtensionRuntimeContext,
   signal?: AbortSignal,
 ) => Promise<ExtensionToolResult>;
-
-const mutationQueues = new Map<string, Promise<void>>();
 
 function objectInput(input: unknown): Record<string, unknown> {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -172,21 +171,6 @@ async function requireTrust(context: ExtensionRuntimeContext, workspaceManager: 
 
 function relativeDisplay(root: string, target: string): string {
   return nodePath.relative(root, target).split(nodePath.sep).join('/') || '.';
-}
-
-async function withMutationQueue<T>(filePath: string, operation: () => Promise<T>): Promise<T> {
-  const previous = mutationQueues.get(filePath) ?? Promise.resolve();
-  let release = (): void => undefined;
-  const gate = new Promise<void>(resolve => { release = resolve; });
-  const current = previous.catch(() => undefined).then(() => gate);
-  mutationQueues.set(filePath, current);
-  await previous.catch(() => undefined);
-  try {
-    return await operation();
-  } finally {
-    release();
-    if (mutationQueues.get(filePath) === current) mutationQueues.delete(filePath);
-  }
 }
 
 function headOutput(content: string): { content: string; truncation?: ToolTruncation } {
@@ -547,7 +531,7 @@ export async function registerWorkspaceTools(
         kind: 'file',
         publication: true,
       });
-      return withMutationQueue(filePath, async () => {
+      return withWorkspaceFileMutation(filePath, async () => {
         throwIfAborted(signal);
         await atomicWriteStableFile(filePath, content, { overwrite: true, maxBytes: MAX_WRITE_BYTES,
           beforeCommit: () => requireTrust(context, workspaceManager, signal) });
@@ -588,7 +572,7 @@ export async function registerWorkspaceTools(
       const input = normalizeEditInput(raw);
       const filePath = await workspacePath(workspaceManager, context, input.path, { kind: 'file' });
       const root = await workspaceRoot(workspaceManager, context);
-      return withMutationQueue(filePath, async () => {
+      return withWorkspaceFileMutation(filePath, async () => {
         throwIfAborted(signal);
         const original = await readBoundedResourceText(filePath, MAX_FILE_BYTES);
         throwIfAborted(signal);

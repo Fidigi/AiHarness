@@ -665,6 +665,8 @@ export function createApp(config?: ServerConfig): express.Application {
   app.use('/api', originMiddleware(), authenticationMiddleware(Boolean(basicWebAccess)), rateLimit());
   // Local raster rendering has its own bounded body and never triggers provider bootstrap.
   app.use('/api/diagrams/plantuml', createPlantUmlRouter(value => redactor.redact(value), credentialRuntime.controller.signal));
+  // A text edit has its own small JSON envelope, independent of upload batches.
+  app.put('/api/files/content', express.json({ limit: '2mb', strict: true }));
   app.use('/api', jsonBody);
   // Retired stateless chat has no adapter, provider initialization or upgrade path.
   app.use('/api/chat', (_request, response) => { response.status(404).json({ error: 'Not found' }); });
