@@ -1,6 +1,33 @@
 import type { MessageContentBlock, QueuedAgentMessage } from '@ai-harness/core';
 import { apiFetch } from './api-transport';
+import type { ApiResponse, ApiSession } from './api';
 import { getRunAuthority, getSessionRecord, useSessionStore, type DraftAttachment } from '../store/session-store';
+
+export async function compactSession(input: {
+  sessionId: string;
+  provider: string;
+  model?: string;
+  instruction?: string;
+  cwd?: string;
+  parkPrompts?: true;
+}, signal?: AbortSignal): Promise<ApiResponse<{
+  session: ApiSession;
+  summary: string;
+  tokensBefore: number;
+  tokensAfter: number;
+  tokensSaved: number;
+}>> {
+  try {
+    const response = await apiFetch(`/api/agent/sessions/${encodeURIComponent(input.sessionId)}/compact`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), signal,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    return { success: true, data };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : 'Compaction failed' };
+  }
+}
 
 export async function changeCompactionQueue(sessionId: string, compactionId: string, cwd: string,
   action: 'park' | 'recall' | 'stop', input?: { content: string; blocks: MessageContentBlock[] } | { messageId: string }): Promise<QueuedAgentMessage> {

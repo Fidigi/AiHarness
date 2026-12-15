@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from './api';
+import { compactSession } from './compaction-queue';
 import {
   appendSessionMessage,
   autoNameSession,
   checkPluginUpdates,
   cloneSession,
-  compactSession,
   createSubagentProfile,
   createSession,
   deleteSession,

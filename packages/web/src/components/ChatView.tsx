@@ -41,7 +41,6 @@ import { mobileKeyboardViewKey, useMobileKeyboard } from '../hooks/useMobileKeyb
 import {
   cancelCommand,
   clearAgentQueue,
-  compactSession,
   completeExtensionArgument,
   cloneSession,
   createSession as createApiSession,
@@ -1516,6 +1515,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
         }
         setCompactionRequest(interactionView);
         try {
+          const { compactSession } = await import('../services/compaction-queue');
           const result = await compactSession({
             sessionId: currentSession.id, cwd: workspace.cwd, parkPrompts: true,
             provider: activeProviderType,

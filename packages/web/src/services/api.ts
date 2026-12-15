@@ -550,42 +550,6 @@ export async function getAgentCapabilities(sessionId: string): Promise<ApiRespon
   }
 }
 
-export async function compactSession(input: {
-  sessionId: string;
-  provider: string;
-  model?: string;
-  instruction?: string;
-  cwd?: string;
-  parkPrompts?: true;
-}, signal?: AbortSignal): Promise<ApiResponse<{
-  session: ApiSession;
-  summary: string;
-  tokensBefore: number;
-  tokensAfter: number;
-  tokensSaved: number;
-}>> {
-  try {
-    const response = await apiFetch(`${API_BASE}/agent/sessions/${encodeURIComponent(input.sessionId)}/compact`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
-      signal,
-    });
-    const data = await response.json().catch(() => ({})) as {
-      session: ApiSession;
-      summary: string;
-      tokensBefore: number;
-      tokensAfter: number;
-      tokensSaved: number;
-      error?: string;
-    };
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-    return { success: true, data };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Compaction failed' };
-  }
-}
-
 export async function startCommand(input: {
   sessionId: string;
   command: string;

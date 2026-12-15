@@ -1,4 +1,10 @@
 /* Settings route styles are loaded with the lazy SettingsView chunk. */
+.about-links { display: flex; flex-wrap: wrap; gap: .5rem; }
+.about-links a { color: var(--text-link); }
+@media (max-width: 560px) {
+  .subagent-editor-grid { grid-template-columns: 1fr; }
+  .subagent-editor-grid .wide { grid-column: 1; }
+}
 .settings-view {
   width: 100%;
   min-height: 0;

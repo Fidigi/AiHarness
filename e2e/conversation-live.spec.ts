@@ -330,18 +330,25 @@ for (const outcome of ['success', 'failure', 'stop'] as const) test.describe(`na
       for (const n of [1, 2]) expect((await page.request.post(`${base}/api/agent/runs/${run.id}/queue`, {
         data: { kind: 'follow-up', content: `queued:${outcome}-follow-${n}` },
       })).status()).toBe(202);
+      if (outcome === 'failure') {
+        expect((await page.request.patch(`${base}/api/configuration/scope`, {
+          data: { scope: 'global', values: { followUpMode: 'all' } },
+        })).ok()).toBe(true);
+      }
       const expected = outcome === 'success' ? [`${outcome}-park-3`] : [`${outcome}-park-2`, `${outcome}-park-3`];
-      for (const next of [...expected, `${outcome}-follow-1`, `${outcome}-follow-2`]) {
+      if (outcome !== 'failure') expected.push(`${outcome}-follow-1`);
+      for (const next of [...expected, `${outcome}-follow-2`]) {
         await gate(`${key}-finish-1`);
         await expect.poll(() => calls.get(next)).toBe(1);
         await gate(`${next}-finish-1`);
       }
       await expect.poll(async () => (await state(page, target.id)).run.phase).toBe('completed');
       if (outcome === 'success') expect(calls.get('success-park-2')).toBeUndefined();
+      if (outcome === 'failure') expect(calls.get('failure-follow-1')).toBeUndefined();
       expect(manager.get(target.id)!.messages.filter(row => row.role === 'user' && row.content.startsWith('queued:')).map(row => row.content))
         .toEqual([...prompts, `queued:${outcome}-follow-1`, `queued:${outcome}-follow-2`]);
     } finally {
-      if (outcome === 'success') expect((await page.request.patch(`${base}/api/configuration/scope`, {
+      if (outcome !== 'stop') expect((await page.request.patch(`${base}/api/configuration/scope`, {
         data: { scope: 'global', values: { steeringMode: null, followUpMode: null } },
       })).ok()).toBe(true);
     }
