@@ -108,13 +108,6 @@
 .ansi-bright-cyan { color: var(--ansi-bright-cyan); } .ansi-bright-white { color: var(--ansi-bright-white); }
 .markdown-content { text-align: left; overflow-wrap: anywhere; }
 .markdown-loading { white-space: pre-wrap; }
-.markdown-content blockquote { margin: .5rem 0; padding: .4rem .75rem; border-left: 3px solid var(--border-control); color: var(--text-secondary); }
-.markdown-content a { color: var(--text-link); }
-.message.user .markdown-content a { text-decoration-thickness: 2px; }
-.markdown-content hr { margin: .8rem 0; border: 0; border-top: 1px solid var(--border-subtle); }
-.code-block { overflow-x: auto; margin: 0; padding: .75rem; text-align: left; white-space: pre; }
-.inline-code, .math { padding: .1rem .25rem; border-radius: 3px; background: var(--surface-input); }
-.math { display: inline-block; color: inherit; }
 .agent-queues { display: grid; grid-template-columns: 1fr 1fr auto; gap: .6rem; align-items: start; max-height: 150px; padding: .5rem 2rem; overflow: auto; color: var(--text-secondary); font-size: .75rem; background: var(--surface-panel); }
 .agent-queues section { display: grid; gap: .25rem; min-width: 0; }
 .agent-queues section button { overflow: hidden; padding: .25rem .4rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); text-align: left; text-overflow: ellipsis; white-space: nowrap; background: var(--surface-input); cursor: pointer; }
