@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:725:1 › native phone command Stop cancels only the explicit shell command even without its styles (1.1s)
+
+  1 passed (12.2s)

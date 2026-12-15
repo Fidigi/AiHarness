@@ -1,0 +1,16 @@
+[
+  {
+    "profile": "native shared workspace tabs fr/390",
+    "dockedWidth": 337.609375,
+    "dockedColumns": 41,
+    "wideWidth": 844,
+    "wideColumns": 102
+  },
+  {
+    "profile": "native shared workspace tabs en/1440",
+    "dockedWidth": 1180,
+    "dockedColumns": 143,
+    "wideWidth": 1440,
+    "wideColumns": 175
+  }
+]

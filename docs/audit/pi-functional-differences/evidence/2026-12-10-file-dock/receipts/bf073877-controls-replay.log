@@ -1,0 +1,15 @@
+
+Running 10 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/terminal-controls.spec.ts:15:3 › native terminal touch controls › sends actual touch modifiers and application cursors through the native HTTP owner to a real PTY (1.2s)
+  ✓   2 [chromium] › e2e/terminal-controls.spec.ts:60:3 › native terminal touch controls › owns one-shot modifiers and cursor modes without blurring the terminal or duplicating touch input (1.3s)
+  ✓   3 [chromium] › e2e/terminal-controls.spec.ts:90:3 › native terminal touch controls › disables pending/disconnected/exited input and clears stale one-shot intent on recovery (2.4s)
+  ✓   4 [chromium] › e2e/terminal-controls.spec.ts:108:3 › native terminal touch controls › keeps the same live xterm through terminal-only theme changes and viewport/keyboard geometry (721ms)
+  ✓   5 [chromium] › e2e/terminal-controls.spec.ts:136:1 › optional denied storage and genuine peer storage events do not restart a terminal (722ms)
+  ✓   6 [chromium] › e2e/terminal-controls.spec.ts:166:1 › aligns the open terminal with chat on both sides of the sidebar breakpoint (688ms)
+  ✓   7 [chromium] › e2e/terminal-controls.spec.ts:185:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus (2.1s)
+  ✓   8 [chromium] › e2e/terminal-controls.spec.ts:185:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus (2.1s)
+  ✓   9 [chromium] › e2e/terminal-controls.spec.ts:185:5 › en terminal light 1440 › independent native terminal presentation, persistence, contrast and focus (2.2s)
+  ✓  10 [chromium] › e2e/terminal-controls.spec.ts:185:5 › fr terminal dark 1440 › independent native terminal presentation, persistence, contrast and focus (1.7s)
+
+  10 passed (17.1s)

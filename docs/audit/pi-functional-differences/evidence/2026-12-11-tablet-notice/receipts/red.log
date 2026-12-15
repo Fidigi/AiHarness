@@ -1,0 +1,127 @@
+
+Running 12 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/app.spec.ts:92:3 › PWA notice en 1440 light › keeps the side draft and Stop above the offline notice (685ms)
+  ✓   2 [chromium] › e2e/app.spec.ts:159:3 › PWA notice en 1440 light › keeps the loaded child history above the offline notice (825ms)
+  ✓   3 [chromium] › e2e/app.spec.ts:92:3 › PWA notice fr 1440 dark › keeps the side draft and Stop above the offline notice (574ms)
+  ✓   4 [chromium] › e2e/app.spec.ts:159:3 › PWA notice fr 1440 dark › keeps the loaded child history above the offline notice (828ms)
+  ✓   5 [chromium] › e2e/app.spec.ts:92:3 › PWA notice fr 320 light › keeps the side draft and Stop above the offline notice (460ms)
+  ✓   6 [chromium] › e2e/app.spec.ts:159:3 › PWA notice fr 320 light › keeps the loaded child history above the offline notice (722ms)
+  ✓   7 [chromium] › e2e/app.spec.ts:92:3 › PWA notice en 390 dark › keeps the side draft and Stop above the offline notice (490ms)
+  ✓   8 [chromium] › e2e/app.spec.ts:159:3 › PWA notice en 390 dark › keeps the loaded child history above the offline notice (713ms)
+  ✘   9 [chromium] › e2e/app.spec.ts:92:3 › PWA notice en 820 dark › keeps the side draft and Stop above the offline notice (537ms)
+  ✘  10 [chromium] › e2e/app.spec.ts:159:3 › PWA notice en 820 dark › keeps the loaded child history above the offline notice (927ms)
+  ✘  11 [chromium] › e2e/app.spec.ts:92:3 › PWA notice fr 820 light › keeps the side draft and Stop above the offline notice (637ms)
+  ✘  12 [chromium] › e2e/app.spec.ts:159:3 › PWA notice fr 820 light › keeps the loaded child history above the offline notice (812ms)
+
+
+  1) [chromium] › e2e/app.spec.ts:92:3 › PWA notice en 820 dark › keeps the side draft and Stop above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 785.625
+    Received:    844
+
+      130 |       await page.screenshot({ path: testInfo.outputPath('side-offline.png'), animations: 'disabled', caret: 'hide' });
+      131 |       const panel = (await pane.boundingBox())!;
+    > 132 |       expect(panel.y + panel.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+          |                                      ^
+      133 |       expect(panel.x).toBe(before.x);
+      134 |       expect(panel.width).toBe(before.width);
+      135 |       if (tablet) {
+        at /app/e2e/app.spec.ts:132:38
+
+    Error Context: test-results/app-PWA-notice-en-820-dark-68144-op-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-en-820-dark-68144-op-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-en-820-dark-68144-op-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/app.spec.ts:159:3 › PWA notice en 820 dark › keeps the loaded child history above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 785.625
+    Received:    844
+
+      196 |       await page.screenshot({ path: testInfo.outputPath('child-offline.png'), animations: 'disabled', caret: 'hide' });
+      197 |       const box = (await panel.boundingBox())!;
+    > 198 |       expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+          |                                  ^
+      199 |       await expect(reply).toBeInViewport({ ratio: 1 });
+      200 |       await expect(copy).toBeInViewport({ ratio: 1 });
+      201 |       await copy.click({ trial: true });
+        at /app/e2e/app.spec.ts:198:34
+
+    Error Context: test-results/app-PWA-notice-en-820-dark-5f3ed-ry-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-en-820-dark-5f3ed-ry-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-en-820-dark-5f3ed-ry-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/app.spec.ts:92:3 › PWA notice fr 820 light › keeps the side draft and Stop above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 785.625
+    Received:    844
+
+      130 |       await page.screenshot({ path: testInfo.outputPath('side-offline.png'), animations: 'disabled', caret: 'hide' });
+      131 |       const panel = (await pane.boundingBox())!;
+    > 132 |       expect(panel.y + panel.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+          |                                      ^
+      133 |       expect(panel.x).toBe(before.x);
+      134 |       expect(panel.width).toBe(before.width);
+      135 |       if (tablet) {
+        at /app/e2e/app.spec.ts:132:38
+
+    Error Context: test-results/app-PWA-notice-fr-820-ligh-37049-op-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-fr-820-ligh-37049-op-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-fr-820-ligh-37049-op-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/app.spec.ts:159:3 › PWA notice fr 820 light › keeps the loaded child history above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 785.625
+    Received:    844
+
+      196 |       await page.screenshot({ path: testInfo.outputPath('child-offline.png'), animations: 'disabled', caret: 'hide' });
+      197 |       const box = (await panel.boundingBox())!;
+    > 198 |       expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+          |                                  ^
+      199 |       await expect(reply).toBeInViewport({ ratio: 1 });
+      200 |       await expect(copy).toBeInViewport({ ratio: 1 });
+      201 |       await copy.click({ trial: true });
+        at /app/e2e/app.spec.ts:198:34
+
+    Error Context: test-results/app-PWA-notice-fr-820-ligh-25c37-ry-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-fr-820-ligh-25c37-ry-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-fr-820-ligh-25c37-ry-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/app.spec.ts:92:3 › PWA notice en 820 dark › keeps the side draft and Stop above the offline notice 
+    [chromium] › e2e/app.spec.ts:159:3 › PWA notice en 820 dark › keeps the loaded child history above the offline notice 
+    [chromium] › e2e/app.spec.ts:92:3 › PWA notice fr 820 light › keeps the side draft and Stop above the offline notice 
+    [chromium] › e2e/app.spec.ts:159:3 › PWA notice fr 820 light › keeps the loaded child history above the offline notice 
+  8 passed (11.6s)

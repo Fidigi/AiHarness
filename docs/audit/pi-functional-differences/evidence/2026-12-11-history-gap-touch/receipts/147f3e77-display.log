@@ -1,0 +1,45 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/sessions.spec.ts:128:3 › omitted history target fr 320 › fills one gap from its exact anchor without sending the draft (6.7s)
+  ✓  2 [chromium] › e2e/sessions.spec.ts:128:3 › omitted history target en 390 › fills one gap from its exact anchor without sending the draft (1.3s)
+  ✓  3 [chromium] › e2e/sessions.spec.ts:128:3 › omitted history target en 1440 › fills one gap from its exact anchor without sending the draft (1.2s)
+  ✓  4 [chromium] › e2e/sessions.spec.ts:128:3 › omitted history target fr 1440 › fills one gap from its exact anchor without sending the draft (1.2s)
+
+
+  1) [chromium] › e2e/sessions.spec.ts:128:3 › omitted history target fr 320 › fills one gap from its exact anchor without sending the draft 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('#gap-touch-message-320')
+    Expected substring: "Entrée du journal 320"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" locator('#gap-touch-message-320') with timeout 5000ms
+      - waiting for locator('#gap-touch-message-320')
+
+
+      171 |       await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height - 2);
+      172 |     } else await action.press('Enter');
+    > 173 |     await expect(page.locator('#gap-touch-message-320')).toContainText(`${prefix} 320`);
+          |                                                          ^
+      174 |     expect(reads).toEqual(['gap-touch-message-321']);
+      175 |     await expect.poll(async () => Math.abs(await position() - before)).toBeLessThan(3);
+      176 |     await expect(page).toHaveURL(/#gap-touch-message-321$/);
+        at /app/e2e/sessions.spec.ts:173:58
+
+    Error Context: test-results/sessions-omitted-history-t-6c0eb-r-without-sending-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-omitted-history-t-6c0eb-r-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-omitted-history-t-6c0eb-r-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sessions.spec.ts:128:3 › omitted history target fr 320 › fills one gap from its exact anchor without sending the draft 
+  3 passed (13.1s)

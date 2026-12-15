@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal fr 320 › removes only the selected attachment from the draft (776ms)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal en 390 › removes only the selected attachment from the draft (585ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal en 1440 › removes only the selected attachment from the draft (531ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal fr 1440 › removes only the selected attachment from the draft (705ms)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:327:3 › selection edge fr 320 › keeps both quote actions inside the reading column (1.2s)
+  ✓  6 [chromium] › e2e/keyboard-responsive.spec.ts:327:3 › selection edge en 390 › keeps both quote actions inside the reading column (1.4s)
+  ✓  7 [chromium] › e2e/keyboard-responsive.spec.ts:327:3 › selection edge en 1440 › keeps both quote actions inside the reading column (1.1s)
+  ✓  8 [chromium] › e2e/keyboard-responsive.spec.ts:327:3 › selection edge fr 1440 › keeps both quote actions inside the reading column (1.2s)
+
+  8 passed (9.6s)

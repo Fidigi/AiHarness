@@ -1,0 +1,137 @@
+
+Running 10 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/terminal-controls.spec.ts:15:3 › native terminal touch controls › sends actual touch modifiers and application cursors through the native HTTP owner to a real PTY (1.4s)
+  ✓   2 [chromium] › e2e/terminal-controls.spec.ts:60:3 › native terminal touch controls › owns one-shot modifiers and cursor modes without blurring the terminal or duplicating touch input (1.2s)
+  ✓   3 [chromium] › e2e/terminal-controls.spec.ts:90:3 › native terminal touch controls › disables pending/disconnected/exited input and clears stale one-shot intent on recovery (2.5s)
+  ✓   4 [chromium] › e2e/terminal-controls.spec.ts:108:3 › native terminal touch controls › keeps the same live xterm through terminal-only theme changes and viewport/keyboard geometry (760ms)
+  ✓   5 [chromium] › e2e/terminal-controls.spec.ts:136:1 › optional denied storage and genuine peer storage events do not restart a terminal (756ms)
+  ✓   6 [chromium] › e2e/terminal-controls.spec.ts:166:1 › aligns the open terminal with chat on both sides of the sidebar breakpoint (725ms)
+  ✓   7 [chromium] › e2e/terminal-controls.spec.ts:185:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus (1.7s)
+  ✓   8 [chromium] › e2e/terminal-controls.spec.ts:185:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus (2.1s)
+  ✘   9 [chromium] › e2e/terminal-controls.spec.ts:185:5 › en terminal light 1440 › independent native terminal presentation, persistence, contrast and focus (3.0s)
+  ✘  10 [chromium] › e2e/terminal-controls.spec.ts:185:5 › fr terminal dark 1440 › independent native terminal presentation, persistence, contrast and focus (3.2s)
+
+
+  1) [chromium] › e2e/terminal-controls.spec.ts:185:5 › en terminal light 1440 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: getByRole('region', { name: 'Terminal', exact: true })
+      Expected an image 1160px by 420px, received 1180px by 420px. 1454 pixels (ratio 0.01 of all image pixels) are different.
+
+      Snapshot: terminal-controls-en-light-1440.png
+
+    Call log:
+      - Expect "toHaveScreenshot(terminal-controls-en-light-1440.png)" getByRole('region', { name: 'Terminal', exact: true }) with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for getByRole('region', { name: 'Terminal', exact: true })
+        - locator resolved to <section aria-label="Terminal" class="terminal-panel">…</section>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 1160px by 420px, received 1180px by 420px. 1454 pixels (ratio 0.01 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for getByRole('region', { name: 'Terminal', exact: true })
+        - locator resolved to <section aria-label="Terminal" class="terminal-panel">…</section>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 1160px by 420px, received 1180px by 420px. 1454 pixels (ratio 0.01 of all image pixels) are different.
+
+
+      204 |       expect(result.violations).toEqual([]);
+      205 |       await panel.locator('.xterm-helper-textarea').focus();
+    > 206 |       await expect(panel).toHaveScreenshot(`terminal-controls-${scene.locale}-${scene.terminal}-${scene.width}.png`);
+          |                           ^
+      207 |       await page.reload();
+      208 |       const restored = page.getByRole('region', { name: 'Terminal', exact: true });
+      209 |       await expect(restored.getByLabel(label, { exact: true })).toHaveValue(scene.terminal);
+        at /app/e2e/terminal-controls.spec.ts:206:27
+
+    attachment #1: terminal-controls-en-light-1440 (image/png) ─────────────────────────────────────
+    Expected: e2e/terminal-controls.spec.ts-snapshots/terminal-controls-en-light-1440-chromium-linux.png
+    Received: test-results/terminal-controls-en-termi-f5a81-sistence-contrast-and-focus-chromium/terminal-controls-en-light-1440-actual.png
+    Diff:     test-results/terminal-controls-en-termi-f5a81-sistence-contrast-and-focus-chromium/terminal-controls-en-light-1440-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/terminal-controls-en-termi-f5a81-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-en-termi-f5a81-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-en-termi-f5a81-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/terminal-controls.spec.ts:185:5 › fr terminal dark 1440 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: getByRole('region', { name: 'Terminal', exact: true })
+      Expected an image 1160px by 420px, received 1180px by 420px. 8288 pixels (ratio 0.02 of all image pixels) are different.
+
+      Snapshot: terminal-controls-fr-dark-1440.png
+
+    Call log:
+      - Expect "toHaveScreenshot(terminal-controls-fr-dark-1440.png)" getByRole('region', { name: 'Terminal', exact: true }) with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for getByRole('region', { name: 'Terminal', exact: true })
+        - locator resolved to <section aria-label="Terminal" class="terminal-panel">…</section>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 1160px by 420px, received 1180px by 420px. 8288 pixels (ratio 0.02 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for getByRole('region', { name: 'Terminal', exact: true })
+        - locator resolved to <section aria-label="Terminal" class="terminal-panel">…</section>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 1160px by 420px, received 1180px by 420px. 8288 pixels (ratio 0.02 of all image pixels) are different.
+
+
+      204 |       expect(result.violations).toEqual([]);
+      205 |       await panel.locator('.xterm-helper-textarea').focus();
+    > 206 |       await expect(panel).toHaveScreenshot(`terminal-controls-${scene.locale}-${scene.terminal}-${scene.width}.png`);
+          |                           ^
+      207 |       await page.reload();
+      208 |       const restored = page.getByRole('region', { name: 'Terminal', exact: true });
+      209 |       await expect(restored.getByLabel(label, { exact: true })).toHaveValue(scene.terminal);
+        at /app/e2e/terminal-controls.spec.ts:206:27
+
+    attachment #1: terminal-controls-fr-dark-1440 (image/png) ──────────────────────────────────────
+    Expected: e2e/terminal-controls.spec.ts-snapshots/terminal-controls-fr-dark-1440-chromium-linux.png
+    Received: test-results/terminal-controls-fr-termi-3c923-sistence-contrast-and-focus-chromium/terminal-controls-fr-dark-1440-actual.png
+    Diff:     test-results/terminal-controls-fr-termi-3c923-sistence-contrast-and-focus-chromium/terminal-controls-fr-dark-1440-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/terminal-controls-fr-termi-3c923-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-fr-termi-3c923-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-fr-termi-3c923-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/terminal-controls.spec.ts:185:5 › en terminal light 1440 › independent native terminal presentation, persistence, contrast and focus 
+    [chromium] › e2e/terminal-controls.spec.ts:185:5 › fr terminal dark 1440 › independent native terminal presentation, persistence, contrast and focus 
+  8 passed (20.2s)

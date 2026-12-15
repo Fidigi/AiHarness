@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1353:1 › native history search, branch and cold anchor restoration preserve the source journal (4.7s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1614:43 › native late before page is retired across an A/B/A view replacement (4.6s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1614:43 › native late around page is retired across an A/B/A view replacement (2.6s)
+
+  3 passed (1.3m)

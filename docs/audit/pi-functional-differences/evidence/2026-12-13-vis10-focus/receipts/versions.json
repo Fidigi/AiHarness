@@ -1,0 +1,6 @@
+{
+  "node": "v24.15.0",
+  "npm": "12.1.0",
+  "playwright": "1.63.0",
+  "packages": "at-spi2-core\t2.46.0-5\nchromium\t156.0.8078.129-1~deb12u1\nlibespeak-ng1:amd64\t1.51+dfsg-10+deb12u2\nopenbox\t3.6.1-10\norca\t43.1-1\npulseaudio\t16.1+dfsg1-2+b1\nscrot\t1.8.1-1\nspeech-dispatcher\t0.11.4-2\nspeech-dispatcher-espeak-ng\t0.11.4-2\nxdotool\t1:3.20160805.1-5\nxvfb\t2:21.1.7-3+deb12u13\n"
+}

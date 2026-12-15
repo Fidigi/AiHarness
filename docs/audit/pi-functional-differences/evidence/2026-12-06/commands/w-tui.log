@@ -1,0 +1,28 @@
+{
+  "platform": "pi-web",
+  "passed": false,
+  "transport": "real PTY, 100 columns x 32 rows",
+  "steps": [
+    {
+      "label": "interactive startup",
+      "observed": true
+    }
+  ],
+  "argv": [
+    "/audit/pi-web/node_modules/@earendil-works/pi-coding-agent/dist/cli.js",
+    "--no-session",
+    "--no-extensions",
+    "--no-mcp",
+    "--no-skills",
+    "--no-prompt-templates",
+    "--provider",
+    "audit-loopback",
+    "--model",
+    "audit-model",
+    "--thinking",
+    "off",
+    "-e",
+    "/audit-fixture/agent/extensions/audit.js"
+  ],
+  "error": "Error: PTY observation timeout: widget\n    at waitFor (file:///audit/scripts/tui.mjs:8:184)\n    at async file:///audit/scripts/tui.mjs:14:46"
+}

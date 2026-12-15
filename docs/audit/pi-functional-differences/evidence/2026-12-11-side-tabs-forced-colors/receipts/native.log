@@ -1,0 +1,13 @@
+
+Running 6 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:585:1 › side draft survives visiting another conversation and returning to the parent (6.4s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock fr/1280 › stops only the side run without discarding either draft or the PTY (2.6s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock en/1440 › stops only the side run without discarding either draft or the PTY (1.8s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock fr/320 › hides the dock to stop only the side run, then restores the original PTY and drafts (2.6s)
+  ✓  5 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock en/390 › hides the dock to stop only the side run, then restores the original PTY and drafts (2.5s)
+  ✓  6 [chromium] › e2e/conversation-live.spec.ts:1771:1 › family opens the empty native side pane without creating a conversation or stopping the parent (1.3s)
+
+  6 passed (2.3m)

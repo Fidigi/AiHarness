@@ -50,9 +50,18 @@ import {
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
   TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext, createExtensionHostControl, createExtensionHostSelection,
   type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock, createExtensionHostActivity, createExtensionHostContext, type ExtensionHostContextState, readExtensionCatalogue, type ExtensionHostCatalogueState, createExtensionHostEditor, type ExtensionHostEditor, createExtensionHostSession, type ExtensionHostSession, type ExtensionDirectChatHost, bindExtensionProviderHost,
+  createExtensionHostUsage, type ExternalUsageReceipt,
   withExtensionProviderTransport, interceptProviderRequest, interceptProviderHeaders, observeProviderResponse, observeProviderStreamEvent,
   type ExtensionProviderRequestEvent, type ExtensionProviderResponseEvent, type ExtensionProviderStreamEvent, type ExtensionProviderHeadersEvent, type ExtensionProviderHeadersPatch,
 } from '@ai-harness/core';
+const recordExternal = createExtensionHostUsage({sessionManager:new SessionManager(), scope:{sessionId:'owned',cwd:'/tmp'},
+  signal:new AbortController().signal, authorize:()=>true});
+const external: ExternalUsageReceipt = {id:'external',usage:{costUsd:0.25,totalTokens:7}};
+await recordExternal(external);
+// @ts-expect-error a receipt cannot override the host's session scope
+await recordExternal({...external,sessionId:'foreign'});
+// @ts-expect-error price is explicit, never inferred from the current model
+await recordExternal({id:'missing-price',usage:{totalTokens:7}});
 const cachedContext = createExtensionHostContext({ scope: {sessionId:'owned',cwd:'/tmp'}, signal: new AbortController().signal,
   authorize: () => true, read: () => ({systemPrompt:'native',tokens:0,contextWindow:null}) });
 const cachedResult = await cachedContext.read();
@@ -680,6 +689,30 @@ describe('SDK emitted public package contract', () => {
       await cp(path.resolve('packages/core/src/sdk/fixtures/provider-transport-probe.mjs'), probe);
       const result = await exec(process.execPath, [probe], { cwd });
       expect(result.stdout).toBe('PUBLIC_SDK_NATIVE_TRANSPORT_OK\n'); expect(result.stderr).toBe('');
+    });
+  });
+
+  it('composes an idempotent journal receipt through the public SDK package', async () => {
+    await consumer(async cwd => {
+      const result = await exec(process.execPath, ['--input-type=module','--eval',`
+        import assert from 'node:assert/strict';
+        import {createExtensionHostUsage,getSessionAccounting,JsonlSessionStore,SessionManager} from '@ai-harness/core';
+        const cwd=process.cwd(),store=new JsonlSessionStore(cwd+'/journal');
+        const manager=new SessionManager({store}),session=await manager.create({cwd});
+        const owner=new AbortController(),scope={cwd,sessionId:session.id};
+        const record=createExtensionHostUsage({sessionManager:manager,scope,signal:owner.signal,authorize:()=>true});
+        const receipt={id:'sdk-external',usage:{totalTokens:7,costUsd:0.25}};
+        assert.deepEqual(await record(receipt),{status:'accepted'});
+        assert.deepEqual(await record(receipt),{status:'accepted'});
+        const cold=new SessionManager({store});await cold.loadAllSessions();
+        const saved=cold.get(session.id),entries=await cold.getRawEntries(session.id);
+        assert.equal(getSessionAccounting(entries,saved.activeLeafId).active.knownCostUsd,0.25);
+        assert.deepEqual(saved.messages,[]);
+        assert.equal(entries.filter(row=>row.type==='custom').length,1);
+        console.log('SDK_EXTERNAL_USAGE_OK');
+      `], {cwd});
+      expect(result.stdout).toBe('SDK_EXTERNAL_USAGE_OK\n');
+      expect(result.stderr).toBe('');
     });
   });
 

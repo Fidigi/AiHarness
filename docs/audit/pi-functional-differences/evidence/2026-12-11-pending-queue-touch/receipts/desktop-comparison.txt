@@ -1,0 +1,2 @@
+desktop-light: identical
+desktop-dark: identical

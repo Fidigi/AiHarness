@@ -1,0 +1,41 @@
+{
+  "stats": {
+    "startTime": "2026-12-13T05:59:55.378Z",
+    "duration": 1043026.343,
+    "expected": 36,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  },
+  "invocation": "8458b76f-ceda-40d0-be64-269f3252c53b",
+  "failure": [
+    {
+      "title": "live queue all/one-at-a-time: recall, clear, draft/reconnect and exactly-once provider delivery",
+      "outcome": "unexpected",
+      "results": [
+        {
+          "workerIndex": 0,
+          "parallelIndex": 0,
+          "status": "failed",
+          "duration": 0,
+          "error": {
+            "message": "Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)"
+          },
+          "errors": [
+            {
+              "message": "Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)"
+            }
+          ],
+          "stdout": [],
+          "stderr": [],
+          "retry": 0,
+          "startTime": "2026-12-13T06:14:37.545Z",
+          "annotations": [],
+          "attachments": []
+        }
+      ]
+    }
+  ],
+  "hostMakeExitExists": false,
+  "hostExports": []
+}

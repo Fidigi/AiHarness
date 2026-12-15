@@ -1,0 +1,10 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/defaults.spec.ts:9:5 › desktop-light saves independent composer defaults and warns about project precedence (4.2s)
+  ✓  2 [chromium] › e2e/defaults.spec.ts:9:5 › desktop-dark saves independent composer defaults and warns about project precedence (3.1s)
+  ✓  3 [chromium] › e2e/defaults.spec.ts:9:5 › mobile-light saves independent composer defaults and warns about project precedence (3.8s)
+  ✓  4 [chromium] › e2e/defaults.spec.ts:9:5 › mobile-dark saves independent composer defaults and warns about project precedence (3.5s)
+  ✓  5 [chromium] › e2e/defaults.spec.ts:193:1 › blocks unreadable defaults and gives a new draft fresh inherited values without mutating its history (1.6s)
+
+  5 passed (18.3s)

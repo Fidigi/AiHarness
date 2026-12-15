@@ -1,0 +1,479 @@
+{
+  "platform": "pi-web",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "catalogue-search-organization",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "catalogue": [
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "title": "Worktree review",
+          "cwd": "/audit-fixture/project",
+          "projectRoot": "/audit-fixture/project",
+          "branch": "main"
+        },
+        {
+          "id": "44444444-4444-4444-8444-444444444444",
+          "title": "Other project review",
+          "cwd": "/audit-fixture/other-project",
+          "projectRoot": "/audit-fixture/other-project"
+        },
+        {
+          "id": "33333333-3333-4333-8333-333333333333",
+          "title": "Review feature B",
+          "cwd": "/audit-fixture/project-worktrees/b",
+          "projectRoot": "/audit-fixture/project",
+          "branch": "feature/b"
+        },
+        {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "title": "Review feature A",
+          "cwd": "/audit-fixture/project-worktrees/a",
+          "projectRoot": "/audit-fixture/project",
+          "branch": "feature/a"
+        }
+      ],
+      "scopedCount": 4,
+      "multiTermSearch": {
+        "results": [
+          {
+            "session": {
+              "path": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_11111111-1111-4111-8111-111111111111.jsonl",
+              "id": "11111111-1111-4111-8111-111111111111",
+              "cwd": "/audit-fixture/project",
+              "name": "Worktree review",
+              "created": "2026-12-06T12:00:00.000Z",
+              "modified": "2026-12-06T12:00:00.000Z",
+              "messageCount": 2,
+              "firstMessage": "Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.",
+              "transient": false,
+              "projectRoot": "/audit-fixture/project",
+              "projectKey": "/audit-fixture/project",
+              "branch": "main"
+            },
+            "entryId": "user-1",
+            "blockIndex": 0,
+            "before": "Review the ",
+            "match": "implementation",
+            "after": " in this checkout. Summarize the changes and suggest an independent follow-up."
+          },
+          {
+            "session": {
+              "path": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_44444444-4444-4444-8444-444444444444.jsonl",
+              "id": "44444444-4444-4444-8444-444444444444",
+              "cwd": "/audit-fixture/other-project",
+              "name": "Other project review",
+              "created": "2026-12-06T12:00:00.000Z",
+              "modified": "2026-12-06T12:00:00.000Z",
+              "messageCount": 2,
+              "firstMessage": "Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.",
+              "transient": false,
+              "projectRoot": "/audit-fixture/other-project",
+              "projectKey": "/audit-fixture/other-project"
+            },
+            "entryId": "user-4",
+            "blockIndex": 0,
+            "before": "Review the ",
+            "match": "implementation",
+            "after": " in this checkout. Summarize the changes and suggest an independent follow-up."
+          },
+          {
+            "session": {
+              "path": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_33333333-3333-4333-8333-333333333333.jsonl",
+              "id": "33333333-3333-4333-8333-333333333333",
+              "cwd": "/audit-fixture/project-worktrees/b",
+              "name": "Review feature B",
+              "created": "2026-12-06T12:00:00.000Z",
+              "modified": "2026-12-06T12:00:00.000Z",
+              "messageCount": 2,
+              "firstMessage": "Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.",
+              "transient": false,
+              "projectRoot": "/audit-fixture/project",
+              "projectKey": "/audit-fixture/project",
+              "branch": "feature/b",
+              "isWorktree": true
+            },
+            "entryId": "user-3",
+            "blockIndex": 0,
+            "before": "Review the ",
+            "match": "implementation",
+            "after": " in this checkout. Summarize the changes and suggest an independent follow-up."
+          },
+          {
+            "session": {
+              "path": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_22222222-2222-4222-8222-222222222222.jsonl",
+              "id": "22222222-2222-4222-8222-222222222222",
+              "cwd": "/audit-fixture/project-worktrees/a",
+              "name": "Review feature A",
+              "created": "2026-12-06T12:00:00.000Z",
+              "modified": "2026-12-06T12:00:00.000Z",
+              "messageCount": 2,
+              "firstMessage": "Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.",
+              "transient": false,
+              "projectRoot": "/audit-fixture/project",
+              "projectKey": "/audit-fixture/project",
+              "branch": "feature/a",
+              "isWorktree": true
+            },
+            "entryId": "user-2",
+            "blockIndex": 0,
+            "before": "Review the ",
+            "match": "implementation",
+            "after": " in this checkout. Summarize the changes and suggest an independent follow-up."
+          }
+        ],
+        "truncated": false
+      },
+      "afterArchive": {
+        "state": {
+          "version": 1,
+          "revision": 16,
+          "sessions": {
+            "11111111-1111-4111-8111-111111111111": {
+              "archivedAt": 1796553334446
+            }
+          },
+          "projects": {},
+          "projectOrder": [
+            "/audit-fixture/other-project",
+            "/audit-fixture/project"
+          ],
+          "readAt": {
+            "11111111-1111-4111-8111-111111111111": 1796553334317
+          }
+        }
+      },
+      "organizationJournalUnchanged": true
+    },
+    {
+      "name": "checkout-draft-handoff",
+      "passed": false,
+      "errors": [],
+      "httpErrors": [],
+      "beforeDraft": "Carry this unsent review draft",
+      "beforeImages": 1,
+      "error": "locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for getByRole('menuitem', { name: /feature\\/a/ })\n\n    at /audit/scripts/workflows.mjs:61:141\n    at async step (/audit/scripts/workflows.mjs:27:6)\n    at async file:///audit/scripts/workflows.mjs:54:1",
+      "url": "http://127.0.0.1:3088/?cwd=%2Faudit-fixture%2Fproject",
+      "text": "Pi Web\nNew\nother-project\nproject\nWorktree review\nnow\nReview feature B\nfeature/b\nnow\nReview feature A\nfeature/a\nnow\nOpen another project…\nFILES\n/audit-fixture/project\nmain\n3\nsrc\nREADME.md\nModels\nSkills\nSettings\nFull history\nGenerate title\nAgents\nSystem\nTools\nPi Web\nweb v0.21.0\n·\npi v1.8.0\nproject\nmain\nSend\nAudit model\noff\nconfigured\nCompact\nNo file open\nmain\nmain\nfeature/a\nfeature/b\nNew worktree…"
+    },
+    {
+      "name": "parallel-runs-targeted-stop",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "before": {
+        "a": {
+          "running": true,
+          "state": {
+            "sessionId": "22222222-2222-4222-8222-222222222222",
+            "sessionFile": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_22222222-2222-4222-8222-222222222222.jsonl",
+            "isStreaming": true,
+            "isPromptRunning": true,
+            "isBashRunning": false,
+            "isCompacting": false,
+            "autoCompactionEnabled": false,
+            "autoRetryEnabled": true,
+            "model": {
+              "id": "audit-model",
+              "provider": "audit-loopback"
+            },
+            "messageCount": 0,
+            "pendingMessageCount": 0,
+            "queuedMessages": {
+              "steering": [],
+              "followUp": []
+            },
+            "contextUsage": {
+              "percent": 1.07109375,
+              "contextWindow": 128000,
+              "tokens": 1371
+            },
+            "totalActiveMs": 0,
+            "systemPrompt": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/audit-fixture/project-worktrees/a\n</cwd>",
+            "thinkingLevel": "off",
+            "extensionStatuses": [],
+            "extensionWidgets": []
+          }
+        },
+        "b": {
+          "running": true,
+          "state": {
+            "sessionId": "33333333-3333-4333-8333-333333333333",
+            "sessionFile": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_33333333-3333-4333-8333-333333333333.jsonl",
+            "isStreaming": true,
+            "isPromptRunning": true,
+            "isBashRunning": false,
+            "isCompacting": false,
+            "autoCompactionEnabled": false,
+            "autoRetryEnabled": true,
+            "model": {
+              "id": "audit-model",
+              "provider": "audit-loopback"
+            },
+            "messageCount": 0,
+            "pendingMessageCount": 0,
+            "queuedMessages": {
+              "steering": [],
+              "followUp": []
+            },
+            "contextUsage": {
+              "percent": 1.07109375,
+              "contextWindow": 128000,
+              "tokens": 1371
+            },
+            "totalActiveMs": 0,
+            "systemPrompt": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/audit-fixture/project-worktrees/b\n</cwd>",
+            "thinkingLevel": "off",
+            "extensionStatuses": [],
+            "extensionWidgets": []
+          }
+        }
+      },
+      "stopB": {
+        "success": true,
+        "data": null
+      },
+      "afterB": {
+        "running": true,
+        "state": {
+          "sessionId": "33333333-3333-4333-8333-333333333333",
+          "sessionFile": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_33333333-3333-4333-8333-333333333333.jsonl",
+          "isStreaming": false,
+          "isPromptRunning": false,
+          "isBashRunning": false,
+          "isCompacting": false,
+          "autoCompactionEnabled": false,
+          "autoRetryEnabled": true,
+          "model": {
+            "id": "audit-model",
+            "provider": "audit-loopback"
+          },
+          "messageCount": 0,
+          "pendingMessageCount": 0,
+          "queuedMessages": {
+            "steering": [],
+            "followUp": []
+          },
+          "contextUsage": {
+            "percent": 1.0765624999999999,
+            "contextWindow": 128000,
+            "tokens": 1378
+          },
+          "totalActiveMs": 1433,
+          "systemPrompt": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/audit-fixture/project-worktrees/b\n</cwd>",
+          "thinkingLevel": "off",
+          "extensionStatuses": [],
+          "extensionWidgets": []
+        }
+      },
+      "aAfterStopB": {
+        "running": true,
+        "state": {
+          "sessionId": "22222222-2222-4222-8222-222222222222",
+          "sessionFile": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_22222222-2222-4222-8222-222222222222.jsonl",
+          "isStreaming": true,
+          "isPromptRunning": true,
+          "isBashRunning": false,
+          "isCompacting": false,
+          "autoCompactionEnabled": false,
+          "autoRetryEnabled": true,
+          "model": {
+            "id": "audit-model",
+            "provider": "audit-loopback"
+          },
+          "messageCount": 0,
+          "pendingMessageCount": 0,
+          "queuedMessages": {
+            "steering": [],
+            "followUp": []
+          },
+          "contextUsage": {
+            "percent": 1.07109375,
+            "contextWindow": 128000,
+            "tokens": 1371
+          },
+          "totalActiveMs": 0,
+          "systemPrompt": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/audit-fixture/project-worktrees/a\n</cwd>",
+          "thinkingLevel": "off",
+          "extensionStatuses": [],
+          "extensionWidgets": []
+        }
+      },
+      "aSettled": {
+        "running": true,
+        "state": {
+          "sessionId": "22222222-2222-4222-8222-222222222222",
+          "sessionFile": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_22222222-2222-4222-8222-222222222222.jsonl",
+          "isStreaming": false,
+          "isPromptRunning": false,
+          "isBashRunning": false,
+          "isCompacting": false,
+          "autoCompactionEnabled": false,
+          "autoRetryEnabled": true,
+          "model": {
+            "id": "audit-model",
+            "provider": "audit-loopback"
+          },
+          "messageCount": 0,
+          "pendingMessageCount": 0,
+          "queuedMessages": {
+            "steering": [],
+            "followUp": []
+          },
+          "contextUsage": {
+            "percent": 0.046875,
+            "contextWindow": 128000,
+            "tokens": 60
+          },
+          "totalActiveMs": 1655,
+          "systemPrompt": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/audit-fixture/project-worktrees/a\n</cwd>",
+          "thinkingLevel": "off",
+          "extensionStatuses": [],
+          "extensionWidgets": []
+        }
+      },
+      "provider": {
+        "records": [
+          {
+            "call": 1,
+            "model": "audit-model",
+            "prompt": "AUDIT_WAIT_A",
+            "marker": "AUDIT_WAIT_A",
+            "toolResult": false,
+            "tools": [
+              "read",
+              "bash",
+              "edit",
+              "write"
+            ],
+            "closed": true
+          },
+          {
+            "call": 2,
+            "model": "audit-model",
+            "prompt": "AUDIT_WAIT_B",
+            "marker": "AUDIT_WAIT_B",
+            "toolResult": false,
+            "tools": [
+              "read",
+              "bash",
+              "edit",
+              "write"
+            ],
+            "closed": true
+          }
+        ],
+        "waiting": []
+      }
+    },
+    {
+      "name": "side-chat-draft-restoration",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "initialPromptAutoSent": true,
+      "restoredDraft": "Keep this unsent side draft",
+      "draftRestored": true
+    },
+    {
+      "name": "plugin-tool-questionnaire",
+      "passed": false,
+      "errors": [],
+      "httpErrors": [],
+      "error": "locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n  - waiting for locator('iframe').contentFrame().getByRole('button', { name: 'Approve audit review', exact: true }) to be visible\n\n    at /audit/scripts/workflows.mjs:96:124\n    at async step (/audit/scripts/workflows.mjs:27:6)\n    at async file:///audit/scripts/workflows.mjs:92:1",
+      "url": "http://127.0.0.1:3088/?session=11111111-1111-4111-8111-111111111111",
+      "text": "Pi Web\nNew\nother-project\nproject\nWorktree review\nnow\nReview feature A\nfeature/a\nnow\nReview feature B\nfeature/b\nnow\nOpen another project…\nFILES\n/audit-fixture/project\nmain\n3\nsrc\nREADME.md\nModels\nSkills\nSettings\nFull history\nGenerate title\nAgents\n1\nSystem\nTools\n120\n60\n0% / 128k\n\nReview the implementation in this checkout. Summarize the changes and suggest an independent follow-up.\n\nCopy\nEdit from here\nNew session\nAudit model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n\nSee README.md for the review checklist.\n\n↑40\n↓20\nCopy\n12:00 PM\n\nAUDIT_ASK Ask the synthetic review question.\n\nCopy\nEdit from here\nNew session\n10:36 AM\n1 message · 1 tool call · took 0s\nAudit model\n\nAudit questionnaire completed. The approved review is recorded.\n\n↑40\n↓20\nCopy\n10:36 AM\nSend\nAudit model\noff\nconfigured\nCompact\nNo file open"
+    },
+    {
+      "name": "plugin-custom-panel",
+      "passed": false,
+      "errors": [],
+      "httpErrors": [],
+      "error": "locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n  - waiting for locator('iframe').contentFrame().getByRole('button', { name: 'Increment audit counter', exact: true }) to be visible\n\n    at /audit/scripts/workflows.mjs:103:137\n    at async step (/audit/scripts/workflows.mjs:27:6)\n    at async file:///audit/scripts/workflows.mjs:99:1",
+      "url": "http://127.0.0.1:3088/?session=11111111-1111-4111-8111-111111111111",
+      "text": "Pi Web\nNew\nother-project\nproject\nWorktree review\nnow\nReview feature A\nfeature/a\nnow\nReview feature B\nfeature/b\nnow\nOpen another project…\nFILES\n/audit-fixture/project\nmain\n3\nsrc\nREADME.md\nModels\nSkills\nSettings\nFull history\nGenerate title\nAgents\n1\nSystem\nTools\n160\n80\n0% / 128k\n\nReview the implementation in this checkout. Summarize the changes and suggest an independent follow-up.\n\nCopy\nEdit from here\nNew session\nAudit model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n\nSee README.md for the review checklist.\n\n↑40\n↓20\nCopy\n12:00 PM\n\nAUDIT_ASK Ask the synthetic review question.\n\nCopy\nEdit from here\nNew session\n10:36 AM\n1 message · 1 tool call · took 0s\nAudit model\n\nAudit questionnaire completed. The approved review is recorded.\n\n↑40\n↓20\nCopy\n10:36 AM\n\n/audit-panel\n\nCopy\nEdit from here\nNew session\n10:36 AM\nAudit model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n↑40\n↓20\n·\ntook 0s\nCopy\n10:36 AM\nSend\nAudit model\noff\nconfigured\nCompact\nNo file open"
+    },
+    {
+      "name": "disposable-worktree-lifecycle",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [
+        {
+          "status": 409,
+          "path": "/api/worktrees",
+          "expected": true
+        }
+      ],
+      "created": {
+        "cwd": "/audit-fixture/project-worktrees/audit-remove"
+      },
+      "dirtyRefusal": {
+        "error": "fatal: '/audit-fixture/project-worktrees/audit-remove' contains modified or untracked files, use --force to delete it",
+        "dirty": true
+      },
+      "removed": {
+        "success": true
+      },
+      "branchPreserved": true,
+      "worktrees": {
+        "projectRoot": "/audit-fixture/project",
+        "projectKey": "/audit-fixture/project",
+        "isGit": true,
+        "isTopLevel": true,
+        "currentWorktreePath": "/audit-fixture/project",
+        "worktrees": [
+          {
+            "path": "/audit-fixture/project",
+            "branch": "main",
+            "isMain": true
+          },
+          {
+            "path": "/audit-fixture/project-worktrees/a",
+            "branch": "feature/a",
+            "isMain": false
+          },
+          {
+            "path": "/audit-fixture/project-worktrees/b",
+            "branch": "feature/b",
+            "isMain": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "settings-surface-inventory",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "categories": [
+        {
+          "name": "General",
+          "text": "Settings\nGeneral\nModels\nSkills\nSub-agents\nPlugins\nMCP\n×\nAppearance\nSystem\nSystem\nLight\nLight\nMist\nMist\nLilac\nLilac\nSand\nSand\nRose\nRose\nDark\nDark\nPine\nPine\nDusk\nDusk\nEmber\nEmber\nSlate\nSlate\nHigh contrast light\nHigh contrast light\nHigh contrast dark\nHigh contrast dark\nZenburn\nZenburn\nFonts & layout\n\nNames of fonts installed on this device, comma-separated; leave blank for the default. The monospace font is used for code and the terminal. Saved in this browser only.\n\nInterface font\nRegular\nMonospace font\nRegular\nChat & terminal font size\n14px\nChat content width\n820px\nChat\nExpand thinking blocks by default\nShow actions for selected text\nSend key\nEnter\nCtrl/Cmd+Enter\nSteering mode\nOne at a time\nAll at once\nFollow-up mode\nOne at a time\nAll at once\nNotices\nCache misses\nCache warming\nCompaction costs\nReasoning drops\n\npi's own notices in the chat: a reply re-billing a large part of the prompt cache, what cache warming and compactions cost, a provider dropping reasoning from a request. Saved to the global settings.json; a project's .pi/settings.json can override each one.\n\nSidebar\nFile browser\nBelow sessions\nSeparate tab\n\nPhones always use tabs.\n\nBuilt-in tools\n\nNew sessions on the configured tool preset start with these. Saved to the global defaultTools.\n\nread\ngrep\nfind\nls\nedit\nwrite\nbash\nNetwork proxy\nBackground push\nNotifies you when a session finishes in the background. On iPhone, add this site to the home screen first (iOS 16.4+).\nRegister push\nLanguage\nEnglish\nen\n简体中文\nzh-CN\n繁體中文\nzh-TW\n한국어\nko"
+        },
+        {
+          "name": "Models",
+          "text": "Settings\nGeneral\nModels\nSkills\nSub-agents\nPlugins\nMCP\n×\nLoading...\nAdd provider\nOpen sessions: select the model again to apply.\nSave"
+        },
+        {
+          "name": "Skills",
+          "text": "Settings\nGeneral\nModels\nSkills\nSub-agents\nPlugins\nMCP\n×\nLoading...\nAdd skill"
+        },
+        {
+          "name": "Sub-agents",
+          "text": "Settings\nGeneral\nModels\nSkills\nSub-agents\nPlugins\nMCP\n×\nEnable Pi Web built-in sub-agents\nProvides Pi Web's integrated Agent tools and disables a conflicting pi-subagents extension.\nConcurrent sub-agents\nLoading sub-agents...\nNew sub-agent\nSelect or create a sub-agent profile"
+        },
+        {
+          "name": "Plugins",
+          "text": "Settings\nGeneral\nModels\nSkills\nSub-agents\nPlugins\nMCP\n×\nLoading...\nAdd plugin\nRefresh"
+        },
+        {
+          "name": "MCP",
+          "text": "Settings\nGeneral\nModels\nSkills\nSub-agents\nPlugins\nMCP\n×\nLoading...\nRefresh"
+        }
+      ]
+    }
+  ]
+}

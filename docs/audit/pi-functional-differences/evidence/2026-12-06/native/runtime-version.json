@@ -1,0 +1,6 @@
+{
+  "node": "v24.15.0",
+  "platform": "linux",
+  "arch": "x64",
+  "playwright": "1.63.0"
+}

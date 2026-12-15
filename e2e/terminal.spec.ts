@@ -1,10 +1,12 @@
 import { expect, test } from './fixtures/test-budget';
-import { installMockApi } from './fixtures/mock-api';
+import { installMockApi, mockSession } from './fixtures/mock-api';
 
 test.describe('Terminal PTY du workspace', () => {
   test('crée plusieurs onglets, envoie la saisie et restaure le terminal après rechargement', async ({ page }) => {
-    const api = await installMockApi(page);
-    await page.goto('/');
+    const api = await installMockApi(page, { sessions: [mockSession('terminal-chat', 'Terminal chat')] });
+    await page.goto('/chat/terminal-chat?cwd=%2Fworkspace');
+    const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await draft.fill('Keep this draft');
 
     await page.getByRole('button', { name: 'Open workspace terminal' }).click();
     await expect(page.getByRole('region', { name: 'Terminal' })).toBeVisible();
@@ -15,6 +17,14 @@ test.describe('Terminal PTY du workspace', () => {
     await input.type('echo hello-terminal');
     await input.press('Enter');
     await expect(page.locator('.terminal-panel .xterm-rows')).toContainText('hello-terminal');
+
+    await page.getByRole('button', { name: 'Hide terminal', exact: true }).press('Enter');
+    const launcher = page.locator('.composer-controls').getByRole('button', { name: 'Open workspace terminal', exact: true });
+    await expect(launcher).toBeFocused();
+    await expect(draft).toHaveValue('Keep this draft');
+    await launcher.press('Enter');
+    await expect(page.locator('.terminal-panel header nav > div')).toHaveCount(1);
+    expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/terminals')).toHaveLength(1);
 
     await page.getByRole('button', { name: 'New terminal' }).click();
     await expect(page.locator('.terminal-panel header nav > div')).toHaveCount(2);

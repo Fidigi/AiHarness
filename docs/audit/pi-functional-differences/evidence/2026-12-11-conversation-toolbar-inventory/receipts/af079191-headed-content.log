@@ -1,0 +1,19 @@
+dbus-daemon[10]: [session uid=1201 pid=10] Activating service name='ca.desrt.dconf' requested by ':1.1' (uid=1201 pid=37 comm="/usr/bin/python3 -c from gi.repository import Gio;" label="kernel")
+dbus-daemon[10]: [session uid=1201 pid=10] Successfully activated service 'ca.desrt.dconf'
+dbus-daemon[10]: [session uid=1201 pid=10] Activating service name='org.a11y.Bus' requested by ':1.4' (uid=1201 pid=61 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[10]: [session uid=1201 pid=10] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[77]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1201 pid=61 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[77]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+✔ reader evidence requires the actual utterance and subsequent module acceptance (0.464453ms)
+✔ a native termination is never success even if a reporter already printed passes (0.081436ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45.298942
+X connection to :99 broken (explicit kill or server shutdown).
+dbus-run-session: ignoring unknown child process 79

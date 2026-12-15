@@ -1,0 +1,152 @@
+{
+  "platform": "pi-web",
+  "state": "absent",
+  "profiles": [
+    {
+      "profile": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [
+        "get_tools",
+        "get_tools"
+      ],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject",
+        "?cwd=%2Faudit-fixture%2Fproject"
+      ],
+      "initialBounds": {
+        "x": 187,
+        "y": 132,
+        "width": 227,
+        "height": 38
+      },
+      "metrics": {
+        "state": {
+          "x": 187,
+          "y": 132,
+          "width": 227,
+          "height": 38
+        },
+        "text": "No plugins configured",
+        "font": "12px",
+        "overflow": false,
+        "theme": "light"
+      }
+    },
+    {
+      "profile": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [
+        "get_tools",
+        "get_tools"
+      ],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject",
+        "?cwd=%2Faudit-fixture%2Fproject"
+      ],
+      "initialBounds": {
+        "x": 187,
+        "y": 132,
+        "width": 227,
+        "height": 38
+      },
+      "metrics": {
+        "state": {
+          "x": 187,
+          "y": 132,
+          "width": 227,
+          "height": 38
+        },
+        "text": "No plugins configured",
+        "font": "12px",
+        "overflow": false,
+        "theme": "dark"
+      }
+    },
+    {
+      "profile": "phone-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [
+        "get_tools",
+        "get_tools"
+      ],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject",
+        "?cwd=%2Faudit-fixture%2Fproject"
+      ],
+      "initialBounds": {
+        "x": 6,
+        "y": 58,
+        "width": 378,
+        "height": 38
+      },
+      "metrics": {
+        "state": {
+          "x": 6,
+          "y": 58,
+          "width": 378,
+          "height": 38
+        },
+        "text": "No plugins configured",
+        "font": "12px",
+        "overflow": false,
+        "theme": "light"
+      }
+    },
+    {
+      "profile": "phone-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [
+        "get_tools",
+        "get_tools"
+      ],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject",
+        "?cwd=%2Faudit-fixture%2Fproject"
+      ],
+      "initialBounds": {
+        "x": 6,
+        "y": 58,
+        "width": 378,
+        "height": 38
+      },
+      "metrics": {
+        "state": {
+          "x": 6,
+          "y": 58,
+          "width": 378,
+          "height": 38
+        },
+        "text": "No plugins configured",
+        "font": "12px",
+        "overflow": false,
+        "theme": "dark"
+      }
+    }
+  ],
+  "providerRequests": [],
+  "chromium": "156.0.8078.129"
+}

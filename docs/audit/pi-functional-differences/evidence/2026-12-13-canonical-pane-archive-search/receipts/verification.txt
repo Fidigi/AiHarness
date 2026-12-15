@@ -1,0 +1,20 @@
+pane: built Settings assets restore project-specific group, row and scope intent without submitting configuration
+pane: built Settings assets restore registry entries per workspace without installation
+pane: built Settings assets refresh mounted sections and return focus after canonical MCP trust grant
+pane: built desktop selection actions stay anchored after native viewport scroll without stealing keyboard focus
+pane: built mobile selection actions stay anchored after native viewport scroll without stealing keyboard focus
+pane: a shortcut at the bootstrap DOM commit is registered before the passive task
+pane: picker return cannot overwrite a newer explicit focus at close commit
+pane: bootstrap file preference survives the next sidebar shortcut
+pane: picker retirement does not cancel the nested folder modal initial focus
+pane: IME then nearest composer menu then agent Stop, without draft loss or repeat fan-out
+pane: nested folder and picker consume separate Escapes and return focus without an unsolicited mobile editor
+pane: dialog before Settings before chat, with IME protection and exact route return
+pane: the inline profile dialog owns Escape before Settings and restores its create button
+pane: a global palette takes priority over an already open picker and returns ownership to it
+pane: IME then nearest composer menu then agent Stop, without draft loss or repeat fan-out
+pane: nested folder and picker consume separate Escapes and return focus without an unsolicited mobile editor
+pane: dialog before Settings before chat, with IME protection and exact route return
+pane: the inline profile dialog owns Escape before Settings and restores its create button
+pane: a global palette takes priority over an already open picker and returns ownership to it
+pane: 19/19; attempt e5674a41-5393-4ca2-9883-fb2ba35d30f2; image sha256:2bbc51bd4645e1e0b8da7c9502495cd6bbd5bf593abc519db3f30c03d80fa086; phase/container/export exit 0

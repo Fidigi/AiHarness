@@ -1,0 +1,37 @@
+
+Running 5 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/defaults.spec.ts:8:5 › desktop-light saves independent composer defaults and warns about project precedence (5.8s)
+  ✓  2 [chromium] › e2e/defaults.spec.ts:8:5 › desktop-dark saves independent composer defaults and warns about project precedence (3.0s)
+  ✓  3 [chromium] › e2e/defaults.spec.ts:8:5 › mobile-light saves independent composer defaults and warns about project precedence (3.0s)
+  ✓  4 [chromium] › e2e/defaults.spec.ts:8:5 › mobile-dark saves independent composer defaults and warns about project precedence (3.5s)
+  ✓  5 [chromium] › e2e/defaults.spec.ts:86:1 › blocks unreadable defaults and gives a new draft fresh inherited values without mutating its history (1.6s)
+
+
+  1) [chromium] › e2e/defaults.spec.ts:8:5 › desktop-light saves independent composer defaults and warns about project precedence 
+
+    Error: page.evaluate: Target crashed 
+
+      56 |       await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
+      57 |       await expect(page.locator('.input-container')).toHaveScreenshot(`composer-defaults-${viewport.name}-${theme}.png`);
+    > 58 |       expect((await new AxeBuilder({ page }).include('.input-container').analyze()).violations).toEqual([]);
+         |                                                                          ^
+      59 |       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      60 |
+      61 |       await page.goto('/settings#defaults');
+        at AxeBuilder.analyze (/app/node_modules/@axe-core/playwright/dist/index.mjs:201:16)
+        at /app/e2e/defaults.spec.ts:58:74
+
+    Error Context: test-results/defaults-desktop-light-sav-69dac-ns-about-project-precedence-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-desktop-light-sav-69dac-ns-about-project-precedence-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-desktop-light-sav-69dac-ns-about-project-precedence-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/defaults.spec.ts:8:5 › desktop-light saves independent composer defaults and warns about project precedence 
+  4 passed (19.4s)

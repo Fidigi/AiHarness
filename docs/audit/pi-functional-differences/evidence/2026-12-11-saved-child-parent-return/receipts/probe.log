@@ -1,0 +1,154 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/subagent-lifecycle-live.spec.ts:198:3 › saved child details return fr/320 › returns to the exact parent and its unsent draft without creating or running a member (6.5s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/subagent-lifecycle-live.spec.ts:198:3 › saved child details return en/390 › returns to the exact parent and its unsent draft without creating or running a member (6.5s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  3 [chromium] › e2e/subagent-lifecycle-live.spec.ts:198:3 › saved child details return en/1440 › returns to the exact parent and its unsent draft without creating or running a member (7.2s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  4 [chromium] › e2e/subagent-lifecycle-live.spec.ts:198:3 › saved child details return fr/1440 › returns to the exact parent and its unsent draft without creating or running a member (6.4s)
+
+
+  1) [chromium] › e2e/subagent-lifecycle-live.spec.ts:198:3 › saved child details return fr/320 › returns to the exact parent and its unsent draft without creating or running a member 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "POST /api/workspaces/validate",
+    + ]
+
+      259 |       expect(f.frames).toHaveLength(frames);
+      260 |       expect(leases).toContain(childLease);
+    > 261 |       expect(writes).toEqual([]);
+          |                      ^
+      262 |       await page.screenshot({ path: testInfo.outputPath('child-parent-return.png'), animations: 'disabled', caret: 'hide' });
+      263 |     } finally { await f.close(); }
+      264 |   });
+        at /app/e2e/subagent-lifecycle-live.spec.ts:261:22
+
+    Error Context: test-results/subagent-lifecycle-live-sa-2ed91-reating-or-running-a-member-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/subagent-lifecycle-live-sa-2ed91-reating-or-running-a-member-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/subagent-lifecycle-live-sa-2ed91-reating-or-running-a-member-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/subagent-lifecycle-live.spec.ts:198:3 › saved child details return en/390 › returns to the exact parent and its unsent draft without creating or running a member 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "POST /api/workspaces/validate",
+    + ]
+
+      259 |       expect(f.frames).toHaveLength(frames);
+      260 |       expect(leases).toContain(childLease);
+    > 261 |       expect(writes).toEqual([]);
+          |                      ^
+      262 |       await page.screenshot({ path: testInfo.outputPath('child-parent-return.png'), animations: 'disabled', caret: 'hide' });
+      263 |     } finally { await f.close(); }
+      264 |   });
+        at /app/e2e/subagent-lifecycle-live.spec.ts:261:22
+
+    Error Context: test-results/subagent-lifecycle-live-sa-92fe4-reating-or-running-a-member-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/subagent-lifecycle-live-sa-92fe4-reating-or-running-a-member-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/subagent-lifecycle-live-sa-92fe4-reating-or-running-a-member-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/subagent-lifecycle-live.spec.ts:198:3 › saved child details return en/1440 › returns to the exact parent and its unsent draft without creating or running a member 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "POST /api/workspaces/validate",
+    + ]
+
+      259 |       expect(f.frames).toHaveLength(frames);
+      260 |       expect(leases).toContain(childLease);
+    > 261 |       expect(writes).toEqual([]);
+          |                      ^
+      262 |       await page.screenshot({ path: testInfo.outputPath('child-parent-return.png'), animations: 'disabled', caret: 'hide' });
+      263 |     } finally { await f.close(); }
+      264 |   });
+        at /app/e2e/subagent-lifecycle-live.spec.ts:261:22
+
+    Error Context: test-results/subagent-lifecycle-live-sa-23202-reating-or-running-a-member-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/subagent-lifecycle-live-sa-23202-reating-or-running-a-member-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/subagent-lifecycle-live-sa-23202-reating-or-running-a-member-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/subagent-lifecycle-live.spec.ts:198:3 › saved child details return fr/1440 › returns to the exact parent and its unsent draft without creating or running a member 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "POST /api/workspaces/validate",
+    + ]
+
+      259 |       expect(f.frames).toHaveLength(frames);
+      260 |       expect(leases).toContain(childLease);
+    > 261 |       expect(writes).toEqual([]);
+          |                      ^
+      262 |       await page.screenshot({ path: testInfo.outputPath('child-parent-return.png'), animations: 'disabled', caret: 'hide' });
+      263 |     } finally { await f.close(); }
+      264 |   });
+        at /app/e2e/subagent-lifecycle-live.spec.ts:261:22
+
+    Error Context: test-results/subagent-lifecycle-live-sa-5d53b-reating-or-running-a-member-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/subagent-lifecycle-live-sa-5d53b-reating-or-running-a-member-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/subagent-lifecycle-live-sa-5d53b-reating-or-running-a-member-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:198:3 › saved child details return fr/320 › returns to the exact parent and its unsent draft without creating or running a member 
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:198:3 › saved child details return en/390 › returns to the exact parent and its unsent draft without creating or running a member 
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:198:3 › saved child details return en/1440 › returns to the exact parent and its unsent draft without creating or running a member 
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:198:3 › saved child details return fr/1440 › returns to the exact parent and its unsent draft without creating or running a member 

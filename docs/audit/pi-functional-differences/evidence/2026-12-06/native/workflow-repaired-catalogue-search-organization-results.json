@@ -1,0 +1,47 @@
+{
+  "platform": "native",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "catalogue-search-organization",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "catalogue": [
+        {
+          "id": "08bed449-dbd7-4512-8847-762bc12dbcce",
+          "title": "Worktree review",
+          "cwd": "/audit-fixture/project"
+        },
+        {
+          "id": "01fe7c78-37f7-4b62-a670-a6ea6ea0bce5",
+          "title": "Review feature A",
+          "cwd": "/audit-fixture/project-worktrees/a"
+        },
+        {
+          "id": "7c1408f2-b255-405f-9ab3-f5d7469e5bc6",
+          "title": "Review feature B",
+          "cwd": "/audit-fixture/project-worktrees/b"
+        },
+        {
+          "id": "56b81b65-9ac0-48bb-8d5d-8d5da174648f",
+          "title": "Other project review",
+          "cwd": "/audit-fixture/other-project"
+        }
+      ],
+      "scopedCount": 1,
+      "multiTermSearch": {
+        "query": "implementation independent",
+        "count": 0,
+        "truncated": false,
+        "results": []
+      },
+      "afterArchive": {
+        "id": "08bed449-dbd7-4512-8847-762bc12dbcce",
+        "pinned": true,
+        "archived": true
+      },
+      "organizationJournalUnchanged": true
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+
+Running 3 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1337:1 › native history search, branch and cold anchor restoration preserve the source journal (2.8s)
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:1598:43 › native late before page is retired across an A/B/A view replacement (0ms)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1598:43 › native late around page is retired across an A/B/A view replacement (3.2s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:1598:43 › native late before page is retired across an A/B/A view replacement 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:1598:43 › native late before page is retired across an A/B/A view replacement 
+  2 passed (22.6s)

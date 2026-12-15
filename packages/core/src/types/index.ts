@@ -553,6 +553,18 @@ export enum ProviderType {
   MOCK = 'mock',
 }
 
+/** Explicit attachment of a server-previewed conversation excerpt. */
+export interface SessionQuoteSelection {
+  sessionId: string;
+  revision: string;
+}
+
+export interface SessionQuotePreview extends SessionQuoteSelection {
+  title: string;
+  text: string;
+  truncated: boolean;
+}
+
 /** A session represents a conversation thread. Optional fields preserve v1 callers. */
 export interface Session {
   id: string;
@@ -618,6 +630,8 @@ export interface ScopedConfigurationValues {
   autoCompaction?: boolean;
   /** Global Web presentation only; never disables billable cache warming. */
   showCacheMissNotices?: boolean;
+  steeringMode?: import('../config/agent-settings.js').AgentQueueMode;
+  followUpMode?: import('../config/agent-settings.js').AgentQueueMode;
   enabledModels?: string[];
   enabledSkills?: string[];
   enabledPlugins?: string[];

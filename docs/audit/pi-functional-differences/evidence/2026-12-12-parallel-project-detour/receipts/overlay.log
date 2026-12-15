@@ -1,0 +1,50 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:436:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact (13.1s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:436:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: locator('.library-project').getByRole('link', { name: /Independent project review/ })
+    Expected: "/chat/d0ea9141-f105-454a-844e-c67dc74866a2?cwd=%2Ftmp%2Faih-web02-EJqhTx%2Fparallel-mfudRR"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveAttribute" locator('.library-project').getByRole('link', { name: /Independent project review/ }) with timeout 5000ms
+      - waiting for locator('.library-project').getByRole('link', { name: /Independent project review/ })
+
+
+      684 |       const foreign = tab.locator('.library-project').getByRole('link', { name: /Independent project review/ });
+      685 |       const foreignPath = `/chat/${other.id}?cwd=${encodeURIComponent(otherCwd)}`;
+    > 686 |       await expect(foreign).toHaveAttribute('href', foreignPath);
+          |                             ^
+      687 |       await foreign.click();
+      688 |       await expect(tab).toHaveURL(base + foreignPath);
+      689 |       await expect(tab.getByRole('log')).toContainText('History in the independent project only.');
+        at /app/e2e/conversation-live.spec.ts:686:29
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/attachments/canonical-failure-state-2078d1bb81e50ea1916adde152318a9d1ba3c6af.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:436:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact 

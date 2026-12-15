@@ -1,0 +1,12 @@
+
+Running 3 tests using 1 worker
+
+/app/e2e/visual.spec.ts-snapshots/agent-controls-desktop-dark-chromium-linux.png is re-generated, writing actual.
+/app/e2e/visual.spec.ts-snapshots/agent-controls-desktop-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  1 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › desktop-dark garde les files et la commande lisibles (1.7s)
+/app/e2e/visual.spec.ts-snapshots/agent-controls-desktop-light-chromium-linux.png is re-generated, writing actual.
+/app/e2e/visual.spec.ts-snapshots/agent-controls-desktop-light-chromium-linux.png is re-generated, writing actual.
+  ✓  2 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › desktop-light garde les files et la commande lisibles (1.5s)
+  ✓  3 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › fr-desktop-dark garde les files et la commande lisibles (850ms)
+
+  3 passed (6.1s)

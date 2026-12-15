@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/files.spec.ts:480:3 › explorer search target fr 844 › focuses and searches without replacing the open file or draft (1.5s)
+  ✓  2 [chromium] › e2e/files.spec.ts:480:3 › explorer search target en 390 › focuses and searches without replacing the open file or draft (1.3s)
+  ✓  3 [chromium] › e2e/files.spec.ts:480:3 › explorer search target en 1440 › focuses and searches without replacing the open file or draft (1.3s)
+  ✓  4 [chromium] › e2e/files.spec.ts:480:3 › explorer search target fr 1440 › focuses and searches without replacing the open file or draft (1.4s)
+
+  4 passed (7.5s)

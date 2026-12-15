@@ -1,0 +1,154 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/terminal-controls.spec.ts:248:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus (8.1s)
+  ✘  2 [chromium] › e2e/terminal-controls.spec.ts:248:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus (7.6s)
+  ✘  3 [chromium] › e2e/terminal-controls.spec.ts:248:5 › en terminal light 1440 › independent native terminal presentation, persistence, contrast and focus (7.5s)
+  ✘  4 [chromium] › e2e/terminal-controls.spec.ts:248:5 › fr terminal dark 1440 › independent native terminal presentation, persistence, contrast and focus (7.5s)
+
+
+  1) [chromium] › e2e/terminal-controls.spec.ts:248:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(locator).toHaveAccessibleDescription(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "Exited · exit 0"
+    Received: "Exited"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAccessibleDescription" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button aria-current="true" aria-description="Exited">…</button>
+           - unexpected value "Exited"
+
+
+      293 |       await page.mouse.move(0, 0);
+      294 |       await page.screenshot({ path: testInfo.outputPath('terminal-exited.png'), animations: 'disabled', caret: 'hide' });
+    > 295 |       await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'Terminé · Code de sortie : 0' : 'Exited · exit 0');
+          |                              ^
+      296 |       const metadata = restored.locator('header small');
+      297 |       if (scene.touch) await expect(metadata).toBeHidden();
+      298 |       else {
+        at /app/e2e/terminal-controls.spec.ts:295:30
+
+    Error Context: test-results/terminal-controls-en-termi-2f1f0-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-en-termi-2f1f0-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-en-termi-2f1f0-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/terminal-controls.spec.ts:248:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(locator).toHaveAccessibleDescription(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "Terminé · Code de sortie : 0"
+    Received: "Terminé"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAccessibleDescription" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button aria-current="true" aria-description="Terminé">…</button>
+           - unexpected value "Terminé"
+
+
+      293 |       await page.mouse.move(0, 0);
+      294 |       await page.screenshot({ path: testInfo.outputPath('terminal-exited.png'), animations: 'disabled', caret: 'hide' });
+    > 295 |       await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'Terminé · Code de sortie : 0' : 'Exited · exit 0');
+          |                              ^
+      296 |       const metadata = restored.locator('header small');
+      297 |       if (scene.touch) await expect(metadata).toBeHidden();
+      298 |       else {
+        at /app/e2e/terminal-controls.spec.ts:295:30
+
+    Error Context: test-results/terminal-controls-fr-termi-13226-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-fr-termi-13226-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-fr-termi-13226-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/terminal-controls.spec.ts:248:5 › en terminal light 1440 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(locator).toHaveAccessibleDescription(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "Exited · exit 0"
+    Received: "Exited"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAccessibleDescription" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button aria-current="true" aria-description="Exited">…</button>
+           - unexpected value "Exited"
+
+
+      293 |       await page.mouse.move(0, 0);
+      294 |       await page.screenshot({ path: testInfo.outputPath('terminal-exited.png'), animations: 'disabled', caret: 'hide' });
+    > 295 |       await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'Terminé · Code de sortie : 0' : 'Exited · exit 0');
+          |                              ^
+      296 |       const metadata = restored.locator('header small');
+      297 |       if (scene.touch) await expect(metadata).toBeHidden();
+      298 |       else {
+        at /app/e2e/terminal-controls.spec.ts:295:30
+
+    Error Context: test-results/terminal-controls-en-termi-f5a81-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-en-termi-f5a81-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-en-termi-f5a81-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/terminal-controls.spec.ts:248:5 › fr terminal dark 1440 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(locator).toHaveAccessibleDescription(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "Terminé · Code de sortie : 0"
+    Received: "Terminé"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAccessibleDescription" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button aria-current="true" aria-description="Terminé">…</button>
+           - unexpected value "Terminé"
+
+
+      293 |       await page.mouse.move(0, 0);
+      294 |       await page.screenshot({ path: testInfo.outputPath('terminal-exited.png'), animations: 'disabled', caret: 'hide' });
+    > 295 |       await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'Terminé · Code de sortie : 0' : 'Exited · exit 0');
+          |                              ^
+      296 |       const metadata = restored.locator('header small');
+      297 |       if (scene.touch) await expect(metadata).toBeHidden();
+      298 |       else {
+        at /app/e2e/terminal-controls.spec.ts:295:30
+
+    Error Context: test-results/terminal-controls-fr-termi-3c923-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-fr-termi-3c923-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-fr-termi-3c923-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/terminal-controls.spec.ts:248:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus 
+    [chromium] › e2e/terminal-controls.spec.ts:248:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus 
+    [chromium] › e2e/terminal-controls.spec.ts:248:5 › en terminal light 1440 › independent native terminal presentation, persistence, contrast and focus 
+    [chromium] › e2e/terminal-controls.spec.ts:248:5 › fr terminal dark 1440 › independent native terminal presentation, persistence, contrast and focus 

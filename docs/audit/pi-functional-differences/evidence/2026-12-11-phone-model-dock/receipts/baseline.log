@@ -1,0 +1,9 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY (1.9s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock en/390 › keeps follow-up, Recall and targeted Stop above the active PTY (1.6s)
+
+  2 passed (15.0s)

@@ -1,0 +1,96 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading desktop dark (5.7s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading mobile light (5.7s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading desktop dark ─────────
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  locator('html')
+    Expected: "fr"
+    Received: "en"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" locator('html') with timeout 5000ms
+      - waiting for locator('html')
+        14 × locator resolved to <html lang="en" class="aih-web" data-theme="light">…</html>
+           - unexpected value "en"
+
+
+      1251 |   await page.evaluate(() => localStorage.setItem('ai-harness-locale', 'fr'));
+      1252 |   await page.reload();
+    > 1253 |   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+           |                                      ^
+      1254 |   await expect(page.getByRole('heading', { name: 'Durable answer', exact: true })).toBeVisible();
+      1255 |   await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+      1256 |   const image = page.getByAltText('reading.png'); await image.scrollIntoViewIfNeeded();
+        at /app/e2e/conversation-live.spec.ts:1253:38
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-desktop-dark-chromium/attachments/canonical-failure-state-c2e880c9990c9d5d00a8bc110cd388a0cff00bbc.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-rich-reading-desktop-dark-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-rich-reading-desktop-dark-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-desktop-dark-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-rich-reading-desktop-dark-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading mobile light ─────────
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  locator('html')
+    Expected: "fr"
+    Received: "en"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" locator('html') with timeout 5000ms
+      - waiting for locator('html')
+        14 × locator resolved to <html lang="en" class="aih-web" data-theme="light">…</html>
+           - unexpected value "en"
+
+
+      1251 |   await page.evaluate(() => localStorage.setItem('ai-harness-locale', 'fr'));
+      1252 |   await page.reload();
+    > 1253 |   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+           |                                      ^
+      1254 |   await expect(page.getByRole('heading', { name: 'Durable answer', exact: true })).toBeVisible();
+      1255 |   await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+      1256 |   const image = page.getByAltText('reading.png'); await image.scrollIntoViewIfNeeded();
+        at /app/e2e/conversation-live.spec.ts:1253:38
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-mobile-light-chromium/attachments/canonical-failure-state-13e724fa7728a2f3e0055da926bad762002b1894.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-rich-reading-mobile-light-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-rich-reading-mobile-light-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-mobile-light-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-rich-reading-mobile-light-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading desktop dark ──────────
+    [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading mobile light ──────────

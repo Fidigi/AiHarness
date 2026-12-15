@@ -1,0 +1,64 @@
+
+Running 1 test using 1 worker
+
+before [
+  [ 'BUTTON', 'info-close' ],
+  [ 'ASIDE', 'session-info' ],
+  [ 'DIV', 'message-role' ],
+  [ 'ARTICLE', 'message assistant' ],
+  [ 'DIV', 'messages-container' ],
+  [ 'DIV', 'messages-region' ],
+  [ 'DIV', 'chat-view' ],
+  [ 'MAIN', 'main-content' ],
+  [ 'DIV', 'app ' ],
+  [ 'DIV', '' ],
+  [ 'BODY', '' ],
+  [ 'HTML', 'aih-web' ]
+]
+after [
+  [ 'pointerdown', '<span>Fermer</span>' ],
+  [ 'touchstart', '<span>Fermer</span>' ],
+  [ 'pointerup', '<span>Fermer</span>' ],
+  [ 'touchend', '<span>Fermer</span>' ],
+  [ 'click', '<span>Fermer</span>' ]
+]
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 320 › closes the named session panel without disturbing the conversation (5.7s)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 320 › closes the named session panel without disturbing the conversation 
+
+    Error: expect(locator).toBeHidden() failed
+
+    Locator:  getByRole('complementary', { name: 'Informations', exact: true })
+    Expected: hidden
+    Received: visible
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeHidden" getByRole('complementary', { name: 'Informations', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Informations', exact: true })
+        14 × locator resolved to <aside class="session-info" aria-label="Informations">…</aside>
+           - unexpected value "visible"
+
+
+      194 |       console.log('after', await page.evaluate(() => (window as unknown as { infoTrace: unknown[] }).infoTrace));
+      195 |     } else await close.press('Enter');
+    > 196 |     await expect(info).toBeHidden();
+          |                        ^
+      197 |     await expect(touch ? more : action).toBeFocused();
+      198 |     await expect(page).toHaveURL(address);
+      199 |     await expect(draft).toHaveValue('Draft — à conserver');
+        at /app/e2e/keyboard-responsive.spec.ts:196:24
+
+    Error Context: test-results/keyboard-responsive-inform-afba7-disturbing-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-inform-afba7-disturbing-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-inform-afba7-disturbing-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 320 › closes the named session panel without disturbing the conversation 

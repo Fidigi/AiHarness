@@ -14,7 +14,7 @@ import { readStableDirectoryEntries } from '../security/stable-directory.js';
 import { atomicWriteStableFile } from '../security/stable-file.js';
 import type { WorkspaceManager } from '../security/workspace-manager.js';
 import { readBoundedResourceText } from '../resources/resource-manager.js';
-import { SIDE_CHAT_TOOLS } from '../sessions/side-chat.js';
+import { readSideChat, SIDE_CHAT_TOOLS } from '../sessions/side-chat.js';
 import {
   DEFAULT_GREP_LINE_LENGTH,
   DEFAULT_TOOL_MAX_BYTES,
@@ -501,6 +501,10 @@ export async function registerWorkspaceTools(
         content += `\n\n[Showing lines ${offset}-${lastLine} of ${lines.length}. Use offset=${lastLine + 1} to continue.]`;
       } else if (end < lines.length) {
         content += `\n\n[${lines.length - end} more lines in file. Use offset=${end + 1} to continue.]`;
+      }
+      const session = context.onProgress && context.currentSessionId ? context.sessionManager.get(context.currentSessionId) : undefined;
+      if (session && readSideChat(session)) {
+        await context.onProgress?.({ version: 1, content: 'Requested lines prepared.', details: { lines: end - start } });
       }
       return {
         content,

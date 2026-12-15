@@ -1,0 +1,46 @@
+
+Running 9 tests using 1 worker
+
+/app/e2e/files.spec.ts-snapshots/reader-touch-light-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-touch-light-chromium-linux.png is re-generated, writing actual.
+  ✓  1 [chromium] › e2e/files.spec.ts:288:5 › touch file controls › visible mention and reachable upload/viewer controls: light (1.4s)
+/app/e2e/files.spec.ts-snapshots/reader-touch-dark-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-touch-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  2 [chromium] › e2e/files.spec.ts:288:5 › touch file controls › visible mention and reachable upload/viewer controls: dark (1.2s)
+/app/e2e/files.spec.ts-snapshots/reader-source-light-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-source-light-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-colors-light-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-colors-light-chromium-linux.png is re-generated, writing actual.
+  ✓  3 [chromium] › e2e/files.spec.ts:467:3 › reader semantic colors and text contrast: light (2.0s)
+/app/e2e/files.spec.ts-snapshots/reader-source-dark-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-source-dark-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-colors-dark-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-colors-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  4 [chromium] › e2e/files.spec.ts:467:3 › reader semantic colors and text contrast: dark (2.0s)
+/app/e2e/files.spec.ts-snapshots/reader-source-mist-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-source-mist-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-colors-mist-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-colors-mist-chromium-linux.png is re-generated, writing actual.
+  ✓  5 [chromium] › e2e/files.spec.ts:467:3 › reader semantic colors and text contrast: mist (2.1s)
+/app/e2e/files.spec.ts-snapshots/reader-source-rose-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-source-rose-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-colors-rose-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-colors-rose-chromium-linux.png is re-generated, writing actual.
+  ✓  6 [chromium] › e2e/files.spec.ts:467:3 › reader semantic colors and text contrast: rose (2.1s)
+/app/e2e/files.spec.ts-snapshots/reader-source-pine-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-source-pine-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-colors-pine-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-colors-pine-chromium-linux.png is re-generated, writing actual.
+  ✓  7 [chromium] › e2e/files.spec.ts:467:3 › reader semantic colors and text contrast: pine (2.0s)
+/app/e2e/files.spec.ts-snapshots/reader-source-system-light-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-source-system-light-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-colors-system-light-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-colors-system-light-chromium-linux.png is re-generated, writing actual.
+  ✓  8 [chromium] › e2e/files.spec.ts:467:3 › reader semantic colors and text contrast: system-light (2.0s)
+/app/e2e/files.spec.ts-snapshots/reader-source-system-dark-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-source-system-dark-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-colors-system-dark-chromium-linux.png is re-generated, writing actual.
+/app/e2e/files.spec.ts-snapshots/reader-colors-system-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  9 [chromium] › e2e/files.spec.ts:467:3 › reader semantic colors and text contrast: system-dark (2.0s)
+
+  9 passed (18.9s)

@@ -1,0 +1,93 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/light/1280 (16.5s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 (6.5s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  3 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 (6.7s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  4 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/dark/1280 (9.4s)
+
+
+  1) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 ──────────
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+        "buttons": Array [
+    -     true,
+    -     true,
+    +     false,
+    +     false,
+        ],
+        "text": true,
+      }
+
+      137 |                 && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      138 |             }) };
+    > 139 |         })).toEqual({ text: true, buttons: [true, true] });
+          |             ^
+      140 |       }
+      141 |     } finally {
+      142 |       await touch?.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+        at /app/e2e/file-previews-live.spec.ts:139:13
+
+    Error Context: test-results/file-previews-live-native-file-previews-en-dark-390-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-en-dark-390-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-en-dark-390-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 ─────────
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+        "buttons": Array [
+    -     true,
+    -     true,
+    +     false,
+    +     false,
+        ],
+        "text": true,
+      }
+
+      137 |                 && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      138 |             }) };
+    > 139 |         })).toEqual({ text: true, buttons: [true, true] });
+          |             ^
+      140 |       }
+      141 |     } finally {
+      142 |       await touch?.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+        at /app/e2e/file-previews-live.spec.ts:139:13
+
+    Error Context: test-results/file-previews-live-native-file-previews-fr-light-390-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-fr-light-390-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-fr-light-390-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 ───────────
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 ──────────
+  2 passed (51.9s)

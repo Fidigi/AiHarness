@@ -1,0 +1,20 @@
+# Inspect why the composer disables the tool preset
+
+VIS-03, VIS-09, VIS-10 and QA-01 remain PARTIAL. Reproduction on frozen `af079191ef3acdcf046440128d923430b7cbf414`, image `sha256:e401a8e5ddc03736910fc230e0fcd14a9a0a0c2b9c1ab2405bccede70c901f33`. The [existing defaults controls](./receipts/baseline.log) pass five cases with unchanged goldens, including explicit Save payloads and blocked writes when configuration cannot be read. They do not prove an unsupported setting explains its disabled state.
+
+The first [intercepted probe](./receipts/red.log) combined an environment-locked model with an unsupported tool capability. On both phone profiles the model input was disabled but Tool preset stayed enabled. On desktop that probe did not open More after the reader narrowed the composer, so those two results are fixture failures, not evidence about the tool preset. On saved conversations `ChatView` loads the session model catalogue on model-input focus; a locked model cannot take that focus, and its session-scoped capability does not automatically borrow the shared catalogue. This is a separate unresolved capability-read path, not permission to change tool authority or add eager reads.
+
+The isolated [focus-first probe](./receipts/focus-alone.log) locks thinking instead, explicitly focuses the unlocked model field, and opens More after reader narrowing. The selected model reports `toolCalls: false` through the intercepted catalogue; the Tool preset is disabled with `Auto · read-only`, and the Sources disclosure shows both the workspace provenance and the localized environment lock on thinking (`Auto · low`). All four profiles lack the visible unsupported reason: it lives only in the disabled select's `title`. The post-inspection reduced-viewport and geometry assertions were not reached. The preceding [attempt](./receipts/focus-container.txt) exited 139 with no browser output. An initial [host config lookup](./receipts/setup.log) also failed before any container.
+
+| Profile | Baseline Sources disclosure |
+| --- | --- |
+| FR/light 320 × 640 | [PNG](./captures/fr-light-320.png) |
+| EN/dark 390 × 844 | [PNG](./captures/en-dark-390.png) |
+| EN/light 1440 × 900 with Files | [PNG](./captures/en-light-1440.png) |
+| FR/dark 1440 × 900 with Files | [PNG](./captures/fr-dark-1440.png) |
+
+Phone captures retain the draft and effective selects; on FR/320 the fixture's long model placeholder is visually truncated and Sources scrolls. Desktop captures retain the exact open `notes.md` source alongside the same disclosure. Pinned Pi Web `0.21.0` [light desktop](../2026-12-06/pi-web/captures/desktop-light-history.png), [dark desktop](../2026-12-06/pi-web/captures/desktop-dark-history.png) and [phone](../2026-12-06/pi-web/captures/mobile-light-history.png) show compact composer controls, not this unsupported or locked subset. No Pi parity or actual device/AT claim.
+
+Candidate `58bd55e5a3d78bf13b7c91c646cee01044e498d0` added the same localized reason to Sources and retained the old title. Its [frozen build](./receipts/58bd55e5-build.log) failed at **184,348 B gzip eager**. `bd2e11172cd3f0a6574fb101d5d1edd9eb03e2a8` placed the reason alongside existing Tools provenance and kept only the scope in the title; its [frozen build](./receipts/bd2e1117-build.log) failed at **184,332 B**. Both exceed the unchanged **184,320 B** cap. Neither reached browser execution or changed settings policy. `cb0e2565dc2106045163ba85d15e2c916cee8045` restores byte-identical product and test sources from `17d6d786`.
+
+Replay the focus-first red by copying `e2e/defaults.spec.ts` from `58bd55e5` and the [scoped config](./composer-defaults.config.ts) into a disposable baseline image; run `node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test e2e/defaults.spec.ts -c e2e/composer-defaults.config.ts -g 'composer capability and scope' --workers=1 --retries=0 --reporter=list`. Archive candidate inputs with `git archive` and `tar --touch`, copy pinned `build-inputs/plantuml.jar`, then `make build-test IMAGE_TEST=ai-harness:v013-<commit> PLANTUML_OFFLINE=1`. [Checksums](./SHA256SUMS).

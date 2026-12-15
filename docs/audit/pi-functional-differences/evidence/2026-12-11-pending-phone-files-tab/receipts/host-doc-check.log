@@ -1,0 +1,2 @@
+docs/audit/pi-functional-differences/evidence/2026-12-11-pending-phone-files-tab/README.md:18: trailing whitespace.
+Exit 2 from host git diff --cached --check

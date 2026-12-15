@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/side-error-display.spec.ts:8:3 › desktop-light › keeps saved and distinct current failures in their owning regions (981ms)
+  ✓  2 [chromium] › e2e/side-error-display.spec.ts:8:3 › desktop-dark › keeps saved and distinct current failures in their owning regions (805ms)
+  ✓  3 [chromium] › e2e/side-error-display.spec.ts:8:3 › mobile-light › keeps saved and distinct current failures in their owning regions (1.0s)
+  ✓  4 [chromium] › e2e/side-error-display.spec.ts:8:3 › mobile-dark › keeps saved and distinct current failures in their owning regions (1.0s)
+
+  4 passed (5.6s)

@@ -1,0 +1,78 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › desktop-dark garde fichiers, Git et aperçu lisibles (1.6s)
+  ✘  2 [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › desktop-light garde fichiers, Git et aperçu lisibles (1.6s)
+
+
+  1) [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › desktop-dark garde fichiers, Git et aperçu lisibles 
+
+    Error: expect(Buffer).toMatchSnapshot(expected) failed
+
+      Expected an image 201px by 33px, received 181px by 33px. 650 pixels (ratio 0.10 of all image pixels) are different.
+
+      Snapshot: workspace-selected-row-desktop-dark.png
+
+
+      1070 |           return Array.from(new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer()));
+      1071 |         }, { image: frame.toString('base64'), bounds: bounds! });
+    > 1072 |         expect(Buffer.from(pixels)).toMatchSnapshot(`workspace-selected-row-${scenario.name}.png`, { maxDiffPixelRatio: 0.02 });
+           |                                     ^
+      1073 |       }
+      1074 |     });
+      1075 |   }
+        at /app/e2e/visual.spec.ts:1072:37
+
+    attachment #2: workspace-selected-row-desktop-dark (image/png) ─────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/workspace-selected-row-desktop-dark-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-d1061-iers-Git-et-aperçu-lisibles-chromium/workspace-selected-row-desktop-dark-actual.png
+    Diff:     test-results/visual-Régression-visuelle-d1061-iers-Git-et-aperçu-lisibles-chromium/workspace-selected-row-desktop-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-d1061-iers-Git-et-aperçu-lisibles-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-d1061-iers-Git-et-aperçu-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-d1061-iers-Git-et-aperçu-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › desktop-light garde fichiers, Git et aperçu lisibles 
+
+    Error: expect(Buffer).toMatchSnapshot(expected) failed
+
+      Expected an image 201px by 33px, received 181px by 33px. 
+
+      Snapshot: workspace-selected-row-desktop-light.png
+
+
+      1070 |           return Array.from(new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer()));
+      1071 |         }, { image: frame.toString('base64'), bounds: bounds! });
+    > 1072 |         expect(Buffer.from(pixels)).toMatchSnapshot(`workspace-selected-row-${scenario.name}.png`, { maxDiffPixelRatio: 0.02 });
+           |                                     ^
+      1073 |       }
+      1074 |     });
+      1075 |   }
+        at /app/e2e/visual.spec.ts:1072:37
+
+    attachment #2: workspace-selected-row-desktop-light (image/png) ────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/workspace-selected-row-desktop-light-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-1f60d-iers-Git-et-aperçu-lisibles-chromium/workspace-selected-row-desktop-light-actual.png
+    Diff:     test-results/visual-Régression-visuelle-1f60d-iers-Git-et-aperçu-lisibles-chromium/workspace-selected-row-desktop-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-1f60d-iers-Git-et-aperçu-lisibles-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-1f60d-iers-Git-et-aperçu-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-1f60d-iers-Git-et-aperçu-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › desktop-dark garde fichiers, Git et aperçu lisibles 
+    [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › desktop-light garde fichiers, Git et aperçu lisibles 

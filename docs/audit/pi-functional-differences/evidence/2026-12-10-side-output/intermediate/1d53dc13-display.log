@@ -1,0 +1,117 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/side-output-display.spec.ts:8:3 › desktop-light › expands historical tool output without changing the side editor (5.6s)
+  ✘  2 [chromium] › e2e/side-output-display.spec.ts:8:3 › desktop-dark › expands historical tool output without changing the side editor (5.6s)
+  ✘  3 [chromium] › e2e/side-output-display.spec.ts:8:3 › mobile-light › expands historical tool output without changing the side editor (5.7s)
+  ✘  4 [chromium] › e2e/side-output-display.spec.ts:8:3 › mobile-dark › expands historical tool output without changing the side editor (0ms)
+
+
+  1) [chromium] › e2e/side-output-display.spec.ts:8:3 › desktop-light › expands historical tool output without changing the side editor 
+
+    Error: expect(locator).not.toContainText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('log').locator('details.tool-block')
+    Expected substring: not "End of complete output."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "not toContainText" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('log').locator('details.tool-block') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('log').locator('details.tool-block')
+
+
+      60 |     const block = log.locator('details.tool-block');
+      61 |     const expand = block.locator('button[aria-expanded]');
+    > 62 |     await expect(block).not.toContainText(marker);
+         |                             ^
+      63 |     if (mobile) {
+      64 |       const box = await expand.boundingBox(); expect(box!.width).toBeGreaterThanOrEqual(44); expect(box!.height).toBeGreaterThanOrEqual(44);
+      65 |       await expand.tap();
+        at /app/e2e/side-output-display.spec.ts:62:29
+
+    Error Context: test-results/side-output-display-deskto-bea4c-ut-changing-the-side-editor-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-output-display-deskto-bea4c-ut-changing-the-side-editor-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-output-display-deskto-bea4c-ut-changing-the-side-editor-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/side-output-display.spec.ts:8:3 › desktop-dark › expands historical tool output without changing the side editor 
+
+    Error: expect(locator).not.toContainText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('log').locator('details.tool-block')
+    Expected substring: not "Fin de la sortie complète."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "not toContainText" getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('log').locator('details.tool-block') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('log').locator('details.tool-block')
+
+
+      60 |     const block = log.locator('details.tool-block');
+      61 |     const expand = block.locator('button[aria-expanded]');
+    > 62 |     await expect(block).not.toContainText(marker);
+         |                             ^
+      63 |     if (mobile) {
+      64 |       const box = await expand.boundingBox(); expect(box!.width).toBeGreaterThanOrEqual(44); expect(box!.height).toBeGreaterThanOrEqual(44);
+      65 |       await expand.tap();
+        at /app/e2e/side-output-display.spec.ts:62:29
+
+    Error Context: test-results/side-output-display-deskto-09758-ut-changing-the-side-editor-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-output-display-deskto-09758-ut-changing-the-side-editor-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-output-display-deskto-09758-ut-changing-the-side-editor-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/side-output-display.spec.ts:8:3 › mobile-light › expands historical tool output without changing the side editor 
+
+    Error: expect(locator).not.toContainText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('log').locator('details.tool-block')
+    Expected substring: not "Fin de la sortie complète."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "not toContainText" getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('log').locator('details.tool-block') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('log').locator('details.tool-block')
+
+
+      60 |     const block = log.locator('details.tool-block');
+      61 |     const expand = block.locator('button[aria-expanded]');
+    > 62 |     await expect(block).not.toContainText(marker);
+         |                             ^
+      63 |     if (mobile) {
+      64 |       const box = await expand.boundingBox(); expect(box!.width).toBeGreaterThanOrEqual(44); expect(box!.height).toBeGreaterThanOrEqual(44);
+      65 |       await expand.tap();
+        at /app/e2e/side-output-display.spec.ts:62:29
+
+    Error Context: test-results/side-output-display-mobile-809ef-ut-changing-the-side-editor-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-output-display-mobile-809ef-ut-changing-the-side-editor-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-output-display-mobile-809ef-ut-changing-the-side-editor-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/side-output-display.spec.ts:8:3 › mobile-dark › expands historical tool output without changing the side editor 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  4 failed
+    [chromium] › e2e/side-output-display.spec.ts:8:3 › desktop-light › expands historical tool output without changing the side editor 
+    [chromium] › e2e/side-output-display.spec.ts:8:3 › desktop-dark › expands historical tool output without changing the side editor 
+    [chromium] › e2e/side-output-display.spec.ts:8:3 › mobile-light › expands historical tool output without changing the side editor 
+    [chromium] › e2e/side-output-display.spec.ts:8:3 › mobile-dark › expands historical tool output without changing the side editor 

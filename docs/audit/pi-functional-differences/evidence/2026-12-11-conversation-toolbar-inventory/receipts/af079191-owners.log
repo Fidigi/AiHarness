@@ -1,0 +1,31 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.3 [39m[90m/app[39m
+
+[90mstderr[2m | packages/web/src/components/settings-locale.test.ts[2m > [22m[2mSettings locale allocation[2m > [22m[2mkeeps bilingual placeholders complete and existing package references/overrides live
+[22m[39m[i18n] Missing fr translation: settings.providerLifecycle
+
+ [32m✓[39m packages/web/src/components/settings-locale.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 79[2mms[22m[39m
+[90mstdout[2m | packages/server/src/api/side-chat-http.test.ts
+[22m[39m[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+[90mstdout[2m | packages/server/src/api/side-chat-http.test.ts[2m > [22m[2mrestarts with the saved read-only ceiling and refuses malformed authority instead of falling back
+[22m[39m[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+ [32m✓[39m packages/server/src/api/side-chat-http.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 917[2mms[22m[39m
+   [33m[2m✓[22m[39m opens a durable side chat during a parent run and executes only its inherited native shell[33m 545[2mms[22m[39m
+ [32m✓[39m packages/web/src/services/escape-stack.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m packages/core/src/agent/runtime-queue-delivery.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 595[2mms[22m[39m
+   [33m[2m✓[22m[39m does not dequeue during a held transient recovery after a tool boundary[33m 512[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m32 passed[39m[22m[90m (32)[39m
+[2m   Start at [22m 14:56:48
+[2m   Duration [22m 7.86s[2m (transform 68%, tests 21%, import 11%)[22m
+
+[2m  Transform [22m [33mtransforming modules took 5.17s[39m[2m · 68% of tracked time, re-done on every run[22m
+[2m            [22m [2mpersist transforms across runs with [22m[33mfsModuleCache: true[39m
+[2m            [22m [2mon CI this only helps when the cache directory is persisted between runs[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#caching-between-reruns[22m
+

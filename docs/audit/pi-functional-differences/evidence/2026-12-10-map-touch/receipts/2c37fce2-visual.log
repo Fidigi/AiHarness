@@ -1,0 +1,318 @@
+
+Running 6 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › desktop-dark garde la mini-carte et les fenêtres lisibles (8.4s)
+  ✘  2 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › desktop-light garde la mini-carte et les fenêtres lisibles (8.6s)
+  ✘  3 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › tablet-dark garde la mini-carte et les fenêtres lisibles (6.8s)
+  ✘  4 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › tablet-light garde la mini-carte et les fenêtres lisibles (6.8s)
+  ✘  5 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-dark garde la mini-carte et les fenêtres lisibles (4.2s)
+  ✘  6 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-light garde la mini-carte et les fenêtres lisibles (4.2s)
+
+
+  1) [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › desktop-dark garde la mini-carte et les fenêtres lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      53968 pixels (ratio 0.05 of all image pixels) are different.
+
+      Snapshot: history-minimap-desktop-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(history-minimap-desktop-dark.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 53968 pixels (ratio 0.05 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 53968 pixels (ratio 0.05 of all image pixels) are different.
+
+
+      889 |         return map!.y + map!.height - form!.y;
+      890 |       }).toBeLessThanOrEqual(0);
+    > 891 |       await expect(page).toHaveScreenshot(`history-minimap-${scenario.name}.png`, {
+          |                          ^
+      892 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      893 |       });
+      894 |     });
+        at /app/e2e/visual.spec.ts:891:26
+
+    attachment #1: history-minimap-desktop-dark (image/png) ────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/history-minimap-desktop-dark-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-82e5a-te-et-les-fenêtres-lisibles-chromium/history-minimap-desktop-dark-actual.png
+    Diff:     test-results/visual-Régression-visuelle-82e5a-te-et-les-fenêtres-lisibles-chromium/history-minimap-desktop-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-82e5a-te-et-les-fenêtres-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-82e5a-te-et-les-fenêtres-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-82e5a-te-et-les-fenêtres-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › desktop-light garde la mini-carte et les fenêtres lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      72861 pixels (ratio 0.06 of all image pixels) are different.
+
+      Snapshot: history-minimap-desktop-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(history-minimap-desktop-light.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 72861 pixels (ratio 0.06 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 72861 pixels (ratio 0.06 of all image pixels) are different.
+
+
+      889 |         return map!.y + map!.height - form!.y;
+      890 |       }).toBeLessThanOrEqual(0);
+    > 891 |       await expect(page).toHaveScreenshot(`history-minimap-${scenario.name}.png`, {
+          |                          ^
+      892 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      893 |       });
+      894 |     });
+        at /app/e2e/visual.spec.ts:891:26
+
+    attachment #1: history-minimap-desktop-light (image/png) ───────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/history-minimap-desktop-light-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-b0747-te-et-les-fenêtres-lisibles-chromium/history-minimap-desktop-light-actual.png
+    Diff:     test-results/visual-Régression-visuelle-b0747-te-et-les-fenêtres-lisibles-chromium/history-minimap-desktop-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-b0747-te-et-les-fenêtres-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-b0747-te-et-les-fenêtres-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-b0747-te-et-les-fenêtres-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › tablet-dark garde la mini-carte et les fenêtres lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      49263 pixels (ratio 0.06 of all image pixels) are different.
+
+      Snapshot: history-minimap-tablet-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(history-minimap-tablet-dark.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 49263 pixels (ratio 0.06 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 49263 pixels (ratio 0.06 of all image pixels) are different.
+
+
+      889 |         return map!.y + map!.height - form!.y;
+      890 |       }).toBeLessThanOrEqual(0);
+    > 891 |       await expect(page).toHaveScreenshot(`history-minimap-${scenario.name}.png`, {
+          |                          ^
+      892 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      893 |       });
+      894 |     });
+        at /app/e2e/visual.spec.ts:891:26
+
+    attachment #1: history-minimap-tablet-dark (image/png) ─────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/history-minimap-tablet-dark-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-d659f-te-et-les-fenêtres-lisibles-chromium/history-minimap-tablet-dark-actual.png
+    Diff:     test-results/visual-Régression-visuelle-d659f-te-et-les-fenêtres-lisibles-chromium/history-minimap-tablet-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-d659f-te-et-les-fenêtres-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-d659f-te-et-les-fenêtres-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-d659f-te-et-les-fenêtres-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › tablet-light garde la mini-carte et les fenêtres lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      54672 pixels (ratio 0.06 of all image pixels) are different.
+
+      Snapshot: history-minimap-tablet-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(history-minimap-tablet-light.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 54672 pixels (ratio 0.06 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 54672 pixels (ratio 0.06 of all image pixels) are different.
+
+
+      889 |         return map!.y + map!.height - form!.y;
+      890 |       }).toBeLessThanOrEqual(0);
+    > 891 |       await expect(page).toHaveScreenshot(`history-minimap-${scenario.name}.png`, {
+          |                          ^
+      892 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      893 |       });
+      894 |     });
+        at /app/e2e/visual.spec.ts:891:26
+
+    attachment #1: history-minimap-tablet-light (image/png) ────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/history-minimap-tablet-light-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-6c05e-te-et-les-fenêtres-lisibles-chromium/history-minimap-tablet-light-actual.png
+    Diff:     test-results/visual-Régression-visuelle-6c05e-te-et-les-fenêtres-lisibles-chromium/history-minimap-tablet-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-6c05e-te-et-les-fenêtres-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-6c05e-te-et-les-fenêtres-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-6c05e-te-et-les-fenêtres-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-dark garde la mini-carte et les fenêtres lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      28069 pixels (ratio 0.09 of all image pixels) are different.
+
+      Snapshot: history-minimap-mobile-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(history-minimap-mobile-dark.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 28069 pixels (ratio 0.09 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 28069 pixels (ratio 0.09 of all image pixels) are different.
+
+
+      889 |         return map!.y + map!.height - form!.y;
+      890 |       }).toBeLessThanOrEqual(0);
+    > 891 |       await expect(page).toHaveScreenshot(`history-minimap-${scenario.name}.png`, {
+          |                          ^
+      892 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      893 |       });
+      894 |     });
+        at /app/e2e/visual.spec.ts:891:26
+
+    attachment #1: history-minimap-mobile-dark (image/png) ─────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/history-minimap-mobile-dark-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-9dcbc-te-et-les-fenêtres-lisibles-chromium/history-minimap-mobile-dark-actual.png
+    Diff:     test-results/visual-Régression-visuelle-9dcbc-te-et-les-fenêtres-lisibles-chromium/history-minimap-mobile-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-9dcbc-te-et-les-fenêtres-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-9dcbc-te-et-les-fenêtres-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-9dcbc-te-et-les-fenêtres-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-light garde la mini-carte et les fenêtres lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      42380 pixels (ratio 0.13 of all image pixels) are different.
+
+      Snapshot: history-minimap-mobile-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(history-minimap-mobile-light.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 42380 pixels (ratio 0.13 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 42380 pixels (ratio 0.13 of all image pixels) are different.
+
+
+      889 |         return map!.y + map!.height - form!.y;
+      890 |       }).toBeLessThanOrEqual(0);
+    > 891 |       await expect(page).toHaveScreenshot(`history-minimap-${scenario.name}.png`, {
+          |                          ^
+      892 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      893 |       });
+      894 |     });
+        at /app/e2e/visual.spec.ts:891:26
+
+    attachment #1: history-minimap-mobile-light (image/png) ────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/history-minimap-mobile-light-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-f6183-te-et-les-fenêtres-lisibles-chromium/history-minimap-mobile-light-actual.png
+    Diff:     test-results/visual-Régression-visuelle-f6183-te-et-les-fenêtres-lisibles-chromium/history-minimap-mobile-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-f6183-te-et-les-fenêtres-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-f6183-te-et-les-fenêtres-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-f6183-te-et-les-fenêtres-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6 failed
+    [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › desktop-dark garde la mini-carte et les fenêtres lisibles 
+    [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › desktop-light garde la mini-carte et les fenêtres lisibles 
+    [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › tablet-dark garde la mini-carte et les fenêtres lisibles 
+    [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › tablet-light garde la mini-carte et les fenêtres lisibles 
+    [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-dark garde la mini-carte et les fenêtres lisibles 
+    [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-light garde la mini-carte et les fenêtres lisibles 

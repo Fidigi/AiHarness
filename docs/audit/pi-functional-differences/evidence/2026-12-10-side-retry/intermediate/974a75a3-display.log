@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/side-retry-display.spec.ts:8:3 › desktop-light › shows the active retry alongside a bounded history page and an unsent draft (1.0s)
+  ✓  2 [chromium] › e2e/side-retry-display.spec.ts:8:3 › desktop-dark › shows the active retry alongside a bounded history page and an unsent draft (846ms)
+  ✓  3 [chromium] › e2e/side-retry-display.spec.ts:8:3 › mobile-light › shows the active retry alongside a bounded history page and an unsent draft (984ms)
+  ✓  4 [chromium] › e2e/side-retry-display.spec.ts:8:3 › mobile-dark › shows the active retry alongside a bounded history page and an unsent draft (902ms)
+
+  4 passed (5.6s)

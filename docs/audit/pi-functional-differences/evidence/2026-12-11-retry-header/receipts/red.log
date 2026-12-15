@@ -1,0 +1,154 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded fr 320 (5.8s)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded en 390 (5.8s)
+  ✘  3 [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded en 1440 (5.8s)
+  ✘  4 [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded fr 1440 (5.7s)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded fr 320 
+
+    Error: expect(locator).not.toContainText(expected) failed
+
+    Locator: locator('.chat-toolbar').locator('.agent-phase')
+    Expected substring: not "Diagnostic final — fin du message."
+    Received string: "Nouvelle tentative 2/3 : Service temporairement indisponible. temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload Diagnostic final — fin du message."
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "not toContainText" locator('.chat-toolbar').locator('.agent-phase') with timeout 5000ms
+      - waiting for locator('.chat-toolbar').locator('.agent-phase')
+        14 × locator resolved to <span role="status" class="agent-phase active">Nouvelle tentative 2/3 : Service temporairement i…</span>
+           - unexpected value "Nouvelle tentative 2/3 : Service temporairement indisponible. temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload Diagnostic final — fin du message."
+
+
+      490 |   await page.mouse.move(0, 0);
+      491 |   await page.screenshot({ path: testInfo.outputPath('retry.png'), animations: 'disabled', caret: 'hide' });
+    > 492 |   await expect(phase).not.toContainText(marker);
+          |                           ^
+      493 |   expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(idleHeight);
+      494 |   const box = (await status.boundingBox())!;
+      495 |   expect(box.height).toBeLessThan(96);
+        at /app/e2e/keyboard-responsive.spec.ts:492:27
+
+    Error Context: test-results/keyboard-responsive-retry--860c6-readable-and-bounded-fr-320-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-retry--860c6-readable-and-bounded-fr-320-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-retry--860c6-readable-and-bounded-fr-320-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded en 390 
+
+    Error: expect(locator).not.toContainText(expected) failed
+
+    Locator: locator('.chat-toolbar').locator('.agent-phase')
+    Expected substring: not "Diagnostic final — fin du message."
+    Received string: "Retry 2/3: Service temporarily unavailable. temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload Diagnostic final — fin du message."
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "not toContainText" locator('.chat-toolbar').locator('.agent-phase') with timeout 5000ms
+      - waiting for locator('.chat-toolbar').locator('.agent-phase')
+        14 × locator resolved to <span role="status" class="agent-phase active">Retry 2/3: Service temporarily unavailable. tempo…</span>
+           - unexpected value "Retry 2/3: Service temporarily unavailable. temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload Diagnostic final — fin du message."
+
+
+      490 |   await page.mouse.move(0, 0);
+      491 |   await page.screenshot({ path: testInfo.outputPath('retry.png'), animations: 'disabled', caret: 'hide' });
+    > 492 |   await expect(phase).not.toContainText(marker);
+          |                           ^
+      493 |   expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(idleHeight);
+      494 |   const box = (await status.boundingBox())!;
+      495 |   expect(box.height).toBeLessThan(96);
+        at /app/e2e/keyboard-responsive.spec.ts:492:27
+
+    Error Context: test-results/keyboard-responsive-retry--54957-readable-and-bounded-en-390-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-retry--54957-readable-and-bounded-en-390-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-retry--54957-readable-and-bounded-en-390-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded en 1440 
+
+    Error: expect(locator).not.toContainText(expected) failed
+
+    Locator: locator('.chat-toolbar').locator('.agent-phase')
+    Expected substring: not "Diagnostic final — fin du message."
+    Received string: "Retry 2/3: Service temporarily unavailable. temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload Diagnostic final — fin du message."
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "not toContainText" locator('.chat-toolbar').locator('.agent-phase') with timeout 5000ms
+      - waiting for locator('.chat-toolbar').locator('.agent-phase')
+        14 × locator resolved to <span role="status" class="agent-phase active">Retry 2/3: Service temporarily unavailable. tempo…</span>
+           - unexpected value "Retry 2/3: Service temporarily unavailable. temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload Diagnostic final — fin du message."
+
+
+      490 |   await page.mouse.move(0, 0);
+      491 |   await page.screenshot({ path: testInfo.outputPath('retry.png'), animations: 'disabled', caret: 'hide' });
+    > 492 |   await expect(phase).not.toContainText(marker);
+          |                           ^
+      493 |   expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(idleHeight);
+      494 |   const box = (await status.boundingBox())!;
+      495 |   expect(box.height).toBeLessThan(96);
+        at /app/e2e/keyboard-responsive.spec.ts:492:27
+
+    Error Context: test-results/keyboard-responsive-retry--d69fb-eadable-and-bounded-en-1440-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-retry--d69fb-eadable-and-bounded-en-1440-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-retry--d69fb-eadable-and-bounded-en-1440-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded fr 1440 
+
+    Error: expect(locator).not.toContainText(expected) failed
+
+    Locator: locator('.chat-toolbar').locator('.agent-phase')
+    Expected substring: not "Diagnostic final — fin du message."
+    Received string: "Nouvelle tentative 2/3 : Service temporairement indisponible. temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload Diagnostic final — fin du message."
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "not toContainText" locator('.chat-toolbar').locator('.agent-phase') with timeout 5000ms
+      - waiting for locator('.chat-toolbar').locator('.agent-phase')
+        14 × locator resolved to <span role="status" class="agent-phase active">Nouvelle tentative 2/3 : Service temporairement i…</span>
+           - unexpected value "Nouvelle tentative 2/3 : Service temporairement indisponible. temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload temporary-overload Diagnostic final — fin du message."
+
+
+      490 |   await page.mouse.move(0, 0);
+      491 |   await page.screenshot({ path: testInfo.outputPath('retry.png'), animations: 'disabled', caret: 'hide' });
+    > 492 |   await expect(phase).not.toContainText(marker);
+          |                           ^
+      493 |   expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(idleHeight);
+      494 |   const box = (await status.boundingBox())!;
+      495 |   expect(box.height).toBeLessThan(96);
+        at /app/e2e/keyboard-responsive.spec.ts:492:27
+
+    Error Context: test-results/keyboard-responsive-retry--bdef1-eadable-and-bounded-fr-1440-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-retry--bdef1-eadable-and-bounded-fr-1440-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-retry--bdef1-eadable-and-bounded-fr-1440-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded fr 320 
+    [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded en 390 
+    [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded en 1440 
+    [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded fr 1440 

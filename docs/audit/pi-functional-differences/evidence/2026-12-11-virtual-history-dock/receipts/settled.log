@@ -1,0 +1,9 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:987:5 › native virtual history above dock fr/320 › copies the exact older hit from a bounded virtual history window (2.2s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:987:5 › native virtual history above dock en/390 › copies the exact older hit from a bounded virtual history window (2.2s)
+
+  2 passed (15.7s)

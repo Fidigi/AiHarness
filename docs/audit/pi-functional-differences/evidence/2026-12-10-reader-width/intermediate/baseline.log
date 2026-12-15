@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › keeps chat controls reachable when the desktop file reader narrows the conversation (956ms)
+
+  1 passed (2.8s)

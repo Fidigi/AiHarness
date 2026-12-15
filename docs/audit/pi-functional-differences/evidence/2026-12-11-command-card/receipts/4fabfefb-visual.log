@@ -1,0 +1,229 @@
+
+Running 8 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › desktop-dark garde les files et la commande lisibles (6.3s)
+  ✘  2 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › desktop-light garde les files et la commande lisibles (0ms)
+  ✘  3 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › tablet-dark garde les files et la commande lisibles (0ms)
+  ✘  4 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › tablet-light garde les files et la commande lisibles (4.5s)
+  ✘  5 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › mobile-dark garde les files et la commande lisibles (2.3s)
+  ✘  6 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › mobile-light garde les files et la commande lisibles (2.4s)
+  ✓  7 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › fr-desktop-dark garde les files et la commande lisibles (885ms)
+  ✓  8 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › fr-mobile-light garde les files et la commande lisibles (811ms)
+
+
+  1) [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › desktop-dark garde les files et la commande lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      42014 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: agent-controls-desktop-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(agent-controls-desktop-dark.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 42014 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 42014 pixels (ratio 0.04 of all image pixels) are different.
+
+
+      1265 |       await page.evaluate(() => document.fonts.ready);
+      1266 |       if (fr) await page.screenshot({ path: testInfo.outputPath(`${scenario.name}.png`), animations: 'disabled', caret: 'hide' });
+    > 1267 |       else await expect(page).toHaveScreenshot(`agent-controls-${scenario.name}.png`, {
+           |                               ^
+      1268 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      1269 |       });
+      1270 |       await commandStop.click();
+        at /app/e2e/visual.spec.ts:1267:31
+
+    attachment #1: agent-controls-desktop-dark (image/png) ─────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/agent-controls-desktop-dark-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-3a52b-les-et-la-commande-lisibles-chromium/agent-controls-desktop-dark-actual.png
+    Diff:     test-results/visual-Régression-visuelle-3a52b-les-et-la-commande-lisibles-chromium/agent-controls-desktop-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-3a52b-les-et-la-commande-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-3a52b-les-et-la-commande-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-3a52b-les-et-la-commande-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › desktop-light garde les files et la commande lisibles 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  3) [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › tablet-dark garde les files et la commande lisibles 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  4) [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › tablet-light garde les files et la commande lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      25685 pixels (ratio 0.03 of all image pixels) are different.
+
+      Snapshot: agent-controls-tablet-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(agent-controls-tablet-light.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 25685 pixels (ratio 0.03 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 25685 pixels (ratio 0.03 of all image pixels) are different.
+
+
+      1265 |       await page.evaluate(() => document.fonts.ready);
+      1266 |       if (fr) await page.screenshot({ path: testInfo.outputPath(`${scenario.name}.png`), animations: 'disabled', caret: 'hide' });
+    > 1267 |       else await expect(page).toHaveScreenshot(`agent-controls-${scenario.name}.png`, {
+           |                               ^
+      1268 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      1269 |       });
+      1270 |       await commandStop.click();
+        at /app/e2e/visual.spec.ts:1267:31
+
+    attachment #1: agent-controls-tablet-light (image/png) ─────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/agent-controls-tablet-light-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-249fd-les-et-la-commande-lisibles-chromium/agent-controls-tablet-light-actual.png
+    Diff:     test-results/visual-Régression-visuelle-249fd-les-et-la-commande-lisibles-chromium/agent-controls-tablet-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-249fd-les-et-la-commande-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-249fd-les-et-la-commande-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-249fd-les-et-la-commande-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › mobile-dark garde les files et la commande lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      22244 pixels (ratio 0.07 of all image pixels) are different.
+
+      Snapshot: agent-controls-mobile-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(agent-controls-mobile-dark.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 22244 pixels (ratio 0.07 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 22244 pixels (ratio 0.07 of all image pixels) are different.
+
+
+      1265 |       await page.evaluate(() => document.fonts.ready);
+      1266 |       if (fr) await page.screenshot({ path: testInfo.outputPath(`${scenario.name}.png`), animations: 'disabled', caret: 'hide' });
+    > 1267 |       else await expect(page).toHaveScreenshot(`agent-controls-${scenario.name}.png`, {
+           |                               ^
+      1268 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      1269 |       });
+      1270 |       await commandStop.click();
+        at /app/e2e/visual.spec.ts:1267:31
+
+    attachment #1: agent-controls-mobile-dark (image/png) ──────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/agent-controls-mobile-dark-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-6c8d5-les-et-la-commande-lisibles-chromium/agent-controls-mobile-dark-actual.png
+    Diff:     test-results/visual-Régression-visuelle-6c8d5-les-et-la-commande-lisibles-chromium/agent-controls-mobile-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-6c8d5-les-et-la-commande-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-6c8d5-les-et-la-commande-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-6c8d5-les-et-la-commande-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › mobile-light garde les files et la commande lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      22341 pixels (ratio 0.07 of all image pixels) are different.
+
+      Snapshot: agent-controls-mobile-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(agent-controls-mobile-light.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 22341 pixels (ratio 0.07 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 22341 pixels (ratio 0.07 of all image pixels) are different.
+
+
+      1265 |       await page.evaluate(() => document.fonts.ready);
+      1266 |       if (fr) await page.screenshot({ path: testInfo.outputPath(`${scenario.name}.png`), animations: 'disabled', caret: 'hide' });
+    > 1267 |       else await expect(page).toHaveScreenshot(`agent-controls-${scenario.name}.png`, {
+           |                               ^
+      1268 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      1269 |       });
+      1270 |       await commandStop.click();
+        at /app/e2e/visual.spec.ts:1267:31
+
+    attachment #1: agent-controls-mobile-light (image/png) ─────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/agent-controls-mobile-light-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-ef5bc-les-et-la-commande-lisibles-chromium/agent-controls-mobile-light-actual.png
+    Diff:     test-results/visual-Régression-visuelle-ef5bc-les-et-la-commande-lisibles-chromium/agent-controls-mobile-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-ef5bc-les-et-la-commande-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-ef5bc-les-et-la-commande-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-ef5bc-les-et-la-commande-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6 failed
+    [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › desktop-dark garde les files et la commande lisibles 
+    [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › desktop-light garde les files et la commande lisibles 
+    [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › tablet-dark garde les files et la commande lisibles 
+    [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › tablet-light garde les files et la commande lisibles 
+    [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › mobile-dark garde les files et la commande lisibles 
+    [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › mobile-light garde les files et la commande lisibles 
+  2 passed (24.9s)

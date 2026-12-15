@@ -48,6 +48,12 @@ for (const steeringMode of ['all', 'one-at-a-time'] as const) for (const followU
       complete?.({ content: 'answer' });
     });
     const runtime = new AgentRuntime({ sessionManager: manager, extensionRegistry: registry, resolveProvider: () => provider, isProjectTrusted: () => true });
+    const delivered: Array<{ runId?: string; users: string[] }> = [];
+    const unsubscribe = runtime.journal.subscribe(session.id, event => {
+      if (event.type === 'message.start' && (event.data as { followUp?: boolean }).followUp === true) {
+        delivered.push({ runId: event.runId, users: manager.get(session.id)!.messages.filter(message => message.role === 'user').map(message => message.content) });
+      }
+    });
     const run = await runtime.start({ sessionId: session.id, cwd: process.cwd(), provider: 'mock', input: 'initial', steeringMode, followUpMode });
     try {
       await started;
@@ -63,9 +69,10 @@ for (const steeringMode of ['all', 'one-at-a-time'] as const) for (const followU
       };
       append('steer', steeringMode); append('follow-up', followUpMode);
       expect(calls).toEqual(expected);
+      expect(delivered).toEqual(expected.slice(followUpMode === 'all' ? -1 : -3).map(users => ({ runId: run.id, users })));
       expect(manager.get(session.id)!.messages.filter(message => message.role === 'user').map(message => message.content)).toEqual(expected.at(-1));
       expect(runtime.snapshot(session.id).run).toMatchObject({ steerQueue: [], followUpQueue: [] });
       expect(() => runtime.enqueue(run.id, 'steer', 'late')).toThrow();
-    } finally { release(); await runtime.wait(run.id); }
+    } finally { unsubscribe(); release(); await runtime.wait(run.id); }
   });
 }

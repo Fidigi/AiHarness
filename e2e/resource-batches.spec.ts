@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './fixtures/test-budget';
 import type { ModelCatalog, ResourceEnableChange, SkillCatalog } from '@ai-harness/core';
 import { installMockApi } from './fixtures/mock-api';
-import { closeSettings, selectCatalogueModel, selectInstalledSkill, selectSettingsCategory } from './fixtures/settings-navigation';
+import { closeSettings, selectCatalogueModel, selectInstalledSkill, selectPluginPackage, selectSettingsCategory } from './fixtures/settings-navigation';
 
 async function resources(page: Page, options: { loseSkillResponse?: boolean; delayModelResponse?: (sequence: number) => Promise<void> } = {}) {
   let models: ModelCatalog = { updatedAt: '2025-01-01T12:00:00.000Z', enabledScope: 'global', enabledSource: 'global', providers:
@@ -16,7 +16,7 @@ async function resources(page: Page, options: { loseSkillResponse?: boolean; del
         scope: 'package', source: 'quality-kit', filePath: `packages/quality-kit/skills/${name}/SKILL.md`, trusted: true,
         defaultModelInvocable: name.endsWith('on') || name === 'hidden', modelInvocable: name.endsWith('on') || name === 'hidden' })) };
   const requests: { resource: string; body: { changes: ResourceEnableChange[]; cwd?: string; projectId?: string } }[] = [];
-  await installMockApi(page, { modelCatalog: models, skillCatalog: skills });
+  const transport = await installMockApi(page, { modelCatalog: models, skillCatalog: skills });
   for (const resource of ['models', 'skills']) {
     await page.route(`**/api/${resource}/enabled/batch`, async route => {
       const body = route.request().postDataJSON() as typeof requests[number]['body'];
@@ -37,8 +37,81 @@ async function resources(page: Page, options: { loseSkillResponse?: boolean; del
   }
   await page.route('**/api/models?*', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify(models) }));
   await page.route('**/api/skills?*', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify(skills) }));
-  return { requests };
+  return { requests, transport };
 }
+
+for (const locale of ['en', 'fr'] as const) test.describe(`compact Settings resource actions ${locale}`, () => {
+  const fr = locale === 'fr';
+  test.use({ viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true });
+  test('discloses only the selected actions without submitting or losing scope', async ({ page }, testInfo) => {
+    await page.addInitScript(({ locale, fr }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme: fr ? 'dark' : 'light' }));
+    }, { locale, fr });
+    const api = await resources(page);
+    const enable = fr ? 'Activer les éléments affichés' : 'Enable displayed';
+    const more = (target: string) => fr ? `Plus d’actions pour ${target}` : `More actions for ${target}`;
+    await page.goto('/settings#model');
+    const model = page.locator('#model');
+    await model.locator('.model-catalog > summary').click();
+    await model.getByRole('searchbox').fill('visible');
+    await selectCatalogueModel(page, 'OpenAI', 'visible-on');
+    const group = model.locator('fieldset[data-provider="openai"]');
+    const trigger = group.getByRole('button', { name: more('OpenAI'), exact: true });
+    const enableModel = group.getByRole('button', { name: enable, exact: true });
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(enableModel).toHaveCount(0);
+    const box = (await trigger.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    await trigger.press('Enter');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(enableModel).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(enableModel).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await expect(enableModel).toHaveCount(0);
+    expect(api.requests).toEqual([]);
+    await expect(page).toHaveURL(/#model$/u);
+    await trigger.press('Enter');
+    await enableModel.press('Enter');
+    await expect.poll(() => api.requests).toEqual([{ resource: 'models', body: {
+      changes: [{ key: 'openai:visible-off', enabled: true }], projectId: 'workspace-e2e',
+    } }]);
+    await expect(model.getByRole('list', { name: fr ? 'Résultats du lot' : 'Batch outcomes' })).toContainText('visible-off');
+    await selectInstalledSkill(page, 'visible-on');
+    const skills = page.locator('#skills');
+    const skillActions = skills.getByRole('button', { name: more('quality-kit'), exact: true });
+    await skillActions.press('Enter');
+    await expect(skills.getByRole('button', { name: enable, exact: true })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('compact-skill-actions.png'), animations: 'disabled', caret: 'hide' });
+    await selectPluginPackage(page, 'global', '@aiharness/review-kit');
+    const card = page.locator('#plugins').getByRole('article', { name: '@aiharness/review-kit', exact: true });
+    const pluginActions = card.getByRole('button', { name: more('@aiharness/review-kit'), exact: true });
+    const remove = card.getByRole('button', { name: fr ? 'Supprimer' : 'Remove', exact: true });
+    await expect(card.getByRole('checkbox')).toBeVisible();
+    await expect(remove).toHaveCount(0);
+    await pluginActions.press('Enter');
+    await expect(remove).toBeVisible();
+    const cancelled = page.waitForEvent('dialog').then(async dialog => {
+      expect(dialog.type()).toBe('confirm');
+      expect(dialog.message()).toContain('@aiharness/review-kit');
+      await dialog.dismiss();
+    });
+    await remove.press('Enter');
+    await cancelled;
+    await expect(card).toBeVisible();
+    await remove.press('Escape');
+    await expect(pluginActions).toBeFocused();
+    await expect(remove).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('compact-plugin-actions.png'), animations: 'disabled', caret: 'hide' });
+    await selectInstalledSkill(page, 'visible-on');
+    await expect(skillActions).toHaveAttribute('aria-expanded', 'false');
+    expect(api.requests).toHaveLength(1);
+    expect(api.transport.requests.filter(request => request.method !== 'GET' && request.path.startsWith('/api/plugins'))).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+});
 
 for (const viewport of [{ name: 'desktop', width: 1280, height: 800 }, { name: 'mobile', width: 390, height: 844 }]) {
   for (const theme of ['light', 'dark'] as const) {

@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/visual.spec.ts:191:5 › Régression visuelle de l’authentification Web › desktop-dark garde la connexion lisible et centrée (2.1s)
+  ✓  2 [chromium] › e2e/visual.spec.ts:191:5 › Régression visuelle de l’authentification Web › desktop-light garde la connexion lisible et centrée (1.2s)
+  ✓  3 [chromium] › e2e/visual.spec.ts:191:5 › Régression visuelle de l’authentification Web › tablet-dark garde la connexion lisible et centrée (1.1s)
+  ✓  4 [chromium] › e2e/visual.spec.ts:191:5 › Régression visuelle de l’authentification Web › tablet-light garde la connexion lisible et centrée (1.0s)
+  ✓  5 [chromium] › e2e/visual.spec.ts:191:5 › Régression visuelle de l’authentification Web › mobile-dark garde la connexion lisible et centrée (732ms)
+  ✓  6 [chromium] › e2e/visual.spec.ts:191:5 › Régression visuelle de l’authentification Web › mobile-light garde la connexion lisible et centrée (720ms)
+
+  6 passed (9.3s)

@@ -1,0 +1,85 @@
+diff --git a/e2e/conversation-live.spec.ts b/e2e/conversation-live.spec.ts
+index ef0ea0b9..8e3948c7 100644
+--- a/e2e/conversation-live.spec.ts
++++ b/e2e/conversation-live.spec.ts
+@@ -1527,6 +1527,80 @@ test('native phone command Stop cancels only the explicit shell command even wit
+   await expect(saved.locator('footer')).toContainText('Code de sortie : 130');
+ });
+ 
++for (const [locale, theme, width] of [['fr', 'light', 1280], ['en', 'dark', 1440]] as const) {
++  test(`native side drafts above the desktop dock ${locale}/${width}`, async ({ page }, testInfo) => {
++    await page.setViewportSize({ width, height: 900 });
++    const { id, key } = await begin(page, 'sideparent');
++    const fr = locale === 'fr';
++    let terminalId: string | undefined;
++    try {
++      await openNavigation(page);
++      if (fr) await page.locator('.language-selector select').selectOption(locale);
++      await page.emulateMedia({ colorScheme: theme });
++      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
++      await expect(page.getByRole('log')).toContainText('Live reading prefix.');
++      const address = page.url();
++      const originalRun = (await state(page, id)).run;
++      expect(originalRun.phase).toBe('streaming');
++      const savedSide = await page.request.post(`${base}/api/sessions/${id}/side-chats`, { data: {} });
++      expect(savedSide.status()).toBe(201);
++      const { id: sideId } = await savedSide.json();
++      const created = page.waitForResponse(response => new URL(response.url()).pathname === '/api/terminals' && response.request().method() === 'POST');
++      await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).click();
++      const response = await created;
++      expect(response.status()).toBe(201);
++      terminalId = (await response.json()).id;
++      const dock = page.getByRole('region', { name: 'Terminal', exact: true });
++      await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
++      const xterm = await dock.locator('.xterm').elementHandle();
++      const writes: string[] = [];
++      page.on('request', request => {
++        const { pathname } = new URL(request.url());
++        if (pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method())
++          && pathname !== `/api/terminals/${terminalId}/resize`) writes.push(`${request.method()} ${pathname}`);
++      });
++      const sideName = fr ? 'Chats latéraux' : 'Side chats';
++      const open = page.getByRole('button', { name: sideName, exact: true });
++      const mainDraft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
++      await mainDraft.fill('Parent draft — été');
++      await open.press('Enter');
++      const pane = page.getByRole('complementary', { name: sideName, exact: true });
++      const sideDraft = pane.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message', exact: true });
++      await expect(sideDraft).toBeVisible();
++      await page.screenshot({ path: testInfo.outputPath('side-dock-open.png'), animations: 'disabled', caret: 'hide' });
++      const dockTop = (await dock.boundingBox())!.y;
++      for (const draft of [mainDraft, sideDraft]) {
++        const box = (await draft.boundingBox())!;
++        expect(box.y + box.height, 'Both editors must stay above the dock').toBeLessThanOrEqual(dockTop);
++        expect(await draft.evaluate(element => {
++          const box = element.getBoundingClientRect();
++          return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === element;
++        })).toBe(true);
++      }
++      await sideDraft.fill('Side draft — à relire');
++      await expect(sideDraft).toBeFocused();
++      await page.keyboard.press('Escape');
++      await expect(pane).toHaveCount(0);
++      await expect(mainDraft).toBeFocused();
++      await expect(mainDraft).toHaveValue('Parent draft — été');
++      await open.press('Enter');
++      await expect(sideDraft).toHaveValue('Side draft — à relire');
++      await page.screenshot({ path: testInfo.outputPath('side-dock-restored.png'), animations: 'disabled', caret: 'hide' });
++      await expect(page).toHaveURL(address);
++      expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
++      const terminals = await page.request.get(`${base}/api/terminals?cwd=${encodeURIComponent(cwd)}`);
++      expect(await terminals.json()).toEqual([expect.objectContaining({ id: terminalId, cwd, status: 'running' })]);
++      expect((await state(page, id)).run).toMatchObject({ id: originalRun.id, phase: 'streaming' });
++      expect((await state(page, sideId)).run).toBeFalsy();
++      expect(calls.get(key)).toBe(1);
++      expect(writes).toEqual([]);
++    } finally {
++      await gate(`${key}-finish`);
++      if (terminalId) await page.request.delete(`${base}/api/terminals/${terminalId}`);
++    }
++  });
++}
++
+ test('family opens the empty native side pane without creating a conversation or stopping the parent', async ({ page }) => {
+   const { id, key } = await begin(page, 'sideparent');
+   try {

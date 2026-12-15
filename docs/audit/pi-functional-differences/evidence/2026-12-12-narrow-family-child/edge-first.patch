@@ -1,0 +1,24 @@
+--- e2e/subagent-lifecycle-live.spec.ts
++++ e2e/subagent-lifecycle-live.spec.ts
+@@ -312,6 +312,10 @@
+       await expect(row).toHaveCSS('border-inline-start-width', '3px');
+       await page.emulateMedia({ forcedColors: 'none' });
+       await page.screenshot({ path: testInfo.outputPath('family-above-child.png'), animations: 'disabled', caret: 'hide' });
++      expect(await row.evaluate(node => {
++        const box = node.getBoundingClientRect();
++        return [box.top + 2, box.bottom - 2].every(y => node.contains(document.elementFromPoint(box.x + box.width / 2, y)));
++      })).toBe(true);
+       const saved = familyPanel.getByRole('region', { name: fr ? 'Conversations d’agents enfants enregistrées' : 'Saved child conversations' });
+       const caption = row.getByText(fr ? 'Dans le panneau' : 'In panel', { exact: true });
+       for (const label of [saved.locator('strong'), caption]) {
+@@ -319,10 +323,6 @@
+         expect(await label.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+       }
+       await expect(row).toBeInViewport({ ratio: 1 });
+-      expect(await row.evaluate(node => {
+-        const box = node.getBoundingClientRect();
+-        return [box.top + 2, box.bottom - 2].every(y => node.contains(document.elementFromPoint(box.x + box.width / 2, y)));
+-      })).toBe(true);
+       await page.keyboard.press('Escape');
+       await expect(familyPanel).toHaveCount(0);
+       await expect(family).toBeFocused();

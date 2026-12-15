@@ -1,0 +1,14 @@
+6c0972015c7bbaebf5436a38e497076868f5481168f7e323aa9739b53666d085  ./README.md
+ed046f6669d33022cdf26f4d3f912682c17b230edceb24b52866abb25426ec0d  ./captures/fr-light-844-before.png
+53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3  ./receipts/0ef17256-build.exit
+baede591a25a62f64406c67e2308009d62599e113b3f3f3bc414fe4251ea1766  ./receipts/0ef17256-build.log
+53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3  ./receipts/77e3ecee-build.exit
+fa7a22e81b66fe7df88b9b59e17fa0bd82eaf08e2f97cd8a16b7ee3e5fb64e13  ./receipts/77e3ecee-build.log
+53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3  ./receipts/89d839f6-build.exit
+1e84d2b587a17730cd447fdbf2fbb15bc2cc0f9adb5d812f5a57780aa6fbc07b  ./receipts/89d839f6-build.log
+4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  ./receipts/red.exit
+bcabe1eabd456de5e6f565fd5e59fba06dc47b4b71afdbb54c5fb0a75077443b  ./receipts/red.log
+623679627490dc4ba6d9013f76d0fc3769a89ffc3f6803b0688278a5c88f4f7b  ./run.sh
+8093a4b730fa07bac05203d40f63a119937c2804e3a00f3d1576992feed124a8  ./settled.config.ts
+391b28cf7957c0b8b8b01475ded9313a2bf697c14d5181c944159d4dbe6ca309  ./terminal-dock.config.ts
+f307d28d9a93ee2405443aa3805cf67368038b9ff2c1b0192e90540fffb5b864  ./written-files.config.ts

@@ -1,0 +1,23 @@
+diff --git a/e2e/sessions.spec.ts b/e2e/sessions.spec.ts
+index efc56fb0..165d3652 100644
+--- a/e2e/sessions.spec.ts
++++ b/e2e/sessions.spec.ts
+@@ -177 +177 @@ for (const [locale, width, theme] of [
+-    const api = await installMockApi(page, { sessions: [mockSession('map-targets', fr ? 'Revue du checkout' : 'Checkout review',
++    const session = mockSession('map-targets', fr ? 'Revue du checkout' : 'Checkout review',
+@@ -179 +179,5 @@ for (const [locale, width, theme] of [
+-        content: `${fr ? 'Note de vérification' : 'Review note'} ${index + 1}` }))) ] });
++        content: `${fr ? 'Note de vérification' : 'Review note'} ${index + 1}` })));
++    session.messages[3]!.blocks = [{ type: 'tool_call', id: 'map-read', name: 'review_notes', input: {} }];
++    session.messages[4]!.role = 'tool';
++    session.messages[4]!.blocks = [{ type: 'tool_result', toolCallId: 'map-read', name: 'review_notes', content: 'Notes — été' }];
++    const api = await installMockApi(page, { sessions: [session] });
+@@ -192,0 +197,8 @@ for (const [locale, width, theme] of [
++    await expect(entry).toHaveAccessibleName(fr ? 'Vous: Note de vérification 3' : 'You: Review note 3');
++    await expect(map.locator('.minimap-entry').nth(1)).toHaveAccessibleName(fr ? 'Assistant: Note de vérification 2' : 'Assistant: Review note 2');
++    for (const [index, label] of [[3, fr ? 'Appel d’outil: review_notes' : 'Tool call: review_notes'],
++      [4, fr ? 'Résultat d’outil: review_notes' : 'Tool result: review_notes']] as const) {
++      const tool = map.locator('.minimap-entry').nth(index);
++      await expect(tool).toHaveAccessibleName(label);
++      await expect(tool.locator('small')).toHaveText(label);
++    }

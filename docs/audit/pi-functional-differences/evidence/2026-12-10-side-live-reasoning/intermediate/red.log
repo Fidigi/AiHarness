@@ -1,0 +1,45 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:933:1 › native side reasoning resumes from the active snapshot without duplicating text (1.0m)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:933:1 › native side reasoning resumes from the active snapshot without duplicating text 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.focus: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).locator('.side-chat-partial details').locator('summary')
+
+
+      944 |     await pane.getByRole('button', { name: 'Send', exact: true }).click();
+      945 |     const active = pane.locator('.side-chat-partial details');
+    > 946 |     const open = async () => { const summary = active.locator('summary'); await summary.focus(); await page.keyboard.press('Enter'); };
+          |                                                                                         ^
+      947 |     await open(); await expect(active.locator('pre')).toHaveText(first);
+      948 |     const before = await state(page, side.id); expect(before.run.partialMessage.reasoning).toBe(first);
+      949 |     await draft.fill('Parked while reading'); await page.reload();
+        at open (/app/e2e/conversation-live.spec.ts:946:89)
+        at /app/e2e/conversation-live.spec.ts:947:11
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-a88dc-ot-without-duplicating-text-chromium/attachments/canonical-failure-state-1375e43ef8253c0343a04d6e9e0f3d04381ece86.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-a88dc-ot-without-duplicating-text-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-a88dc-ot-without-duplicating-text-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-a88dc-ot-without-duplicating-text-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-a88dc-ot-without-duplicating-text-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:933:1 › native side reasoning resumes from the active snapshot without duplicating text 

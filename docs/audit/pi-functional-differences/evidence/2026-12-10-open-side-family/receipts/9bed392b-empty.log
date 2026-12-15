@@ -1,0 +1,83 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/empty-side-family.spec.ts:9:3 › en-1440-light › reopens the exact closed side member through the single Family control (1.2s)
+  ✓  2 [chromium] › e2e/empty-side-family.spec.ts:9:3 › fr-1440-dark › reopens the exact closed side member through the single Family control (1.0s)
+  ✘  3 [chromium] › e2e/empty-side-family.spec.ts:9:3 › fr-320-light › reopens the exact closed side member through the single Family control (6.0s)
+  ✘  4 [chromium] › e2e/empty-side-family.spec.ts:9:3 › en-390-dark › reopens the exact closed side member through the single Family control (6.0s)
+
+
+  1) [chromium] › e2e/empty-side-family.spec.ts:9:3 › fr-320-light › reopens the exact closed side member through the single Family control 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Chats latéraux', exact: true }).locator('.subagent-toggle')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('complementary', { name: 'Chats latéraux', exact: true }).locator('.subagent-toggle') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).locator('.subagent-toggle')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      57 |     await expect(input).toHaveValue(draft);
+      58 |     await expect(pane.getByRole('log')).toContainText('Exact side transcript');
+    > 59 |     await expect(pane.locator('.subagent-toggle')).toHaveCount(0);
+         |                                                    ^
+      60 |     expect(api.requests.some(request => request.method !== 'GET' && /\/(side-chats|runs|stop|acknowledge)$/.test(request.path))).toBe(false);
+      61 |   });
+      62 | });
+        at /app/e2e/empty-side-family.spec.ts:59:52
+
+    Error Context: test-results/empty-side-family-fr-320-l-812d6-h-the-single-Family-control-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/empty-side-family-fr-320-l-812d6-h-the-single-Family-control-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/empty-side-family-fr-320-l-812d6-h-the-single-Family-control-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/empty-side-family.spec.ts:9:3 › en-390-dark › reopens the exact closed side member through the single Family control 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Side chats', exact: true }).locator('.subagent-toggle')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('complementary', { name: 'Side chats', exact: true }).locator('.subagent-toggle') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).locator('.subagent-toggle')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      57 |     await expect(input).toHaveValue(draft);
+      58 |     await expect(pane.getByRole('log')).toContainText('Exact side transcript');
+    > 59 |     await expect(pane.locator('.subagent-toggle')).toHaveCount(0);
+         |                                                    ^
+      60 |     expect(api.requests.some(request => request.method !== 'GET' && /\/(side-chats|runs|stop|acknowledge)$/.test(request.path))).toBe(false);
+      61 |   });
+      62 | });
+        at /app/e2e/empty-side-family.spec.ts:59:52
+
+    Error Context: test-results/empty-side-family-en-390-d-e400a-h-the-single-Family-control-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/empty-side-family-en-390-d-e400a-h-the-single-Family-control-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/empty-side-family-en-390-d-e400a-h-the-single-Family-control-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/empty-side-family.spec.ts:9:3 › fr-320-light › reopens the exact closed side member through the single Family control 
+    [chromium] › e2e/empty-side-family.spec.ts:9:3 › en-390-dark › reopens the exact closed side member through the single Family control 
+  2 passed (16.6s)

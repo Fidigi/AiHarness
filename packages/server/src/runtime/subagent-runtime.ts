@@ -80,6 +80,7 @@ export class SubagentRuntime {
     private readonly resolveSystemPrompt: SubagentSystemPromptResolver = async input => input.basePrompt,
     private readonly redactText: (value: string) => string = value => value,
     private readonly redactJson: <T>(value: T) => T = value => value,
+    private readonly retainCheckoutUse?: (cwd: string) => () => void,
   ) {}
 
   async start(request: StartSubagentRequest): Promise<SubagentRunSnapshot> {
@@ -91,7 +92,10 @@ export class SubagentRuntime {
     try {
       if (this.closed) throw new Error('Subagent runtime is closed.');
       request.signal?.throwIfAborted();
-      return await this.startUnlocked(request);
+      const parent = this.sessionManager.get(request.parentSessionId) ?? await this.sessionManager.loadFromStore(request.parentSessionId);
+      if (!parent?.cwd) throw Object.assign(new Error('Session parente introuvable ou sans workspace.'), { status: 404 });
+      const releaseCheckout = this.retainCheckoutUse?.(parent.cwd);
+      try { return await this.startUnlocked(request, parent, parent.cwd); } finally { releaseCheckout?.(); }
     } finally {
       release();
     }
@@ -151,10 +155,7 @@ export class SubagentRuntime {
     this.unsubscribers.clear();
   }
 
-  private async startUnlocked(request: StartSubagentRequest): Promise<SubagentRunSnapshot> {
-    const parent = this.sessionManager.get(request.parentSessionId)
-      ?? await this.sessionManager.loadFromStore(request.parentSessionId);
-    if (!parent?.cwd) throw Object.assign(new Error('Session parente introuvable ou sans workspace.'), { status: 404 });
+  private async startUnlocked(request: StartSubagentRequest, parent: Session, cwd: string): Promise<SubagentRunSnapshot> {
     if (readSideChat(parent) !== undefined) throw Object.assign(new Error('A side chat cannot delegate to a subagent.'), { status: 409, code: 'SIDE_CHAT_UNAVAILABLE' });
     const parentKey = () => JSON.stringify([parent.cwd, parent.workspaceId, parent.gitBranch, parent.branchId,
       parent.agentId, parent.model, parent.thinking, parent.toolPreset, parent.metadata?.subagentDepth]);
@@ -170,7 +171,7 @@ export class SubagentRuntime {
     }
     const safeTask = this.redactText(request.task);
     const configuration = await this.profiles.getConfiguration({
-      cwd: parent.cwd,
+      cwd,
       projectId: parent.workspaceId,
       scope: 'project',
       requireTrusted: true,
@@ -206,7 +207,7 @@ export class SubagentRuntime {
     const messages = profile.inheritContext ? this.redactJson(inheritedMessages(parent)) : [];
     const child = await this.sessionManager.create({
       title: this.redactText(`${profile.name}: ${safeTask.trim().replace(/\s+/g, ' ').slice(0, 64)}`),
-      cwd: parent.cwd,
+      cwd,
       workspaceId: parent.workspaceId,
       gitBranch: parent.gitBranch,
       parentId: parent.id,
@@ -257,14 +258,14 @@ export class SubagentRuntime {
       controller.signal.throwIfAborted();
       assertParent();
       const systemPrompt = await this.resolveSystemPrompt({
-        cwd: parent.cwd,
+        cwd,
         basePrompt: this.systemPrompt(profile),
       });
       controller.signal.throwIfAborted();
       assertParent();
       agentRun = await this.agentRuntime.start({
         sessionId: child.id,
-        cwd: parent.cwd,
+        cwd,
         workspaceId: parent.workspaceId,
         provider: request.provider,
         input: request.task.trim(),

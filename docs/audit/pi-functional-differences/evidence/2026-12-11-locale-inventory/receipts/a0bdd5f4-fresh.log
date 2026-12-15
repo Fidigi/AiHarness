@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/visual.spec.ts:1210:5 › Régression visuelle du pilotage et des commandes › desktop-dark garde les files et la commande lisibles (862ms)
+  ✓  2 [chromium] › e2e/visual.spec.ts:1210:5 › Régression visuelle du pilotage et des commandes › desktop-light garde les files et la commande lisibles (809ms)
+  ✓  3 [chromium] › e2e/visual.spec.ts:1210:5 › Régression visuelle du pilotage et des commandes › tablet-dark garde les files et la commande lisibles (804ms)
+  ✓  4 [chromium] › e2e/visual.spec.ts:1210:5 › Régression visuelle du pilotage et des commandes › tablet-light garde les files et la commande lisibles (803ms)
+  ✓  5 [chromium] › e2e/visual.spec.ts:1210:5 › Régression visuelle du pilotage et des commandes › mobile-dark garde les files et la commande lisibles (800ms)
+  ✓  6 [chromium] › e2e/visual.spec.ts:1210:5 › Régression visuelle du pilotage et des commandes › mobile-light garde les files et la commande lisibles (800ms)
+  ✓  7 [chromium] › e2e/visual.spec.ts:1210:5 › Régression visuelle du pilotage et des commandes › fr-desktop-dark garde les files et la commande lisibles (806ms)
+  ✓  8 [chromium] › e2e/visual.spec.ts:1210:5 › Régression visuelle du pilotage et des commandes › fr-mobile-light garde les files et la commande lisibles (821ms)
+
+  8 passed (8.6s)

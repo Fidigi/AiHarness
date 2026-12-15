@@ -1,0 +1,146 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › en-1440-light › opens the parent side pane without creating a side chat (5.8s)
+  ✘  2 [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › fr-1440-dark › opens the parent side pane without creating a side chat (5.7s)
+  ✘  3 [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › fr-320-light › opens the parent side pane without creating a side chat (5.7s)
+  ✘  4 [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › en-390-dark › opens the parent side pane without creating a side chat (5.7s)
+
+
+  1) [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › en-1440-light › opens the parent side pane without creating a side chat 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('complementary', { name: 'Conversation family', exact: true }).getByRole('button', { name: 'Open side chats', exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('complementary', { name: 'Conversation family', exact: true }).getByRole('button', { name: 'Open side chats', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Conversation family', exact: true }).getByRole('button', { name: 'Open side chats', exact: true })
+
+
+      31 |     await page.screenshot({ path: `${name}.png`, animations: 'disabled' });
+      32 |     const shortcut = family.getByRole('button', { name: fr ? 'Ouvrir les chats latéraux' : 'Open side chats', exact: true });
+    > 33 |     await expect(shortcut).toBeVisible();
+         |                            ^
+      34 |     if (mobile) expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      35 |     await shortcut.press('Enter');
+      36 |     const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+        at /app/e2e/family-side-shortcut.spec.ts:33:28
+
+    Error Context: test-results/family-side-shortcut-en-14-c6129-ithout-creating-a-side-chat-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/family-side-shortcut-en-14-c6129-ithout-creating-a-side-chat-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/family-side-shortcut-en-14-c6129-ithout-creating-a-side-chat-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › fr-1440-dark › opens the parent side pane without creating a side chat 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('complementary', { name: 'Famille de conversations', exact: true }).getByRole('button', { name: 'Ouvrir les chats latéraux', exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('complementary', { name: 'Famille de conversations', exact: true }).getByRole('button', { name: 'Ouvrir les chats latéraux', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Famille de conversations', exact: true }).getByRole('button', { name: 'Ouvrir les chats latéraux', exact: true })
+
+
+      31 |     await page.screenshot({ path: `${name}.png`, animations: 'disabled' });
+      32 |     const shortcut = family.getByRole('button', { name: fr ? 'Ouvrir les chats latéraux' : 'Open side chats', exact: true });
+    > 33 |     await expect(shortcut).toBeVisible();
+         |                            ^
+      34 |     if (mobile) expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      35 |     await shortcut.press('Enter');
+      36 |     const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+        at /app/e2e/family-side-shortcut.spec.ts:33:28
+
+    Error Context: test-results/family-side-shortcut-fr-14-44acb-ithout-creating-a-side-chat-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/family-side-shortcut-fr-14-44acb-ithout-creating-a-side-chat-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/family-side-shortcut-fr-14-44acb-ithout-creating-a-side-chat-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › fr-320-light › opens the parent side pane without creating a side chat 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('complementary', { name: 'Famille de conversations', exact: true }).getByRole('button', { name: 'Ouvrir les chats latéraux', exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('complementary', { name: 'Famille de conversations', exact: true }).getByRole('button', { name: 'Ouvrir les chats latéraux', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Famille de conversations', exact: true }).getByRole('button', { name: 'Ouvrir les chats latéraux', exact: true })
+
+
+      31 |     await page.screenshot({ path: `${name}.png`, animations: 'disabled' });
+      32 |     const shortcut = family.getByRole('button', { name: fr ? 'Ouvrir les chats latéraux' : 'Open side chats', exact: true });
+    > 33 |     await expect(shortcut).toBeVisible();
+         |                            ^
+      34 |     if (mobile) expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      35 |     await shortcut.press('Enter');
+      36 |     const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+        at /app/e2e/family-side-shortcut.spec.ts:33:28
+
+    Error Context: test-results/family-side-shortcut-fr-32-40b9e-ithout-creating-a-side-chat-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/family-side-shortcut-fr-32-40b9e-ithout-creating-a-side-chat-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/family-side-shortcut-fr-32-40b9e-ithout-creating-a-side-chat-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › en-390-dark › opens the parent side pane without creating a side chat 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('complementary', { name: 'Conversation family', exact: true }).getByRole('button', { name: 'Open side chats', exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('complementary', { name: 'Conversation family', exact: true }).getByRole('button', { name: 'Open side chats', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Conversation family', exact: true }).getByRole('button', { name: 'Open side chats', exact: true })
+
+
+      31 |     await page.screenshot({ path: `${name}.png`, animations: 'disabled' });
+      32 |     const shortcut = family.getByRole('button', { name: fr ? 'Ouvrir les chats latéraux' : 'Open side chats', exact: true });
+    > 33 |     await expect(shortcut).toBeVisible();
+         |                            ^
+      34 |     if (mobile) expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      35 |     await shortcut.press('Enter');
+      36 |     const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+        at /app/e2e/family-side-shortcut.spec.ts:33:28
+
+    Error Context: test-results/family-side-shortcut-en-39-e29a1-ithout-creating-a-side-chat-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/family-side-shortcut-en-39-e29a1-ithout-creating-a-side-chat-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/family-side-shortcut-en-39-e29a1-ithout-creating-a-side-chat-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › en-1440-light › opens the parent side pane without creating a side chat 
+    [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › fr-1440-dark › opens the parent side pane without creating a side chat 
+    [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › fr-320-light › opens the parent side pane without creating a side chat 
+    [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › en-390-dark › opens the parent side pane without creating a side chat 

@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/app.spec.ts:154:3 › PWA notice en 1440 light › keeps the loaded child history above the offline notice (838ms)
+  ✘  2 [chromium] › e2e/app.spec.ts:154:3 › PWA notice fr 1440 dark › keeps the loaded child history above the offline notice (880ms)
+  ✓  3 [chromium] › e2e/app.spec.ts:154:3 › PWA notice fr 320 light › keeps the loaded child history above the offline notice (831ms)
+  ✓  4 [chromium] › e2e/app.spec.ts:154:3 › PWA notice en 390 dark › keeps the loaded child history above the offline notice (747ms)
+
+
+  1) [chromium] › e2e/app.spec.ts:154:3 › PWA notice en 1440 light › keeps the loaded child history above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 841.625
+    Received:    900
+
+      191 |       await page.screenshot({ path: testInfo.outputPath('child-offline.png'), animations: 'disabled', caret: 'hide' });
+      192 |       const box = (await panel.boundingBox())!;
+    > 193 |       expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+          |                                  ^
+      194 |       await expect(reply).toBeInViewport({ ratio: 1 });
+      195 |       await expect(copy).toBeInViewport({ ratio: 1 });
+      196 |       await copy.click({ trial: true });
+        at /app/e2e/app.spec.ts:193:34
+
+    Error Context: test-results/app-PWA-notice-en-1440-lig-0edb5-ry-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-en-1440-lig-0edb5-ry-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-en-1440-lig-0edb5-ry-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/app.spec.ts:154:3 › PWA notice fr 1440 dark › keeps the loaded child history above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 841.625
+    Received:    900
+
+      191 |       await page.screenshot({ path: testInfo.outputPath('child-offline.png'), animations: 'disabled', caret: 'hide' });
+      192 |       const box = (await panel.boundingBox())!;
+    > 193 |       expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+          |                                  ^
+      194 |       await expect(reply).toBeInViewport({ ratio: 1 });
+      195 |       await expect(copy).toBeInViewport({ ratio: 1 });
+      196 |       await copy.click({ trial: true });
+        at /app/e2e/app.spec.ts:193:34
+
+    Error Context: test-results/app-PWA-notice-fr-1440-dar-fe650-ry-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-fr-1440-dar-fe650-ry-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-fr-1440-dar-fe650-ry-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/app.spec.ts:154:3 › PWA notice en 1440 light › keeps the loaded child history above the offline notice 
+    [chromium] › e2e/app.spec.ts:154:3 › PWA notice fr 1440 dark › keeps the loaded child history above the offline notice 
+  2 passed (6.0s)

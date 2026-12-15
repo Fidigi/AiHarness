@@ -443,6 +443,28 @@ for (const scenario of [
     await expect(card).toContainText('échec');
     await accessible(page, card, scenario.width);
     await expect(card.locator('small')).toContainText(/Durée mesurée par l’hôte: \d+\.\d{2}s/);
+    if (scenario.width === 390) {
+      const touch = await page.context().newCDPSession(page);
+      await page.setViewportSize({ width: scenario.theme === 'light' ? 320 : 390, height: 844 });
+      await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+      try {
+        const details = card.locator('details');
+        const summary = details.locator('summary');
+        await summary.scrollIntoViewIfNeeded();
+        const target = (await summary.boundingBox())!;
+        expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+        await summary.click({ trial: true });
+        await summary.press('Space');
+        await expect(details).toHaveJSProperty('open', false);
+        await summary.press('Enter');
+        await expect(details).toHaveJSProperty('open', true);
+        await expect(details).toContainText('utilisation, coût et permissions non vérifiés');
+        await expect(summary).toBeFocused();
+      } finally {
+        await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false }); await touch.detach();
+        await page.setViewportSize({ width: scenario.width, height: 1000 });
+      }
+    }
     await positionCapture(card);
     await expect(card).toHaveScreenshot(`generic-progress-failed-fr-${scenario.name}.png`, {
       animations: 'disabled', caret: 'hide', mask: [card.locator('small')],
@@ -1003,22 +1025,44 @@ for (const steeringMode of ['all', 'one-at-a-time']) for (const followUpMode of 
   });
 }
 
-test('real background failure marks attention without stealing another session draft', async ({ page }) => {
+test('real background failure keeps its archived row reachable without stealing another session draft', async ({ page }, testInfo) => {
   const probe = await begin(page, 'background-error');
   try {
     await expect(page.getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })).toContainText('Preparing custom work');
     const created = await page.request.post('/api/sessions', { data: { cwd: root, title: 'BACKGROUND_DRAFT_CONTROL' } });
     expect(created.status()).toBe(201); const other = await created.json() as { id: string };
+    const organisation = '/api/sessions/ui-state';
+    const before = await page.request.get(organisation); expect(before.ok()).toBe(true);
+    const archived = await page.request.post(organisation, { data: {
+      revision: (await before.json()).revision, change: { kind: 'families', ids: [probe.sessionId], archived: true },
+    } });
+    expect(archived.ok()).toBe(true);
+    const { state: archivedState } = await archived.json();
+    expect(archivedState.families).toContainEqual({ id: probe.sessionId, pinned: false, archived: true });
     await page.goto(`/chat/${other.id}?cwd=${encodeURIComponent(root)}`); await openRowCopyNavigation(page);
-    const source = page.locator('.sidebar-nav .session-row').filter({ has: page.locator(`a.session-main[href*="${probe.sessionId}"]`) });
+    const address = page.url();
+    const source = page.locator('.sidebar-nav .session-row').filter({ has: page.locator(`a.session-main[href^="/chat/${probe.sessionId}?"]`) });
+    await expect(source.getByLabel('Archived', { exact: true })).toBeVisible();
     await expect(source.getByLabel('Agent running')).toBeVisible();
-    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true }); await composer.fill('background draft must survive');
+    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true }); await composer.fill('background draft must survive — été');
     await probe.gate('latest'); await probe.gate('finish');
-    await expect(source.getByLabel('Needs attention')).toBeVisible({ timeout: 10_000 }); await expect(composer).toHaveValue('background draft must survive');
-    await source.locator('a.session-main').first().click(); await expect(page.getByRole('log')).toContainText('Partial visible output.');
+    await expect(source.getByLabel('Needs attention')).toBeVisible({ timeout: 10_000 });
+    await expect(source.getByLabel('Agent running')).toHaveCount(0);
+    await expect(source.getByLabel('Archived', { exact: true })).toBeVisible();
+    await expect(composer).toHaveValue('background draft must survive — été');
+    await expect(composer).toBeFocused();
+    await expect(page).toHaveURL(address);
+    await expect.poll(async () => (await state(page.request, probe.sessionId)).run.phase).toBe('failed');
+    await source.scrollIntoViewIfNeeded(); await expect(source).toBeInViewport();
+    await page.screenshot({ path: testInfo.outputPath('archived-attention.png'), animations: 'disabled', caret: 'hide' });
+    await source.locator('a.session-main').click(); await expect(page.getByRole('log')).toContainText('Partial visible output.');
     await expect(source.getByLabel('Needs attention')).toHaveCount(0);
+    await expect(source.getByLabel('Archived', { exact: true })).toBeVisible();
     await page.locator('.sidebar-nav a.session-main').filter({ hasText: 'BACKGROUND_DRAFT_CONTROL' }).click();
-    await expect(composer).toHaveValue('background draft must survive');
+    await expect(composer).toHaveValue('background draft must survive — été');
+    await expect(source).toHaveCount(0);
+    const after = await page.request.get(organisation); expect(after.ok()).toBe(true);
+    expect(await after.json()).toEqual(archivedState);
   } finally { await page.request.post(`/api/agent/runs/${probe.runId}/stop`); }
 });
 

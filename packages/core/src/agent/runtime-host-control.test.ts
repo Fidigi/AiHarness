@@ -13,6 +13,26 @@ async function setup(enableMarkdownDisplay=false,terminalComponents=false){
     resolveHostControlCwd:async cwd=>cwd,resolveHostControlRequest:policy});runtimes.push(runtime);
   return{runtime,sessionManager,session,extensionRegistry,provider,calls,stream,trust,policy,setTrusted:(value:boolean)=>{trusted=value;},control:runtime.createHostControl(session.id)!};
 }
+it('exposes external usage only to an explicit idle command, not the turn context',async()=>{
+ const f=await setup(),entered=gate(),release=gate();
+ f.stream.mockImplementationOnce(async(_messages,_chunk,complete)=>{
+   entered.release();await release.promise;complete?.({content:'answer'});
+ });
+ expect(f.control.recordExternalUsage).toBeUndefined();
+ const controller=new AbortController();
+ const command=f.runtime.captureHostControl(controller.signal,f.session,true)(f.session.id)!;
+ const run=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'start'});
+ await entered.promise;
+ const receipt={id:'independent',usage:{costUsd:0.25}};
+ expect(await command.recordExternalUsage!(receipt)).toEqual({status:'refused'});
+ expect(f.sessionManager.getRecordedExternalUsage(f.session.id)).toBeUndefined();
+ release.release();await f.runtime.wait(run.id);
+ expect(await command.recordExternalUsage!(receipt)).toEqual({status:'accepted'});
+ controller.abort();
+ expect(await command.recordExternalUsage!({...receipt,id:'too-late'})).toEqual({status:'cancelled'});
+ expect(f.sessionManager.getRecordedExternalUsage(f.session.id)).toEqual({costUsd:0.25});
+});
+
 it.each([false,true])('composes accepted Markdown caches only when explicitly enabled (%s), without rewriting model history',async enabled=>{
  const f=await setup(enabled),renderer=vi.fn((event:ExtensionMarkdownEvent)=>'DISPLAY_ONLY '+event.text);await f.extensionRegistry.load('markdown',api=>{api.registerMarkdownRenderer(renderer);});
  const run=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'original'});expect((await f.runtime.wait(run.id))?.phase).toBe('completed');expect(renderer).toHaveBeenCalledTimes(enabled?1:0);const before=[renderer.mock.calls.length,f.trust.mock.calls.length,f.policy.mock.calls.length,f.calls.length],snapshot=f.runtime.snapshot(f.session.id);f.runtime.snapshot(f.session.id);expect([renderer.mock.calls.length,f.trust.mock.calls.length,f.policy.mock.calls.length,f.calls.length]).toEqual(before);

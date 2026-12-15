@@ -1,0 +1,1 @@
+image=sha256:c86081c600b098cad14c4e5bc736a5215626a026ee85fa942faee0889ea06ed8 network=aih-vis05-family-vis07-touch-red state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-13T19:56:07.013005475Z","FinishedAt":"2026-12-13T19:56:29.044994037Z"}

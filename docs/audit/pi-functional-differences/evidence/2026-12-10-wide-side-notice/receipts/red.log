@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/app.spec.ts:91:3 › PWA notice en 1440 light › keeps the side draft and Stop above the offline notice (660ms)
+  ✘  2 [chromium] › e2e/app.spec.ts:91:3 › PWA notice fr 1440 dark › keeps the side draft and Stop above the offline notice (593ms)
+  ✓  3 [chromium] › e2e/app.spec.ts:91:3 › PWA notice fr 320 light › keeps the side draft and Stop above the offline notice (646ms)
+  ✓  4 [chromium] › e2e/app.spec.ts:91:3 › PWA notice en 390 dark › keeps the side draft and Stop above the offline notice (549ms)
+
+
+  1) [chromium] › e2e/app.spec.ts:91:3 › PWA notice en 1440 light › keeps the side draft and Stop above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 841.625
+    Received:    900
+
+      127 |       await page.screenshot({ path: testInfo.outputPath('side-offline.png'), animations: 'disabled', caret: 'hide' });
+      128 |       const panel = (await pane.boundingBox())!;
+    > 129 |       expect(panel.y + panel.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+          |                                      ^
+      130 |       expect(panel.x).toBe(before.x);
+      131 |       expect(panel.width).toBe(before.width);
+      132 |       await expect(reply).toBeInViewport({ ratio: 1 });
+        at /app/e2e/app.spec.ts:129:38
+
+    Error Context: test-results/app-PWA-notice-en-1440-lig-6c1dc-op-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-en-1440-lig-6c1dc-op-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-en-1440-lig-6c1dc-op-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/app.spec.ts:91:3 › PWA notice fr 1440 dark › keeps the side draft and Stop above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 841.625
+    Received:    900
+
+      127 |       await page.screenshot({ path: testInfo.outputPath('side-offline.png'), animations: 'disabled', caret: 'hide' });
+      128 |       const panel = (await pane.boundingBox())!;
+    > 129 |       expect(panel.y + panel.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+          |                                      ^
+      130 |       expect(panel.x).toBe(before.x);
+      131 |       expect(panel.width).toBe(before.width);
+      132 |       await expect(reply).toBeInViewport({ ratio: 1 });
+        at /app/e2e/app.spec.ts:129:38
+
+    Error Context: test-results/app-PWA-notice-fr-1440-dar-bb093-op-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-fr-1440-dar-bb093-op-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-fr-1440-dar-bb093-op-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/app.spec.ts:91:3 › PWA notice en 1440 light › keeps the side draft and Stop above the offline notice 
+    [chromium] › e2e/app.spec.ts:91:3 › PWA notice fr 1440 dark › keeps the side draft and Stop above the offline notice 
+  2 passed (5.1s)

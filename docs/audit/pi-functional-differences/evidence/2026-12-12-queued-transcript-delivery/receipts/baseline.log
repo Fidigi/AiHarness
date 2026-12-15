@@ -1,0 +1,204 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery fr/390 › delivers two follow-ups in order on normal completion without sending the draft (7.9s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery en/1280 › delivers two follow-ups in order on normal completion without sending the draft (7.7s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  3 [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery fr/390 across reconnect › delivers two follow-ups in order on normal completion without sending the draft (7.7s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  4 [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery fr/390 with reduced viewport › delivers two follow-ups in order on normal completion without sending the draft (7.9s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery fr/390 › delivers two follow-ups in order on normal completion without sending the draft 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('log').locator('.message.user')
+    Timeout: 5000ms
+    - Expected  - 1
+    + Received  + 0
+
+      Array [
+        " Vousqueued:5e2a43fe-6957-4638-a691-a2921c9fcf7c6:40:55 PM",
+    -   /Premier suivi — été/,
+      ]
+
+    Call log:
+      - Expect "toHaveText" getByRole('log').locator('.message.user') with timeout 5000ms
+      - waiting for getByRole('log').locator('.message.user')
+        14 × locator resolved to 1 element
+
+
+      936 |           expect(boundary.session.messages.filter(message => message.role === 'user').map(message => message.content)).toEqual(wireUsers());
+      937 |           await expect(pane.getByRole('button', { name: content, exact: true })).toHaveCount(0);
+    > 938 |           await expect(log.locator('.message.user')).toHaveText(wireUsers().map(text => new RegExp(text)));
+          |                                                      ^
+      939 |           await expect(log.locator('.message.assistant').last()).toContainText('Live reading prefix.');
+      940 |           expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'streaming' });
+      941 |           await expect(draft).toHaveValue(unsent);
+        at /app/e2e/conversation-live.spec.ts:938:54
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-d-a4342-n-without-sending-the-draft-chromium/attachments/canonical-failure-state-b724fdedb75834d9accc712b2d41d9713bc2973f.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-d-a4342-n-without-sending-the-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-d-a4342-n-without-sending-the-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-d-a4342-n-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-d-a4342-n-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery en/1280 › delivers two follow-ups in order on normal completion without sending the draft 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('log').locator('.message.user')
+    Timeout: 5000ms
+    - Expected  - 4
+    + Received  + 1
+
+    - Array [
+    -   /queued:54ff2e20-f516-42cf-b9a3-331cb33fa34c/,
+    -   /First follow-up — summer/,
+    - ]
+    + Array []
+
+    Call log:
+      - Expect "toHaveText" getByRole('log').locator('.message.user') with timeout 5000ms
+      - waiting for getByRole('log').locator('.message.user')
+        14 × locator resolved to 0 elements
+
+
+      936 |           expect(boundary.session.messages.filter(message => message.role === 'user').map(message => message.content)).toEqual(wireUsers());
+      937 |           await expect(pane.getByRole('button', { name: content, exact: true })).toHaveCount(0);
+    > 938 |           await expect(log.locator('.message.user')).toHaveText(wireUsers().map(text => new RegExp(text)));
+          |                                                      ^
+      939 |           await expect(log.locator('.message.assistant').last()).toContainText('Live reading prefix.');
+      940 |           expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'streaming' });
+      941 |           await expect(draft).toHaveValue(unsent);
+        at /app/e2e/conversation-live.spec.ts:938:54
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-d-315cc-n-without-sending-the-draft-chromium/attachments/canonical-failure-state-e715460787c50feaf0a7a04f77d5fd790fc24cd0.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-d-315cc-n-without-sending-the-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-d-315cc-n-without-sending-the-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-d-315cc-n-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-d-315cc-n-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery fr/390 across reconnect › delivers two follow-ups in order on normal completion without sending the draft 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('log').locator('.message.user')
+    Timeout: 5000ms
+    - Expected  - 1
+    + Received  + 0
+
+      Array [
+        " Vousqueued:1e7dc2f6-6893-44d2-b2c2-ed86a80b7e196:41:13 PM",
+        " VousPremier suivi — été6:41:14 PM",
+    -   /Deuxième suivi — déjà prêt/,
+      ]
+
+    Call log:
+      - Expect "toHaveText" getByRole('log').locator('.message.user') with timeout 5000ms
+      - waiting for getByRole('log').locator('.message.user')
+        14 × locator resolved to 2 elements
+
+
+      936 |           expect(boundary.session.messages.filter(message => message.role === 'user').map(message => message.content)).toEqual(wireUsers());
+      937 |           await expect(pane.getByRole('button', { name: content, exact: true })).toHaveCount(0);
+    > 938 |           await expect(log.locator('.message.user')).toHaveText(wireUsers().map(text => new RegExp(text)));
+          |                                                      ^
+      939 |           await expect(log.locator('.message.assistant').last()).toContainText('Live reading prefix.');
+      940 |           expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'streaming' });
+      941 |           await expect(draft).toHaveValue(unsent);
+        at /app/e2e/conversation-live.spec.ts:938:54
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-d-c49af-n-without-sending-the-draft-chromium/attachments/canonical-failure-state-f9f25c300de05d624fda9906d7a2ef2b64570956.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-d-c49af-n-without-sending-the-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-d-c49af-n-without-sending-the-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-d-c49af-n-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-d-c49af-n-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery fr/390 with reduced viewport › delivers two follow-ups in order on normal completion without sending the draft 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('log').locator('.message.user')
+    Timeout: 5000ms
+    - Expected  - 1
+    + Received  + 0
+
+      Array [
+        " Vousqueued:7fa9c081-4c66-48be-a9d2-c8b504ab4c306:41:22 PM",
+    -   /Premier suivi — été/,
+      ]
+
+    Call log:
+      - Expect "toHaveText" getByRole('log').locator('.message.user') with timeout 5000ms
+      - waiting for getByRole('log').locator('.message.user')
+        14 × locator resolved to 1 element
+
+
+      936 |           expect(boundary.session.messages.filter(message => message.role === 'user').map(message => message.content)).toEqual(wireUsers());
+      937 |           await expect(pane.getByRole('button', { name: content, exact: true })).toHaveCount(0);
+    > 938 |           await expect(log.locator('.message.user')).toHaveText(wireUsers().map(text => new RegExp(text)));
+          |                                                      ^
+      939 |           await expect(log.locator('.message.assistant').last()).toContainText('Live reading prefix.');
+      940 |           expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'streaming' });
+      941 |           await expect(draft).toHaveValue(unsent);
+        at /app/e2e/conversation-live.spec.ts:938:54
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-d-07d60-n-without-sending-the-draft-chromium/attachments/canonical-failure-state-436a32fa61f73692902f0344ca17c5f22a0f663e.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-d-07d60-n-without-sending-the-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-d-07d60-n-without-sending-the-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-d-07d60-n-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-d-07d60-n-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery fr/390 › delivers two follow-ups in order on normal completion without sending the draft 
+    [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery en/1280 › delivers two follow-ups in order on normal completion without sending the draft 
+    [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery fr/390 across reconnect › delivers two follow-ups in order on normal completion without sending the draft 
+    [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery fr/390 with reduced viewport › delivers two follow-ups in order on normal completion without sending the draft 

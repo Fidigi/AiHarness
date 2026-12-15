@@ -55,6 +55,7 @@ export interface ShellCommandOperation extends Readonly<StartShellCommandInput> 
 }
 
 export interface ShellCommandRuntimeOptions {
+  retainCheckoutUse?: (cwd: string) => () => void;
   /** Explicit native admission/replacement; undefined continues ordinary local execution. */
   intercept?(operation: ShellCommandOperation): Promise<ShellCommandReplacement | undefined>;
   maxOutputBytes?: number;
@@ -136,6 +137,7 @@ export class ShellCommandRuntime {
   private readonly redactJson: <T>(value: T) => T;
   private readonly createTextRedactor?: () => CredentialRedactionStream;
   private readonly intercept?: ShellCommandRuntimeOptions['intercept'];
+  private readonly retainCheckoutUse?: ShellCommandRuntimeOptions['retainCheckoutUse'];
 
   constructor(
     private readonly sessions: SessionManager,
@@ -154,6 +156,7 @@ export class ShellCommandRuntime {
     this.redactJson = options.redactJson ?? (value => value);
     this.createTextRedactor = options.createTextRedactor;
     this.intercept = options.intercept;
+    this.retainCheckoutUse = options.retainCheckoutUse;
   }
 
   start(
@@ -189,8 +192,9 @@ export class ShellCommandRuntime {
       done: Promise.resolve(),
       settled: false,
     };
+    const releaseCheckout = this.retainCheckoutUse?.(active.executionCwd);
     this.commands.set(id, active);
-    active.done = this.execute(active).finally(() => { active.settled = true; });
+    active.done = this.execute(active).finally(() => { active.settled = true; releaseCheckout?.(); });
     void active.done.catch(() => undefined);
     return this.clone(active.snapshot);
   }

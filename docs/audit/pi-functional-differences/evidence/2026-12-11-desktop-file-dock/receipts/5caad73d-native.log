@@ -1,0 +1,11 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime en/1280 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (5.5s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  2 [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (4.5s)
+
+  2 passed (22.4s)

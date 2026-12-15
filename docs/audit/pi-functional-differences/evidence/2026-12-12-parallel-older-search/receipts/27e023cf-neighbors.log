@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:802:1 › removed checkout retains read-only history without rebinding the session (2.4s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:2596:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (6.0s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:3133:1 › native history search, branch and cold anchor restoration preserve the source journal (2.8s)
+
+  3 passed (1.2m)

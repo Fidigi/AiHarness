@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/mobile-keyboard.spec.ts:228:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles ready never publish stale compact layout (571ms)
+  ✓  2 [chromium] › e2e/mobile-keyboard.spec.ts:228:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles blur never publish stale compact layout (521ms)
+  ✓  3 [chromium] › e2e/mobile-keyboard.spec.ts:228:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles unmount never publish stale compact layout (932ms)
+  ✓  4 [chromium] › e2e/mobile-keyboard.spec.ts:228:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles failed never publish stale compact layout (474ms)
+
+  4 passed (4.4s)

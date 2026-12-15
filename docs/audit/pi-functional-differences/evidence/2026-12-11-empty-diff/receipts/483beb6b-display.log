@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/files.spec.ts:533:3 › unchanged file diff fr 320 › names an empty diff without losing the source or draft (721ms)
+  ✓  2 [chromium] › e2e/files.spec.ts:533:3 › unchanged file diff en 390 › names an empty diff without losing the source or draft (661ms)
+  ✓  3 [chromium] › e2e/files.spec.ts:533:3 › unchanged file diff en 1440 › names an empty diff without losing the source or draft (683ms)
+  ✓  4 [chromium] › e2e/files.spec.ts:533:3 › unchanged file diff fr 1440 › names an empty diff without losing the source or draft (721ms)
+
+  4 passed (4.9s)

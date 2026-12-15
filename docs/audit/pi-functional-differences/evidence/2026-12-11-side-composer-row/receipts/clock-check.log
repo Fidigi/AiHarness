@@ -1,0 +1,119 @@
+bash .docker/prepare-plantuml.sh
+plantuml.jar: OK
+[1;33m[BUILD] Construction de l'image de test...[0m 
+docker build -f .docker/Dockerfile.test \
+	-t ai-harness:v013-dcf625b3-clock-check \
+	--target test-runner \
+	.
+#1 [internal] load build definition from Dockerfile.test
+#1 sha256:121ba7ef6fb2faae6f60b973e0c1d8b45be2ae65517593a8e373277bdd14562f
+#1 DONE 0.0s
+
+#1 [internal] load build definition from Dockerfile.test
+#1 sha256:121ba7ef6fb2faae6f60b973e0c1d8b45be2ae65517593a8e373277bdd14562f
+#1 transferring dockerfile: 3.37kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.15.0-bookworm-slim
+#2 sha256:474e51bc321101a059fc1d1d1b7416f0256fa6ceaf2fc5ea158c8d4309f5ab95
+#2 DONE 0.2s
+
+#3 [internal] load .dockerignore
+#3 sha256:5d24963fc57c0ff43541f213733a5b5205589634547c745a1e98a862e6871d90
+#3 transferring context: 2.48kB done
+#3 DONE 0.0s
+
+#11 [internal] load build context
+#11 sha256:7f0c8d4404513a2b5ca68b4a9c304cfe29ac0edc35d3f259deac79ab27fc84af
+#11 DONE 0.0s
+
+#5 [base  1/19] FROM docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#5 sha256:d7dc2c1a700a6b001b77996e757322ee31ca4909e052bc2c66d1d0f71b81bed4
+#5 resolve docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d 0.0s done
+#5 DONE 0.1s
+
+#11 [internal] load build context
+#11 sha256:7f0c8d4404513a2b5ca68b4a9c304cfe29ac0edc35d3f259deac79ab27fc84af
+#11 transferring context: 194.74MB 0.6s done
+#11 DONE 0.6s
+
+#7 [base  6/19] COPY .docker/install-plantuml.mjs .docker/plantuml.sha256 .docker/plantuml-sandbox.c /tmp/
+#7 sha256:413235dc02b0a1036c7d5db04c81bdf3300037339bfdaf045ffa02d5ab258bb6
+#7 CACHED
+
+#18 [base  7/19] COPY build-inputs/plantuml.jar /tmp/plantuml.jar
+#18 sha256:1eaae686bc8c8c2ee3987067f7ef32a85abd12ec4b2eb41a00de05f472a1bc27
+#18 CACHED
+
+#16 [base 14/19] COPY packages/server/package.json packages/server/
+#16 sha256:06efdbaaeaea7bb3fb81bfcbddd308e287f0a6beab36102c91533fad3233f054
+#16 CACHED
+
+#20 [base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun
+#20 sha256:bc3a49734971d9ee11d94c6b1a5b917b63b4ffb29d145db4812d665929b8c437
+#20 CACHED
+
+#14 [base  2/19] RUN npm install --global npm@12.1.0
+#14 sha256:a072c845a7e874e563d9d994d8a539c30590639196a9e0791aec2dc885476c22
+#14 CACHED
+
+#6 [base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web
+#6 sha256:f800163cdc04b43206515c660b77bcb2811dfffcab9bbe96607a451231f346d8
+#6 CACHED
+
+#9 [base 13/19] COPY packages/web/package.json packages/web/
+#9 sha256:2b600d9c1a6bfbc7869e5054a0481df3fd083bd8262abcbb888d1f4a9acbcb58
+#9 CACHED
+
+#22 [base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256
+#22 sha256:32185e7dbde481bc62daf08b969bc365b0e47b7ac313a77680132af26d32a187
+#22 CACHED
+
+#10 [base 15/19] RUN npm ci
+#10 sha256:be9fe7a32b27475382be4cd38ce855e45e6c16645cbd2edc71c6ee89d0586fa4
+#10 CACHED
+
+#17 [base  5/19] COPY .docker/test-fonts.conf /etc/fonts/local.conf
+#17 sha256:7a418d0e70d712d50137cc6355665780a7216c298f9ac9ded4f2472ceb214eed
+#17 CACHED
+
+#23 [base 10/19] COPY package.json package-lock.json .npmrc ./
+#23 sha256:0f6164c1f5f94648077476593ce33fdd46c8d2781b95fca3f3b701c3b1ad23b8
+#23 CACHED
+
+#4 [base 11/19] COPY packages/core/package.json packages/core/
+#4 sha256:6875ace4f8094d1ff25a4ace485b81dc580b6f6406104c5df2e5672b4e49bfe5
+#4 CACHED
+
+#12 [base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*
+#12 sha256:5dc98fb4e3fcc65730fb1e8fb850295c6599d13f9f1739abdc49fe2ecec9071b
+#12 CACHED
+
+#8 [base 16/19] COPY . .
+#8 sha256:9227ca79e0b7eebc9e470d1b5a3f35fb37241d383e74ba42df23bb48417974d1
+#8 CACHED
+
+#15 [base 12/19] COPY packages/cli/package.json packages/cli/
+#15 sha256:5c23bf4585f9c8d66fdc52a598d33d887336c066aca89294088d6b36adfa00a7
+#15 CACHED
+
+#19 [base 18/19] RUN node --test .docker/test-build.test.mjs
+#19 sha256:a83bf5fc482f09998821e6cbd5e70a7737bb1465c474472e1d28143bea065442
+#19 CACHED
+
+#21 [base  9/19] WORKDIR /app
+#21 sha256:5d7a5bae882a7d23aaf02c0428c001dc117b937bfd963fd883cff856d0998184
+#21 CACHED
+
+#13 [base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/timing-comparison.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs
+#13 sha256:0a6dd4fa932cf83d4067155b0c786e8f6833c8f399ab78aeefd4817865ce034b
+#13 CACHED
+
+#24 exporting to image
+#24 sha256:b3b9ab06f95d361091a3cca47be0b6c139dbe1eb2078bdf546357d86a258433f
+#24 exporting layers done
+#24 exporting manifest sha256:355c492b057a945822c8840b3fa91dbe78c39fbc9486c32dc9198163ffdae0a5 done
+#24 exporting config sha256:bb539c89182170474bf66eff2583b80e372cca17c835428f095908d84fc5b8c1 done
+#24 naming to docker.io/library/ai-harness:v013-dcf625b3-clock-check done
+#24 unpacking to docker.io/library/ai-harness:v013-dcf625b3-clock-check 0.0s done
+#24 DONE 0.1s

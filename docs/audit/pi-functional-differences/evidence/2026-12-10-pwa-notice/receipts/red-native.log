@@ -1,0 +1,35 @@
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='ca.desrt.dconf' requested by ':1.1' (uid=1201 pid=36 comm="/usr/bin/python3 -c from gi.repository import Gio;" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'ca.desrt.dconf'
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='org.a11y.Bus' requested by ':1.4' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[76]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[76]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+✔ reader evidence requires the actual utterance and subsequent module acceptance (0.452416ms)
+✔ a native termination is never success even if a reporter already printed passes (0.083024ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45.727039
+
+<--- Last few GCs --->
+
+[151:0x1986d000]      338 ms: Mark-Compact 82.6 (121.8) -> 59.7 (127.5) MB, pooled: 0 MB, 3.92 / 0.01 ms  (+ 0.2 ms in 10 steps since start of marking, biggest step 0.1 ms, walltime since start of marking 14 ms) (average mu = 0.988, current mu = 0.988) fi[151:0x1986d000]      797 ms: Scavenge 94.1 (129.2) -> 69.3 (129.2) MB, pooled: 0 MB, 1.56 / 0.01 ms  (average mu = 0.988, current mu = 0.988) allocation failure; 
+
+FATAL ERROR: Zone Allocation failed - process out of memory
+----- Native stack trace -----
+
+ 1: 0x73f8c4 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [/usr/local/bin/node]
+ 2: 0xc06f90  [/usr/local/bin/node]
+ 3: 0xc0707f  [/usr/local/bin/node]
+ 4: 0x13ed13e  [/usr/local/bin/node]
+ 5: 0x2d96273  [/usr/local/bin/node]
+ 6: 0x2d96b0f  [/usr/local/bin/node]
+ 7: 0x2d9af48  [/usr/local/bin/node]
+ 8: 0x76e6bc109d88 
+X connection to :99 broken (explicit kill or server shutdown).
+dbus-run-session: ignoring unknown child process 78

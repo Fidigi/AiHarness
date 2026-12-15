@@ -1,0 +1,1 @@
+image=sha256:8469c2e66d0f7692e5d04a3480de3a6162466caa9884f507f8f14c47c46a82e3 network=aih-search-hit-compact-frozen state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T15:52:43.61137095Z","FinishedAt":"2026-12-13T15:52:49.956829952Z"}

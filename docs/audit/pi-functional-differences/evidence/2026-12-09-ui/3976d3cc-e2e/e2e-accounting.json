@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "attempt": null,
+  "plannedSuites": null,
+  "uninvokedSuites": null,
+  "suites": [],
+  "complete": false,
+  "unaccountedSuites": null,
+  "plannedCases": null,
+  "unreportedCases": null
+}

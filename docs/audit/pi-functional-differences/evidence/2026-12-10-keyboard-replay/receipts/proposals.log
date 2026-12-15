@@ -1,0 +1,15 @@
+
+Running 4 tests using 1 worker
+
+/app/e2e/mobile-keyboard.spec.ts-snapshots/keyboard-expanded-desktop-light-chromium-linux.png is re-generated, writing actual.
+  ✓  1 [chromium] › e2e/mobile-keyboard.spec.ts:121:5 › desktop-light › keyboard signals preserve chat controls and MCP settings (5.7s)
+/app/e2e/mobile-keyboard.spec.ts-snapshots/keyboard-expanded-desktop-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  2 [chromium] › e2e/mobile-keyboard.spec.ts:121:5 › desktop-dark › keyboard signals preserve chat controls and MCP settings (5.6s)
+/app/e2e/mobile-keyboard.spec.ts-snapshots/keyboard-expanded-mobile-light-chromium-linux.png is re-generated, writing actual.
+/app/e2e/mobile-keyboard.spec.ts-snapshots/keyboard-collapsed-mobile-light-chromium-linux.png is re-generated, writing actual.
+  ✓  3 [chromium] › e2e/mobile-keyboard.spec.ts:121:5 › mobile-light › keyboard signals preserve chat controls and MCP settings (4.3s)
+/app/e2e/mobile-keyboard.spec.ts-snapshots/keyboard-expanded-mobile-dark-chromium-linux.png is re-generated, writing actual.
+/app/e2e/mobile-keyboard.spec.ts-snapshots/keyboard-collapsed-mobile-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  4 [chromium] › e2e/mobile-keyboard.spec.ts:121:5 › mobile-dark › keyboard signals preserve chat controls and MCP settings (4.5s)
+
+  4 passed (22.1s)

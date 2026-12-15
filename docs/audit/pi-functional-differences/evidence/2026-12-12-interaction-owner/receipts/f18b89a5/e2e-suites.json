@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "attempt": {
+    "invocationId": "1ef85bf7-84b8-483f-a846-ee9c279c863a",
+    "contextValid": true,
+    "context": null
+  },
+  "status": 0,
+  "finished": true,
+  "plannedSuites": [
+    "interactions"
+  ],
+  "results": [
+    {
+      "name": "interactions",
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "phases": [
+    {
+      "kind": "build",
+      "owner": null,
+      "state": "finished",
+      "startedAt": "2026-12-12T21:03:10.703Z",
+      "finishedAt": "2026-12-12T21:03:45.055Z",
+      "controllerWaitDurationMs": 33569.625903,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "interactions",
+      "state": "finished",
+      "startedAt": "2026-12-12T21:03:45.056Z",
+      "finishedAt": "2026-12-12T21:04:56.589Z",
+      "controllerWaitDurationMs": 69866.050815,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "uninvokedSuites": []
+}

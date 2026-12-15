@@ -1,0 +1,8 @@
+Initial assets-only check: paths relative to dist, 133 entries; cmp exited 1.
+Corrected whole dist comparison: cd /app/packages/web/dist && find . -type f -print0 | sort -z | xargs -0 sha256sum
+  140 /tmp/aih-command-package.fiAcW1/33facab8-web-assets.txt
+  140 /tmp/aih-installed-questionnaire.YIax28/5177538a-web-assets-all.txt
+  280 total
+49e603969d4dc4ee669a58d7908a3830e4ccc8185021a95c301558f25da8a7cb  /tmp/aih-command-package.fiAcW1/33facab8-web-assets.txt
+49e603969d4dc4ee669a58d7908a3830e4ccc8185021a95c301558f25da8a7cb  /tmp/aih-installed-questionnaire.YIax28/5177538a-web-assets-all.txt
+cmp exit 0; all 140 dist hashes and paths match

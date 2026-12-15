@@ -1,0 +1,154 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/reader-controls-display.spec.ts:9:3 › en-1440-light › keeps content, the exact path and explicit controls visible in a shorter reader (6.2s)
+  ✘  2 [chromium] › e2e/reader-controls-display.spec.ts:9:3 › fr-1440-dark › keeps content, the exact path and explicit controls visible in a shorter reader (6.0s)
+  ✘  3 [chromium] › e2e/reader-controls-display.spec.ts:9:3 › fr-320-light › keeps content, the exact path and explicit controls visible in a shorter reader (5.8s)
+  ✘  4 [chromium] › e2e/reader-controls-display.spec.ts:9:3 › en-390-dark › keeps content, the exact path and explicit controls visible in a shorter reader (5.8s)
+
+
+  1) [chromium] › e2e/reader-controls-display.spec.ts:9:3 › en-1440-light › keeps content, the exact path and explicit controls visible in a shorter reader 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'File reader', exact: true }).getByRole('button', { name: 'Close', exact: true })
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('complementary', { name: 'File reader', exact: true }).getByRole('button', { name: 'Close', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader', exact: true }).getByRole('button', { name: 'Close', exact: true })
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      44 |     await expect(reader.locator('.viewer-meta')).toContainText('markdown');
+      45 |     await expect(close).toBeVisible();
+    > 46 |     await expect(reader.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true })).toHaveCount(0);
+         |                                                                                              ^
+      47 |     expect(contentTop - readTop).toBeLessThanOrEqual(mobile ? 125 : 90);
+      48 |     if (mobile) for (const action of [maximize, close, preview]) {
+      49 |       const target = await action.boundingBox();
+        at /app/e2e/reader-controls-display.spec.ts:46:94
+
+    Error Context: test-results/reader-controls-display-en-6ac40-visible-in-a-shorter-reader-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/reader-controls-display-en-6ac40-visible-in-a-shorter-reader-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/reader-controls-display-en-6ac40-visible-in-a-shorter-reader-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/reader-controls-display.spec.ts:9:3 › fr-1440-dark › keeps content, the exact path and explicit controls visible in a shorter reader 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('button', { name: 'Fermer', exact: true })
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('button', { name: 'Fermer', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('button', { name: 'Fermer', exact: true })
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      44 |     await expect(reader.locator('.viewer-meta')).toContainText('markdown');
+      45 |     await expect(close).toBeVisible();
+    > 46 |     await expect(reader.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true })).toHaveCount(0);
+         |                                                                                              ^
+      47 |     expect(contentTop - readTop).toBeLessThanOrEqual(mobile ? 125 : 90);
+      48 |     if (mobile) for (const action of [maximize, close, preview]) {
+      49 |       const target = await action.boundingBox();
+        at /app/e2e/reader-controls-display.spec.ts:46:94
+
+    Error Context: test-results/reader-controls-display-fr-0cfc7-visible-in-a-shorter-reader-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/reader-controls-display-fr-0cfc7-visible-in-a-shorter-reader-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/reader-controls-display-fr-0cfc7-visible-in-a-shorter-reader-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/reader-controls-display.spec.ts:9:3 › fr-320-light › keeps content, the exact path and explicit controls visible in a shorter reader 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('button', { name: 'Fermer', exact: true })
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('button', { name: 'Fermer', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('button', { name: 'Fermer', exact: true })
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      44 |     await expect(reader.locator('.viewer-meta')).toContainText('markdown');
+      45 |     await expect(close).toBeVisible();
+    > 46 |     await expect(reader.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true })).toHaveCount(0);
+         |                                                                                              ^
+      47 |     expect(contentTop - readTop).toBeLessThanOrEqual(mobile ? 125 : 90);
+      48 |     if (mobile) for (const action of [maximize, close, preview]) {
+      49 |       const target = await action.boundingBox();
+        at /app/e2e/reader-controls-display.spec.ts:46:94
+
+    Error Context: test-results/reader-controls-display-fr-84305-visible-in-a-shorter-reader-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/reader-controls-display-fr-84305-visible-in-a-shorter-reader-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/reader-controls-display-fr-84305-visible-in-a-shorter-reader-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/reader-controls-display.spec.ts:9:3 › en-390-dark › keeps content, the exact path and explicit controls visible in a shorter reader 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'File reader', exact: true }).getByRole('button', { name: 'Close', exact: true })
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('complementary', { name: 'File reader', exact: true }).getByRole('button', { name: 'Close', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader', exact: true }).getByRole('button', { name: 'Close', exact: true })
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      44 |     await expect(reader.locator('.viewer-meta')).toContainText('markdown');
+      45 |     await expect(close).toBeVisible();
+    > 46 |     await expect(reader.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true })).toHaveCount(0);
+         |                                                                                              ^
+      47 |     expect(contentTop - readTop).toBeLessThanOrEqual(mobile ? 125 : 90);
+      48 |     if (mobile) for (const action of [maximize, close, preview]) {
+      49 |       const target = await action.boundingBox();
+        at /app/e2e/reader-controls-display.spec.ts:46:94
+
+    Error Context: test-results/reader-controls-display-en-c6816-visible-in-a-shorter-reader-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/reader-controls-display-en-c6816-visible-in-a-shorter-reader-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/reader-controls-display-en-c6816-visible-in-a-shorter-reader-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/reader-controls-display.spec.ts:9:3 › en-1440-light › keeps content, the exact path and explicit controls visible in a shorter reader 
+    [chromium] › e2e/reader-controls-display.spec.ts:9:3 › fr-1440-dark › keeps content, the exact path and explicit controls visible in a shorter reader 
+    [chromium] › e2e/reader-controls-display.spec.ts:9:3 › fr-320-light › keeps content, the exact path and explicit controls visible in a shorter reader 
+    [chromium] › e2e/reader-controls-display.spec.ts:9:3 › en-390-dark › keeps content, the exact path and explicit controls visible in a shorter reader 

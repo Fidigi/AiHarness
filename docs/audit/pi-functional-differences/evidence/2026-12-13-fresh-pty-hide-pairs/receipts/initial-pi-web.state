@@ -1,0 +1,1 @@
+name=/aih-pty-pair-pi-web image=sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 network=aih-v013-composer-2057 state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-13T08:33:35.442252665Z","FinishedAt":"2026-12-13T08:33:50.121688225Z"}

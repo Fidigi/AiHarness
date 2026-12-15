@@ -1,0 +1,118 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded fr 320 (815ms)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded en 390 (805ms)
+  ✘  3 [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded en 1440 (727ms)
+  ✘  4 [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded fr 1440 (745ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded fr 320 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 2
+
+      500 |     range.selectNodeContents(element);
+      501 |     return range.getClientRects().length;
+    > 502 |   })).toBe(1);
+          |       ^
+      503 |   expect(await detail.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      504 |   await stop.focus();
+      505 |   await page.keyboard.press('Tab');
+        at /app/e2e/keyboard-responsive.spec.ts:502:7
+
+    Error Context: test-results/keyboard-responsive-retry--860c6-readable-and-bounded-fr-320-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-retry--860c6-readable-and-bounded-fr-320-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-retry--860c6-readable-and-bounded-fr-320-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded en 390 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 3
+
+      500 |     range.selectNodeContents(element);
+      501 |     return range.getClientRects().length;
+    > 502 |   })).toBe(1);
+          |       ^
+      503 |   expect(await detail.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      504 |   await stop.focus();
+      505 |   await page.keyboard.press('Tab');
+        at /app/e2e/keyboard-responsive.spec.ts:502:7
+
+    Error Context: test-results/keyboard-responsive-retry--54957-readable-and-bounded-en-390-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-retry--54957-readable-and-bounded-en-390-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-retry--54957-readable-and-bounded-en-390-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded en 1440 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 3
+
+      500 |     range.selectNodeContents(element);
+      501 |     return range.getClientRects().length;
+    > 502 |   })).toBe(1);
+          |       ^
+      503 |   expect(await detail.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      504 |   await stop.focus();
+      505 |   await page.keyboard.press('Tab');
+        at /app/e2e/keyboard-responsive.spec.ts:502:7
+
+    Error Context: test-results/keyboard-responsive-retry--d69fb-eadable-and-bounded-en-1440-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-retry--d69fb-eadable-and-bounded-en-1440-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-retry--d69fb-eadable-and-bounded-en-1440-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded fr 1440 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 2
+
+      500 |     range.selectNodeContents(element);
+      501 |     return range.getClientRects().length;
+    > 502 |   })).toBe(1);
+          |       ^
+      503 |   expect(await detail.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      504 |   await stop.focus();
+      505 |   await page.keyboard.press('Tab');
+        at /app/e2e/keyboard-responsive.spec.ts:502:7
+
+    Error Context: test-results/keyboard-responsive-retry--bdef1-eadable-and-bounded-fr-1440-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-retry--bdef1-eadable-and-bounded-fr-1440-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-retry--bdef1-eadable-and-bounded-fr-1440-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded fr 320 
+    [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded en 390 
+    [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded en 1440 
+    [chromium] › e2e/keyboard-responsive.spec.ts:464:13 › retry diagnostic stays readable and bounded fr 1440 

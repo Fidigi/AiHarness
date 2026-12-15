@@ -89,6 +89,7 @@ export type {
   McpVariableReference,
 } from './config-inventory.js';
 export { McpServerTargetError } from './config-inventory.js';
+export type { McpProtocolVersion } from './protocol-version.js';
 
 export {
   connectMcpServerForTest,

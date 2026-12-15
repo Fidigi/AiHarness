@@ -1,0 +1,13 @@
+126ac74004019d2f519f335e073f1abc8d00f6789ec11290b6e1c64b99f3655a
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/subagent-lifecycle-live.spec.ts:7:1 › saved child preview shares the side pane without navigating or dispatching a second run (0ms)
+
+
+  1) [chromium] › e2e/subagent-lifecycle-live.spec.ts:7:1 › saved child preview shares the side pane without navigating or dispatching a second run 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  1 failed
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:7:1 › saved child preview shares the side pane without navigating or dispatching a second run 

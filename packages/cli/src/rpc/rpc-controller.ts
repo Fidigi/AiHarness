@@ -7,6 +7,7 @@ import {
   processExtensionInput,
   ProcessAbortedError,
   createExtensionHostControl,
+  createExtensionHostUsage,
   createExtensionHostSelection,
   createExtensionHostActivity,
   createExtensionHostContext,
@@ -1502,7 +1503,12 @@ export class RpcController {
             cacheWarming:settings?.cacheWarming, codemodeMode:settings?.codemode?.mode, branchSummarySkipPrompt:settings?.branchSummary?.skipPrompt,
             blockImages:settings?.images?.blockImages})};},
     });
-    return Object.freeze({scope,selection,activity,context,...(command?{session:this.createSessionControl(session,cwd)}:{}),...(this.context.refreshMcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
+    const idle = () => current() && !this.activeRun && !this.promptAdmission && !this.activeNavigation && !this.activeContextReload
+      && !this.activeBash && !this.compacting;
+    const recordExternalUsage = command ? createExtensionHostUsage({scope,sessionManager:this.context.sessionManager,signal,
+      authorize: async (_scope,caller) => idle() && !caller.aborted && await resolveCwd(cwd) === cwd && await trust(cwd) && idle(),
+    }) : undefined;
+    return Object.freeze({scope,selection,activity,context,...(recordExternalUsage?{recordExternalUsage}:{}),...(command?{session:this.createSessionControl(session,cwd)}:{}),...(this.context.refreshMcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
       ? Promise.resolve({status:'refused' as const}) : invoke(message,options),stop:(options?:{signal?:AbortSignal}) => invoke(undefined,options)});
   }
 

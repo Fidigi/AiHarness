@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 320 › closes the named session panel without disturbing the conversation (744ms)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target en 390 › closes the named session panel without disturbing the conversation (769ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target en 1440 › closes the named session panel without disturbing the conversation (552ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 1440 › closes the named session panel without disturbing the conversation (506ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 320 › closes the named session panel without disturbing the conversation 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    36
+
+      174 |     if (touch) {
+      175 |       const target = (await close.boundingBox())!;
+    > 176 |       expect(target.width).toBeGreaterThanOrEqual(44);
+          |                            ^
+      177 |       expect(target.height).toBeGreaterThanOrEqual(44);
+      178 |       const firstValue = (await id.boundingBox())!;
+      179 |       expect(firstValue.x + firstValue.width).toBeLessThanOrEqual(target.x);
+        at /app/e2e/keyboard-responsive.spec.ts:176:28
+
+    Error Context: test-results/keyboard-responsive-inform-afba7-disturbing-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-inform-afba7-disturbing-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-inform-afba7-disturbing-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target en 390 › closes the named session panel without disturbing the conversation 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    36
+
+      174 |     if (touch) {
+      175 |       const target = (await close.boundingBox())!;
+    > 176 |       expect(target.width).toBeGreaterThanOrEqual(44);
+          |                            ^
+      177 |       expect(target.height).toBeGreaterThanOrEqual(44);
+      178 |       const firstValue = (await id.boundingBox())!;
+      179 |       expect(firstValue.x + firstValue.width).toBeLessThanOrEqual(target.x);
+        at /app/e2e/keyboard-responsive.spec.ts:176:28
+
+    Error Context: test-results/keyboard-responsive-inform-f55b9-disturbing-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-inform-f55b9-disturbing-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-inform-f55b9-disturbing-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 320 › closes the named session panel without disturbing the conversation 
+    [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target en 390 › closes the named session panel without disturbing the conversation 
+  2 passed (5.6s)

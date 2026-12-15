@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:866:3 › composer model target fr 320 › focuses the existing model field without editing the session or sending the draft (675ms)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:866:3 › composer model target en 390 › focuses the existing model field without editing the session or sending the draft (507ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:866:3 › composer model target en 1440 › focuses the existing model field without editing the session or sending the draft (491ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:866:3 › composer model target fr 1440 › focuses the existing model field without editing the session or sending the draft (548ms)
+  ✓  5 [chromium] › e2e/mobile-keyboard.spec.ts:79:5 › desktop-light › keyboard signals preserve chat controls and MCP settings (2.9s)
+  ✓  6 [chromium] › e2e/mobile-keyboard.spec.ts:79:5 › desktop-dark › keyboard signals preserve chat controls and MCP settings (2.9s)
+  ✓  7 [chromium] › e2e/mobile-keyboard.spec.ts:79:5 › mobile-light › keyboard signals preserve chat controls and MCP settings (3.3s)
+  ✓  8 [chromium] › e2e/mobile-keyboard.spec.ts:79:5 › mobile-dark › keyboard signals preserve chat controls and MCP settings (3.1s)
+
+  8 passed (17.1s)

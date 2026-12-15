@@ -25,7 +25,7 @@ export function parseSidebarChange(value: unknown): SidebarChange {
       || !Array.isArray(value.ids) || !value.ids.length || value.ids.length > 100
       || !value.ids.every(id => text(id, 256) && !id.startsWith('draft:'))
       || new Set(value.ids).size !== value.ids.length
-      || (value.pinned === undefined && value.archived === undefined)
+      || ((value.pinned === undefined) === (value.archived === undefined))
       || (value.pinned !== undefined && typeof value.pinned !== 'boolean')
       || (value.archived !== undefined && typeof value.archived !== 'boolean')) return invalid();
   } else if (value.kind === 'project') {
@@ -42,9 +42,11 @@ function validateState(value: unknown): SidebarState {
     || Object.keys(value).some(key => !['version', 'revision', 'families', 'projects', 'reads'].includes(key))
     || !Array.isArray(value.families) || value.families.length > 10_000
     || !Array.isArray(value.projects) || value.projects.length > 256) throw sidebarError(503, 'invalid-sidebar-state');
+  const time = (value: unknown) => value === undefined || typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
   for (const item of value.families) {
     if (!record(item) || !text(item.id, 256) || typeof item.pinned !== 'boolean' || typeof item.archived !== 'boolean'
-      || Object.keys(item).some(key => !['id', 'pinned', 'archived'].includes(key))) throw sidebarError(503, 'invalid-sidebar-state');
+      || !time(item.pinnedAt) || !time(item.archivedAt)
+      || Object.keys(item).some(key => !['id', 'pinned', 'archived', 'pinnedAt', 'archivedAt'].includes(key))) throw sidebarError(503, 'invalid-sidebar-state');
   }
   for (const item of value.projects) {
     if (!record(item) || !text(item.cwd, 4096) || !path.isAbsolute(item.cwd)
@@ -98,7 +100,7 @@ export class SidebarStateStore {
       return receipt;
     });
   }
-  async mutate(revision: unknown, change?: SidebarChange, undoToken?: string): Promise<SidebarMutationResult> {
+  async mutate(revision: unknown, change?: SidebarChange, undoToken?: string, authorize?: () => void): Promise<SidebarMutationResult> {
     if (!text(revision, 64)) throw sidebarError(400, 'invalid-sidebar-revision');
     return this.withLock(async (before, verify) => {
       if (before.revision !== revision) throw sidebarError(409, 'sidebar-state-conflict');
@@ -111,8 +113,17 @@ export class SidebarStateStore {
       } else if (change?.kind === 'families') {
         for (const id of change.ids) {
           const row = state.families.find(item => item.id === id) ?? { id, pinned: false, archived: false };
-          if (change.pinned !== undefined) row.pinned = change.pinned;
-          if (change.archived !== undefined) row.archived = change.archived;
+          if (row.archived) { row.pinned = false; delete row.pinnedAt; } // Legacy simultaneous flags: archive wins.
+          if (change.pinned !== undefined) {
+            row.pinned = change.pinned;
+            if (change.pinned) { row.pinnedAt ??= Date.now(); row.archived = false; delete row.archivedAt; }
+            else delete row.pinnedAt;
+          }
+          if (change.archived !== undefined) {
+            row.archived = change.archived;
+            if (change.archived) { row.archivedAt = Date.now(); row.pinned = false; delete row.pinnedAt; }
+            else delete row.archivedAt;
+          }
           state.families = state.families.filter(item => item.id !== id);
           if (row.pinned || row.archived) state.families.push(row);
         }
@@ -130,7 +141,7 @@ export class SidebarStateStore {
         }
       } else throw sidebarError(400, 'invalid-sidebar-change');
       state.revision = randomUUID();
-      await this.write(state, verify);
+      await this.write(state, async () => { await verify(); authorize?.(); });
       if (undoToken) { this.undo.delete(undoToken); return { state }; }
       while (this.undo.size >= 100) this.undo.delete(this.undo.keys().next().value!);
       const token = randomUUID();

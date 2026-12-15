@@ -1,0 +1,112 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:2064:5 › native side background settlement fr/320 › settles A behind streaming B and preserves both drafts and Stop ownership (5.7s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:2064:5 › native side background settlement en/1440 › settles A behind streaming B and preserves both drafts and Stop ownership (5.6s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:2064:5 › native side background settlement fr/320 › settles A behind streaming B and preserves both drafts and Stop ownership 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('log')
+    Expected substring: "Live side prefix."
+    Received string:    "VousShared parent note.Le chat latéral commence iciVousside:background-a-8164ea5a-3386-4937-9738-7a231b89228eAssistant[Mock AI Response]"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('log') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('log')
+        2 × locator resolved to <div role="log" class="side-chat-history" aria-label="Chats latéraux">…</div>
+          - unexpected value "VousShared parent note.Le chat latéral commence ici"
+        - locator resolved to <div role="log" class="side-chat-history" aria-label="Chats latéraux">…</div>
+        - unexpected value "VousShared parent note.Le chat latéral commence iciVousside:background-a-8164ea5a-3386-4937-9738-7a231b89228e"
+        - locator resolved to <div role="log" class="side-chat-history" aria-label="Chats latéraux">…</div>
+        - unexpected value "VousShared parent note.Le chat latéral commence iciVousside:background-a-8164ea5a-3386-4937-9738-7a231b89228e[Mock AI Re"
+        - locator resolved to <div role="log" class="side-chat-history" aria-label="Chats latéraux">…</div>
+        - unexpected value "VousShared parent note.Le chat latéral commence iciVousside:background-a-8164ea5a-3386-4937-9738-7a231b89228e[Mock AI Response]"
+        9 × locator resolved to <div role="log" class="side-chat-history" aria-label="Chats latéraux">…</div>
+          - unexpected value "VousShared parent note.Le chat latéral commence iciVousside:background-a-8164ea5a-3386-4937-9738-7a231b89228eAssistant[Mock AI Response]"
+
+
+      2102 |           await editor.fill(`side:${key}`);
+      2103 |           if (phone) await send.tap(); else await send.click();
+    > 2104 |           await expect(log).toContainText('Live side prefix.');
+           |                             ^
+      2105 |           const { run } = await state(page, id);
+      2106 |           expect(run.phase).toBe('streaming');
+      2107 |           await editor.fill(draft);
+        at startSide (/app/e2e/conversation-live.spec.ts:2104:29)
+        at /app/e2e/conversation-live.spec.ts:2111:22
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-d6e3b-h-drafts-and-Stop-ownership-chromium/attachments/canonical-failure-state-01d24becc8540bb43b4b67ab3a85eef0d7531631.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-d6e3b-h-drafts-and-Stop-ownership-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-d6e3b-h-drafts-and-Stop-ownership-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-d6e3b-h-drafts-and-Stop-ownership-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-d6e3b-h-drafts-and-Stop-ownership-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:2064:5 › native side background settlement en/1440 › settles A behind streaming B and preserves both drafts and Stop ownership 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('log')
+    Expected substring: "Live side prefix."
+    Received string:    "YouShared parent note.Side chat starts hereYouside:background-a-d50edf29-404b-417e-abcd-f6a62c344b75Assistant[Mock AI Response]"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('log') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('log')
+        2 × locator resolved to <div role="log" aria-label="Side chats" class="side-chat-history">…</div>
+          - unexpected value "YouShared parent note.Side chat starts here"
+        - locator resolved to <div role="log" aria-label="Side chats" class="side-chat-history">…</div>
+        - unexpected value "YouShared parent note.Side chat starts hereYouside:background-a-d50edf29-404b-417e-abcd-f6a62c344b75["
+        - locator resolved to <div role="log" aria-label="Side chats" class="side-chat-history">…</div>
+        - unexpected value "YouShared parent note.Side chat starts hereYouside:background-a-d50edf29-404b-417e-abcd-f6a62c344b75[Mock AI Re"
+        10 × locator resolved to <div role="log" aria-label="Side chats" class="side-chat-history">…</div>
+           - unexpected value "YouShared parent note.Side chat starts hereYouside:background-a-d50edf29-404b-417e-abcd-f6a62c344b75Assistant[Mock AI Response]"
+
+
+      2102 |           await editor.fill(`side:${key}`);
+      2103 |           if (phone) await send.tap(); else await send.click();
+    > 2104 |           await expect(log).toContainText('Live side prefix.');
+           |                             ^
+      2105 |           const { run } = await state(page, id);
+      2106 |           expect(run.phase).toBe('streaming');
+      2107 |           await editor.fill(draft);
+        at startSide (/app/e2e/conversation-live.spec.ts:2104:29)
+        at /app/e2e/conversation-live.spec.ts:2111:22
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-bedb0-h-drafts-and-Stop-ownership-chromium/attachments/canonical-failure-state-15b4acf55c9eea9dbcc3491f7168a05c66bfac54.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-bedb0-h-drafts-and-Stop-ownership-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-bedb0-h-drafts-and-Stop-ownership-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-bedb0-h-drafts-and-Stop-ownership-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-bedb0-h-drafts-and-Stop-ownership-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/conversation-live.spec.ts:2064:5 › native side background settlement fr/320 › settles A behind streaming B and preserves both drafts and Stop ownership 
+    [chromium] › e2e/conversation-live.spec.ts:2064:5 › native side background settlement en/1440 › settles A behind streaming B and preserves both drafts and Stop ownership 

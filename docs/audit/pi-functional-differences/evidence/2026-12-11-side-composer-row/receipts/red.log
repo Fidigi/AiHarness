@@ -1,0 +1,38 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/app.spec.ts:91:3 › PWA notice en 1440 light › keeps the side draft and Stop above the offline notice (690ms)
+  ✓  2 [chromium] › e2e/app.spec.ts:91:3 › PWA notice fr 1440 dark › keeps the side draft and Stop above the offline notice (549ms)
+  ✘  3 [chromium] › e2e/app.spec.ts:91:3 › PWA notice fr 320 light › keeps the side draft and Stop above the offline notice (552ms)
+  ✓  4 [chromium] › e2e/app.spec.ts:91:3 › PWA notice en 390 dark › keeps the side draft and Stop above the offline notice (643ms)
+
+
+  1) [chromium] › e2e/app.spec.ts:91:3 › PWA notice fr 320 light › keeps the side draft and Stop above the offline notice 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 672.234375
+    Received: 723.421875
+
+      136 |         const boxes = await Promise.all(buttons.map(button => button.boundingBox()));
+      137 |         for (const [index, box] of boxes.entries()) {
+    > 138 |           expect(box!.y).toBe(boxes[0]!.y);
+          |                          ^
+      139 |           expect(box!.width).toBeGreaterThanOrEqual(44);
+      140 |           expect(box!.height).toBeGreaterThanOrEqual(44);
+      141 |           if (index) expect(boxes[index - 1]!.x + boxes[index - 1]!.width).toBeLessThanOrEqual(box!.x);
+        at /app/e2e/app.spec.ts:138:26
+
+    Error Context: test-results/app-PWA-notice-fr-320-ligh-91042-op-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-fr-320-ligh-91042-op-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-fr-320-ligh-91042-op-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/app.spec.ts:91:3 › PWA notice fr 320 light › keeps the side draft and Stop above the offline notice 
+  3 passed (4.7s)

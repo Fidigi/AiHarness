@@ -1,0 +1,775 @@
+{
+  "config": {
+    "argv": [
+      "/usr/local/bin/node",
+      "/app/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config=e2e/workspace-asset-load.config.ts",
+      "--workers=1",
+      "--retries=0",
+      "--output=test-results/workspace"
+    ],
+    "configFile": "/app/e2e/workspace-asset-load.config.ts",
+    "rootDir": "/app/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": true,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "liveDataDir": "/tmp/aiharness-playwright-353",
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/app/test-results/workspace",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "liveDataDir": "/tmp/aiharness-playwright-353",
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/app/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "workspace-asset-load.spec.ts"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "github",
+        null
+      ],
+      [
+        "html",
+        {
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        null
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "workspace-asset-load.spec.ts",
+      "file": "workspace-asset-load.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "closed production pane fetches no JS/CSS; open fetches both and close/reopen uses styled real pane",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 528,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:27:52.523Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjoyMy43ODI2MTcwMDAwMDAwMTYsImNsZWFudXBNcyI6MC4xMzU5MjMwMDAwMDAwNDc5OCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-7b7ac170d03e910df4f6",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 36,
+          "column": 1
+        },
+        {
+          "title": "desktop saved default-open preference still mounts the real styled pane",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 320,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:27:53.211Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo5LjgyNDAxMTk5OTk5OTkyNSwiY2xlYW51cE1zIjowLjA0MTMzNzk5OTk5OTk5NjEsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-0650c03f264e781a425d",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 57,
+          "column": 1
+        },
+        {
+          "title": "delayed production JS keeps composer/Stop/palette and Cancel reachable",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 916,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:27:53.551Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo3LjE3OTMwNDAwMDAwMDAwMiwiY2xlYW51cE1zIjowLjA0MTEwMzAwMDAwMDAyMDk4NCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-0441a7a1cffb3d9d9136",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 65,
+          "column": 3
+        },
+        {
+          "title": "failed production JS exposes a visible local error and working close",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 915,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:27:54.486Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjI3MzkzODAwMDAwMDI3MSwiY2xlYW51cE1zIjowLjA1NDkyMzAwMDAwMDE0NDM4NCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-d8d73b3a8f91a55dbfcf",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 98,
+          "column": 3
+        },
+        {
+          "title": "delayed production CSS keeps composer/Stop/palette and Cancel reachable",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 837,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:27:55.415Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo3LjU3NjkyNzk5OTk5OTk1MywiY2xlYW51cE1zIjowLjA0MzU0NDAwMDAwMDExMDgzLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-1d8a0cafb15efd699d8e",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 65,
+          "column": 3
+        },
+        {
+          "title": "failed production CSS exposes a visible local error and working close",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 925,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:27:56.268Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjQyNTkzMTk5OTk5OTY0OCwiY2xlYW51cE1zIjowLjAzOTczNzk5OTk5OTQ4ODI0LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-def5e3c2f1739df39603",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 98,
+          "column": 3
+        },
+        {
+          "title": "file-link intent waits for delayed pane then the real viewer opens the requested line",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 551,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:27:57.207Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjcyMTA2NTAwMDAwMDYzNSwiY2xlYW51cE1zIjowLjAzOTIwMDk5OTk5OTU5MzQ4LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-46d60921cdc2df8ffe1e",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 125,
+          "column": 1
+        },
+        {
+          "title": "late production load after settings cannot mount the previous pane or replay its file intent",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 551,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:27:57.772Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjYzMzQ0NDAwMDAwMDA1NCwiY2xlYW51cE1zIjowLjAzNTQyMTk5OTk5OTkyNTksImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-c96a77fbb84b9ce80a79",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 144,
+          "column": 3
+        },
+        {
+          "title": "late production load after session cannot mount the previous pane or replay its file intent",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 589,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:27:58.336Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjgxMzg3MzAwMDAwMDA1OCwiY2xlYW51cE1zIjowLjA1NDcwNTk5OTk5OTg5NjQ1LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-422e2698642b98d5deaa",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 144,
+          "column": 3
+        },
+        {
+          "title": "late production load after workspace cannot mount the previous pane or replay its file intent",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 671,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:27:58.939Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjUxMjk3MDAwMDAwMDY3OCwiY2xlYW51cE1zIjowLjA1OTcyODAwMDAwMDE3NzQyLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-9affe61b61f864cac3f2",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 144,
+          "column": 3
+        },
+        {
+          "title": "commit-phase open-file intent survives actual pane mount",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 351,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:27:59.623Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjY4ODc1MzAwMDAwMDM2MSwiY2xlYW51cE1zIjowLjAzNzg5MDAwMDAwMDUxNjAxLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-8ebda8bb7d57f353eb4a",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 181,
+          "column": 1
+        },
+        {
+          "title": "palette optional asset: closed shell fetches none; first open and cached reopen preserve focus and commands",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 450,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:27:59.988Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjQ5MDYzNjk5OTk5OTg3OSwiY2xlYW51cE1zIjowLjAyODAyNDAwMDAwMDE4Njc5LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-34f37385d1c164f9ec0f",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 205,
+          "column": 1
+        },
+        {
+          "title": "palette optional asset: delayed import cancels with Escape without suspending composer or stopping its run",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1534,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:28:00.451Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjU0NzQwNDAwMDAwMDgyNDUsImNsZWFudXBNcyI6MC4wNTQxNDI5OTk5OTkzODUyMSwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-1190c7268cd80ba54576",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 229,
+          "column": 3
+        },
+        {
+          "title": "palette optional asset: delayed import cancels with Control+k without suspending composer or stopping its run",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 439,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:28:01.998Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjM5Mjg2ODk5OTk5OTMzNywiY2xlYW51cE1zIjowLjA0NjA0MDk5OTk5OTYwNDU0LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-9e141067d0fe7a3874d7",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 229,
+          "column": 3
+        },
+        {
+          "title": "palette optional asset: rejected import (en) reports locally, stays rejected until reload and leaves chat usable",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 653,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:28:02.452Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjA5MjIxNTAwMDAwMDU3OSwiY2xlYW51cE1zIjowLjAzMDQ4NDAwMDAwMDc5NzA5NiwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-7ca71cf125743a9f7d54",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 277,
+          "column": 3
+        },
+        {
+          "title": "palette optional asset: rejected import (fr) reports locally, stays rejected until reload and leaves chat usable",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 688,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:28:03.122Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjQyMDkxNzk5OTk5OTgwMSwiY2xlYW51cE1zIjowLjAzMzc1Mjk5OTk5OTcwNTkzNSwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-2b805d278e74ff8d2bee",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 277,
+          "column": 3
+        },
+        {
+          "title": "palette optional asset: navigation retires a pending import without reopening or stealing focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 366,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:28:03.824Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjA0MjQwMzAwMDAwMTI4NiwiY2xlYW51cE1zIjowLjAzMTIxODAwMDAwMDA4MDc5MiwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f052e5d0fe920e5c6384-3dfed5b4b263fef62ea5",
+          "file": "workspace-asset-load.spec.ts",
+          "line": 322,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-12T21:27:45.786Z",
+    "duration": 17645.359,
+    "expected": 17,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:599:3 › Conversation detached agent › regroupe raisonnement et outils avec métriques, ANSI et sortie complète (690ms)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:542:1 › side draft survives visiting another conversation and returning to the parent (6.5s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:758:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (4.6s)
+
+  3 passed (1.3m)

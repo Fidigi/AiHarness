@@ -1,0 +1,51 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/files.spec.ts:326:3 › compact file layout preserves reader, options and upload policy: 1440 (2.3s)
+  ✓  2 [chromium] › e2e/files.spec.ts:326:3 › compact file layout preserves reader, options and upload policy: 390 (2.0s)
+  ✘  3 [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › keeps chat controls reachable when the desktop file reader narrows the conversation (5.7s)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:116:3 › Short landscape workspace › keeps Stop, reading and the attached multiline draft usable in a short landscape run (679ms)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:156:3 › layout mobile-narrow sans débordement (1.8s)
+  ✓  6 [chromium] › e2e/keyboard-responsive.spec.ts:156:3 › layout mobile sans débordement (1.7s)
+  ✓  7 [chromium] › e2e/keyboard-responsive.spec.ts:156:3 › layout tablet sans débordement (802ms)
+  ✓  8 [chromium] › e2e/keyboard-responsive.spec.ts:156:3 › layout desktop sans débordement (686ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › keeps chat controls reachable when the desktop file reader narrows the conversation 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Conversation family', exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0.4821428656578064
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Conversation family', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Conversation family', exact: true })
+        14 × locator resolved to <aside class="subagent-panel" aria-label="Conversation family">…</aside>
+           - unexpected value "viewport ratio 0.4821428656578064"
+
+
+      89 |   await family.focus(); await page.keyboard.press('Enter');
+      90 |   await expect(family).toHaveAttribute('aria-expanded', 'true');
+    > 91 |   await expect(page.getByRole('complementary', { name: 'Conversation family', exact: true })).toBeInViewport({ ratio: 1 });
+         |                                                                                               ^
+      92 |   await page.keyboard.press('Escape'); await expect(family).toBeFocused();
+      93 |   await expect(family).toHaveAttribute('aria-expanded', 'false');
+      94 |   await composer.fill('Keep this response running'); await page.getByRole('button', { name: 'Send', exact: true }).click();
+        at /app/e2e/keyboard-responsive.spec.ts:91:95
+
+    Error Context: test-results/keyboard-responsive-keeps--5d6ae-er-narrows-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-keeps--5d6ae-er-narrows-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-keeps--5d6ae-er-narrows-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › keeps chat controls reachable when the desktop file reader narrows the conversation 
+  7 passed (18.2s)

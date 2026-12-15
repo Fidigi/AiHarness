@@ -288,6 +288,15 @@ for (const scenario of [
       await expect(dialog.getByRole('status')).toHaveText('2 waiting');
       if (scenario.mobile) {
         await expect(dialog).toBeFocused();
+        for (const name of ['Cancel', 'Submit']) {
+          const button = dialog.getByRole('button', { name, exact: true });
+          await expect(button).toBeInViewport({ ratio: 1 });
+          expect(await button.evaluate(element => {
+            const box = element.getBoundingClientRect();
+            return box.width >= 44 && box.height >= 44
+              && element.contains(document.elementFromPoint(box.x + box.width / 2, box.bottom - 2));
+          })).toBe(true);
+        }
         await page.keyboard.press('Shift+Tab');
         await expect(dialog.getByRole('button', { name: 'Submit', exact: true })).toBeFocused();
         await dialog.focus();

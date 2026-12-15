@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/live-side-thinking.spec.ts:8:3 › desktop-light › hides active reasoning only while reading an earlier history window (733ms)
+  ✓  2 [chromium] › e2e/live-side-thinking.spec.ts:8:3 › desktop-dark › hides active reasoning only while reading an earlier history window (707ms)
+  ✓  3 [chromium] › e2e/live-side-thinking.spec.ts:8:3 › mobile-light › hides active reasoning only while reading an earlier history window (752ms)
+  ✓  4 [chromium] › e2e/live-side-thinking.spec.ts:8:3 › mobile-dark › hides active reasoning only while reading an earlier history window (737ms)
+
+  4 passed (4.7s)

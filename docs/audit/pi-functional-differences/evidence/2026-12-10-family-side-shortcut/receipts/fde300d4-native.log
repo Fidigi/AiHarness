@@ -1,0 +1,9 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:700:1 › family opens the empty native side pane without creating a conversation or stopping the parent (1.4s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:971:1 › native side tool status follows the exact active call through reload and settlement (1.2s)
+
+  2 passed (14.0s)

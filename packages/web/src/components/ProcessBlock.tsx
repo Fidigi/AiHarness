@@ -1,30 +1,40 @@
 import { Fragment, useState } from 'react';
+import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
 import type { Message } from '@ai-harness/core';
 import type { ProcessBlockProps } from './ProcessBlockBoundary';
 import AnsiOutput from './AnsiOutput';
+import { Icon } from './Icon';
+import { registerFeatureLocaleMessages } from '../i18n/registry';
+import './process-block.css';
+
+registerFeatureLocaleMessages({
+  en: { 'chat.outputCopied': 'Output copied.', 'chat.outputCopyFailed': 'Could not copy the output.' },
+  fr: { 'chat.outputCopied': 'Sortie copiée.', 'chat.outputCopyFailed': 'Impossible de copier la sortie.' },
+});
 
 const PROCESS_PREVIEW_LENGTH = 8_000;
 export default function ProcessBlock({ content, fullContent, truncated, filename, t, openFile }: ProcessBlockProps) {
   const [expanded, setExpanded] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copy, copyStatus } = useTranscriptCopy();
   const complete = fullContent ?? content;
   const long = truncated === true || complete.length > PROCESS_PREVIEW_LENGTH;
   const visible = expanded
     ? complete
     : content.length > PROCESS_PREVIEW_LENGTH ? `${content.slice(0, PROCESS_PREVIEW_LENGTH)}\n…` : content;
-  const copy = async () => {
-    await navigator.clipboard?.writeText(complete);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1_500);
-  };
+  const expandLabel = t(expanded ? 'chat.collapseOutput' : 'chat.expandOutput');
   return <>
     <div className="process-block-actions" role="toolbar" aria-label={t('chat.blockActions')}>
-      <button type="button" onClick={() => void copy()}>{copied ? t('chat.copied') : t('common.copy')}</button>
-      {long && <button type="button" onClick={() => setExpanded(value => !value)}>
-        {expanded ? t('chat.collapseOutput') : t('chat.expandOutput')}
+      <button type="button" aria-label={t('common.copy')} title={t('common.copy')} onClick={() => void copy(complete)}>
+        <Icon name={copyStatus === 'copied' ? 'check' : 'copy'} />
+      </button>
+      {long && <button type="button" aria-label={expandLabel} title={expandLabel} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+        <Icon name={expanded ? 'minimize' : 'maximize'} />
       </button>}
-      {long && <button type="button" onClick={() => downloadText(complete, filename)}>{t('common.download')}</button>}
+      {long && <button type="button" aria-label={t('common.download')} title={t('common.download')} onClick={() => downloadText(complete, filename)}>
+        <Icon name="download" />
+      </button>}
     </div>
+    <small role="status" className="process-copy-status">{copyStatus && t(copyStatus === 'copied' ? 'chat.outputCopied' : 'chat.outputCopyFailed')}</small>
     {/\u001b\[[0-9;]*m/.test(visible) ? <AnsiOutput content={visible} /> : <ToolOutput content={visible} openFile={openFile} />}
   </>;
 }
@@ -37,7 +47,7 @@ function downloadText(content: string, rawFilename: string): void {
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
-export function FilesWritten({ blocks, t, openFile }: Pick<ProcessBlockProps, 't' | 'openFile'> & { blocks: NonNullable<Message['blocks']> }) {
+export function FilesWritten({ blocks, t, openFile }: Required<Pick<ProcessBlockProps, 't' | 'openFile'>> & { blocks: NonNullable<Message['blocks']> }) {
   const files = new Set<string>();
   const add = (value: unknown) => {
     if (typeof value !== 'string') return;
@@ -62,6 +72,7 @@ export function FilesWritten({ blocks, t, openFile }: Pick<ProcessBlockProps, 't
 }
 
 function ToolOutput({ content, openFile }: Pick<ProcessBlockProps, 'content' | 'openFile'>) {
+  if (!openFile) return <pre className="tool-output">{content}</pre>;
   const pathPattern = /((?:\.{0,2}\/)?(?:[\w@.+-]+\/)*[\w@.+ -]+\.(?:ts|tsx|js|jsx|mjs|cjs|json|md|mdx|css|scss|html|py|rb|rs|go|java|kt|sh|bash|yml|yaml|toml))(?:[:#]L?(\d+))?/gi;
   return <pre className="tool-output">{content.split(pathPattern).map((part, index, values) => {
     if (index % 3 !== 1) return index % 3 === 2 ? null : <Fragment key={index}>{part}</Fragment>;

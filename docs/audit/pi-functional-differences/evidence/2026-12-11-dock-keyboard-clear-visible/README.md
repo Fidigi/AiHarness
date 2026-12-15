@@ -1,0 +1,21 @@
+# Keep Clear visible beside two pending follow-ups in the reduced phone viewport
+
+**Frozen candidate:** `dd5e097dfdd034c5e02524182e19b2ac4691553b`; test image `sha256:7428a5924c970485f6aaf382827de690d928217db9be63c5852142f1fd7f0a1b`. VIS-03, VIS-05, VIS-09, VIS-10 and QA-01 remain PARTIAL. The [preceding test](../2026-12-11-dock-keyboard-two-follow-ups/README.md) needed programmatic focus to reveal Clear before pressing Enter.
+
+## Verification
+
+- `packages/web/src/hooks/mobile-keyboard.css` gives the existing Follow-ups section one grid column, leaving Clear beside it, at widths up to 640 CSS px with the dock mounted, the keyboard-adjusted Chat active and at least two follow-ups. The existing bounded queue scroller, DOM order, labels, 44 px touch rules, and action owners do not change. Undocked, full-height and single-follow-up layouts are outside the selector.
+- Both [baseline cases](./receipts/red.log) on `a2d30b0d` with the candidate test overlay fail hit-testing before activation. In the [final native conversation cases](./receipts/dd5e097d-models.log) (FR/light 320 × 640 reduced to 400 px, EN/dark 390 × 844 reduced to 505 px, both with 16 px offset), the editor, both Recall controls, Clear and model Stop pass independent center hit tests. Both Recall controls and Clear fit fully in the browser viewport, retain at least 44 × 44 CSS px targets and have no horizontal text overflow with the tested labels. Clear is tapped directly without a preceding focus or scroll into view.
+- The emitted Server uses a trusted disposable workspace, a held loopback model stream and a real PTY. Tapping the two Recall controls restores their exact texts without mutating their order. Clear empties the queues of the same streaming run; refocusing the draft restores the reduced layout before targeted Stop. The exact browser write sequence remains two queue POSTs, one queue DELETE and one Stop POST for the original run. The recalled draft, address, single model call and original running PTY and connected xterm survive. Terminal deletion occurs only during fixture teardown.
+- Frozen [build within unchanged bundle budgets](./receipts/dd5e097d-build.exit), [typecheck](./receipts/dd5e097d-typecheck.exit), [five conversation cases](./receipts/dd5e097d-models.exit), [24 mobile-keyboard cases](./receipts/dd5e097d-responsive.exit), [50 source/HTTP/runtime cases](./receipts/dd5e097d-owners.exit), [13 terminal controls](./receipts/dd5e097d-controls.exit), [two PTY lifetime cases](./receipts/dd5e097d-native.exit) and [eight no-update visual controls](./receipts/dd5e097d-visual.exit) passed.
+
+## Visual review
+
+| Profile | Before → after | Finding |
+| --- | --- | --- |
+| FR/light 320 × 640 | [Before](./before/fr-light-320.png) → [after](./after/fr-light-320.png) | Both accented labels still fit, and `Vider les files` is now visible beside them. The recalled draft and live line remain legible above the unchanged dock. |
+| EN/dark 390 × 844 | [Before](./before/en-dark-390.png) → [after](./after/en-dark-390.png) | The same two items share the queue band with the now-visible Clear action. The existing model Stop remains in the header, separate from Clear. |
+
+Disposable paths and timestamps differ. The layout-viewport captures include the dock below the controlled visual viewport, not a painted OS keyboard. Pinned Pi Web `0.21.0` [light](../2026-12-06/pi-web/captures/mobile-light-history.png) and [dark](../2026-12-06/pi-web/captures-remaining-profile/mobile-dark-history.png) place a compact editor below the transcript, without a matched reduced viewport with pending items or a PTY. AiHarness retains independent queue and terminal owners. More than two items, longer labels, both queues populated, normal queue draining, physical keyboard/touch and AT speech remain outside this evidence.
+
+Freeze with pinned offline PlantUML, `make build-test IMAGE_TEST=ai-harness:v013-dd5e097d PLANTUML_OFFLINE=1` and `make typecheck`. See [commands](./run.sh), [conversation config](./settled.config.ts) and [checksums](./SHA256SUMS). To reproduce the red, copy the candidate `e2e/conversation-live.spec.ts` into disposable `a2d30b0d` and select `native phone model and dock` with one worker and zero retries.

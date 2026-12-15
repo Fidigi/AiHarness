@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/accessibility.spec.ts:67:3 › Accessibilité des parcours majeurs › chat et explorer ne présentent aucune violation WCAG automatisable (8.3s)
+  ✓  2 [chromium] › e2e/accessibility.spec.ts:230:5 › Accessibilité des parcours majeurs › icon hints preserve keyboard focus, translated names and mode states: en (4.1s)
+  ✓  3 [chromium] › e2e/accessibility.spec.ts:230:5 › Accessibilité des parcours majeurs › icon hints preserve keyboard focus, translated names and mode states: fr (4.0s)
+  ✓  4 [chromium] › e2e/settings-drafts.spec.ts:395:1 › Access drafts stop guarding after explicit Apply; browser preferences remain immediate (778ms)
+
+  4 passed (19.8s)

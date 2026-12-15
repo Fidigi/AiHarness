@@ -1,0 +1,79 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/open-side-family.spec.ts:9:3 › en-1440-light › keeps the existing switcher usable beside the selected side draft and Stop (720ms)
+  ✓  2 [chromium] › e2e/open-side-family.spec.ts:9:3 › fr-1440-dark › keeps the existing switcher usable beside the selected side draft and Stop (619ms)
+  ✘  3 [chromium] › e2e/open-side-family.spec.ts:9:3 › fr-320-light › keeps the existing switcher usable beside the selected side draft and Stop (5.5s)
+  ✘  4 [chromium] › e2e/open-side-family.spec.ts:9:3 › en-390-dark › keeps the existing switcher usable beside the selected side draft and Stop (5.6s)
+
+
+  1) [chromium] › e2e/open-side-family.spec.ts:9:3 › fr-320-light › keeps the existing switcher usable beside the selected side draft and Stop 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('complementary', { name: 'Chats latéraux', exact: true }).locator('.subagent-toggle')
+    Expected: in viewport
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Chats latéraux', exact: true }).locator('.subagent-toggle') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).locator('.subagent-toggle')
+
+
+      40 |     if (mobile) {
+      41 |       for (const control of [family, pane.locator('.side-chat-close'), pane.getByRole('button', { name: side.title, pressed: true })]) {
+    > 42 |         await expect(control).toBeInViewport({ ratio: 1 }); await control.click({ trial: true });
+         |                               ^
+      43 |         const box = (await control.boundingBox())!;
+      44 |         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      45 |       }
+        at /app/e2e/open-side-family.spec.ts:42:31
+
+    Error Context: test-results/open-side-family-fr-320-li-fab22-elected-side-draft-and-Stop-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/open-side-family-fr-320-li-fab22-elected-side-draft-and-Stop-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/open-side-family-fr-320-li-fab22-elected-side-draft-and-Stop-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/open-side-family.spec.ts:9:3 › en-390-dark › keeps the existing switcher usable beside the selected side draft and Stop 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('complementary', { name: 'Side chats', exact: true }).locator('.subagent-toggle')
+    Expected: in viewport
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Side chats', exact: true }).locator('.subagent-toggle') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).locator('.subagent-toggle')
+
+
+      40 |     if (mobile) {
+      41 |       for (const control of [family, pane.locator('.side-chat-close'), pane.getByRole('button', { name: side.title, pressed: true })]) {
+    > 42 |         await expect(control).toBeInViewport({ ratio: 1 }); await control.click({ trial: true });
+         |                               ^
+      43 |         const box = (await control.boundingBox())!;
+      44 |         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      45 |       }
+        at /app/e2e/open-side-family.spec.ts:42:31
+
+    Error Context: test-results/open-side-family-en-390-da-e550b-elected-side-draft-and-Stop-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/open-side-family-en-390-da-e550b-elected-side-draft-and-Stop-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/open-side-family-en-390-da-e550b-elected-side-draft-and-Stop-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/open-side-family.spec.ts:9:3 › fr-320-light › keeps the existing switcher usable beside the selected side draft and Stop 
+    [chromium] › e2e/open-side-family.spec.ts:9:3 › en-390-dark › keeps the existing switcher usable beside the selected side draft and Stop 
+  2 passed (14.8s)

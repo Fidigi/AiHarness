@@ -1,0 +1,90 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY (7.3s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock en/390 › keeps follow-up, Recall and targeted Stop above the active PTY (6.6s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('log').getByText('Live reading prefix.', { exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('log').getByText('Live reading prefix.', { exact: true }) with timeout 5000ms
+      - waiting for getByRole('log').getByText('Live reading prefix.', { exact: true })
+        14 × locator resolved to <p>Live reading prefix.</p>
+           - unexpected value "viewport ratio 0"
+
+
+      824 |         } finally { await touch.detach(); }
+      825 |         await expect.poll(() => log.evaluate(element => element.scrollTop)).toBeGreaterThan(initialScroll);
+    > 826 |         await expect(reply).toBeInViewport({ ratio: 1 });
+          |                             ^
+      827 |         await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-tail.png'), animations: 'disabled', caret: 'hide' });
+      828 |         const queuePath = `/api/agent/runs/${run.id}/queue`;
+      829 |         await recall.tap();
+        at /app/e2e/conversation-live.spec.ts:826:29
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/attachments/canonical-failure-state-a74611062a65759420430687c749f786f2c75af3.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock en/390 › keeps follow-up, Recall and targeted Stop above the active PTY 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 0
+    Received:   0
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      823 |           }
+      824 |         } finally { await touch.detach(); }
+    > 825 |         await expect.poll(() => log.evaluate(element => element.scrollTop)).toBeGreaterThan(initialScroll);
+          |                                                                             ^
+      826 |         await expect(reply).toBeInViewport({ ratio: 1 });
+      827 |         await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-tail.png'), animations: 'disabled', caret: 'hide' });
+      828 |         const queuePath = `/api/agent/runs/${run.id}/queue`;
+        at /app/e2e/conversation-live.spec.ts:825:77
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-p-55aeb-d-Stop-above-the-active-PTY-chromium/attachments/canonical-failure-state-a050e3518f1461b4744807c9d1a40d9c502c15ed.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-p-55aeb-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-p-55aeb-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-p-55aeb-d-Stop-above-the-active-PTY-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-p-55aeb-d-Stop-above-the-active-PTY-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY 
+    [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock en/390 › keeps follow-up, Recall and targeted Stop above the active PTY 

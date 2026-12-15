@@ -1,0 +1,1 @@
+image=sha256:a5b2fa7d3ed7fdcada6d6254b49ea0e33f7fda0f69767561b2940548d9205a12 network=aih-vis05-family-new08-final-focus state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T21:09:14.904139719Z","FinishedAt":"2026-12-13T21:09:20.483275166Z"}

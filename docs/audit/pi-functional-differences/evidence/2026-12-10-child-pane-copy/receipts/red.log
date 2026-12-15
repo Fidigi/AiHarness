@@ -1,0 +1,38 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/subagent-lifecycle-live.spec.ts:6:1 › saved child preview shares the side pane without navigating or dispatching a second run (30.1s)
+
+
+  1) [chromium] › e2e/subagent-lifecycle-live.spec.ts:6:1 › saved child preview shares the side pane without navigating or dispatching a second run 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.press: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('complementary', { name: 'Child agent history', exact: true }).getByRole('log').locator('article').filter({ hasText: 'CHILD_RESULT_é😀' }).getByRole('button', { name: 'Copy message', exact: true })
+
+
+      30 |     const reply = panel.getByRole('log').locator('article').filter({ hasText: 'CHILD_RESULT_é😀' });
+      31 |     const copy = reply.getByRole('button', { name: 'Copy message', exact: true });
+    > 32 |     await copy.press('Enter');
+         |                ^
+      33 |     await expect(reply.getByRole('status')).toHaveText('Message copied.');
+      34 |     await expect(copy).toBeFocused();
+      35 |     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('CHILD_RESULT_é😀');
+        at /app/e2e/subagent-lifecycle-live.spec.ts:32:16
+
+    Error Context: test-results/subagent-lifecycle-live-sa-a253b-or-dispatching-a-second-run-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/subagent-lifecycle-live-sa-a253b-or-dispatching-a-second-run-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/subagent-lifecycle-live-sa-a253b-or-dispatching-a-second-run-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:6:1 › saved child preview shares the side pane without navigating or dispatching a second run 

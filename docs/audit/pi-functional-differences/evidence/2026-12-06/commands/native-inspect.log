@@ -1,0 +1,71 @@
+AiHarness
+Language
+English
+Français
+WORKSPACE
+project
+main
+Linked directories
+main
+feature/a
+feature/b
+Organise navigation
+Worktree review
+2 · 36 seconds ago
+Files
+Changes
+ src
+ README.md
+@
+ Settings
+Worktree review
+/audit-fixture/project
+Child agents
+0
+Side chats
+Branches
+Context
+Information
+ You
+Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.
+Copy
+Edit from here
+New chat from here
+ Assistant
+## Worktree review
+
+The implementation is ready for an independent review.
+
+- Keep each checkout isolated.
+- Open a side conversation for a focused question.
+
+```ts
+export const reviewed = true;
+```
+
+See [README.md](README.md) for the review checklist.
+Copy
+Model
+Auto · off
+off
+minimal
+low
+medium
+high
+xhigh
+max
+Auto · full
+configured
+chat-only
+read-only
+default
+full
+Auto · Off
+On
+Off
+Send
+Model: this conversation
+Thinking level: this conversation
+Tools: this conversation
+Auto-compaction: this conversation
+● Offline — server actions are temporarily unavailable.

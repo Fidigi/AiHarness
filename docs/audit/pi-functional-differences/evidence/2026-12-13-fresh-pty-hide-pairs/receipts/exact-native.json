@@ -1,0 +1,488 @@
+{
+  "platform": "native",
+  "id": "6a4b1c1d-75c0-47ed-a975-69cbd4866277",
+  "profiles": [
+    {
+      "name": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate"
+        },
+        {
+          "kind": "lease"
+        },
+        {
+          "kind": "read-receipt"
+        }
+      ],
+      "terminalRequests": [
+        {
+          "path": "/api/terminals",
+          "method": "GET"
+        },
+        {
+          "path": "/api/terminals",
+          "method": "POST",
+          "body": {
+            "cwd": "/audit-fixture/project",
+            "name": "Terminal 1"
+          }
+        },
+        {
+          "path": "/api/terminals/00364ce2-b694-4db6-9a31-a496a017e0a2/events",
+          "method": "GET"
+        },
+        {
+          "path": "/api/terminals/00364ce2-b694-4db6-9a31-a496a017e0a2/resize",
+          "method": "POST",
+          "body": {
+            "cols": 143,
+            "rows": 19
+          }
+        },
+        {
+          "path": "/api/terminals/00364ce2-b694-4db6-9a31-a496a017e0a2/events",
+          "method": "GET"
+        }
+      ],
+      "id": "00364ce2-b694-4db6-9a31-a496a017e0a2",
+      "fixtureInput": [
+        {
+          "label": "OPEN",
+          "status": 200
+        },
+        {
+          "label": "HIDDEN",
+          "status": 200
+        }
+      ],
+      "initial": {
+        "panel": {
+          "x": 260,
+          "y": 522,
+          "width": 1180,
+          "height": 378,
+          "top": 522,
+          "right": 1440,
+          "bottom": 900,
+          "left": 260
+        },
+        "editor": {
+          "x": 440,
+          "y": 385.640625,
+          "width": 820,
+          "height": 49.1875,
+          "top": 385.640625,
+          "right": 1260,
+          "bottom": 434.828125,
+          "left": 440
+        }
+      },
+      "hidden": {
+        "editor": {
+          "x": 440,
+          "y": 754.015625,
+          "width": 820,
+          "height": 49.1875,
+          "top": 754.015625,
+          "right": 1260,
+          "bottom": 803.203125,
+          "left": 440
+        },
+        "xtermMounted": false
+      },
+      "restored": {
+        "panel": {
+          "x": 260,
+          "y": 522,
+          "width": 1180,
+          "height": 378,
+          "top": 522,
+          "right": 1440,
+          "bottom": 900,
+          "left": 260
+        },
+        "editor": {
+          "x": 440,
+          "y": 385.640625,
+          "width": 820,
+          "height": 49.1875,
+          "top": 385.640625,
+          "right": 1260,
+          "bottom": 434.828125,
+          "left": 440
+        }
+      },
+      "cleanupStatus": 200
+    },
+    {
+      "name": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate"
+        },
+        {
+          "kind": "lease"
+        },
+        {
+          "kind": "read-receipt"
+        }
+      ],
+      "terminalRequests": [
+        {
+          "path": "/api/terminals",
+          "method": "GET"
+        },
+        {
+          "path": "/api/terminals",
+          "method": "POST",
+          "body": {
+            "cwd": "/audit-fixture/project",
+            "name": "Terminal 1"
+          }
+        },
+        {
+          "path": "/api/terminals/3aa43534-78e6-4bec-8e47-41c6cba08c21/events",
+          "method": "GET"
+        },
+        {
+          "path": "/api/terminals/3aa43534-78e6-4bec-8e47-41c6cba08c21/resize",
+          "method": "POST",
+          "body": {
+            "cols": 143,
+            "rows": 19
+          }
+        },
+        {
+          "path": "/api/terminals/3aa43534-78e6-4bec-8e47-41c6cba08c21/events",
+          "method": "GET"
+        }
+      ],
+      "id": "3aa43534-78e6-4bec-8e47-41c6cba08c21",
+      "fixtureInput": [
+        {
+          "label": "OPEN",
+          "status": 200
+        },
+        {
+          "label": "HIDDEN",
+          "status": 200
+        }
+      ],
+      "initial": {
+        "panel": {
+          "x": 260,
+          "y": 522,
+          "width": 1180,
+          "height": 378,
+          "top": 522,
+          "right": 1440,
+          "bottom": 900,
+          "left": 260
+        },
+        "editor": {
+          "x": 440,
+          "y": 385.640625,
+          "width": 820,
+          "height": 49.1875,
+          "top": 385.640625,
+          "right": 1260,
+          "bottom": 434.828125,
+          "left": 440
+        }
+      },
+      "hidden": {
+        "editor": {
+          "x": 440,
+          "y": 754.015625,
+          "width": 820,
+          "height": 49.1875,
+          "top": 754.015625,
+          "right": 1260,
+          "bottom": 803.203125,
+          "left": 440
+        },
+        "xtermMounted": false
+      },
+      "restored": {
+        "panel": {
+          "x": 260,
+          "y": 522,
+          "width": 1180,
+          "height": 378,
+          "top": 522,
+          "right": 1440,
+          "bottom": 900,
+          "left": 260
+        },
+        "editor": {
+          "x": 440,
+          "y": 385.640625,
+          "width": 820,
+          "height": 49.1875,
+          "top": 385.640625,
+          "right": 1260,
+          "bottom": 434.828125,
+          "left": 440
+        }
+      },
+      "cleanupStatus": 200
+    },
+    {
+      "name": "phone-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate"
+        },
+        {
+          "kind": "lease"
+        },
+        {
+          "kind": "read-receipt"
+        }
+      ],
+      "terminalRequests": [
+        {
+          "path": "/api/terminals",
+          "method": "GET"
+        },
+        {
+          "path": "/api/terminals",
+          "method": "POST",
+          "body": {
+            "cwd": "/audit-fixture/project",
+            "name": "Terminal 1"
+          }
+        },
+        {
+          "path": "/api/terminals/92ea1f66-f94d-4cdb-b601-c3ca7d9876d2/events",
+          "method": "GET"
+        },
+        {
+          "path": "/api/terminals/92ea1f66-f94d-4cdb-b601-c3ca7d9876d2/resize",
+          "method": "POST",
+          "body": {
+            "cols": 47,
+            "rows": 15
+          }
+        },
+        {
+          "path": "/api/terminals/92ea1f66-f94d-4cdb-b601-c3ca7d9876d2/events",
+          "method": "GET"
+        }
+      ],
+      "id": "92ea1f66-f94d-4cdb-b601-c3ca7d9876d2",
+      "fixtureInput": [
+        {
+          "label": "OPEN",
+          "status": 200
+        },
+        {
+          "label": "HIDDEN",
+          "status": 200
+        }
+      ],
+      "initial": {
+        "panel": {
+          "x": 0,
+          "y": 438.890625,
+          "width": 390,
+          "height": 405.109375,
+          "top": 438.890625,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        },
+        "editor": {
+          "x": 12,
+          "y": 329.703125,
+          "width": 366,
+          "height": 49.1875,
+          "top": 329.703125,
+          "right": 378,
+          "bottom": 378.890625,
+          "left": 12
+        }
+      },
+      "hidden": {
+        "editor": {
+          "x": 12,
+          "y": 734.8125,
+          "width": 366,
+          "height": 49.1875,
+          "top": 734.8125,
+          "right": 378,
+          "bottom": 784,
+          "left": 12
+        },
+        "xtermMounted": false
+      },
+      "restored": {
+        "panel": {
+          "x": 0,
+          "y": 438.890625,
+          "width": 390,
+          "height": 405.109375,
+          "top": 438.890625,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        },
+        "editor": {
+          "x": 12,
+          "y": 329.703125,
+          "width": 366,
+          "height": 49.1875,
+          "top": 329.703125,
+          "right": 378,
+          "bottom": 378.890625,
+          "left": 12
+        }
+      },
+      "cleanupStatus": 200
+    },
+    {
+      "name": "phone-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate"
+        },
+        {
+          "kind": "lease"
+        },
+        {
+          "kind": "read-receipt"
+        }
+      ],
+      "terminalRequests": [
+        {
+          "path": "/api/terminals",
+          "method": "GET"
+        },
+        {
+          "path": "/api/terminals",
+          "method": "POST",
+          "body": {
+            "cwd": "/audit-fixture/project",
+            "name": "Terminal 1"
+          }
+        },
+        {
+          "path": "/api/terminals/a8642373-b02c-411a-a3ed-ba1ffe41d0d3/events",
+          "method": "GET"
+        },
+        {
+          "path": "/api/terminals/a8642373-b02c-411a-a3ed-ba1ffe41d0d3/events",
+          "method": "GET"
+        }
+      ],
+      "id": "a8642373-b02c-411a-a3ed-ba1ffe41d0d3",
+      "fixtureInput": [
+        {
+          "label": "OPEN",
+          "status": 200
+        },
+        {
+          "label": "HIDDEN",
+          "status": 200
+        }
+      ],
+      "initial": {
+        "panel": {
+          "x": 0,
+          "y": 438.890625,
+          "width": 390,
+          "height": 405.109375,
+          "top": 438.890625,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        },
+        "editor": {
+          "x": 12,
+          "y": 329.703125,
+          "width": 366,
+          "height": 49.1875,
+          "top": 329.703125,
+          "right": 378,
+          "bottom": 378.890625,
+          "left": 12
+        }
+      },
+      "hidden": {
+        "editor": {
+          "x": 12,
+          "y": 734.8125,
+          "width": 366,
+          "height": 49.1875,
+          "top": 734.8125,
+          "right": 378,
+          "bottom": 784,
+          "left": 12
+        },
+        "xtermMounted": false
+      },
+      "restored": {
+        "panel": {
+          "x": 0,
+          "y": 438.890625,
+          "width": 390,
+          "height": 405.109375,
+          "top": 438.890625,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        },
+        "editor": {
+          "x": 12,
+          "y": 329.703125,
+          "width": 366,
+          "height": 49.1875,
+          "top": 329.703125,
+          "right": 378,
+          "bottom": 378.890625,
+          "left": 12
+        }
+      },
+      "cleanupStatus": 200
+    }
+  ],
+  "providerRequests": [],
+  "chromium": "156.0.8078.129",
+  "fixtureTrust": {
+    "cwd": "/audit-fixture/project",
+    "status": 200
+  }
+}

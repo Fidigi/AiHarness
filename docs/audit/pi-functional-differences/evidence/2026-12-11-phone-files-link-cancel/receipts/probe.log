@@ -1,0 +1,41 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/terminal-lifecycle-live.spec.ts:12:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (7.6s)
+
+
+  1) [chromium] › e2e/terminal-lifecycle-live.spec.ts:12:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+
+    Error: expect(received).toMatchObject(expected)
+
+    Matcher error: received value must be a non-null object
+
+    Received has type:  string
+    Received has value: "review.txt#L4"
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      155 |           await expect.poll(() => Boolean(loadingModule)).toBe(true);
+      156 |           await expect.poll(async () => JSON.parse(await page.locator('html').getAttribute('data-pending-file-intent') ?? 'null'))
+    > 157 |             .toMatchObject({ path: 'review.txt', line: 4 });
+          |              ^
+      158 |           const cancel = waiting.getByRole('button', { name: 'Annuler', exact: true });
+      159 |           const inputCountBeforeCancel = inputs.length;
+      160 |           const loaded = page.waitForResponse(response => panelAsset.test(response.url()));
+        at /app/e2e/terminal-lifecycle-live.spec.ts:157:14
+
+    Error Context: test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/terminal-lifecycle-live.spec.ts:12:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 

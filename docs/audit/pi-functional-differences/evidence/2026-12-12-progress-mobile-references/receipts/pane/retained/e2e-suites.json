@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "attempt": {
+    "invocationId": "e974505d-6c40-46f3-a179-92b5141bfdb1",
+    "contextValid": true,
+    "context": null
+  },
+  "status": 0,
+  "finished": true,
+  "plannedSuites": [
+    "pane"
+  ],
+  "results": [
+    {
+      "name": "pane",
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "phases": [
+    {
+      "kind": "build",
+      "owner": null,
+      "state": "finished",
+      "startedAt": "2026-12-12T21:54:27.726Z",
+      "finishedAt": "2026-12-12T21:55:02.330Z",
+      "controllerWaitDurationMs": 33639.679037,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "pane",
+      "state": "finished",
+      "startedAt": "2026-12-12T21:55:02.332Z",
+      "finishedAt": "2026-12-12T21:55:31.529Z",
+      "controllerWaitDurationMs": 28231.991051000005,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "uninvokedSuites": []
+}

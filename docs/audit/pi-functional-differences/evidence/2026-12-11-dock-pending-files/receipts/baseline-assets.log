@@ -1,0 +1,86 @@
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run ai-harness@0.1.0 npx
+[WebServer] npm notice run 'vite' preview --host 0.0.0.0 --port 3080
+
+Running 17 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/workspace-asset-load.spec.ts:36:1 › closed production pane fetches no JS/CSS; open fetches both and close/reopen uses styled real pane (605ms)
+  ✓   2 [chromium] › e2e/workspace-asset-load.spec.ts:57:1 › desktop saved default-open preference still mounts the real styled pane (369ms)
+  ✓   3 [chromium] › e2e/workspace-asset-load.spec.ts:65:3 › delayed production JS keeps composer/Stop/palette and Cancel reachable (1.1s)
+  ✓   4 [chromium] › e2e/workspace-asset-load.spec.ts:98:3 › failed production JS exposes a visible local error and working close (1.1s)
+  ✓   5 [chromium] › e2e/workspace-asset-load.spec.ts:65:3 › delayed production CSS keeps composer/Stop/palette and Cancel reachable (993ms)
+  ✓   6 [chromium] › e2e/workspace-asset-load.spec.ts:98:3 › failed production CSS exposes a visible local error and working close (1.0s)
+  ✓   7 [chromium] › e2e/workspace-asset-load.spec.ts:125:1 › file-link intent waits for delayed pane then the real viewer opens the requested line (608ms)
+  ✓   8 [chromium] › e2e/workspace-asset-load.spec.ts:144:3 › late production load after settings cannot mount the previous pane or replay its file intent (608ms)
+  ✓   9 [chromium] › e2e/workspace-asset-load.spec.ts:144:3 › late production load after session cannot mount the previous pane or replay its file intent (542ms)
+  ✓  10 [chromium] › e2e/workspace-asset-load.spec.ts:144:3 › late production load after workspace cannot mount the previous pane or replay its file intent (814ms)
+  ✓  11 [chromium] › e2e/workspace-asset-load.spec.ts:181:1 › commit-phase open-file intent survives actual pane mount (380ms)
+  ✓  12 [chromium] › e2e/workspace-asset-load.spec.ts:205:1 › palette optional asset: closed shell fetches none; first open and cached reopen preserve focus and commands (485ms)
+  ✓  13 [chromium] › e2e/workspace-asset-load.spec.ts:229:3 › palette optional asset: delayed import cancels with Escape without suspending composer or stopping its run (1.1s)
+  ✓  14 [chromium] › e2e/workspace-asset-load.spec.ts:229:3 › palette optional asset: delayed import cancels with Control+k without suspending composer or stopping its run (527ms)
+  ✘  15 [chromium] › e2e/workspace-asset-load.spec.ts:277:3 › palette optional asset: rejected import (en) reports locally, stays rejected until reload and leaves chat usable (454ms)
+  ✘  16 [chromium] › e2e/workspace-asset-load.spec.ts:277:3 › palette optional asset: rejected import (fr) reports locally, stays rejected until reload and leaves chat usable (550ms)
+  ✓  17 [chromium] › e2e/workspace-asset-load.spec.ts:315:1 › palette optional asset: navigation retires a pending import without reopening or stealing focus (539ms)
+
+
+  1) [chromium] › e2e/workspace-asset-load.spec.ts:277:3 › palette optional asset: rejected import (en) reports locally, stays rejected until reload and leaves chat usable 
+
+    Error: expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  ["http://localhost:3080/assets/CommandPalette-C8hXb-K2.js", "http://localhost:3080/assets/CommandPalette-C8hXb-K2.js"]
+
+      297 |     await expect(input).toBeFocused();
+      298 |     await expect(page.getByRole('dialog')).toHaveCount(0);
+    > 299 |     expect(assets).toHaveLength(1);
+          |                    ^
+      300 |     await notice.getByRole('button', { name: locale === 'fr' ? 'Fermer' : 'Close', exact: true }).click();
+      301 |     await page.keyboard.press('Control+k');
+      302 |     await expect(notice).toBeVisible();
+        at /app/e2e/workspace-asset-load.spec.ts:299:20
+
+    Error Context: test-results/workspace-asset-load-palet-87435-load-and-leaves-chat-usable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/workspace-asset-load-palet-87435-load-and-leaves-chat-usable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/workspace-asset-load-palet-87435-load-and-leaves-chat-usable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/workspace-asset-load.spec.ts:277:3 › palette optional asset: rejected import (fr) reports locally, stays rejected until reload and leaves chat usable 
+
+    Error: expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  ["http://localhost:3080/assets/CommandPalette-C8hXb-K2.js", "http://localhost:3080/assets/CommandPalette-C8hXb-K2.js"]
+
+      297 |     await expect(input).toBeFocused();
+      298 |     await expect(page.getByRole('dialog')).toHaveCount(0);
+    > 299 |     expect(assets).toHaveLength(1);
+          |                    ^
+      300 |     await notice.getByRole('button', { name: locale === 'fr' ? 'Fermer' : 'Close', exact: true }).click();
+      301 |     await page.keyboard.press('Control+k');
+      302 |     await expect(notice).toBeVisible();
+        at /app/e2e/workspace-asset-load.spec.ts:299:20
+
+    Error Context: test-results/workspace-asset-load-palet-626cc-load-and-leaves-chat-usable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/workspace-asset-load-palet-626cc-load-and-leaves-chat-usable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/workspace-asset-load-palet-626cc-load-and-leaves-chat-usable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/workspace-asset-load.spec.ts:277:3 › palette optional asset: rejected import (en) reports locally, stays rejected until reload and leaves chat usable 
+    [chromium] › e2e/workspace-asset-load.spec.ts:277:3 › palette optional asset: rejected import (fr) reports locally, stays rejected until reload and leaves chat usable 
+  15 passed (20.4s)

@@ -1,0 +1,1 @@
+name=/aih-archived-attention-fr image=sha256:bd88b62995830d85e05f23883f53b67239da434855b1b68a45b19e002b200c11 network=aih-v013-composer-2057 state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T07:46:50.249038399Z","FinishedAt":"2026-12-13T07:47:07.109534414Z"}

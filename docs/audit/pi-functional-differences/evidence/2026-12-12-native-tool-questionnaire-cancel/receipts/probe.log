@@ -1,0 +1,9 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:737:3 › native tool questionnaire fr/320 cancel › cancels the original request without sending the form values (968ms)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:737:3 › native tool questionnaire en/1440 cancel › cancels the original request without sending the form values (778ms)
+
+  2 passed (13.2s)

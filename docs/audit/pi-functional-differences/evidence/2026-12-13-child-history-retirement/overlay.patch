@@ -1,0 +1,91 @@
+--- a/e2e/subagent-lifetime.spec.ts
++++ b/e2e/subagent-lifetime.spec.ts
+@@ -11,0 +12,88 @@
++for (const [locale, width, theme] of [
++  ['en', 1440, 'light'], ['fr', 1440, 'dark'], ['fr', 320, 'light'], ['en', 390, 'dark'],
++] as const) test.describe(`saved child history retirement ${locale}/${width}`, () => {
++  const fr = locale === 'fr', phone = width < 960;
++  test.use({ viewport: { width, height: phone ? 844 : 900 }, hasTouch: phone, isMobile: phone, colorScheme: theme });
++  test('Escape cancels an older read before opening a sibling and returning to the first child', async ({ page }, testInfo) => {
++    await page.addInitScript(({ locale, theme }) => {
++      localStorage.setItem('ai-harness-locale', locale);
++      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
++    }, { locale, theme });
++    const parent = mockSession('preview-parent', 'Parent review', [{ role: 'user', content: 'Shared note.' }]);
++    const child = (id: string, title: string) => ({
++      ...mockSession(id, title, [{ role: 'assistant', content: `Latest: ${title}` }]), parentId: parent.id, metadata: { subagent: true },
++    });
++    const a = child('preview-a', 'Child A'), b = child('preview-b', 'Child B');
++    await installMockApi(page, { sessions: [parent, a, b] });
++    const held = barrier(), entered = barrier(), replied = barrier();
++    const reads: [string, string | null][] = [], writes: string[] = [];
++    await page.route(/\/api\/sessions\/preview-[ab]\/messages\?/, async route => {
++      const url = new URL(route.request().url()), preview = url.pathname.includes(a.id) ? a : b;
++      expect(route.request().method()).toBe('GET');
++      expect(url.searchParams.get('expectedCwd')).toBe('/workspace');
++      expect(url.searchParams.get('expectedParentId')).toBe(parent.id);
++      expect(url.searchParams.get('limit')).toBe('80');
++      const before = url.searchParams.get('before');
++      reads.push([preview.id, before]);
++      const source = { id: preview.id, cwd: '/workspace', title: preview.title };
++      if (before) {
++        entered.release(); await held.promise;
++        await route.fulfill({ json: { source, messages: [{ ...a.messages[0], content: 'Retired child page' }] } }).catch(() => undefined);
++        replied.release(); return;
++      }
++      await route.fulfill({ json: { source, messages: preview.messages, nextBefore: preview === a ? 'older-a' : undefined } });
++    });
++    const address = '/chat/preview-parent?cwd=%2Fworkspace';
++    try {
++      await page.goto(address);
++      const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
++      const draftText = 'Unsent parent draft — été';
++      await draft.fill(draftText);
++      page.on('request', request => {
++        const path = new URL(request.url()).pathname;
++        if (path.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method()) && path !== '/api/sessions/ui-state/read') {
++          writes.push(`${request.method()} ${path}`);
++        }
++      });
++      const family = page.locator('.subagent-toggle');
++      const roster = page.getByRole('region', { name: fr ? 'Conversations d’agents enfants enregistrées' : 'Saved child conversations' });
++      const pane = page.getByRole('complementary', { name: fr ? 'Historique de l’agent enfant' : 'Child agent history', exact: true });
++      const log = pane.getByRole('log');
++      const open = async (member: typeof a) => {
++        await family.press('Enter');
++        await roster.getByRole('button', { name: member.title, exact: true }).press('Enter');
++        await expect(log.getByText(`Latest: ${member.title}`, { exact: true })).toBeVisible();
++        await expect(pane.getByRole('link', { name: fr ? 'Ouvrir le détail' : 'Open details', exact: true }))
++          .toHaveAttribute('href', `/chat/${member.id}?cwd=%2Fworkspace`);
++      };
++      await open(a);
++      await pane.getByRole('button', { name: fr ? 'Charger les messages précédents' : 'Load earlier messages', exact: true }).press('Enter');
++      await entered.promise;
++      await expect(pane.getByRole('button', { name: fr ? 'Messages récents' : 'Latest messages', exact: true })).toBeFocused();
++      await expect(log).toHaveCount(0);
++      await expect(pane.getByRole('link')).toHaveCount(0);
++      await page.screenshot({ path: testInfo.outputPath('child-history-held.png'), animations: 'disabled', caret: 'hide' });
++      const cancelled = page.waitForEvent('requestfailed', request => {
++        const url = new URL(request.url());
++        return url.pathname === `/api/sessions/${a.id}/messages` && url.searchParams.get('before') === 'older-a';
++      });
++      await page.keyboard.press('Escape');
++      await expect(pane).toHaveCount(0);
++      await expect(family).toBeFocused();
++      expect((await cancelled).failure()?.errorText).toBe('net::ERR_ABORTED');
++      await open(b);
++      held.release(); await replied.promise;
++      await expect(log).not.toContainText('Retired child page');
++      await page.screenshot({ path: testInfo.outputPath('child-history-sibling.png'), animations: 'disabled', caret: 'hide' });
++      await page.keyboard.press('Escape');
++      await open(a);
++      await expect(log).not.toContainText('Retired child page');
++      await expect(pane.getByRole('textbox')).toHaveCount(0);
++      await expect(page).toHaveURL(address);
++      await expect(draft).toHaveValue(draftText);
++      expect(reads).toEqual([[a.id, null], [a.id, 'older-a'], [b.id, null], [a.id, null]]);
++      expect(writes).toEqual([]);
++    } finally { held.release(); }
++  });
++});
++

@@ -1,0 +1,23 @@
+--- a/e2e/file-previews-live.spec.ts
++++ b/e2e/file-previews-live.spec.ts
+@@ -123,0 +124 @@
++        await page.addStyleTag({ content: '@media (pointer:coarse) and (max-width:640px) and (min-height:640px) { .app:not(:has(> .terminal-panel)) .pdf-controls { position:sticky; inset-block-start:0; z-index:1; background:var(--surface-panel); } }' });
+@@ -128,0 +130,18 @@
++        const geometry = await controls.evaluate(element => {
++          const frame = element.closest('.viewer-content')!;
++          const rect = (node: Element | null) => node?.getBoundingClientRect().toJSON() ?? null;
++          return {
++            online: navigator.onLine, coarse: matchMedia('(pointer:coarse)').matches,
++            viewport: [innerWidth, innerHeight], scrollTop: frame.scrollTop,
++            position: getComputedStyle(element).position,
++            frame: rect(frame), pager: rect(element), notice: rect(document.querySelector('.pwa-status')),
++            summary: rect(element.parentElement!.querySelector('summary')),
++            text: rect(element.parentElement!.querySelector('pre')),
++            buttons: [...element.querySelectorAll('button')].map(button => {
++              const box = button.getBoundingClientRect();
++              const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
++              return { box: box.toJSON(), name: button.getAttribute('aria-label'), hit: hit?.className, owned: button.contains(hit) };
++            }),
++          };
++        });
++        console.log('PDF_GEOMETRY', JSON.stringify(geometry));

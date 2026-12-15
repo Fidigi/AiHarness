@@ -1,0 +1,154 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › en-1440-light › opens the parent side pane without creating a side chat (5.7s)
+  ✘  2 [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › fr-1440-dark › opens the parent side pane without creating a side chat (5.7s)
+  ✘  3 [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › fr-320-light › opens the parent side pane without creating a side chat (5.7s)
+  ✘  4 [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › en-390-dark › opens the parent side pane without creating a side chat (5.7s)
+
+
+  1) [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › en-1440-light › opens the parent side pane without creating a side chat 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Close side chat panel', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Close side chat panel', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Close side chat panel', exact: true })
+        12 × locator resolved to <button type="button" class="side-chat-close" title="Close side chat panel" aria-label="Close side chat panel">…</button>
+           - unexpected value "inactive"
+
+
+      35 |     await shortcut.press('Enter');
+      36 |     const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+    > 37 |     await expect(pane.getByRole('button', { name: fr ? 'Fermer le panneau latéral' : 'Close side chat panel', exact: true })).toBeFocused();
+         |                                                                                                                               ^
+      38 |     await expect(family).toHaveCount(0);
+      39 |     await expect(pane.getByRole('button', { name: fr ? 'Nouveau chat latéral' : 'New side chat', exact: true })).toBeVisible();
+      40 |     await expect(pane.getByRole('textbox')).toHaveCount(0);
+        at /app/e2e/family-side-shortcut.spec.ts:37:127
+
+    Error Context: test-results/family-side-shortcut-en-14-c6129-ithout-creating-a-side-chat-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/family-side-shortcut-en-14-c6129-ithout-creating-a-side-chat-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/family-side-shortcut-en-14-c6129-ithout-creating-a-side-chat-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › fr-1440-dark › opens the parent side pane without creating a side chat 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Fermer le panneau latéral', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Fermer le panneau latéral', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Fermer le panneau latéral', exact: true })
+        12 × locator resolved to <button type="button" class="side-chat-close" title="Fermer le panneau latéral" aria-label="Fermer le panneau latéral">…</button>
+           - unexpected value "inactive"
+
+
+      35 |     await shortcut.press('Enter');
+      36 |     const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+    > 37 |     await expect(pane.getByRole('button', { name: fr ? 'Fermer le panneau latéral' : 'Close side chat panel', exact: true })).toBeFocused();
+         |                                                                                                                               ^
+      38 |     await expect(family).toHaveCount(0);
+      39 |     await expect(pane.getByRole('button', { name: fr ? 'Nouveau chat latéral' : 'New side chat', exact: true })).toBeVisible();
+      40 |     await expect(pane.getByRole('textbox')).toHaveCount(0);
+        at /app/e2e/family-side-shortcut.spec.ts:37:127
+
+    Error Context: test-results/family-side-shortcut-fr-14-44acb-ithout-creating-a-side-chat-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/family-side-shortcut-fr-14-44acb-ithout-creating-a-side-chat-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/family-side-shortcut-fr-14-44acb-ithout-creating-a-side-chat-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › fr-320-light › opens the parent side pane without creating a side chat 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Fermer le panneau latéral', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Fermer le panneau latéral', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Fermer le panneau latéral', exact: true })
+        11 × locator resolved to <button type="button" class="side-chat-close" title="Fermer le panneau latéral" aria-label="Fermer le panneau latéral">…</button>
+           - unexpected value "inactive"
+
+
+      35 |     await shortcut.press('Enter');
+      36 |     const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+    > 37 |     await expect(pane.getByRole('button', { name: fr ? 'Fermer le panneau latéral' : 'Close side chat panel', exact: true })).toBeFocused();
+         |                                                                                                                               ^
+      38 |     await expect(family).toHaveCount(0);
+      39 |     await expect(pane.getByRole('button', { name: fr ? 'Nouveau chat latéral' : 'New side chat', exact: true })).toBeVisible();
+      40 |     await expect(pane.getByRole('textbox')).toHaveCount(0);
+        at /app/e2e/family-side-shortcut.spec.ts:37:127
+
+    Error Context: test-results/family-side-shortcut-fr-32-40b9e-ithout-creating-a-side-chat-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/family-side-shortcut-fr-32-40b9e-ithout-creating-a-side-chat-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/family-side-shortcut-fr-32-40b9e-ithout-creating-a-side-chat-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › en-390-dark › opens the parent side pane without creating a side chat 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Close side chat panel', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Close side chat panel', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Close side chat panel', exact: true })
+        11 × locator resolved to <button type="button" class="side-chat-close" title="Close side chat panel" aria-label="Close side chat panel">…</button>
+           - unexpected value "inactive"
+
+
+      35 |     await shortcut.press('Enter');
+      36 |     const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+    > 37 |     await expect(pane.getByRole('button', { name: fr ? 'Fermer le panneau latéral' : 'Close side chat panel', exact: true })).toBeFocused();
+         |                                                                                                                               ^
+      38 |     await expect(family).toHaveCount(0);
+      39 |     await expect(pane.getByRole('button', { name: fr ? 'Nouveau chat latéral' : 'New side chat', exact: true })).toBeVisible();
+      40 |     await expect(pane.getByRole('textbox')).toHaveCount(0);
+        at /app/e2e/family-side-shortcut.spec.ts:37:127
+
+    Error Context: test-results/family-side-shortcut-en-39-e29a1-ithout-creating-a-side-chat-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/family-side-shortcut-en-39-e29a1-ithout-creating-a-side-chat-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/family-side-shortcut-en-39-e29a1-ithout-creating-a-side-chat-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › en-1440-light › opens the parent side pane without creating a side chat 
+    [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › fr-1440-dark › opens the parent side pane without creating a side chat 
+    [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › fr-320-light › opens the parent side pane without creating a side chat 
+    [chromium] › e2e/family-side-shortcut.spec.ts:9:3 › en-390-dark › opens the parent side pane without creating a side chat 

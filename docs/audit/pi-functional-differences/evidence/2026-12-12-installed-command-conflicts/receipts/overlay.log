@@ -1,0 +1,7 @@
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/interaction-live-boundary.spec.ts:96:111 › installed command collisions keep exact native aliases across reload and withdrawal (en) (1.2s)
+  ✓  2 [chromium] › e2e/interaction-live-boundary.spec.ts:96:111 › installed command collisions keep exact native aliases across reload and withdrawal (fr) (1.2s)
+
+  2 passed (3.3s)

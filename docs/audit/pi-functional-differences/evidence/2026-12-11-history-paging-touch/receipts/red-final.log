@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target fr 320 › loads one earlier window without disturbing the draft (796ms)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target en 390 › loads one earlier window without disturbing the draft (753ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target en 1440 › loads one earlier window without disturbing the draft (773ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target fr 1440 › loads one earlier window without disturbing the draft (670ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target fr 320 › loads one earlier window without disturbing the draft 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 44
+    Received: 36
+
+      435 |     await page.screenshot({ path: testInfo.outputPath('history-paging.png'), animations: 'disabled', caret: 'hide' });
+      436 |     const target = (await earlier.boundingBox())!;
+    > 437 |     expect(target.height).toBe(touch ? 44 : 36);
+          |                           ^
+      438 |     if (touch) {
+      439 |       expect(target.width).toBeGreaterThanOrEqual(44);
+      440 |       await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height - 2);
+        at /app/e2e/keyboard-responsive.spec.ts:437:27
+
+    Error Context: test-results/keyboard-responsive-histor-deb54-ithout-disturbing-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-histor-deb54-ithout-disturbing-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-histor-deb54-ithout-disturbing-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target en 390 › loads one earlier window without disturbing the draft 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 44
+    Received: 36
+
+      435 |     await page.screenshot({ path: testInfo.outputPath('history-paging.png'), animations: 'disabled', caret: 'hide' });
+      436 |     const target = (await earlier.boundingBox())!;
+    > 437 |     expect(target.height).toBe(touch ? 44 : 36);
+          |                           ^
+      438 |     if (touch) {
+      439 |       expect(target.width).toBeGreaterThanOrEqual(44);
+      440 |       await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height - 2);
+        at /app/e2e/keyboard-responsive.spec.ts:437:27
+
+    Error Context: test-results/keyboard-responsive-histor-96e61-ithout-disturbing-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-histor-96e61-ithout-disturbing-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-histor-96e61-ithout-disturbing-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target fr 320 › loads one earlier window without disturbing the draft 
+    [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target en 390 › loads one earlier window without disturbing the draft 
+  2 passed (5.9s)

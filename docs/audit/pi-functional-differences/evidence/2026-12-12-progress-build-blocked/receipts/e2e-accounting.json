@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "attempt": {
+    "invocationId": "272341bc-2dba-4966-8db8-88a8ab084610",
+    "contextValid": true,
+    "context": null
+  },
+  "plannedSuites": [
+    "progress"
+  ],
+  "uninvokedSuites": [
+    "progress"
+  ],
+  "suites": [],
+  "complete": false,
+  "unaccountedSuites": [
+    "progress"
+  ],
+  "plannedCases": null,
+  "unreportedCases": null
+}

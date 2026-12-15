@@ -1,0 +1,87 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1536:3 › native side drafts above the dock fr/1280 › preserves both drafts and the original PTY (2.3s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1536:3 › native side drafts above the dock en/1440 › preserves both drafts and the original PTY (1.4s)
+  ✘  3 [chromium] › e2e/conversation-live.spec.ts:1536:3 › native side drafts above the dock fr/320 › preserves both drafts and the original PTY (2.0s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  4 [chromium] › e2e/conversation-live.spec.ts:1536:3 › native side drafts above the dock en/390 › preserves both drafts and the original PTY (1.9s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:1536:3 › native side drafts above the dock fr/320 › preserves both drafts and the original PTY 
+
+    Error: The visible control must stay above the dock
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 332.8125
+    Received:    578.421875
+
+      1583 |       const aboveDock = async (control: typeof mainDraft) => {
+      1584 |         const box = (await control.boundingBox())!;
+    > 1585 |         expect(box.y + box.height, 'The visible control must stay above the dock').toBeLessThanOrEqual((await dock.boundingBox())!.y);
+           |                                                                                    ^
+      1586 |         expect(await control.evaluate(element => {
+      1587 |           const box = element.getBoundingClientRect();
+      1588 |           return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        at aboveDock (/app/e2e/conversation-live.spec.ts:1585:84)
+        at /app/e2e/conversation-live.spec.ts:1592:7
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-8f458-drafts-and-the-original-PTY-chromium/attachments/canonical-failure-state-7268843268af5cc93e585b74028b3ba035197720.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-8f458-drafts-and-the-original-PTY-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-8f458-drafts-and-the-original-PTY-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-8f458-drafts-and-the-original-PTY-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-8f458-drafts-and-the-original-PTY-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:1536:3 › native side drafts above the dock en/390 › preserves both drafts and the original PTY 
+
+    Error: The visible control must stay above the dock
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 438.890625
+    Received:    782.421875
+
+      1583 |       const aboveDock = async (control: typeof mainDraft) => {
+      1584 |         const box = (await control.boundingBox())!;
+    > 1585 |         expect(box.y + box.height, 'The visible control must stay above the dock').toBeLessThanOrEqual((await dock.boundingBox())!.y);
+           |                                                                                    ^
+      1586 |         expect(await control.evaluate(element => {
+      1587 |           const box = element.getBoundingClientRect();
+      1588 |           return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        at aboveDock (/app/e2e/conversation-live.spec.ts:1585:84)
+        at /app/e2e/conversation-live.spec.ts:1592:7
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-ff683-drafts-and-the-original-PTY-chromium/attachments/canonical-failure-state-e247beaba026bcec399534dd9b86669fe23a7540.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-ff683-drafts-and-the-original-PTY-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-ff683-drafts-and-the-original-PTY-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-ff683-drafts-and-the-original-PTY-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-ff683-drafts-and-the-original-PTY-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/conversation-live.spec.ts:1536:3 › native side drafts above the dock fr/320 › preserves both drafts and the original PTY 
+    [chromium] › e2e/conversation-live.spec.ts:1536:3 › native side drafts above the dock en/390 › preserves both drafts and the original PTY 
+  2 passed (19.3s)

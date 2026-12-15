@@ -1,0 +1,78 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:1776:3 › native side Stop in short landscape fr/667 › keeps reading and stops only the side run without losing either draft (1.3s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:1776:3 › native side Stop in short landscape en/844 › keeps reading and stops only the side run without losing either draft (538ms)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:1776:3 › native side Stop in short landscape fr/667 › keeps reading and stops only the side run without losing either draft 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 64
+    Received:    48.25
+
+      1813 |       const stopSide = pane.getByRole('button', { name: fr ? 'Arrêter le chat latéral' : 'Stop side chat', exact: true });
+      1814 |       await page.screenshot({ path: testInfo.outputPath('side-landscape-running.png'), animations: 'disabled', caret: 'hide' });
+    > 1815 |       expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+           |                                                 ^
+      1816 |       for (const control of [draft, stopSide]) {
+      1817 |         await expect(control).toBeInViewport({ ratio: 1 });
+      1818 |         const box = (await control.boundingBox())!;
+        at /app/e2e/conversation-live.spec.ts:1815:49
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-fe13f-without-losing-either-draft-chromium/attachments/canonical-failure-state-1196b281ff57484f9d19b7f28f303b5a9e03741b.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-fe13f-without-losing-either-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-fe13f-without-losing-either-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-fe13f-without-losing-either-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-fe13f-without-losing-either-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:1776:3 › native side Stop in short landscape en/844 › keeps reading and stops only the side run without losing either draft 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "streaming"
+    Received: "prompting"
+
+      1785 |       const address = page.url();
+      1786 |       const parentRun = (await state(page, id)).run;
+    > 1787 |       expect(parentRun.phase).toBe('streaming');
+           |                               ^
+      1788 |       const parent = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+      1789 |       await parent.fill('Parent draft — été');
+      1790 |       const saved = await page.request.post(`${base}/api/sessions/${id}/side-chats`, { data: {} });
+        at /app/e2e/conversation-live.spec.ts:1787:31
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-ef766-without-losing-either-draft-chromium/attachments/canonical-failure-state-45f84c81fa53477f0ed977239bf6a52e894e1faa.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-ef766-without-losing-either-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-ef766-without-losing-either-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-ef766-without-losing-either-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-ef766-without-losing-either-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/conversation-live.spec.ts:1776:3 › native side Stop in short landscape fr/667 › keeps reading and stops only the side run without losing either draft 
+    [chromium] › e2e/conversation-live.spec.ts:1776:3 › native side Stop in short landscape en/844 › keeps reading and stops only the side run without losing either draft 

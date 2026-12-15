@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 320 › closes the named session panel without disturbing the conversation (754ms)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target en 390 › closes the named session panel without disturbing the conversation (621ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target en 1440 › closes the named session panel without disturbing the conversation (559ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 1440 › closes the named session panel without disturbing the conversation (524ms)
+
+  4 passed (4.4s)

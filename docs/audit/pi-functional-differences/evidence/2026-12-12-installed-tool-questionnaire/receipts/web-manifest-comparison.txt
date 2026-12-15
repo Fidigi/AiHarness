@@ -1,0 +1,4 @@
+Frozen images ai-harness:v013-2f9c3c34 and ai-harness:v013-40539252
+Command per image: cd /app/packages/web/dist && find . -type f -print0 | sort -z | xargs -0 sha256sum
+Equal paths and SHA-256: 140
+49e603969d4dc4ee669a58d7908a3830e4ccc8185021a95c301558f25da8a7cb

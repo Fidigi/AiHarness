@@ -1,0 +1,10 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:89:1 › keeps chat controls reachable when the desktop file reader narrows the conversation (1.9s)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:195:1 › keeps the complete Stop target clear of the explorer at 320px in French (1.0s)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:241:3 › Narrow child toolbar › keeps the active child title, Stop and parent return reachable (1.0s)
+  ✓  4 [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard fr-light › keeps the active side draft and Stop inside the reduced visual viewport (778ms)
+  ✓  5 [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard en-dark › keeps the active side draft and Stop inside the reduced visual viewport (698ms)
+
+  5 passed (7.8s)

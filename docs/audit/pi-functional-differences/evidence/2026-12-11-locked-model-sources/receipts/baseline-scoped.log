@@ -1,0 +1,146 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/320 › inspects effective and unavailable settings without writing or hiding the draft (552ms)
+  ✘  2 [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/390 › inspects effective and unavailable settings without writing or hiding the draft (519ms)
+  ✘  3 [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/1440 › inspects effective and unavailable settings without writing or hiding the draft (630ms)
+  ✘  4 [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/1440 › inspects effective and unavailable settings without writing or hiding the draft (645ms)
+
+
+  1) [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/320 › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+      Array [
+    -   Object {},
+    +   Object {
+    +     "projectId": "workspace-e2e",
+    +   },
+      ]
+
+      150 |     await expect(thinking.locator('option:checked')).toHaveText('Auto · low');
+      151 |     await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
+    > 152 |     expect(catalogReads.map(query => Object.fromEntries(query))).toEqual([{}]);
+          |                                                                  ^
+      153 |     await options.getByText(fr ? 'Sources et valeurs par défaut' : 'Sources and defaults', { exact: true }).press('Enter');
+      154 |     await expect(tools).toBeDisabled();
+      155 |     const sources = options.locator('.composer-setting-sources');
+        at /app/e2e/defaults.spec.ts:152:66
+
+    Error Context: test-results/defaults-composer-capabili-db5e5-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-db5e5-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-db5e5-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/390 › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+      Array [
+    -   Object {},
+    +   Object {
+    +     "projectId": "workspace-e2e",
+    +   },
+      ]
+
+      150 |     await expect(thinking.locator('option:checked')).toHaveText('Auto · low');
+      151 |     await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
+    > 152 |     expect(catalogReads.map(query => Object.fromEntries(query))).toEqual([{}]);
+          |                                                                  ^
+      153 |     await options.getByText(fr ? 'Sources et valeurs par défaut' : 'Sources and defaults', { exact: true }).press('Enter');
+      154 |     await expect(tools).toBeDisabled();
+      155 |     const sources = options.locator('.composer-setting-sources');
+        at /app/e2e/defaults.spec.ts:152:66
+
+    Error Context: test-results/defaults-composer-capabili-bbd5a-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-bbd5a-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-bbd5a-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/1440 › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+      Array [
+    -   Object {},
+    +   Object {
+    +     "projectId": "workspace-e2e",
+    +   },
+      ]
+
+      150 |     await expect(thinking.locator('option:checked')).toHaveText('Auto · low');
+      151 |     await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
+    > 152 |     expect(catalogReads.map(query => Object.fromEntries(query))).toEqual([{}]);
+          |                                                                  ^
+      153 |     await options.getByText(fr ? 'Sources et valeurs par défaut' : 'Sources and defaults', { exact: true }).press('Enter');
+      154 |     await expect(tools).toBeDisabled();
+      155 |     const sources = options.locator('.composer-setting-sources');
+        at /app/e2e/defaults.spec.ts:152:66
+
+    Error Context: test-results/defaults-composer-capabili-9158c-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-9158c-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-9158c-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/1440 › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+      Array [
+    -   Object {},
+    +   Object {
+    +     "projectId": "workspace-e2e",
+    +   },
+      ]
+
+      150 |     await expect(thinking.locator('option:checked')).toHaveText('Auto · low');
+      151 |     await expect(tools.locator('option:checked')).toHaveText('Auto · read-only');
+    > 152 |     expect(catalogReads.map(query => Object.fromEntries(query))).toEqual([{}]);
+          |                                                                  ^
+      153 |     await options.getByText(fr ? 'Sources et valeurs par défaut' : 'Sources and defaults', { exact: true }).press('Enter');
+      154 |     await expect(tools).toBeDisabled();
+      155 |     const sources = options.locator('.composer-setting-sources');
+        at /app/e2e/defaults.spec.ts:152:66
+
+    Error Context: test-results/defaults-composer-capabili-5704e-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-5704e-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-5704e-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/320 › inspects effective and unavailable settings without writing or hiding the draft 
+    [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/390 › inspects effective and unavailable settings without writing or hiding the draft 
+    [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope en/1440 › inspects effective and unavailable settings without writing or hiding the draft 
+    [chromium] › e2e/defaults.spec.ts:105:3 › composer capability and scope fr/1440 › inspects effective and unavailable settings without writing or hiding the draft 

@@ -1,0 +1,125 @@
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='ca.desrt.dconf' requested by ':1.1' (uid=1201 pid=36 comm="/usr/bin/python3 -c from gi.repository import Gio;" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'ca.desrt.dconf'
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='org.a11y.Bus' requested by ':1.4' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[76]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[76]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+✔ reader evidence requires the actual utterance and subsequent module acceptance (0.500352ms)
+✔ a native termination is never success even if a reporter already printed passes (0.086273ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 46.055006
+
+Running 5 tests using 1 worker
+
+dbus-run-session: ignoring unknown child process 224
+dbus-run-session: ignoring unknown child process 226
+dbus-run-session: ignoring unknown child process 230
+dbus-run-session: ignoring unknown child process 369
+dbus-run-session: ignoring unknown child process 229
+  ✘  1 tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat en: native 200% Files Escape, draft and targeted Stop (4.8s)
+dbus-run-session: ignoring unknown child process 662
+dbus-run-session: ignoring unknown child process 664
+dbus-run-session: ignoring unknown child process 667
+dbus-run-session: ignoring unknown child process 668
+dbus-run-session: ignoring unknown child process 807
+  ✘  2 tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat fr: native 200% Files Escape, draft and targeted Stop (4.8s)
+dbus-run-session: ignoring unknown child process 1101
+dbus-run-session: ignoring unknown child process 1103
+dbus-run-session: ignoring unknown child process 1106
+dbus-run-session: ignoring unknown child process 1107
+  ✓  3 tests/desktop-accessibility/settings.spec.ts:13:1 › environment: native 200% zoom and real Orca synthesis (4.3s)
+dbus-run-session: ignoring unknown child process 1465
+dbus-run-session: ignoring unknown child process 1467
+dbus-run-session: ignoring unknown child process 1470
+dbus-run-session: ignoring unknown child process 1471
+dbus-run-session: ignoring unknown child process 1610
+  ✓  4 tests/desktop-accessibility/settings.spec.ts:39:1 › Settings desktop: native reader navigation, history, reload and clean dismissal (8.3s)
+dbus-run-session: ignoring unknown child process 1892
+dbus-run-session: ignoring unknown child process 1894
+dbus-run-session: ignoring unknown child process 1897
+dbus-run-session: ignoring unknown child process 1898
+dbus-run-session: ignoring unknown child process 2037
+  ✓  5 tests/desktop-accessibility/settings.spec.ts:89:1 › Settings: native-zoom category/context navigation, Keep/Discard and focus return (14.2s)
+
+
+  1) tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat en: native 200% Files Escape, draft and targeted Stop 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 320.3125
+    Received:    376.5
+
+      58 |     await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+      59 |     const reader = (await files.boundingBox())!;
+    > 60 |     expect(reader.y + reader.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+         |                                      ^
+      61 |     const download = files.locator('.file-viewer footer a[download]');
+      62 |     await expect(download).toBeInViewport({ ratio: 1 });
+      63 |     await download.click({ trial: true });
+        at /app/tests/desktop-accessibility/conversation-zoom.spec.ts:60:38
+
+    attachment #1: conversation-100 (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/attachments/conversation-100-47970d09382323647a7fae3cdadcaa5dee545482.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: native-zoom-menu (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/attachments/native-zoom-menu-b63f83066189f44e588e7d1e7c3acbb8329da1fd.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: conversation-200 (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/attachments/conversation-200-3c4a9f8cb2c7dc2f3c3bf4831e775ee96a625e73.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: files-before-escape-200 (image/png) ─────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/attachments/files-before-escape-200-bcaf6ea2babc9c925b3b38350b94417db8455dff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/error-context.md
+
+  2) tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat fr: native 200% Files Escape, draft and targeted Stop 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 345.8125
+    Received:    376.5
+
+      58 |     await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+      59 |     const reader = (await files.boundingBox())!;
+    > 60 |     expect(reader.y + reader.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+         |                                      ^
+      61 |     const download = files.locator('.file-viewer footer a[download]');
+      62 |     await expect(download).toBeInViewport({ ratio: 1 });
+      63 |     await download.click({ trial: true });
+        at /app/tests/desktop-accessibility/conversation-zoom.spec.ts:60:38
+
+    attachment #1: conversation-100 (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-fr--8a0e9-ape-draft-and-targeted-Stop/attachments/conversation-100-0fcc42337a085d3475798aa7ada6ec4a427e9296.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: native-zoom-menu (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-fr--8a0e9-ape-draft-and-targeted-Stop/attachments/native-zoom-menu-084fccdc6ed70137d262b58ee65914ac8a1ab86b.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: conversation-200 (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-fr--8a0e9-ape-draft-and-targeted-Stop/attachments/conversation-200-08870ed679059d11a630da8de8b6c1dd928716a1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: files-before-escape-200 (image/png) ─────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-fr--8a0e9-ape-draft-and-targeted-Stop/attachments/files-before-escape-200-ec254363b8c4da43cdf4b6704b0960fe3afd1462.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../tmp/desktop-accessibility/results/conversation-zoom-Chat-fr--8a0e9-ape-draft-and-targeted-Stop/error-context.md
+
+  2 failed
+    tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat en: native 200% Files Escape, draft and targeted Stop 
+    tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat fr: native 200% Files Escape, draft and targeted Stop 
+  3 passed (37.8s)
+X connection to :99 broken (explicit kill or server shutdown).
+dbus-run-session: ignoring unknown child process 78

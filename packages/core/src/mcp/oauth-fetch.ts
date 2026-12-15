@@ -1,5 +1,16 @@
 import type { FetchLike } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { boundedMcpFetch } from './server-test.js';
+import { MCP_STATELESS_VERSION } from './protocol-version.js';
+
+function isStatelessSubscription(init?: RequestInit): boolean {
+  if (init?.method !== 'POST' || typeof init.body !== 'string'
+    || new Headers(init.headers).get('mcp-method') !== 'subscriptions/listen') return false;
+  try {
+    const request = JSON.parse(init.body);
+    return request?.jsonrpc === '2.0' && request.method === 'subscriptions/listen'
+      && request.params?._meta?.['io.modelcontextprotocol/protocolVersion'] === MCP_STATELESS_VERSION;
+  } catch { return false; }
+}
 
 function linkSignals(primary: AbortSignal, secondary?: AbortSignal): {
   signal: AbortSignal;
@@ -49,7 +60,8 @@ export function boundedMcpOAuthFetch(
       // Keep connection/caller cancellation linked without imposing a wall-clock lifetime.
       const requestUrl = input instanceof Request ? input.url : String(input);
       const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
-      if (notificationUrl === requestUrl && method.toUpperCase() === 'GET'
+      const notifications = method.toUpperCase() === 'GET' || isStatelessSubscription(init);
+      if (notificationUrl === requestUrl && notifications
         && response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() === 'text/event-stream') {
         clearTimeout(timer);
       }

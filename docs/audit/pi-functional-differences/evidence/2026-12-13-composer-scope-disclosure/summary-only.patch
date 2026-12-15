@@ -1,0 +1,35 @@
+--- a/e2e/chat.spec.ts
++++ b/e2e/chat.spec.ts
+@@ -120 +120 @@
+-  test('rend l’héritage explicite, persiste les surcharges puis restaure la portée projet', async ({ page }) => {
++  test('rend l’héritage explicite, persiste les surcharges puis restaure la portée projet', async ({ page }, testInfo) => {
+@@ -145 +145,3 @@
+-    const sources = scopes.getByText('Sources and defaults', { exact: true });
++    const disclosure = scopes.locator(':scope > details');
++    const sources = disclosure.locator(':scope > summary');
++    await expect(sources).toHaveText('Sources and defaults');
+@@ -152 +154,5 @@
+-    await expect(modelSource).toBeHidden(); await sources.press('Enter');
++    await expect(modelSource).toBeHidden();
++    await sources.focus();
++    await expect(sources).toBeFocused();
++    await page.keyboard.press('Enter');
++    await expect(disclosure).toHaveAttribute('open', '');
+@@ -153,0 +160 @@
++    await page.screenshot({ path: testInfo.outputPath('workspace-sources.png'), animations: 'disabled', caret: 'hide' });
+@@ -198 +205 @@
+-  test('verrouille et signale les réglages imposés par l’environnement serveur', async ({ page }) => {
++  test('verrouille et signale les réglages imposés par l’environnement serveur', async ({ page }, testInfo) => {
+@@ -215,3 +222,9 @@
+-    const sources = page.getByLabel('Effective conversation setting scopes');
+-    await sources.getByText('Sources and defaults', { exact: true }).press('Enter');
+-    await expect(sources.getByText('Model: server environment (locked)', { exact: true })).toBeVisible();
++    const disclosure = page.getByLabel('Effective conversation setting scopes').locator(':scope > details');
++    const sources = disclosure.locator(':scope > summary');
++    await expect(sources).toHaveText('Sources and defaults');
++    await sources.focus();
++    await expect(sources).toBeFocused();
++    await page.keyboard.press('Enter');
++    await expect(disclosure).toHaveAttribute('open', '');
++    await expect(disclosure.getByText('Model: server environment (locked)', { exact: true })).toBeVisible();
++    await page.screenshot({ path: testInfo.outputPath('locked-sources.png'), animations: 'disabled', caret: 'hide' });

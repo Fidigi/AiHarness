@@ -1,0 +1,27 @@
+
+Running 11 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓   1 [chromium] › e2e/conversation-live.spec.ts:811:1 › native phone pending queue recall and clear leave the held model running (795ms)
+  ✓   2 [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery fr/390 › delivers two follow-ups in order on normal completion without sending the draft (5.0s)
+  ✓   3 [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery en/1280 › delivers two follow-ups in order on normal completion without sending the draft (4.6s)
+  ✓   4 [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery fr/390 across reconnect › delivers two follow-ups in order on normal completion without sending the draft (2.6s)
+  ✘   5 [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery fr/390 with reduced viewport › delivers two follow-ups in order on normal completion without sending the draft (0ms)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓   6 [chromium] › e2e/conversation-live.spec.ts:987:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input (1.9s)
+  ✓   7 [chromium] › e2e/conversation-live.spec.ts:987:5 › native long reply above dock en/390 › reads both ends of a saved reply and copies it exactly without terminal input (1.6s)
+  ✓   8 [chromium] › e2e/conversation-live.spec.ts:1089:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY (5.1s)
+  ✓   9 [chromium] › e2e/conversation-live.spec.ts:1089:5 › native phone model and dock en/390 › keeps follow-up, Recall and targeted Stop above the active PTY (2.7s)
+  ✓  10 [chromium] › e2e/conversation-live.spec.ts:1345:3 › native model Stop with Files and live dock fr/1060 (2.5s)
+  ✓  11 [chromium] › e2e/conversation-live.spec.ts:1345:3 › native model Stop with Files and live dock en/1440 (1.9s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery fr/390 with reduced viewport › delivers two follow-ups in order on normal completion without sending the draft 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:845:5 › native dock queue delivery fr/390 with reduced viewport › delivers two follow-ups in order on normal completion without sending the draft 
+  10 passed (1.8m)

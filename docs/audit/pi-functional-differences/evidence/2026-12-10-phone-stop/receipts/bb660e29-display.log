@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/phone-stop-display.spec.ts:8:3 › en-1440-light (757ms)
+  ✓  2 [chromium] › e2e/phone-stop-display.spec.ts:8:3 › fr-1440-dark (694ms)
+  ✓  3 [chromium] › e2e/phone-stop-display.spec.ts:8:3 › en-320-dark (549ms)
+  ✓  4 [chromium] › e2e/phone-stop-display.spec.ts:8:3 › fr-320-light (576ms)
+
+  4 passed (4.6s)

@@ -1,0 +1,2 @@
+Original command: docker run --rm --network none ai-harness:v013-5177538a node packages/web/scripts/check-bundle-budget.mjs
+Node uncaught ENOENT from /app; rerun with -w /app/packages/web exited 0.

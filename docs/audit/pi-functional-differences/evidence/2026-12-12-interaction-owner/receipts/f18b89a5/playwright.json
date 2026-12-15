@@ -1,0 +1,2956 @@
+{
+  "config": {
+    "argv": [
+      "/usr/local/bin/node",
+      "/app/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config=e2e/interaction-queue.config.ts",
+      "--workers=1",
+      "--retries=0",
+      "--output=test-results/interactions"
+    ],
+    "configFile": "/app/e2e/interaction-queue.config.ts",
+    "rootDir": "/app/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": true,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "liveDataDir": "/tmp/aiharness-playwright-353",
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/app/test-results/interactions",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "liveDataDir": "/tmp/aiharness-playwright-353",
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/app/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "interaction-single-asset-load.spec.ts",
+          "interaction-queue.spec.ts",
+          "interaction-admission.spec.ts",
+          "interaction-asset-load.spec.ts"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "github",
+        null
+      ],
+      [
+        "html",
+        {
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        null
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "interaction-admission.spec.ts",
+      "file": "interaction-admission.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "run readiness before the start reply releases the current composer without admitting a stale reply",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 369,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:51.495Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjoyMy4wNTUxMzEwMDAwMDAwMTcsImNsZWFudXBNcyI6MC4xOTIxNTU5OTk5OTk5NTQ0NywiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-b29364b2658132465e4b",
+          "file": "interaction-admission.spec.ts",
+          "line": 63,
+          "column": 1
+        },
+        {
+          "title": "unchanged duplicate admission keeps a held interaction success eligible",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 422,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:52.046Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo3LjI0NzA0NjAwMDAwMDA2ODUsImNsZWFudXBNcyI6MC4wMzcyMDE5OTk5OTk5NzkzMSwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-bb050edd857ca43d62a7",
+          "file": "interaction-admission.spec.ts",
+          "line": 84,
+          "column": 3
+        },
+        {
+          "title": "unchanged duplicate admission keeps a held interaction failure eligible",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 432,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:52.485Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjQ2MzE0Mjk5OTk5OTk0NTUsImNsZWFudXBNcyI6MC4wNDcwNjYwMDAwMDAwODYyMDYsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-16960772a7467e424c26",
+          "file": "interaction-admission.spec.ts",
+          "line": 84,
+          "column": 3
+        },
+        {
+          "title": "actual browser Stop success belongs to its current admission",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 262,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:52.931Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2Ljg3NjM2MTk5OTk5OTk3MiwiY2xlYW51cE1zIjowLjAzNTM5NTk5OTk5OTk5MTU0NSwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-7f36b05e5f34d4c50974",
+          "file": "interaction-admission.spec.ts",
+          "line": 108,
+          "column": 5
+        },
+        {
+          "title": "actual browser Stop success belongs to its address-ABA admission",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 300,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:53.208Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2Ljg5MDkxMDk5OTk5OTk2LCJjbGVhbnVwTXMiOjAuMDQwNjQ1OTk5OTk5OTI0MjQsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-e4d4cfa14e60bd2674bc",
+          "file": "interaction-admission.spec.ts",
+          "line": 108,
+          "column": 5
+        },
+        {
+          "title": "actual browser Stop success belongs to its unmount admission",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 305,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:53.523Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjQyNjY2OTk5OTk5OTgzMSwiY2xlYW51cE1zIjowLjAzODc1MzAwMDAwMDI2OTgyLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-07a3364e753e1bba1ddd",
+          "file": "interaction-admission.spec.ts",
+          "line": 108,
+          "column": 5
+        },
+        {
+          "title": "actual browser Stop failure belongs to its current admission",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 276,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:53.841Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjQ0MDQ0ODk5OTk5OTcxNywiY2xlYW51cE1zIjowLjA5MjI1ODAwMDAwMDEyODk2LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-feeea5cdc03329208944",
+          "file": "interaction-admission.spec.ts",
+          "line": 108,
+          "column": 5
+        },
+        {
+          "title": "actual browser Stop failure belongs to its address-ABA admission",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 312,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:54.131Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1Ljc0MDI1Njk5OTk5OTkyOSwiY2xlYW51cE1zIjowLjAzNDgzODAwMDAwMDAzNjEyLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-75fcbe46b9ee8fa580a1",
+          "file": "interaction-admission.spec.ts",
+          "line": 108,
+          "column": 5
+        },
+        {
+          "title": "actual browser Stop failure belongs to its unmount admission",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 292,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:54.456Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjUwNTI1NzAwMDAwMDI1NiwiY2xlYW51cE1zIjowLjA1MDY1MTAwMDAwMDAxNjIxLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-7d322c7e426354df6681",
+          "file": "interaction-admission.spec.ts",
+          "line": 108,
+          "column": 5
+        },
+        {
+          "title": "actual consumer admits own zero-sequence __proto__, then rejects its delayed callback after clear",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 349,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:54.761Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjAyODAwMDk5OTk5OTY3NiwiY2xlYW51cE1zIjowLjA1ODQ4MTk5OTk5OTkxMjY2LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-0aa14c09c4eb45e3b631",
+          "file": "interaction-admission.spec.ts",
+          "line": 141,
+          "column": 3
+        },
+        {
+          "title": "actual consumer admits own zero-sequence constructor, then rejects its delayed callback after clear",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 420,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:55.124Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo3LjI0Mjg4Nzk5OTk5OTc2NiwiY2xlYW51cE1zIjowLjA0MDIzODk5OTk5OTkyODY0LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-0efffeba6a3904f6e077",
+          "file": "interaction-admission.spec.ts",
+          "line": 141,
+          "column": 3
+        },
+        {
+          "title": "actual consumer admits own zero-sequence toString, then rejects its delayed callback after clear",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 439,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:55.559Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjI0Njk4MTk5OTk5OTY2MiwiY2xlYW51cE1zIjowLjAyNjc4NjAwMDAwMDM1NjU4LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-c3730762c2d83b11ca9e",
+          "file": "interaction-admission.spec.ts",
+          "line": 141,
+          "column": 3
+        },
+        {
+          "title": "actual App held discovery retires on same-session address #replacement",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 236,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:56.012Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjM0MTk3NzAwMDAwMDA0MywiY2xlYW51cE1zIjowLjAzMTcyNzk5OTk5OTkzMDAzNCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-905d08b861cf09415263",
+          "file": "interaction-admission.spec.ts",
+          "line": 159,
+          "column": 3
+        },
+        {
+          "title": "actual App held discovery retires on same-session address &replacement=1",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 238,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:56.262Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjU4MDA5NDk5OTk5OTM0NiwiY2xlYW51cE1zIjowLjAyNzc3MjAwMDAwMDM2ODI4LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-4ef0c5cc9f5399a18544",
+          "file": "interaction-admission.spec.ts",
+          "line": 159,
+          "column": 3
+        },
+        {
+          "title": "workspace bootstrap admits the first live-queue stream only into its bound lifetime",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 336,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:56.514Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjY0OTAxNjk5OTk5OTczMSwiY2xlYW51cE1zIjowLjAzNjIzMjAwMDAwMDM4MTk2LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-3c9668c560679849526c",
+          "file": "interaction-admission.spec.ts",
+          "line": 170,
+          "column": 3
+        },
+        {
+          "title": "workspace bootstrap admits the first terminal-notice stream only into its bound lifetime",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 332,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:56.864Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjY1MzUwMDk5OTk5OTc3OCwiY2xlYW51cE1zIjowLjAyODQzMDAwMDAwMDI5ODYwNSwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80370d993121b7c5c3f2-5198510d7db50b86aa18",
+          "file": "interaction-admission.spec.ts",
+          "line": 170,
+          "column": 3
+        }
+      ]
+    },
+    {
+      "title": "interaction-asset-load.spec.ts",
+      "file": "interaction-asset-load.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "production JS/CSS stay absent without a head, load once on demand and keep the form across heads",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 446,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:57.216Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjAxNzA3NjAwMDAwMDA4OCwiY2xlYW51cE1zIjowLjAzMDIyODk5OTk5OTk2Mjk4LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a4e6550a63f4fbf3065d-7c942718e3a863e79802",
+          "file": "interaction-asset-load.spec.ts",
+          "line": 47,
+          "column": 1
+        },
+        {
+          "title": "delayed production chunk keeps waiting/cancel/Stop usable and mounts the latest head only",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 303,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:57.675Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjM4MTEyNDk5OTk5OTg4NCwiY2xlYW51cE1zIjowLjAzNjUxMTAwMDAwMDI0NTk4NiwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a4e6550a63f4fbf3065d-8dd80548a94c792e4bfb",
+          "file": "interaction-asset-load.spec.ts",
+          "line": 74,
+          "column": 1
+        },
+        {
+          "title": "failed production JS presents bounded error with working cancellation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 313,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:57.994Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjI5NzIyMzk5OTk5OTkxNSwiY2xlYW51cE1zIjowLjAyNjg2NjAwMDAwMDE1NDYsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a4e6550a63f4fbf3065d-14b8aecacad68f800594",
+          "file": "interaction-asset-load.spec.ts",
+          "line": 95,
+          "column": 2
+        },
+        {
+          "title": "failed production CSS presents bounded error with working cancellation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 320,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:58.323Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjE5NDk0MDAwMDAwMDMxNSwiY2xlYW51cE1zIjowLjAyOTgwMDk5OTk5OTY3OTMzNCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a4e6550a63f4fbf3065d-aedcdd9c4ad2cec4fc0b",
+          "file": "interaction-asset-load.spec.ts",
+          "line": 95,
+          "column": 2
+        },
+        {
+          "title": "late production chunk after stop cannot reopen or steal focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 326,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:58.655Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjY2NjIwNzAwMDAwMDIxMywiY2xlYW51cE1zIjowLjAzNDI1NTk5OTk5OTkxMzkxLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a4e6550a63f4fbf3065d-a602d2fde7d038acf366",
+          "file": "interaction-asset-load.spec.ts",
+          "line": 109,
+          "column": 3
+        },
+        {
+          "title": "late production chunk after terminal cannot reopen or steal focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 270,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:58.994Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjE5OTA0NzAwMDAwMDA2NCwiY2xlYW51cE1zIjowLjA1MTA5MDk5OTk5OTM2MDA2NSwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a4e6550a63f4fbf3065d-e492133b9a8130335532",
+          "file": "interaction-asset-load.spec.ts",
+          "line": 109,
+          "column": 3
+        },
+        {
+          "title": "late production chunk after navigation cannot reopen or steal focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 274,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:59.277Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1Ljk4Mjg3OTAwMDAwMDEzOSwiY2xlYW51cE1zIjowLjAzMjQ0OTk5OTk5ODc4OTI4LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a4e6550a63f4fbf3065d-d19066e9e9fe155e0565",
+          "file": "interaction-asset-load.spec.ts",
+          "line": 109,
+          "column": 3
+        }
+      ]
+    },
+    {
+      "title": "interaction-queue.spec.ts",
+      "file": "interaction-queue.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Promise.all transport presents in admission order, closes out of order and sounds only newly presented heads",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 691,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:03:59.603Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjA0NDM4OTk5OTk5OTExMiwiY2xlYW51cE1zIjowLjA2NzAwNDAwMDAwMDQ1MTkyLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c5596fea3ce9555199ab-1ea0698848d4e2d28d5b",
+          "file": "interaction-queue.spec.ts",
+          "line": 108,
+          "column": 1
+        },
+        {
+          "title": "same-ID full schema update retains compatible drafts only and ignores malformed partial events",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 403,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:00.307Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjM5NjU1ODAwMDAwMDM2OCwiY2xlYW51cE1zIjowLjAzNDM2Mzk5OTk5OTE4NjQ5LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c5596fea3ce9555199ab-f3ec3dcf704081efcc5b",
+          "file": "interaction-queue.spec.ts",
+          "line": 136,
+          "column": 1
+        },
+        {
+          "title": "stale GET, connection.ready with no run, different-run snapshots and late HTTP failure cannot replace a newer head",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3371,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:00.724Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1Ljg3NzkwNDAwMDAwMDg1NCwiY2xlYW51cE1zIjowLjA3NjMyMTk5OTk5ODk4MTQ4LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c5596fea3ce9555199ab-461e1d256d413913d10b",
+          "file": "interaction-queue.spec.ts",
+          "line": 163,
+          "column": 1
+        },
+        {
+          "title": "late successful HTTP response cannot overwrite a replacement run in the same view",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 389,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:04.109Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1Ljk5OTk0NTk5OTk5OTkwOSwiY2xlYW51cE1zIjowLjAzMzE5Nzk5OTk5OTE3NDUsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c5596fea3ce9555199ab-418e2685000193d3a8fc",
+          "file": "interaction-queue.spec.ts",
+          "line": 197,
+          "column": 1
+        },
+        {
+          "title": "HTTP completion after view epoch switch is ignored",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 354,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:04.513Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjM4ODg5NjAwMDAwMDM4NiwiY2xlYW51cE1zIjowLjAzNjAyOTAwMDAwMDc4MDgsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c5596fea3ce9555199ab-4138da7b6a10efb4b3b8",
+          "file": "interaction-queue.spec.ts",
+          "line": 214,
+          "column": 1
+        },
+        {
+          "title": "fresh empty/missing/terminal reconnect clears, stop clears, absent plural alone restores legacy primary without attention replay",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1346,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:04.880Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjM4ODM5Mjk5OTk5OTI2OSwiY2xlYW51cE1zIjowLjA0NTg4NTk5OTk5OTg4MjE5LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c5596fea3ce9555199ab-2ac01302fe0c98138a4b",
+          "file": "interaction-queue.spec.ts",
+          "line": 236,
+          "column": 1
+        },
+        {
+          "title": "exact queue: duplicate snapshot preserves draft and pending submission guard",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 346,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:12.558Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjAyNTE3OTAwMDAwMDIwNzUsImNsZWFudXBNcyI6MC4wMjk3Mjk5OTk5OTgzODA2NjMsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c5596fea3ce9555199ab-049924e4b9737589db1d",
+          "file": "interaction-queue.spec.ts",
+          "line": 337,
+          "column": 1
+        },
+        {
+          "title": "foreign lifecycle discovery cannot admit its run or poison the current queue watermark",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 273,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:12.920Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjIwNjczNjk5OTk5Njc5MiwiY2xlYW51cE1zIjowLjAzNjAyMjk5OTk5NjkzMDU5NCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c5596fea3ce9555199ab-eb07f27890276e6dbbac",
+          "file": "interaction-queue.spec.ts",
+          "line": 359,
+          "column": 1
+        },
+        {
+          "title": "exact queue: foreign future event is inert before watermark and transcript admission",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 276,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:13.206Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjkzMTE0Nzk5OTk5OTY2NiwiY2xlYW51cE1zIjowLjA3MTc2Mjk5OTk5OTkxODk3LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c5596fea3ce9555199ab-164f3e18147cedaa9de5",
+          "file": "interaction-queue.spec.ts",
+          "line": 381,
+          "column": 1
+        },
+        {
+          "title": "exact queue: terminal run event is inert while later session notice remains eligible",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 269,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:13.498Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjI1MzM2NDAwMDAwMDE0NywiY2xlYW51cE1zIjowLjAzMjU5Njk5OTk5NzYyMjMzLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c5596fea3ce9555199ab-9768f60eaaa20a17977c",
+          "file": "interaction-queue.spec.ts",
+          "line": 406,
+          "column": 1
+        },
+        {
+          "title": "current queue: uncorrelated future run frame cannot poison the next admitted interaction",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 281,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:13.782Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjE4MzgwNDAwMDAwMDIzNywiY2xlYW51cE1zIjowLjAzMTk1MjAwMDAwMTE4MzQ4LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c5596fea3ce9555199ab-77c817422b7a28fdc0d9",
+          "file": "interaction-queue.spec.ts",
+          "line": 430,
+          "column": 1
+        }
+      ],
+      "suites": [
+        {
+          "title": "desktop-light",
+          "file": "interaction-queue.spec.ts",
+          "line": 277,
+          "column": 8,
+          "specs": [
+            {
+              "title": "queue focus, waiting count, accessibility and visual baseline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1644,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:04:06.239Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1LjE3NTMwMTk5OTk5OTY0NywiY2xlYW51cE1zIjowLjA1NzY1NzAwMDAwMTE5OTc3NiwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c5596fea3ce9555199ab-a5329b36ad39a383d991",
+              "file": "interaction-queue.spec.ts",
+              "line": 279,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "title": "desktop-dark",
+          "file": "interaction-queue.spec.ts",
+          "line": 277,
+          "column": 8,
+          "specs": [
+            {
+              "title": "queue focus, waiting count, accessibility and visual baseline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1561,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:04:08.755Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1LjcwMTE1MTAwMDAwMTExODUsImNsZWFudXBNcyI6MC4wMzU4ODMwMDAwMDA0NjcyOSwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c5596fea3ce9555199ab-07988d1a1ac7fc008855",
+              "file": "interaction-queue.spec.ts",
+              "line": 279,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "title": "mobile-light",
+          "file": "interaction-queue.spec.ts",
+          "line": 277,
+          "column": 8,
+          "specs": [
+            {
+              "title": "queue focus, waiting count, accessibility and visual baseline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1102,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:04:10.330Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo2Ljc2MTU1OTk5OTk5OTAwOCwiY2xlYW51cE1zIjowLjAzMTIzMTAwMDAwMDg0Mzc3OCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c5596fea3ce9555199ab-b85807ddd2b360e0baee",
+              "file": "interaction-queue.spec.ts",
+              "line": 279,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "title": "mobile-dark",
+          "file": "interaction-queue.spec.ts",
+          "line": 277,
+          "column": 8,
+          "specs": [
+            {
+              "title": "queue focus, waiting count, accessibility and visual baseline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1096,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:04:11.446Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1LjA1MzM0MjAwMDAwMjg4NTUsImNsZWFudXBNcyI6MC4wMzExNzYwMDAwMDA0MTQyMDYsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c5596fea3ce9555199ab-193eedecce8342cf0b47",
+              "file": "interaction-queue.spec.ts",
+              "line": 279,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "interaction-single-asset-load.spec.ts",
+      "file": "interaction-single-asset-load.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "production JS/CSS stay absent without a head, load once on demand and keep the form across heads",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 419,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:14.098Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo0LjkzNzU0NDAwMDAwMDM0NCwiY2xlYW51cE1zIjowLjAyOTg4Mjk5OTk5OTI0NDkzLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-c1222355f15c5759a2f7",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 51,
+          "column": 1
+        },
+        {
+          "title": "delayed production chunk keeps waiting/cancel/Stop usable and mounts the latest head only",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 306,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:14.530Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjQyNzQ1ODAwMDAwMTkzNCwiY2xlYW51cE1zIjowLjA2Mjc0OTk5OTk5NzMyMjQ1LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-c61a2eb953d23973164e",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 75,
+          "column": 1
+        },
+        {
+          "title": "failed production JS presents bounded error with working cancellation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 300,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:14.849Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjI3OTYwMjk5OTk5OTA0MiwiY2xlYW51cE1zIjowLjAyOTEwNzk5OTk5ODgxNDE5NCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-883393e22314dea3da4f",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 96,
+          "column": 2
+        },
+        {
+          "title": "failed production CSS presents bounded error with working cancellation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 287,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:15.163Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjE5NTYxNDAwMDAwMDIwNSwiY2xlYW51cE1zIjowLjAzMzA4Mzk5OTk5ODc4MDIsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-fc2fbe0da30700a3cb38",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 96,
+          "column": 2
+        },
+        {
+          "title": "late production chunk after stop cannot reopen or steal focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 324,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:15.464Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjM1NTkxMzk5OTk5OTc1NywiY2xlYW51cE1zIjowLjAzMTUxMTAwMDAwMTA0NjM0LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-392d8f1a3bf2c58918a1",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 110,
+          "column": 3
+        },
+        {
+          "title": "late production chunk after terminal cannot reopen or steal focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 287,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:15.801Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjA5NTM1NDAwMDAwMDk1MjUsImNsZWFudXBNcyI6MC4wMzEzMDY5OTk5OTc0Njg2NjUsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-9a98472b712b7180ff1e",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 110,
+          "column": 3
+        },
+        {
+          "title": "late production chunk after navigation cannot reopen or steal focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 288,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:16.100Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjE3NjEwMjAwMDAwMTI2NSwiY2xlYW51cE1zIjowLjAzMDY2MDk5OTk5NzA1MzI5NSwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-edf53528d89ef0c4354f",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 110,
+          "column": 3
+        },
+        {
+          "title": "delayed CSS is real and Close cancels without mounting or moving composer focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 337,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:16.401Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjU3MTYwNDAwMDAwMDY2MTUsImNsZWFudXBNcyI6MC4wMzA5NjkwMDAwMDMwOTY4OCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-3d8a84a3e2caa9d0279d",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 132,
+          "column": 1
+        },
+        {
+          "title": "failed imports stay cached on reopen and French loading/error/reload is never transient English",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 513,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:16.751Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjEzNTYyNjk5OTk5OTY1OCwiY2xlYW51cE1zIjowLjAzMTg4Njk5OTk5NzM2ODU1LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-75b84055e1ffa2694e40",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 153,
+          "column": 1
+        },
+        {
+          "title": "same-ID updates retain form identity and draft; no composer bounce before final invoker restoration",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 479,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:17.276Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjU4NTA1Mjk5OTk5ODg3OSwiY2xlYW51cE1zIjowLjAzNTczNTk5OTk5Nzk5NjI2LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-1608370d7ceb391d5c7e",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 177,
+          "column": 1
+        },
+        {
+          "title": "held submit after head is aborted and cannot publish stale state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 341,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:17.769Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjE2ODQzNDAwMDAwMjg5LCJjbGVhbnVwTXMiOjAuMDMwODIzOTk5OTk3NjY0OTQsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-88caf78bdcfbf5dd4bf6",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 203,
+          "column": 3
+        },
+        {
+          "title": "held submit after stop is aborted and cannot publish stale state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 346,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:18.124Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjM4MjE1MzAwMDAwMjI5LCJjbGVhbnVwTXMiOjAuMDMzNDE2OTk5OTk4NzM1MjY0LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-bb1ee8b588b9df01e446",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 203,
+          "column": 3
+        },
+        {
+          "title": "held submit after navigation is aborted and cannot publish stale state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 353,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:18.484Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjYyODYwNDk5OTk5ODA2MDUsImNsZWFudXBNcyI6MC4wNDYxNzE5OTk5OTg0Nzc5ODYsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-8015ba9c1319b7b3d33f",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 203,
+          "column": 3
+        },
+        {
+          "title": "explicit reload after cached asset refusal loads the genuine styled form again",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 441,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:18.851Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjI0MjI2ODk5OTk5ODQ4NywiY2xlYW51cE1zIjowLjAzNDU5Njk5OTk5ODAyOTc5LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-3258539bb43a0ef6caa0",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 226,
+          "column": 1
+        },
+        {
+          "title": "coarse form mounts without editable autofocus and keeps a non-editable invoker across heads",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 507,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:19.305Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjE5NTk2OTAwMDAwMDMzMiwiY2xlYW51cE1zIjowLjAzNDMzMTk5OTk5OTI2NzI4LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-cbdc05d1d6e2af32727c",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 240,
+          "column": 1
+        },
+        {
+          "title": "mounted dialog retirement respects explicit navigation focus and cannot return to an old invoker",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 328,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:19.824Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo0Ljk2OTk2Njk5OTk5NzI2OCwiY2xlYW51cE1zIjowLjA3NDA0NjAwMDAwMTU0NDYsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-82b3a035eea2de772c55",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 268,
+          "column": 1
+        },
+        {
+          "title": "dialog return is retired by newer close-commit focus even if it blurs before the return frame",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 325,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:20.165Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjE1MTk1OTk5OTk5OTIzNSwiY2xlYW51cE1zIjowLjA2Mjg1NTAwMDAwMDEyNjg5LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-614c11196eb39b9dd7c6",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 282,
+          "column": 1
+        },
+        {
+          "title": "dialog does not intercept Escape owned by a newer active modal",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 275,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:20.503Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjU3NTAwNTk5OTk5OTEyMSwiY2xlYW51cE1zIjowLjAyNzUxNDAwMDAwMTI0NzA0LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-94b7cf6f9a77b66a1239",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 303,
+          "column": 1
+        },
+        {
+          "title": "same-session fallback-key address change retires loading interaction lifetime",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 313,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:20.792Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjI0ODA1OTAwMDAwMTM3NiwiY2xlYW51cE1zIjowLjAzOTQxMDAwMDAwMTIyNTg1LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-d221dafbf3bbd59827ba",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 322,
+          "column": 3
+        },
+        {
+          "title": "same-session fallback-key address change retires mounted interaction lifetime",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 340,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:21.118Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjU1NTg0Mzk5OTk5ODYxNSwiY2xlYW51cE1zIjowLjAzNTgwMjAwMDAwMjE0OTcyNSwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-ff9e8bc3cc8807cd60db",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 322,
+          "column": 3
+        },
+        {
+          "title": "pending optional form leaves IME composer and genuine Stop usable without global suspension",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 339,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:21.473Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjQwNzgwNzk5OTk5OTkzMiwiY2xlYW51cE1zIjowLjAzMDQzMzAwMDAwMzU0MDY1NiwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-b3f9b7faa3145327bbc6",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 350,
+          "column": 1
+        },
+        {
+          "title": "owning IME Escape native composition is inert in the ready optional form",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 326,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:21.825Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2Ljg3OTMwNTAwMDAwMjIwNSwiY2xlYW51cE1zIjowLjA0NDE4MTAwMDAwMTExNzM1NCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-dd868e2d5edf77bd1b3a",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 379,
+          "column": 3
+        },
+        {
+          "title": "owning IME Escape legacy 229 is inert in the ready optional form",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 332,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:22.165Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjozMDA0Mi4wNTY1NzUsImNsZWFudXBNcyI6MC4wODA0NTAwMDAwMDEyOTIyMSwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-a6373e3f0e47fe0177f1",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 379,
+          "column": 3
+        },
+        {
+          "title": "owning newer modal successor keeps focus when the ready request head changes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 299,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:53.357Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjQ1MDAyMjk5OTk5NzYsImNsZWFudXBNcyI6MC4wMzY0MjgwMDAwMDY3MDgzMTcsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-014bda19cb86e124597d",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 404,
+          "column": 1
+        },
+        {
+          "title": "owning composition lifetime keeps Enter from acknowledging the ready form until compositionend",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 360,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:53.670Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjQxNDY4NDAwMDAwMzAzNSwiY2xlYW51cE1zIjowLjAzMzQ4NDk5OTk5OTkyNzgyLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-f7f36aff3eb131c241a2",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 424,
+          "column": 1
+        },
+        {
+          "title": "owning same-ID schema refresh preserves the composing draft until its real compositionend",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 352,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:54.044Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjE5ODM2MzAwMDAwMzE1NSwiY2xlYW51cE1zIjowLjA0MTExMDAwMDAwNTU3Mzk2NiwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-d8b035996968eacaeeab",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 445,
+          "column": 1
+        },
+        {
+          "title": "focus admission keeps composer intent through the delayed renderer mount",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 262,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:54.410Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjQ1NzM1MTk5OTk5NzYyNywiY2xlYW51cE1zIjowLjAzNjkxNTAwMDAwNDIyODIwNCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-de059d679e4e1b573d1c",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 469,
+          "column": 3
+        },
+        {
+          "title": "focus admission keeps newer-modal intent through the delayed renderer mount",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 256,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:54.686Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjYzODIyNTAwMDAwMjQyMSwiY2xlYW51cE1zIjowLjAzMDU2MzAwMDAwMDI1NjU4LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-d72d826232d68b89b4ea",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 469,
+          "column": 3
+        },
+        {
+          "title": "focus admission keeps blurred intent through the delayed renderer mount",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 266,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:54.956Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjA5MjQxMTk5OTk5ODE0ODUsImNsZWFudXBNcyI6MC4wMzEyMDM5OTk5OTg5NzkyNywiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-56fb3b9f2947c0d11a2b",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 469,
+          "column": 3
+        },
+        {
+          "title": "fresh interaction keeps ordinary autofocus after the genuine renderer delay",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 239,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:55.235Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1Ljc5MDE2MDAwMDAwNDEwNywiY2xlYW51cE1zIjowLjAzMjA3NDAwMDAwMjQ2NzA3NCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-64ce98ceeb07abb1a043",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 501,
+          "column": 1
+        },
+        {
+          "title": "coarse return does not invent editable focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 427,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:55.489Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjA0MjYzODAwMDAwNjI2NCwiY2xlYW51cE1zIjowLjAzMTU5ODk5OTk5NDQ1NzcsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-05fce7c914e1d7a2ae6f",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 517,
+          "column": 3
+        },
+        {
+          "title": "coarse return preserves manual editor intent",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 448,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:04:55.929Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjE1ODM2NTAwMDAwMjk1OSwiY2xlYW51cE1zIjowLjAzMjQ5OTAwMDAwMDgyNTYyLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "453d6ae2a0c007c8e2c3-092d695a1a8e89ebf2a7",
+          "file": "interaction-single-asset-load.spec.ts",
+          "line": 517,
+          "column": 3
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-12T21:03:45.437Z",
+    "duration": 69397.434,
+    "expected": 70,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

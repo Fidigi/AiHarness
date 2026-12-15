@@ -1,0 +1,3 @@
+START pi-web plugin-status-widget
+END pi-web plugin-status-widget OBSERVED 
+AUDIT_WORKFLOWS_COMPLETE pi-web 1/1

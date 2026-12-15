@@ -1,0 +1,41 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/chat.spec.ts:599:3 › Conversation detached agent › reports code copy refusal honestly and preserves the exact highlighted source (5.7s)
+
+
+  1) [chromium] › e2e/chat.spec.ts:599:3 › Conversation detached agent › reports code copy refusal honestly and preserves the exact highlighted source 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: locator('.code-container').getByRole('status')
+    Expected: "Could not copy the code."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" locator('.code-container').getByRole('status') with timeout 5000ms
+      - waiting for locator('.code-container').getByRole('status')
+
+
+      617 |     const status = block.getByRole('status');
+      618 |     await copy.press('Enter');
+    > 619 |     await expect(status).toHaveText('Could not copy the code.');
+          |                          ^
+      620 |     await expect(copy).toBeFocused();
+      621 |     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('');
+      622 |     await copy.press('Enter');
+        at /app/e2e/chat.spec.ts:619:26
+
+    Error Context: test-results/chat-Conversation-detached-95bb4-he-exact-highlighted-source-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/chat-Conversation-detached-95bb4-he-exact-highlighted-source-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/chat-Conversation-detached-95bb4-he-exact-highlighted-source-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/chat.spec.ts:599:3 › Conversation detached agent › reports code copy refusal honestly and preserves the exact highlighted source 

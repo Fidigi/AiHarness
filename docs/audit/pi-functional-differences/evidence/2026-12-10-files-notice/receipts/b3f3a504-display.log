@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/app.spec.ts:9:3 › PWA notice en 1440 light › keeps the offline notice, install action and phone draft reachable (788ms)
+  ✓  2 [chromium] › e2e/app.spec.ts:9:3 › PWA notice fr 1440 dark › keeps the offline notice, install action and phone draft reachable (575ms)
+  ✓  3 [chromium] › e2e/app.spec.ts:9:3 › PWA notice fr 320 light › keeps the offline notice, install action and phone draft reachable (583ms)
+  ✓  4 [chromium] › e2e/app.spec.ts:53:15 › PWA notice fr 320 light › keeps the loaded file actions above the offline notice (685ms)
+  ✓  5 [chromium] › e2e/app.spec.ts:9:3 › PWA notice en 390 dark › keeps the offline notice, install action and phone draft reachable (570ms)
+  ✓  6 [chromium] › e2e/app.spec.ts:53:15 › PWA notice en 390 dark › keeps the loaded file actions above the offline notice (590ms)
+
+  6 passed (5.6s)

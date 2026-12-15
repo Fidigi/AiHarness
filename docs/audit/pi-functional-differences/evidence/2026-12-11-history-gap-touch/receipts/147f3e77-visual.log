@@ -1,0 +1,41 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › desktop-dark garde la mini-carte et les fenêtres lisibles (3.6s)
+  ✓  2 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › desktop-light garde la mini-carte et les fenêtres lisibles (3.2s)
+  ✓  3 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › tablet-dark garde la mini-carte et les fenêtres lisibles (3.1s)
+  ✓  4 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › tablet-light garde la mini-carte et les fenêtres lisibles (3.3s)
+  ✘  5 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-dark garde la mini-carte et les fenêtres lisibles (6.5s)
+  ✓  6 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-light garde la mini-carte et les fenêtres lisibles (2.6s)
+
+
+  1) [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-dark garde la mini-carte et les fenêtres lisibles 
+
+    Error: locator.evaluate: Target crashed 
+    Call log:
+      - waiting for locator('#visual-history-message-101')
+
+
+      872 |       await page.evaluate(() => document.fonts.ready);
+      873 |       await expect.poll(async () => Math.abs(
+    > 874 |         await page.locator('#visual-history-message-101').evaluate(element => element.getBoundingClientRect().top
+          |                                                           ^
+      875 |           - element.closest('.messages-container')!.getBoundingClientRect().top) - priorAnchor,
+      876 |       )).toBeLessThan(3);
+      877 |       // The real pagination assertion above retains its measured user anchor.
+        at /app/e2e/visual.spec.ts:874:59
+        at /app/e2e/visual.spec.ts:873:7
+
+    Error Context: test-results/visual-Régression-visuelle-9dcbc-te-et-les-fenêtres-lisibles-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-9dcbc-te-et-les-fenêtres-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-9dcbc-te-et-les-fenêtres-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-dark garde la mini-carte et les fenêtres lisibles 
+  5 passed (25.3s)

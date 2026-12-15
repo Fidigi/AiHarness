@@ -1,0 +1,42 @@
+
+Running 6 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › keeps chat controls reachable when the desktop file reader narrows the conversation (30.1s)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:105:3 › Short landscape workspace › keeps Stop, reading and the attached multiline draft usable in a short landscape run (676ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:145:3 › layout mobile-narrow sans débordement (1.3s)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:145:3 › layout mobile sans débordement (1.3s)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:145:3 › layout tablet sans débordement (777ms)
+  ✓  6 [chromium] › e2e/keyboard-responsive.spec.ts:145:3 › layout desktop sans débordement (680ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › keeps chat controls reachable when the desktop file reader narrows the conversation 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.press: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('complementary', { name: 'File reader', exact: true }).getByRole('button', { name: 'Close notes.md', exact: true })
+
+
+       97 |   await expect.poll(() => api.requests.filter(request => request.method === 'POST' && request.path.endsWith('/stop')).length).toBe(1);
+       98 |   await expect(stop).toBeHidden(); await expect(composer).toHaveValue('Unsent beside the reader');
+    >  99 |   await reader.getByRole('button', { name: 'Close notes.md', exact: true }).press('Enter');
+          |                                                                             ^
+      100 |   await expect(reader).toBeHidden(); await expect(composer).toHaveValue('Unsent beside the reader');
+      101 | });
+      102 |
+        at /app/e2e/keyboard-responsive.spec.ts:99:77
+
+    Error Context: test-results/keyboard-responsive-keeps--5d6ae-er-narrows-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-keeps--5d6ae-er-narrows-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-keeps--5d6ae-er-narrows-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › keeps chat controls reachable when the desktop file reader narrows the conversation 
+  5 passed (37.3s)

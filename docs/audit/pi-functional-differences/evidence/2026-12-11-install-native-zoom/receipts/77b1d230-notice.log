@@ -1,0 +1,154 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/app.spec.ts:10:16 › PWA notice en 1440 light › keeps the offline notice, install action and phone draft reachable (5.5s)
+  ✘  2 [chromium] › e2e/app.spec.ts:10:16 › PWA notice fr 1440 dark › keeps the offline notice, install action and phone draft reachable (5.5s)
+  ✘  3 [chromium] › e2e/app.spec.ts:10:16 › PWA notice fr 320 light › keeps the offline notice, install action and phone draft reachable (5.6s)
+  ✘  4 [chromium] › e2e/app.spec.ts:10:16 › PWA notice en 390 dark › keeps the offline notice, install action and phone draft reachable (5.6s)
+
+
+  1) [chromium] › e2e/app.spec.ts:10:16 › PWA notice en 1440 light › keeps the offline notice, install action and phone draft reachable 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('.pwa-status')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('.pwa-status') with timeout 5000ms
+      - waiting for locator('.pwa-status')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      46 |       await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+      47 |     } finally { await context.setOffline(false); }
+    > 48 |     await expect(notice).toHaveCount(0);
+         |                          ^
+      49 |     await expect(composer).toHaveValue(draft);
+      50 |     expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
+      51 |     await expect(page).toHaveURL(/\/chat\/notice\?cwd=%2Fworkspace$/);
+        at /app/e2e/app.spec.ts:48:26
+
+    Error Context: test-results/app-PWA-notice-en-1440-lig-7383b-n-and-phone-draft-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-en-1440-lig-7383b-n-and-phone-draft-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-en-1440-lig-7383b-n-and-phone-draft-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/app.spec.ts:10:16 › PWA notice fr 1440 dark › keeps the offline notice, install action and phone draft reachable 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('.pwa-status')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('.pwa-status') with timeout 5000ms
+      - waiting for locator('.pwa-status')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      46 |       await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+      47 |     } finally { await context.setOffline(false); }
+    > 48 |     await expect(notice).toHaveCount(0);
+         |                          ^
+      49 |     await expect(composer).toHaveValue(draft);
+      50 |     expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
+      51 |     await expect(page).toHaveURL(/\/chat\/notice\?cwd=%2Fworkspace$/);
+        at /app/e2e/app.spec.ts:48:26
+
+    Error Context: test-results/app-PWA-notice-fr-1440-dar-7451c-n-and-phone-draft-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-fr-1440-dar-7451c-n-and-phone-draft-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-fr-1440-dar-7451c-n-and-phone-draft-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/app.spec.ts:10:16 › PWA notice fr 320 light › keeps the offline notice, install action and phone draft reachable 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('.pwa-status')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('.pwa-status') with timeout 5000ms
+      - waiting for locator('.pwa-status')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      46 |       await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+      47 |     } finally { await context.setOffline(false); }
+    > 48 |     await expect(notice).toHaveCount(0);
+         |                          ^
+      49 |     await expect(composer).toHaveValue(draft);
+      50 |     expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
+      51 |     await expect(page).toHaveURL(/\/chat\/notice\?cwd=%2Fworkspace$/);
+        at /app/e2e/app.spec.ts:48:26
+
+    Error Context: test-results/app-PWA-notice-fr-320-ligh-75c30-n-and-phone-draft-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-fr-320-ligh-75c30-n-and-phone-draft-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-fr-320-ligh-75c30-n-and-phone-draft-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/app.spec.ts:10:16 › PWA notice en 390 dark › keeps the offline notice, install action and phone draft reachable 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('.pwa-status')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('.pwa-status') with timeout 5000ms
+      - waiting for locator('.pwa-status')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      46 |       await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+      47 |     } finally { await context.setOffline(false); }
+    > 48 |     await expect(notice).toHaveCount(0);
+         |                          ^
+      49 |     await expect(composer).toHaveValue(draft);
+      50 |     expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
+      51 |     await expect(page).toHaveURL(/\/chat\/notice\?cwd=%2Fworkspace$/);
+        at /app/e2e/app.spec.ts:48:26
+
+    Error Context: test-results/app-PWA-notice-en-390-dark-2bb14-n-and-phone-draft-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-en-390-dark-2bb14-n-and-phone-draft-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-en-390-dark-2bb14-n-and-phone-draft-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/app.spec.ts:10:16 › PWA notice en 1440 light › keeps the offline notice, install action and phone draft reachable 
+    [chromium] › e2e/app.spec.ts:10:16 › PWA notice fr 1440 dark › keeps the offline notice, install action and phone draft reachable 
+    [chromium] › e2e/app.spec.ts:10:16 › PWA notice fr 320 light › keeps the offline notice, install action and phone draft reachable 
+    [chromium] › e2e/app.spec.ts:10:16 › PWA notice en 390 dark › keeps the offline notice, install action and phone draft reachable 

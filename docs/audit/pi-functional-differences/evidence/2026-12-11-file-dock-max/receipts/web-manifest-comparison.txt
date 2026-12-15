@@ -1,0 +1,4 @@
+  140 docs/audit/pi-functional-differences/evidence/2026-12-11-file-dock-max/receipts/34d216f7-web.sha
+  140 docs/audit/pi-functional-differences/evidence/2026-12-11-file-dock-max/receipts/877de2b6-web.sha
+  140 docs/audit/pi-functional-differences/evidence/2026-12-11-file-dock-max/receipts/dffa13da-web.sha
+  420 total

@@ -1,0 +1,18 @@
+# Stop only the side run above the desktop terminal dock
+
+VIS-05, VIS-09, PAR-03 and QA-01 remain PARTIAL. Test-only candidate `6974aa859508218137aa73d8660b6c55b43f3468`. The [desktop dock case](../2026-12-11-desktop-side-dock/README.md) verified the parent and side editors with a streaming parent but no side run. The [mobile hide/restore](../2026-12-11-phone-side-dock/README.md) remains separate and unchanged.
+
+The extended [native conversation scenario](../../../../../e2e/conversation-live.spec.ts) explicitly starts the saved side chat while the parent streams and the original PTY remains open. Both model responses are held on the synthetic loopback transport in a disposable workspace. The side editor and its named Stop are above the dock and center-hit-testable before the click. The side run ID differs from the parent's. The browser emits exactly one side start and one Stop of that side run after the prior draft-restoration step, excluding ordinary resize requests to the original PTY. The side reaches `stopped`, the parent stays `streaming`, and the same xterm remains connected to the single running PTY of the same workspace. The exact unsent drafts and parent URL survive; each model receives one call. This is separate from controls when Files, PWA notices, or the phone foreground side pane cover the dock. No change to product, ownership, golden, or dispatch policy.
+
+| Profile | Both streaming | Only side stopped |
+| --- | --- | --- |
+| FR/light 1280 × 900 | [PNG](./captures/fr-light-1280-both-running.png) | [PNG](./captures/fr-light-1280-side-stopped.png) |
+| EN/dark 1440 × 900 | [PNG](./captures/en-dark-1440-both-running.png) | [PNG](./captures/en-dark-1440-side-stopped.png) |
+
+Pinned Pi Web `0.21.0` (`2ca2638e95d3381ae7f4a6404a63b09f031be2f3`) shows an independent [side editor](../2026-12-06/pi-web/workflows/side-chat-draft-restoration-side-pane.png) and separately [targeted Stop during parallel work](../2026-12-06/pi-web/workflows/parallel-runs-targeted-stop-both-running.png). Neither combines that operation with a live dock; this compares affordances, not runtime parity. In the FR capture the disabled Delete wraps below Stop; in EN it fits on the same row. The [FR/light 320](./captures/fr-light-320-control.png) and [EN/dark 390](./captures/en-dark-390-control.png) mobile controls show the original terminal reopened from the parent, not a simultaneous side run.
+
+## Replay
+
+Freeze by `git archive` and `tar --touch`, copy pinned `build-inputs/plantuml.jar`, and run `make build-test IMAGE_TEST=ai-harness:v013-6974aa85 PLANTUML_OFFLINE=1`. The [runner](./run.sh) uses the [conversation](./settled.config.ts), [terminal](./terminal-dock.config.ts) and [visual](./written-files.config.ts) configs with one worker and zero retries. An [overlay on the retained `cfb1d7ad` image](./receipts/probe.log) passes both desktop profiles independently of the frozen run.
+
+Frozen image `sha256:dcc661e3d67469282ca5fc7332611b90acf2e0af6af90bbf8ec7f83a383bddcc`: [build](./receipts/6974aa85-build.exit), [typecheck](./receipts/6974aa85-typecheck.exit), [13 native conversations](./receipts/6974aa85-models.log), [two PTY lifetimes](./receipts/6974aa85-native.exit), [73 source/HTTP/runtime cases](./receipts/6974aa85-owners.exit), [13 terminal controls](./receipts/6974aa85-controls.exit) and [eight no-update visuals](./receipts/6974aa85-visual.exit) passed. The first [Files asset process](./receipts/6974aa85-assets.exit) exited 139 with no output ([Docker receipt](./receipts/assets-container.txt)); a [separate same-image invocation](./receipts/6974aa85-assets-replay.log) passed nine selected cases. All [140 Web paths and SHA-256 digests](./receipts/web-manifest-comparison.txt) equal `cfb1d7ad`. [Checksums](./SHA256SUMS).

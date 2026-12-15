@@ -1,0 +1,117 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 320 › reports and explicitly retries a failed diff (5.7s)
+  ✘  2 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 390 › reports and explicitly retries a failed diff (0ms)
+  ✘  3 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 1440 › reports and explicitly retries a failed diff (5.7s)
+  ✘  4 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 1440 › reports and explicitly retries a failed diff (5.6s)
+
+
+  1) [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 320 › reports and explicitly retries a failed diff 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.viewer-content').getByRole('alert')
+    Expected: "Impossible de charger le diff. Sélectionnez à nouveau Diff pour réessayer."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.viewer-content').getByRole('alert') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.viewer-content').getByRole('alert')
+
+
+      563 |       await page.mouse.move(0, height - 1);
+      564 |       await page.screenshot({ path: testInfo.outputPath('failed-diff.png'), animations: 'disabled', caret: 'hide' });
+    > 565 |       await expect(content.getByRole('alert')).toHaveText(fr
+          |                                                ^
+      566 |         ? 'Impossible de charger le diff. Sélectionnez à nouveau Diff pour réessayer.'
+      567 |         : 'Could not load the diff. Select Diff again to retry.');
+      568 |       await expect(content).not.toContainText('SYNTHETIC_DIFF_UNAVAILABLE');
+        at /app/e2e/files.spec.ts:565:48
+
+    Error Context: test-results/files-unchanged-file-diff--8f71f-citly-retries-a-failed-diff-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-unchanged-file-diff--8f71f-citly-retries-a-failed-diff-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-unchanged-file-diff--8f71f-citly-retries-a-failed-diff-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 390 › reports and explicitly retries a failed diff 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  3) [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 1440 › reports and explicitly retries a failed diff 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'File reader', exact: true }).locator('.viewer-content').getByRole('alert')
+    Expected: "Could not load the diff. Select Diff again to retry."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'File reader', exact: true }).locator('.viewer-content').getByRole('alert') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader', exact: true }).locator('.viewer-content').getByRole('alert')
+
+
+      563 |       await page.mouse.move(0, height - 1);
+      564 |       await page.screenshot({ path: testInfo.outputPath('failed-diff.png'), animations: 'disabled', caret: 'hide' });
+    > 565 |       await expect(content.getByRole('alert')).toHaveText(fr
+          |                                                ^
+      566 |         ? 'Impossible de charger le diff. Sélectionnez à nouveau Diff pour réessayer.'
+      567 |         : 'Could not load the diff. Select Diff again to retry.');
+      568 |       await expect(content).not.toContainText('SYNTHETIC_DIFF_UNAVAILABLE');
+        at /app/e2e/files.spec.ts:565:48
+
+    Error Context: test-results/files-unchanged-file-diff--8a180-citly-retries-a-failed-diff-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-unchanged-file-diff--8a180-citly-retries-a-failed-diff-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-unchanged-file-diff--8a180-citly-retries-a-failed-diff-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 1440 › reports and explicitly retries a failed diff 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.viewer-content').getByRole('alert')
+    Expected: "Impossible de charger le diff. Sélectionnez à nouveau Diff pour réessayer."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.viewer-content').getByRole('alert') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.viewer-content').getByRole('alert')
+
+
+      563 |       await page.mouse.move(0, height - 1);
+      564 |       await page.screenshot({ path: testInfo.outputPath('failed-diff.png'), animations: 'disabled', caret: 'hide' });
+    > 565 |       await expect(content.getByRole('alert')).toHaveText(fr
+          |                                                ^
+      566 |         ? 'Impossible de charger le diff. Sélectionnez à nouveau Diff pour réessayer.'
+      567 |         : 'Could not load the diff. Select Diff again to retry.');
+      568 |       await expect(content).not.toContainText('SYNTHETIC_DIFF_UNAVAILABLE');
+        at /app/e2e/files.spec.ts:565:48
+
+    Error Context: test-results/files-unchanged-file-diff--617ad-citly-retries-a-failed-diff-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-unchanged-file-diff--617ad-citly-retries-a-failed-diff-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-unchanged-file-diff--617ad-citly-retries-a-failed-diff-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 320 › reports and explicitly retries a failed diff 
+    [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 390 › reports and explicitly retries a failed diff 
+    [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 1440 › reports and explicitly retries a failed diff 
+    [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 1440 › reports and explicitly retries a failed diff 

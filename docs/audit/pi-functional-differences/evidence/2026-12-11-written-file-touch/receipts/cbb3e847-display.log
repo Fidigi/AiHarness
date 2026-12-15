@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/files.spec.ts:291:3 › written file controls fr 320 › opens the exact listed source without dispatching (826ms)
+  ✓  2 [chromium] › e2e/files.spec.ts:291:3 › written file controls en 390 › opens the exact listed source without dispatching (589ms)
+  ✓  3 [chromium] › e2e/files.spec.ts:291:3 › written file controls en 1440 › opens the exact listed source without dispatching (643ms)
+  ✓  4 [chromium] › e2e/files.spec.ts:291:3 › written file controls fr 1440 › opens the exact listed source without dispatching (628ms)
+
+  4 passed (4.7s)

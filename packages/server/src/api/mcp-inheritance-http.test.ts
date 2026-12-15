@@ -46,6 +46,27 @@ afterAll(async () => {
 });
 
 describe('authenticated native HTTP targetless MCP inheritance', () => {
+  it('tests an explicitly selected stateless dialect only after project trust and operator admission', async () => {
+    const f = await fixture();
+    const wire = path.join(root, 'stateless-wire.jsonl');
+    await writeFile(f.globalFile, JSON.stringify({ mcpServers: { shared: { command: process.execPath, args: [peer, '--stateless'],
+      protocolVersion: '2026-07-28', env: { MCP_TEST_WIRE_LOG: wire } } } }));
+    const target = { cwd: f.cwd, scope: 'project', name: 'shared' };
+    await f.inventory();
+    expect((await post('/api/mcp/test', target)).status).toBe(403);
+    await f.trust();
+    expect((await post('/api/mcp/test', target, user)).status).toBe(403);
+    await expect(access(wire)).rejects.toMatchObject({ code: 'ENOENT' });
+    const result = await post('/api/mcp/test', target);
+    expect(result.status).toBe(200);
+    expect(await result.json()).toMatchObject({ result: { state: 'connected', toolCount: 2, serverInfo: { name: 'stateless-stdio' } } });
+    const methods = (await readFile(wire, 'utf8')).trim().split('\n').map(line => JSON.parse(line).method);
+    expect(methods).toEqual(['server/discover', 'tools/list', 'resources/list', 'resources/templates/list', 'prompts/list']);
+    await writeFile(f.projectFile, JSON.stringify({ mcpServers: { shared: { protocolVersion: '2025-11-25' } } }));
+    expect((await post('/api/mcp/test', target)).status).toBe(409);
+    expect((await readFile(wire, 'utf8')).trim().split('\n')).toHaveLength(methods.length);
+  });
+
   it('keeps inventory passive/pretrust-private and tests inherited controls without revealing global values', async () => {
     const f = await fixture();
     expect((await fetch(`${base}/api/mcp`)).status).toBe(401);

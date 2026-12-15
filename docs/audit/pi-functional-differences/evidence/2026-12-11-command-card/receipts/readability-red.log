@@ -1,0 +1,34 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › fr-mobile-light garde les files et la commande lisibles (943ms)
+
+
+  1) [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › fr-mobile-light garde les files et la commande lisibles 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      1256 |       await expect(commandStop).toBeVisible();
+      1257 |       if (scenario.width <= 390) {
+    > 1258 |         expect(await command.locator('header code').evaluate(code => code.scrollWidth <= code.clientWidth)).toBe(true);
+           |                                                                                                             ^
+      1259 |         const box = (await commandStop.boundingBox())!;
+      1260 |         expect(box.width).toBeGreaterThanOrEqual(44);
+      1261 |         expect(box.height).toBeGreaterThanOrEqual(44);
+        at /app/e2e/visual.spec.ts:1258:109
+
+    Error Context: test-results/visual-Régression-visuelle-13631-les-et-la-commande-lisibles-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-13631-les-et-la-commande-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-13631-les-et-la-commande-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › fr-mobile-light garde les files et la commande lisibles 

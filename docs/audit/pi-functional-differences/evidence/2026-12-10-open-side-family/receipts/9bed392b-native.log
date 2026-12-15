@@ -1,0 +1,42 @@
+
+Running 3 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:562:1 › side draft survives visiting another conversation and returning to the parent (6.6s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:700:1 › family opens the empty native side pane without creating a conversation or stopping the parent (765ms)
+  ✘  3 [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (2.4s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit 
+
+    Error: locator.tap: The page does not support tap. Use hasTouch context option to enable touch support.
+
+      894 |       await expect(sideFamily).toBeVisible();
+      895 |       await expect(page.locator('.subagent-toggle')).toHaveCount(1);
+    > 896 |       await sideFamily.tap();
+          |                        ^
+      897 |       await expect(parentLink.getByRole('img', { name: 'Agent running' })).toBeVisible();
+      898 |       await expect(sideLink).toHaveAttribute('aria-current', 'true');
+      899 |       await expect(sideLink.getByRole('img', { name: 'Agent running' })).toBeVisible();
+        at /app/e2e/conversation-live.spec.ts:896:24
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/attachments/canonical-failure-state-6ec904de30b509315de5b0bbbcc3443d195ffce2.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit 
+  2 passed (1.3m)

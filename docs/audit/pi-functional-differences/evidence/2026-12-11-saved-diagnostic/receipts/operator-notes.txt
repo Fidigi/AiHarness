@@ -1,0 +1,2 @@
+A combined diagnostic and documentation lint command hit the host tool timeout of 8 seconds; the full documentation lint below is run separately.
+A premature lint-docs invocation exited Make 2 because SHA256SUMS had not yet been generated; it passed after the manifest was written.

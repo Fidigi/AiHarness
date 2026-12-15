@@ -1,0 +1,1 @@
+name=/aih-component-stale-cancel-overlay image=sha256:ee0908bf75ce0faa5597214b83e3ac9f0c0b18445e8888359e1edbc69a7e4f98 network=none state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T08:25:19.447552568Z","FinishedAt":"2026-12-13T08:25:24.757667595Z"}

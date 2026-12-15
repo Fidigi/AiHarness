@@ -1,0 +1,12 @@
+Observed distinct loopback API responses: {('GET', 200): 235, ('POST', 200): 39, ('POST', 201): 3, ('POST', 404): 4, ('POST', 409): 1, ('GET', -1): 1, ('DELETE', 200): 4, ('POST', 403): 1, ('GET', 429): 5}
+2026-12-13T01:34:09.183Z GET /api/agent/palette 429 {'ratelimit-limit': '300', 'ratelimit-remaining': '0', 'ratelimit-reset': '1797125701', 'retry-after': '52'}
+2026-12-13T01:34:09.183Z GET /api/configuration/effective 429 {'ratelimit-limit': '300', 'ratelimit-remaining': '0', 'ratelimit-reset': '1797125701', 'retry-after': '52'}
+2026-12-13T01:34:09.183Z GET /api/agent/running 429 {'ratelimit-limit': '300', 'ratelimit-remaining': '0', 'ratelimit-reset': '1797125701', 'retry-after': '52'}
+2026-12-13T01:34:09.186Z GET /api/agent/sessions/:id/events 429 {'ratelimit-limit': '300', 'ratelimit-remaining': '0', 'ratelimit-reset': '1797125701', 'retry-after': '52'}
+2026-12-13T01:34:09.223Z GET /api/agent/sessions/:id/state 429 {'ratelimit-limit': '300', 'ratelimit-remaining': '0', 'ratelimit-reset': '1797125701', 'retry-after': '52'}
+First/last successful limit-300 reads: ('2026-12-13T01:34:02.510Z', '/api/agent/running', '228', '1797125701') ('2026-12-13T01:34:09.169Z', '/api/skills', '0', '1797125701')
+Refused GET count: /api/agent/palette 429 1
+Refused GET count: /api/agent/running 429 1
+Refused GET count: /api/agent/sessions/:id/events 429 1
+Refused GET count: /api/agent/sessions/:id/state 429 1
+Refused GET count: /api/configuration/effective 429 1

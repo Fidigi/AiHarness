@@ -1,0 +1,154 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 320 › reads tool details without refetching and recovers after explicit reopen (6.8s)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 390 › reads tool details without refetching and recovers after explicit reopen (6.8s)
+  ✘  3 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 1440 › reads tool details without refetching and recovers after explicit reopen (6.5s)
+  ✘  4 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 1440 › reads tool details without refetching and recovers after explicit reopen (6.5s)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 320 › reads tool details without refetching and recovers after explicit reopen 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Informations', exact: true }).locator('dd').first()
+    Expected: "context-target"
+    Received: "context-target Copier"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Informations', exact: true }).locator('dd').first() with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Informations', exact: true }).locator('dd').first()
+        12 × locator resolved to <dd>…</dd>
+           - unexpected value "context-target Copier"
+
+
+      398 |       await expect(loading).toBeVisible();
+      399 |       await openPanel(toolbar.getByRole('button', { name: infoName, exact: true }));
+    > 400 |       await expect(info.locator('dd').first()).toHaveText('context-target');
+          |                                                ^
+      401 |       await expect(panel).toHaveCount(0);
+      402 |     } finally { releaseStale(); }
+      403 |     expect(await (await lateResponse).finished()).toBeNull();
+        at /app/e2e/keyboard-responsive.spec.ts:400:48
+
+    Error Context: test-results/keyboard-responsive-contex-8a11e-overs-after-explicit-reopen-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-8a11e-overs-after-explicit-reopen-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-8a11e-overs-after-explicit-reopen-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 390 › reads tool details without refetching and recovers after explicit reopen 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Information', exact: true }).locator('dd').first()
+    Expected: "context-target"
+    Received: "context-target Copy"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Information', exact: true }).locator('dd').first() with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Information', exact: true }).locator('dd').first()
+        12 × locator resolved to <dd>…</dd>
+           - unexpected value "context-target Copy"
+
+
+      398 |       await expect(loading).toBeVisible();
+      399 |       await openPanel(toolbar.getByRole('button', { name: infoName, exact: true }));
+    > 400 |       await expect(info.locator('dd').first()).toHaveText('context-target');
+          |                                                ^
+      401 |       await expect(panel).toHaveCount(0);
+      402 |     } finally { releaseStale(); }
+      403 |     expect(await (await lateResponse).finished()).toBeNull();
+        at /app/e2e/keyboard-responsive.spec.ts:400:48
+
+    Error Context: test-results/keyboard-responsive-contex-8cbef-overs-after-explicit-reopen-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-8cbef-overs-after-explicit-reopen-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-8cbef-overs-after-explicit-reopen-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 1440 › reads tool details without refetching and recovers after explicit reopen 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Information', exact: true }).locator('dd').first()
+    Expected: "context-target"
+    Received: "context-target Copy"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Information', exact: true }).locator('dd').first() with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Information', exact: true }).locator('dd').first()
+        11 × locator resolved to <dd>…</dd>
+           - unexpected value "context-target Copy"
+
+
+      398 |       await expect(loading).toBeVisible();
+      399 |       await openPanel(toolbar.getByRole('button', { name: infoName, exact: true }));
+    > 400 |       await expect(info.locator('dd').first()).toHaveText('context-target');
+          |                                                ^
+      401 |       await expect(panel).toHaveCount(0);
+      402 |     } finally { releaseStale(); }
+      403 |     expect(await (await lateResponse).finished()).toBeNull();
+        at /app/e2e/keyboard-responsive.spec.ts:400:48
+
+    Error Context: test-results/keyboard-responsive-contex-c9f1c-overs-after-explicit-reopen-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-c9f1c-overs-after-explicit-reopen-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-c9f1c-overs-after-explicit-reopen-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 1440 › reads tool details without refetching and recovers after explicit reopen 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Informations', exact: true }).locator('dd').first()
+    Expected: "context-target"
+    Received: "context-target Copier"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Informations', exact: true }).locator('dd').first() with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Informations', exact: true }).locator('dd').first()
+        13 × locator resolved to <dd>…</dd>
+           - unexpected value "context-target Copier"
+
+
+      398 |       await expect(loading).toBeVisible();
+      399 |       await openPanel(toolbar.getByRole('button', { name: infoName, exact: true }));
+    > 400 |       await expect(info.locator('dd').first()).toHaveText('context-target');
+          |                                                ^
+      401 |       await expect(panel).toHaveCount(0);
+      402 |     } finally { releaseStale(); }
+      403 |     expect(await (await lateResponse).finished()).toBeNull();
+        at /app/e2e/keyboard-responsive.spec.ts:400:48
+
+    Error Context: test-results/keyboard-responsive-contex-cdb64-overs-after-explicit-reopen-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-cdb64-overs-after-explicit-reopen-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-cdb64-overs-after-explicit-reopen-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 320 › reads tool details without refetching and recovers after explicit reopen 
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 390 › reads tool details without refetching and recovers after explicit reopen 
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 1440 › reads tool details without refetching and recovers after explicit reopen 
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 1440 › reads tool details without refetching and recovers after explicit reopen 

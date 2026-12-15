@@ -1,0 +1,13 @@
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run ai-harness@0.1.0 npx
+[WebServer] npm notice run 'vite' preview --host 0.0.0.0 --port 3080
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/workspace-asset-load.spec.ts:277:3 › palette optional asset: rejected import (en) reports locally, stays rejected until reload and leaves chat usable (829ms)
+  ✓  2 [chromium] › e2e/workspace-asset-load.spec.ts:277:3 › palette optional asset: rejected import (fr) reports locally, stays rejected until reload and leaves chat usable (711ms)
+
+  2 passed (8.8s)

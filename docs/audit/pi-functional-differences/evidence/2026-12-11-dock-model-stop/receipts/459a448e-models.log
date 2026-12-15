@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:708:1 › native phone pending queue recall and clear leave the held model running (724ms)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock fr/1060 (2.3s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock en/1440 (1.4s)
+
+  3 passed (18.1s)

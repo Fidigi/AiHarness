@@ -1,0 +1,16 @@
+
+Running 9 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1079:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input (2.0s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1079:5 › native long reply above dock en/390 › reads both ends of a saved reply and copies it exactly without terminal input (1.6s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:2335:76 › native rich reading desktop light (2.7s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:2335:76 › native rich reading desktop dark (2.6s)
+  ✓  5 [chromium] › e2e/conversation-live.spec.ts:2335:76 › native rich reading mobile light (2.4s)
+  ✓  6 [chromium] › e2e/conversation-live.spec.ts:2335:76 › native rich reading mobile dark (2.4s)
+  ✓  7 [chromium] › e2e/conversation-live.spec.ts:2384:1 › native partial provider error remains durable after reconnect and reload (719ms)
+  ✓  8 [chromium] › e2e/conversation-live.spec.ts:2395:1 › native large stream stays responsive and converges without duplicate output (1.5s)
+  ✓  9 [chromium] › e2e/conversation-live.spec.ts:2773:1 › native historical selection and its focused action survive new live output (2.1s)
+
+  9 passed (2.3m)

@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:562:1 › side draft survives visiting another conversation and returning to the parent (6.7s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:700:1 › family opens the empty native side pane without creating a conversation or stopping the parent (1.3s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (5.3s)
+
+  3 passed (1.4m)

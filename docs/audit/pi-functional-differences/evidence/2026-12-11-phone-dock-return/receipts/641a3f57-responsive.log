@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:949:3 › Short landscape workspace › keeps Stop, reading and the attached multiline draft usable in a short landscape run (1.3s)
+
+  1 passed (3.9s)

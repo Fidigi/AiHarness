@@ -1,0 +1,54 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/light/1280 (16.6s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  2 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 (9.4s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  3 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 (6.6s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  4 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/dark/1280 (9.4s)
+
+
+  1) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 ─────────
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "singleRow": true,
+    +   "singleRow": false,
+        "targets": true,
+        "textVisible": true,
+        "widthFits": true,
+      }
+
+      152 |             textVisible: text.top >= pager.bottom && text.bottom <= frame.bottom + 1,
+      153 |           };
+    > 154 |         })).toEqual({ singleRow: true, widthFits: true, targets: true, textVisible: true });
+          |             ^
+      155 |       }
+      156 |     } finally {
+      157 |       await touch?.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+        at /app/e2e/file-previews-live.spec.ts:154:13
+
+    Error Context: test-results/file-previews-live-native-file-previews-fr-light-390-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-fr-light-390-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-fr-light-390-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 ──────────
+  3 passed (53.7s)

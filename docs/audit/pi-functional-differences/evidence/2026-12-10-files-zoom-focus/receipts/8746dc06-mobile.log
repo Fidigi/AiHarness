@@ -1,0 +1,80 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/files-escape-display.spec.ts:7:3 › fr-320-light › Escape restores the focused narrow file layer without retiring the held run (5.9s)
+  ✘  2 [chromium] › e2e/files-escape-display.spec.ts:7:3 › en-390-dark › Escape restores the focused narrow file layer without retiring the held run (5.8s)
+
+
+  1) [chromium] › e2e/files-escape-display.spec.ts:7:3 › fr-320-light › Escape restores the focused narrow file layer without retiring the held run 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('button', { name: 'Explorateur du workspace', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('button', { name: 'Explorateur du workspace', exact: true }) with timeout 5000ms
+      - waiting for getByRole('button', { name: 'Explorateur du workspace', exact: true })
+        14 × locator resolved to <button class="mobile-files" aria-expanded="false" aria-label="Explorateur du workspace">…</button>
+           - unexpected value "inactive"
+
+
+      36 |     await expect(files).toHaveCount(0);
+      37 |     await page.screenshot({ path: `/tmp/files-escape-${locale}-${width}-${theme}.png`, animations: 'disabled' });
+    > 38 |     await expect(page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true })).toBeFocused();
+         |                                                                                                                           ^
+      39 |     await stop.click({ trial: true });
+      40 |     await expect(input).toHaveValue(value);
+      41 |     expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+        at /app/e2e/files-escape-display.spec.ts:38:123
+
+    Error Context: test-results/files-escape-display-fr-32-06929-thout-retiring-the-held-run-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-escape-display-fr-32-06929-thout-retiring-the-held-run-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-escape-display-fr-32-06929-thout-retiring-the-held-run-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/files-escape-display.spec.ts:7:3 › en-390-dark › Escape restores the focused narrow file layer without retiring the held run 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('button', { name: 'Workspace explorer', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('button', { name: 'Workspace explorer', exact: true }) with timeout 5000ms
+      - waiting for getByRole('button', { name: 'Workspace explorer', exact: true })
+        14 × locator resolved to <button class="mobile-files" aria-expanded="false" aria-label="Workspace explorer">…</button>
+           - unexpected value "inactive"
+
+
+      36 |     await expect(files).toHaveCount(0);
+      37 |     await page.screenshot({ path: `/tmp/files-escape-${locale}-${width}-${theme}.png`, animations: 'disabled' });
+    > 38 |     await expect(page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true })).toBeFocused();
+         |                                                                                                                           ^
+      39 |     await stop.click({ trial: true });
+      40 |     await expect(input).toHaveValue(value);
+      41 |     expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+        at /app/e2e/files-escape-display.spec.ts:38:123
+
+    Error Context: test-results/files-escape-display-en-39-b318e-thout-retiring-the-held-run-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-escape-display-en-39-b318e-thout-retiring-the-held-run-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-escape-display-en-39-b318e-thout-retiring-the-held-run-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/files-escape-display.spec.ts:7:3 › fr-320-light › Escape restores the focused narrow file layer without retiring the held run 
+    [chromium] › e2e/files-escape-display.spec.ts:7:3 › en-390-dark › Escape restores the focused narrow file layer without retiring the held run 

@@ -1,0 +1,3 @@
+START pi-web plugin-custom-panel
+END pi-web plugin-custom-panel OBSERVED 
+AUDIT_WORKFLOWS_COMPLETE pi-web 1/1

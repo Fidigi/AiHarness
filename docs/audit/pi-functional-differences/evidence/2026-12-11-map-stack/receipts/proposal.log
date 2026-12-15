@@ -1,0 +1,12 @@
+522362f986821e85d754c77dc2720eb65672837f0b880730db42748bd40864cc
+
+Running 2 tests using 1 worker
+
+/app/e2e/visual.spec.ts-snapshots/history-minimap-mobile-dark-chromium-linux.png is re-generated, writing actual.
+/app/e2e/visual.spec.ts-snapshots/history-minimap-mobile-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  1 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-dark garde la mini-carte et les fenêtres lisibles (3.2s)
+/app/e2e/visual.spec.ts-snapshots/history-minimap-mobile-light-chromium-linux.png is re-generated, writing actual.
+/app/e2e/visual.spec.ts-snapshots/history-minimap-mobile-light-chromium-linux.png is re-generated, writing actual.
+  ✓  2 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-light garde la mini-carte et les fenêtres lisibles (2.9s)
+
+  2 passed (8.2s)

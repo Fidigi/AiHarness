@@ -1,0 +1,873 @@
+{
+  "config": {
+    "argv": [
+      "/usr/local/bin/node",
+      "/app/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config=e2e/pane-lifetime.config.ts",
+      "--workers=1",
+      "--retries=0",
+      "--output=test-results/pane"
+    ],
+    "configFile": "/app/e2e/pane-lifetime.config.ts",
+    "rootDir": "/app/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": true,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "liveDataDir": "/tmp/aiharness-playwright-353",
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/app/test-results/pane",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "liveDataDir": "/tmp/aiharness-playwright-353",
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/app/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "pane-lifetime.spec.ts"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "github",
+        null
+      ],
+      [
+        "html",
+        {
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        null
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "pane-lifetime.spec.ts",
+      "file": "pane-lifetime.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "built Settings assets restore project-specific group, row and scope intent without submitting configuration",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4644,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:55:08.647Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjoyMy4wNTE3MzQ5OTk5OTk5NSwiY2xlYW51cE1zIjowLjExNDE0NDk5OTk5OTU1Mjk3LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "66506c64e09f71f6233e-13553b2e1e7979ccb19f",
+          "file": "pane-lifetime.spec.ts",
+          "line": 19,
+          "column": 1
+        },
+        {
+          "title": "built Settings assets restore registry entries per workspace without installation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2368,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:55:13.456Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo3LjAxMTY4MDk5OTk5OTk1MywiY2xlYW51cE1zIjowLjA2NTY5ODAwMDAwMDMzODY1LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "66506c64e09f71f6233e-b7bf91f9b96437bf60cc",
+          "file": "pane-lifetime.spec.ts",
+          "line": 96,
+          "column": 1
+        },
+        {
+          "title": "built Settings assets refresh mounted sections and return focus after canonical MCP trust grant",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 893,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:55:15.839Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjgyNTkxNzk5OTk5OTU0NywiY2xlYW51cE1zIjowLjAzNDAyODAwMDAwMDAzNDgxLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "66506c64e09f71f6233e-46934cabf560114027b1",
+          "file": "pane-lifetime.spec.ts",
+          "line": 118,
+          "column": 1
+        },
+        {
+          "title": "built desktop selection actions stay anchored after native viewport scroll without stealing keyboard focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1290,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:55:16.747Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjExMTc0NTAwMDAwMDE1NSwiY2xlYW51cE1zIjowLjAzNjg3MjAwMDAwMDU4NTEsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "66506c64e09f71f6233e-0f2c6507b19e952f0fe2",
+          "file": "pane-lifetime.spec.ts",
+          "line": 150,
+          "column": 3
+        },
+        {
+          "title": "built mobile selection actions stay anchored after native viewport scroll without stealing keyboard focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1649,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:55:18.051Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjI5NzczODk5OTk5OTYzOCwiY2xlYW51cE1zIjowLjA4MjU5NDAwMDAwMTMzNjEsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "66506c64e09f71f6233e-62b346dc9aa77742c31d",
+          "file": "pane-lifetime.spec.ts",
+          "line": 150,
+          "column": 3
+        },
+        {
+          "title": "a shortcut at the bootstrap DOM commit is registered before the passive task",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 276,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:55:19.714Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjA1OTEyMzk5OTk5OTQyOSwiY2xlYW51cE1zIjowLjAzNjA0Nzk5OTk5OTkzNzAyLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "66506c64e09f71f6233e-a918975b04a57b0596e7",
+          "file": "pane-lifetime.spec.ts",
+          "line": 156,
+          "column": 1
+        },
+        {
+          "title": "picker return cannot overwrite a newer explicit focus at close commit",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 397,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:55:20.004Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjEwNTI4NTk5OTk5OTk3OCwiY2xlYW51cE1zIjowLjA0MDM0MDk5OTk5OTg5ODQ4NiwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "66506c64e09f71f6233e-2cf7fb955972a91cb29c",
+          "file": "pane-lifetime.spec.ts",
+          "line": 172,
+          "column": 1
+        },
+        {
+          "title": "bootstrap file preference survives the next sidebar shortcut",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 308,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:55:20.414Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjA5ODc5Nzk5OTk5OTA3ODUsImNsZWFudXBNcyI6MC4wODA0NjkwMDAwMDA0NDg0MywiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "66506c64e09f71f6233e-dda637d671ef1b7a250a",
+          "file": "pane-lifetime.spec.ts",
+          "line": 202,
+          "column": 1
+        },
+        {
+          "title": "picker retirement does not cancel the nested folder modal initial focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 381,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:55:20.735Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjMzNjI1MTk5OTk5OTE0OSwiY2xlYW51cE1zIjowLjA0ODYzODk5OTk5ODcyOTU2LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "66506c64e09f71f6233e-48dc486889e2aa387e69",
+          "file": "pane-lifetime.spec.ts",
+          "line": 219,
+          "column": 1
+        }
+      ],
+      "suites": [
+        {
+          "title": "desktop Escape stack",
+          "file": "pane-lifetime.spec.ts",
+          "line": 256,
+          "column": 8,
+          "specs": [
+            {
+              "title": "IME then nearest composer menu then agent Stop, without draft loss or repeat fan-out",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 461,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:55:21.129Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1LjQwMzAzMzAwMDAwMDUwNSwiY2xlYW51cE1zIjowLjA1NTY1MTAwMDAwMDU4MDEsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "66506c64e09f71f6233e-ba9d7967f9c6d99c164c",
+              "file": "pane-lifetime.spec.ts",
+              "line": 259,
+              "column": 5
+            },
+            {
+              "title": "nested folder and picker consume separate Escapes and return focus without an unsolicited mobile editor",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 432,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:55:21.603Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1LjIxNzI0MTAwMDAwMDI4NiwiY2xlYW51cE1zIjowLjAzNzg3Nzk5OTk5OTE4MjA2NiwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "66506c64e09f71f6233e-79da55d28b7857206698",
+              "file": "pane-lifetime.spec.ts",
+              "line": 283,
+              "column": 5
+            },
+            {
+              "title": "dialog before Settings before chat, with IME protection and exact route return",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1257,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:55:22.048Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo5LjE2NDI0Nzk5OTk5OTEzNCwiY2xlYW51cE1zIjowLjAyODIzNjAwMDAwMDEwNjI4NywiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "66506c64e09f71f6233e-80ba558c462db5f61324",
+              "file": "pane-lifetime.spec.ts",
+              "line": 299,
+              "column": 5
+            },
+            {
+              "title": "the inline profile dialog owns Escape before Settings and restores its create button",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1305,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:55:23.323Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1LjE0NDIyNDAwMDAwMTQ4NiwiY2xlYW51cE1zIjowLjAzMjE3OTAwMDAwMTYzMzU0LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "66506c64e09f71f6233e-b26f8386fc5b2e784b07",
+              "file": "pane-lifetime.spec.ts",
+              "line": 324,
+              "column": 5
+            },
+            {
+              "title": "a global palette takes priority over an already open picker and returns ownership to it",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 376,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:55:24.640Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1LjQ0NTQxNjAwMDAwMDQ3OCwiY2xlYW51cE1zIjowLjAyNzA1Nzk5OTk5OTY2OTg0NiwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "66506c64e09f71f6233e-e056fdf5f606419efc07",
+              "file": "pane-lifetime.spec.ts",
+              "line": 345,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "title": "coarse Escape stack",
+          "file": "pane-lifetime.spec.ts",
+          "line": 256,
+          "column": 8,
+          "specs": [
+            {
+              "title": "IME then nearest composer menu then agent Stop, without draft loss or repeat fan-out",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 460,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:55:25.030Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1LjA1Mjg0MDAwMDAwMDI4NzUsImNsZWFudXBNcyI6MC4wMzI0MjY5OTk5OTgyNzg5MTYsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "66506c64e09f71f6233e-bdadeca7c7fea6bc7209",
+              "file": "pane-lifetime.spec.ts",
+              "line": 259,
+              "column": 5
+            },
+            {
+              "title": "nested folder and picker consume separate Escapes and return focus without an unsolicited mobile editor",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 794,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:55:25.507Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1LjMwMTU4OTk5OTk5OTEyMywiY2xlYW51cE1zIjowLjA1MzY4Njk5OTk5OTYyNzAwNSwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "66506c64e09f71f6233e-abcf079e0fd1a7159718",
+              "file": "pane-lifetime.spec.ts",
+              "line": 283,
+              "column": 5
+            },
+            {
+              "title": "dialog before Settings before chat, with IME protection and exact route return",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1637,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:55:27.279Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1LjkxMjU2Mjk5OTk5ODA0NSwiY2xlYW51cE1zIjowLjA1MzU0NDk5OTk5ODg0ODY1LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "66506c64e09f71f6233e-02db555cd3a98ded3db7",
+              "file": "pane-lifetime.spec.ts",
+              "line": 299,
+              "column": 5
+            },
+            {
+              "title": "the inline profile dialog owns Escape before Settings and restores its create button",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1678,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:55:28.931Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1LjYwODExNTAwMDAwMjcyNjQsImNsZWFudXBNcyI6MC4wNjQ1Njg5OTk5OTgzMDA1NywiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "66506c64e09f71f6233e-770b261728372aade6a6",
+              "file": "pane-lifetime.spec.ts",
+              "line": 324,
+              "column": 5
+            },
+            {
+              "title": "a global palette takes priority over an already open picker and returns ownership to it",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 742,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:55:30.622Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo2LjA5ODU0NTAwMDAwMDc0LCJjbGVhbnVwTXMiOjAuMDI2NTM4MDAwMDAxODkyMjE1LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "66506c64e09f71f6233e-f3c162d8046926a0a4fe",
+              "file": "pane-lifetime.spec.ts",
+              "line": 345,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-12T21:55:02.714Z",
+    "duration": 27799.436,
+    "expected": 19,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,36 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/terminal-lifecycle-live.spec.ts:12:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (2.6s)
+
+
+  1) [chromium] › e2e/terminal-lifecycle-live.spec.ts:12:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 468
+    Received:    900
+
+      146 |           try {
+      147 |             await page.screenshot({ path: testInfo.outputPath('phone-pending-files-dock.png'), animations: 'disabled', caret: 'hide' });
+    > 148 |             expect((await waiting.boundingBox())!.y + (await waiting.boundingBox())!.height).toBeLessThanOrEqual(dockTop);
+          |                                                                                              ^
+      149 |             for (const control of [waiting.getByRole('button', { name: 'Annuler', exact: true }), hide]) {
+      150 |               expect(await control.evaluate(element => {
+      151 |                 const box = element.getBoundingClientRect();
+        at /app/e2e/terminal-lifecycle-live.spec.ts:148:94
+
+    Error Context: test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/terminal-lifecycle-live.spec.ts:12:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 

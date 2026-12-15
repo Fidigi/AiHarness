@@ -1,0 +1,17 @@
+
+Running 6 tests using 1 worker
+
+/app/e2e/visual.spec.ts-snapshots/session-info-desktop-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  1 [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › desktop-dark affiche les métriques sans débordement (6.0s)
+/app/e2e/visual.spec.ts-snapshots/session-info-desktop-light-chromium-linux.png is re-generated, writing actual.
+  ✓  2 [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › desktop-light affiche les métriques sans débordement (5.6s)
+/app/e2e/visual.spec.ts-snapshots/session-info-tablet-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  3 [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › tablet-dark affiche les métriques sans débordement (4.3s)
+/app/e2e/visual.spec.ts-snapshots/session-info-tablet-light-chromium-linux.png is re-generated, writing actual.
+  ✓  4 [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › tablet-light affiche les métriques sans débordement (4.3s)
+/app/e2e/visual.spec.ts-snapshots/session-info-mobile-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  5 [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › mobile-dark affiche les métriques sans débordement (2.0s)
+/app/e2e/visual.spec.ts-snapshots/session-info-mobile-light-chromium-linux.png is re-generated, writing actual.
+  ✓  6 [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › mobile-light affiche les métriques sans débordement (2.0s)
+
+  6 passed (26.4s)

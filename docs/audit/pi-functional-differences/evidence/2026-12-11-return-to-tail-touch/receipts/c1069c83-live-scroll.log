@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:768:3 › Conversation detached agent › préserve le scroll de lecture et permet de revenir en bas (1.0s)
+
+  1 passed (3.1s)

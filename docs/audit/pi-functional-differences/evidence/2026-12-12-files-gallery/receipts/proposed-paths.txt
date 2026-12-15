@@ -1,0 +1,2 @@
+Files e2e/visual.spec.ts-snapshots/workspace-selected-row-desktop-dark-chromium-linux.png and /tmp/aih-files-gallery.oKsH48/proposed/workspace-selected-row-desktop-dark-chromium-linux.png differ
+Files e2e/visual.spec.ts-snapshots/workspace-selected-row-desktop-light-chromium-linux.png and /tmp/aih-files-gallery.oKsH48/proposed/workspace-selected-row-desktop-light-chromium-linux.png differ

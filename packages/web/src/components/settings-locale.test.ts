@@ -65,6 +65,12 @@ const explorerFeedback = {
   ],
 };
 
+// AUDIT-2 localizes command exit status in the eager chat, not in Settings.
+const commandExit = {
+  en: "    'chat.commandExit': 'exit {code}',\n",
+  fr: "    'chat.commandExit': 'Code de sortie\u00a0: {code}',\n",
+};
+
 describe('Settings locale allocation', () => {
   it('relocates all projected inventoried EN/FR literals byte-for-byte and changes no retained key/value', () => {
     expect(inventory.moved).toHaveLength(228);
@@ -96,7 +102,8 @@ describe('Settings locale allocation', () => {
         && !line.startsWith("    'chat.systemPrompt':")).flatMap(line =>
         line.startsWith("    'settings.mcp.exposureLabel':") ? [mcpExposureHelp[locale], mcpRegistrationHelp[locale], line] : [line]).flatMap(withVertexCredentials)
         .flatMap(line => line.startsWith("    'files.search':") ? [line, ...explorerFeedback[locale]] : [line])
-        .flatMap(line => line.startsWith("    'auth.failed':") ? [line, basicLogin[locale]] : [line]);
+        .flatMap(line => line.startsWith("    'auth.failed':") ? [line, basicLogin[locale]] : [line])
+        .flatMap(line => line.startsWith("    'chat.commandWaiting':") ? [line, commandExit[locale]] : [line]);
       expect([...eager, ...lazy].sort()).toEqual([...projected, ...additions, ...promptLines].sort());
       expect(eager.filter(line => !promptLines.includes(line))).toEqual(projected.filter(line => !moved.includes(line)));
     }

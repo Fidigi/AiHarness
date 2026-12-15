@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/phone-title-display.spec.ts:9:3 › en-1440-light › keeps main chat identity readable with the exact running controls (545ms)
+  ✓  2 [chromium] › e2e/phone-title-display.spec.ts:9:3 › fr-1440-dark › keeps main chat identity readable with the exact running controls (443ms)
+  ✘  3 [chromium] › e2e/phone-title-display.spec.ts:9:3 › fr-320-light › keeps main chat identity readable with the exact running controls (494ms)
+  ✘  4 [chromium] › e2e/phone-title-display.spec.ts:9:3 › en-390-dark › keeps main chat identity readable with the exact running controls (622ms)
+
+
+  1) [chromium] › e2e/phone-title-display.spec.ts:9:3 › fr-320-light › keeps main chat identity readable with the exact running controls 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      29 |     await page.screenshot({ path: `${shot}.png`, animations: 'disabled' });
+      30 |     for (const text of [title, '/workspace']) {
+    > 31 |       expect(await toolbar.getByText(text, { exact: true }).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+         |                                                                                                               ^
+      32 |     }
+      33 |     if (phone) {
+      34 |       const files = page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+        at /app/e2e/phone-title-display.spec.ts:31:111
+
+    Error Context: test-results/phone-title-display-fr-320-585df--the-exact-running-controls-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/phone-title-display-fr-320-585df--the-exact-running-controls-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/phone-title-display-fr-320-585df--the-exact-running-controls-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/phone-title-display.spec.ts:9:3 › en-390-dark › keeps main chat identity readable with the exact running controls 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      29 |     await page.screenshot({ path: `${shot}.png`, animations: 'disabled' });
+      30 |     for (const text of [title, '/workspace']) {
+    > 31 |       expect(await toolbar.getByText(text, { exact: true }).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+         |                                                                                                               ^
+      32 |     }
+      33 |     if (phone) {
+      34 |       const files = page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+        at /app/e2e/phone-title-display.spec.ts:31:111
+
+    Error Context: test-results/phone-title-display-en-390-7612e--the-exact-running-controls-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/phone-title-display-en-390-7612e--the-exact-running-controls-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/phone-title-display-en-390-7612e--the-exact-running-controls-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/phone-title-display.spec.ts:9:3 › fr-320-light › keeps main chat identity readable with the exact running controls 
+    [chromium] › e2e/phone-title-display.spec.ts:9:3 › en-390-dark › keeps main chat identity readable with the exact running controls 
+  2 passed (4.5s)

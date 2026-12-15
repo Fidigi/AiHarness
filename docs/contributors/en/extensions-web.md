@@ -3,6 +3,7 @@
 ## Table of Contents
 
 - [Overview](#overview)
+- [Choose a native author entry point](#choose-a-native-author-entry-point)
 - [Loading and atomic reload](#loading-and-atomic-reload)
 - [Widgets, notices and interactive requests](#widgets-notices-and-interactive-requests)
   - [Interaction types](#interaction-types)
@@ -14,9 +15,25 @@
 
 ## Overview
 
-The Web server exposes an interface for declarative extensions: text widgets, status notices and interactive requests (confirm, input, select, editor, custom). Unlike CLI extensions that execute in the Node process, the Web interface receives **only cleaned metadata** — never the source code of an extension.
+Web extensions execute in the Server's Node process. The browser receives cleaned metadata, declarative requests and inert presentation data, never extension source code. For executable CLI extensions, see [extensions-cli.md](./extensions-cli.md).
 
-For executable CLI extensions, see [extensions-cli.md](./extensions-cli.md). Server hooks use the same native output/turn/settlement loop and custom continuations; the browser remains an inert DTO/form renderer. The [native host support/adaptation map](../../ai/topics/extensions/native-extension-contract.md) explicitly distinguishes imports, commands, resources, RPC-only UI and unsupported foreign/custom React contracts.
+## Choose a native author entry point
+
+Write a default-exported factory taking the native `ExtensionAPI`; for TypeScript, import `ExtensionFactory` from the public `@ai-harness/core` root. A package can list its relative entry files in `package.json` under `aiHarness.extensions`. Install it in the intended scope, then explicitly reload resources in the addressed Web session. A project's executable resources still require saved trust. A catalogue entry is not proof that the executable generation has been admitted.
+
+Choose by effect rather than porting Pi objects or Pi Web browser modules:
+
+| Author effect | Native entry point and host boundary |
+|---|---|
+| Slash command or tool-driven action | `api.registerCommand` for native slash dispatch; `api.registerTool` for a tool exposed under the host's tool policy. Neither registers a browser event handler. |
+| Dialog, status or widget | `context.requestInteraction` for a Web form on an active run; `context.notify` for a notice. `api.registerUI` supplies supported plain-text placements: Web takes run-admitted header/status widgets, not terminal footer/title. Real TTYs have their own dialogs; RPC's optional `context.ui` is a separate adapter. |
+| Message or tool presentation | `api.registerMarkdownRenderer` supplies display-only Markdown. The Web renderer consumes inert output from the Server, not a package-owned component. Terminal-only `api.registerToolOutputView` does not control Web. |
+| Custom interactive UI | If `context.requestTerminalComponent` is supplied, use a native `render`/`handleInput` component. A real TTY renders it in the terminal; Server executes it headlessly and Web presents the filtered frame in a **blocking dialog**. Neither an inline browser tool card nor a floating or nonblocking custom command panel is available through this entry point. |
+
+- **Tool questionnaire:** in the registered tool's `execute`, check for `context.requestInteraction`, await a `kind: 'custom'` request with the tool's signal, and handle cancellation separately from the answer. The [installed questionnaire example](../../../e2e/conversation-live.spec.ts) (`packaged_review`) returns the exact form values through the originating tool call. Use a standard tool result when the host does not supply the interaction.
+- **Stateful command:** in the registered command handler, check for `context.requestTerminalComponent` and await the component result. Keep state in the factory's closure, call `requestRender` when input changes it and `complete` to return a value. The [installed command example](../../../e2e/interaction-live-boundary.spec.ts) (`component-proof`) shows this on an idle saved conversation, without starting a model run. Reopening the browser view can restore a current frame, not recreate a retired component.
+
+Use the [native host map](../../ai/topics/extensions/native-extension-contract.md#imports-results-and-ui-by-host) for the full CLI/Print/JSON/RPC/Web/SDK boundaries and the [terminal-component contract](../../ai/topics/extensions/terminal-components.md#headless-serverweb-adapter) for input, cancellation and ownership. An SDK can answer a tool questionnaire through its explicit runtime adapter; it has no built-in browser or terminal renderer.
 
 ## Loading and Atomic Reload
 

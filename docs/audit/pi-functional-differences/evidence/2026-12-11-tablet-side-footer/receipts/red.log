@@ -1,0 +1,62 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/app.spec.ts:92:3 › PWA notice en 820 dark › keeps the side draft and Stop above the offline notice (663ms)
+  ✘  2 [chromium] › e2e/app.spec.ts:92:3 › PWA notice fr 820 light › keeps the side draft and Stop above the offline notice (659ms)
+
+
+  1) [chromium] › e2e/app.spec.ts:92:3 › PWA notice en 820 dark › keeps the side draft and Stop above the offline notice 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 690.234375
+    Received: 741.421875
+
+      141 |         const boxes = await Promise.all(buttons.map(button => button.boundingBox()));
+      142 |         for (const [index, box] of boxes.entries()) {
+    > 143 |           expect(box!.y).toBe(boxes[0]!.y);
+          |                          ^
+      144 |           expect(box!.width).toBeGreaterThanOrEqual(44);
+      145 |           expect(box!.height).toBeGreaterThanOrEqual(44);
+      146 |           if (index) expect(boxes[index - 1]!.x + boxes[index - 1]!.width).toBeLessThanOrEqual(box!.x);
+        at /app/e2e/app.spec.ts:143:26
+
+    Error Context: test-results/app-PWA-notice-en-820-dark-68144-op-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-en-820-dark-68144-op-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-en-820-dark-68144-op-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/app.spec.ts:92:3 › PWA notice fr 820 light › keeps the side draft and Stop above the offline notice 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 690.234375
+    Received: 741.421875
+
+      141 |         const boxes = await Promise.all(buttons.map(button => button.boundingBox()));
+      142 |         for (const [index, box] of boxes.entries()) {
+    > 143 |           expect(box!.y).toBe(boxes[0]!.y);
+          |                          ^
+      144 |           expect(box!.width).toBeGreaterThanOrEqual(44);
+      145 |           expect(box!.height).toBeGreaterThanOrEqual(44);
+      146 |           if (index) expect(boxes[index - 1]!.x + boxes[index - 1]!.width).toBeLessThanOrEqual(box!.x);
+        at /app/e2e/app.spec.ts:143:26
+
+    Error Context: test-results/app-PWA-notice-fr-820-ligh-37049-op-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-fr-820-ligh-37049-op-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-fr-820-ligh-37049-op-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/app.spec.ts:92:3 › PWA notice en 820 dark › keeps the side draft and Stop above the offline notice 
+    [chromium] › e2e/app.spec.ts:92:3 › PWA notice fr 820 light › keeps the side draft and Stop above the offline notice 

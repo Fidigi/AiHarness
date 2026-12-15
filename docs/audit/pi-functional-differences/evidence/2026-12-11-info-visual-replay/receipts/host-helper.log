@@ -1,0 +1,2 @@
+Evidence-only montage probe: importing Python Pillow reported ModuleNotFoundError: No module named 'PIL' (exit 1). The pair generator uses the existing Docker Chromium canvas instead.
+An early receipt read for c77acfa8-typecheck.exit returned ENOENT (exit 1) while the typecheck container was still running. The completed typecheck receipt is separate.

@@ -1,0 +1,12 @@
+
+Running 5 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1782:76 › native rich reading desktop light (2.9s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1782:76 › native rich reading desktop dark (2.7s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1782:76 › native rich reading mobile light (2.5s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:1782:76 › native rich reading mobile dark (2.4s)
+  ✓  5 [chromium] › e2e/conversation-live.spec.ts:2179:1 › native historical selection and its focused action survive new live output (2.2s)
+
+  5 passed (1.4m)

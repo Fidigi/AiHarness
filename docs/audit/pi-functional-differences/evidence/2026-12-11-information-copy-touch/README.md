@@ -1,0 +1,16 @@
+# Copy exact Information fields through coarse-pointer targets
+
+Candidate `a4736e53f3ddb24f71e273421c85489d497bf712` ([Docker image](./receipts/a4736e53-image.txt)) applies one shared 44 CSS px minimum for Information buttons and its history download link on coarse pointers. Close retains its centered icon and the link retains its existing alignment. There is no change to field values, clipboard handling, focus return, export or permissions. The [historical blocker](../2026-12-11-information-copy-target/README.md) retains the three earlier over-budget attempts; on the current base this CSS fits at [184,316 B gzip eager](./receipts/a4736e53-budget.log), under the unchanged 184,320 B cap.
+
+The [baseline overlay](./receipts/baseline.log) on `b57af0c0` reproduces the 15 px ID Copy target on both phones; both desktop Enter cases passed. In the [frozen candidate](./receipts/a4736e53-focused.log), FR/320 and EN/390 tap two px from the lower edge after confirming the entire target is in view and the exact point hits the named button. The first ID tap reports literal localized refusal and leaves the clipboard unchanged. Explicit retry and two further taps copy the exact ID, session filename and workspace respectively. The clicked button retains focus and its own localized outcome, the exact draft/address survive, Close returns focus to the invoker, and no model or command starts. Desktop retains Enter and the same exact values/outcomes. These clipboard cases use a stub and intercepted session info, not OS clipboard evidence.
+
+| Chromium profile | Refusal | All three copied |
+| --- | --- | --- |
+| FR/light 320×640, touch | [PNG](./captures/fr-light-320-refused.png) | [PNG](./captures/fr-light-320-complete.png) |
+| EN/dark 390×844, touch | [PNG](./captures/en-dark-390-refused.png) | [PNG](./captures/en-dark-390-complete.png) |
+| EN/light 1440×900, Enter | [PNG](./captures/en-light-1440-refused.png) | [PNG](./captures/en-light-1440-complete.png) |
+| FR/dark 1440×900, Enter | [PNG](./captures/fr-dark-1440-refused.png) | [PNG](./captures/fr-dark-1440-complete.png) |
+
+Review: the larger controls and field-local status stay distinct. At 320 px the open panel covers the composer and lower metadata needs panel scrolling; this is not simultaneous input qualification. The pinned [Pi Web phone history](../2026-12-06/pi-web/captures/mobile-light-history.png) compares compact Copy affordances, not exact session field actions. Four separate [native Information download](./receipts/a4736e53-native.log) cases use a real Server journal and assert exact download bytes; they do not prove OS clipboard or physical touch. No snapshot mask, tolerance or golden changed. VIS-02 remains DONE and VIS-09/10 and QA-01 remain PARTIAL.
+
+Frozen [build](./receipts/a4736e53-build.log), [workspace/parity typecheck](./receipts/a4736e53-typecheck.log), four Copy/Close and [four Context](./receipts/a4736e53-context.log) browser cases, four native Download, [27 owner tests](./receipts/a4736e53-owners.log) and [14 unchanged visuals](./receipts/a4736e53-visual.log) passed. Rebuild from `git archive` and the repository-pinned offline PlantUML input with `make build-test IMAGE_TEST=ai-harness:v013-a4736e53 PLANTUML_OFFLINE=1`, then replay [runner](./run.sh) profiles with one worker and zero retries. The [checksums](./SHA256SUMS) bind captures and receipts.

@@ -1,0 +1,221 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:1233:76 › native rich reading desktop light (0ms)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:1233:76 › native rich reading desktop dark (4.1s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  3 [chromium] › e2e/conversation-live.spec.ts:1233:76 › native rich reading mobile light (2.4s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  4 [chromium] › e2e/conversation-live.spec.ts:1233:76 › native rich reading mobile dark (2.4s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:1233:76 › native rich reading desktop light ────────
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  2) [chromium] › e2e/conversation-live.spec.ts:1233:76 › native rich reading desktop dark ─────────
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.messages-container')
+      Expected an image 1000px by 707px, received 1000px by 694px. 26895 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: reading-desktop-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(reading-desktop-dark.png)" locator('.messages-container') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.messages-container')
+        - locator resolved to <div role="log" aria-busy="false" aria-live="polite" data-virtualized="false" aria-relevant="additions" class="messages-container" aria-label="Conversation messages">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 1000px by 707px, received 1000px by 694px. 26895 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.messages-container')
+        - locator resolved to <div role="log" aria-busy="false" aria-live="polite" data-virtualized="false" aria-relevant="additions" class="messages-container" aria-label="Conversation messages">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 1000px by 707px, received 1000px by 694px. 26895 pixels (ratio 0.04 of all image pixels) are different.
+
+
+      1253 |   await page.mouse.wheel(0, 10_000);
+      1254 |   await expect.poll(() => reading.evaluate(element => Math.abs(element.scrollHeight - element.scrollTop - element.clientHeight))).toBeLessThan(1);
+    > 1255 |   await expect(reading).toHaveScreenshot(`reading-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { animations: 'disabled', caret: 'hide',
+           |                         ^
+      1256 |     mask: [page.locator('time'), page.locator('.process-summary')], maxDiffPixelRatio: 0.02 });
+      1257 |   expect((await new AxeBuilder({ page }).include('.messages-container').withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+      1258 |   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(mobile ? 390 : 1280);
+        at /app/e2e/conversation-live.spec.ts:1255:25
+
+    attachment #1: reading-desktop-dark (image/png) ────────────────────────────────────────────────
+    Expected: e2e/conversation-live.spec.ts-snapshots/reading-desktop-dark-chromium-linux.png
+    Received: test-results/conversation-live-native-rich-reading-desktop-dark-chromium/reading-desktop-dark-actual.png
+    Diff:     test-results/conversation-live-native-rich-reading-desktop-dark-chromium/reading-desktop-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-desktop-dark-chromium/attachments/canonical-failure-state-c2e880c9990c9d5d00a8bc110cd388a0cff00bbc.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-rich-reading-desktop-dark-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-rich-reading-desktop-dark-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-desktop-dark-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-rich-reading-desktop-dark-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/conversation-live.spec.ts:1233:76 › native rich reading mobile light ─────────
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.messages-container')
+      Expected an image 390px by 673px, received 390px by 626px. 11053 pixels (ratio 0.05 of all image pixels) are different.
+
+      Snapshot: reading-mobile-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(reading-mobile-light.png)" locator('.messages-container') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.messages-container')
+        - locator resolved to <div role="log" aria-busy="false" aria-live="polite" data-virtualized="false" aria-relevant="additions" class="messages-container" aria-label="Conversation messages">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 390px by 673px, received 390px by 626px. 11053 pixels (ratio 0.05 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.messages-container')
+        - locator resolved to <div role="log" aria-busy="false" aria-live="polite" data-virtualized="false" aria-relevant="additions" class="messages-container" aria-label="Conversation messages">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 390px by 673px, received 390px by 626px. 11053 pixels (ratio 0.05 of all image pixels) are different.
+
+
+      1253 |   await page.mouse.wheel(0, 10_000);
+      1254 |   await expect.poll(() => reading.evaluate(element => Math.abs(element.scrollHeight - element.scrollTop - element.clientHeight))).toBeLessThan(1);
+    > 1255 |   await expect(reading).toHaveScreenshot(`reading-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { animations: 'disabled', caret: 'hide',
+           |                         ^
+      1256 |     mask: [page.locator('time'), page.locator('.process-summary')], maxDiffPixelRatio: 0.02 });
+      1257 |   expect((await new AxeBuilder({ page }).include('.messages-container').withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+      1258 |   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(mobile ? 390 : 1280);
+        at /app/e2e/conversation-live.spec.ts:1255:25
+
+    attachment #1: reading-mobile-light (image/png) ────────────────────────────────────────────────
+    Expected: e2e/conversation-live.spec.ts-snapshots/reading-mobile-light-chromium-linux.png
+    Received: test-results/conversation-live-native-rich-reading-mobile-light-chromium/reading-mobile-light-actual.png
+    Diff:     test-results/conversation-live-native-rich-reading-mobile-light-chromium/reading-mobile-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-mobile-light-chromium/attachments/canonical-failure-state-13e724fa7728a2f3e0055da926bad762002b1894.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-rich-reading-mobile-light-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-rich-reading-mobile-light-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-mobile-light-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-rich-reading-mobile-light-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/conversation-live.spec.ts:1233:76 › native rich reading mobile dark ──────────
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.messages-container')
+      Expected an image 390px by 673px, received 390px by 626px. 29582 pixels (ratio 0.12 of all image pixels) are different.
+
+      Snapshot: reading-mobile-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(reading-mobile-dark.png)" locator('.messages-container') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.messages-container')
+        - locator resolved to <div role="log" aria-busy="false" aria-live="polite" data-virtualized="false" aria-relevant="additions" class="messages-container" aria-label="Conversation messages">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 390px by 673px, received 390px by 626px. 29582 pixels (ratio 0.12 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.messages-container')
+        - locator resolved to <div role="log" aria-busy="false" aria-live="polite" data-virtualized="false" aria-relevant="additions" class="messages-container" aria-label="Conversation messages">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 390px by 673px, received 390px by 626px. 29582 pixels (ratio 0.12 of all image pixels) are different.
+
+
+      1253 |   await page.mouse.wheel(0, 10_000);
+      1254 |   await expect.poll(() => reading.evaluate(element => Math.abs(element.scrollHeight - element.scrollTop - element.clientHeight))).toBeLessThan(1);
+    > 1255 |   await expect(reading).toHaveScreenshot(`reading-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { animations: 'disabled', caret: 'hide',
+           |                         ^
+      1256 |     mask: [page.locator('time'), page.locator('.process-summary')], maxDiffPixelRatio: 0.02 });
+      1257 |   expect((await new AxeBuilder({ page }).include('.messages-container').withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+      1258 |   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(mobile ? 390 : 1280);
+        at /app/e2e/conversation-live.spec.ts:1255:25
+
+    attachment #1: reading-mobile-dark (image/png) ─────────────────────────────────────────────────
+    Expected: e2e/conversation-live.spec.ts-snapshots/reading-mobile-dark-chromium-linux.png
+    Received: test-results/conversation-live-native-rich-reading-mobile-dark-chromium/reading-mobile-dark-actual.png
+    Diff:     test-results/conversation-live-native-rich-reading-mobile-dark-chromium/reading-mobile-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-mobile-dark-chromium/attachments/canonical-failure-state-451c7800d6be488151e821194e7d7470c3daf774.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-rich-reading-mobile-dark-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-rich-reading-mobile-dark-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-mobile-dark-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-rich-reading-mobile-dark-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/conversation-live.spec.ts:1233:76 › native rich reading desktop light ─────────
+    [chromium] › e2e/conversation-live.spec.ts:1233:76 › native rich reading desktop dark ──────────
+    [chromium] › e2e/conversation-live.spec.ts:1233:76 › native rich reading mobile light ──────────
+    [chromium] › e2e/conversation-live.spec.ts:1233:76 › native rich reading mobile dark ───────────

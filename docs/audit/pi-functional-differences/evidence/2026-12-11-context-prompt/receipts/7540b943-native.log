@@ -1,0 +1,55 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:164:1 › prompt inspection separates current instructions from retained post-hook history (5.8s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:791:1 › family opens the empty native side pane without creating a conversation or stopping the parent (1.4s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:164:1 › prompt inspection separates current instructions from retained post-hook history 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('.capabilities-panel').locator('pre').filter({ hasText: 'BROWSER_POST_HOOK [REDACTED]' })
+    Expected substring: "projectInstructionprojectInstructionprojectInstructionprojectInstructionprojectInstructionprojectInstructionprojectInstructionprojectInstructionprojectInstructionprojectInstructionfinPromptÉté"
+    Received string:    "BROWSER_POST_HOOK [REDACTED]"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" locator('.capabilities-panel').locator('pre').filter({ hasText: 'BROWSER_POST_HOOK [REDACTED]' }) with timeout 5000ms
+      - waiting for locator('.capabilities-panel').locator('pre').filter({ hasText: 'BROWSER_POST_HOOK [REDACTED]' })
+        14 × locator resolved to <pre>BROWSER_POST_HOOK [REDACTED]</pre>
+           - unexpected value "BROWSER_POST_HOOK [REDACTED]"
+
+
+      190 |     await expect(panel).toContainText('BROWSER_POST_HOOK [REDACTED]');
+      191 |     const historical = panel.locator('pre').filter({ hasText: 'BROWSER_POST_HOOK [REDACTED]' });
+    > 192 |     await expect(historical).toContainText(longInstruction);
+          |                              ^
+      193 |     expect(await historical.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
+      194 |     await expect(panel).toContainText('reading-upstream / reading-model');
+      195 |     await expect(panel).toContainText('not proof of a sent or successful request');
+        at /app/e2e/conversation-live.spec.ts:192:30
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-prompt-i-bde4c--retained-post-hook-history-chromium/attachments/canonical-failure-state-54d4ef500ea244f05e04ee325e57e9578e7865dd.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-prompt-i-bde4c--retained-post-hook-history-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-prompt-i-bde4c--retained-post-hook-history-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-prompt-i-bde4c--retained-post-hook-history-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-prompt-i-bde4c--retained-post-hook-history-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:164:1 › prompt inspection separates current instructions from retained post-hook history 
+  1 passed (22.1s)

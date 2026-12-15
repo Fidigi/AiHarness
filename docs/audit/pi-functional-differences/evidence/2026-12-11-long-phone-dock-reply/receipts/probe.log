@@ -1,0 +1,98 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input (6.8s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock en/390 › reads both ends of a saved reply and copies it exactly without terminal input (6.6s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('log').locator('.message.assistant').getByText('First paragraph — début.', { exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('log').locator('.message.assistant').getByText('First paragraph — début.', { exact: true }) with timeout 5000ms
+      - waiting for getByRole('log').locator('.message.assistant').getByText('First paragraph — début.', { exact: true })
+        13 × locator resolved to <p>First paragraph — début.</p>
+           - unexpected value "viewport ratio 0"
+
+
+      890 |             await page.mouse.wheel(0, delta);
+      891 |           }
+    > 892 |           await expect(target).toBeInViewport({ ratio: 1 });
+          |                                ^
+      893 |         };
+      894 |         await read(first, -96);
+      895 |         await expect(last).not.toBeInViewport();
+        at read (/app/e2e/conversation-live.spec.ts:892:32)
+        at /app/e2e/conversation-live.spec.ts:894:9
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/attachments/canonical-failure-state-4691ffc316fc7e2c1443d463a7f3cb2757925168.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock en/390 › reads both ends of a saved reply and copies it exactly without terminal input 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('log').locator('.message.assistant').getByText('First paragraph — début.', { exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('log').locator('.message.assistant').getByText('First paragraph — début.', { exact: true }) with timeout 5000ms
+      - waiting for getByRole('log').locator('.message.assistant').getByText('First paragraph — début.', { exact: true })
+        13 × locator resolved to <p>First paragraph — début.</p>
+           - unexpected value "viewport ratio 0"
+
+
+      890 |             await page.mouse.wheel(0, delta);
+      891 |           }
+    > 892 |           await expect(target).toBeInViewport({ ratio: 1 });
+          |                                ^
+      893 |         };
+      894 |         await read(first, -96);
+      895 |         await expect(last).not.toBeInViewport();
+        at read (/app/e2e/conversation-live.spec.ts:892:32)
+        at /app/e2e/conversation-live.spec.ts:894:9
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-l-9b030-ctly-without-terminal-input-chromium/attachments/canonical-failure-state-f304c0df7aef6b1fc98a691a46a11667be92f9c8.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-l-9b030-ctly-without-terminal-input-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-l-9b030-ctly-without-terminal-input-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-l-9b030-ctly-without-terminal-input-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-l-9b030-ctly-without-terminal-input-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input 
+    [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock en/390 › reads both ends of a saved reply and copies it exactly without terminal input 

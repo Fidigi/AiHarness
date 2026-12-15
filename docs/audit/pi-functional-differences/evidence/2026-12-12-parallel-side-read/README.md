@@ -1,0 +1,17 @@
+# Native side read on the exact linked worktree — QA-01 (bounded)
+
+Candidate `7c4d23711882c1636388fcc3022b593d808994cc` ([Docker image](./receipts/7c4d2371-image.txt)) extends the [real-Git parallel scenario](../../../../../e2e/conversation-live.spec.ts) following the [separate-project detour](../2026-12-12-parallel-project-detour/README.md). The same relative path has distinct committed contents in `feature/a` and `feature/b`. Earlier evidence proved that each browser file reader uses the right checkout. This test additionally follows an actual model tool through the native side-session runtime.
+
+The loopback fixture asks for `read` only when advertised. The side run uses A's exact cwd and calls the existing native `read` once for `checkout-probe.txt`. The side journal contains one result with call ID `side-read-call`, A's Unicode file text and no B marker. The continuation carries that same ID and exact persisted result, and the saved side transcript displays A's text. The side run settles after one tool-call response and one continuation; A, B and child each make one provider call. Side usage remains six tokens, and A retains its original 77 billed tokens at the separate accounting check. B's targeted Stop, A's attached draft and original PTY, and B's later dirty removal and explicit recovery stay in the same journey. No tool or trust policy was changed.
+
+- [EN dark 1440 × 900: A's side tool result](./captures/en-dark-1440-side-read.png) shows the literal read output below the side boundary while A continues streaming. The existing attachment warning overlaps part of the inherited history, not the read result. This is not a blanket notice or touch-layout qualification.
+- [FR light 1280 × 900: B's distinct source](./captures/fr-light-1280-feature-b.png) and [FR light 390 × 844: B's recovery](./captures/fr-light-390-recovery.png) are different states of the same journey, not mobile side-tool evidence.
+- The pinned Pi Web [side-pane capture](../2026-12-06/pi-web/workflows/side-chat-draft-restoration-side-pane.png) shows a separate editor and inherited history marker, but no matching tool execution and checkout output. AiHarness retains an owned side run and its own transcript and controls; no parity or UI equivalence is inferred.
+
+## Verification
+
+- Both predecessor overlays pass: [journal and wire](./receipts/overlay.log), then [browser output](./receipts/display.log). The frozen image is a separate run.
+- Frozen archive and pinned offline PlantUML: [build](./receipts/7c4d2371-build.log), [workspace/parity typecheck](./receipts/7c4d2371-typecheck.log), [combined journey](./receipts/7c4d2371-focused.log), [ten Core/HTTP owner cases](./receipts/7c4d2371-owners.log), [two search and Git HTTP controls](./receipts/7c4d2371-search-http.log), [three browser neighbors](./receipts/7c4d2371-neighbors.log) and [six unchanged interaction visuals](./receipts/7c4d2371-visual.log).
+- The [whole dist comparison](./receipts/web-manifest-comparison.txt) retains 140 identical paths and hashes vs `a2678b8b`; the [budget gate](./receipts/7c4d2371-budget.log) passes at the identical 184,318 / 184,320 B eager gzip. [Runner](./run.sh) and [checksums](./SHA256SUMS) bind these artifacts.
+
+QA-01 remains PARTIAL. The read-only tool evidence is scoped to the side's feature checkout and one tool/result pair; it does not qualify every tool, shared tabs, the complete settled matrix or whole-product equivalence.

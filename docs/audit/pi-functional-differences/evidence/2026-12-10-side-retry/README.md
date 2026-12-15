@@ -1,0 +1,15 @@
+# Active side reply retry presentation — 2026-12-10
+
+**Candidate:** `47e9f45642c17a4f87c8f092ee49d37150a6709a`, archive-built image manifest `sha256:2fa98f5b3ecdcf55fa440643479f2c69c1753bacafb2f712b6b0aa1b4ff0031a`. PAR-03 stays PARTIAL. The side pane shows the runtime's existing retry count and redacted reason, for the observed active run only. It reads the same state on reattachment, without a new poll, retry action, queue admission, or dispatch. A long reason wraps in a bounded scroll area. Stop remains separate and history selection does not retire the running side editor.
+
+- Frozen archive with pinned `build-inputs/plantuml.jar`: `make build-test IMAGE_TEST=ai-harness:v013-47e9f456 PLANTUML_OFFLINE=1` and repository `make typecheck` passed, retaining bundle limits.
+- Emitted browser: place the [settled config](../2026-12-09/settled.config.ts) in `e2e/` and run `e2e/conversation-live.spec.ts -g 'native side retry is visible|native side partial error|native offline/reconnect during retry'`. Three loopback-provider journeys passed. A synthetic transient provider error schedules a retry on the same side run ID; Stop and retry status remain present after reload, the draft remains unsent, and one automatic retry completes (two provider requests total). The parent remains streaming. The main retry/reconnect and side durable partial-error journeys are separate regressions.
+- Intercepted display: place the [fixture](./side-retry-display.spec.ts) and [config](./side-retry-display.config.ts) in `e2e/` and select that config. Four passed. The fixture checks current retry alongside an earlier history page, live Stop hit testing, disabled Send, unchanged draft, and bounded scroll geometry with a long diagnostic on mobile. Reviewed [desktop light EN](./47e9f456/side-retry-desktop-light.png), [desktop dark FR](./47e9f456/side-retry-desktop-dark.png), [mobile light FR](./47e9f456/side-retry-mobile-light.png) and [mobile dark EN](./47e9f456/side-retry-mobile-dark.png): status is distinct from Stop and the short diagnostic is fully legible; the long fixture remains within its scroll region. No golden replacement or fresh native AT claim.
+- Browser commands used `node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test … --workers=1 --retries=0 --reporter=list` on an isolated Docker bridge. [Checksums](./SHA256SUMS) cover fixtures, screenshots and unmodified receipts.
+
+## Retained outcomes
+
+- Baseline `e153fd30` first probe used the wrong status phrase. The corrected probe also exited 1: the existing run retried but the exact side status was absent.
+- Intermediate `974a75a3` build, typecheck, three native journeys and four short displays passed. An initial long-text probe still passed but did not check independent scrolling. The strengthened run failed both mobile profiles (exit 1): the inline diagnostic had no bounded scroll region. The final candidate passes the strengthened assertions without masking or shrinking the text.
+
+Open: broader side tool/interaction presentation and applicable queue semantics. The runtime retry policy and allowed tools remain unchanged.

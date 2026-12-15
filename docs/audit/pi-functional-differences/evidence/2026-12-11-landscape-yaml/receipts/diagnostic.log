@@ -1,0 +1,58 @@
+
+Running 1 test using 1 worker
+
+{
+  box: {
+    x: 654.015625,
+    y: 274.734375,
+    width: 57.609375,
+    height: 18,
+    top: 274.734375,
+    right: 711.625,
+    bottom: 292.734375,
+    left: 654.015625
+  },
+  view: {
+    x: 513,
+    y: 176.9375,
+    width: 383,
+    height: 86.875,
+    top: 176.9375,
+    right: 896,
+    bottom: 263.8125,
+    left: 513
+  },
+  scrollTop: 384,
+  total: 607
+}
+  ✘  1 [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 896 › opens the current Markdown metadata without rereading the file (2.3s)
+
+
+  1) [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 896 › opens the current Markdown metadata without rereading the file 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      489 |         return { box: box.toJSON(), view: view.toJSON(), scrollTop: scroller.scrollTop, total: scroller.scrollHeight };
+      490 |       }, marker.length));
+    > 491 |       expect(await markerFits()).toBe(true);
+          |                                  ^
+      492 |       await expect(summary).toBeFocused();
+      493 |       await page.setViewportSize({ width: 390, height: 844 });
+      494 |       await expect(summary).toBeFocused();
+        at /app/e2e/files.spec.ts:491:34
+
+    Error Context: test-results/files-reader-frontmatter-t-87d3e--without-rereading-the-file-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-reader-frontmatter-t-87d3e--without-rereading-the-file-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-reader-frontmatter-t-87d3e--without-rereading-the-file-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 896 › opens the current Markdown metadata without rereading the file 

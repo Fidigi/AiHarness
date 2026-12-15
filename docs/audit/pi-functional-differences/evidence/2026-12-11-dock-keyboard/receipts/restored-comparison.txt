@@ -1,0 +1,1 @@
+Restored EN intercepted PNG and separate FR native Files restore PNG are byte-identical to their respective controls. The restored FR intercepted PNG is not byte-identical (first difference at byte 48); visual review shows the same draft, focus ring, dock edge and marker.

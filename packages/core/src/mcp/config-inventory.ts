@@ -3,6 +3,7 @@ import { constants as fsConstants } from 'node:fs';
 import { lstat, mkdir, open, realpath, rename, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { validMcpOAuthConfig, type McpOAuthConfig } from './oauth-config.js';
+import { isMcpProtocolVersion, type McpProtocolVersion } from './protocol-version.js';
 import type {
   FreshProjectTrustBlockReason,
   FreshProjectTrustOptions,
@@ -108,6 +109,8 @@ export interface McpServerRuntimeStatus {
 
 interface McpRuntimeConfigBase {
   description?: string;
+  /** Strictly select a dialect; omission negotiates legacy with discovery after a protocol refusal. */
+  protocolVersion?: McpProtocolVersion;
   /** Per-request seconds; may reduce, never expand the host's absolute deadline. */
   timeout?: number;
   enabled?: boolean;
@@ -738,12 +741,15 @@ function describeEntry(
   if (!validName(rawName)) invalid('server-name', 'The server name is empty, too long, or contains hidden characters.');
 
   const knownFields = new Set([
-    'args', 'command', 'cwd', 'description', 'enabled', 'env', 'exposure', 'headers', 'oauth', 'type', 'url', 'toolExposure', 'timeout',
+    'args', 'command', 'cwd', 'description', 'enabled', 'env', 'exposure', 'headers', 'oauth', 'type', 'url', 'toolExposure', 'timeout', 'protocolVersion',
   ]);
   if (Object.keys(config).some(key => !knownFields.has(key))) {
     invalid('unsupported-properties', 'The server entry contains unsupported properties.');
   }
 
+  if (config.protocolVersion !== undefined && !isMcpProtocolVersion(config.protocolVersion)) {
+    invalid('unsupported-properties', 'The MCP protocol version is unsupported.');
+  }
   const commandPresent = Object.hasOwn(config, 'command');
   const urlPresent = Object.hasOwn(config, 'url');
   if (commandPresent === urlPresent) invalid('target', 'The server entry must define exactly one command or URL.');

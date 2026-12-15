@@ -17,6 +17,9 @@
 .generic-tool-progress-context, .generic-tool-progress details p { color: var(--text-secondary); margin: 6px 0; font-size: 13px; }
 .generic-tool-progress details { border-top: 1px solid var(--border-subtle); padding-top: .5rem; }
 .generic-tool-progress summary { cursor: pointer; overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .generic-tool-progress summary { min-height: 44px; align-content: center; }
+}
 .generic-tool-progress summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; border-radius: 3px; }
 .generic-tool-progress[data-status="running"] { max-height: min(36vh, 420px); overflow: auto; flex-shrink: 0; }
 .generic-tool-progress[data-status="failed"], .generic-tool-progress[data-status="cancelled"] { border-style: dashed; }

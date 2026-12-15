@@ -1,0 +1,9 @@
+{
+  "node": "v24.15.0",
+  "platform": "linux",
+  "arch": "x64",
+  "playwright": "1.63.0",
+  "sdk": "1.8.0",
+  "web": "0.21.0",
+  "next": "16.4.6"
+}

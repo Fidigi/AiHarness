@@ -1,0 +1,118 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/file-dock-display.spec.ts:9:3 › en-959-light › keeps the normal reader and terminal usable without dismissing either (1.6s)
+  ✘  2 [chromium] › e2e/file-dock-display.spec.ts:9:3 › fr-959-dark › keeps the normal reader and terminal usable without dismissing either (1.5s)
+  ✘  3 [chromium] › e2e/file-dock-display.spec.ts:9:3 › fr-320-light › keeps the normal reader and terminal usable without dismissing either (1.4s)
+  ✘  4 [chromium] › e2e/file-dock-display.spec.ts:9:3 › en-390-dark › keeps the normal reader and terminal usable without dismissing either (1.4s)
+
+
+  1) [chromium] › e2e/file-dock-display.spec.ts:9:3 › en-959-light › keeps the normal reader and terminal usable without dismissing either 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 522
+    Received:    900
+
+      37 |     const geometry = async () => ({ files: (await files.boundingBox())!, terminal: (await terminal.boundingBox())! });
+      38 |     const g = await geometry();
+    > 39 |     expect(g.files.y + g.files.height).toBeLessThanOrEqual(g.terminal.y);
+         |                                        ^
+      40 |     const hide = terminal.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true });
+      41 |     await hide.click({ trial: true });
+      42 |     await files.getByRole('button', { name: fr ? 'Agrandir le viewer' : 'Maximize file viewer', exact: true }).click();
+        at /app/e2e/file-dock-display.spec.ts:39:40
+
+    Error Context: test-results/file-dock-display-en-959-l-8c1a5-e-without-dismissing-either-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-dock-display-en-959-l-8c1a5-e-without-dismissing-either-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-dock-display-en-959-l-8c1a5-e-without-dismissing-either-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/file-dock-display.spec.ts:9:3 › fr-959-dark › keeps the normal reader and terminal usable without dismissing either 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 522
+    Received:    900
+
+      37 |     const geometry = async () => ({ files: (await files.boundingBox())!, terminal: (await terminal.boundingBox())! });
+      38 |     const g = await geometry();
+    > 39 |     expect(g.files.y + g.files.height).toBeLessThanOrEqual(g.terminal.y);
+         |                                        ^
+      40 |     const hide = terminal.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true });
+      41 |     await hide.click({ trial: true });
+      42 |     await files.getByRole('button', { name: fr ? 'Agrandir le viewer' : 'Maximize file viewer', exact: true }).click();
+        at /app/e2e/file-dock-display.spec.ts:39:40
+
+    Error Context: test-results/file-dock-display-fr-959-d-61b40-e-without-dismissing-either-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-dock-display-fr-959-d-61b40-e-without-dismissing-either-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-dock-display-fr-959-d-61b40-e-without-dismissing-either-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/file-dock-display.spec.ts:9:3 › fr-320-light › keeps the normal reader and terminal usable without dismissing either 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 438.890625
+    Received:    844
+
+      37 |     const geometry = async () => ({ files: (await files.boundingBox())!, terminal: (await terminal.boundingBox())! });
+      38 |     const g = await geometry();
+    > 39 |     expect(g.files.y + g.files.height).toBeLessThanOrEqual(g.terminal.y);
+         |                                        ^
+      40 |     const hide = terminal.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true });
+      41 |     await hide.click({ trial: true });
+      42 |     await files.getByRole('button', { name: fr ? 'Agrandir le viewer' : 'Maximize file viewer', exact: true }).click();
+        at /app/e2e/file-dock-display.spec.ts:39:40
+
+    Error Context: test-results/file-dock-display-fr-320-l-b782e-e-without-dismissing-either-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-dock-display-fr-320-l-b782e-e-without-dismissing-either-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-dock-display-fr-320-l-b782e-e-without-dismissing-either-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/file-dock-display.spec.ts:9:3 › en-390-dark › keeps the normal reader and terminal usable without dismissing either 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 438.890625
+    Received:    844
+
+      37 |     const geometry = async () => ({ files: (await files.boundingBox())!, terminal: (await terminal.boundingBox())! });
+      38 |     const g = await geometry();
+    > 39 |     expect(g.files.y + g.files.height).toBeLessThanOrEqual(g.terminal.y);
+         |                                        ^
+      40 |     const hide = terminal.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true });
+      41 |     await hide.click({ trial: true });
+      42 |     await files.getByRole('button', { name: fr ? 'Agrandir le viewer' : 'Maximize file viewer', exact: true }).click();
+        at /app/e2e/file-dock-display.spec.ts:39:40
+
+    Error Context: test-results/file-dock-display-en-390-d-5f6c4-e-without-dismissing-either-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-dock-display-en-390-d-5f6c4-e-without-dismissing-either-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-dock-display-en-390-d-5f6c4-e-without-dismissing-either-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/file-dock-display.spec.ts:9:3 › en-959-light › keeps the normal reader and terminal usable without dismissing either 
+    [chromium] › e2e/file-dock-display.spec.ts:9:3 › fr-959-dark › keeps the normal reader and terminal usable without dismissing either 
+    [chromium] › e2e/file-dock-display.spec.ts:9:3 › fr-320-light › keeps the normal reader and terminal usable without dismissing either 
+    [chromium] › e2e/file-dock-display.spec.ts:9:3 › en-390-dark › keeps the normal reader and terminal usable without dismissing either 

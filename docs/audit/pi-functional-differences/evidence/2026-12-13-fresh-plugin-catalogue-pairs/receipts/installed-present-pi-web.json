@@ -1,0 +1,49 @@
+{
+  "platform": "pi-web",
+  "state": "present",
+  "profiles": [],
+  "providerRequests": [],
+  "chromium": "156.0.8078.129",
+  "fixtureInstall": {
+    "status": 200,
+    "body": {
+      "packages": [
+        {
+          "source": "../audit-catalogue-kit",
+          "scope": "global",
+          "canCheckForUpdates": false,
+          "filtered": false,
+          "disabled": false,
+          "installedPath": "/audit-fixture/audit-catalogue-kit",
+          "packageName": "audit-catalogue-kit",
+          "version": "1.0.0",
+          "description": "Synthetic catalogue entry",
+          "counts": {
+            "extensions": 1,
+            "skills": 0,
+            "prompts": 0,
+            "themes": 0
+          },
+          "resources": [
+            {
+              "kind": "extension",
+              "name": "audit-catalogue-kit",
+              "path": "/audit-fixture/audit-catalogue-kit",
+              "relativePath": "/audit-fixture/audit-catalogue-kit"
+            }
+          ],
+          "status": "loaded"
+        }
+      ],
+      "standaloneExtensions": [],
+      "totals": {
+        "extensions": 1,
+        "skills": 0,
+        "prompts": 0,
+        "themes": 0
+      },
+      "diagnostics": [],
+      "projectResourcesLoaded": true
+    }
+  }
+}

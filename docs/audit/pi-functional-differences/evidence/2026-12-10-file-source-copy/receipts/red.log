@@ -1,0 +1,43 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/light/1280 (15.5s)
+
+
+  1) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/light/1280 ────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'File reader' }).getByRole('status')
+    Expected: "File source copied."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'File reader' }).getByRole('status') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader' }).getByRole('status')
+
+
+      198 |       const copySource = panel.getByRole('button', { name: 'Copy', exact: true });
+      199 |       await copySource.press('Enter');
+    > 200 |       await expect(panel.getByRole('status')).toHaveText('File source copied.');
+          |                                               ^
+      201 |       await expect(copySource).toBeFocused();
+      202 |       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(unicodeText);
+      203 |       const unicodeDownload = page.waitForEvent('download');
+        at /app/e2e/file-previews-live.spec.ts:200:47
+
+    Error Context: test-results/file-previews-live-native-file-previews-en-light-1280-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-en-light-1280-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-en-light-1280-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/light/1280 ─────────

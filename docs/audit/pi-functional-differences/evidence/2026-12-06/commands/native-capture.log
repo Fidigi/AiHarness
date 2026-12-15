@@ -1,0 +1,16 @@
+native desktop-light-history OBSERVED 
+native desktop-light-empty-composer OBSERVED 
+native desktop-light-settings OBSERVED 
+native desktop-light-files FAILED locator.waitFor: Timeout 20000ms exceeded.
+native desktop-dark-history OBSERVED 
+native desktop-dark-empty-composer OBSERVED 
+native desktop-dark-settings OBSERVED 
+native desktop-dark-files FAILED locator.waitFor: Timeout 20000ms exceeded.
+native mobile-light-history OBSERVED 
+native mobile-light-empty-composer OBSERVED 
+native mobile-light-settings OBSERVED 
+native mobile-light-files FAILED locator.waitFor: Timeout 20000ms exceeded.
+native mobile-dark-history OBSERVED 
+native mobile-dark-empty-composer OBSERVED 
+native mobile-dark-settings OBSERVED 
+native mobile-dark-files FAILED locator.waitFor: Timeout 20000ms exceeded.

@@ -1,0 +1,26 @@
+--- a/e2e/conversation-live.spec.ts
++++ b/e2e/conversation-live.spec.ts
+@@ -871,17 +871,20 @@
+         });
+         const original = (await state(page, id)).run;
+         expect(original.phase).toBe('streaming');
++        const log = page.getByRole('log');
++        const before = await log.evaluate(element => ({ distance: element.scrollHeight - element.clientHeight - element.scrollTop, logHeight: element.clientHeight }));
++        console.log('Long dock before completion', JSON.stringify(before));
++        expect(before.distance).toBeLessThanOrEqual(1);
+         await gate(key + '-finish');
+         await expect.poll(async () => (await state(page, id)).run.phase).toBe('completed');
+-        const log = page.getByRole('log');
+         const reply = log.locator('.message.assistant');
+         const copy = reply.getByRole('button', { name: fr ? 'Copier' : 'Copy', exact: true });
+         const first = reply.getByText('First paragraph — début.', { exact: true });
+         const last = reply.getByText('Last paragraph — finÉté.', { exact: true });
+         await expect(log).toHaveAttribute('aria-busy', 'false');
+         await expect(last).toBeAttached();
+-        const back = page.getByRole('button', { name: fr ? 'Revenir en bas' : 'Back to bottom', exact: true });
+-        if (await back.isVisible()) await back.tap();
++        const after = await log.evaluate(element => ({ distance: element.scrollHeight - element.clientHeight - element.scrollTop, logHeight: element.clientHeight }));
++        console.log('Long dock after completion', JSON.stringify(after));
+         await expect.poll(() => log.evaluate(element => element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThanOrEqual(1);
+         await expect(first).not.toBeInViewport();
+         const frame = (await log.boundingBox())!;

@@ -1,0 +1,55 @@
+{
+  "reload": {
+    "success": true,
+    "data": {
+      "success": true
+    }
+  },
+  "commands": {
+    "success": true,
+    "data": {
+      "commands": [
+        {
+          "name": "audit-select",
+          "description": "Audit native selection",
+          "source": "extension",
+          "sourceInfo": {
+            "path": "/audit-fixture/agent/extensions/audit.js",
+            "source": "auto",
+            "scope": "user",
+            "origin": "top-level",
+            "baseDir": "/audit-fixture/agent"
+          }
+        },
+        {
+          "name": "audit-panel",
+          "description": "Audit custom interactive panel",
+          "source": "extension",
+          "sourceInfo": {
+            "path": "/audit-fixture/agent/extensions/audit.js",
+            "source": "auto",
+            "scope": "user",
+            "origin": "top-level",
+            "baseDir": "/audit-fixture/agent"
+          }
+        },
+        {
+          "name": "mcp",
+          "description": "Manage MCP servers: sign in, reconnect, enable or disable, and change exposure",
+          "source": "extension",
+          "sourceInfo": {
+            "path": "builtin:mcp",
+            "source": "builtin",
+            "scope": "temporary",
+            "origin": "top-level"
+          }
+        }
+      ]
+    }
+  },
+  "cards": {
+    "cards": [
+      "audit_question"
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+591bdc9a7016ba765fcfb2b8db2b270df253af4c41c21aa5359bec95cdacb419  ./README.md
+2e3ad2fadc728e80a6a3a4a8ce38db72b4d78a3ef711d37ae669d849bb9bd9c6  ./captures/panel-consent-focus-1.png
+2e3ad2fadc728e80a6a3a4a8ce38db72b4d78a3ef711d37ae669d849bb9bd9c6  ./captures/panel-failed-js-1.png
+15df0e53f5fae6e703b56cf2ab3926529cf076d006223212abab60f8e9aef29d  ./captures/sidebar-delayed-js-1.png
+dc59af8fbcc1a94835014def60b55b8970d248f9202400739bd52b447b24bdd9  ./captures/sidebar-stale-focus-1.png
+0d9449772a54be8ea4f4166e3b4c0c1573748b7d72867719ab398e208c0bcdb7  ./receipts/e2e-accounting.json
+c721f4897b1a8f713aa3058ff76521f0bceef99273259bdf3a6ff4b33efad86e  ./receipts/e2e-container.json
+f7d8bf37022d8e82638294e1d81bfe22105751697cbfb1f8d84ce2c44f424ef3  ./receipts/e2e-export.json
+bf5a63414b09139ff2037ffc1438d66b0f399d93e5ecf6fb13571ed865bcc275  ./receipts/e2e-suites.json
+a68460246fec6192f1f8c1d4823be3062dd72d33de1d420e53037bba9f09bc97  ./receipts/lint.txt
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/make.exit
+ad3ef38a3188d087602a7c7cd018662534517e42486d3b6c9902fbbe1ec198a0  ./receipts/make.log.gz
+aea6c6f67f50899a4772a72f144820494e791e5a81024d64ecfac2fe530ff3e7  ./receipts/playwright.json.gz

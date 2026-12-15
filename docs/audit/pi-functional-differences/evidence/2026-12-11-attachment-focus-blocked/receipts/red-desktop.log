@@ -1,0 +1,80 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:537:3 › attachment removal en 1440 › removes only the selected attachment from the draft (5.7s)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:537:3 › attachment removal fr 1440 › removes only the selected attachment from the draft (5.7s)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:537:3 › attachment removal en 1440 › removes only the selected attachment from the draft 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  locator('.attachment-previews').getByRole('button', { name: 'Remove notes.svg', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" locator('.attachment-previews').getByRole('button', { name: 'Remove notes.svg', exact: true }) with timeout 5000ms
+      - waiting for locator('.attachment-previews').getByRole('button', { name: 'Remove notes.svg', exact: true })
+        14 × locator resolved to <button type="button" aria-label="Remove notes.svg">…</button>
+           - unexpected value "inactive"
+
+
+      569 |       page.on('filechooser', () => { choosers++; });
+      570 |       for (const name of names.slice(0, -1).reverse()) {
+    > 571 |         await expect(previews.getByRole('button', { name: `${fr ? 'Retirer' : 'Remove'} ${name}`, exact: true })).toBeFocused();
+          |                                                                                                                   ^
+      572 |         await page.keyboard.press('Enter');
+      573 |       }
+      574 |       await expect(previews).toHaveCount(0);
+        at /app/e2e/keyboard-responsive.spec.ts:571:115
+
+    Error Context: test-results/keyboard-responsive-attach-e54e5-d-attachment-from-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-attach-e54e5-d-attachment-from-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-attach-e54e5-d-attachment-from-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:537:3 › attachment removal fr 1440 › removes only the selected attachment from the draft 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  locator('.attachment-previews').getByRole('button', { name: 'Retirer notes.svg', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" locator('.attachment-previews').getByRole('button', { name: 'Retirer notes.svg', exact: true }) with timeout 5000ms
+      - waiting for locator('.attachment-previews').getByRole('button', { name: 'Retirer notes.svg', exact: true })
+        14 × locator resolved to <button type="button" aria-label="Retirer notes.svg">…</button>
+           - unexpected value "inactive"
+
+
+      569 |       page.on('filechooser', () => { choosers++; });
+      570 |       for (const name of names.slice(0, -1).reverse()) {
+    > 571 |         await expect(previews.getByRole('button', { name: `${fr ? 'Retirer' : 'Remove'} ${name}`, exact: true })).toBeFocused();
+          |                                                                                                                   ^
+      572 |         await page.keyboard.press('Enter');
+      573 |       }
+      574 |       await expect(previews).toHaveCount(0);
+        at /app/e2e/keyboard-responsive.spec.ts:571:115
+
+    Error Context: test-results/keyboard-responsive-attach-c5c8f-d-attachment-from-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-attach-c5c8f-d-attachment-from-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-attach-c5c8f-d-attachment-from-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:537:3 › attachment removal en 1440 › removes only the selected attachment from the draft 
+    [chromium] › e2e/keyboard-responsive.spec.ts:537:3 › attachment removal fr 1440 › removes only the selected attachment from the draft 

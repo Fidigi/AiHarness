@@ -1,0 +1,14 @@
+
+Running 9 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/file-tabs.spec.ts:6:1 › file tabs are bounded, keyboard navigable and distinguish identical basenames (2.3s)
+  ✓  2 [chromium] › e2e/file-tabs.spec.ts:63:43 › maximized file viewer restores reading space desktop-light (1.5s)
+  ✓  3 [chromium] › e2e/file-tabs.spec.ts:63:43 › maximized file viewer restores reading space desktop-dark (1.3s)
+  ✓  4 [chromium] › e2e/file-tabs.spec.ts:63:43 › maximized file viewer restores reading space mobile-light (1.3s)
+  ✓  5 [chromium] › e2e/file-tabs.spec.ts:63:43 › maximized file viewer restores reading space mobile-dark (1.3s)
+  ✓  6 [chromium] › e2e/file-tabs.spec.ts:63:43 › maximized file viewer restores reading space short-mobile-light (1.3s)
+  ✓  7 [chromium] › e2e/file-tabs.spec.ts:63:43 › maximized file viewer restores reading space short-mobile-dark (1.3s)
+  ✓  8 [chromium] › e2e/file-tabs.spec.ts:133:53 › retired content read cannot recreate tabs or replace a newer file (610ms)
+  ✓  9 [chromium] › e2e/file-tabs.spec.ts:133:53 › retired preview read cannot recreate tabs or replace a newer file (719ms)
+
+  9 passed (13.8s)

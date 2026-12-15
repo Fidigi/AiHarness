@@ -16,7 +16,11 @@ export async function resolveAgentRunPolicy(
     agentDirTrusted: true, projectTrusted: input.projectTrusted, systemPromptText: input.systemPrompt ?? effective.values.systemPrompt });
   const supportsTools = services.modelCatalog.getCapabilities(provider, model,input.registry)?.toolCalls !== false;
   const scope = { cwd: input.cwd, projectTrusted: input.projectTrusted };
-  const { settings, agentDir, agentDirTrusted } = await loadAgentSettings(scope);
+  const { settings, projectSettings, agentDir, agentDirTrusted } = await loadAgentSettings(scope);
+  const resolveQueueMode: NonNullable<StartAgentRunRequest['resolveQueueMode']> = kind => {
+    const key = kind === 'steer' ? 'steeringMode' : 'followUpMode';
+    return projectSettings[key] ?? services.configurationStore.get('global')[key] ?? settings[key] ?? 'one-at-a-time';
+  };
   const owner = services.agentSettings;
   // Retry uses the Server-owned settings file; unrelated run settings keep their existing source.
   const retry = agentDir === owner.agentDir && agentDirTrusted === owner.agentDirTrusted ? settings.retry
@@ -31,5 +35,5 @@ export async function resolveAgentRunPolicy(
       activation: effective.values.codemodeEnabled ? 'on' : 'automatic', mode: effective.values.codemodeMode ?? settings.codemode?.mode,
       inlineBudget: effective.values.codemodeInlineBudget ?? settings.codemode?.inlineBudget, limits: effective.values.codemodeLimits ?? settings.codemode?.limits },
     excludedTools: supportsTools && effective.values.powershellEnabled !== true ? ['powershell'] : undefined,
-    steeringMode: settings.steeringMode, followUpMode: settings.followUpMode };
+    steeringMode: resolveQueueMode('steer'), followUpMode: resolveQueueMode('follow-up'), resolveQueueMode };
 }

@@ -236,6 +236,7 @@ export const frLocale: LocalePlugin = {
     'chat.commandMissing': 'Saisissez une commande après ! ou !!.',
     'chat.commandFailed': 'Impossible d’exécuter la commande.',
     'chat.commandWaiting': 'Attente de sortie…',
+    'chat.commandExit': 'Code de sortie : {code}',
     'chat.commandIncluded': 'inclus dans le contexte du modèle',
     'chat.commandExcluded': 'exclu du contexte du modèle',
     'chat.commandPalette': 'Commandes, prompts et skills',

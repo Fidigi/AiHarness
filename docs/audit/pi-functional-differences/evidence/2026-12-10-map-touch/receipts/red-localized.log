@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets en 1440 light › keeps exact history navigation and footer actions independently reachable (842ms)
+  ✓  2 [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets fr 1440 dark › keeps exact history navigation and footer actions independently reachable (752ms)
+  ✘  3 [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable (719ms)
+  ✘  4 [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable (777ms)
+
+
+  1) [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    36
+
+      33 |       if (touch) {
+      34 |         const box = (await action.boundingBox())!;
+    > 35 |         expect(box.width).toBeGreaterThanOrEqual(44);
+         |                           ^
+      36 |         expect(box.height).toBeGreaterThanOrEqual(44);
+      37 |       }
+      38 |     }
+        at /app/e2e/sessions.spec.ts:35:27
+
+    Error Context: test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    36
+
+      33 |       if (touch) {
+      34 |         const box = (await action.boundingBox())!;
+    > 35 |         expect(box.width).toBeGreaterThanOrEqual(44);
+         |                           ^
+      36 |         expect(box.height).toBeGreaterThanOrEqual(44);
+      37 |       }
+      38 |     }
+        at /app/e2e/sessions.spec.ts:35:27
+
+    Error Context: test-results/sessions-Conversation-map--cca96-ons-independently-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Conversation-map--cca96-ons-independently-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Conversation-map--cca96-ons-independently-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable 
+    [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable 
+  2 passed (5.6s)

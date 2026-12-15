@@ -1,0 +1,15 @@
+[Sun Dec 13 02:02:49 2026 : 656079] speechd:     Command sent to output module: |<speak><mark name="0:5"/>Close <mark name="6:10"/>push <mark name="11:18"/>button.<mark name="__spd_0"/></speak>| (0)
+[Sun Dec 13 02:02:49 2026 : 656081] speechd:     Command sent to output module: |
+.
+| (1)
+[Sun Dec 13 02:02:49 2026 : 656086] speechd:     Got 16 bytes from output module over socket
+[Sun Dec 13 02:02:49 2026 : 656088] speechd:     Reply from output module: |200 OK SPEAKING
+|
+--
+[Sun Dec 13 02:02:53 2026 : 579021] speechd:     Command sent to output module: |<speak><mark name="0:6"/>Fermer <mark name="7:11"/>push <mark name="12:19"/>button.<mark name="__spd_0"/></speak>| (0)
+[Sun Dec 13 02:02:53 2026 : 579023] speechd:     Command sent to output module: |
+.
+| (1)
+[Sun Dec 13 02:02:53 2026 : 579028] speechd:     Got 16 bytes from output module over socket
+[Sun Dec 13 02:02:53 2026 : 579030] speechd:     Reply from output module: |200 OK SPEAKING
+|

@@ -1,0 +1,47 @@
+--- catalog-pair.mjs
++++ initial.mjs
+@@ -17,3 +17 @@
+-await writeFile(`${source}/package.json`, JSON.stringify({ name, version: '1.0.0', description: 'Synthetic catalogue entry',
+-  pi: { extensions: [], skills: [], prompts: [], themes: [] } }));
+-let rowName = name;
++await writeFile(`${source}/package.json`, JSON.stringify({ name, version: '1.0.0', description: 'Synthetic catalogue entry' }));
+@@ -47 +45 @@
+-  await writeFile(`${agent}/settings.json`, JSON.stringify({ defaultProvider: 'audit-loopback', defaultModel: 'audit-model', defaultThinkingLevel: 'off', cacheWarming: 'off', packages: [] }));
++  await writeFile(`${agent}/settings.json`, JSON.stringify({ defaultProvider: 'audit-loopback', defaultModel: 'audit-model', defaultThinkingLevel: 'off', cacheWarming: 'off', packages: state === 'present' ? [source] : [] }));
+@@ -78 +76 @@
+-  if (state === 'present') {
++  if (platform === 'native' && state === 'present') {
+@@ -81,6 +79,3 @@
+-      if (platform === 'native') {
+-        const login = await setup.request.post(`${base}/api/auth/login`, { data: { token: 'audit-synthetic-admin' } });
+-        assert.equal(login.status(), 200);
+-      }
+-      const install = await setup.request.post(`${base}/api/plugins`, { headers: { Origin: base },
+-        data: { action: 'install', scope: 'global', source, cwd } });
++      const login = await setup.request.post(`${base}/api/auth/login`, { data: { token: 'audit-synthetic-admin' } });
++      assert.equal(login.status(), 200);
++      const install = await setup.request.post(`${base}/api/plugins`, { data: { action: 'install', scope: 'global', source, cwd } });
+@@ -89,9 +83,0 @@
+-      if (platform === 'pi-web') {
+-        const actual = result.fixtureInstall.body.packages.find(pkg => pkg.installedPath === source && pkg.scope === 'global');
+-        assert.equal(actual?.source, '../audit-catalogue-kit');
+-        rowName = actual.source;
+-        assert.equal(actual?.status, 'installed');
+-        assert.equal(actual?.packageName, name);
+-        assert.equal(actual?.version, '1.0.0');
+-        assert.deepEqual(actual?.counts, { extensions: 0, skills: 0, prompts: 0, themes: 0 });
+-      }
+@@ -146 +132 @@
+-      const row = page.getByRole('button', { name: rowName, exact: true });
++      const row = page.getByRole('button', { name: platform === 'native' ? name : source, exact: true });
+@@ -150,3 +135,0 @@
+-      const stateNode = state === 'present' ? row : empty;
+-      record.initialBounds = await stateNode.boundingBox();
+-      await stateNode.scrollIntoViewIfNeeded();
+@@ -154 +137 @@
+-      record.metrics = await stateNode.evaluate(node => {
++      record.metrics = await (state === 'present' ? row : empty).evaluate(node => {
+@@ -166,3 +148,0 @@
+-      const bounds = record.metrics.state;
+-      assert.ok(bounds && bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= width + 1 && bounds.y + bounds.height <= height + 1,
+-        `Catalogue state must fit inside the captured profile: ${JSON.stringify(bounds)}`);

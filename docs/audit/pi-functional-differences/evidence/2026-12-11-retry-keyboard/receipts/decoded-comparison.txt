@@ -1,0 +1,4 @@
+fr-320-keyboard { changed: 14637, bounds: [ 0, 117, 319, 205 ] }
+en-390-keyboard { changed: 17623, bounds: [ 0, 117, 389, 205 ] }
+en-1440-light { changed: 0, bounds: null }
+fr-1440-dark { changed: 0, bounds: null }

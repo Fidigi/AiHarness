@@ -31,7 +31,10 @@ import {
 } from './branch-summarization.js';
 import type { BranchNavigationOptions, BranchNavigationResult, BranchSummaryEvent, BranchSummaryHook, BranchSummaryInstructions, BranchSummaryOutput } from './branch-summarization.js';
 import { copyBranchSummaryAccounting, copyBranchSummaryEvent, copyBranchSummaryOutput, copyBranchSummaryOverride } from './session-branch-summary.js';
+import { completeRecoveryGraph } from './session-recovery.js';
 import { copySessionCustomValue } from './session-custom-data.js';
+import { copyExternalUsageReceipt, EXTERNAL_USAGE_TYPE, readExternalUsageReceipt, type ExternalUsageReceipt } from './external-usage.js';
+import { getSessionAccounting } from './session-accounting.js';
 import { ownMessageBlocks, type InputMessageBlock } from './message-blocks.js';
 import { collectFileOperations, copyContextEdit, copyLoadout, loadoutChanges, reconstructLoadout, validContextStateEntry } from './session-context-state.js';
 import type { SessionContextEdit, SessionLoadout, SessionCompactionCheckpoint } from './session-context-state.js';
@@ -882,7 +885,7 @@ export class JsonlSessionStore {
   }
 
   /** Read one bounded stable file into an owned session and journal, without writing it. */
-  async getSessionSnapshot(sessionId: string): Promise<SessionStoreSnapshot | null> {
+  async getSessionSnapshot(sessionId: string, strict = false): Promise<SessionStoreSnapshot | null> {
     if (!this.enabled) return null;
     const filePath = this.getFilePath(sessionId);
 
@@ -894,7 +897,7 @@ export class JsonlSessionStore {
     } catch {
       return null;
     }
-    return this.parseSessionSnapshot(sessionId, content);
+    return this.parseSessionSnapshot(sessionId, content, strict);
   }
 
   /** Only for explicit native import. Normal journal reads keep their recovery policy. */
@@ -1458,6 +1461,7 @@ function captureCreationHost(host?: SessionCreationHost): SessionCreationHost | 
 interface SessionPublicationAdmission {
   check(): void;
   admit(): void;
+  projectSavedHistory?(session: Session): void;
 }
 
 export type CreateSessionOptions = Partial<Pick<Session,
@@ -2207,6 +2211,7 @@ export class SessionManager {
       admission?.check();
       admission?.admit();
     });
+    admission?.projectSavedHistory?.(session);
     this.sessions.set(session.id, session);
     this.volatileEntries.set(session.id, initialEntries);
     this.onSessionUpdate?.(session.id);
@@ -2977,6 +2982,8 @@ export class SessionManager {
     if (typeof customType !== 'string' || !customType || !isBoundedSessionString(customType, 256)) {
       throw new Error('Custom session type is invalid.');
     }
+    const safeType = this.redactText(customType);
+    if (safeType === EXTERNAL_USAGE_TYPE) throw new Error('Reserved custom session type.');
     const copied = this.redactJson(copySessionCustomValue(data));
     const leafProperty = Object.getOwnPropertyDescriptor(options, 'expectedLeafId');
     if (leafProperty && (!('value' in leafProperty) || leafProperty.value !== null && typeof leafProperty.value !== 'string')) {
@@ -2990,12 +2997,62 @@ export class SessionManager {
     }
     return this.appendCustomSessionEntry(sessionId, {
       id: `custom-${crypto.randomUUID()}`, type: 'custom', version: SESSION_SCHEMA_VERSION,
-      timestamp: Date.now(), customType: this.redactText(customType), ...(copied !== undefined ? { data: copied } : {}),
+      timestamp: Date.now(), customType: safeType, ...(copied !== undefined ? { data: copied } : {}),
     }, () => {
       if (leafProperty && (this.sessions.get(sessionId)?.activeLeafId ?? null) !== leafProperty.value) {
         throw new Error('Custom session source changed.');
       }
     }, admission);
+  }
+
+  /** An external receipt is private journal data, not provider metadata or model context. */
+  async recordExternalUsage(source: Session, value: ExternalUsageReceipt, admission: {
+    signal: AbortSignal; authorize(): boolean | Promise<boolean>;
+  }): Promise<boolean> {
+    const data = copyExternalUsageReceipt(value);
+    const { signal, authorize } = admission;
+    const { id, cwd, workspaceId, activeLeafId } = source;
+    const current = () => this.sessions.get(id) === source && source.cwd === cwd && source.workspaceId === workspaceId;
+    if (!current() || readSideChat(source) !== undefined || source.metadata?.subagent === true || this.redactText(data.id) !== data.id) return false;
+    if (!await awaitAgentAdmission(authorize, signal) || !current()) return false;
+    let replay = false;
+    const entry = await this.appendCustomSessionEntry(id, {
+      id: `external-usage-${crypto.randomUUID()}`, type:'custom', version:SESSION_SCHEMA_VERSION,
+      timestamp:Date.now(), customType:EXTERNAL_USAGE_TYPE, data,
+    }, () => {
+      if (!current()) return false;
+      const entries = this.committedEntries.get(id) ?? this.volatileEntries.get(id) ?? [];
+      for (const item of entries) {
+        const previous = readExternalUsageReceipt(item);
+        if (previous?.id === data.id) { replay = isDeepStrictEqual(previous, data); return false; }
+      }
+      return source.activeLeafId === activeLeafId ? undefined : false;
+    }, {signal}, {
+      authorize: async () => {
+        if (!await awaitAgentAdmission(authorize, signal)) throw new Error('External usage admission withdrawn.');
+      },
+      check: () => {
+        if (!current() || source.activeLeafId !== activeLeafId) throw new Error('External usage source changed.');
+      },
+    });
+    return !!entry || replay;
+  }
+
+  /** Sidebar activity is a committed conversational message, not rename, compaction or storage mtime. */
+  lastConversationMessageAt(sessionId: string): number | undefined {
+    const entries = this.committedEntries.get(sessionId) ?? this.volatileEntries.get(sessionId) ?? [];
+    for (let index = entries.length - 1; index >= 0; index--) {
+      const entry = entries[index]!;
+      if (entry.type === 'message' && (entry.role === 'user' || entry.role === 'assistant')) return entry.timestamp;
+    }
+    return undefined;
+  }
+
+  /** Lifetime subtotal for diagnostics, using the admitted in-memory journal, never a new file read. */
+  getRecordedExternalUsage(sessionId: string): Session['usage'] {
+    const entries = this.committedEntries.get(sessionId) ?? this.volatileEntries.get(sessionId);
+    if (!entries?.some(entry => entry.type === 'custom' && entry.customType === EXTERNAL_USAGE_TYPE)) return undefined;
+    return getSessionAccounting(entries,this.sessions.get(sessionId)?.activeLeafId).history.externalUsage;
   }
 
   /** Completed non-context provider work follows its original branch, without moving a newer leaf. */
@@ -3099,6 +3156,7 @@ export class SessionManager {
 
   private async appendCustomSessionEntry<T extends CustomSessionEntry | CustomMessageEntry | ContextEditEntry | LoadoutEntry>(
     sessionId: string, value: T, prepare?: () => void | false, options: SessionBranchOptions = {},
+    admission?: { authorize(): Promise<void>; check(): void },
   ): Promise<T | null> {
     if ((value.type === 'custom' || value.type === 'custom_message')
       && (typeof value.customType !== 'string' || !value.customType || !isBoundedSessionString(value.customType, 256))) {
@@ -3125,7 +3183,7 @@ export class SessionManager {
         boundedSessionJson([...journal, entry], MAX_SESSION_FILE_BYTES, 'Session file exceeds its size limit.');
       }
       const next: Session = { ...current, activeLeafId: entry.id, updatedAt: new Date() };
-      await this.persistSession(next, [entry], {}, check);
+      await this.persistSession(next, [entry], {}, () => { check(); admission?.check(); }, admission?.authorize);
       Object.assign(current, next);
       if (!this.usesSessionStore()) this.volatileEntries.get(sessionId)?.push(entry);
       return structuredClone(entry);
@@ -3790,6 +3848,82 @@ export class SessionManager {
       const source = { ...snapshot, original: { ...snapshot.original,
         metadata: { ...snapshot.original.metadata, clonedFromEntryId: entryId } } };
       return this.copySessionAtLeaf(source, entryId, false, title, store, ticket, 'clone', Boolean(sourceStore));
+    });
+  }
+
+  /** Missing-checkout recovery: every durable branch, with independent entry and command IDs. */
+  async recoverCheckoutSession(id: string, expectedCwd: string, destination: { cwd: string; workspaceId: string },
+    select: (source: Session) => { provider?: string; model?: string; thinking?: Session['thinking'] }, host: SessionCreationHost): Promise<Session | null> {
+    const store = this.store, { cwd, workspaceId } = destination, owner = captureCreationHost(host)!;
+    if (!store || !isValidSessionId(id) || cwd === expectedCwd) return null;
+    return this.withBranchTicket(id, owner.signal, async ticket => {
+      const resident = this.sessions.get(id), revision = this.committedEntries.get(id);
+      let saved: SessionStoreSnapshot | null;
+      try { saved = await ticket.waitFor(store.getSessionSnapshot(id, true)); } catch { ticket.check(); return null; }
+      if (!saved) return null;
+      const source = saved.session;
+      if (source.cwd !== expectedCwd || readSideChat(source) !== undefined || source.metadata?.subagent === true || source.parentAgentId) return null;
+      const boundary = typeof source.metadata?.legacyRootBoundaryId === 'string' ? source.metadata.legacyRootBoundaryId
+        : source.metadata?.hasBranchedHistory !== true ? legacyRootBoundary(saved.entries) : undefined;
+      const graph = legacyContextEntries(saved.entries, boundary).filter(entry => entry.type !== 'metadata');
+      if (!completeRecoveryGraph(graph, source.activeLeafId)) return null;
+      const ids = new Map(graph.map(entry => [entry.id, entry.type === 'message' ? crypto.randomUUID() : `${entry.type}-${crypto.randomUUID()}`]));
+      const ref = (key: unknown) => typeof key === 'string' ? ids.get(key) : undefined;
+      const contextRef = (key: string) => ref(key) ?? (key.startsWith('context-') && ref(key.slice(8)) ? `context-${ref(key.slice(8))}` : undefined);
+      const messages: Message[] = [], commands: ShellCommandRecord[] = [], extra: RestorableSessionEntry[] = [];
+      for (const entry of graph) {
+        const base = { id: ids.get(entry.id)!, version: entry.version, timestamp: entry.timestamp, parentEntryId: ref(sessionEntryParent(entry)) };
+        if (entry.type === 'message') {
+          const message = messageFromEntry(entry); if (!message) return null;
+          message.id = base.id; message.parentMessageId = base.parentEntryId;
+          const commandId = ref(entry.metadata?.sourceCommandId); message.metadata = commandId ? { sourceCommandId: commandId } : undefined;
+          delete message.agentId; messages.push(message);
+        } else if (entry.type === 'command') {
+          commands.push({ id: base.id, parentEntryId: base.parentEntryId, command: entry.command, cwd: entry.cwd,
+            timestamp: new Date(entry.timestamp), status: entry.status, output: entry.output, exitCode: entry.exitCode,
+            durationMs: entry.durationMs, excludedFromContext: entry.excludedFromContext, truncated: entry.truncated });
+        } else if (entry.type === 'loadout' || entry.type === 'custom') {
+          // Preserve the graph position, not source-private extension state or request configuration.
+          extra.push({ ...base, type: 'custom', customType: 'aih.recovered-history' });
+        } else {
+          if (entry.type === 'custom_message') extra.push({ ...base, type: entry.type, customType: 'aih.recovered-history',
+            content: entry.content, blocks: entry.blocks, display: entry.display });
+          else if (entry.type === 'context_edit') {
+            const target = contextRef(entry.targetEntryId); if (!target) return null;
+            extra.push({ ...base, type: entry.type, targetEntryId: target, replacement: entry.replacement });
+          } else if (entry.type === 'compaction') {
+            const first = contextRef(entry.firstKeptEntryId), split = ref(entry.checkpoint?.splitUserEntryId);
+            if (!first || entry.checkpoint?.splitUserEntryId && !split) return null;
+            extra.push({ ...base, type: entry.type, summary: entry.summary, firstKeptEntryId: first,
+              tokenEstimate: entry.tokenEstimate, tokensBefore: entry.tokensBefore, tokensAfter: entry.tokensAfter, instruction: entry.instruction,
+              provider: entry.provider, model: entry.model, usage: entry.usage, checkpoint: entry.checkpoint && {
+                fileOperations: entry.checkpoint.fileOperations, ...(split ? { splitUserEntryId: split } : {}) } });
+          } else extra.push({ ...base, type: 'branch_summary', branchName: entry.branchName, summary: entry.summary,
+            fromEntryId: ref(entry.fromEntryId), provider: entry.provider, model: entry.model, usage: entry.usage });
+        }
+      }
+      const labels = readNavigationLabels(source).flatMap(row => ref(row.entryId) ? [{ entryId: ref(row.entryId), label: row.label }] : []);
+      const prefix = captureLegacyCompactionPrefix(source, saved.entries), anchor = ref(prefix?.anchorEntryId);
+      const compacted = extra.find((e): e is CompactionEntry => e.type === 'compaction' && e.id === ref(source.metadata?.compactionEntryId));
+      await this.branchAdmissions.run(ticket, { operation: 'clone', position: 'at', externalSource: !resident });
+      const selection = select(source);
+      const current = () => { ticket.check(); if (this.store !== store || this.sessions.get(id) !== resident
+        || this.committedEntries.get(id) !== revision || !owner.current()) throw new SessionBranchCancelledError(); };
+      const authorize = async () => {
+        const latest = await store.getSessionSnapshot(id, true);
+        return !!latest && isDeepStrictEqual(latest.entries, saved.entries) && await owner.authorize() && isDeepStrictEqual(select(source), selection);
+      };
+      const order = new Map(source.messages.map((m, i) => [ref(m.id), i])), activeCommands = new Set(source.commands?.map(c => ref(c.id)));
+      return ticket.waitFor(this.createWithEntries({ cwd, workspaceId, title: source.title, messages, commands, usage: source.usage,
+        model: selection.model, thinking: selection.thinking, providerConfig: selection.provider ? { type: selection.provider } : undefined,
+        activeLeafId: ref(source.activeLeafId), metadata: { recoveredFromSessionId: id, hasBranchedHistory: true,
+          ...(source.metadata?.activeLeafReset === true && !source.activeLeafId ? { activeLeafReset: true } : {}),
+          ...(compacted ? { lastCompacted: new Date(compacted.timestamp).toISOString(), compactionSummary: compacted.summary, compactionEntryId: compacted.id } : {}),
+          ...(prefix && anchor ? { aiHarnessLegacyCompactionPrefix: { ...prefix, anchorEntryId: anchor } } : {}), ...(labels.length ? { aiHarnessNavigationLabels: labels } : {}) },
+      }, extra, { store }, { check: current, admit: () => ticket.admit(), projectSavedHistory: copy => {
+        copy.messages = copy.messages.filter(m => order.has(m.id)).sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+        copy.commands = copy.commands?.filter(c => activeCommands.has(c.id));
+      } }, { ...owner, authorize }));
     });
   }
 

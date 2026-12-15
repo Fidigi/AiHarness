@@ -1,0 +1,17 @@
+f0bb743ff3be58b1f4ae64a19f4be90c2abcc9d6e086cde1fdc57f010c6ff7f3  ./README.md
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/0fb13080-build.exit
+0d4208dc97a625a12d7df6452f2ca679ab69a456b940cf857e921b58df94e0c8  ./commands/0fb13080-build.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/0fb13080-live.exit
+a97215ae85d38dee3bfb533fec7faecc9aaea532de2044da42b25e116abc669a  ./commands/0fb13080-live.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/0fb13080-notice.exit
+17a00b5620076d3a38e038c37331fd5cd4c5c2fd9d85126c6f78431414a61863  ./commands/0fb13080-notice.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/0fb13080-owners.exit
+f2c831d5e8a27a1c750f8f5a7fb2a831e092f69b975b05bd864b167f6f548aa4  ./commands/0fb13080-owners.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/0fb13080-typecheck.exit
+93b925be0bdb76bcb4ccaf573a35de13d952bc6760386295e82317c5da45dbc4  ./commands/0fb13080-typecheck.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/base.exit
+5eff6720f15ed9354bbc70374bdb589767e96ffa012a9630bf16643121cc7291  ./commands/base.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/expanded.exit
+147bfdcbbbed928c2170e33c2d82d5d734a314b4aef952c638e31cc18b8ce2b9  ./commands/expanded.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/observer.exit
+916d418e9ac1032aabeaeb70317937a28ac7baa94d4ef85c84a0b59c45cb1212  ./commands/observer.log.gz

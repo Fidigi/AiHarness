@@ -1,0 +1,11 @@
+8aae4fa5b2d838522080cd666cb04e24def59638af3321b5838fb63e280731a1  ./README.md
+ffe22ab4815566a078eaff12aa6f1859402bfefbb38e40a2fe4c85d7175848a5  ./captures/palette-refused-en.png
+b9161b0320efc948d0d8fe2d93ca864b868b033a2a0aff2ba88f851327af8e95  ./captures/palette-refused-fr.png
+e77a2370de5259683f7c70bdb954c48992b7ac0071313cb811572a19f13acff4  ./receipts/e2e-accounting.json
+48863811485b8f7af1688a992bc964e0da01d95978802685b897d83a25b1de23  ./receipts/e2e-container.json
+2367fdfdbed10634ba78de6901bee7dab85a8e5e397e731c32a6b6328916b15d  ./receipts/e2e-export.json
+d35df63f6ee64c1a50b9cc23279bfb45c142e2818997a42445dc3cf196064bc1  ./receipts/e2e-suites.json
+f3e9dfd25a31291fbf205e727bd640ba1850345ff1b2ae6c435587cc4c87968d  ./receipts/lint.txt
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/make.exit
+e9a732f183f2f86b70d8fd2bc17f2fd6153f6bfdccf265f0a291a56d18455040  ./receipts/make.log.gz
+85d83fd7a8571b3453d25c7ded97252997a176bfa6d1a352a992f9503de72dfd  ./receipts/playwright.json

@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:945:1 › native side tool status follows the exact active call through reload and settlement (1.2s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:986:1 › native side reasoning resumes from the active snapshot without duplicating text (1.0s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1016:1 › native side retry is visible and survives reload without submitting the draft (1.7s)
+
+  3 passed (1.3m)

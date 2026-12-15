@@ -1,0 +1,1 @@
+image=sha256:510d7cfa93c1bd88a755e562de1816e5fa82242162301e3901a9263453ea2788 network=aih-vis05-family-ses03-golden-pairs state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-14T16:36:51.057473342Z","FinishedAt":"2026-12-14T16:37:19.805652594Z"}

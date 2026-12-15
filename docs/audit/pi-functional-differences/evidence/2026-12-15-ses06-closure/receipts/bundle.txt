@@ -1,0 +1,2 @@
+Bundle budgets OK: entry 139 KiB gzip; eager 180 KiB gzip; 51 JS chunks.
+184209 / 184320 B

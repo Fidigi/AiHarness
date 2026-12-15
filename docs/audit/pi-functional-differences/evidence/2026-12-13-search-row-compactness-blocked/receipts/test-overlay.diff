@@ -1,0 +1,37 @@
+--- a/e2e/sessions.spec.ts
++++ b/e2e/sessions.spec.ts
+@@ -18 +18,11 @@
+-    const api = await installMockApi(page, { sessions: [mockSession('search-targets', title), mockSession('search-neighbor', 'Neighbor')] });
++    const hitTitle = fr ? 'Orchid en revue' : 'Orchid review notes';
++    const excerpt = fr ? 'Contexte Orchid — été' : 'Orchid details — été';
++    const api = await installMockApi(page, { sessions: [mockSession('search-targets', title), mockSession('search-neighbor', hitTitle)] });
++    await page.route('**/api/sessions/search?*', route => {
++      if (new URL(route.request().url()).searchParams.get('q') !== 'Orchid') return route.fallback();
++      const common = { sessionId: 'search-neighbor', title: hitTitle, cwd: '/workspace', updatedAt: '2026-10-01T10:00:00.000Z' };
++      return route.fulfill({ json: { query: 'Orchid', count: 2, results: [
++        { ...common, field: 'title', excerpt: hitTitle, matchStart: 0, matchLength: 6 },
++        { ...common, field: 'content', messageId: 'exact-entry', excerpt, matchStart: excerpt.indexOf('Orchid'), matchLength: 6 },
++      ] } });
++    });
+@@ -39,0 +50,18 @@
++    await search.fill('Orchid');
++    const hits = page.locator('.search-results').getByRole('link');
++    await expect(hits).toHaveCount(2);
++    const titleHit = hits.nth(0), contentHit = hits.nth(1);
++    await expect(titleHit).toHaveAttribute('href', '/chat/search-neighbor?cwd=%2Fworkspace');
++    await expect(contentHit).toHaveAttribute('href', '/chat/search-neighbor?cwd=%2Fworkspace#exact-entry');
++    await page.screenshot({ path: testInfo.outputPath('sidebar-search-results.png'), animations: 'disabled', caret: 'hide' });
++    await expect(titleHit.locator('strong')).toHaveText(hitTitle);
++    await expect(titleHit.locator('strong mark')).toHaveText('Orchid');
++    await expect(titleHit.locator(':scope > span')).toHaveCount(0);
++    await expect(contentHit.locator(':scope > span')).toHaveText(excerpt);
++    await expect(contentHit.locator(':scope > span mark')).toHaveText('Orchid');
++    await expect(titleHit.locator('small')).toContainText('/workspace');
++    await expect(titleHit.locator('small time')).toHaveAttribute('datetime', '2026-10-01T10:00:00.000Z');
++    await expect(titleHit.locator('small time')).toHaveCSS('display', 'block');
++    await expect(titleHit.locator('small span')).toHaveCount(0);
++    await search.clear();
++    await expect(hits).toHaveCount(0);
+@@ -50 +78 @@
+-    await expect(page.locator('.sidebar-nav li').filter({ hasText: 'Neighbor' })).toHaveCSS('border-inline-start-width', '0px');
++    await expect(page.locator('.sidebar-nav li').filter({ hasText: hitTitle })).toHaveCSS('border-inline-start-width', '0px');

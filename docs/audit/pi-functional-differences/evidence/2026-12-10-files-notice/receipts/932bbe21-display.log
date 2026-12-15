@@ -1,0 +1,67 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/app.spec.ts:9:3 › PWA notice en 1440 light › keeps the offline notice, install action and phone draft reachable (578ms)
+  ✓  2 [chromium] › e2e/app.spec.ts:9:3 › PWA notice fr 1440 dark › keeps the offline notice, install action and phone draft reachable (523ms)
+  ✓  3 [chromium] › e2e/app.spec.ts:9:3 › PWA notice fr 320 light › keeps the offline notice, install action and phone draft reachable (644ms)
+  ✘  4 [chromium] › e2e/app.spec.ts:53:15 › PWA notice fr 320 light › keeps the loaded file actions above the offline notice (580ms)
+  ✓  5 [chromium] › e2e/app.spec.ts:9:3 › PWA notice en 390 dark › keeps the offline notice, install action and phone draft reachable (673ms)
+  ✘  6 [chromium] › e2e/app.spec.ts:53:15 › PWA notice en 390 dark › keeps the loaded file actions above the offline notice (664ms)
+
+
+  1) [chromium] › e2e/app.spec.ts:53:15 › PWA notice fr 320 light › keeps the loaded file actions above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 795.8125
+    Received:    844
+
+      78 |       await page.screenshot({ path: testInfo.outputPath('files-offline.png'), animations: 'disabled' });
+      79 |       const panel = (await files.boundingBox())!;
+    > 80 |       expect(panel.y + panel.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+         |                                      ^
+      81 |       await expect(source).toBeInViewport({ ratio: 1 });
+      82 |       await expect(download).toBeFocused();
+      83 |       await download.click({ trial: true });
+        at /app/e2e/app.spec.ts:80:38
+
+    Error Context: test-results/app-PWA-notice-fr-320-ligh-942b3-ns-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-fr-320-ligh-942b3-ns-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-fr-320-ligh-942b3-ns-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/app.spec.ts:53:15 › PWA notice en 390 dark › keeps the loaded file actions above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 795.8125
+    Received:    844
+
+      78 |       await page.screenshot({ path: testInfo.outputPath('files-offline.png'), animations: 'disabled' });
+      79 |       const panel = (await files.boundingBox())!;
+    > 80 |       expect(panel.y + panel.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+         |                                      ^
+      81 |       await expect(source).toBeInViewport({ ratio: 1 });
+      82 |       await expect(download).toBeFocused();
+      83 |       await download.click({ trial: true });
+        at /app/e2e/app.spec.ts:80:38
+
+    Error Context: test-results/app-PWA-notice-en-390-dark-cad51-ns-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-en-390-dark-cad51-ns-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-en-390-dark-cad51-ns-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/app.spec.ts:53:15 › PWA notice fr 320 light › keeps the loaded file actions above the offline notice 
+    [chromium] › e2e/app.spec.ts:53:15 › PWA notice en 390 dark › keeps the loaded file actions above the offline notice 
+  4 passed (6.3s)

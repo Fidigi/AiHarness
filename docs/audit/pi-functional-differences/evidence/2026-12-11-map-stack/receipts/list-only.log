@@ -1,0 +1,15 @@
+
+Running 10 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 1440 light › keeps exact history navigation and footer actions independently reachable (858ms)
+  ✓   2 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 1440 dark › keeps exact history navigation and footer actions independently reachable (767ms)
+  ✓   3 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable (999ms)
+  ✓   4 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable (1.0s)
+  ✓   5 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › desktop-dark garde la mini-carte et les fenêtres lisibles (3.1s)
+  ✓   6 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › desktop-light garde la mini-carte et les fenêtres lisibles (3.0s)
+  ✓   7 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › tablet-dark garde la mini-carte et les fenêtres lisibles (3.0s)
+  ✓   8 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › tablet-light garde la mini-carte et les fenêtres lisibles (2.9s)
+  ✓   9 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-dark garde la mini-carte et les fenêtres lisibles (2.5s)
+  ✓  10 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-light garde la mini-carte et les fenêtres lisibles (2.5s)
+
+  10 passed (23.1s)

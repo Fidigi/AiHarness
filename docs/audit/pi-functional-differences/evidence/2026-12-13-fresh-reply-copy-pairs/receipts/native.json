@@ -1,0 +1,236 @@
+{
+  "platform": "native",
+  "id": "4c4e074f-5ddf-4ce7-967e-dd5fea890ad1",
+  "profiles": [
+    {
+      "name": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate"
+        },
+        {
+          "kind": "lease"
+        },
+        {
+          "kind": "read-receipt"
+        }
+      ],
+      "idle": {
+        "x": 509.421875,
+        "y": 246.359375,
+        "width": 28,
+        "height": 28,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "centerHit": true,
+        "label": "Copy",
+        "focused": false
+      },
+      "revealed": {
+        "x": 509.421875,
+        "y": 246.359375,
+        "width": 28,
+        "height": 28,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "centerHit": true,
+        "label": "Copy",
+        "focused": false
+      },
+      "clipboard": "The **release checklist** is ready — été.",
+      "feedback": "Message copied.",
+      "after": {
+        "x": 509.421875,
+        "y": 246.359375,
+        "width": 28,
+        "height": 28,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "centerHit": true,
+        "label": "Copy",
+        "focused": true
+      }
+    },
+    {
+      "name": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate"
+        },
+        {
+          "kind": "lease"
+        },
+        {
+          "kind": "read-receipt"
+        }
+      ],
+      "idle": {
+        "x": 509.421875,
+        "y": 246.359375,
+        "width": 28,
+        "height": 28,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "centerHit": true,
+        "label": "Copy",
+        "focused": false
+      },
+      "revealed": {
+        "x": 509.421875,
+        "y": 246.359375,
+        "width": 28,
+        "height": 28,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "centerHit": true,
+        "label": "Copy",
+        "focused": false
+      },
+      "clipboard": "The **release checklist** is ready — été.",
+      "feedback": "Message copied.",
+      "after": {
+        "x": 509.421875,
+        "y": 246.359375,
+        "width": 28,
+        "height": 28,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "centerHit": true,
+        "label": "Copy",
+        "focused": true
+      }
+    },
+    {
+      "name": "phone-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate"
+        },
+        {
+          "kind": "lease"
+        },
+        {
+          "kind": "read-receipt"
+        }
+      ],
+      "idle": {
+        "x": 79.828125,
+        "y": 315.21875,
+        "width": 44,
+        "height": 44,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "centerHit": true,
+        "label": "Copy",
+        "focused": false
+      },
+      "revealed": {
+        "x": 79.828125,
+        "y": 315.21875,
+        "width": 44,
+        "height": 44,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "centerHit": true,
+        "label": "Copy",
+        "focused": false
+      },
+      "clipboard": "The **release checklist** is ready — été.",
+      "feedback": "Message copied.",
+      "after": {
+        "x": 79.828125,
+        "y": 315.21875,
+        "width": 44,
+        "height": 44,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "centerHit": true,
+        "label": "Copy",
+        "focused": true
+      }
+    },
+    {
+      "name": "phone-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate"
+        },
+        {
+          "kind": "lease"
+        },
+        {
+          "kind": "read-receipt"
+        }
+      ],
+      "idle": {
+        "x": 79.828125,
+        "y": 315.21875,
+        "width": 44,
+        "height": 44,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "centerHit": true,
+        "label": "Copy",
+        "focused": false
+      },
+      "revealed": {
+        "x": 79.828125,
+        "y": 315.21875,
+        "width": 44,
+        "height": 44,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "centerHit": true,
+        "label": "Copy",
+        "focused": false
+      },
+      "clipboard": "The **release checklist** is ready — été.",
+      "feedback": "Message copied.",
+      "after": {
+        "x": 79.828125,
+        "y": 315.21875,
+        "width": 44,
+        "height": 44,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "centerHit": true,
+        "label": "Copy",
+        "focused": true
+      }
+    }
+  ],
+  "providerRequests": [],
+  "chromium": "156.0.8078.129"
+}

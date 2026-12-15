@@ -1,0 +1,327 @@
+
+Running 14 tests using 1 worker
+
+  ✘   1 [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › desktop-dark affiche les métriques sans débordement (6.2s)
+  ✘   2 [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › desktop-light affiche les métriques sans débordement (6.0s)
+  ✘   3 [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › tablet-dark affiche les métriques sans débordement (4.5s)
+  ✘   4 [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › tablet-light affiche les métriques sans débordement (4.6s)
+  ✘   5 [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › mobile-dark affiche les métriques sans débordement (2.2s)
+  ✘   6 [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › mobile-light affiche les métriques sans débordement (2.3s)
+  ✓   7 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › desktop-dark garde les files et la commande lisibles (1.6s)
+  ✓   8 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › desktop-light garde les files et la commande lisibles (1.5s)
+  ✓   9 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › tablet-dark garde les files et la commande lisibles (1.3s)
+  ✓  10 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › tablet-light garde les files et la commande lisibles (1.3s)
+  ✓  11 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › mobile-dark garde les files et la commande lisibles (969ms)
+  ✓  12 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › mobile-light garde les files et la commande lisibles (987ms)
+  ✓  13 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › fr-desktop-dark garde les files et la commande lisibles (835ms)
+  ✓  14 [chromium] › e2e/visual.spec.ts:1214:5 › Régression visuelle du pilotage et des commandes › fr-mobile-light garde les files et la commande lisibles (784ms)
+
+
+  1) [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › desktop-dark affiche les métriques sans débordement 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      40322 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: session-info-desktop-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(session-info-desktop-dark.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 40322 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 40322 pixels (ratio 0.04 of all image pixels) are different.
+
+
+      252 |       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
+      253 |       await page.evaluate(() => document.fonts.ready);
+    > 254 |       await expect(page).toHaveScreenshot(`session-info-${scenario.name}.png`, {
+          |                          ^
+      255 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      256 |       });
+      257 |     });
+        at /app/e2e/visual.spec.ts:254:26
+
+    attachment #1: session-info-desktop-dark (image/png) ───────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/session-info-desktop-dark-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-551cc--métriques-sans-débordement-chromium/session-info-desktop-dark-actual.png
+    Diff:     test-results/visual-Régression-visuelle-551cc--métriques-sans-débordement-chromium/session-info-desktop-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-551cc--métriques-sans-débordement-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-551cc--métriques-sans-débordement-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-551cc--métriques-sans-débordement-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › desktop-light affiche les métriques sans débordement 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      46898 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: session-info-desktop-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(session-info-desktop-light.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 46898 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 46898 pixels (ratio 0.04 of all image pixels) are different.
+
+
+      252 |       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
+      253 |       await page.evaluate(() => document.fonts.ready);
+    > 254 |       await expect(page).toHaveScreenshot(`session-info-${scenario.name}.png`, {
+          |                          ^
+      255 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      256 |       });
+      257 |     });
+        at /app/e2e/visual.spec.ts:254:26
+
+    attachment #1: session-info-desktop-light (image/png) ──────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/session-info-desktop-light-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-7f34c--métriques-sans-débordement-chromium/session-info-desktop-light-actual.png
+    Diff:     test-results/visual-Régression-visuelle-7f34c--métriques-sans-débordement-chromium/session-info-desktop-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-7f34c--métriques-sans-débordement-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-7f34c--métriques-sans-débordement-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-7f34c--métriques-sans-débordement-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › tablet-dark affiche les métriques sans débordement 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      26502 pixels (ratio 0.03 of all image pixels) are different.
+
+      Snapshot: session-info-tablet-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(session-info-tablet-dark.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 26502 pixels (ratio 0.03 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 26502 pixels (ratio 0.03 of all image pixels) are different.
+
+
+      252 |       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
+      253 |       await page.evaluate(() => document.fonts.ready);
+    > 254 |       await expect(page).toHaveScreenshot(`session-info-${scenario.name}.png`, {
+          |                          ^
+      255 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      256 |       });
+      257 |     });
+        at /app/e2e/visual.spec.ts:254:26
+
+    attachment #1: session-info-tablet-dark (image/png) ────────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/session-info-tablet-dark-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-f0b4f--métriques-sans-débordement-chromium/session-info-tablet-dark-actual.png
+    Diff:     test-results/visual-Régression-visuelle-f0b4f--métriques-sans-débordement-chromium/session-info-tablet-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-f0b4f--métriques-sans-débordement-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-f0b4f--métriques-sans-débordement-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-f0b4f--métriques-sans-débordement-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › tablet-light affiche les métriques sans débordement 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      44346 pixels (ratio 0.05 of all image pixels) are different.
+
+      Snapshot: session-info-tablet-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(session-info-tablet-light.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 44346 pixels (ratio 0.05 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 44346 pixels (ratio 0.05 of all image pixels) are different.
+
+
+      252 |       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
+      253 |       await page.evaluate(() => document.fonts.ready);
+    > 254 |       await expect(page).toHaveScreenshot(`session-info-${scenario.name}.png`, {
+          |                          ^
+      255 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      256 |       });
+      257 |     });
+        at /app/e2e/visual.spec.ts:254:26
+
+    attachment #1: session-info-tablet-light (image/png) ───────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/session-info-tablet-light-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-49022--métriques-sans-débordement-chromium/session-info-tablet-light-actual.png
+    Diff:     test-results/visual-Régression-visuelle-49022--métriques-sans-débordement-chromium/session-info-tablet-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-49022--métriques-sans-débordement-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-49022--métriques-sans-débordement-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-49022--métriques-sans-débordement-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › mobile-dark affiche les métriques sans débordement 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      18753 pixels (ratio 0.06 of all image pixels) are different.
+
+      Snapshot: session-info-mobile-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(session-info-mobile-dark.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 18753 pixels (ratio 0.06 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 18753 pixels (ratio 0.06 of all image pixels) are different.
+
+
+      252 |       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
+      253 |       await page.evaluate(() => document.fonts.ready);
+    > 254 |       await expect(page).toHaveScreenshot(`session-info-${scenario.name}.png`, {
+          |                          ^
+      255 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      256 |       });
+      257 |     });
+        at /app/e2e/visual.spec.ts:254:26
+
+    attachment #1: session-info-mobile-dark (image/png) ────────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/session-info-mobile-dark-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-ee833--métriques-sans-débordement-chromium/session-info-mobile-dark-actual.png
+    Diff:     test-results/visual-Régression-visuelle-ee833--métriques-sans-débordement-chromium/session-info-mobile-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-ee833--métriques-sans-débordement-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-ee833--métriques-sans-débordement-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-ee833--métriques-sans-débordement-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › mobile-light affiche les métriques sans débordement 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      32692 pixels (ratio 0.10 of all image pixels) are different.
+
+      Snapshot: session-info-mobile-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(session-info-mobile-light.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 32692 pixels (ratio 0.10 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 32692 pixels (ratio 0.10 of all image pixels) are different.
+
+
+      252 |       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
+      253 |       await page.evaluate(() => document.fonts.ready);
+    > 254 |       await expect(page).toHaveScreenshot(`session-info-${scenario.name}.png`, {
+          |                          ^
+      255 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      256 |       });
+      257 |     });
+        at /app/e2e/visual.spec.ts:254:26
+
+    attachment #1: session-info-mobile-light (image/png) ───────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/session-info-mobile-light-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-02d03--métriques-sans-débordement-chromium/session-info-mobile-light-actual.png
+    Diff:     test-results/visual-Régression-visuelle-02d03--métriques-sans-débordement-chromium/session-info-mobile-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-02d03--métriques-sans-débordement-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-02d03--métriques-sans-débordement-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-02d03--métriques-sans-débordement-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6 failed
+    [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › desktop-dark affiche les métriques sans débordement 
+    [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › desktop-light affiche les métriques sans débordement 
+    [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › tablet-dark affiche les métriques sans débordement 
+    [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › tablet-light affiche les métriques sans débordement 
+    [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › mobile-dark affiche les métriques sans débordement 
+    [chromium] › e2e/visual.spec.ts:217:5 › Régression visuelle des informations de session › mobile-light affiche les métriques sans débordement 
+  8 passed (40.8s)

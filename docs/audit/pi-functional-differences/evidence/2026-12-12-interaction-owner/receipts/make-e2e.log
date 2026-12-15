@@ -1,0 +1,406 @@
+bash .docker/prepare-plantuml.sh
+plantuml.jar: OK
+[0;32m[TEST] Exécution des tests e2e...[0m
+#1 [internal] load build definition from Dockerfile.test
+#1 sha256:527618533a70beed35372facc0ef8a9bb07f31fc95d11092c08edb2f69dafdbf
+#1 transferring dockerfile: 3.37kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.15.0-bookworm-slim
+#2 sha256:474e51bc321101a059fc1d1d1b7416f0256fa6ceaf2fc5ea158c8d4309f5ab95
+#2 DONE 0.5s
+
+#3 [internal] load .dockerignore
+#3 sha256:7952ba8e9fa7285fca8bedc975442cef317c6f6bc154736ff046418a98226d53
+#3 transferring context: 2.48kB done
+#3 DONE 0.0s
+
+#5 [base  1/19] FROM docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#5 sha256:d7dc2c1a700a6b001b77996e757322ee31ca4909e052bc2c66d1d0f71b81bed4
+#5 resolve docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 sha256:49f76cce531fdebaf135b8023f6b455a88979c95afe193059a83efb7ea1ddad4
+#6 transferring context: 194.87MB 0.4s done
+#6 DONE 0.4s
+
+#16 [base  5/19] COPY .docker/test-fonts.conf /etc/fonts/local.conf
+#16 sha256:6e3b7cfb6a4a9ecce0df2530cbe867548c77b1ed8bcfe74743f423644e810446
+#16 CACHED
+
+#21 [base 11/19] COPY packages/core/package.json packages/core/
+#21 sha256:8f01dd589953542e9dfbfb79710c08833244e033cad3d348f475e28c9a70fd33
+#21 CACHED
+
+#18 [base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256
+#18 sha256:44f5fe2b1216ccd00ea9db671f6759d9ff578aeebe0866b94f9ea213501caac2
+#18 CACHED
+
+#11 [base  2/19] RUN npm install --global npm@12.1.0
+#11 sha256:a072c845a7e874e563d9d994d8a539c30590639196a9e0791aec2dc885476c22
+#11 CACHED
+
+#20 [base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun
+#20 sha256:bc3a49734971d9ee11d94c6b1a5b917b63b4ffb29d145db4812d665929b8c437
+#20 CACHED
+
+#14 [base 14/19] COPY packages/server/package.json packages/server/
+#14 sha256:2153dfc166fc6a6fa27305921bd9672d4793c95529ace4d699291b50259ea8f3
+#14 CACHED
+
+#12 [base  9/19] WORKDIR /app
+#12 sha256:6cba2a1ec08ae84aeb6bfcbf669ea7e779888d4298c645dff12a74cc06ab45ad
+#12 CACHED
+
+#10 [base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web
+#10 sha256:dbe32020f9b151cc734156cd3f30e1dac3f0c508da8aec3f4f7d9ddcc6401c9c
+#10 CACHED
+
+#9 [base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*
+#9 sha256:5dc98fb4e3fcc65730fb1e8fb850295c6599d13f9f1739abdc49fe2ecec9071b
+#9 CACHED
+
+#4 [base  6/19] COPY .docker/install-plantuml.mjs .docker/plantuml.sha256 .docker/plantuml-sandbox.c /tmp/
+#4 sha256:557aace055b0c8c4278882f32a3b36ce10ca4f2436833d59a98be11f5425527c
+#4 CACHED
+
+#17 [base 13/19] COPY packages/web/package.json packages/web/
+#17 sha256:4ca8599bb764346a656a96be88815f47bc7f72bc1fb0e407bd09efeea8ee5336
+#17 CACHED
+
+#15 [base  7/19] COPY build-inputs/plantuml.jar /tmp/plantuml.jar
+#15 sha256:58a8b937e33253a1a35e1fe8e7f5577ead667395f425fbe14e4deef7a6cf21da
+#15 CACHED
+
+#13 [base 15/19] RUN npm ci
+#13 sha256:a8567546e1d32d8a8ae5f8a237232fb9197175bf93be940b48a8c57dfafca6e4
+#13 CACHED
+
+#19 [base 18/19] RUN node --test .docker/test-build.test.mjs
+#19 sha256:9f314a0f7d83232c536b4dc0da547a4bb2ce72f12413879418da090c6ce86839
+#19 CACHED
+
+#8 [base 12/19] COPY packages/cli/package.json packages/cli/
+#8 sha256:9215732babeb39b0c8203942c123972b6d12187a1b66aaa52ecba084e1a71265
+#8 CACHED
+
+#7 [base 16/19] COPY . .
+#7 sha256:f146731496e23801dbf6e36f5d161ec4367e816bc6620ff72c137e493f07efd4
+#7 CACHED
+
+#23 [base 10/19] COPY package.json package-lock.json .npmrc ./
+#23 sha256:0c4e752bb7e439b2837cca3fc3f623f4c92fa2e7fcee2dc4ce2d2b6d7efbcc5f
+#23 CACHED
+
+#22 [base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/timing-comparison.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs
+#22 sha256:2440d290065218e9981e0f4432af7b7f377c71d751b198956b685fa5812a084d
+#22 CACHED
+
+#24 exporting to image
+#24 sha256:e61060e8d341246eb4903d48e75cfd520f44b4306dc948ad693ce8154b46e167
+#24 exporting layers done
+#24 exporting manifest sha256:c7a1f1608c9bc4c7252f43d98930e4c8666b73338de0d4662579355bdb2fd349 done
+#24 exporting config sha256:4d2fcf777e3778f53cf6c1ac6324fbe70027f4434e75067b38620dc9a5311803 done
+#24 naming to docker.io/library/ai-harness:v013-535a6c1c-audit-run-232343 done
+#24 unpacking to docker.io/library/ai-harness:v013-535a6c1c-audit-run-232343 done
+#24 DONE 0.0s
+npm notice run ai-harness@0.1.0 test:e2e
+npm notice run node .docker/e2e-suites.mjs --suite=interactions
+npm notice run ai-harness@0.1.0 build
+npm notice run npm run build --workspace @ai-harness/core && npm run build --workspace @ai-harness/cli && npm run build --workspace @ai-harness/server && npm run build --workspace @ai-harness/web
+npm notice run @ai-harness/core@0.1.0 build
+npm notice run node ../../scripts/run-typescript.mjs
+npm notice run @ai-harness/cli@0.1.0 build
+npm notice run node ../../scripts/run-typescript.mjs && node scripts/copy-assets.mjs
+✅ CLI assets copied successfully
+npm notice run @ai-harness/server@0.1.0 build
+npm notice run node ../../scripts/run-typescript.mjs && node scripts/copy-assets.mjs
+✅ ai-harness-web executable prepared
+npm notice run @ai-harness/web@0.1.0 build
+npm notice run node scripts/build.mjs
+[36mvite v8.3.1 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 541 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                           1.07 kB │ gzip:   0.50 kB
+dist/assets/KaTeX_Size3-Regular-CTq5MqoE.woff             4.42 kB
+dist/assets/KaTeX_Size4-Regular-Dl5lxZxV.woff2            4.92 kB
+dist/assets/KaTeX_Size2-Regular-Dy4dx90m.woff2            5.20 kB
+dist/assets/KaTeX_Size1-Regular-mCD8mA8B.woff2            5.46 kB
+dist/assets/KaTeX_Size4-Regular-BF-4gkZK.woff             5.98 kB
+dist/assets/KaTeX_Size2-Regular-oD1tc_U0.woff             6.18 kB
+dist/assets/KaTeX_Size1-Regular-C195tn64.woff             6.49 kB
+dist/assets/KaTeX_Caligraphic-Regular-Di6jR-x-.woff2      6.90 kB
+dist/assets/KaTeX_Caligraphic-Bold-Dq_IR9rO.woff2         6.91 kB
+dist/assets/KaTeX_Size3-Regular-DgpXs0kz.ttf              7.58 kB
+dist/assets/KaTeX_Caligraphic-Regular-CTRA-rTL.woff       7.65 kB
+dist/assets/KaTeX_Caligraphic-Bold-BEiXGLvX.woff          7.71 kB
+dist/assets/KaTeX_Script-Regular-D3wIWfF6.woff2           9.64 kB
+dist/assets/KaTeX_SansSerif-Regular-DDBCnlJ7.woff2       10.34 kB
+dist/assets/KaTeX_Size4-Regular-DWFBv043.ttf             10.36 kB
+dist/assets/KaTeX_Script-Regular-D5yQViql.woff           10.58 kB
+dist/assets/KaTeX_Fraktur-Regular-CTYiF6lA.woff2         11.31 kB
+dist/assets/KaTeX_Fraktur-Bold-CL6g_b3V.woff2            11.34 kB
+dist/assets/KaTeX_Size2-Regular-B7gKUWhC.ttf             11.50 kB
+dist/assets/KaTeX_SansSerif-Italic-C3H0VqGB.woff2        12.02 kB
+dist/assets/KaTeX_SansSerif-Bold-D1sUS0GD.woff2          12.21 kB
+dist/assets/KaTeX_Size1-Regular-Dbsnue_I.ttf             12.22 kB
+dist/assets/KaTeX_SansSerif-Regular-CS6fqUqJ.woff        12.31 kB
+dist/assets/KaTeX_Caligraphic-Regular-wX97UBjC.ttf       12.34 kB
+dist/assets/KaTeX_Caligraphic-Bold-ATXxdsX0.ttf          12.36 kB
+dist/assets/KaTeX_Fraktur-Regular-Dxdc4cR9.woff          13.20 kB
+dist/assets/KaTeX_Fraktur-Bold-BsDP51OF.woff             13.29 kB
+dist/assets/KaTeX_Typewriter-Regular-CO6r4hn1.woff2      13.56 kB
+dist/assets/KaTeX_SansSerif-Italic-DN2j7dab.woff         14.11 kB
+dist/assets/KaTeX_SansSerif-Bold-DbIhKOiC.woff           14.40 kB
+dist/assets/KaTeX_Typewriter-Regular-C0xS9mPB.woff       16.02 kB
+dist/assets/KaTeX_Math-BoldItalic-CZnvNsCZ.woff2         16.40 kB
+dist/assets/KaTeX_Math-Italic-t53AETM-.woff2             16.44 kB
+dist/assets/KaTeX_Script-Regular-C5JkGWo-.ttf            16.64 kB
+dist/assets/KaTeX_Main-BoldItalic-DxDJ3AOS.woff2         16.78 kB
+dist/assets/KaTeX_Main-Italic-NWA7e6Wa.woff2             16.98 kB
+dist/assets/KaTeX_Math-BoldItalic-iY-2wyZ7.woff          18.66 kB
+dist/assets/KaTeX_Math-Italic-DA0__PXp.woff              18.74 kB
+dist/assets/KaTeX_Main-BoldItalic-SpSLRI95.woff          19.41 kB
+dist/assets/KaTeX_SansSerif-Regular-BNo7hRIc.ttf         19.43 kB
+dist/assets/KaTeX_Fraktur-Regular-CB_wures.ttf           19.57 kB
+dist/assets/KaTeX_Fraktur-Bold-BdnERNNW.ttf              19.58 kB
+dist/assets/KaTeX_Main-Italic-BMLOBm91.woff              19.67 kB
+dist/assets/KaTeX_SansSerif-Italic-YYjJ1zSn.ttf          22.36 kB
+dist/assets/KaTeX_SansSerif-Bold-CFMepnvq.ttf            24.50 kB
+dist/assets/KaTeX_Main-Bold-Cx986IdX.woff2               25.32 kB
+dist/assets/KaTeX_Main-Regular-B22Nviop.woff2            26.27 kB
+dist/assets/KaTeX_Typewriter-Regular-D3Ib7_Hf.ttf        27.55 kB
+dist/assets/KaTeX_AMS-Regular-BQhdFMY1.woff2             28.07 kB
+dist/assets/KaTeX_Main-Bold-Jm3AIy58.woff                29.91 kB
+dist/assets/KaTeX_Main-Regular-Dr94JaBh.woff             30.77 kB
+dist/assets/KaTeX_Math-BoldItalic-B3XSjfu4.ttf           31.19 kB
+dist/assets/KaTeX_Math-Italic-flOr_0UB.ttf               31.30 kB
+dist/assets/KaTeX_Main-BoldItalic-DzxPMmG6.ttf           32.96 kB
+dist/assets/KaTeX_AMS-Regular-DMm9YOAa.woff              33.51 kB
+dist/assets/KaTeX_Main-Italic-3WenGoN9.ttf               33.58 kB
+dist/assets/KaTeX_Main-Bold-waoOVXN0.ttf                 51.33 kB
+dist/assets/KaTeX_Main-Regular-ypZvNtVU.ttf              53.58 kB
+dist/assets/KaTeX_AMS-Regular-DRggAlZN.ttf               63.63 kB
+dist/assets/source-highlight.worker-ClqTkurO.js         645.69 kB
+dist/assets/pdf.worker.min-CjEcRF4W.mjs               1,264.34 kB
+dist/assets/PagedSource-BezqwLLE.css                      0.40 kB │ gzip:   0.22 kB
+dist/assets/SelectionActions-O272Cz9k.css                 0.49 kB │ gzip:   0.28 kB
+dist/assets/PromptInspection-D-hMA8F6.css                 0.68 kB │ gzip:   0.33 kB
+dist/assets/LoginView-7EznFrgQ.css                        0.84 kB │ gzip:   0.39 kB
+dist/assets/CodemodeCard-DCj5Nrrs.css                     0.85 kB │ gzip:   0.41 kB
+dist/assets/command-run-card-CAJiVoOS.css                 0.94 kB │ gzip:   0.45 kB
+dist/assets/SessionHistory-CfMVI-23.css                   0.95 kB │ gzip:   0.46 kB
+dist/assets/ExtensionInteractionDialog-CBaleBuJ.css       1.04 kB │ gzip:   0.48 kB
+dist/assets/CheckoutHistory-BGlMg19l.css                  1.14 kB │ gzip:   0.47 kB
+dist/assets/SessionInfoPanel-Bhikzt4H.css                 1.18 kB │ gzip:   0.55 kB
+dist/assets/ProcessBlock-B3pa1YSt.css                     1.33 kB │ gzip:   0.55 kB
+dist/assets/ToolProgressCard-CdjJjr87.css                 1.43 kB │ gzip:   0.58 kB
+dist/assets/mobile-keyboard-pWW4GOKn.css                  1.54 kB │ gzip:   0.50 kB
+dist/assets/CommandPalette-BDi2Yrc3.css                   1.96 kB │ gzip:   0.73 kB
+dist/assets/ConversationActions-CjlgwKHE.css              2.41 kB │ gzip:   0.73 kB
+dist/assets/LinkedDirectoryModal-7Byje6zM.css             3.00 kB │ gzip:   0.92 kB
+dist/assets/ConversationMinimap-WKmFM9XT.css              3.23 kB │ gzip:   1.02 kB
+dist/assets/SubagentPanel-vtMsUOt-.css                    7.99 kB │ gzip:   1.83 kB
+dist/assets/side-chat-DPCz18Qs.css                        8.97 kB │ gzip:   2.12 kB
+dist/assets/TerminalPanel-D6ZXlVc0.css                   12.52 kB │ gzip:   2.74 kB
+dist/assets/workspace-panel-BPfqdAaq.css                 14.43 kB │ gzip:   3.25 kB
+dist/assets/Sidebar-2B7VRb5y.css                         15.53 kB │ gzip:   2.96 kB
+dist/assets/MarkdownContentRenderer-D9whVc0K.css         31.94 kB │ gzip:   8.52 kB
+dist/assets/index-DjnjSVN-.css                           38.73 kB │ gzip:   8.03 kB
+dist/assets/SettingsView-Be_OuWxB.css                    39.25 kB │ gzip:   5.80 kB
+dist/assets/history-edit-uFVxG9Yy.js                      0.43 kB │ gzip:   0.34 kB
+dist/assets/jsx-runtime-DREnUpxT.js                       0.43 kB │ gzip:   0.30 kB
+dist/assets/side-chat-BJFYh_0w.js                         0.50 kB │ gzip:   0.32 kB
+dist/assets/sidebar-state-XdC082lD.js                     0.61 kB │ gzip:   0.32 kB
+dist/assets/workspace-refresh-O71hNTHT.js                 0.75 kB │ gzip:   0.40 kB
+dist/assets/side-chat-DPdp9w1f.js                         0.80 kB │ gzip:   0.44 kB
+dist/assets/AnsiOutput-DlsUSxu6.js                        0.85 kB │ gzip:   0.48 kB
+dist/assets/prepare-image-MdTymuU5.js                     0.87 kB │ gzip:   0.53 kB
+dist/assets/cache-notice-messages-D9Yoiw2a.js             0.92 kB │ gzip:   0.51 kB
+dist/assets/SessionRowStatus-wMk3vmpM.js                  1.01 kB │ gzip:   0.62 kB
+dist/assets/rolldown-runtime-Dd_uD5pT.js                  1.10 kB │ gzip:   0.62 kB
+dist/assets/ToolProgressCard-C74RRFjT.js                  1.15 kB │ gzip:   0.51 kB
+dist/assets/LoginView-DUnSd-hl.js                         1.15 kB │ gzip:   0.63 kB
+dist/assets/markdown-snapshot-6LidyHuH.js                 1.27 kB │ gzip:   0.53 kB
+dist/assets/CacheNotices-BXTKjva7.js                      1.50 kB │ gzip:   0.69 kB
+dist/assets/ConversationMinimap-BDVVf_5C.js               1.74 kB │ gzip:   0.85 kB
+dist/assets/CodemodeCard-Dtyk8xbX.js                      1.91 kB │ gzip:   0.76 kB
+dist/assets/terminal-replay-WlFlkeES.js                   2.01 kB │ gzip:   0.92 kB
+dist/assets/SessionRead-B7KLqdBd.js                       2.12 kB │ gzip:   1.13 kB
+dist/assets/ConversationActions-DdUIx9_3.js               2.19 kB │ gzip:   0.93 kB
+dist/assets/SelectionActions-SOSQLGiL.js                  2.53 kB │ gzip:   1.23 kB
+dist/assets/useFocusTrap-CaOdWxyt.js                      2.58 kB │ gzip:   1.12 kB
+dist/assets/SessionHistory-C3vtqScj.js                    2.70 kB │ gzip:   1.30 kB
+dist/assets/SessionInfoPanel-BKFTMklx.js                  3.12 kB │ gzip:   1.08 kB
+dist/assets/PromptInspection-DXj1Fu_Q.js                  3.17 kB │ gzip:   1.20 kB
+dist/assets/ProcessBlock-DK-aQjzl.js                      3.34 kB │ gzip:   1.51 kB
+dist/assets/PagedSource-B4s-DU_d.js                       3.94 kB │ gzip:   1.79 kB
+dist/assets/CommandPalette-43rqr-kk.js                    4.47 kB │ gzip:   1.70 kB
+dist/assets/LlamaRouterSettings-BhpjpSIp.js               6.19 kB │ gzip:   2.50 kB
+dist/assets/CheckoutHistory-CRV4ZpUT.js                   6.24 kB │ gzip:   2.48 kB
+dist/assets/ProviderUsageSettings-UZN6BX6l.js             7.17 kB │ gzip:   2.94 kB
+dist/assets/LinkedDirectoryBoundary-BukToGEW.js           8.98 kB │ gzip:   3.68 kB
+dist/assets/LinkedDirectoryModal-0-JZfbUW.js              9.28 kB │ gzip:   3.23 kB
+dist/assets/SubagentPanel-CWo-GIyA.js                    10.37 kB │ gzip:   3.59 kB
+dist/assets/ExtensionInteractionDialog-CfY0qxzR.js       10.58 kB │ gzip:   3.63 kB
+dist/assets/SideChatPanel-BWfWlNUw.js                    15.06 kB │ gzip:   5.62 kB
+dist/assets/PluginSettings-BxedvB9l.js                   19.73 kB │ gzip:   5.99 kB
+dist/assets/settings-locale-Dj93oWWr.js                  31.29 kB │ gzip:   8.46 kB
+dist/assets/WorkspacePanel-DZS4mv2L.js                   36.42 kB │ gzip:  12.41 kB
+dist/assets/Sidebar-BizhFJr5.js                          42.69 kB │ gzip:  13.30 kB
+dist/assets/router-Dzs2IV7Q.js                          105.20 kB │ gzip:  34.63 kB
+dist/assets/SettingsView-DVu3InNX.js                    212.71 kB │ gzip:  55.38 kB
+dist/assets/TerminalPanel-DIddXD6u.js                   347.30 kB │ gzip:  89.04 kB
+dist/assets/PdfPreview-BKEV4WbN.js                      432.38 kB │ gzip: 130.05 kB
+dist/assets/index-DVHihhvY.js                           479.28 kB │ gzip: 142.15 kB
+dist/assets/MarkdownContentRenderer-xwl3oDoE.js         504.09 kB │ gzip: 159.05 kB
+dist/assets/dist-C0JcN9vC.js                          1,522.92 kB │ gzip: 469.39 kB
+
+[32m✓ built in 766ms[39m
+Bundle budgets OK: entry 138 KiB gzip; eager 180 KiB gzip; 49 JS chunks.
+npm notice run ai-harness@0.1.0 postbuild
+npm notice run npm rebuild
+npm warn rebuild 1 package had install scripts blocked because they are not covered by allowScripts. Run `npm install-scripts ls` to review.
+rebuilt dependencies successfully
+E2E suite: interactions
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run ai-harness@0.1.0 npx
+[WebServer] npm notice run 'vite' preview --host 0.0.0.0 --port 3080
+
+Running 70 tests using 1 worker
+·······························F
+::error file=e2e/interaction-queue.spec.ts,title=[chromium] › e2e/interaction-queue.spec.ts:279:5 › mobile-light › queue focus, waiting count, accessibility and visual baseline,line=296,col=48::  1) [chromium] › e2e/interaction-queue.spec.ts:279:5 › mobile-light › queue focus, waiting count, accessibility and visual baseline %0A    Error: expect(locator).toHaveScreenshot(expected) failed%0A%0A    Locator: locator('.chat-view')%0A      12793 pixels (ratio 0.04 of all image pixels) are different.%0A%0A      Snapshot: interaction-queue-mobile-light.png%0A%0A    Call log:%0A      - Expect "toHaveScreenshot(interaction-queue-mobile-light.png)" locator('.chat-view') with timeout 5000ms%0A        - verifying given screenshot expectation%0A      - waiting for locator('.chat-view')%0A        - locator resolved to <div class="chat-view" data-mobile-keyboard="false">…</div>%0A      - taking element screenshot%0A        - disabled all CSS animations%0A      - waiting for fonts to load...%0A      - fonts loaded%0A      - attempting scroll into view action%0A        - waiting for element to be stable%0A      - 12793 pixels (ratio 0.04 of all image pixels) are different.%0A      - waiting 100ms before taking screenshot%0A      - waiting for locator('.chat-view')%0A        - locator resolved to <div class="chat-view" data-mobile-keyboard="false">…</div>%0A      - taking element screenshot%0A        - disabled all CSS animations%0A      - waiting for fonts to load...%0A      - fonts loaded%0A      - attempting scroll into view action%0A        - waiting for element to be stable%0A      - captured a stable screenshot%0A      - 12793 pixels (ratio 0.04 of all image pixels) are different.%0A%0A%0A      294 |       } else await expect(dialog.getByRole('textbox')).toBeFocused();%0A      295 |       await page.evaluate(async () => { await document.fonts.ready; });%0A    > 296 |       await expect(page.locator('.chat-view')).toHaveScreenshot(`interaction-queue-${scenario.name}.png`, {%0A          |                                                ^%0A      297 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,%0A      298 |       });%0A      299 |       const accessibility = await new AxeBuilder({ page }).include('.extension-interaction')%0A        at /app/e2e/interaction-queue.spec.ts:296:48
+F
+::error file=e2e/interaction-queue.spec.ts,title=[chromium] › e2e/interaction-queue.spec.ts:279:5 › mobile-dark › queue focus, waiting count, accessibility and visual baseline,line=296,col=48::  2) [chromium] › e2e/interaction-queue.spec.ts:279:5 › mobile-dark › queue focus, waiting count, accessibility and visual baseline %0A    Error: expect(locator).toHaveScreenshot(expected) failed%0A%0A    Locator: locator('.chat-view')%0A      11001 pixels (ratio 0.04 of all image pixels) are different.%0A%0A      Snapshot: interaction-queue-mobile-dark.png%0A%0A    Call log:%0A      - Expect "toHaveScreenshot(interaction-queue-mobile-dark.png)" locator('.chat-view') with timeout 5000ms%0A        - verifying given screenshot expectation%0A      - waiting for locator('.chat-view')%0A        - locator resolved to <div class="chat-view" data-mobile-keyboard="false">…</div>%0A      - taking element screenshot%0A        - disabled all CSS animations%0A      - waiting for fonts to load...%0A      - fonts loaded%0A      - attempting scroll into view action%0A        - waiting for element to be stable%0A      - 11001 pixels (ratio 0.04 of all image pixels) are different.%0A      - waiting 100ms before taking screenshot%0A      - waiting for locator('.chat-view')%0A        - locator resolved to <div class="chat-view" data-mobile-keyboard="false">…</div>%0A      - taking element screenshot%0A        - disabled all CSS animations%0A      - waiting for fonts to load...%0A      - fonts loaded%0A      - attempting scroll into view action%0A        - waiting for element to be stable%0A      - captured a stable screenshot%0A      - 11001 pixels (ratio 0.04 of all image pixels) are different.%0A%0A%0A      294 |       } else await expect(dialog.getByRole('textbox')).toBeFocused();%0A      295 |       await page.evaluate(async () => { await document.fonts.ready; });%0A    > 296 |       await expect(page.locator('.chat-view')).toHaveScreenshot(`interaction-queue-${scenario.name}.png`, {%0A          |                                                ^%0A      297 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,%0A      298 |       });%0A      299 |       const accessibility = await new AxeBuilder({ page }).include('.extension-interaction')%0A        at /app/e2e/interaction-queue.spec.ts:296:48
+·····································
+
+  1) [chromium] › e2e/interaction-queue.spec.ts:279:5 › mobile-light › queue focus, waiting count, accessibility and visual baseline
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.chat-view')
+      12793 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: interaction-queue-mobile-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(interaction-queue-mobile-light.png)" locator('.chat-view') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.chat-view')
+        - locator resolved to <div class="chat-view" data-mobile-keyboard="false">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 12793 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.chat-view')
+        - locator resolved to <div class="chat-view" data-mobile-keyboard="false">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 12793 pixels (ratio 0.04 of all image pixels) are different.
+
+
+      294 |       } else await expect(dialog.getByRole('textbox')).toBeFocused();
+      295 |       await page.evaluate(async () => { await document.fonts.ready; });
+    > 296 |       await expect(page.locator('.chat-view')).toHaveScreenshot(`interaction-queue-${scenario.name}.png`, {
+          |                                                ^
+      297 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      298 |       });
+      299 |       const accessibility = await new AxeBuilder({ page }).include('.extension-interaction')
+        at /app/e2e/interaction-queue.spec.ts:296:48
+
+    attachment #1: interaction-queue-mobile-light (image/png) ──────────────────────────────────────
+    Expected: e2e/interaction-queue.spec.ts-snapshots/interaction-queue-mobile-light-chromium-linux.png
+    Received: test-results/interactions/interaction-queue-mobile-l-6a030-ibility-and-visual-baseline-chromium/interaction-queue-mobile-light-actual.png
+    Diff:     test-results/interactions/interaction-queue-mobile-l-6a030-ibility-and-visual-baseline-chromium/interaction-queue-mobile-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/interactions/interaction-queue-mobile-l-6a030-ibility-and-visual-baseline-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/interactions/interaction-queue-mobile-l-6a030-ibility-and-visual-baseline-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/interactions/interaction-queue-mobile-l-6a030-ibility-and-visual-baseline-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/interaction-queue.spec.ts:279:5 › mobile-dark › queue focus, waiting count, accessibility and visual baseline
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.chat-view')
+      11001 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: interaction-queue-mobile-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(interaction-queue-mobile-dark.png)" locator('.chat-view') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.chat-view')
+        - locator resolved to <div class="chat-view" data-mobile-keyboard="false">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 11001 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.chat-view')
+        - locator resolved to <div class="chat-view" data-mobile-keyboard="false">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 11001 pixels (ratio 0.04 of all image pixels) are different.
+
+
+      294 |       } else await expect(dialog.getByRole('textbox')).toBeFocused();
+      295 |       await page.evaluate(async () => { await document.fonts.ready; });
+    > 296 |       await expect(page.locator('.chat-view')).toHaveScreenshot(`interaction-queue-${scenario.name}.png`, {
+          |                                                ^
+      297 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      298 |       });
+      299 |       const accessibility = await new AxeBuilder({ page }).include('.extension-interaction')
+        at /app/e2e/interaction-queue.spec.ts:296:48
+
+    attachment #1: interaction-queue-mobile-dark (image/png) ───────────────────────────────────────
+    Expected: e2e/interaction-queue.spec.ts-snapshots/interaction-queue-mobile-dark-chromium-linux.png
+    Received: test-results/interactions/interaction-queue-mobile-d-9d5c2-ibility-and-visual-baseline-chromium/interaction-queue-mobile-dark-actual.png
+    Diff:     test-results/interactions/interaction-queue-mobile-d-9d5c2-ibility-and-visual-baseline-chromium/interaction-queue-mobile-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/interactions/interaction-queue-mobile-d-9d5c2-ibility-and-visual-baseline-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/interactions/interaction-queue-mobile-d-9d5c2-ibility-and-visual-baseline-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/interactions/interaction-queue-mobile-d-9d5c2-ibility-and-visual-baseline-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/interaction-queue.spec.ts:279:5 › mobile-light › queue focus, waiting count, accessibility and visual baseline
+    [chromium] › e2e/interaction-queue.spec.ts:279:5 › mobile-dark › queue focus, waiting count, accessibility and visual baseline
+  68 passed (1.2m)
+::notice title=🎭 Playwright Run Summary::  2 failed%0A    [chromium] › e2e/interaction-queue.spec.ts:279:5 › mobile-light › queue focus, waiting count, accessibility and visual baseline %0A    [chromium] › e2e/interaction-queue.spec.ts:279:5 › mobile-dark › queue focus, waiting count, accessibility and visual baseline %0A  68 passed (1.2m)
+make: *** [Makefile:230: test-e2e] Error 1

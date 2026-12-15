@@ -1,0 +1,22 @@
+
+Running 5 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:751:13 › retry diagnostic stays readable and bounded fr 320 (0ms)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:751:13 › retry diagnostic stays readable and bounded en 390 (0ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:751:13 › retry diagnostic stays readable and bounded en 1440 (1.5s)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:751:13 › retry diagnostic stays readable and bounded fr 1440 (1.2s)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:949:3 › Short landscape workspace › keeps Stop, reading and the attached multiline draft usable in a short landscape run (844ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:751:13 › retry diagnostic stays readable and bounded fr 320 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:751:13 › retry diagnostic stays readable and bounded en 390 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  2 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:751:13 › retry diagnostic stays readable and bounded fr 320 
+    [chromium] › e2e/keyboard-responsive.spec.ts:751:13 › retry diagnostic stays readable and bounded en 390 
+  3 passed (8.6s)

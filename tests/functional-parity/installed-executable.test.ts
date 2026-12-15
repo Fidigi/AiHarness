@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { fixtureRoot, loadManifest, normalizeFixture, readExpected } from './harness.js';
 import { compilerNodeArgs, run as runInstalled, type Result } from './installed-process.js';
 import { bedrockText } from '../fixtures/bedrock-event-stream.js';
+import { probeTerminalProgram } from './terminal-program-probe.js';
 
 const checkout = fileURLToPath(new URL('../..', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -47,6 +48,7 @@ Options:
   --session-id <id>              Open or create an exact session ID
   --fork <path|id>               Fork a stored session before startup
   --session-dir <dir>            Override the session storage directory
+  --agent-dir <dir>              Select the native profile for this invocation
   -n, --name <name>              Name or rename the startup session
   --no-session                   Keep the session in memory only
   --tui-mode <mode>              fullscreen or regular
@@ -591,6 +593,14 @@ await sdk.newSession();`);
     `);
     const types = await succeed(process.execPath, [compiler, '--noEmit', '--strict', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--types', 'node', 'prestart-public.ts'], consumer, environment, 20_000);
     expect(types.stdout).toBe(''); expect(types.stderr).toBe('');
+  }, 45_000);
+
+  it('answers an authored tool questionnaire through the installed public SDK', async () => {
+    await cp(path.join(fixtureRoot, 'sdk/questionnaire-author.mts'), path.join(consumer, 'questionnaire-author.mts'));
+    const types = await succeed(process.execPath, [compiler, '--strict', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--types', 'node', 'questionnaire-author.mts'], consumer, environment, 20_000);
+    expect(types.stdout).toBe(''); expect(types.stderr).toBe('');
+    expect(await run(process.execPath, ['questionnaire-author.mjs', workspace], consumer, environment, '', 20_000))
+      .toEqual({ code: 0, stdout: 'INSTALLED_SDK_QUESTIONNAIRE_OK\n', stderr: '' });
   }, 45_000);
 
   it('pins native no-MCP denial across installed hosts without denying ordinary sources', async () => {
@@ -1568,6 +1578,10 @@ await sdk.newSession();`);
       terminal.write('/quit\r');
       await vi.waitFor(() => expect(exited).toMatchObject({ exitCode: 0 }), { timeout: 10_000 });
     } finally { if (!exited) terminal.kill(); }
+  }, 60_000);
+
+  it('resumes the installed PATH-bin terminal program with the advertised restrictions', async () => {
+    await probeTerminalProgram('ai-harness', [], consumer, environment.PATH!, 'regular');
   }, 60_000);
 
   it.each(['regular', 'fullscreen'] as const)('uses the installed PATH-bin session selector (%s)', async mode => {

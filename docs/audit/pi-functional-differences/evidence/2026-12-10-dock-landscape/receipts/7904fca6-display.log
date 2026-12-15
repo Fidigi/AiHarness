@@ -1,0 +1,49 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-959-light › keeps the normal reader and terminal usable without dismissing either (1.5s)
+  ✓  2 [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-959-dark › keeps the normal reader and terminal usable without dismissing either (1.4s)
+  ✓  3 [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-320-light › keeps the normal reader and terminal usable without dismissing either (1.4s)
+  ✓  4 [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-390-dark › keeps the normal reader and terminal usable without dismissing either (1.5s)
+  ✓  5 [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-844-light › keeps the normal reader and terminal usable without dismissing either (1.6s)
+  ✘  6 [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-932-dark › keeps the normal reader and terminal usable without dismissing either (6.4s)
+
+
+  1) [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-932-dark › keeps the normal reader and terminal usable without dismissing either 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  locator('.workspace-panel.panel-open').getByText('- Keep unrelated work intact.', { exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0.9910714030265808
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" locator('.workspace-panel.panel-open').getByText('- Keep unrelated work intact.', { exact: true }) with timeout 5000ms
+      - waiting for locator('.workspace-panel.panel-open').getByText('- Keep unrelated work intact.', { exact: true })
+        14 × locator resolved to <code>- Keep unrelated work intact.</code>
+           - unexpected value "viewport ratio 0.9910714030265808"
+
+
+      53 |       else expect(g.terminal.height).toBe(initialHeight);
+      54 |     }
+    > 55 |     await expect(files.getByText('- Keep unrelated work intact.', { exact: true })).toBeInViewport({ ratio: 1 });
+         |                                                                                     ^
+      56 |     expect((await terminal.locator('.terminal-surface').boundingBox())!.height).toBeGreaterThanOrEqual(100);
+      57 |     await expect(terminal.locator('.xterm[data-resize-witness="original"]')).toHaveCount(1);
+      58 |     await expect(terminal.locator('.xterm-rows')).toContainText('TERMINAL_CONTROLS_READY');
+        at /app/e2e/landscape-dock.spec.ts:55:85
+
+    Error Context: test-results/landscape-dock-en-932-dark-731b9-e-without-dismissing-either-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/landscape-dock-en-932-dark-731b9-e-without-dismissing-either-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/landscape-dock-en-932-dark-731b9-e-without-dismissing-either-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-932-dark › keeps the normal reader and terminal usable without dismissing either 
+  5 passed (15.8s)

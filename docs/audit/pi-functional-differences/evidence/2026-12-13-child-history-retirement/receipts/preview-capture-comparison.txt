@@ -1,0 +1,8 @@
+en-1440-light-held identical
+en-1440-light-sibling identical
+fr-1440-dark-held identical
+fr-1440-dark-sibling identical
+fr-320-light-held identical
+fr-320-light-sibling identical
+en-390-dark-held identical
+en-390-dark-sibling identical

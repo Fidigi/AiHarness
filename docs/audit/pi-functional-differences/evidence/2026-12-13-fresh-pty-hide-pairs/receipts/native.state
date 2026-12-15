@@ -1,0 +1,1 @@
+name=/aih-pty-pair-settled-native image=sha256:caefccd869d45e7eebcfc8e474bac4204389615ec4ecc71c95221d9ee80ef25e network=aih-v013-composer-2057 state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T08:37:26.010283006Z","FinishedAt":"2026-12-13T08:37:32.137211592Z"}

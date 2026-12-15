@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/child-pane-progress.spec.ts:9:3 › en-1440-light › distinguishes valid saved terminal progress from a foreign or still running frame (980ms)
+  ✓  2 [chromium] › e2e/child-pane-progress.spec.ts:9:3 › fr-1440-dark › distinguishes valid saved terminal progress from a foreign or still running frame (910ms)
+  ✓  3 [chromium] › e2e/child-pane-progress.spec.ts:9:3 › fr-320-light › distinguishes valid saved terminal progress from a foreign or still running frame (989ms)
+  ✓  4 [chromium] › e2e/child-pane-progress.spec.ts:9:3 › en-390-dark › distinguishes valid saved terminal progress from a foreign or still running frame (884ms)
+
+  4 passed (5.5s)

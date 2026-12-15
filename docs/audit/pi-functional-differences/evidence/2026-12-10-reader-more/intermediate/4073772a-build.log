@@ -1,0 +1,268 @@
+bash .docker/prepare-plantuml.sh
+plantuml.jar: OK
+[1;33m[BUILD] Construction de l'image de test...[0m 
+docker build -f .docker/Dockerfile.test \
+	-t ai-harness:v013-4073772a \
+	--target test-runner \
+	.
+#1 [internal] load build definition from Dockerfile.test
+#1 sha256:53f4f2fe308992a2bc6a76ac1b38bb222b75d7a7d99d67ba428f3e3da2625af9
+#1 transferring dockerfile: 3.37kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.15.0-bookworm-slim
+#2 sha256:474e51bc321101a059fc1d1d1b7416f0256fa6ceaf2fc5ea158c8d4309f5ab95
+#2 DONE 0.6s
+
+#3 [internal] load .dockerignore
+#3 sha256:a18ad8471b16dac1943ed8069d08d21c1f9e75bd5a6d92fd2fd1d0c6f572904e
+#3 transferring context: 2.48kB done
+#3 DONE 0.0s
+
+#5 [base  1/19] FROM docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#5 sha256:d7dc2c1a700a6b001b77996e757322ee31ca4909e052bc2c66d1d0f71b81bed4
+#5 resolve docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 sha256:a8c94b4831207d330a5dbf1e0cdd01e650179767cd8aaef77cbc8cf17a05a672
+#6 transferring context: 194.71MB 0.4s done
+#6 DONE 0.4s
+
+#14 [base 14/19] COPY packages/server/package.json packages/server/
+#14 sha256:6899f1497e741a036c2280b22a4ee8335da064fc2b4125198941175c69110e79
+#14 CACHED
+
+#18 [base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256
+#18 sha256:efabb0194148bb9f416919a57f921c75d47307f1f8448a68392722a3f68492b8
+#18 CACHED
+
+#17 [base 13/19] COPY packages/web/package.json packages/web/
+#17 sha256:9d8c65a21fb7d117bb4e576ef689790f393b143b5d280ee96badf21344f30110
+#17 CACHED
+
+#8 [base 12/19] COPY packages/cli/package.json packages/cli/
+#8 sha256:17df2dfd10c942eb1f61d849b464c373f80e8560a949fba1aa8dd3ecf090c90f
+#8 CACHED
+
+#9 [base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*
+#9 sha256:5dc98fb4e3fcc65730fb1e8fb850295c6599d13f9f1739abdc49fe2ecec9071b
+#9 CACHED
+
+#11 [base  2/19] RUN npm install --global npm@12.1.0
+#11 sha256:a072c845a7e874e563d9d994d8a539c30590639196a9e0791aec2dc885476c22
+#11 CACHED
+
+#4 [base  6/19] COPY .docker/install-plantuml.mjs .docker/plantuml.sha256 .docker/plantuml-sandbox.c /tmp/
+#4 sha256:14d80f5f5464df362facfeb88e8618bedbc7d5e4233ff5a8e77bcc536a4e4c74
+#4 CACHED
+
+#16 [base  5/19] COPY .docker/test-fonts.conf /etc/fonts/local.conf
+#16 sha256:fa8e5d3fa9e2606408fa23cdd741ede4e1a879166b7d9fd5a495144b1950fd53
+#16 CACHED
+
+#20 [base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun
+#20 sha256:bc3a49734971d9ee11d94c6b1a5b917b63b4ffb29d145db4812d665929b8c437
+#20 CACHED
+
+#15 [base  7/19] COPY build-inputs/plantuml.jar /tmp/plantuml.jar
+#15 sha256:d0d8a2a79d439c77a744b9fd2616885fd8ea4995f97b043cdca8ea0e26c46484
+#15 CACHED
+
+#21 [base 11/19] COPY packages/core/package.json packages/core/
+#21 sha256:f0f233720f7b088fb379e8609832c520b59222ef2dda38bd47a4b3ac0f282e33
+#21 CACHED
+
+#12 [base  9/19] WORKDIR /app
+#12 sha256:303d83fcaadb05a994ad4e9950a9651b2c4db31b9f0e9d376e1bf0e69101dd34
+#12 CACHED
+
+#23 [base 10/19] COPY package.json package-lock.json .npmrc ./
+#23 sha256:c89848ffad379267abc5a41b5f78590b01bab67e2612b8b561cf40753dd96f01
+#23 CACHED
+
+#13 [base 15/19] RUN npm ci
+#13 sha256:72808afd8a8da09ba42c92192bcf4ea27ede619e3d8c7ef666f645f78a8672aa
+#13 CACHED
+
+#7 [base 16/19] COPY . .
+#7 sha256:958a11a0bab82ff4488c85c1cad135f0f6394a47985883d3dab7603e28a6c700
+#7 DONE 0.5s
+
+#10 [base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web
+#10 sha256:6ff3c6e31c643545abb30b3afe92f940ddb8564411bf35bd6ad01b2688c9da31
+#10 0.186 npm notice run @ai-harness/core@0.1.0 build
+#10 0.186 npm notice run node ../../scripts/run-typescript.mjs
+#10 16.04 npm notice run @ai-harness/cli@0.1.0 build
+#10 16.04 npm notice run node ../../scripts/run-typescript.mjs && node scripts/copy-assets.mjs
+#10 19.89 ✅ CLI assets copied successfully
+#10 19.97 npm notice run @ai-harness/server@0.1.0 build
+#10 19.97 npm notice run node ../../scripts/run-typescript.mjs && node scripts/copy-assets.mjs
+#10 25.28 ✅ ai-harness-web executable prepared
+#10 25.35 npm notice run @ai-harness/web@0.1.0 build
+#10 25.35 npm notice run node scripts/build.mjs
+#10 43.30 vite v8.3.1 building client environment for production...
+#10 43.31 transforming...
+#10 43.54 ✓ 535 modules transformed.
+#10 43.68 rendering chunks...
+#10 43.91 computing gzip size...
+#10 43.93 dist/index.html                                           1.07 kB │ gzip:   0.50 kB
+#10 43.93 dist/assets/KaTeX_Size3-Regular-CTq5MqoE.woff             4.42 kB
+#10 43.93 dist/assets/KaTeX_Size4-Regular-Dl5lxZxV.woff2            4.92 kB
+#10 43.93 dist/assets/KaTeX_Size2-Regular-Dy4dx90m.woff2            5.20 kB
+#10 43.93 dist/assets/KaTeX_Size1-Regular-mCD8mA8B.woff2            5.46 kB
+#10 43.93 dist/assets/KaTeX_Size4-Regular-BF-4gkZK.woff             5.98 kB
+#10 43.93 dist/assets/KaTeX_Size2-Regular-oD1tc_U0.woff             6.18 kB
+#10 43.93 dist/assets/KaTeX_Size1-Regular-C195tn64.woff             6.49 kB
+#10 43.93 dist/assets/KaTeX_Caligraphic-Regular-Di6jR-x-.woff2      6.90 kB
+#10 43.93 dist/assets/KaTeX_Caligraphic-Bold-Dq_IR9rO.woff2         6.91 kB
+#10 43.93 dist/assets/KaTeX_Size3-Regular-DgpXs0kz.ttf              7.58 kB
+#10 43.93 dist/assets/KaTeX_Caligraphic-Regular-CTRA-rTL.woff       7.65 kB
+#10 43.93 dist/assets/KaTeX_Caligraphic-Bold-BEiXGLvX.woff          7.71 kB
+#10 43.93 dist/assets/KaTeX_Script-Regular-D3wIWfF6.woff2           9.64 kB
+#10 43.93 dist/assets/KaTeX_SansSerif-Regular-DDBCnlJ7.woff2       10.34 kB
+#10 43.93 dist/assets/KaTeX_Size4-Regular-DWFBv043.ttf             10.36 kB
+#10 43.93 dist/assets/KaTeX_Script-Regular-D5yQViql.woff           10.58 kB
+#10 43.93 dist/assets/KaTeX_Fraktur-Regular-CTYiF6lA.woff2         11.31 kB
+#10 43.93 dist/assets/KaTeX_Fraktur-Bold-CL6g_b3V.woff2            11.34 kB
+#10 43.93 dist/assets/KaTeX_Size2-Regular-B7gKUWhC.ttf             11.50 kB
+#10 43.93 dist/assets/KaTeX_SansSerif-Italic-C3H0VqGB.woff2        12.02 kB
+#10 43.93 dist/assets/KaTeX_SansSerif-Bold-D1sUS0GD.woff2          12.21 kB
+#10 43.93 dist/assets/KaTeX_Size1-Regular-Dbsnue_I.ttf             12.22 kB
+#10 43.93 dist/assets/KaTeX_SansSerif-Regular-CS6fqUqJ.woff        12.31 kB
+#10 43.93 dist/assets/KaTeX_Caligraphic-Regular-wX97UBjC.ttf       12.34 kB
+#10 43.93 dist/assets/KaTeX_Caligraphic-Bold-ATXxdsX0.ttf          12.36 kB
+#10 43.93 dist/assets/KaTeX_Fraktur-Regular-Dxdc4cR9.woff          13.20 kB
+#10 43.93 dist/assets/KaTeX_Fraktur-Bold-BsDP51OF.woff             13.29 kB
+#10 43.93 dist/assets/KaTeX_Typewriter-Regular-CO6r4hn1.woff2      13.56 kB
+#10 43.93 dist/assets/KaTeX_SansSerif-Italic-DN2j7dab.woff         14.11 kB
+#10 43.93 dist/assets/KaTeX_SansSerif-Bold-DbIhKOiC.woff           14.40 kB
+#10 43.93 dist/assets/KaTeX_Typewriter-Regular-C0xS9mPB.woff       16.02 kB
+#10 43.93 dist/assets/KaTeX_Math-BoldItalic-CZnvNsCZ.woff2         16.40 kB
+#10 43.93 dist/assets/KaTeX_Math-Italic-t53AETM-.woff2             16.44 kB
+#10 43.93 dist/assets/KaTeX_Script-Regular-C5JkGWo-.ttf            16.64 kB
+#10 43.93 dist/assets/KaTeX_Main-BoldItalic-DxDJ3AOS.woff2         16.78 kB
+#10 43.93 dist/assets/KaTeX_Main-Italic-NWA7e6Wa.woff2             16.98 kB
+#10 43.93 dist/assets/KaTeX_Math-BoldItalic-iY-2wyZ7.woff          18.66 kB
+#10 43.93 dist/assets/KaTeX_Math-Italic-DA0__PXp.woff              18.74 kB
+#10 43.93 dist/assets/KaTeX_Main-BoldItalic-SpSLRI95.woff          19.41 kB
+#10 43.93 dist/assets/KaTeX_SansSerif-Regular-BNo7hRIc.ttf         19.43 kB
+#10 43.93 dist/assets/KaTeX_Fraktur-Regular-CB_wures.ttf           19.57 kB
+#10 43.93 dist/assets/KaTeX_Fraktur-Bold-BdnERNNW.ttf              19.58 kB
+#10 43.93 dist/assets/KaTeX_Main-Italic-BMLOBm91.woff              19.67 kB
+#10 43.93 dist/assets/KaTeX_SansSerif-Italic-YYjJ1zSn.ttf          22.36 kB
+#10 43.93 dist/assets/KaTeX_SansSerif-Bold-CFMepnvq.ttf            24.50 kB
+#10 43.93 dist/assets/KaTeX_Main-Bold-Cx986IdX.woff2               25.32 kB
+#10 43.93 dist/assets/KaTeX_Main-Regular-B22Nviop.woff2            26.27 kB
+#10 43.93 dist/assets/KaTeX_Typewriter-Regular-D3Ib7_Hf.ttf        27.55 kB
+#10 43.93 dist/assets/KaTeX_AMS-Regular-BQhdFMY1.woff2             28.07 kB
+#10 43.93 dist/assets/KaTeX_Main-Bold-Jm3AIy58.woff                29.91 kB
+#10 43.93 dist/assets/KaTeX_Main-Regular-Dr94JaBh.woff             30.77 kB
+#10 43.93 dist/assets/KaTeX_Math-BoldItalic-B3XSjfu4.ttf           31.19 kB
+#10 43.93 dist/assets/KaTeX_Math-Italic-flOr_0UB.ttf               31.30 kB
+#10 43.93 dist/assets/KaTeX_Main-BoldItalic-DzxPMmG6.ttf           32.96 kB
+#10 43.93 dist/assets/KaTeX_AMS-Regular-DMm9YOAa.woff              33.51 kB
+#10 43.93 dist/assets/KaTeX_Main-Italic-3WenGoN9.ttf               33.58 kB
+#10 43.93 dist/assets/KaTeX_Main-Bold-waoOVXN0.ttf                 51.33 kB
+#10 43.93 dist/assets/KaTeX_Main-Regular-ypZvNtVU.ttf              53.58 kB
+#10 43.93 dist/assets/KaTeX_AMS-Regular-DRggAlZN.ttf               63.63 kB
+#10 43.93 dist/assets/source-highlight.worker-ClqTkurO.js         645.69 kB
+#10 43.93 dist/assets/pdf.worker.min-CjEcRF4W.mjs               1,264.34 kB
+#10 43.93 dist/assets/PagedSource-BezqwLLE.css                      0.40 kB │ gzip:   0.22 kB
+#10 43.93 dist/assets/SelectionActions-CIvdzl4A.css                 0.44 kB │ gzip:   0.26 kB
+#10 43.93 dist/assets/PromptInspection-CvaSW9Ha.css                 0.51 kB │ gzip:   0.25 kB
+#10 43.93 dist/assets/SessionInfoPanel-BITPCikb.css                 0.78 kB │ gzip:   0.42 kB
+#10 43.93 dist/assets/CodemodeCard-DCj5Nrrs.css                     0.85 kB │ gzip:   0.41 kB
+#10 43.93 dist/assets/ExtensionInteractionDialog-Bl1QOQ6u.css       0.94 kB │ gzip:   0.43 kB
+#10 43.93 dist/assets/SessionHistory-CfMVI-23.css                   0.95 kB │ gzip:   0.46 kB
+#10 43.93 dist/assets/CheckoutHistory-BGlMg19l.css                  1.14 kB │ gzip:   0.47 kB
+#10 43.93 dist/assets/ProcessBlock-CR3p-Ytc.css                     1.18 kB │ gzip:   0.49 kB
+#10 43.93 dist/assets/mobile-keyboard-ZCAJwVUj.css                  1.24 kB │ gzip:   0.40 kB
+#10 43.93 dist/assets/ToolProgressCard-DFQdv-_o.css                 1.34 kB │ gzip:   0.55 kB
+#10 43.93 dist/assets/CommandPalette-BDi2Yrc3.css                   1.96 kB │ gzip:   0.73 kB
+#10 43.93 dist/assets/ConversationActions-D8rINZtA.css              2.37 kB │ gzip:   0.72 kB
+#10 43.93 dist/assets/ConversationMinimap-ndukjiQe.css              2.41 kB │ gzip:   0.81 kB
+#10 43.93 dist/assets/LinkedDirectoryModal-7Byje6zM.css             3.00 kB │ gzip:   0.92 kB
+#10 43.93 dist/assets/SubagentPanel-CYEKXYQi.css                    3.69 kB │ gzip:   1.17 kB
+#10 43.93 dist/assets/TerminalPanel-BrP-ENHg.css                    3.93 kB │ gzip:   1.01 kB
+#10 43.93 dist/assets/side-chat-CHZ0Odsj.css                        5.08 kB │ gzip:   1.36 kB
+#10 43.93 dist/assets/workspace-panel-eAd2onNI.css                 13.10 kB │ gzip:   2.98 kB
+#10 43.93 dist/assets/Sidebar-qH1ny4ap.css                         15.13 kB │ gzip:   2.88 kB
+#10 43.93 dist/assets/MarkdownContentRenderer-XX-7Uqqo.css         31.40 kB │ gzip:   8.41 kB
+#10 43.93 dist/assets/SettingsView-DGZqhF1e.css                    38.40 kB │ gzip:   5.67 kB
+#10 43.93 dist/assets/index-bdCW5zer.css                           42.63 kB │ gzip:   8.62 kB
+#10 43.93 dist/assets/useTranscriptCopy-BSLcRQzy.js                 0.39 kB │ gzip:   0.29 kB
+#10 43.93 dist/assets/history-edit-8n-tkWkr.js                      0.43 kB │ gzip:   0.34 kB
+#10 43.93 dist/assets/jsx-runtime-DREnUpxT.js                       0.43 kB │ gzip:   0.30 kB
+#10 43.93 dist/assets/side-chat-DuGT7UDb.js                         0.50 kB │ gzip:   0.32 kB
+#10 43.93 dist/assets/sidebar-state-DuL1H0Za.js                     0.61 kB │ gzip:   0.31 kB
+#10 43.93 dist/assets/workspace-refresh-CWf8CNLH.js                 0.75 kB │ gzip:   0.40 kB
+#10 43.93 dist/assets/AnsiOutput-DlsUSxu6.js                        0.85 kB │ gzip:   0.48 kB
+#10 43.93 dist/assets/prepare-image-MdTymuU5.js                     0.87 kB │ gzip:   0.53 kB
+#10 43.93 dist/assets/cache-notice-messages-D9Yoiw2a.js             0.92 kB │ gzip:   0.51 kB
+#10 43.93 dist/assets/SessionRowStatus-DgN2Jgv-.js                  1.01 kB │ gzip:   0.62 kB
+#10 43.93 dist/assets/rolldown-runtime-Dd_uD5pT.js                  1.10 kB │ gzip:   0.62 kB
+#10 43.93 dist/assets/ToolProgressCard-DkbG2Jqt.js                  1.15 kB │ gzip:   0.51 kB
+#10 43.93 dist/assets/LoginView-EB7a7mIm.js                         1.15 kB │ gzip:   0.63 kB
+#10 43.93 dist/assets/markdown-snapshot-6LidyHuH.js                 1.27 kB │ gzip:   0.53 kB
+#10 43.93 dist/assets/CacheNotices-CnHELTPe.js                      1.32 kB │ gzip:   0.59 kB
+#10 43.93 dist/assets/ConversationMinimap-CZofFP5h.js               1.74 kB │ gzip:   0.85 kB
+#10 43.93 dist/assets/CodemodeCard-C_ulMlWs.js                      1.91 kB │ gzip:   0.76 kB
+#10 43.93 dist/assets/SelectionActions-CMxv30L7.js                  1.93 kB │ gzip:   0.97 kB
+#10 43.93 dist/assets/terminal-replay-DHWsIwEs.js                   2.01 kB │ gzip:   0.91 kB
+#10 43.93 dist/assets/ConversationActions-td5puvpb.js               2.09 kB │ gzip:   0.92 kB
+#10 43.93 dist/assets/SessionRead-CTLY6Pa6.js                       2.12 kB │ gzip:   1.13 kB
+#10 43.93 dist/assets/useFocusTrap-qCjsQktx.js                      2.58 kB │ gzip:   1.12 kB
+#10 43.93 dist/assets/SessionInfoPanel-BKHg5pD-.js                  2.63 kB │ gzip:   0.88 kB
+#10 43.93 dist/assets/SessionHistory-CozeKGr9.js                    2.70 kB │ gzip:   1.31 kB
+#10 43.93 dist/assets/PromptInspection-DV4YznsN.js                  3.02 kB │ gzip:   1.14 kB
+#10 43.93 dist/assets/ProcessBlock-BVAYDxkw.js                      3.39 kB │ gzip:   1.53 kB
+#10 43.93 dist/assets/PagedSource-C73FYDW1.js                       3.94 kB │ gzip:   1.79 kB
+#10 43.93 dist/assets/CommandPalette-CCNrm5Hs.js                    4.47 kB │ gzip:   1.70 kB
+#10 43.93 dist/assets/LlamaRouterSettings-BbnOkIPF.js               6.19 kB │ gzip:   2.50 kB
+#10 43.93 dist/assets/CheckoutHistory-DwsC58_E.js                   6.24 kB │ gzip:   2.47 kB
+#10 43.93 dist/assets/ProviderUsageSettings-rHYKw0EY.js             7.17 kB │ gzip:   2.94 kB
+#10 43.93 dist/assets/SubagentPanel-C2F0-Ekn.js                     7.61 kB │ gzip:   2.71 kB
+#10 43.93 dist/assets/LinkedDirectoryBoundary-MkZtehsX.js           8.98 kB │ gzip:   3.68 kB
+#10 43.93 dist/assets/LinkedDirectoryModal-N2FgqO7N.js              9.28 kB │ gzip:   3.23 kB
+#10 43.93 dist/assets/ExtensionInteractionDialog-BUFhFZSh.js       10.58 kB │ gzip:   3.63 kB
+#10 43.93 dist/assets/SideChatPanel-kt--npld.js                    13.73 kB │ gzip:   5.17 kB
+#10 43.93 dist/assets/PluginSettings-CApuypQn.js                   19.73 kB │ gzip:   6.00 kB
+#10 43.93 dist/assets/settings-locale-B_ksXoQU.js                  31.29 kB │ gzip:   8.46 kB
+#10 43.93 dist/assets/WorkspacePanel-mZ55ptFi.js                   34.88 kB │ gzip:  11.90 kB
+#10 43.93 dist/assets/Sidebar-CdxKbJnZ.js                          42.69 kB │ gzip:  13.30 kB
+#10 43.93 dist/assets/router-Dzs2IV7Q.js                          105.20 kB │ gzip:  34.63 kB
+#10 43.93 dist/assets/SettingsView-DCjKYVkO.js                    212.70 kB │ gzip:  55.35 kB
+#10 43.93 dist/assets/TerminalPanel-Bnf74pYQ.js                   345.85 kB │ gzip:  88.55 kB
+#10 43.93 dist/assets/PdfPreview-CgzwOwSg.js                      432.30 kB │ gzip: 130.01 kB
+#10 43.93 dist/assets/index-BKs80tkk.js                           477.79 kB │ gzip: 141.59 kB
+#10 43.93 dist/assets/MarkdownContentRenderer-2hhOXgmd.js         503.94 kB │ gzip: 158.99 kB
+#10 43.93 dist/assets/dist-C0JcN9vC.js                          1,522.92 kB │ gzip: 469.39 kB
+#10 43.93 
+#10 43.93 ✓ built in 626ms
+#10 44.07 file:///app/packages/web/scripts/check-bundle-budget.mjs:22
+#10 44.07   if (!condition) throw new Error(`Bundle budget exceeded: ${message}`);
+#10 44.07                         ^
+#10 44.07 
+#10 44.07 Error: Bundle budget exceeded: eager assets are 184327 B gzip (limit 184320 B)
+#10 44.07     at assertBudget (file:///app/packages/web/scripts/check-bundle-budget.mjs:22:25)
+#10 44.07     at file:///app/packages/web/scripts/check-bundle-budget.mjs:61:1
+#10 44.07     at ModuleJob.run (node:internal/modules/esm/module_job:437:25)
+#10 44.07     at async node:internal/modules/esm/loader:639:26
+#10 44.07     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+#10 44.07 
+#10 44.07 Node.js v24.15.0
+#10 44.08 [Web build] bundle budgets failed (code=1, signal=null, spawnFailed=false).
+#10 44.08 npm error Lifecycle script `build` failed with error:
+#10 44.08 npm error code 1
+#10 44.08 npm error path /app/packages/web
+#10 44.08 npm error workspace @ai-harness/web@0.1.0
+#10 44.08 npm error location /app/packages/web
+#10 44.08 npm error command failed
+#10 44.08 npm error command sh -c node scripts/build.mjs
+#10 ERROR: process "/bin/sh -c npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web" did not complete successfully: exit code: 1
+------
+ > [base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web:
+------
+process "/bin/sh -c npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web" did not complete successfully: exit code: 1
+make: *** [Makefile:87: build-test] Error 1

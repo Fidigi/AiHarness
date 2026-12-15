@@ -1,3 +1,45 @@
+/* The standalone demo shares the renderer, not the native shell's typography. */
+:where(.aih-web) {
+.markdown-content h1, .markdown-content h2, .markdown-content h3, .markdown-content h4, .markdown-content h5, .markdown-content h6 { margin: .7rem 0 .35rem; line-height: 1.25; }
+.markdown-content h1 { font-size: 1.45em; } .markdown-content h2 { font-size: 1.3em; }
+.markdown-content p { margin: .4rem 0; }
+.markdown-content ul, .markdown-content ol { margin: .4rem 0; padding-left: 1.5rem; }
+.markdown-content input[type="checkbox"] { margin-right: .35rem; accent-color: var(--text-link); }
+.message .markdown-content h2 { font-size: 1.05em; }
+.markdown-content blockquote { margin: .5rem 0; padding: .4rem .75rem; border-left: 3px solid var(--border-control); color: var(--text-secondary); }
+.markdown-content a { color: var(--text-link); }
+.message.user .markdown-content a { text-decoration-thickness: 2px; }
+.markdown-content hr { margin: .8rem 0; border: 0; border-top: 1px solid var(--border-subtle); }
+.code-block { overflow-x: auto; margin: 0; padding: .75rem; text-align: left; white-space: pre; }
+.inline-code, .math { padding: .1rem .25rem; border-radius: 3px; background: var(--surface-input); }
+.math { display: inline-block; color: inherit; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
+.markdown-content table { border-collapse: collapse; margin: .5rem 0; }
+.markdown-content th, .markdown-content td { padding: .4rem .55rem; border: 1px solid var(--border-subtle); }
+.markdown-content th { background: var(--surface-raised); }
+.code-container { margin: .5rem 0; border: 1px solid var(--border-subtle); border-radius: 6px; overflow: hidden; color: var(--text-primary); background: var(--surface-panel); }
+.code-container header, .mermaid-block header { display: flex; gap: .5rem; justify-content: flex-end; padding: .3rem .5rem; color: var(--text-secondary); background: var(--surface-raised); font-size: .72rem; }
+.code-container header span, .mermaid-block header span { margin-right: auto; }
+.code-container header button, .mermaid-block header button { border: 0; color: var(--text-secondary); background: transparent; cursor: pointer; }
+.code-container header { align-items: center; flex-wrap: wrap; }
+.code-container header small { font-size: inherit; overflow-wrap: anywhere; }
+.code-container header button { min-width: 24px; min-height: 24px; padding: 0 .45rem; border: 1px solid var(--border-control); border-radius: 4px; background: var(--surface-panel); }
+.code-container header button:hover { background: var(--surface-hover); }
+.quoted-conversation .code-block { max-block-size: min(18rem, 45vh); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; outline-offset: -2px; }
+@media (pointer: coarse) { .code-container header button { min-width: 44px; min-height: 44px; } }
+.mermaid-block { margin: .5rem 0; border: 1px solid #40527b; border-radius: 6px; overflow: hidden; background: #f8f9fc; color: #172033; }
+.mermaid-block pre, .mermaid-block > p { min-height: 90px; margin: 0; padding: 1rem; overflow: auto; text-align: center; white-space: pre-wrap; }
+.mermaid-preview { min-height: 90px; padding: 1rem; overflow: auto; text-align: center; }
+.mermaid-preview .mermaid-svg { display: grid; place-items: center; min-width: max-content; }
+.mermaid-preview svg { display: block; max-width: 100%; height: auto; }
+.mermaid-error { color: #9b1c31; }
+.mermaid-block > details { padding: .35rem .6rem; border-top: 1px solid #c5cede; color: #46536a; }
+.mermaid-block > details pre { text-align: left; }
+.mermaid-block.expanded { position: fixed; z-index: 90; inset: 1rem; margin: 0; box-shadow: 0 0 0 100vmax #050914d9; }
+.mermaid-block.expanded .mermaid-preview { height: calc(100% - 36px); display: grid; place-items: center; }
+.mermaid-block.expanded .mermaid-preview svg { max-height: 100%; }
+}
+
 .markdown-content .code-block,
 .markdown-content .inline-code {
   color: var(--text-primary);

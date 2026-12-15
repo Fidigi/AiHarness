@@ -1,0 +1,11 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:343:1 › draft checkout transfer keeps model, thinking, attachment and the pre-existing destination draft (2.2s)
+
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:385:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact (6.0s)
+
+  2 passed (20.0s)

@@ -1,0 +1,1 @@
+image=sha256:7d418cb6d4674d6203e6047824726981436fd37bfb01e4cfb329f3a544b5d35e network=aih-ext-author-09c8839f state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T09:01:51.159381728Z","FinishedAt":"2026-12-13T09:03:06.139861886Z"}

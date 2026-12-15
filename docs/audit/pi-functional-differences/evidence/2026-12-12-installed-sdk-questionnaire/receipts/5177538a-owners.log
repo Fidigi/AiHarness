@@ -1,0 +1,42 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.3 [39m[90m/app[39m
+
+[90mstdout[2m | packages/core/src/sdk/public-consumer.test.ts[2m > [22m[2mSDK emitted public package contract[2m > [22m[2mruns a genuine built-Core consumer outside the installation (file)
+[22m[39mSDK public consumer: memory, custom store, resume, events, redaction, usage, fork/clone, resources, typed triggers and continuation hooks OK
+
+[90mstdout[2m | packages/core/src/sdk/public-consumer.test.ts[2m > [22m[2mSDK emitted public package contract[2m > [22m[2mruns a genuine built-Core consumer outside the installation (eval)
+[22m[39mSDK public consumer: memory, custom store, resume, events, redaction, usage, fork/clone, resources, typed triggers and continuation hooks OK
+
+[90mstdout[2m | packages/core/src/sdk/public-consumer.test.ts[2m > [22m[2mSDK emitted public package contract[2m > [22m[2mruns boundary regressions and nested progress/stop through the genuine public built entry
+[22m[39mSDK public review: fresh persisted canonical trust, queued options, accounting copies, policy copies, store boundary/init error redaction, ownership, nested progress copies and durable stop OK
+
+ [32m✓[39m packages/core/src/sdk/public-consumer.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 4652[2mms[22m[39m
+   [32m✓[39m SDK emitted public package contract [2m(5)[22m
+     [33m[2m✓[22m[39m runs a genuine built-Core consumer outside the installation (file)[33m 738[2mms[22m[39m
+     [33m[2m✓[22m[39m runs a genuine built-Core consumer outside the installation (eval)[33m 715[2mms[22m[39m
+     [33m[2m✓[22m[39m runs boundary regressions and nested progress/stop through the genuine public built entry[33m 667[2mms[22m[39m
+     [33m[2m✓[22m[39m runs native request/header/response/event effects through the copied emitted SDK and durable public store[33m 1626[2mms[22m[39m
+     [33m[2m✓[22m[39m checks positive and rejected public declaration calls using real package exports[33m 904[2mms[22m[39m
+[90mstderr[2m | packages/core/src/sdk/agent-session.test.ts[2m > [22m[2mhigh-level Core session SDK[2m > [22m[2mreports persistence failures, keeps failed writes out of memory, and isolates custom store references
+[22m[39m[SessionManager] Failed to save session.
+
+[90mstderr[2m | packages/core/src/sdk/agent-session.test.ts[2m > [22m[2mhigh-level Core session SDK[2m > [22m[2mreports persistence failures, keeps failed writes out of memory, and isolates custom store references
+[22m[39m[SessionManager] Failed to save session.
+
+ [32m✓[39m packages/core/src/sdk/agent-session.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 1221[2mms[22m[39m
+   [32m✓[39m high-level Core session SDK [2m(16)[22m
+     [33m[2m✓[22m[39m isolates the owned provider network scope and closes only after the last copied handle[33m 474[2mms[22m[39m
+ [32m✓[39m packages/core/src/extensions/extension-registry.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 97[2mms[22m[39m
+ [32m✓[39m packages/core/src/agent/runtime-interaction-queue.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 589[2mms[22m[39m
+   [33m[2m✓[22m[39m queue churn releases request storage while exposing inherited completed-run retention[33m 432[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m59 passed[39m[22m[90m (59)[39m
+[2m   Start at [22m 19:39:52
+[2m   Duration [22m 9.88s[2m (tests 68%, transform 27%, import 5%)[22m
+
+[2m  Transform [22m [33mtransforming modules took 2.57s[39m[2m · 27% of tracked time, re-done on every run[22m
+[2m            [22m [2mpersist transforms across runs with [22m[33mfsModuleCache: true[39m
+[2m            [22m [2mon CI this only helps when the cache directory is persisted between runs[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#caching-between-reruns[22m
+

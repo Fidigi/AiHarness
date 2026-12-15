@@ -1,0 +1,11 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/plantuml-live.spec.ts:18:45 › en: uses a local PNG only after a click and retires a late preview when navigating (8.8s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  2 [chromium] › e2e/plantuml-live.spec.ts:18:45 › fr: uses a local PNG only after a click and retires a late preview when navigating (7.8s)
+
+  2 passed (26.7s)

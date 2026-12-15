@@ -1,0 +1,1 @@
+image=sha256:7e49f2624bd12fe2a61359c91a9c4a3a7ad644f0fbb6028afa6082d1ae2d108d network=aih-vis10-attachment state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T17:03:05.121228035Z","FinishedAt":"2026-12-13T17:03:26.665573649Z"}

@@ -1,0 +1,34 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:223:3 › Narrow child toolbar › keeps the active child title, Stop and parent return reachable (545ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:223:3 › Narrow child toolbar › keeps the active child title, Stop and parent return reachable 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      239 |     await expect(stop).toBeVisible(); await expect(back).toBeVisible();
+      240 |     const [exit, file] = await Promise.all([stop.boundingBox(), explorer.boundingBox()]);
+    > 241 |     expect(exit!.x + exit!.width <= file!.x || exit!.y >= file!.y + file!.height).toBe(true);
+          |                                                                                   ^
+      242 |     expect(await toolbar.locator('div > strong').first().evaluate(title => title.scrollWidth <= title.clientWidth)).toBe(true);
+      243 |     for (const control of [back, family, more, stop, explorer]) {
+      244 |       await expect(control).toBeInViewport({ ratio: 1 }); await control.click({ trial: true });
+        at /app/e2e/keyboard-responsive.spec.ts:241:83
+
+    Error Context: test-results/keyboard-responsive-Narrow-1c91a-and-parent-return-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-Narrow-1c91a-and-parent-return-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-Narrow-1c91a-and-parent-return-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:223:3 › Narrow child toolbar › keeps the active child title, Stop and parent return reachable 

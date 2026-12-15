@@ -1,0 +1,215 @@
+{
+  "platform": "pi-web",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "removed-checkout-history",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [
+        {
+          "status": 400,
+          "path": "/api/worktrees"
+        },
+        {
+          "status": 403,
+          "path": "/api/project-trust"
+        },
+        {
+          "status": 404,
+          "path": "/api/files/audit-fixture/project-worktrees/audit-history"
+        },
+        {
+          "status": 404,
+          "path": "/api/files/audit-fixture/project-worktrees/audit-history"
+        },
+        {
+          "status": 404,
+          "path": "/api/git/status"
+        }
+      ],
+      "cwd": "/audit-fixture/project-worktrees/audit-history",
+      "session": {
+        "id": "01a24af8-5028-755d-a081-d19c3c05b431",
+        "cwd": "/audit-fixture/project-worktrees/audit-history"
+      },
+      "removal": {
+        "success": true
+      },
+      "catalogueRetainsSession": true,
+      "persisted": {
+        "sessionId": "01a24af8-5028-755d-a081-d19c3c05b431",
+        "filePath": "/audit-fixture/agent/sessions/--audit-fixture-project-worktrees-audit-history--/2026-12-06T10-48-37-161Z_01a24af8-5028-755d-a081-d19c3c05b431.jsonl",
+        "info": {
+          "path": "/audit-fixture/agent/sessions/--audit-fixture-project-worktrees-audit-history--/2026-12-06T10-48-37-161Z_01a24af8-5028-755d-a081-d19c3c05b431.jsonl",
+          "id": "01a24af8-5028-755d-a081-d19c3c05b431",
+          "cwd": "/audit-fixture/project-worktrees/audit-history",
+          "created": "2026-12-06T10:48:37.161Z",
+          "modified": "2026-12-06T10:48:37.199Z",
+          "messageCount": 3,
+          "firstMessage": "Review this disposable checkout before removal.",
+          "transient": false,
+          "projectRoot": "/audit-fixture/project",
+          "projectKey": "/audit-fixture/project",
+          "branch": "audit-history",
+          "isWorktree": true
+        },
+        "leafId": "7b6bcb35",
+        "tree": [
+          {
+            "entry": {
+              "type": "model_change",
+              "id": "0088c23b",
+              "parentId": null,
+              "timestamp": "2026-12-06T10:48:37.190Z",
+              "provider": "audit-loopback",
+              "modelId": "audit-model"
+            },
+            "children": [
+              {
+                "entry": {
+                  "type": "message",
+                  "id": "7b6bcb35",
+                  "parentId": "47a2b084",
+                  "timestamp": "2026-12-06T10:48:37.202Z",
+                  "message": {
+                    "role": "assistant",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```"
+                      }
+                    ],
+                    "api": "openai-completions",
+                    "provider": "audit-loopback",
+                    "model": "audit-model",
+                    "usage": {
+                      "input": 40,
+                      "output": 20,
+                      "cacheRead": 0,
+                      "cacheWrite": 0,
+                      "reasoning": 0,
+                      "totalTokens": 60,
+                      "cost": {
+                        "input": 0,
+                        "output": 0,
+                        "cacheRead": 0,
+                        "cacheWrite": 0,
+                        "total": 0,
+                        "totalFromProvider": false
+                      }
+                    },
+                    "stopReason": "stop",
+                    "timestamp": 1796554117197,
+                    "responseId": "audit-16",
+                    "rawStopReason": "stop",
+                    "durationMs": 4,
+                    "thinkingLevel": "off"
+                  }
+                },
+                "children": [],
+                "compressedEntryIds": [
+                  "05996e90",
+                  "4b02bf42",
+                  "47a2b084"
+                ],
+                "branchPreview": {
+                  "role": "user",
+                  "text": "Review this disposable checkout before r…"
+                }
+              }
+            ]
+          }
+        ],
+        "snapshotRevision": "IqSQSP7gP6K-yLSrhXRWev",
+        "context": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Review this disposable checkout before removal."
+                }
+              ],
+              "timestamp": 1796554117195
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```"
+                }
+              ],
+              "api": "openai-completions",
+              "provider": "audit-loopback",
+              "model": "audit-model",
+              "usage": {
+                "input": 40,
+                "output": 20,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "reasoning": 0,
+                "totalTokens": 60,
+                "cost": {
+                  "input": 0,
+                  "output": 0,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "total": 0,
+                  "totalFromProvider": false
+                }
+              },
+              "stopReason": "stop",
+              "timestamp": 1796554117197,
+              "responseId": "audit-16",
+              "rawStopReason": "stop",
+              "durationMs": 4,
+              "thinkingLevel": "off"
+            }
+          ],
+          "entryIds": [
+            "47a2b084",
+            "7b6bcb35"
+          ],
+          "oldestEntryId": "0088c23b",
+          "hasMore": false,
+          "turnsBefore": 0,
+          "thinkingLevel": "off",
+          "model": {
+            "provider": "audit-loopback",
+            "modelId": "audit-model"
+          }
+        },
+        "stats": {
+          "userMessages": 1,
+          "assistantMessages": 1,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "totalMessages": 3,
+          "tokens": {
+            "input": 40,
+            "output": 20,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 60
+          },
+          "cost": 0
+        },
+        "totalActiveMs": 6
+      },
+      "console": [
+        "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load project trust: Error: Access denied\n    at readJsonOrThrow (http://127.0.0.1:3088/_next/static/chunks/lib_11ez5v8e1w88g._.js:3629:51)\n    at async AppShell.useEffect (http://127.0.0.1:3088/_next/static/chunks/components_AppShell_tsx_0s7278ar5lo33._.js:2396:34)",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "text": "Pi Web\nNew\nother-project\nproject\nWorktree review\nnow\nReview feature B\nfeature/b\nnow\nReview feature A\nfeature/a\nnow\nReview this disposable checkout before removal.\naudit-history\nnow\nOpen another project…\nFILES\n/audit-fixture/project\nNot found\nModels\nSkills\nSettings\nFull history\nGenerate title\nAgents\nSystem\nTools\n40\n20\n\nReview this disposable checkout before removal.\n\nCopy\nEdit from here\nNew session\n10:48 AM\naudit-loopback/audit-model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n↑40\n↓20\n·\ntook 0s\nCopy\n10:48 AM\nSend\naudit-model\nauto\nconfigured\nCompact\nNo file open",
+      "historyReadable": true,
+      "url": "http://127.0.0.1:3088/?session=01a24af8-5028-755d-a081-d19c3c05b431"
+    }
+  ]
+}

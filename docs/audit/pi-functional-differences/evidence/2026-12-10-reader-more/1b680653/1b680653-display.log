@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/reader-more-display.spec.ts:10:3 › en-light › fits the conversation overflow inside the narrow chat column below Stop (1.2s)
+  ✓  2 [chromium] › e2e/reader-more-display.spec.ts:10:3 › en-dark › fits the conversation overflow inside the narrow chat column below Stop (973ms)
+  ✓  3 [chromium] › e2e/reader-more-display.spec.ts:10:3 › fr-light › fits the conversation overflow inside the narrow chat column below Stop (943ms)
+  ✓  4 [chromium] › e2e/reader-more-display.spec.ts:10:3 › fr-dark › fits the conversation overflow inside the narrow chat column below Stop (971ms)
+  ✓  5 [chromium] › e2e/reader-more-display.spec.ts:10:3 › mobile-fr-light › fits the conversation overflow inside the narrow chat column below Stop (583ms)
+  ✓  6 [chromium] › e2e/reader-more-display.spec.ts:10:3 › mobile-en-dark › fits the conversation overflow inside the narrow chat column below Stop (653ms)
+
+  6 passed (7.1s)

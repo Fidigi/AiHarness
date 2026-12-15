@@ -1,0 +1,9 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1897:5 › native late side history fr/320 › retires the held anchor on side tab A/B/A without replacing either draft (1.7s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1897:5 › native late side history en/1440 › retires the held anchor on side tab A/B/A without replacing either draft (1.7s)
+
+  2 passed (14.9s)

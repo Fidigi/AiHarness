@@ -1,0 +1,22 @@
+# Keep Markdown frontmatter reachable by touch in the file reader — 2026-12-11
+
+**Frozen candidate:** `bf7cc13fbd5bb513ec85a81c874865b555dccc52`, test image `sha256:02f09b5d092d37f0204a5fa0eac2f22a060c2e6e33e1462b96032e3bdd54f9bd`. VIS-05, VIS-09, VIS-10 and QA-01 remain PARTIAL. The lazy WorkspacePanel stylesheet includes the existing native Markdown `summary` in its coarse-pointer target minimum. The reader keeps the same exact file, native disclosure, literal YAML and read-only preview. No change to path resolution, file operations, focus policy or dispatch.
+
+## Verification
+
+- On [baseline `32fd4748` with matching container network](./receipts/red-matched.exit), the two coarse profiles fail the 44 CSS px target: each measures **38.375 px**. Both desktop keyboard cases pass on the baseline. The [first loopback-only run](./receipts/red.exit) independently hits the same failure but shows the shell's offline notice, so it is not used for the paired ordinary-reader screenshots.
+- All [four candidate display cases](./receipts/bf7cc13f-display.exit) pass. The test taps two pixels inside the lower edge of the enlarged disclosure on both phones and presses Enter on desktop. It confirms the literal two-line YAML, including `Été`, opens in the existing preview, with no additional `/api/files/content` read, changed address, lost draft, or run/command POST. The preview heading remains visible before opening. This is emitted Web with intercepted API data and Chromium touch emulation.
+- Frozen [build](./receipts/bf7cc13f-build.exit) and [typecheck](./receipts/bf7cc13f-typecheck.exit) pass with unchanged budgets. [15 focused source/HTTP cases](./receipts/bf7cc13f-owners.exit) and [10 reader neighbors](./receipts/bf7cc13f-neighbors.exit) pass, including seven unchanged fine-pointer reader/contrast references. [16 transcript/control checks](./receipts/bf7cc13f-visual.exit) pass without updating goldens. [Four separate native file-preview cases](./receipts/bf7cc13f-native.exit) run on the emitted Server with disposable files/checkouts. Those test the real preview/read path, not physical Frontmatter activation.
+
+## Visual review
+
+| Profile | Before → after | Composition |
+| --- | --- | --- |
+| FR/light 320 × 844 | [before](./before/fr-320-light.png) → [after](./after/fr-320-light.png) | The target reaches 44 px, costing about 6 px before the Markdown heading. The file, preview modes, tree and footer stay in place. |
+| EN/dark 390 × 844 | [before](./before/en-390-dark.png) → [after](./after/en-390-dark.png) | Only the disclosure and the two lines below it shift; the short heading and body remain legible above the unchanged footer. |
+| EN/light 1440 × 900 | [before](./before/en-1440-light.png) → [after](./after/en-1440-light.png) | Identical pixels: the right reader and the narrowed chat/draft keep their positions. |
+| FR/dark 1440 × 900 | [before](./before/fr-1440-dark.png) → [after](./after/fr-1440-dark.png) | Identical pixels: selected preview, metadata, compact disclosure and footer remain separate. |
+
+The [decoded comparison](./receipts/decoded-comparison.txt) bounds both phone changes to the preview content. Pinned Pi Web `0.21.0` [phone Files](../2026-12-06/pi-web/captures/mobile-light-files.png) puts a dedicated tab strip and compact modes directly above a full-height document; AiHarness's standard phone Files view keeps the explorer above the reader and therefore leaves considerably less room for the document. On [Pi desktop](../2026-12-06/pi-web/captures/desktop-light-files.png) both products give the document a right column; AiHarness moves its read/mention utilities to the footer and keeps the YAML separately collapsed before the body. The Pi fixture does not show YAML frontmatter; this comparison does not imply parity. The English `Frontmatter` label in the FR view, maximized/short-reader composition, physical touch, native AT and whole-product qualification remain out of scope.
+
+Replay the exact archive with pinned offline PlantUML, `make build-test IMAGE_TEST=ai-harness:v013-bf7cc13f PLANTUML_OFFLINE=1` and `make typecheck`. See [commands](./run.sh), [display config](./written-files.config.ts), [native config](./reader-controls.config.ts) and [checksums](./SHA256SUMS). To obtain the baseline, copy the candidate `e2e/files.spec.ts` into a disposable `32fd4748` container and run the same display filter; only the product CSS differs for the asserted disclosure.

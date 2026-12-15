@@ -1,0 +1,22 @@
+# Keep the PDF page-text disclosure reachable on coarse pointers — 2026-12-11
+
+**Frozen candidate:** `42d0daafaa17803ca67c933ca6ca0194993fcdbb`; repository test image `sha256:75ad65a100eb08da2e00db74e53242aab178a401228ea49bb2b66d8dc2566d65`. VIS-05, VIS-07, VIS-09, VIS-10 and QA-01 remain PARTIAL. The lazy WorkspacePanel stylesheet includes the existing PDF page-text summary in the 44 CSS px coarse-pointer minimum. The PDF canvas, page navigation, extracted text, native disclosure and file/worker lifetime are unchanged.
+
+## Verification
+
+- The [baseline with the final edge oracle](./receipts/red-edge.exit) measures **18 px** in both EN/dark and FR/light 390 × 900 profiles. The EN desktop worker exited `SIGSEGV`; its image was written before termination and is not pass evidence. The first [baseline](./receipts/red.exit) and [intermediate `e81ce7da`](./receipts/e81ce7da-native.exit) also recorded a fractional clipping oracle (`0.9939` and `0.9975` intersection ratios). The final oracle measures the minimum and uses a trial hit at the lower edge instead of using exact intersection to infer reachability; pre-existing assertions, deadlines and goldens remain unchanged.
+- All [four existing real Server preview journeys](./receipts/42d0daaf-native.exit) pass with disposable checkouts and PDF bytes. Both phone profiles explicitly enable Chromium coarse-pointer emulation for the PDF text check, validate the 44 × 44 minimum and a hit two pixels inside its lower edge, then use Enter and check focus and the exact first-page text. The existing next-page action and second-page text, no external request or script execution, and the rest of the real preview workflow still pass. This is actual native file transport plus browser emulation; it is not physical touch activation or screen-reader evidence.
+- Frozen [build](./receipts/42d0daaf-build.exit) and [typecheck](./receipts/42d0daaf-typecheck.exit) pass, as do [15 source/HTTP cases](./receipts/42d0daaf-owners.exit), [eight display neighbors](./receipts/42d0daaf-display.exit), [12 reader neighbors](./receipts/42d0daaf-neighbors.exit) and [16 no-update controls](./receipts/42d0daaf-visual.exit). No golden was updated.
+
+## Visual review
+
+| Profile | Before → after | Composition after scrolling to the summary |
+| --- | --- | --- |
+| FR/light 390 × 900 | [before](./before/fr-light-390.png) → [after](./after/fr-light-390.png) | The extra 26 px put the summary's lower edge above the footer. The canvas stays readable; the reader scrolls 26 px farther, clipping the pagination strip above it in this scrolled position. |
+| EN/dark 390 × 900 | [before](./before/en-dark-390.png) → [after](./after/en-dark-390.png) | The black-on-white PDF remains distinct from the dark controls. The larger disclosure remains separate from the footer, and scrolling back reaches the unchanged pagination. |
+| EN/light 1280 × 900 | [before](./before/en-light-1280.png) → [after](./after/en-light-1280.png) | Identical right-reader pixels: pagination and the compact text label surround the same canvas. |
+| FR/dark 1280 × 900 | [before](./before/fr-dark-1280.png) → [after](./after/fr-dark-1280.png) | Identical right-reader pixels, including the translated label. |
+
+The [decoded comparison](./receipts/decoded-comparison.txt) bounds both phone changes to the scrolled PDF body and both desktop differences to the disposable checkout name in the chat header. Pinned Pi Web `0.21.0` [phone Files](../2026-12-06/pi-web/captures/mobile-light-files.png) and [desktop Files](../2026-12-06/pi-web/captures/desktop-light-files.png) allocate a larger uninterrupted region to a Markdown document and put modes/actions in a compact top strip. AiHarness retains explicit pagination, an explorer and footer, plus a native disclosure beneath the page. These are unmatched Pi fixtures, not a PDF, pagination or parity comparison. Simultaneous visibility of pagination and the text summary after scrolling on phone remains unqualified.
+
+Replay the exact archive with pinned offline PlantUML, `make build-test IMAGE_TEST=ai-harness:v013-42d0daaf PLANTUML_OFFLINE=1` and `make typecheck`. See [commands](./run.sh), [native config](./reader-controls.config.ts) and [checksums](./SHA256SUMS). To reproduce the edge red, copy the candidate `e2e/file-previews-live.spec.ts` into a disposable `e100fa73` container and run the same native lane. The test saves the pre-activation image for each profile before its geometry assertion.

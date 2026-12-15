@@ -1,0 +1,80 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/accessibility.spec.ts:230:5 › Accessibilité des parcours majeurs › icon hints preserve keyboard focus, translated names and mode states: en (7.0s)
+  ✘  2 [chromium] › e2e/accessibility.spec.ts:230:5 › Accessibilité des parcours majeurs › icon hints preserve keyboard focus, translated names and mode states: fr (7.0s)
+
+
+  1) [chromium] › e2e/accessibility.spec.ts:230:5 › Accessibilité des parcours majeurs › icon hints preserve keyboard focus, translated names and mode states: en 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('complementary', { name: 'File reader' }).getByRole('button', { name: 'Maximize file viewer', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('complementary', { name: 'File reader' }).getByRole('button', { name: 'Maximize file viewer', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader' }).getByRole('button', { name: 'Maximize file viewer', exact: true })
+        14 × locator resolved to <button aria-pressed="false" data-autofocus="true" aria-label="Maximize file viewer">…</button>
+           - unexpected value "inactive"
+
+
+      263 |       await reader.locator('.viewer-path').focus(); await page.keyboard.press('Tab');
+      264 |       const maximize = reader.getByRole('button', { name: locale === 'en' ? 'Maximize file viewer' : 'Agrandir le viewer', exact: true });
+    > 265 |       await expect(maximize).toBeFocused(); await expect(hint).toBeVisible();
+          |                              ^
+      266 |       await page.keyboard.press('Enter');
+      267 |       await expect(reader.getByRole('dialog')).toBeVisible();
+      268 |       await page.keyboard.press('Escape');
+        at /app/e2e/accessibility.spec.ts:265:30
+
+    Error Context: test-results/accessibility-Accessibilit-505d3-ed-names-and-mode-states-en-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/accessibility-Accessibilit-505d3-ed-names-and-mode-states-en-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/accessibility-Accessibilit-505d3-ed-names-and-mode-states-en-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/accessibility.spec.ts:230:5 › Accessibilité des parcours majeurs › icon hints preserve keyboard focus, translated names and mode states: fr 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('complementary', { name: 'Lecteur de fichiers' }).getByRole('button', { name: 'Agrandir le viewer', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('complementary', { name: 'Lecteur de fichiers' }).getByRole('button', { name: 'Agrandir le viewer', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers' }).getByRole('button', { name: 'Agrandir le viewer', exact: true })
+        14 × locator resolved to <button aria-pressed="false" data-autofocus="true" aria-label="Agrandir le viewer">…</button>
+           - unexpected value "inactive"
+
+
+      263 |       await reader.locator('.viewer-path').focus(); await page.keyboard.press('Tab');
+      264 |       const maximize = reader.getByRole('button', { name: locale === 'en' ? 'Maximize file viewer' : 'Agrandir le viewer', exact: true });
+    > 265 |       await expect(maximize).toBeFocused(); await expect(hint).toBeVisible();
+          |                              ^
+      266 |       await page.keyboard.press('Enter');
+      267 |       await expect(reader.getByRole('dialog')).toBeVisible();
+      268 |       await page.keyboard.press('Escape');
+        at /app/e2e/accessibility.spec.ts:265:30
+
+    Error Context: test-results/accessibility-Accessibilit-f697e-ed-names-and-mode-states-fr-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/accessibility-Accessibilit-f697e-ed-names-and-mode-states-fr-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/accessibility-Accessibilit-f697e-ed-names-and-mode-states-fr-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/accessibility.spec.ts:230:5 › Accessibilité des parcours majeurs › icon hints preserve keyboard focus, translated names and mode states: en 
+    [chromium] › e2e/accessibility.spec.ts:230:5 › Accessibilité des parcours majeurs › icon hints preserve keyboard focus, translated names and mode states: fr 

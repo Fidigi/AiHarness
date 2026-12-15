@@ -3,7 +3,8 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useFocusTrap } from '../hooks/useFocusTrap';
-import type { FileUploadProgress, WorkspaceFileContent, WorkspaceFileEntry, GitStatusFile } from '../services/api';
+import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
+import type { FileUploadProgress, WorkspaceFileContent, WorkspaceFileEntry, WorkspaceFileListing, GitStatusFile } from '../services/api';
 import {
   getFileContent,
   getFileDiff,
@@ -22,6 +23,7 @@ import { useLocation } from 'react-router-dom';
 import DocumentPreview from './DocumentPreview';
 import { parseDelimited, DelimitedPreviewError } from './delimited-preview';
 import { filePreviewMessages } from './file-preview-messages';
+import type { FamilyTab, WorkspaceTabHosts } from './WorkspacePanelBoundary';
 import { Icon } from './Icon';
 import { canHighlightSource, sourceGrammar, type SourceToken } from './source-language';
 
@@ -29,6 +31,7 @@ type Tab = 'files' | 'changes';
 type ViewerTab = 'source' | 'preview' | 'diff';
 type OpenFile = { path: string; mode: ViewerTab };
 const PagedSource = lazy(() => import('./PagedSource'));
+const FILE_SEARCH_ROWS = 100;
 
 function quoteMention(path: string): string {
   return path.includes(' ') ? `@"${path}"` : `@${path}`;
@@ -51,7 +54,7 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
   const { t, locale } = useI18n();
   const open = expandedPaths.has(entry.path);
   const visible = !entry.hidden || showHidden;
-  const [children, setChildren] = useState<WorkspaceFileEntry[]>();
+  const [children, setChildren] = useState<WorkspaceFileListing>();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -62,7 +65,7 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
     void listFiles(cwd, entry.path, controller.signal).then(result => {
       if (controller.signal.aborted) return;
       setLoading(false);
-      if (result.success && result.data) setChildren(result.data.entries);
+      if (result.success && result.data) setChildren(result.data);
       else { setChildren(undefined); setError(result.error || t('files.loadFailed')); }
     });
     return () => controller.abort();
@@ -85,7 +88,9 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
         onClick={() => onLinkedDirectory(entry.path)}>{linkedDirectoryMessages(locale).review}</button></small>}
       {entry.isDirectory && open && loading && <small className="file-node-status" role="status">{t('files.loadingDirectory', { name: entry.name })}</small>}
       {entry.isDirectory && error && <small role="alert">{error}</small>}
-      {entry.isDirectory && open && children && <ul>{children.map(child => (
+      {entry.isDirectory && open && !loading && children?.truncated &&
+        <small className="file-node-status" role="status">{filePreviewMessages(locale).folderLimited}</small>}
+      {entry.isDirectory && open && children && <ul>{children.entries.map(child => (
         <FileNode key={child.path} entry={child} cwd={cwd} depth={depth + 1}
           onOpen={onOpen} onMention={onMention} onLinkedDirectory={onLinkedDirectory} showHidden={showHidden}
           activePath={activePath} expandedPaths={expandedPaths} onToggle={onToggle} refreshVersion={refreshVersion} onReveal={onReveal} />
@@ -94,7 +99,11 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
   );
 }
 
-function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpen?: boolean; onRequestClose?: () => void; explorerHost?: HTMLElement | null }) {
+function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: publishHosts, familyTab, selectFamilyTab }: {
+  isOpen?: boolean; onRequestClose?: () => void; explorerHost?: HTMLElement | null;
+  tabsRef?: (hosts: WorkspaceTabHosts | undefined) => void;
+  familyTab?: FamilyTab; selectFamilyTab?: (tab: FamilyTab) => void;
+}) {
   const workspace = useSessionStore(state => state.workspace);
   const activeSessionId = useSessionStore(state => state.activeSessionId);
   const draft = useSessionStore(state => activeSessionId ? getSessionRecord(state.drafts, activeSessionId) ?? '' : '');
@@ -111,7 +120,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
   useEffect(() => { setLinkedDirectoryRequest(undefined); }, [workspace?.cwd, linkedDirectoryNavigation, isOpen]);
   const [collapsed, setCollapsed] = useState(false);
   const [tab, setTab] = useState<Tab>('files');
-  const [entries, setEntries] = useState<WorkspaceFileEntry[]>([]);
+  const [listing, setListing] = useState<WorkspaceFileListing>();
   const [expandedPaths, setExpandedPaths] = useState<ReadonlySet<string>>(new Set());
   // Watch ticks retain their bounded root refresh; only explicit Refresh fans out.
   const [refreshVersion, setRefreshVersion] = useState(0);
@@ -149,6 +158,10 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
   const publishTabs = (files: OpenFile[]) => { tabsRef.current = files; setOpenedFiles(files); };
   const [activePath, setActivePath] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
+  const fileTabList = useRef<HTMLDivElement>(null);
+  const [sharedTabs, setSharedTabs] = useState(false);
+  const terminalTabs = useRef<HTMLSpanElement>(null), sideTabs = useRef<HTMLSpanElement>(null);
+  const childTab = useRef<HTMLSpanElement>(null), familyPane = useRef<HTMLDivElement>(null);
   const explorerRef = useRef<HTMLElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
   const focusAfterExpand = useRef(false);
@@ -165,8 +178,11 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
   const [viewerTab, setViewerTab] = useState<ViewerTab>('source');
   const [diff, setDiff] = useState('');
   const [diffBinary, setDiffBinary] = useState(false);
+  const [diffFailed, setDiffFailed] = useState(false);
   const [query, setQuery] = useState('');
-  const [searchResult, setSearchResult] = useState<{ scope: string; query: string; files: string[]; failed: boolean }>();
+  const [searchResult, setSearchResult] = useState<{
+    scope: string; query: string; revision: number; files: string[]; failed: boolean; limited: boolean;
+  }>();
   const [viewerWidth, setViewerWidth] = useState(520);
   const [viewerMaxWidth, setViewerMaxWidth] = useState(() => Math.max(360, Math.min(1200, window.innerWidth * .65)));
   const visibleViewerWidth = Math.min(viewerWidth, viewerMaxWidth);
@@ -185,6 +201,13 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
   const workspaceScope = JSON.stringify([workspace?.id, workspace?.cwd, workspaceOperationTrusted]);
   const hasReader = openedFiles.length > 0 && workspaceOperationTrusted;
   const expanded = viewerExpanded && hasReader && !collapsed;
+  const shared = sharedTabs && hasReader && !expanded;
+  const familyVisible = shared && Boolean(familyTab);
+  useLayoutEffect(() => {
+    if (!shared || !publishHosts) return;
+    publishHosts({ terminal: terminalTabs.current!, side: sideTabs.current!, child: childTab.current!, pane: familyPane.current! });
+    return () => publishHosts(undefined);
+  }, [shared, publishHosts]);
   useFocusTrap(expanded, readerSurface, () => setViewerExpanded(false), maximizeButton);
   useLayoutEffect(() => {
     if (collapsed) expandButton.current?.focus({ preventScroll: true });
@@ -199,6 +222,63 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
     const row = explorerRef.current?.querySelector<HTMLButtonElement>('.file-name[aria-current="true"]');
     if (row) revealRow(activePath, row);
   }, [explorerHost]);
+  useLayoutEffect(() => {
+    const list = fileTabList.current;
+    if (!activePath || collapsed || !workspaceOperationTrusted || !list) return;
+    let observed: Element | null = null;
+    const reveal = () => {
+      const focused = document.activeElement;
+      // A late resize measurement must not hide a focused terminal tab behind the selected file.
+      const selectedFamily = sideTabs.current?.querySelector('[aria-selected="true"]')
+        ?? childTab.current?.querySelector('[aria-selected="true"]');
+      const tab = shared && focused?.matches('[role="tab"]') && list.contains(focused)
+        ? focused : selectedFamily ?? list.querySelector('[aria-selected="true"]') ?? list.querySelector('[tabindex="0"]');
+      // A guarded journal can replace the generic tab label after its first reveal.
+      if (shared && tab !== observed) {
+        if (observed) observer.unobserve(observed);
+        if (tab) observer.observe(tab);
+        observed = tab;
+      }
+      if (!tab || !list.clientWidth) return;
+      const strip = list.getBoundingClientRect(), selected = tab.getBoundingClientRect();
+      const delta = selected.left < strip.left ? Math.floor(selected.left - strip.left)
+        : Math.max(0, Math.ceil(selected.right - strip.right));
+      if (delta) list.scrollBy({ left: delta, behavior: 'instant' });
+    };
+    const navigate = (event: KeyboardEvent) => {
+      const tabs = Array.from(list.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+      const current = tabs.indexOf(event.target as HTMLButtonElement);
+      if (current < 0) return;
+      const next = event.key === 'ArrowRight' ? (current + 1) % tabs.length
+        : event.key === 'ArrowLeft' ? (current + tabs.length - 1) % tabs.length
+        : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : undefined;
+      if (next === undefined) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const target = tabs[next]!;
+      target.focus({ preventScroll: true });
+      reveal();
+      if (target.getAttribute('aria-selected') !== 'true' || (familyVisible && terminalTabs.current?.contains(target))) target.click();
+    };
+    const observer = new ResizeObserver(reveal);
+    observer.observe(list);
+    reveal();
+    // Portalled buttons are DOM children of the rail, not React children.
+    const selectTerminal = (event: MouseEvent) => {
+      if (terminalTabs.current?.contains(event.target as Node)) selectFamilyTab?.(undefined);
+    };
+    const selection = shared ? new MutationObserver(reveal) : undefined;
+    if (shared) {
+      selection?.observe(list, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-selected'] });
+      list.addEventListener('keydown', navigate, true);
+      list.addEventListener('click', selectTerminal);
+    }
+    return () => {
+      observer.disconnect(); selection?.disconnect();
+      list.removeEventListener('keydown', navigate, true);
+      list.removeEventListener('click', selectTerminal);
+    };
+  }, [activePath, collapsed, familyVisible, selectFamilyTab, shared, workspaceOperationTrusted]);
   useEscapeLayer(Boolean(popup), 'menu', () => {
     (popup === 'upload' ? uploadButton : optionsButton).current?.focus({ preventScroll: true });
     setPopup(undefined);
@@ -222,7 +302,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
     };
   }, [expanded]);
   const normalizedQuery = query.trim();
-  const currentSearch = searchResult?.scope === workspaceScope && searchResult.query === normalizedQuery ? searchResult : undefined;
+  const currentSearch = searchResult?.scope === workspaceScope && searchResult.query === normalizedQuery
+    && searchResult.revision === refreshVersion ? searchResult : undefined;
 
   const refresh = async () => {
     if (!workspaceOperationTrusted || !workspace) return;
@@ -236,7 +317,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
     ]);
     if (controller.signal.aborted || refreshAbortRef.current !== controller) return;
     refreshAbortRef.current = undefined;
-    if (tree.success && tree.data) setEntries(tree.data.entries);
+    if (tree.success && tree.data) setListing(tree.data);
     else setError(tree.error || t('files.loadFailed'));
     if (status.success && status.data) {
       setChanges(status.data.files);
@@ -255,11 +336,12 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
     readEpoch.current++;
     publishTabs([]); setActivePath(''); setReading(false);
     setSelected(undefined);
-    setEntries([]);
+    setListing(undefined);
     setChanges([]);
     setGitSummary({ repository: false, additions: 0, deletions: 0 });
     setDiff('');
     setDiffBinary(false);
+    setDiffFailed(false);
     setSearchResult(undefined);
     setError('');
     void refresh();
@@ -279,12 +361,14 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
     const timer = window.setTimeout(() => {
       void searchFiles(workspace.cwd, normalizedQuery, controller.signal).then(result => {
         if (controller.signal.aborted) return;
-        setSearchResult({ scope: workspaceScope, query: normalizedQuery,
-          files: result.success && result.data ? result.data.files.slice(0, 100) : [], failed: !result.success || !result.data });
+        const data = result.success ? result.data : undefined;
+        setSearchResult({ scope: workspaceScope, query: normalizedQuery, revision: refreshVersion,
+          files: data?.files.slice(0, FILE_SEARCH_ROWS) ?? [], failed: !data,
+          limited: !!data && (data.truncated || data.files.length > FILE_SEARCH_ROWS) });
       });
     }, 180);
     return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [normalizedQuery, workspaceScope]);
+  }, [normalizedQuery, workspaceScope, refreshVersion]);
 
   const uploadSelectedFiles = async (files: File[]) => {
     if (!workspace || !workspaceOperationTrusted || !files.length) return;
@@ -309,6 +393,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
 
   const openFile = async (rawPath: string, requestedTab?: ViewerTab, requestedLine?: number, linkOrigin?: HTMLButtonElement, revealInExplorer = false) => {
     if (!workspace || !workspaceOperationTrusted || rawPath.length > 4096) return;
+    if (shared) selectFamilyTab?.(undefined);
     if (revealInExplorer) setCollapsed(false);
     // New explicit read admission retires old metadata before any response/import await.
     if (linkOrigin) setLinkedDirectoryRequest(undefined);
@@ -326,7 +411,10 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
     // A delayed read must not undo a newer explicit disclosure action.
     const directoryGeneration = directoryIntent.current;
     revealRequest.current = undefined;
-    setActivePath(filePath); setSelected(undefined); setDiff(''); setDiffBinary(false); setReading(true);
+    setActivePath(filePath);
+    // Keep the focused Diff control mounted for the same file, not its old contents.
+    if (targetTab !== 'diff' || selected?.path !== filePath) setSelected(undefined);
+    setDiff(''); setDiffBinary(false); setDiffFailed(false); setReading(true);
     openFileAbortRef.current?.abort();
     const controller = new AbortController();
     openFileAbortRef.current = controller;
@@ -340,7 +428,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
     openFileAbortRef.current = undefined;
     setReading(false);
     if (diffResult) {
-      setDiff(diffResult.success && diffResult.data ? diffResult.data.diff : diffResult.error || '');
+      setDiffFailed(!diffResult.success);
+      setDiff(diffResult.success ? diffResult.data?.diff ?? '' : '');
       setDiffBinary(Boolean(diffResult.success && diffResult.data?.binary));
     }
     if (content.data && (content.success || content.data.tooLarge)) {
@@ -367,6 +456,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
         openLinkedDirectory(filePath.includes('/') ? filePath.slice(0, filePath.lastIndexOf('/')) : '.');
         return;
       }
+      setSelected(undefined);
       setError(copy.readFailed);
     }
   };
@@ -375,6 +465,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
     const index = tabsRef.current.findIndex(file => file.path === filePath);
     const remaining = tabsRef.current.filter(file => file.path !== filePath);
     publishTabs(remaining);
+    if (!remaining.length) setViewerExpanded(false);
     if (activePath === filePath) {
       revealRequest.current = undefined;
       readEpoch.current++; openFileAbortRef.current?.abort();
@@ -408,7 +499,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
   }, [workspace?.cwd, workspaceOperationTrusted]); // The handler always targets the active workspace.
 
   useEffect(() => {
-    if (!selected || !workspace || !workspaceOperationTrusted) return;
+    if (reading || !selected || !workspace || !workspaceOperationTrusted) return;
     const controller = new AbortController();
     let current = true;
     const generation = readEpoch.current;
@@ -431,6 +522,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
           if (nextDiff.success && nextDiff.data) {
             setDiff(nextDiff.data.diff);
             setDiffBinary(nextDiff.data.binary);
+            setDiffFailed(false);
           }
           await refresh();
         }
@@ -442,7 +534,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
       current = false;
       controller.abort();
     };
-  }, [selected?.path, workspace?.cwd, workspaceOperationTrusted]); // Watch follows only the currently opened file.
+  }, [reading, selected?.path, workspace?.cwd, workspaceOperationTrusted]); // Watch follows only the currently loaded file.
 
   useEffect(() => {
     if (!selected || !targetLine) return;
@@ -530,6 +622,11 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
             optionsButton.current?.focus({ preventScroll: true }); setPopup(undefined); openLinkedDirectory('.');
           }}>{linkedDirectoryMessages(locale).title}</button>
           <button onClick={() => { setPopup(undefined); window.dispatchEvent(new Event('aih-open-terminal')); }}>{t('terminal.openFromFiles')}</button>
+          {publishHosts && workspaceOperationTrusted && openedFiles.length > 0 && <button className="open-workspace-tabs" onClick={() => {
+            optionsButton.current?.focus({ preventScroll: true });
+            setPopup(undefined); setSharedTabs(true); selectFamilyTab?.(undefined);
+            window.dispatchEvent(new CustomEvent('aih-open-terminal', { detail: { workspaceTabs: true } }));
+          }}>{locale.startsWith('fr') ? 'Ouvrir le terminal dans les onglets' : 'Open terminal in workspace tabs'}</button>}
           <button onClick={() => { setPopup(undefined); setLinkedDirectoryRequest(undefined); setCollapsed(true); }}>{t('files.collapse')}</button>
           {onRequestClose && <button className="workspace-panel-close" onClick={onRequestClose}>{t('common.close')}</button>}
         </div>}
@@ -558,7 +655,10 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
           <div className="file-toolbar">
             <input type="search" value={query} onChange={event => setQuery(event.target.value)}
               placeholder={t('files.search')} aria-label={t('files.search')} />
-            {query && <button onClick={() => setQuery('')} aria-label={t('files.clearSearch')}><Icon name="close" /></button>}
+            {query && <button onClick={() => {
+              explorerRef.current?.querySelector<HTMLInputElement>('.file-toolbar input')?.focus({ preventScroll: true });
+              setQuery('');
+            }} aria-label={t('files.clearSearch')}><Icon name="close" /></button>}
           </div>
             {uploadProgress && <div className="upload-progress" role="status" aria-live="polite">
               <progress max={Math.max(1, uploadProgress.totalBytes)} value={uploadProgress.loadedBytes}
@@ -574,19 +674,20 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
           <div className="file-tree">
             {query && !normalizedQuery && <p className="panel-empty" role="status">{t('files.searchWhitespace')}</p>}
             {normalizedQuery ? !currentSearch ? <p className="panel-empty" role="status">{t('files.searchLoading')}</p>
-              : currentSearch.failed ? <p className="panel-error" role="alert">{t('files.searchFailed')}</p>
-                : !currentSearch.files.length ? <p className="panel-empty" role="status">{t('files.searchEmpty')}</p> : (
-              <ul>{currentSearch.files.map(file => <li key={file}>
-                <button onClick={() => void openFile(file)} aria-current={activePath === file ? 'true' : undefined}><Icon name="file" /> {file}</button>
-                <button onClick={() => mention(file)} aria-label={`${t('files.mention')} ${file}`}>@</button>
-              </li>)}</ul>
-            ) : tab === 'files' ? (
-              entries.length ? <ul>{entries.map(entry => <FileNode key={entry.path} entry={entry} cwd={workspace.cwd}
-                depth={0} onOpen={(path, origin) => void openFile(path, 'source', undefined, origin)} onMention={mention} showHidden={showHidden}
-                activePath={activePath} expandedPaths={expandedPaths} onToggle={toggleDirectory} refreshVersion={refreshVersion} onReveal={revealRow}
-                onLinkedDirectory={path => openLinkedDirectory(path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '.')} />)}</ul>
-                : <p className="panel-empty">{t('files.empty')}</p>
-            ) : gitSummary.repository ? (
+              : currentSearch.failed ? <p className="panel-error" role="alert">{t('files.searchFailed')}</p> : <>
+                {currentSearch.limited && <p className="panel-empty" role="status">{copy.searchLimited}</p>}
+                {currentSearch.files.length ? <ul className="file-search-results">{currentSearch.files.map(file => <li key={file}>
+                  <button onClick={() => void openFile(file)} aria-current={activePath === file ? 'true' : undefined}><Icon name="file" /> <span>{file}</span></button>
+                  <button onClick={() => mention(file)} aria-label={`${t('files.mention')} ${file}`}>@</button>
+                </li>)}</ul> : !currentSearch.limited && <p className="panel-empty" role="status">{t('files.searchEmpty')}</p>}
+              </> : tab === 'files' ? <>
+                {listing?.truncated && <p className="panel-empty" role="status">{copy.folderLimited}</p>}
+                {listing?.entries.length ? <ul>{listing.entries.map(entry => <FileNode key={entry.path} entry={entry} cwd={workspace.cwd}
+                  depth={0} onOpen={(path, origin) => void openFile(path, 'source', undefined, origin)} onMention={mention} showHidden={showHidden}
+                  activePath={activePath} expandedPaths={expandedPaths} onToggle={toggleDirectory} refreshVersion={refreshVersion} onReveal={revealRow}
+                  onLinkedDirectory={path => openLinkedDirectory(path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '.')} />)}</ul>
+                  : !listing?.truncated && <p className="panel-empty">{t('files.empty')}</p>}
+              </> : gitSummary.repository ? (
               <>
                 <div className="git-summary"><span>+{gitSummary.additions}</span><span>−{gitSummary.deletions}</span></div>
                 {changedGroups.map(([group, files]) => <section className="change-group" key={group}>
@@ -599,7 +700,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
                         <small><i>+{change.additions ?? 0}</i> <em>−{change.deletions ?? 0}</em></small>
                       )}
                     </button>
-                    <button onClick={() => mention(change.path)}>@</button>
+                    <button onClick={() => mention(change.path)} aria-label={`${t('files.mention')} ${change.path}`}>@</button>
                   </li>)}</ul>
                 </section>)}
               </>
@@ -629,10 +730,14 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
         }} />}
       {expanded && error && <p className="panel-error" role="alert">{error}</p>}
       {openedFiles.length > 0 && <div className="open-file-tabs">
-        <div role="tablist" aria-label={copy.tabs}>
-        {openedFiles.map((file, index) => <button key={file.path} role="tab" id={`${tabId}-${index}`} aria-selected={activePath === file.path}
+        <div ref={fileTabList} role="tablist" aria-multiselectable={shared || undefined}
+          aria-label={shared ? locale.startsWith('fr') ? 'Onglets du workspace' : 'Workspace tabs' : copy.tabs}>
+        {openedFiles.map((file, index) => <button key={file.path} role="tab" id={`${tabId}-${index}`} aria-selected={!familyVisible && activePath === file.path}
             aria-controls={`${tabId}-panel`} tabIndex={activePath === file.path ? 0 : -1}
-            title={file.path} onClick={() => void openFile(file.path)} onKeyDown={event => {
+            title={file.path} onClick={() => {
+              if (familyVisible && activePath === file.path) selectFamilyTab?.(undefined);
+              else void openFile(file.path);
+            }} onKeyDown={event => {
               if (event.key === 'Delete') { event.preventDefault(); closeFile(file.path); return; }
               const next = event.key === 'ArrowRight' ? (index + 1) % openedFiles.length
                 : event.key === 'ArrowLeft' ? (index + openedFiles.length - 1) % openedFiles.length
@@ -641,32 +746,38 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
               event.preventDefault(); document.getElementById(`${tabId}-${next}`)?.focus();
               void openFile(openedFiles[next].path);
             }}>{file.path}</button>)}
+        {shared && <>
+          <span className="workspace-tab-slot" ref={terminalTabs} />
+          <span className="workspace-tab-slot" ref={sideTabs} />
+          <span className="workspace-tab-slot" ref={childTab} />
+        </>}
         </div>
-        <button aria-label={`${copy.close} ${activePath}`} onClick={() => closeFile(activePath)}><Icon name="close" /></button>
+        <button ref={maximizeButton} data-autofocus onClick={() => setViewerExpanded(value => !value)} aria-pressed={expanded}
+          disabled={familyVisible || !selected && !expanded} aria-label={expanded ? t('files.restore') : t('files.maximize')}><Icon name={expanded ? 'minimize' : 'maximize'} /></button>
+        <button disabled={familyVisible} aria-label={`${copy.close} ${activePath}`} onClick={() => closeFile(activePath)}><Icon name="close" /></button>
       </div>}
-      {!selected && activePath && <section role="tabpanel" id={`${tabId}-panel`}
+      {shared && <div ref={familyPane} className="workspace-family-pane" hidden={!familyVisible} />}
+      {!selected && activePath && <section hidden={familyVisible} role="tabpanel" id={`${tabId}-panel`}
         aria-labelledby={`${tabId}-${openedFiles.findIndex(file => file.path === activePath)}`}>
         {reading && <p className="panel-empty" role="status">{copy.loading}</p>}
       </section>}
       {selected && workspaceOperationTrusted && (
-        <section className="file-viewer" role="tabpanel" id={`${tabId}-panel`}
+        <section className="file-viewer" hidden={familyVisible} role="tabpanel" id={`${tabId}-panel`}
           aria-labelledby={`${tabId}-${openedFiles.findIndex(file => file.path === activePath)}`}>
           <header>
             <code className="viewer-path" tabIndex={0}>{selected.path}</code>
-            <div>
-              <button ref={maximizeButton} data-autofocus onClick={() => setViewerExpanded(value => !value)} aria-pressed={expanded}
-                aria-label={viewerExpanded ? t('files.restore') : t('files.maximize')}><Icon name={viewerExpanded ? 'minimize' : 'maximize'} /></button>
-              <button onClick={() => closeFile(selected.path)} aria-label={t('common.close')}><Icon name="close" /></button>
-            </div>
+            <div className="viewer-meta">{selected.language} · {selected.lineCount ?? '—'} {t('files.lines')} · {formatBytes(selected.size)}</div>
+            <nav>
+              <button disabled={reading} className={viewerTab === 'source' ? 'active' : ''} aria-pressed={viewerTab === 'source'} onClick={() => selectMode('source')}>{t('files.source')}</button>
+              <button disabled={reading} className={viewerTab === 'preview' ? 'active' : ''} aria-pressed={viewerTab === 'preview'} onClick={() => selectMode('preview')}>{t('files.preview')}</button>
+              <button aria-disabled={reading || undefined} className={viewerTab === 'diff' ? 'active' : ''} aria-pressed={viewerTab === 'diff'}
+                onClick={() => { if (!reading) void openFile(selected.path, 'diff'); }}>{t('files.diff')}</button>
+            </nav>
           </header>
-          <div className="viewer-meta">{selected.language} · {selected.lineCount ?? '—'} {t('files.lines')} · {formatBytes(selected.size)}</div>
-          <nav>
-            <button className={viewerTab === 'source' ? 'active' : ''} aria-pressed={viewerTab === 'source'} onClick={() => selectMode('source')}>{t('files.source')}</button>
-            <button className={viewerTab === 'preview' ? 'active' : ''} aria-pressed={viewerTab === 'preview'} onClick={() => selectMode('preview')}>{t('files.preview')}</button>
-            <button className={viewerTab === 'diff' ? 'active' : ''} aria-pressed={viewerTab === 'diff'} onClick={() => void openFile(selected.path, 'diff')}>{t('files.diff')}</button>
-          </nav>
           <div className="viewer-content">
-            {viewerTab === 'diff' ? diffBinary ? <p className="panel-empty">{t('files.binaryDiff')}</p> : <DiffView diff={diff} />
+            {reading ? <p className="panel-empty" role="status">{copy.loading}</p>
+              : viewerTab === 'diff' ? diffFailed ? <p className="panel-error" role="alert">{copy.diffFailed}</p>
+              : diffBinary ? <p className="panel-empty">{t('files.binaryDiff')}</p> : <DiffView diff={diff} emptyLabel={copy.unchanged} />
               : selected.tooLarge ? viewerTab === 'source' && selected.sourcePageable !== false ? <Suspense fallback={<p role="status">{copy.loading}</p>}>
                 <PagedSource key={JSON.stringify([workspace.cwd, selected.path, selected.modifiedAt, selected.size])}
                   cwd={workspace.cwd} path={selected.path} size={selected.size} modifiedAt={selected.modifiedAt}
@@ -676,16 +787,29 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
                   : selected.binary ? <p className="panel-empty">{t('files.binary')}</p>
                     : <SourceView key={selected.path} path={selected.path} content={selected.content ?? ''} language={selected.language} targetLine={targetLine} />}
           </div>
-          <footer>
+          {!reading && <footer>
             <button onClick={() => mention(selected.path)}>@ {t('files.mention')}</button>
-            <button disabled={selected.binary || selected.tooLarge} aria-label={t('chat.copy')} onClick={() => void navigator.clipboard?.writeText(selected.content ?? '')}><Icon name="copy" /></button>
-            <a href={downloadUrl} download aria-label={t('files.download')}><Icon name="download" /></a>
-          </footer>
+            <FileSourceActions key={selected.path} file={selected} downloadUrl={downloadUrl} />
+          </footer>}
         </section>
       )}
       </div>
       </aside>
     </div>
+  </>;
+}
+
+function FileSourceActions({ file, downloadUrl }: { file: WorkspaceFileContent; downloadUrl: string }) {
+  const { t, locale } = useI18n();
+  const { copy, copyStatus } = useTranscriptCopy();
+  const messages = filePreviewMessages(locale);
+  return <>
+    <button type="button" disabled={file.binary || file.tooLarge} aria-label={t('chat.copy')} onClick={() => void copy(file.content ?? '')}>
+      <Icon name={copyStatus === 'copied' ? 'check' : 'copy'} />
+    </button>
+    <a href={downloadUrl} download aria-label={t('files.download')}><Icon name="download" /></a>
+    <small role="status" className="file-copy-status">{copyStatus === 'copied' ? messages.sourceCopied
+      : copyStatus === 'failed' ? messages.sourceCopyFailed : null}</small>
   </>;
 }
 
@@ -727,8 +851,8 @@ function SourceView({ path, content, language, targetLine }: { path: string; con
   })}</pre>;
 }
 
-function DiffView({ diff }: { diff: string }) {
-  if (!diff) return <p className="panel-empty">No changes</p>;
+function DiffView({ diff, emptyLabel }: { diff: string; emptyLabel: string }) {
+  if (!diff) return <p className="panel-empty">{emptyLabel}</p>;
   return <pre className="diff-view">{diff.split('\n').map((line, index) => (
     <span className={line.startsWith('+') && !line.startsWith('+++') ? 'added'
       : line.startsWith('-') && !line.startsWith('---') ? 'removed'
@@ -760,7 +884,7 @@ function FilePreview({ file, cwd, downloadUrl }: { file: WorkspaceFileContent; c
     const source = file.content ?? '';
     const frontmatter = source.match(/^---\n([\s\S]*?)\n---\n?/);
     return <article className="markdown-preview">
-      {frontmatter && <details className="frontmatter-card"><summary>Frontmatter</summary><pre>{frontmatter[1]}</pre></details>}
+      {frontmatter && <details className="frontmatter-card"><summary>{copy.frontmatter}</summary><pre>{frontmatter[1]}</pre></details>}
       <MarkdownContent content={frontmatter ? source.slice(frontmatter[0].length) : source} />
     </article>;
   }

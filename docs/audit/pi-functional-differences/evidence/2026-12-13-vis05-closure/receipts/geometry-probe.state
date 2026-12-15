@@ -1,0 +1,1 @@
+image=sha256:5a12e887bfa09147978f85934a8d6408794adab28fb903713c175fd63f5bf664 network=aih-vis05-family-geometry-probe state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T18:53:27.44434159Z","FinishedAt":"2026-12-13T18:53:54.956900835Z"}

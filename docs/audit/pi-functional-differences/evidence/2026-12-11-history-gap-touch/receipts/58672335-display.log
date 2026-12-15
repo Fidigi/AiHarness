@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/sessions.spec.ts:128:3 › omitted history target fr 320 › fills one gap from its exact anchor without sending the draft (1.4s)
+  ✓  2 [chromium] › e2e/sessions.spec.ts:128:3 › omitted history target en 390 › fills one gap from its exact anchor without sending the draft (1.3s)
+  ✓  3 [chromium] › e2e/sessions.spec.ts:128:3 › omitted history target en 1440 › fills one gap from its exact anchor without sending the draft (1.2s)
+  ✓  4 [chromium] › e2e/sessions.spec.ts:128:3 › omitted history target fr 1440 › fills one gap from its exact anchor without sending the draft (1.2s)
+
+  4 passed (7.2s)

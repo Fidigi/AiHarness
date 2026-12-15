@@ -1,0 +1,18 @@
+# Read a running side chat and stop it in short landscape
+
+VIS-09 and PAR-03 remain **PARTIAL**. Candidate `61e5b61dc71184e1e680fe126c5881b1f5fab999` ([Docker image](./receipts/61e5b61d-image.txt)). Coarse-pointer landscape through 959×430 CSS px uses less vertical padding in the side tab band and side composer. The lazy `side-chat.css` change leaves the controls, history, viewport signals and execution owners in place. The [portrait dock work](../2026-12-11-phone-dock-side-stop/README.md) required explicit dock Hide; this scenario does not open Files or a dock.
+
+On baseline `4fa332dc`, the FR/light 667×320 overlay left **48.25 px** for the side log; the EN/dark 844×390 split already passed. In both candidate profiles, the log keeps at least **64 CSS px** with both runs active. The side editor and named Stop are fully in view, at least 44 px on their smaller axis, and their centers hit the intended controls. There is no horizontal document overflow. A coarse tap sends exactly one Stop to the side run ID; the parent remains streaming on its original ID, one provider call per run. The side draft survives Stop. Escape from the focused side editor restores the original parent address, focus and unsent draft. The test uses emitted Server/Web and a disposable loopback provider, not an external account or injected run state.
+
+| Chromium profile | Before, both runs active | After, both runs active | Only side stopped |
+| --- | --- | --- | --- |
+| FR/light 667×320, side overlay | [PNG](./before/fr-light-667.png) | [PNG](./captures/fr-light-667-running.png) | [PNG](./captures/fr-light-667-stopped.png) |
+| EN/dark 844×390, side split | [PNG](./before/en-dark-844.png) | [PNG](./captures/en-dark-844-running.png) | [PNG](./captures/en-dark-844-stopped.png) |
+
+Review: the live prefix and side draft fit in both profiles. Some older text is still above the reading window. The split shows the distinct parent Stop; the narrow overlay covers the parent until Escape. The pinned [Pi Web side-pane capture](../2026-12-06/pi-web/workflows/side-chat-draft-restoration-side-pane.png) is a desktop comparison, not a short-landscape or streaming Stop peer. No claim for rotation during the run, real OS keyboard, physical touch, assistive technology or combined notice/Files/dock cases.
+
+## Verification
+
+The [first probe](./receipts/probe.log) hits the FR geometry failure and an EN fixture race (`prompting` observed before the expected stream). The [corrected baseline](./receipts/baseline.log) waits for the genuine parent prefix and reproduces FR while EN passes. The [frozen build](./receipts/61e5b61d-build.log), [workspace/parity types](./receipts/61e5b61d-typecheck.log), [two focused native cases](./receipts/61e5b61d-focused.log), [24 owner tests](./receipts/61e5b61d-owners.log) and [eight unchanged visuals](./receipts/61e5b61d-visual.log) passed. [Exact eager gzip](./receipts/61e5b61d-budget.log) is 184,309 B against the unchanged 184,320 B cap. The [first neighbor command](./receipts/61e5b61d-neighbors.log) exits 133 with V8's `static_cast<unsigned>(index) < static_cast<unsigned>(word_count())` check before reporting any case. A separate [same-image run](./receipts/61e5b61d-neighbors-replay.log) passed six native neighbors (four targeted dock Stop cases and two side history retirement cases).
+
+Rebuild from `git archive` and the repository-pinned offline PlantUML input with `make build-test IMAGE_TEST=ai-harness:v013-61e5b61d PLANTUML_OFFLINE=1`, then run `make typecheck` against the same archive. The [runner](./run.sh) uses an unexposed Docker bridge, one worker and zero retries. The [checksums](./SHA256SUMS) bind captures and receipts.

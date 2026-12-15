@@ -1,0 +1,39 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:112:3 › layout mobile-narrow sans débordement (5.6s)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:112:3 › layout mobile sans débordement (1.8s)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:112:3 › layout mobile-narrow sans débordement ────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      144 |           const rect = item.getBoundingClientRect(); return rect.left >= box.left && rect.right <= box.right;
+      145 |         });
+    > 146 |       })).toBe(true);
+          |           ^
+      147 |       await language.focus(); await page.keyboard.press('Escape'); await expect(nav).toBeFocused();
+      148 |       const form = page.locator('.input-container');
+      149 |       await expect.poll(async () => (await form.boundingBox())!.height).toBeLessThanOrEqual(136);
+        at /app/e2e/keyboard-responsive.spec.ts:146:11
+
+    Error Context: test-results/keyboard-responsive-layout-mobile-narrow-sans-débordement-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-layout-mobile-narrow-sans-débordement-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-layout-mobile-narrow-sans-débordement-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:112:3 › layout mobile-narrow sans débordement ─────
+  1 passed (9.7s)

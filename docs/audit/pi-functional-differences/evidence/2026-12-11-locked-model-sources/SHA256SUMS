@@ -1,0 +1,11 @@
+305d4335d7ce61e9713989910dfd9e6b61fc91ed64b1a02a3c83be9b3365781d  ./README.md
+27a3514741def3179346b72481866f3e3aca61dd1614f3114fb03533efc33ae3  ./composer-defaults.config.ts
+e736ed96b051f2c4488c4657882ac32ab42088ff707318acd5f49d90e3f78880  ./defaults-scoped.spec.ts
+53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3  ./receipts/73150aa5-build.exit
+e464db966af5b9c5295e2ac4facb278d6edcbfbd416fbec8b35487e17cfb4ab0  ./receipts/73150aa5-build.log
+4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  ./receipts/baseline-project.exit
+e4ef97ab30bdf8cee75b15a8e1e0e6d5c6ec745c2531c1ee32ed67480ae9b501  ./receipts/baseline-project.log
+4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  ./receipts/baseline-scoped.exit
+e90a04c85deb431ca127332a85ccef22df50133939790fe58346aab8737c169e  ./receipts/baseline-scoped.log
+4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  ./receipts/baseline.exit
+428466a5e5bf004a26c07ebaad8dd12256524606c9b71240fca23250986747c9  ./receipts/baseline.log

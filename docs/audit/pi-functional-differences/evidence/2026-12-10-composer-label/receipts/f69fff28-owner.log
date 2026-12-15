@@ -1,0 +1,16 @@
+
+Running 11 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/chat.spec.ts:459:3 › Conversation detached agent › pilote un run actif avec les deux files, rappel et vidage (1.4s)
+  ✓   2 [chromium] › e2e/files.spec.ts:326:3 › compact file layout preserves reader, options and upload policy: 1440 (3.3s)
+  ✓   3 [chromium] › e2e/files.spec.ts:326:3 › compact file layout preserves reader, options and upload policy: 390 (2.5s)
+  ✓   4 [chromium] › e2e/keyboard-responsive.spec.ts:89:1 › keeps chat controls reachable when the desktop file reader narrows the conversation (1.6s)
+  ✓   5 [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: en (738ms)
+  ✓   6 [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: fr (700ms)
+  ✓   7 [chromium] › e2e/keyboard-responsive.spec.ts:197:3 › Short landscape workspace › keeps Stop, reading and the attached multiline draft usable in a short landscape run (731ms)
+  ✓   8 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › layout mobile-narrow sans débordement (1.5s)
+  ✓   9 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › layout mobile sans débordement (1.8s)
+  ✓  10 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › layout tablet sans débordement (849ms)
+  ✓  11 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › layout desktop sans débordement (723ms)
+
+  11 passed (18.5s)

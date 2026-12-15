@@ -1,0 +1,1 @@
+Optional host PNG-dimension check exited 127: python3 not found. Profile names instead bound through Playwright error-context paths and reviewed captures.

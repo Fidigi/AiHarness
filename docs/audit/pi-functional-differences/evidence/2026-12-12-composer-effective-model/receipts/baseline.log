@@ -1,0 +1,154 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/320 locked model › inspects effective and unavailable settings without writing or hiding the draft (5.6s)
+  ✘  2 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/390 locked model › inspects effective and unavailable settings without writing or hiding the draft (5.5s)
+  ✘  3 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/1440 locked model › inspects effective and unavailable settings without writing or hiding the draft (5.6s)
+  ✘  4 [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/1440 locked model › inspects effective and unavailable settings without writing or hiding the draft (5.6s)
+
+
+  1) [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/320 locked model › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('.composer-options-panel').locator('.composer-setting-sources').getByLabel('Modèle par défaut des nouvelles sessions')
+    Expected: "Modèle: environnement serveur (verrouillé) — synthetic-no-tools-with-a-long-unbroken-model-identifier"
+    Received: "Modèle: environnement serveur (verrouillé)"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" locator('.composer-options-panel').locator('.composer-setting-sources').getByLabel('Modèle par défaut des nouvelles sessions') with timeout 5000ms
+      - waiting for locator('.composer-options-panel').locator('.composer-setting-sources').getByLabel('Modèle par défaut des nouvelles sessions')
+        14 × locator resolved to <summary aria-label="Modèle par défaut des nouvelles sessions">Modèle: environnement serveur (verrouillé)</summary>
+           - unexpected value "Modèle: environnement serveur (verrouillé)"
+
+
+      163 |     const modelDefaults = sources.getByLabel(fr ? 'Modèle par défaut des nouvelles sessions' : 'New-session model defaults');
+      164 |     if (modelLocked) {
+    > 165 |       await expect(modelDefaults).toHaveText(`${fr ? 'Modèle: environnement serveur (verrouillé)' : 'Model: server environment (locked)'} — ${modelId}`);
+          |                                   ^
+      166 |       await expect(modelDefaults).toHaveAccessibleName(fr ? 'Modèle par défaut des nouvelles sessions' : 'New-session model defaults');
+      167 |     }
+      168 |     await expect(sources).toContainText(fr ? 'environnement serveur (verrouillé)' : 'server environment (locked)');
+        at /app/e2e/defaults.spec.ts:165:35
+
+    Error Context: test-results/defaults-composer-capabili-59c7a-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-59c7a-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-59c7a-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/390 locked model › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('.composer-options-panel').locator('.composer-setting-sources').getByLabel('New-session model defaults')
+    Expected: "Model: server environment (locked) — synthetic-no-tools-with-a-long-unbroken-model-identifier"
+    Received: "Model: server environment (locked)"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" locator('.composer-options-panel').locator('.composer-setting-sources').getByLabel('New-session model defaults') with timeout 5000ms
+      - waiting for locator('.composer-options-panel').locator('.composer-setting-sources').getByLabel('New-session model defaults')
+        14 × locator resolved to <summary aria-label="New-session model defaults">Model: server environment (locked)</summary>
+           - unexpected value "Model: server environment (locked)"
+
+
+      163 |     const modelDefaults = sources.getByLabel(fr ? 'Modèle par défaut des nouvelles sessions' : 'New-session model defaults');
+      164 |     if (modelLocked) {
+    > 165 |       await expect(modelDefaults).toHaveText(`${fr ? 'Modèle: environnement serveur (verrouillé)' : 'Model: server environment (locked)'} — ${modelId}`);
+          |                                   ^
+      166 |       await expect(modelDefaults).toHaveAccessibleName(fr ? 'Modèle par défaut des nouvelles sessions' : 'New-session model defaults');
+      167 |     }
+      168 |     await expect(sources).toContainText(fr ? 'environnement serveur (verrouillé)' : 'server environment (locked)');
+        at /app/e2e/defaults.spec.ts:165:35
+
+    Error Context: test-results/defaults-composer-capabili-811d9-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-811d9-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-811d9-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/1440 locked model › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('.composer-options-panel').locator('.composer-setting-sources').getByLabel('New-session model defaults')
+    Expected: "Model: server environment (locked) — synthetic-no-tools-with-a-long-unbroken-model-identifier"
+    Received: "Model: server environment (locked)"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" locator('.composer-options-panel').locator('.composer-setting-sources').getByLabel('New-session model defaults') with timeout 5000ms
+      - waiting for locator('.composer-options-panel').locator('.composer-setting-sources').getByLabel('New-session model defaults')
+        14 × locator resolved to <summary aria-label="New-session model defaults">Model: server environment (locked)</summary>
+           - unexpected value "Model: server environment (locked)"
+
+
+      163 |     const modelDefaults = sources.getByLabel(fr ? 'Modèle par défaut des nouvelles sessions' : 'New-session model defaults');
+      164 |     if (modelLocked) {
+    > 165 |       await expect(modelDefaults).toHaveText(`${fr ? 'Modèle: environnement serveur (verrouillé)' : 'Model: server environment (locked)'} — ${modelId}`);
+          |                                   ^
+      166 |       await expect(modelDefaults).toHaveAccessibleName(fr ? 'Modèle par défaut des nouvelles sessions' : 'New-session model defaults');
+      167 |     }
+      168 |     await expect(sources).toContainText(fr ? 'environnement serveur (verrouillé)' : 'server environment (locked)');
+        at /app/e2e/defaults.spec.ts:165:35
+
+    Error Context: test-results/defaults-composer-capabili-8d7a6-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-8d7a6-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-8d7a6-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/1440 locked model › inspects effective and unavailable settings without writing or hiding the draft 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('.composer-options-panel').locator('.composer-setting-sources').getByLabel('Modèle par défaut des nouvelles sessions')
+    Expected: "Modèle: environnement serveur (verrouillé) — synthetic-no-tools-with-a-long-unbroken-model-identifier"
+    Received: "Modèle: environnement serveur (verrouillé)"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" locator('.composer-options-panel').locator('.composer-setting-sources').getByLabel('Modèle par défaut des nouvelles sessions') with timeout 5000ms
+      - waiting for locator('.composer-options-panel').locator('.composer-setting-sources').getByLabel('Modèle par défaut des nouvelles sessions')
+        14 × locator resolved to <summary aria-label="Modèle par défaut des nouvelles sessions">Modèle: environnement serveur (verrouillé)</summary>
+           - unexpected value "Modèle: environnement serveur (verrouillé)"
+
+
+      163 |     const modelDefaults = sources.getByLabel(fr ? 'Modèle par défaut des nouvelles sessions' : 'New-session model defaults');
+      164 |     if (modelLocked) {
+    > 165 |       await expect(modelDefaults).toHaveText(`${fr ? 'Modèle: environnement serveur (verrouillé)' : 'Model: server environment (locked)'} — ${modelId}`);
+          |                                   ^
+      166 |       await expect(modelDefaults).toHaveAccessibleName(fr ? 'Modèle par défaut des nouvelles sessions' : 'New-session model defaults');
+      167 |     }
+      168 |     await expect(sources).toContainText(fr ? 'environnement serveur (verrouillé)' : 'server environment (locked)');
+        at /app/e2e/defaults.spec.ts:165:35
+
+    Error Context: test-results/defaults-composer-capabili-4d398-writing-or-hiding-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-composer-capabili-4d398-writing-or-hiding-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-composer-capabili-4d398-writing-or-hiding-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/320 locked model › inspects effective and unavailable settings without writing or hiding the draft 
+    [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/390 locked model › inspects effective and unavailable settings without writing or hiding the draft 
+    [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope en/1440 locked model › inspects effective and unavailable settings without writing or hiding the draft 
+    [chromium] › e2e/defaults.spec.ts:107:3 › composer capability and scope fr/1440 locked model › inspects effective and unavailable settings without writing or hiding the draft 

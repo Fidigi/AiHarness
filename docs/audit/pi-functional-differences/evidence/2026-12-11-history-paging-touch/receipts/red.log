@@ -1,0 +1,130 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target fr 320 › loads one earlier window without disturbing the draft (5.8s)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target en 390 › loads one earlier window without disturbing the draft (5.7s)
+  ✘  3 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target en 1440 › loads one earlier window without disturbing the draft (5.7s)
+  ✘  4 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target fr 1440 › loads one earlier window without disturbing the draft (5.8s)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target fr 320 › loads one earlier window without disturbing the draft 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 1
+    Received:   690
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      428 |     await draft.fill('Draft — à conserver');
+      429 |     const log = page.getByRole('log');
+    > 430 |     await expect.poll(() => log.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(1);
+          |                                                                                                                       ^
+      431 |     await log.hover();
+      432 |     await page.mouse.wheel(0, -(await log.evaluate(element => element.scrollHeight)));
+      433 |     const earlier = log.getByRole('button', { name: fr ? 'Charger les messages précédents' : 'Load earlier messages', exact: true });
+        at /app/e2e/keyboard-responsive.spec.ts:430:119
+
+    Error Context: test-results/keyboard-responsive-histor-deb54-ithout-disturbing-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-histor-deb54-ithout-disturbing-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-histor-deb54-ithout-disturbing-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target en 390 › loads one earlier window without disturbing the draft 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 1
+    Received:   707
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      428 |     await draft.fill('Draft — à conserver');
+      429 |     const log = page.getByRole('log');
+    > 430 |     await expect.poll(() => log.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(1);
+          |                                                                                                                       ^
+      431 |     await log.hover();
+      432 |     await page.mouse.wheel(0, -(await log.evaluate(element => element.scrollHeight)));
+      433 |     const earlier = log.getByRole('button', { name: fr ? 'Charger les messages précédents' : 'Load earlier messages', exact: true });
+        at /app/e2e/keyboard-responsive.spec.ts:430:119
+
+    Error Context: test-results/keyboard-responsive-histor-96e61-ithout-disturbing-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-histor-96e61-ithout-disturbing-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-histor-96e61-ithout-disturbing-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target en 1440 › loads one earlier window without disturbing the draft 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 1
+    Received:   654
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      428 |     await draft.fill('Draft — à conserver');
+      429 |     const log = page.getByRole('log');
+    > 430 |     await expect.poll(() => log.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(1);
+          |                                                                                                                       ^
+      431 |     await log.hover();
+      432 |     await page.mouse.wheel(0, -(await log.evaluate(element => element.scrollHeight)));
+      433 |     const earlier = log.getByRole('button', { name: fr ? 'Charger les messages précédents' : 'Load earlier messages', exact: true });
+        at /app/e2e/keyboard-responsive.spec.ts:430:119
+
+    Error Context: test-results/keyboard-responsive-histor-d5da6-ithout-disturbing-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-histor-d5da6-ithout-disturbing-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-histor-d5da6-ithout-disturbing-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target fr 1440 › loads one earlier window without disturbing the draft 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 1
+    Received:   654
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      428 |     await draft.fill('Draft — à conserver');
+      429 |     const log = page.getByRole('log');
+    > 430 |     await expect.poll(() => log.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(1);
+          |                                                                                                                       ^
+      431 |     await log.hover();
+      432 |     await page.mouse.wheel(0, -(await log.evaluate(element => element.scrollHeight)));
+      433 |     const earlier = log.getByRole('button', { name: fr ? 'Charger les messages précédents' : 'Load earlier messages', exact: true });
+        at /app/e2e/keyboard-responsive.spec.ts:430:119
+
+    Error Context: test-results/keyboard-responsive-histor-caab8-ithout-disturbing-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-histor-caab8-ithout-disturbing-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-histor-caab8-ithout-disturbing-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target fr 320 › loads one earlier window without disturbing the draft 
+    [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target en 390 › loads one earlier window without disturbing the draft 
+    [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target en 1440 › loads one earlier window without disturbing the draft 
+    [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target fr 1440 › loads one earlier window without disturbing the draft 

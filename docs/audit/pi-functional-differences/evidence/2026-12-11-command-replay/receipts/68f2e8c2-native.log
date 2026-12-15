@@ -1,0 +1,9 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:700:1 › native phone pending queue recall and clear leave the held model running (654ms)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:725:1 › native phone command Stop cancels only the explicit shell command even without its styles (1.0s)
+
+  2 passed (14.1s)

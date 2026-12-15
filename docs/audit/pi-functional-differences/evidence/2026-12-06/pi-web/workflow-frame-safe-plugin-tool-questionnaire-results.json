@@ -1,0 +1,48 @@
+{
+  "platform": "pi-web",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "plugin-tool-questionnaire",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "frames": [
+        {
+          "sandbox": "allow-scripts",
+          "title": "audit_question"
+        }
+      ],
+      "calls": [
+        {
+          "call": 12,
+          "model": "audit-model",
+          "prompt": "AUDIT_ASK Ask the synthetic review question.",
+          "toolResult": false,
+          "tools": [
+            "read",
+            "bash",
+            "edit",
+            "write",
+            "audit_question"
+          ],
+          "closed": true
+        },
+        {
+          "call": 13,
+          "model": "audit-model",
+          "prompt": "AUDIT_ASK Ask the synthetic review question.",
+          "toolResult": true,
+          "tools": [
+            "read",
+            "bash",
+            "edit",
+            "write",
+            "audit_question"
+          ],
+          "closed": true
+        }
+      ]
+    }
+  ]
+}

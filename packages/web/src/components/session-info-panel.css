@@ -1,0 +1,17 @@
+.session-info { position: absolute; z-index: 8; top: 64px; right: max(1rem, calc((100vw - 1180px) / 2)); width: min(420px, calc(100% - 2rem)); max-height: 70vh; overflow: auto; padding: 1rem; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface-panel); box-shadow: 0 12px 35px #0008; }
+.session-info .info-close { float: right; border: 0; color: var(--text-secondary); background: none; cursor: pointer; }
+.session-info dl { display: grid; grid-template-columns: minmax(100px, auto) 1fr; gap: .55rem 1rem; margin-bottom: 1rem; }
+.session-info dt { color: var(--text-secondary); }
+.session-info dd { min-width: 0; overflow-wrap: anywhere; }
+.session-info dd button { border: 0; color: var(--text-link); background: none; cursor: pointer; }
+.session-info .info-copy-status:not(:empty) { display: block; color: var(--text-secondary); font-size: .75rem; }
+.session-info a { color: var(--text-link); }
+@media (pointer: coarse) {
+  .session-info :is(button, a) { min-width: 44px; min-height: 44px; }
+  .session-info .info-close { display: grid; place-items: center; }
+  .session-info > a { display: inline-flex; align-items: center; }
+  .session-info dl { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .75rem; overflow-wrap: anywhere; }
+}
+@media (max-width: 959px) {
+  .session-info { top: 4rem; max-height: calc(100dvh - 5rem); }
+}

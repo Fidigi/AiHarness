@@ -1,0 +1,80 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › fr-desktop-dark garde les files et la commande lisibles (5.8s)
+  ✘  2 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › fr-mobile-light garde les files et la commande lisibles (5.7s)
+
+
+  1) [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › fr-desktop-dark garde les files et la commande lisibles 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('.command-run').locator('header span')
+    Expected: "En cours"
+    Received: "running"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" locator('.command-run').locator('header span') with timeout 5000ms
+      - waiting for locator('.command-run').locator('header span')
+        14 × locator resolved to <span>running</span>
+           - unexpected value "running"
+
+
+      1230 |       await expect(command).toContainText('visual-command');
+      1231 |       await expect(command.locator('header')).toHaveCSS('position', 'sticky');
+    > 1232 |       await expect(command.locator('header span')).toHaveText(fr ? 'En cours' : 'running');
+           |                                                    ^
+      1233 |       const posts = api.requests.filter(request => request.method === 'POST');
+      1234 |       expect(posts.filter(r => r.path === '/api/agent/runs').map(r => r.body)).toEqual([
+      1235 |         expect.objectContaining({ sessionId: controlsSession.id, input: prompt }),
+        at /app/e2e/visual.spec.ts:1232:52
+
+    Error Context: test-results/visual-Régression-visuelle-78d41-les-et-la-commande-lisibles-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-78d41-les-et-la-commande-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-78d41-les-et-la-commande-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › fr-mobile-light garde les files et la commande lisibles 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('.command-run').locator('header span')
+    Expected: "En cours"
+    Received: "running"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" locator('.command-run').locator('header span') with timeout 5000ms
+      - waiting for locator('.command-run').locator('header span')
+        14 × locator resolved to <span>running</span>
+           - unexpected value "running"
+
+
+      1230 |       await expect(command).toContainText('visual-command');
+      1231 |       await expect(command.locator('header')).toHaveCSS('position', 'sticky');
+    > 1232 |       await expect(command.locator('header span')).toHaveText(fr ? 'En cours' : 'running');
+           |                                                    ^
+      1233 |       const posts = api.requests.filter(request => request.method === 'POST');
+      1234 |       expect(posts.filter(r => r.path === '/api/agent/runs').map(r => r.body)).toEqual([
+      1235 |         expect.objectContaining({ sessionId: controlsSession.id, input: prompt }),
+        at /app/e2e/visual.spec.ts:1232:52
+
+    Error Context: test-results/visual-Régression-visuelle-13631-les-et-la-commande-lisibles-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-13631-les-et-la-commande-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-13631-les-et-la-commande-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › fr-desktop-dark garde les files et la commande lisibles 
+    [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › fr-mobile-light garde les files et la commande lisibles 

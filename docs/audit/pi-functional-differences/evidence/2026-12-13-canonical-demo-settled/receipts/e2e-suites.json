@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "attempt": {
+    "invocationId": "7079bd1b-56fa-4b48-a75f-7b5e5d764ad3",
+    "contextValid": true,
+    "context": null
+  },
+  "status": 0,
+  "finished": true,
+  "plannedSuites": [
+    "demo"
+  ],
+  "results": [
+    {
+      "name": "demo",
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "phases": [
+    {
+      "kind": "build",
+      "owner": null,
+      "state": "finished",
+      "startedAt": "2026-12-13T07:03:55.618Z",
+      "finishedAt": "2026-12-13T07:04:32.185Z",
+      "controllerWaitDurationMs": 35929.462263,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "policy",
+      "owner": "demo",
+      "state": "finished",
+      "startedAt": "2026-12-13T07:04:32.185Z",
+      "finishedAt": "2026-12-13T07:04:34.215Z",
+      "controllerWaitDurationMs": 2028.7981459999937,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "fonts",
+      "owner": "demo",
+      "state": "finished",
+      "startedAt": "2026-12-13T07:04:34.215Z",
+      "finishedAt": "2026-12-13T07:04:34.329Z",
+      "controllerWaitDurationMs": 108.23550499999692,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "types",
+      "owner": "demo",
+      "state": "finished",
+      "startedAt": "2026-12-13T07:04:34.330Z",
+      "finishedAt": "2026-12-13T07:04:45.111Z",
+      "controllerWaitDurationMs": 10781.243675999998,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "demo-build",
+      "owner": "demo",
+      "state": "finished",
+      "startedAt": "2026-12-13T07:04:45.112Z",
+      "finishedAt": "2026-12-13T07:04:45.841Z",
+      "controllerWaitDurationMs": 721.6001240000041,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "demo",
+      "state": "finished",
+      "startedAt": "2026-12-13T07:04:45.842Z",
+      "finishedAt": "2026-12-13T07:05:22.143Z",
+      "controllerWaitDurationMs": 35029.759019,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "uninvokedSuites": []
+}

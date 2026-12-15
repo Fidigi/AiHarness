@@ -23,7 +23,9 @@ import { SseChannel } from './sse-channel.js';
 import { agentEventPolicy } from './agent-event-policy.js';
 import { providerAdministration, providerOperation } from '../runtime/provider-administration.js';
 import { sessionCopyRequest } from './session-copy-request.js';
+import { captureSessionQuotes, previewSessionQuote, sessionQuoteSelections } from './session-quotes.js';
 import { compactSession } from '../runtime/manual-compaction.js';
+import { ManualCompactionInbox } from '../runtime/manual-compaction-queue.js';
 
 function stringValue(value: unknown, name: string, options: { optional?: boolean; max?: number } = {}): string | undefined {
   if (value === undefined && options.optional) return undefined;
@@ -114,23 +116,26 @@ function initialSessionTitle(input: string): string {
   return `${title.slice(0, 77).trimEnd()}…`;
 }
 
+const builtins = [
+  ['auto-compact', 'Set automatic compaction: auto, on, or off'],
+  ['compact', 'Compact conversation context'],
+  ['clone', 'Clone this conversation'],
+  ['copy', 'Copy the latest assistant response'],
+  ['name', 'Rename this conversation'],
+  ['mcp', 'Open MCP configuration, tools and OAuth status'],
+  ['reload', 'Reload resources'],
+  ['stats', 'Open session statistics'],
+].map(([name, description]) => ({ name, description, source: 'builtin' }));
+const unsafeArgumentText = /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/u;
+
 export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, readEpoch?: string): Router {
   const router = Router();
+  const compactionInboxes = new WeakMap<Session, ManualCompactionInbox>();
   const operation = (handler: Parameters<typeof providerOperation>[1]) => providerOperation(servicesPromise, handler);
 
   router.get('/palette', async (request, response, next) => {
     try {
       const services = await servicesPromise;
-      const builtins = [
-        ['auto-compact', 'Set automatic compaction: auto, on, or off'],
-        ['compact', 'Compact conversation context'],
-        ['clone', 'Clone this conversation'],
-        ['copy', 'Copy the latest assistant response'],
-        ['name', 'Rename this conversation'],
-        ['mcp', 'Open MCP configuration, tools and OAuth status'],
-        ['reload', 'Reload resources'],
-        ['stats', 'Open session statistics'],
-      ].map(([name, description]) => ({ name, description, source: 'builtin' }));
       const cwd = typeof request.query.cwd === 'string' ? request.query.cwd : undefined;
       const projectId = typeof request.query.projectId === 'string' ? request.query.projectId : undefined;
       const [skillCatalog, pluginCatalog] = await Promise.all([
@@ -231,6 +236,60 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
     } catch (error) { next(error); }
   });
 
+  router.post('/sessions/:sessionId/command-completion/:name', async (request, response, next) => {
+    const caller = sessionCopyRequest(request, response);
+    const completed = new AbortController();
+    try {
+      const { sessionId, name } = request.params;
+      const { cwd, completionId, text, cursor } = request.body ?? {};
+      if (typeof cwd !== 'string' || typeof completionId !== 'string' || completionId.length !== 36
+        || typeof text !== 'string' || Buffer.byteLength(text) > 65_536 || unsafeArgumentText.test(text)
+        || !Number.isSafeInteger(cursor) || cursor < 0 || cursor > text.length) {
+        response.status(400).json({ error: 'Invalid command completion.' });
+        return;
+      }
+      const services = await servicesPromise;
+      const { sessionManager, agentRuntime } = services;
+      const session = sessionManager.get(sessionId);
+      if (!session || session.cwd !== cwd || readSideChat(session) !== undefined || session.metadata?.subagent === true
+        || services.isSessionExtensionDormant?.(session)) { response.status(204).end(); return; }
+      const registry = agentRuntime.getSessionExtensionRegistry(sessionId);
+      const entry = registry.captureCommand(name);
+      const registration = entry?.argumentCompletion;
+      const workspace = session.workspaceId;
+      const isolated = registry !== services.extensionRegistry;
+      const lease = isolated ? agentRuntime.captureSessionExtensionLease(session, registry)
+        : entry?.projectCwd ? services.captureExtensionWorkspace(cwd, workspace) : undefined;
+      if (!entry || !registration || registration.id !== completionId || services.redactText(text) !== text
+        || name !== 'mcp' && builtins.some(command => command.name === name.toLowerCase())
+        || entry.projectCwd && entry.projectCwd !== cwd || (isolated || entry.projectCwd) && !lease) {
+        response.status(204).end(); return;
+      }
+      const signal = AbortSignal.any([caller.signal, registration.signal, completed.signal, AbortSignal.timeout(3_000), ...(lease ? [lease] : [])]);
+      const sameTree = agentRuntime.captureTreeEpoch(session);
+      const current = () => !signal.aborted && sameTree() && sessionManager.get(sessionId) === session
+        && session.cwd === cwd && session.workspaceId === workspace && !services.isSessionExtensionDormant?.(session)
+        && agentRuntime.getSessionExtensionRegistry(sessionId) === registry && registry.getCommand(name) === entry.command;
+      const authorize = async () => current() && await services.workspaceManager.resolve(cwd, {kind:'directory'}) === cwd
+        && await services.trustManager.isTrusted(cwd) && current();
+      const withdrawn = new Promise<undefined>(resolve => signal.addEventListener('abort', () => resolve(undefined), {once:true}));
+      const insertion = await Promise.race([withdrawn, (async () => {
+        if (!await authorize() || !current()) return;
+        const { complete } = registration;
+        const value = await complete(Object.freeze({text,cursor,sessionId,cwd,signal}));
+        if (typeof value !== 'string' || !value || Buffer.byteLength(value) > 4096 || unsafeArgumentText.test(value)
+          || Buffer.byteLength(text) + Buffer.byteLength(value) > 65_536 || !await authorize()) return;
+        const next = text.slice(0,cursor) + value + text.slice(cursor);
+        return services.redactText(next) === next ? value : undefined;
+      })().catch(() => undefined)]);
+      if (!response.destroyed) {
+        if (insertion && current()) response.json({ insertion });
+        else response.status(204).end();
+      }
+    } catch (error) { next(error); }
+    finally { completed.abort(); caller.dispose(); }
+  });
+
   router.post('/sessions/:sessionId/commands/:name', async (request, response, next) => {
     const controller = new AbortController();
     const disconnected = () => { if (!response.writableEnded) controller.abort(); };
@@ -252,7 +311,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       const registry = services.agentRuntime.getSessionExtensionRegistry(request.params.sessionId);
       const isolated = registry !== services.extensionRegistry;
       const ownsRegistry = () => services.agentRuntime.getSessionExtensionRegistry(request.params.sessionId) === registry;
-      const bindHostControl = services.agentRuntime.captureHostControl(controller.signal, intentSource);
+      const bindHostControl = services.agentRuntime.captureHostControl(controller.signal, intentSource, true);
       const registration = registry.captureCommand(request.params.name);
       const intentOwner=registration?.command, projectCwd=registration?.projectCwd;
       const sameTree=intentSource && services.agentRuntime.captureTreeEpoch(intentSource);
@@ -563,15 +622,30 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
         response.status(404).json({ error: 'Session history not found.' }); return;
       }
       const query = (stringValue(request.query.q || undefined, 'q', { optional: true, max: 256 }) ?? '').toLowerCase();
+      const branchView = request.query.view === 'branches';
+      const leaf = session.activeLeafId;
+      const entries = await sessionManager.getNavigationEntries(session.id);
+      if (branchView && (sessionManager.get(session.id) !== session || session.activeLeafId !== leaf)) {
+        response.status(409).json({ code: 'SESSION_BRANCH_CHANGED', error: 'The current branch changed.' }); return;
+      }
+      const active = new Set<string>();
+      let position: 'root' | 'message' | 'other' = leaf ? 'other' : 'root';
+      if (branchView && leaf) {
+        const byId = new Map(entries.map(row => [row.entry.id, row]));
+        const current = byId.get(leaf)?.entry;
+        if (current?.type === 'message' && (current.role === 'user' || current.role === 'assistant')) position = 'message';
+        for (let cursor: string | undefined = leaf; cursor && !active.has(cursor); cursor = byId.get(cursor)?.parentId) active.add(cursor);
+      }
       const rows = [];
-      for (const { entry } of (await sessionManager.getNavigationEntries(session.id)).reverse()) {
+      for (const { entry } of entries.reverse()) {
         if (entry.type !== 'message' || entry.role !== 'user' && entry.role !== 'assistant') continue;
         const text = redactJson(entry.content);
         if (query && !text.toLowerCase().includes(query)) continue;
-        rows.push({ id: entry.id, role: entry.role, text: text.slice(0, 240) });
+        rows.push({ id: entry.id, role: entry.role, text: text.slice(0, 240),
+          ...(branchView && { active: active.has(entry.id) }) });
         if (rows.length === 120) break;
       }
-      response.json(rows);
+      response.json(branchView ? { rows, position, leaf: leaf ?? null } : rows);
     } catch (error) { next(error); }
   }));
 
@@ -620,8 +694,21 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
     } finally { lifetime.dispose(); }
   }));
 
+  router.get('/session-quotes/:sessionId', requireCapability('sessions'), requireCapability('workspace:read'), operation(async (request, response, next) => {
+    try {
+      const services = await servicesPromise;
+      if (!isValidSessionId(request.params.sessionId)) throw Object.assign(new Error('Invalid conversation ID.'), { status: 400 });
+      const cwd = await services.workspaceManager.resolve(stringValue(request.query.cwd, 'cwd', { max: 4096 })!, { kind: 'directory' });
+      if (!await services.trustManager.isTrusted(cwd)) throw Object.assign(new Error('Checkout is not trusted.'), { status: 409 });
+      const workspace = await services.workspaceManager.describe(cwd, true);
+      const { preview } = await previewSessionQuote(services, request.params.sessionId, cwd, workspace.id);
+      response.setHeader('Cache-Control', 'no-store');
+      response.json(preview);
+    } catch (error) { next(error); }
+  }));
+
   router.post('/runs', operation(async (request: Request, response: Response, next): Promise<void> => {
-    let releaseActivity: (() => void) | undefined;
+    let releaseActivity: (() => void) | undefined, releaseCheckout: (() => void) | undefined;
     const lifetime = sessionCopyRequest(request, response);
     const current = (): void => lifetime.signal.throwIfAborted();
     try {
@@ -630,6 +717,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       const body = request.body as Record<string, unknown>;
       let input = stringValue(body.input, 'input')!;
       let blocks = userBlocks(body.blocks);
+      const selections = sessionQuoteSelections(body.sessionQuotes);
       let session: Session | undefined;
       if (typeof body.sessionId === 'string') {
         session = services.sessionManager.get(body.sessionId)
@@ -660,6 +748,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
         ? body.cwd
         : session?.cwd ?? await services.workspaceManager.getDefaultCwd();
       const cwd = await services.workspaceManager.resolve(cwdInput, { kind: 'directory' });
+      if (session?.cwd && session.cwd !== cwd) { response.status(409).json({ error: 'La session appartient à un autre workspace.' }); return; }
+      releaseCheckout = services.workspaceManager.retainCheckoutUse(cwd);
       const trusted = await services.trustManager.isTrusted(cwd);
       const workspace = await services.workspaceManager.describe(cwd, trusted);
       if (!trusted) {
@@ -689,7 +779,15 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
             ],
       );
       const explicitOverrideProtocol = Array.isArray(body.settingOverrides);
-      checkBranch();
+      if (selections.length && (expectedActiveLeafId !== undefined || session && (readSideChat(session) !== undefined
+        || session.metadata?.subagent === true || session.workspaceId !== workspace.id || selections.some(row => row.sessionId === session!.id)))) {
+        throw Object.assign(new Error('Use conversation quotes in a separate foreground conversation.'), { status: 409 });
+      }
+      const quotes = selections.length ? await captureSessionQuotes(services, selections, cwd, workspace.id) : undefined;
+      if (quotes && Buffer.byteLength(input + quotes.suffix) > 100_000) {
+        throw Object.assign(new Error('Message and conversation quotes exceed the input budget.'), { status: 413 });
+      }
+      current(); checkBranch();
       if (session) {
         checkSessionReload(services, session.id);
         if (session.cwd === cwd && session.workspaceId === workspace.id) releaseActivity = services.retainSessionActivity?.(session);
@@ -759,6 +857,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
         &&await services.trustManager.isTrusted(cwd)===true && ownsInput()).catch(error=>{checkInput();throw error;});
       current();checkInput();
       if(processed.status==='handled'){
+        if (quotes) throw Object.assign(new Error('An extension intercepted the message; its conversation quotes were not sent.'), { status: 409 });
         response.status(200).json({handled:true,session:serializeSessionPage(session,{limit:80}),workspace});return;
       }
       input=stringValue(processed.input.content,'input')!;blocks=userBlocks(processed.input.blocks);
@@ -769,6 +868,18 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
         maxRetries: body.maxRetries === undefined ? undefined : integerValue(body.maxRetries, 0, 0, 5),
         maxToolRounds: integerValue(body.maxToolRounds, 8, 1, 32) });
       current();checkInput();checkSessionReload(services,session.id);
+      if (quotes) {
+        quotes.check();
+        const quotedInput = input + quotes.suffix;
+        if (Buffer.byteLength(quotedInput) > 100_000) throw Object.assign(new Error('Message and conversation quotes exceed the input budget.'), { status: 413 });
+        if (blocks?.length) {
+          const first = blocks[0];
+          blocks = first?.type === 'text' && first.text.trim() === input
+            ? [{ type: 'text', text: quotedInput }, ...blocks.slice(1)]
+            : [...blocks, { type: 'text', text: quotes.suffix }];
+        }
+        input = quotedInput;
+      }
       const run = await runtime.start({ ...policy, signal: lifetime.signal, sessionId: session.id, cwd, input, blocks, expectedActiveLeafId, expectedTreeRevision });
       // Ownership transfers to the detached runtime at admission. Closing the
       // response or a later SSE subscription must not cancel the accepted run.
@@ -778,6 +889,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       next(error);
     } finally {
       releaseActivity?.();
+      releaseCheckout?.();
       lifetime.dispose();
     }
   }));
@@ -917,7 +1029,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
           }
         }catch{ /* A missing or untrusted ancestry has no display projection. */ }
       }
-      response.json({...snapshot,...(snapshot.run ? {run:{...snapshot.run,readEpoch}} : {}),
+      response.json({...snapshot,manualCompaction:compactionInboxes.get(session)?.snapshot(),...(snapshot.run ? {run:{...snapshot.run,readEpoch}} : {}),
         session:{...serialized,messagePage:{...serialized.messagePage,readEpoch},...notices,...(activeNavigationLabel ? {activeNavigationLabel} : {})},
         ...(wantWidgets?{widgets}:{}),...(requested?{visibleCustom:{cwd,items}}:{})});
     } catch (error) {
@@ -928,6 +1040,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
   router.post('/sessions/:sessionId/compact', operation(async (request, response, next) => {
     const lifetime = sessionCopyRequest(request, response);
     const sessionId = request.params.sessionId;
+    let inbox: ManualCompactionInbox | undefined;
+    let providerName: string | undefined;
     try {
       const services = await servicesPromise;
       if(lifetime.signal.aborted)throw new DOMException('Compaction cancelled','AbortError');
@@ -936,22 +1050,59 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       if(!session){response.status(404).json({error:'Session not found'});return;}
       if (readSideChat(session) !== undefined) { response.status(409).json({ code: 'SIDE_CHAT_UNAVAILABLE', error: 'Side chat compaction is disabled.' }); return; }
       if(services.sessionManager!==manager)throw new Error('Compaction context or policy changed.');
-      const result=await compactSession(services,session,lifetime.signal,()=>{
-        const effective=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId,session});
-        const providerName=typeof request.body?.provider==='string'?request.body.provider:effective.values.provider??session.providerConfig?.type??'mock';
-        const provider=services.resolveProvider(providerName,services.agentRuntime.getSessionExtensionRegistry(session.id));
-        if(!provider)throw Object.assign(new Error(`Provider inconnu : ${providerName}`),{status:400});
-        return {provider,providerName,model:typeof request.body?.model==='string'?request.body.model:effective.values.model,
-          instruction:typeof request.body?.instruction==='string'?request.body.instruction.slice(0,10_000):undefined};
-      });
+      if (request.body?.parkPrompts === true) {
+        const candidate = new ManualCompactionInbox(services, session, stringValue(request.body.cwd, 'cwd', { max: 4096 })!);
+        await candidate.authorize(request.body.cwd);
+        lifetime.signal.throwIfAborted();
+        if (compactionInboxes.get(session)?.snapshot() || services.agentRuntime.capturePendingAgentWork(session.id)) {
+          throw Object.assign(new Error('La session est occupée.'), { status: 409, code: 'SESSION_BUSY' });
+        }
+        inbox = candidate;
+        compactionInboxes.set(session, inbox);
+        inbox.publish();
+      }
+      let result: Awaited<ReturnType<typeof compactSession>>;
+      try {
+        result=await compactSession(services,session,inbox?.controller.signal ?? lifetime.signal,()=>{
+          const effective=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId,session});
+          const selected: string=typeof request.body?.provider==='string'?request.body.provider:effective.values.provider??session.providerConfig?.type??'mock';
+          providerName=selected;
+          const provider=services.resolveProvider(selected,services.agentRuntime.getSessionExtensionRegistry(session.id));
+          if(!provider)throw Object.assign(new Error(`Provider inconnu : ${selected}`),{status:400});
+          return {provider,providerName:selected,model:typeof request.body?.model==='string'?request.body.model:effective.values.model,
+            instruction:typeof request.body?.instruction==='string'?request.body.instruction.slice(0,10_000):undefined};
+        });
+      } finally {
+        await inbox?.deliver(providerName, (content, blocks) => ({ content: stringValue(content, 'input')!, blocks: userBlocks(blocks) }));
+      }
       if(!response.destroyed&&!response.writableEnded)response.json({session:serializeSessionPage(session,{limit:80}),...result});
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Compaction failed';
       if (!response.destroyed && !response.writableEnded) {
+        if (inbox?.controller.signal.aborted) { response.status(409).json({ code: 'COMPACTION_CANCELLED' }); return; }
         next(error instanceof Error && ['Compaction cancelled', 'Compaction context or policy changed.'].includes(message)
           ? Object.assign(error, { status: 409 }) : error);
       }
     } finally { lifetime.dispose(); }
+  }));
+
+  router.post('/sessions/:sessionId/compact/:compactionId/:action', operation(async (request, response, next) => {
+    try {
+      const { sessionManager } = await servicesPromise;
+      const session = sessionManager.get(request.params.sessionId);
+      const inbox = session && compactionInboxes.get(session);
+      if (!inbox || inbox.id !== request.params.compactionId) {
+        response.status(409).json({ error: 'Compaction queue is no longer available.' }); return;
+      }
+      await inbox.authorize(request.body?.cwd);
+      if (request.params.action === 'stop') inbox.stop();
+      else if (request.params.action === 'park') inbox.park(stringValue(request.body.content, 'content')!, userBlocks(request.body.blocks));
+      else if (request.params.action === 'recall') {
+        response.setHeader('Cache-Control', 'no-store');
+        response.json(inbox.recall(stringValue(request.body.messageId, 'messageId', { max: 64 })!)); return;
+      } else { response.sendStatus(404); return; }
+      response.status(202).json({ accepted: true });
+    } catch (error) { next(error); }
   }));
 
   router.post('/commands', requireCapability('terminal'), operation(async (request, response, next) => {
@@ -1104,7 +1255,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       };
       const unsubscribe = services.agentRuntime.journal.subscribe(session.id, emit);
       const replay = services.agentRuntime.journal.replay(session.id, after);
-      const snapshot = services.agentRuntime.snapshot(session.id);
+      const snapshot = { ...services.agentRuntime.snapshot(session.id), manualCompaction: compactionInboxes.get(session)?.snapshot() };
       // An expired cursor cannot reconstruct the missing prefix. Start at the
       // current checkpoint rather than filling the channel with its old suffix.
       if (replay.reset) sent = snapshot.lastSequence;

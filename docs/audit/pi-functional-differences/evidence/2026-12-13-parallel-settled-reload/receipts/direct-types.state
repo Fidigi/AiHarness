@@ -1,0 +1,1 @@
+name=/aih-parallel-settled-direct-types image=sha256:7d418cb6d4674d6203e6047824726981436fd37bfb01e4cfb329f3a544b5d35e network=none state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T08:50:49.834327139Z","FinishedAt":"2026-12-13T08:51:23.417008412Z"}

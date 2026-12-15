@@ -1,0 +1,1018 @@
+{
+  "platform": "pi-web",
+  "browser": "156.0.8078.114",
+  "profiles": [
+    {
+      "name": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "scheme": "light"
+    },
+    {
+      "name": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "scheme": "dark"
+    },
+    {
+      "name": "mobile-light",
+      "width": 390,
+      "height": 844,
+      "scheme": "light"
+    },
+    {
+      "name": "mobile-dark",
+      "width": 390,
+      "height": 844,
+      "scheme": "dark"
+    }
+  ],
+  "observations": [
+    {
+      "key": "mobile-dark-history",
+      "profile": "mobile-dark",
+      "state": "history",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px",
+          "background": "rgb(26, 26, 26)"
+        },
+        "toolbar": {
+          "selector": ".chat-toolbar,[data-mobile-toolbar]",
+          "x": 44,
+          "y": 0,
+          "width": 346,
+          "height": 43,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": -280,
+          "y": 0,
+          "width": 280,
+          "height": 844,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px",
+          "background": "rgb(36, 36, 36)"
+        },
+        "composer": {
+          "selector": ".input-container,.chat-input-shell",
+          "x": 0,
+          "y": 738,
+          "width": 390,
+          "height": 106,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px 16px 8px",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "textarea": {
+          "selector": "textarea",
+          "x": 29,
+          "y": 750.203125,
+          "width": 294,
+          "height": 25.59375,
+          "fontSize": "16px",
+          "lineHeight": "25.6px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "rootFont": "14px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "Sessions",
+            "name": "Sessions",
+            "svg": true
+          },
+          {
+            "text": "Files",
+            "name": "Files",
+            "svg": true
+          },
+          {
+            "text": "New",
+            "name": "New session in /audit-fixture/project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Search conversations",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Sort by date",
+            "svg": true
+          },
+          {
+            "text": "other-project",
+            "name": "/audit-fixture/other-project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "New session in other-project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "other-project actions",
+            "svg": true
+          },
+          {
+            "text": "project",
+            "name": "/audit-fixture/project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "New session in project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "project actions",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More actions",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More actions",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More actions",
+            "svg": true
+          },
+          {
+            "text": "Open another project…",
+            "name": "Open another project…",
+            "svg": true
+          },
+          {
+            "text": "Models",
+            "name": "Models",
+            "svg": true
+          },
+          {
+            "text": "Skills",
+            "name": "Skills",
+            "svg": true
+          },
+          {
+            "text": "Settings",
+            "name": "Settings",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Show sidebar",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Agents",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More controls",
+            "svg": true
+          },
+          {
+            "text": "40200%",
+            "name": "Session info",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Show file panel",
+            "svg": true
+          },
+          {
+            "text": "Copy",
+            "name": "Copy message",
+            "svg": true
+          },
+          {
+            "text": "Edit from here",
+            "name": "Edit from here — branches within this session",
+            "svg": true
+          },
+          {
+            "text": "New session",
+            "name": "New session — creates an independent copy from here",
+            "svg": true
+          },
+          {
+            "text": "Copy",
+            "name": "Copy",
+            "svg": false
+          },
+          {
+            "text": "Copy",
+            "name": "Copy message",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Send",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Attach files",
+            "svg": true
+          },
+          {
+            "text": "Audit model",
+            "name": "Change model",
+            "svg": true
+          },
+          {
+            "text": "More controls",
+            "name": "More controls",
+            "svg": false
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/?session=11111111-1111-4111-8111-111111111111",
+      "screenshot": "mobile-dark-history.png",
+      "text": "Sessions\nFiles\nNew\nother-project\nproject\nWorktree review\nnow\nReview feature B\nfeature/b\nnow\nReview feature A\nfeature/a\nnow\nOpen another project…\nModels\nSkills\nSettings\n40\n20\n0%\n\nReview the implementation in this checkout. Summarize the changes and suggest an independent follow-up.\n\nCopy\nEdit from here\nNew session\nAudit model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n\nSee README.md for the review checklist.\n\n↑40\n↓20\nCopy\n12:00 PM\nAudit model\nMore controls"
+    },
+    {
+      "key": "mobile-dark-empty-composer",
+      "profile": "mobile-dark",
+      "state": "empty-composer",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px",
+          "background": "rgb(26, 26, 26)"
+        },
+        "toolbar": {
+          "selector": ".chat-toolbar,[data-mobile-toolbar]",
+          "x": 44,
+          "y": 0,
+          "width": 346,
+          "height": 43,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": -267.2380065917969,
+          "y": 0,
+          "width": 280,
+          "height": 844,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px",
+          "background": "rgb(36, 36, 36)"
+        },
+        "composer": {
+          "selector": ".input-container,.chat-input-shell",
+          "x": 0,
+          "y": 440.1875,
+          "width": 390,
+          "height": 106,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px 16px 8px",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "textarea": {
+          "selector": "textarea",
+          "x": 29,
+          "y": 452.1875,
+          "width": 294,
+          "height": 26,
+          "fontSize": "16px",
+          "lineHeight": "25.6px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "rootFont": "14px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "Sessions",
+            "name": "Sessions",
+            "svg": true
+          },
+          {
+            "text": "Files",
+            "name": "Files",
+            "svg": true
+          },
+          {
+            "text": "New",
+            "name": "New session in /audit-fixture/project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Search conversations",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Sort by date",
+            "svg": true
+          },
+          {
+            "text": "other-project",
+            "name": "/audit-fixture/other-project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "New session in other-project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "other-project actions",
+            "svg": true
+          },
+          {
+            "text": "project",
+            "name": "/audit-fixture/project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "New session in project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "project actions",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More actions",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More actions",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More actions",
+            "svg": true
+          },
+          {
+            "text": "Open another project…",
+            "name": "Open another project…",
+            "svg": true
+          },
+          {
+            "text": "Models",
+            "name": "Models",
+            "svg": true
+          },
+          {
+            "text": "Skills",
+            "name": "Skills",
+            "svg": true
+          },
+          {
+            "text": "Settings",
+            "name": "Settings",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Show sidebar",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Agents",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More controls",
+            "svg": true
+          },
+          {
+            "text": "Session info",
+            "name": "Session info",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Show file panel",
+            "svg": true
+          },
+          {
+            "text": "project",
+            "name": "/audit-fixture/project",
+            "svg": true
+          },
+          {
+            "text": "main",
+            "name": "Worktree: /audit-fixture/project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Send",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Attach files",
+            "svg": true
+          },
+          {
+            "text": "Audit model",
+            "name": "Change model",
+            "svg": true
+          },
+          {
+            "text": "More controls",
+            "name": "More controls",
+            "svg": false
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/?cwd=%2Faudit-fixture%2Fproject",
+      "screenshot": "mobile-dark-empty-composer.png",
+      "text": "Sessions\nFiles\nNew\nother-project\nproject\nWorktree review\nnow\nReview feature B\nfeature/b\nnow\nReview feature A\nfeature/a\nnow\nOpen another project…\nModels\nSkills\nSettings\nSession info\nPi Web\nweb v0.21.0\n·\npi v1.8.0\nproject\nmain\nAudit model\nMore controls"
+    },
+    {
+      "key": "mobile-dark-settings",
+      "profile": "mobile-dark",
+      "state": "settings",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px",
+          "background": "rgb(26, 26, 26)"
+        },
+        "toolbar": {
+          "selector": ".chat-toolbar,[data-mobile-toolbar]",
+          "x": 44,
+          "y": 0,
+          "width": 346,
+          "height": 43,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": 0,
+          "y": 0,
+          "width": 280,
+          "height": 844,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px",
+          "background": "rgb(36, 36, 36)"
+        },
+        "composer": {
+          "selector": ".input-container,.chat-input-shell",
+          "x": 0,
+          "y": 738,
+          "width": 390,
+          "height": 106,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px 16px 8px",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "textarea": {
+          "selector": "textarea",
+          "x": 29,
+          "y": 750.203125,
+          "width": 294,
+          "height": 25.59375,
+          "fontSize": "16px",
+          "lineHeight": "25.6px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "rootFont": "14px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "Sessions",
+            "name": "Sessions",
+            "svg": true
+          },
+          {
+            "text": "Files",
+            "name": "Files",
+            "svg": true
+          },
+          {
+            "text": "New",
+            "name": "New session in /audit-fixture/project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Search conversations",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Sort by date",
+            "svg": true
+          },
+          {
+            "text": "other-project",
+            "name": "/audit-fixture/other-project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "New session in other-project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "other-project actions",
+            "svg": true
+          },
+          {
+            "text": "project",
+            "name": "/audit-fixture/project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "New session in project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "project actions",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More actions",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More actions",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More actions",
+            "svg": true
+          },
+          {
+            "text": "Open another project…",
+            "name": "Open another project…",
+            "svg": true
+          },
+          {
+            "text": "Models",
+            "name": "Models",
+            "svg": true
+          },
+          {
+            "text": "Skills",
+            "name": "Skills",
+            "svg": true
+          },
+          {
+            "text": "Settings",
+            "name": "Settings",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Hide sidebar",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Agents",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More controls",
+            "svg": true
+          },
+          {
+            "text": "40200%",
+            "name": "Session info",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Show file panel",
+            "svg": true
+          },
+          {
+            "text": "Copy",
+            "name": "Copy message",
+            "svg": true
+          },
+          {
+            "text": "Edit from here",
+            "name": "Edit from here — branches within this session",
+            "svg": true
+          },
+          {
+            "text": "New session",
+            "name": "New session — creates an independent copy from here",
+            "svg": true
+          },
+          {
+            "text": "Copy",
+            "name": "Copy",
+            "svg": false
+          },
+          {
+            "text": "Copy",
+            "name": "Copy message",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Send",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Attach files",
+            "svg": true
+          },
+          {
+            "text": "Audit model",
+            "name": "Change model",
+            "svg": true
+          },
+          {
+            "text": "More controls",
+            "name": "More controls",
+            "svg": false
+          },
+          {
+            "text": "×",
+            "name": "Close",
+            "svg": false
+          },
+          {
+            "text": "General",
+            "name": "General",
+            "svg": true
+          },
+          {
+            "text": "Models",
+            "name": "Models",
+            "svg": true
+          },
+          {
+            "text": "Skills",
+            "name": "Skills",
+            "svg": true
+          },
+          {
+            "text": "Sub-agents",
+            "name": "Sub-agents",
+            "svg": true
+          },
+          {
+            "text": "Plugins",
+            "name": "Plugins",
+            "svg": true
+          },
+          {
+            "text": "MCP",
+            "name": "MCP",
+            "svg": true
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/?session=11111111-1111-4111-8111-111111111111",
+      "screenshot": "mobile-dark-settings.png",
+      "text": "Sessions\nFiles\nNew\nother-project\nproject\nWorktree review\nnow\nReview feature B\nfeature/b\nnow\nReview feature A\nfeature/a\nnow\nOpen another project…\nModels\nSkills\nSettings\n40\n20\n0%\n\nReview the implementation in this checkout. Summarize the changes and suggest an independent follow-up.\n\nCopy\nEdit from here\nNew session\nAudit model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n\nSee README.md for the review checklist.\n\n↑40\n↓20\nCopy\n12:00 PM\nAudit model\nMore controls\nSettings\n×\nGeneral\nModels\nSkills\nSub-agents\nPlugins\nMCP"
+    },
+    {
+      "key": "mobile-dark-files",
+      "profile": "mobile-dark",
+      "state": "files",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px",
+          "background": "rgb(26, 26, 26)"
+        },
+        "toolbar": {
+          "selector": ".chat-toolbar,[data-mobile-toolbar]",
+          "x": 44,
+          "y": 0,
+          "width": 346,
+          "height": 43,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": -280,
+          "y": 0,
+          "width": 280,
+          "height": 844,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px",
+          "background": "rgb(36, 36, 36)"
+        },
+        "composer": {
+          "selector": ".input-container,.chat-input-shell",
+          "x": 0,
+          "y": 738,
+          "width": 390,
+          "height": 106,
+          "fontSize": "14px",
+          "lineHeight": "21px",
+          "padding": "0px 16px 8px",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "textarea": {
+          "selector": "textarea",
+          "x": 29,
+          "y": 750.203125,
+          "width": 294,
+          "height": 25.59375,
+          "fontSize": "16px",
+          "lineHeight": "25.6px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "rootFont": "14px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "Sessions",
+            "name": "Sessions",
+            "svg": true
+          },
+          {
+            "text": "Files",
+            "name": "Files",
+            "svg": true
+          },
+          {
+            "text": "New",
+            "name": "New session in /audit-fixture/project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Search conversations",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Sort by date",
+            "svg": true
+          },
+          {
+            "text": "other-project",
+            "name": "/audit-fixture/other-project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "New session in other-project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "other-project actions",
+            "svg": true
+          },
+          {
+            "text": "project",
+            "name": "/audit-fixture/project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "New session in project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "project actions",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More actions",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More actions",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More actions",
+            "svg": true
+          },
+          {
+            "text": "Open another project…",
+            "name": "Open another project…",
+            "svg": true
+          },
+          {
+            "text": "Models",
+            "name": "Models",
+            "svg": true
+          },
+          {
+            "text": "Skills",
+            "name": "Skills",
+            "svg": true
+          },
+          {
+            "text": "Settings",
+            "name": "Settings",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Show sidebar",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Agents",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "More controls",
+            "svg": true
+          },
+          {
+            "text": "40200%",
+            "name": "Session info",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Hide file panel",
+            "svg": true
+          },
+          {
+            "text": "Copy",
+            "name": "Copy message",
+            "svg": true
+          },
+          {
+            "text": "Edit from here",
+            "name": "Edit from here — branches within this session",
+            "svg": true
+          },
+          {
+            "text": "New session",
+            "name": "New session — creates an independent copy from here",
+            "svg": true
+          },
+          {
+            "text": "Copy",
+            "name": "Copy",
+            "svg": false
+          },
+          {
+            "text": "Copy",
+            "name": "Copy message",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Send",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Attach files",
+            "svg": true
+          },
+          {
+            "text": "Audit model",
+            "name": "Change model",
+            "svg": true
+          },
+          {
+            "text": "More controls",
+            "name": "More controls",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Close README.md",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Hide file panel",
+            "svg": true
+          },
+          {
+            "text": "Source",
+            "name": "Source",
+            "svg": false
+          },
+          {
+            "text": "Preview",
+            "name": "Preview",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Edit",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "mention",
+            "svg": true
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/?session=11111111-1111-4111-8111-111111111111",
+      "screenshot": "mobile-dark-files.png",
+      "text": "Sessions\nFiles\nNew\nother-project\nproject\nWorktree review\nnow\nReview feature B\nfeature/b\nnow\nReview feature A\nfeature/a\nnow\nOpen another project…\nModels\nSkills\nSettings\n40\n20\n0%\n\nReview the implementation in this checkout. Summarize the changes and suggest an independent follow-up.\n\nCopy\nEdit from here\nNew session\nAudit model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n\nSee README.md for the review checklist.\n\n↑40\n↓20\nCopy\n12:00 PM\nAudit model\nMore controls\nREADME.md\nREADME.md\nSource\nPreview\nWorktree review\n\nSynthetic project for the Pi Web comparison.\n\nReview the implementation\nKeep worktrees isolated\nCompare parallel conversations"
+    }
+  ]
+}

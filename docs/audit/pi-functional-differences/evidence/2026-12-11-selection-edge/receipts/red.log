@@ -1,0 +1,92 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:327:3 › selection edge fr 320 › keeps both quote actions inside the reading column (698ms)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:327:3 › selection edge en 390 › keeps both quote actions inside the reading column (672ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:327:3 › selection edge en 1440 › keeps both quote actions inside the reading column (697ms)
+  ✘  4 [chromium] › e2e/keyboard-responsive.spec.ts:327:3 › selection edge fr 1440 › keeps both quote actions inside the reading column (638ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:327:3 › selection edge fr 320 › keeps both quote actions inside the reading column 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 0
+    Received:    -75.390625
+
+      357 |     await page.screenshot({ path: testInfo.outputPath('selection-edge.png'), animations: 'disabled', caret: 'hide' });
+      358 |     const [bar, column] = await Promise.all([actions.boundingBox(), log.boundingBox()]);
+    > 359 |     expect(bar!.x).toBeGreaterThanOrEqual(column!.x);
+          |                    ^
+      360 |     expect(bar!.x + bar!.width).toBeLessThanOrEqual(column!.x + column!.width);
+      361 |     await expect(actions).toBeInViewport({ ratio: 1 });
+      362 |     expect(await page.evaluate(() => getSelection()?.toString())).toBe(word);
+        at /app/e2e/keyboard-responsive.spec.ts:359:20
+
+    Error Context: test-results/keyboard-responsive-select-6586a-s-inside-the-reading-column-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-select-6586a-s-inside-the-reading-column-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-select-6586a-s-inside-the-reading-column-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:327:3 › selection edge en 390 › keeps both quote actions inside the reading column 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 0
+    Received:    -45.0859375
+
+      357 |     await page.screenshot({ path: testInfo.outputPath('selection-edge.png'), animations: 'disabled', caret: 'hide' });
+      358 |     const [bar, column] = await Promise.all([actions.boundingBox(), log.boundingBox()]);
+    > 359 |     expect(bar!.x).toBeGreaterThanOrEqual(column!.x);
+          |                    ^
+      360 |     expect(bar!.x + bar!.width).toBeLessThanOrEqual(column!.x + column!.width);
+      361 |     await expect(actions).toBeInViewport({ ratio: 1 });
+      362 |     expect(await page.evaluate(() => getSelection()?.toString())).toBe(word);
+        at /app/e2e/keyboard-responsive.spec.ts:359:20
+
+    Error Context: test-results/keyboard-responsive-select-a4a2f-s-inside-the-reading-column-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-select-a4a2f-s-inside-the-reading-column-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-select-a4a2f-s-inside-the-reading-column-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/keyboard-responsive.spec.ts:327:3 › selection edge fr 1440 › keeps both quote actions inside the reading column 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 350
+    Received:    348.609375
+
+      357 |     await page.screenshot({ path: testInfo.outputPath('selection-edge.png'), animations: 'disabled', caret: 'hide' });
+      358 |     const [bar, column] = await Promise.all([actions.boundingBox(), log.boundingBox()]);
+    > 359 |     expect(bar!.x).toBeGreaterThanOrEqual(column!.x);
+          |                    ^
+      360 |     expect(bar!.x + bar!.width).toBeLessThanOrEqual(column!.x + column!.width);
+      361 |     await expect(actions).toBeInViewport({ ratio: 1 });
+      362 |     expect(await page.evaluate(() => getSelection()?.toString())).toBe(word);
+        at /app/e2e/keyboard-responsive.spec.ts:359:20
+
+    Error Context: test-results/keyboard-responsive-select-347ac-s-inside-the-reading-column-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-select-347ac-s-inside-the-reading-column-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-select-347ac-s-inside-the-reading-column-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:327:3 › selection edge fr 320 › keeps both quote actions inside the reading column 
+    [chromium] › e2e/keyboard-responsive.spec.ts:327:3 › selection edge en 390 › keeps both quote actions inside the reading column 
+    [chromium] › e2e/keyboard-responsive.spec.ts:327:3 › selection edge fr 1440 › keeps both quote actions inside the reading column 
+  1 passed (5.6s)

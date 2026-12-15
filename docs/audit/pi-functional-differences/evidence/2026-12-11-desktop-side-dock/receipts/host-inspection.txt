@@ -1,0 +1,3 @@
+First log inspection found no models log while build was in progress (exit 1).
+43-second host wait timed out while the candidate jobs were still running; later inspection confirmed the same running containers.
+Initial receipt-copy command copied artifacts but its final grep returned 1 before the side cases appeared in the conversation log.

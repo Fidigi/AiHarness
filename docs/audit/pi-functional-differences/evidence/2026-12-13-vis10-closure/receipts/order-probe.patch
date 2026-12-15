@@ -1,0 +1,29 @@
+--- a/tests/desktop-accessibility/conversation-zoom.spec.ts
++++ b/tests/desktop-accessibility/conversation-zoom.spec.ts
+@@ -18,6 +18,18 @@
+       localStorage.setItem('ai-harness-locale', locale);
+       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+     }, { locale, theme });
++    await page.addInitScript(() => {
++      window.addEventListener('keydown', event => {
++        if (event.key !== 'Escape' || !document.documentElement.hasAttribute('data-probe-focus-order')) return;
++        document.documentElement.removeAttribute('data-probe-focus-order');
++        event.preventDefault();
++        event.stopImmediatePropagation();
++        const trigger = document.querySelector<HTMLButtonElement>('.mobile-files')!;
++        trigger.setAttribute('aria-expanded', 'false');
++        trigger.focus();
++        requestAnimationFrame(() => requestAnimationFrame(() => trigger.click()));
++      }, true);
++    });
+     await page.goto(`/chat/${sessionId}?cwd=%2Fworkspace`);
+     const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+     const send = page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true });
+@@ -68,6 +80,7 @@
+     }, { once: true }));
+     await desktop.key('Control_L'); // End the previous tab utterance; the Escape output must be fresh.
+     const closeMark = desktop.mark();
++    await page.locator('html').evaluate(node => node.setAttribute('data-probe-focus-order', ''));
+     await desktop.key('Escape');
+     await expect(files).toHaveCount(0);
+     await expect(explorer).toBeFocused();

@@ -1,0 +1,146 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 320 › inspects the existing tool definition without a new request (5.6s)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 390 › inspects the existing tool definition without a new request (5.6s)
+  ✘  3 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 1440 › inspects the existing tool definition without a new request (5.5s)
+  ✘  4 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 1440 › inspects the existing tool definition without a new request (5.5s)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 320 › inspects the existing tool definition without a new request 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('status').filter({ hasText: /^Chargement…$/ })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('status').filter({ hasText: /^Chargement…$/ }) with timeout 5000ms
+      - waiting for getByRole('status').filter({ hasText: /^Chargement…$/ })
+
+
+      268 |     const loading = page.getByRole('status').filter({ hasText: fr ? /^Chargement…$/ : /^Loading…$/ });
+      269 |     try {
+    > 270 |       await expect(loading).toBeVisible();
+          |                             ^
+      271 |       await expect(draft).toHaveValue('Draft — à conserver');
+      272 |       await page.mouse.move(0, height - 1);
+      273 |       await page.screenshot({ path: testInfo.outputPath('context-pending.png'), animations: 'disabled', caret: 'hide' });
+        at /app/e2e/keyboard-responsive.spec.ts:270:29
+
+    Error Context: test-results/keyboard-responsive-contex-242aa-ition-without-a-new-request-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-242aa-ition-without-a-new-request-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-242aa-ition-without-a-new-request-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 390 › inspects the existing tool definition without a new request 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('status').filter({ hasText: /^Loading…$/ })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('status').filter({ hasText: /^Loading…$/ }) with timeout 5000ms
+      - waiting for getByRole('status').filter({ hasText: /^Loading…$/ })
+
+
+      268 |     const loading = page.getByRole('status').filter({ hasText: fr ? /^Chargement…$/ : /^Loading…$/ });
+      269 |     try {
+    > 270 |       await expect(loading).toBeVisible();
+          |                             ^
+      271 |       await expect(draft).toHaveValue('Draft — à conserver');
+      272 |       await page.mouse.move(0, height - 1);
+      273 |       await page.screenshot({ path: testInfo.outputPath('context-pending.png'), animations: 'disabled', caret: 'hide' });
+        at /app/e2e/keyboard-responsive.spec.ts:270:29
+
+    Error Context: test-results/keyboard-responsive-contex-fb10e-ition-without-a-new-request-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-fb10e-ition-without-a-new-request-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-fb10e-ition-without-a-new-request-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 1440 › inspects the existing tool definition without a new request 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('status').filter({ hasText: /^Loading…$/ })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('status').filter({ hasText: /^Loading…$/ }) with timeout 5000ms
+      - waiting for getByRole('status').filter({ hasText: /^Loading…$/ })
+
+
+      268 |     const loading = page.getByRole('status').filter({ hasText: fr ? /^Chargement…$/ : /^Loading…$/ });
+      269 |     try {
+    > 270 |       await expect(loading).toBeVisible();
+          |                             ^
+      271 |       await expect(draft).toHaveValue('Draft — à conserver');
+      272 |       await page.mouse.move(0, height - 1);
+      273 |       await page.screenshot({ path: testInfo.outputPath('context-pending.png'), animations: 'disabled', caret: 'hide' });
+        at /app/e2e/keyboard-responsive.spec.ts:270:29
+
+    Error Context: test-results/keyboard-responsive-contex-23b1a-ition-without-a-new-request-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-23b1a-ition-without-a-new-request-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-23b1a-ition-without-a-new-request-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 1440 › inspects the existing tool definition without a new request 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('status').filter({ hasText: /^Chargement…$/ })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('status').filter({ hasText: /^Chargement…$/ }) with timeout 5000ms
+      - waiting for getByRole('status').filter({ hasText: /^Chargement…$/ })
+
+
+      268 |     const loading = page.getByRole('status').filter({ hasText: fr ? /^Chargement…$/ : /^Loading…$/ });
+      269 |     try {
+    > 270 |       await expect(loading).toBeVisible();
+          |                             ^
+      271 |       await expect(draft).toHaveValue('Draft — à conserver');
+      272 |       await page.mouse.move(0, height - 1);
+      273 |       await page.screenshot({ path: testInfo.outputPath('context-pending.png'), animations: 'disabled', caret: 'hide' });
+        at /app/e2e/keyboard-responsive.spec.ts:270:29
+
+    Error Context: test-results/keyboard-responsive-contex-ad235-ition-without-a-new-request-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-ad235-ition-without-a-new-request-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-ad235-ition-without-a-new-request-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 320 › inspects the existing tool definition without a new request 
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 390 › inspects the existing tool definition without a new request 
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 1440 › inspects the existing tool definition without a new request 
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 1440 › inspects the existing tool definition without a new request 

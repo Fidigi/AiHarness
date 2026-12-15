@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/child-pane-latest.spec.ts:9:3 › en-1440-light › keeps an explicit route back to latest when an earlier child page refuses (904ms)
+  ✓  2 [chromium] › e2e/child-pane-latest.spec.ts:9:3 › fr-1440-dark › keeps an explicit route back to latest when an earlier child page refuses (776ms)
+  ✓  3 [chromium] › e2e/child-pane-latest.spec.ts:9:3 › fr-320-light › keeps an explicit route back to latest when an earlier child page refuses (723ms)
+  ✓  4 [chromium] › e2e/child-pane-latest.spec.ts:9:3 › en-390-dark › keeps an explicit route back to latest when an earlier child page refuses (714ms)
+
+  4 passed (4.9s)

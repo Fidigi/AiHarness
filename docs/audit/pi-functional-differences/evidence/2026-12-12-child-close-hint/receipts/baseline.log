@@ -1,0 +1,76 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/subagent-lifecycle-live.spec.ts:116:3 › native child history above the desktop dock fr/1280 with Files (12.3s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/subagent-lifecycle-live.spec.ts:116:3 › native child history above the desktop dock en/1440 with Files (12.3s)
+
+
+  1) [chromium] › e2e/subagent-lifecycle-live.spec.ts:116:3 › native child history above the desktop dock fr/1280 with Files 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      204 |           const box = (await close.boundingBox())!, label = (await hint.boundingBox())!;
+      205 |           return label.y >= box.y + box.height || label.y + label.height <= box.y;
+    > 206 |         }).toBe(true);
+          |            ^
+      207 |         await expect(close).toBeFocused();
+      208 |         await page.screenshot({ path: testInfo.outputPath('child-dock-close-hint.png'), animations: 'disabled', caret: 'hide' });
+      209 |       }
+        at /app/e2e/subagent-lifecycle-live.spec.ts:206:12
+
+    Error Context: test-results/subagent-lifecycle-live-na-f13fe-top-dock-fr-1280-with-Files-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/subagent-lifecycle-live-na-f13fe-top-dock-fr-1280-with-Files-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/subagent-lifecycle-live-na-f13fe-top-dock-fr-1280-with-Files-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/subagent-lifecycle-live.spec.ts:116:3 › native child history above the desktop dock en/1440 with Files 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      204 |           const box = (await close.boundingBox())!, label = (await hint.boundingBox())!;
+      205 |           return label.y >= box.y + box.height || label.y + label.height <= box.y;
+    > 206 |         }).toBe(true);
+          |            ^
+      207 |         await expect(close).toBeFocused();
+      208 |         await page.screenshot({ path: testInfo.outputPath('child-dock-close-hint.png'), animations: 'disabled', caret: 'hide' });
+      209 |       }
+        at /app/e2e/subagent-lifecycle-live.spec.ts:206:12
+
+    Error Context: test-results/subagent-lifecycle-live-na-cda73-top-dock-en-1440-with-Files-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/subagent-lifecycle-live-na-cda73-top-dock-en-1440-with-Files-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/subagent-lifecycle-live-na-cda73-top-dock-en-1440-with-Files-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:116:3 › native child history above the desktop dock fr/1280 with Files 
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:116:3 › native child history above the desktop dock en/1440 with Files 

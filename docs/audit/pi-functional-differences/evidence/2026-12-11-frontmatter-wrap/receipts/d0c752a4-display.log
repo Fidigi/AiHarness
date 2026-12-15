@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target fr 320 › opens the current Markdown metadata without rereading the file (905ms)
+  ✓  2 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target en 390 › opens the current Markdown metadata without rereading the file (737ms)
+  ✓  3 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target en 1440 › opens the current Markdown metadata without rereading the file (727ms)
+  ✓  4 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target fr 1440 › opens the current Markdown metadata without rereading the file (711ms)
+  ✓  5 [chromium] › e2e/files.spec.ts:413:3 › short landscape reader fr 844 › keeps source readable with its explorer and preserves the exact file and draft (897ms)
+  ✓  6 [chromium] › e2e/files.spec.ts:413:3 › short landscape reader en 896 › keeps source readable with its explorer and preserves the exact file and draft (755ms)
+  ✓  7 [chromium] › e2e/files.spec.ts:413:3 › short landscape reader en 1440 › keeps source readable with its explorer and preserves the exact file and draft (575ms)
+  ✓  8 [chromium] › e2e/files.spec.ts:413:3 › short landscape reader fr 1440 › keeps source readable with its explorer and preserves the exact file and draft (574ms)
+
+  8 passed (8.0s)

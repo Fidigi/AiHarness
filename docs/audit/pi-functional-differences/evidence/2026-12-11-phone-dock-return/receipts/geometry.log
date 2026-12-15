@@ -1,0 +1,52 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+RETURN GEOMETRY { height: 66, top: 260, total: 326 } { x: 16, y: 48.828125, width: 288, height: 24 } { x: 0, y: 96.859375, width: 320, height: 66.015625 }
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY (7.1s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('log').getByText('Live reading prefix.', { exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('log').getByText('Live reading prefix.', { exact: true }) with timeout 5000ms
+      - waiting for getByRole('log').getByText('Live reading prefix.', { exact: true })
+        14 × locator resolved to <p>Live reading prefix.</p>
+           - unexpected value "viewport ratio 0"
+
+
+      836 |         }
+      837 |         if (fr) console.log('RETURN GEOMETRY', await log.evaluate(node => ({ height: node.clientHeight, top: node.scrollTop, total: node.scrollHeight })), await reply.boundingBox(), await log.boundingBox());
+    > 838 |         await expect(reply).toBeInViewport({ ratio: 1 });
+          |                             ^
+      839 |         await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-tail.png'), animations: 'disabled', caret: 'hide' });
+      840 |         const queuePath = `/api/agent/runs/${run.id}/queue`;
+      841 |         await recall.tap();
+        at /app/e2e/conversation-live.spec.ts:838:29
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/attachments/canonical-failure-state-a74611062a65759420430687c749f786f2c75af3.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY 

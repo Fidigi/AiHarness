@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from './api';
+import { compactSession } from './compaction-queue';
 import {
   appendSessionMessage,
   autoNameSession,
   checkPluginUpdates,
   cloneSession,
-  compactSession,
   createSubagentProfile,
   createSession,
   deleteSession,
@@ -643,7 +643,7 @@ describe('Web API service', () => {
     await expect(searchSessions('needle', '/workspace', controller.signal)).resolves.toMatchObject({ success: true });
     expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/agent/running', expect.objectContaining({ signal: controller.signal }));
     expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/agent/runs/run%2F1', expect.objectContaining({ signal: controller.signal }));
-    expect(fetchMock).toHaveBeenNthCalledWith(3, '/api/sessions/search?q=needle&cwd=%2Fworkspace', expect.objectContaining({ signal: controller.signal }));
+    expect(fetchMock).toHaveBeenNthCalledWith(3, '/api/sessions/search?q=needle&syntax=terms&cwd=%2Fworkspace', expect.objectContaining({ signal: controller.signal }));
   });
 
   it('covers successful JSON API operations and authentication headers', async () => {

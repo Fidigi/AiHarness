@@ -1,0 +1,338 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/terminal-controls.spec.ts:193:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus (17.6s)
+  ✘  2 [chromium] › e2e/terminal-controls.spec.ts:193:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus (17.5s)
+  ✘  3 [chromium] › e2e/terminal-controls.spec.ts:193:5 › en terminal light 1440 › independent native terminal presentation, persistence, contrast and focus (17.4s)
+  ✘  4 [chromium] › e2e/terminal-controls.spec.ts:193:5 › fr terminal dark 1440 › independent native terminal presentation, persistence, contrast and focus (17.5s)
+
+
+  1) [chromium] › e2e/terminal-controls.spec.ts:193:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "true"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "soft toHaveAttribute" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value "null"
+
+
+      231 |       const marker = selector.locator('.terminal-status');
+      232 |       await expect(marker).toHaveClass('terminal-status running');
+    > 233 |       await expect.soft(selector).toHaveAttribute('aria-current', 'true');
+          |                                   ^
+      234 |       await expect.soft(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'En cours' : 'Running');
+      235 |       f.exit();
+      236 |       await expect(marker).toHaveClass('terminal-status exited');
+        at /app/e2e/terminal-controls.spec.ts:233:35
+
+    Error: expect(locator).toHaveAccessibleDescription(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "Running"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "soft toHaveAccessibleDescription" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value ""
+
+
+      232 |       await expect(marker).toHaveClass('terminal-status running');
+      233 |       await expect.soft(selector).toHaveAttribute('aria-current', 'true');
+    > 234 |       await expect.soft(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'En cours' : 'Running');
+          |                                   ^
+      235 |       f.exit();
+      236 |       await expect(marker).toHaveClass('terminal-status exited');
+      237 |       await restored.getByLabel(label, { exact: true }).focus();
+        at /app/e2e/terminal-controls.spec.ts:234:35
+
+    Error: expect(locator).toHaveAccessibleDescription(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "Exited"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAccessibleDescription" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value ""
+
+
+      238 |       await page.mouse.move(0, 0);
+      239 |       await page.screenshot({ path: testInfo.outputPath('terminal-exited.png'), animations: 'disabled', caret: 'hide' });
+    > 240 |       await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'Terminé' : 'Exited');
+          |                              ^
+      241 |       await expect(selector).toHaveAttribute('aria-current', 'true');
+      242 |       await expect(restored.locator('.xterm-rows')).toContainText('TERMINAL_CONTROLS_READY');
+      243 |       expect(f.input).toEqual([]);
+        at /app/e2e/terminal-controls.spec.ts:240:30
+
+    Error Context: test-results/terminal-controls-en-termi-2f1f0-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-en-termi-2f1f0-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-en-termi-2f1f0-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/terminal-controls.spec.ts:193:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "true"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "soft toHaveAttribute" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value "null"
+
+
+      231 |       const marker = selector.locator('.terminal-status');
+      232 |       await expect(marker).toHaveClass('terminal-status running');
+    > 233 |       await expect.soft(selector).toHaveAttribute('aria-current', 'true');
+          |                                   ^
+      234 |       await expect.soft(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'En cours' : 'Running');
+      235 |       f.exit();
+      236 |       await expect(marker).toHaveClass('terminal-status exited');
+        at /app/e2e/terminal-controls.spec.ts:233:35
+
+    Error: expect(locator).toHaveAccessibleDescription(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "En cours"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "soft toHaveAccessibleDescription" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value ""
+
+
+      232 |       await expect(marker).toHaveClass('terminal-status running');
+      233 |       await expect.soft(selector).toHaveAttribute('aria-current', 'true');
+    > 234 |       await expect.soft(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'En cours' : 'Running');
+          |                                   ^
+      235 |       f.exit();
+      236 |       await expect(marker).toHaveClass('terminal-status exited');
+      237 |       await restored.getByLabel(label, { exact: true }).focus();
+        at /app/e2e/terminal-controls.spec.ts:234:35
+
+    Error: expect(locator).toHaveAccessibleDescription(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "Terminé"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAccessibleDescription" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value ""
+
+
+      238 |       await page.mouse.move(0, 0);
+      239 |       await page.screenshot({ path: testInfo.outputPath('terminal-exited.png'), animations: 'disabled', caret: 'hide' });
+    > 240 |       await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'Terminé' : 'Exited');
+          |                              ^
+      241 |       await expect(selector).toHaveAttribute('aria-current', 'true');
+      242 |       await expect(restored.locator('.xterm-rows')).toContainText('TERMINAL_CONTROLS_READY');
+      243 |       expect(f.input).toEqual([]);
+        at /app/e2e/terminal-controls.spec.ts:240:30
+
+    Error Context: test-results/terminal-controls-fr-termi-13226-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-fr-termi-13226-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-fr-termi-13226-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/terminal-controls.spec.ts:193:5 › en terminal light 1440 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "true"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "soft toHaveAttribute" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value "null"
+
+
+      231 |       const marker = selector.locator('.terminal-status');
+      232 |       await expect(marker).toHaveClass('terminal-status running');
+    > 233 |       await expect.soft(selector).toHaveAttribute('aria-current', 'true');
+          |                                   ^
+      234 |       await expect.soft(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'En cours' : 'Running');
+      235 |       f.exit();
+      236 |       await expect(marker).toHaveClass('terminal-status exited');
+        at /app/e2e/terminal-controls.spec.ts:233:35
+
+    Error: expect(locator).toHaveAccessibleDescription(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "Running"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "soft toHaveAccessibleDescription" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value ""
+
+
+      232 |       await expect(marker).toHaveClass('terminal-status running');
+      233 |       await expect.soft(selector).toHaveAttribute('aria-current', 'true');
+    > 234 |       await expect.soft(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'En cours' : 'Running');
+          |                                   ^
+      235 |       f.exit();
+      236 |       await expect(marker).toHaveClass('terminal-status exited');
+      237 |       await restored.getByLabel(label, { exact: true }).focus();
+        at /app/e2e/terminal-controls.spec.ts:234:35
+
+    Error: expect(locator).toHaveAccessibleDescription(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "Exited"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAccessibleDescription" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value ""
+
+
+      238 |       await page.mouse.move(0, 0);
+      239 |       await page.screenshot({ path: testInfo.outputPath('terminal-exited.png'), animations: 'disabled', caret: 'hide' });
+    > 240 |       await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'Terminé' : 'Exited');
+          |                              ^
+      241 |       await expect(selector).toHaveAttribute('aria-current', 'true');
+      242 |       await expect(restored.locator('.xterm-rows')).toContainText('TERMINAL_CONTROLS_READY');
+      243 |       expect(f.input).toEqual([]);
+        at /app/e2e/terminal-controls.spec.ts:240:30
+
+    Error Context: test-results/terminal-controls-en-termi-f5a81-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-en-termi-f5a81-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-en-termi-f5a81-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/terminal-controls.spec.ts:193:5 › fr terminal dark 1440 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "true"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "soft toHaveAttribute" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value "null"
+
+
+      231 |       const marker = selector.locator('.terminal-status');
+      232 |       await expect(marker).toHaveClass('terminal-status running');
+    > 233 |       await expect.soft(selector).toHaveAttribute('aria-current', 'true');
+          |                                   ^
+      234 |       await expect.soft(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'En cours' : 'Running');
+      235 |       f.exit();
+      236 |       await expect(marker).toHaveClass('terminal-status exited');
+        at /app/e2e/terminal-controls.spec.ts:233:35
+
+    Error: expect(locator).toHaveAccessibleDescription(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "En cours"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "soft toHaveAccessibleDescription" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value ""
+
+
+      232 |       await expect(marker).toHaveClass('terminal-status running');
+      233 |       await expect.soft(selector).toHaveAttribute('aria-current', 'true');
+    > 234 |       await expect.soft(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'En cours' : 'Running');
+          |                                   ^
+      235 |       f.exit();
+      236 |       await expect(marker).toHaveClass('terminal-status exited');
+      237 |       await restored.getByLabel(label, { exact: true }).focus();
+        at /app/e2e/terminal-controls.spec.ts:234:35
+
+    Error: expect(locator).toHaveAccessibleDescription(expected) failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+    Expected: "Terminé"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAccessibleDescription" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true })
+        14 × locator resolved to <button>…</button>
+           - unexpected value ""
+
+
+      238 |       await page.mouse.move(0, 0);
+      239 |       await page.screenshot({ path: testInfo.outputPath('terminal-exited.png'), animations: 'disabled', caret: 'hide' });
+    > 240 |       await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'Terminé' : 'Exited');
+          |                              ^
+      241 |       await expect(selector).toHaveAttribute('aria-current', 'true');
+      242 |       await expect(restored.locator('.xterm-rows')).toContainText('TERMINAL_CONTROLS_READY');
+      243 |       expect(f.input).toEqual([]);
+        at /app/e2e/terminal-controls.spec.ts:240:30
+
+    Error Context: test-results/terminal-controls-fr-termi-3c923-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-fr-termi-3c923-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-fr-termi-3c923-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/terminal-controls.spec.ts:193:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus 
+    [chromium] › e2e/terminal-controls.spec.ts:193:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus 
+    [chromium] › e2e/terminal-controls.spec.ts:193:5 › en terminal light 1440 › independent native terminal presentation, persistence, contrast and focus 
+    [chromium] › e2e/terminal-controls.spec.ts:193:5 › fr terminal dark 1440 › independent native terminal presentation, persistence, contrast and focus 

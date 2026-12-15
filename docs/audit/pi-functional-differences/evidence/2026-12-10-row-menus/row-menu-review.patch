@@ -1,0 +1,45 @@
+--- e2e/library-family-review.spec.ts
++++ e2e/library-family-review.spec.ts
+@@ -1,4 +1,5 @@
+ // Copy to e2e/ in the frozen test image. Display-only fixture; real Git/HTTP proof is separate.
++import AxeBuilder from '@axe-core/playwright';
+ import { test, expect } from './fixtures/test-budget';
+ import { installMockApi, mockSession } from './fixtures/mock-api';
+ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as const) test.describe(`${mobile ? 'mobile' : 'desktop'}-${theme}`, () => {
+@@ -17,17 +18,34 @@
+       provider: 'mock', status: 'completed', phase: 'completed', background: true, attention: false, turn: 1, maxTurns: 4,
+       startedAt: '2025-01-01T10:00:00Z' }] });
+     await page.route('**/api/sessions/review/side-chats', route => route.fulfill({ json: [{ id: 'detour', title: 'Release notes', updatedAt: parent.updatedAt }] }));
++    const title = 'Independent review — verify the release notes on the linked checkout before merging';
+     await page.route('**/api/workspaces/session-library?*', route => route.fulfill({ json: { checkouts: [
+       { cwd: '/workspace', projectName: 'Review project', projectId: 'fixture-group', branch: 'main', missing: false, sessions: [] },
+       { cwd: '/linked', projectName: 'Review project', projectId: 'fixture-group', branch: 'feature/review', missing: false,
+-        sessions: [{ id: 'other', familyId: 'other', title: 'Independent review', running: true }] },
++        sessions: [{ id: 'other', familyId: 'other', title, running: true }] },
+     ] } }));
+     await page.goto('/chat/review?cwd=%2Fworkspace');
+     if (mobile) await page.locator('.mobile-menu').click();
+     const group = page.locator('.library-project').filter({ hasText: 'Review project' });
+     await expect(group.getByRole('link', { name: /Independent review/ })).toHaveAttribute('href', '/chat/other?cwd=%2Flinked');
+     await expect(group.locator('.library-checkout > header small')).toHaveText(['main', 'feature/review']);
+-    await page.screenshot({ path: `/tmp/library-${profile}.png`, animations: 'disabled' });
++    const link = group.getByRole('link', { name: /Independent review/ });
++    const more = link.locator('..').getByRole('button', { name: locale === 'fr' ? 'Actions de conversation' : 'Conversation actions' });
++    if (mobile) { await expect(more).toBeVisible(); await more.tap(); }
++    else { await link.focus(); await page.keyboard.press('Tab'); await expect(more).toBeFocused(); await page.keyboard.press('Enter'); }
++    const menu = page.getByRole('menu'); await expect(menu.getByText(title, { exact: true })).toBeVisible();
++    const open = menu.getByRole('menuitem', { name: locale === 'fr' ? 'Ouvrir la conversation' : 'Open conversation', exact: true });
++    await expect(open).toBeFocused(); await page.keyboard.press('End');
++    const tab = menu.getByRole('menuitem', { name: locale === 'fr' ? 'Ouvrir la conversation dans un nouvel onglet' : 'Open conversation in a new tab' });
++    await expect(tab).toBeFocused(); await expect(tab).toHaveAttribute('href', '/chat/other?cwd=%2Flinked');
++    const a11y = await new AxeBuilder({ page }).include('.session-row-copy-menu:popover-open')
++      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
++    expect(a11y.violations).toEqual([]);
++    const box = await menu.boundingBox(); expect(box!.x).toBeGreaterThanOrEqual(0);
++    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
++    expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
++    await page.screenshot({ path: `/tmp/menu-${profile}.png`, animations: 'disabled' });
++    await page.keyboard.press('Escape'); await expect(more).toBeFocused();
+     if (mobile) await page.keyboard.press('Escape');
+     const toggle = page.locator('.subagent-toggle'); await expect(toggle.locator('.subagent-toggle-count')).toHaveText('1'); await toggle.click();
+     const panel = page.getByRole('complementary', { name: locale === 'fr' ? 'Famille de conversations' : 'Conversation family', exact: true });

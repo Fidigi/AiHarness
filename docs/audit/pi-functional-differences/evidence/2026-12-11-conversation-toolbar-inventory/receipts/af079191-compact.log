@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:353:3 › Conversation detached agent › annule une compaction en cours avec un libellé de phase explicite (750ms)
+
+  1 passed (2.8s)

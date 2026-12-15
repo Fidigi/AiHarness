@@ -1,0 +1,2 @@
+docker create --name aih-command-conflicts-2630a5ad-loader --network none --init -e CI=1 ai-harness:v013-2630a5ad node --no-maglev --no-turbofan node_modules/vitest/vitest.mjs run module-entry-resolution.test.ts module-manifest.test.ts --maxWorkers=1
+docker start -a aih-command-conflicts-2630a5ad-loader

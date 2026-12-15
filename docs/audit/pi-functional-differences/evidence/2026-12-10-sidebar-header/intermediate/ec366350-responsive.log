@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:5:3 › Palette globale et raccourcis › ouvre la palette au clavier et pilote les panneaux sans intercepter le texte (482ms)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:37:3 › Palette globale et raccourcis › persiste un raccourci reconfiguré et signale les conflits (1.2s)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:51:1 › reflows the French composer placeholder and an unchanged draft at the actual column width (329ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:72:3 › Short landscape workspace › keeps Stop, reading and the attached multiline draft usable in a short landscape run (614ms)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:112:3 › layout mobile-narrow sans débordement (1.9s)
+  ✓  6 [chromium] › e2e/keyboard-responsive.spec.ts:112:3 › layout mobile sans débordement (1.7s)
+  ✓  7 [chromium] › e2e/keyboard-responsive.spec.ts:112:3 › layout tablet sans débordement (797ms)
+  ✓  8 [chromium] › e2e/keyboard-responsive.spec.ts:112:3 › layout desktop sans débordement (686ms)
+
+  8 passed (9.6s)

@@ -1,0 +1,11 @@
+--- a/packages/web/src/workspace-panel.css
++++ b/packages/web/src/workspace-panel.css
+@@ -99,7 +99,7 @@
+ .pdf-preview canvas[hidden] { display: none; }
+ .pdf-preview details { margin-top: .7rem; }
+ @media (pointer: coarse) and (max-width: 640px) and (min-height: 640px) {
+-  .app:not(:has(> .terminal-panel, > .pwa-status)) .pdf-controls {
++  .app:not(:has(> .terminal-panel)) .pdf-controls {
+     position: sticky; inset-block-start: 0; z-index: 1; background: var(--surface-panel);
+   }
+ }

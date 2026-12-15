@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "attempt": {
+    "invocationId": "70d62dfd-6604-4fef-b3c1-f1eabcd6bff9",
+    "contextValid": true,
+    "context": null
+  },
+  "status": 0,
+  "finished": true,
+  "plannedSuites": [
+    "progress"
+  ],
+  "results": [
+    {
+      "name": "progress",
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "phases": [
+    {
+      "kind": "build",
+      "owner": null,
+      "state": "finished",
+      "startedAt": "2026-12-12T23:04:32.573Z",
+      "finishedAt": "2026-12-12T23:05:06.657Z",
+      "controllerWaitDurationMs": 33110.839129,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "progress",
+      "state": "finished",
+      "startedAt": "2026-12-12T23:05:06.659Z",
+      "finishedAt": "2026-12-12T23:23:08.874Z",
+      "controllerWaitDurationMs": 1050349.718999,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "uninvokedSuites": []
+}

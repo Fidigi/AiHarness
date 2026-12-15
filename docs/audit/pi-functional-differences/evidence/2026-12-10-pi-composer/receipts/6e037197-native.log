@@ -1,0 +1,46 @@
+
+Running 3 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:343:1 › draft checkout transfer keeps model, thinking, attachment and the pre-existing destination draft (2.2s)
+
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:385:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact (1.9s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1071:1 › native composer uses the Server default of three agent retries and accounts only the successful reply (4.4s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:385:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact 
+
+    TypeError: Cannot read properties of undefined (reading 'totalTokens')
+
+      424 |     for (const [id, usage] of [[side.id, 6], [a.id, 77]] as const) {
+      425 |       const info = await page.request.get(`${base}/api/sessions/${id}/info`);
+    > 426 |       expect(info.status(), await info.text()).toBe(200); expect((await info.json()).usage.totalTokens).toBe(usage);
+          |                                                                                            ^
+      427 |     }
+      428 |     await pane.getByRole('button', { name: 'Close side chat panel' }).click();
+      429 |     await openNavigation(page);
+        at /app/e2e/conversation-live.spec.ts:426:92
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/attachments/canonical-failure-state-2078d1bb81e50ea1916adde152318a9d1ba3c6af.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:385:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact 
+  2 passed (21.6s)

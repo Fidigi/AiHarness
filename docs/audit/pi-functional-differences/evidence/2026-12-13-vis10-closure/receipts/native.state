@@ -1,0 +1,1 @@
+image=sha256:12e43d75e1e944e5c86a3b3c44b8254b6c234460e9417710f47eb26b2ba7466d network=none state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T17:25:32.576325179Z","FinishedAt":"2026-12-13T17:26:25.223131009Z"}

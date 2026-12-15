@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target fr 320 › opens the current Markdown metadata without rereading the file (805ms)
+  ✓  2 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target en 390 › opens the current Markdown metadata without rereading the file (687ms)
+  ✓  3 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target en 1440 › opens the current Markdown metadata without rereading the file (634ms)
+  ✓  4 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target fr 1440 › opens the current Markdown metadata without rereading the file (717ms)
+
+  4 passed (4.9s)

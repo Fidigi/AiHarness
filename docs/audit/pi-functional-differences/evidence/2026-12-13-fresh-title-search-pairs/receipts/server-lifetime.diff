@@ -1,0 +1,21 @@
+--- a/search-pair.mjs
++++ b/search-pair.mjs
+@@ -18 +18 @@
+-let id, targetId, finish;
++let id, targetId, finish, nextExit;
+@@ -54,2 +54,6 @@
+-  const ended = new Promise(resolve => next.once('exit', (code, signal) => { console.log('Next exit:', code, signal); resolve(); }));
+-  finish = async () => { if (next.exitCode === null && next.signalCode === null) next.kill('SIGTERM'); await ended; };
++  let stopping = false;
++  const ended = new Promise(resolve => next.once('exit', (code, signal) => {
++    nextExit = { code, signal, duringCleanup: stopping, at: new Date().toISOString() };
++    console.log('Next exit:', JSON.stringify(nextExit)); resolve();
++  }));
++  finish = async () => { stopping = true; if (next.exitCode === null && next.signalCode === null) next.kill('SIGTERM'); await ended; };
+@@ -71 +75 @@
+-  while (performance.now() < readyBy && !ready) {
++  while (performance.now() < readyBy && !ready && !nextExit) {
+@@ -83,0 +88 @@
++      assert.ok(!nextExit, `Reference exited before profile: ${JSON.stringify(nextExit)}`);
+@@ -178,0 +184 @@
++      assert.ok(!nextExit, `Reference exited during profile: ${JSON.stringify(nextExit)}`);

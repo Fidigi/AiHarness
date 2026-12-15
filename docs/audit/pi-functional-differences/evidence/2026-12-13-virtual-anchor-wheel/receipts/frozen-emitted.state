@@ -1,0 +1,1 @@
+name=/aih-virtual-anchor-wheel-frozen-emitted image=sha256:1a11f98be03fdad925dab716d3c81b4716712e2e5a36f0a7921b094957c8b4f5 state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T06:56:49.67704693Z","FinishedAt":"2026-12-13T06:56:53.909537452Z"}

@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/mobile-keyboard.spec.ts:315:3 › side keyboard fr-light › keeps the active side draft and Stop inside the reduced visual viewport (1.2s)
+  ✓  2 [chromium] › e2e/mobile-keyboard.spec.ts:315:3 › side keyboard en-dark › keeps the active side draft and Stop inside the reduced visual viewport (951ms)
+  ✓  3 [chromium] › e2e/mobile-keyboard.spec.ts:375:3 › retry keyboard fr › keeps the transcript, draft and targeted Stop inside the reduced viewport during retry (1.3s)
+  ✓  4 [chromium] › e2e/mobile-keyboard.spec.ts:375:3 › retry keyboard en › keeps the transcript, draft and targeted Stop inside the reduced viewport during retry (1.4s)
+  ✓  5 [chromium] › e2e/mobile-keyboard.spec.ts:433:3 › dock keyboard fr › keeps the editor above the terminal when the visual viewport shrinks (2.1s)
+  ✓  6 [chromium] › e2e/mobile-keyboard.spec.ts:433:3 › dock keyboard en › keeps the editor above the terminal when the visual viewport shrinks (2.0s)
+
+  6 passed (11.5s)

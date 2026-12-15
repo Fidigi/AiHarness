@@ -1,0 +1,6 @@
+Checked 226 Markdown files and 3399 local links (predictive mode).
+Found 1 documentation violation(s):
+- docs/audit/pi-functional-differences/evidence/2026-12-10-terminal-touch-header/README.md:13: './receipts/red.log' points to ignored content (docs/audit/pi-functional-differences/evidence/2026-12-10-terminal-touch-header/receipts/red.log)
+
+Fix documentation violations before committing.
+make: *** [Makefile:318: lint-docs] Error 1

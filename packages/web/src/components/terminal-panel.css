@@ -1,0 +1,201 @@
+.app { --terminal-dock-height: clamp(220px, 42vh, 440px); }
+.app.sidebar-hidden .terminal-panel { left: 0; }
+
+.terminal-panel {
+  position: fixed;
+  z-index: 25;
+  right: 0;
+  bottom: 0;
+  left: var(--sidebar-width);
+  height: var(--terminal-dock-height);
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-control);
+  color: var(--text-primary);
+  background: var(--surface-panel);
+  box-shadow: 0 -10px 32px #0008;
+}
+.terminal-panel[data-full-width] { left: 0; }
+.terminal-panel > header .terminal-width[aria-pressed='true'] { background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
+@media (width >= 960px) {
+  .app.sidebar-hidden .terminal-width[aria-pressed='false'] { display: none; }
+}
+@media (width < 800px), (width <= 959px) and (height >= 550px), (width <= 959px) and (height < 390px) {
+  .terminal-width[aria-pressed='false'] { display: none; }
+}
+
+.terminal-panel > header {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+}
+
+.terminal-panel > header .terminal-switcher { --terminal-add-width: 40px; container-type: inline-size; display: flex; flex: 1; min-width: 0; align-self: stretch; }
+.terminal-panel > header nav {
+  min-width: 0;
+  display: flex;
+  overflow-x: auto;
+}
+
+.terminal-panel > header nav > div {
+  display: flex;
+  flex: 0 0 auto;
+  /* Bound the row by the available budget, not the strip's intrinsic width. */
+  max-width: calc(100cqw - var(--terminal-add-width) - 2px);
+  align-items: center;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.terminal-panel > header nav > div.active { background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
+.terminal-panel > header button { min-height: 38px; padding: .35rem .55rem; border: 0; color: var(--text-primary); background: transparent; cursor: pointer; }
+.terminal-switcher nav button { min-width: 0; }
+.terminal-panel > header nav > div > button:first-child { display: flex; align-items: center; gap: .45rem; }
+.terminal-panel > header nav > div > button:last-child { flex: 0 0 auto; padding-inline: .35rem; color: var(--text-secondary); }
+.terminal-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.terminal-panel > header .terminal-add { flex: 0 0 auto; min-width: var(--terminal-add-width); font-size: 1.1rem; }
+.terminal-panel > header > div:last-child { display: flex; flex: 0 0 auto; align-items: center; padding-right: .25rem; }
+.terminal-panel > header small { max-width: 250px; overflow: hidden; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
+.terminal-status { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--text-secondary); }
+.terminal-status.running { background: var(--status-success); box-shadow: 0 0 0 2px var(--surface-success); }
+.terminal-status.failed { background: var(--status-danger); }
+.terminal-status.exited { border: 1px solid currentColor; background: transparent; }
+.terminal-surface { min-height: 0; flex: 1; padding: .35rem .45rem; overflow: hidden; background: #111827; }
+.terminal-surface[data-terminal-theme="light"] { background: #f8fafc; }
+.terminal-surface[data-terminal-theme="light"] .xterm-viewport { scrollbar-color: #64748b #f8fafc; }
+.terminal-surface .xterm { height: 100%; }
+.terminal-surface[data-terminal-theme] .xterm,
+.terminal-surface[data-terminal-theme] .xterm-viewport { background-color: inherit; }
+.terminal-theme { max-width: 6rem; min-height: 38px; padding: .25rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-input); }
+.terminal-extra-keys { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); flex: 0 0 auto; gap: 2px 1px; padding: 3px; background: var(--surface-panel); touch-action: manipulation; }
+.terminal-extra-keys button { min-width: 0; min-height: 44px; padding: .25rem 0; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-raised); font-size: .7rem; }
+.terminal-extra-keys button[aria-pressed="true"] { color: var(--text-primary); background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
+@media (forced-colors: active) {
+  .terminal-switcher nav > .active { border-bottom: 2px solid ButtonText; }
+  .terminal-extra-keys > [aria-pressed="true"] { border-block-end-width: 3px; }
+}
+.terminal-extra-keys button:focus-visible, .terminal-theme:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.terminal-extra-keys button:disabled { opacity: .45; }
+.terminal-surface .xterm-viewport { scrollbar-color: #475569 #111827; }
+.terminal-error { margin: 0; padding: .4rem .7rem; color: var(--status-danger); background: var(--surface-danger); font-size: .78rem; }
+.terminal-empty { flex: 1; display: grid; place-content: center; gap: .7rem; color: var(--text-secondary); text-align: center; }
+.terminal-empty button { min-height: 40px; padding: .45rem .7rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
+
+@media (pointer: coarse) {
+  .terminal-panel > header .terminal-switcher { --terminal-add-width: 44px; }
+  .terminal-panel > header :is(button, .terminal-theme) { min-width: 44px; min-height: 44px; }
+}
+
+@media (min-width: 960px) {
+  @media (min-height: 600px) {
+    .app:has(> .terminal-panel):has(.chat-view):not(:has(.viewer-expanded, .pwa-status, > main > .child-history-panel)) {
+      > :is(main, .workspace-panel) { margin-bottom: var(--terminal-dock-height); }
+      @media (max-width: 1199px) and (min-height: 800px) {
+        &:has(> .workspace-panel.viewer-open) { --terminal-dock-height: clamp(220px, 34dvh, 440px); }
+      }
+    }
+  }
+  @media (min-height: 640px) {
+    .app:has(> .terminal-panel) .chat-view:has(.agent-queues) { container: dock-chat / inline-size; }
+    @container dock-chat (max-width: 360px) {
+      .agent-queues {
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding-inline: .75rem;
+        & > :first-child { grid-column: 1 / -1; }
+        & section button { white-space: normal; overflow-wrap: anywhere; }
+      }
+    }
+  }
+}
+
+@media (max-width: 959px) {
+  .terminal-panel { left: 0; }
+}
+
+@media (max-width: 959px) and (min-height: 550px) {
+  .app:has(> .terminal-panel) > :where(.workspace-panel.panel-open, .workspace-panel-loading):not(.viewer-expanded, .collapsed) { bottom: var(--terminal-dock-height); }
+}
+
+/* Short landscape has width for both workspaces, but not height to stack them. */
+@media (min-width: 800px) and (max-width: 959px) and (min-height: 390px) and (height < 550px) {
+  .app:has(> .terminal-panel:not([data-full-width])) > .workspace-panel.panel-open:not(.viewer-expanded, .collapsed) {
+    width: 60vw !important;
+    &.viewer-open > .workspace-explorer { flex-basis: 154px; }
+    & .file-viewer > footer { padding-block: .35rem; }
+    @media (pointer: coarse) {
+      &.viewer-open > .workspace-explorer > header, &.viewer-open .file-toolbar { padding-block: .2rem; }
+      &.viewer-open .file-toolbar input[type="search"] { min-height: 44px; }
+    }
+  }
+  .app:has(> .workspace-panel.panel-open:not(.viewer-expanded, .collapsed)) > .terminal-panel:not([data-full-width]) {
+    top: 56px;
+    left: 0;
+    right: 60vw;
+    height: auto;
+    & > header small { display: none; }
+  }
+  .app:has(> .terminal-panel[data-full-width]) {
+    --terminal-dock-height: clamp(150px, 40dvh, 220px);
+    & > .workspace-panel.panel-open.viewer-open:not(.viewer-expanded, .collapsed) {
+      bottom: var(--terminal-dock-height);
+      flex-direction: row;
+      & > .workspace-explorer { flex: 0 0 11rem; min-height: 0; }
+      & .viewer-path { flex-basis: 0; }
+    }
+  }
+}
+
+@media (max-width: 850px) {
+  .app { --terminal-dock-height: clamp(220px, 48dvh, 440px); }
+  .terminal-panel { padding-bottom: env(safe-area-inset-bottom); }
+  .terminal-panel > header small { display: none; }
+}
+
+@media (max-width: 640px) and (min-height: 550px) and (orientation: portrait) {
+  @media (min-height: 640px) {
+    .app:has(> .terminal-panel):has(.chat-view):not(:has(.workspace-panel, .workspace-panel-loading, .side-chat-panel, [data-mobile-keyboard='true'])) {
+      &:not(:has(> .pwa-status)) > main { margin-bottom: var(--terminal-dock-height); }
+      /* Stack the notice after the mounted dock instead of covering either workspace. */
+      &:has(> .pwa-status):not(:has(.child-history-panel)) {
+        flex-direction: column;
+        & > .terminal-panel { position: relative; flex: none; padding-bottom: 0; }
+        & > .pwa-status {
+          position: static;
+          flex: none;
+          flex-wrap: wrap;
+          max-width: none;
+          padding: .35rem .7rem max(.35rem, env(safe-area-inset-bottom));
+          border-width: 1px 0 0;
+          border-radius: 0;
+          box-shadow: none;
+        }
+        & > .pwa-status span { flex: 1 1 14rem; }
+      }
+      @media (max-width: 360px) {
+        &:has(.chat-view .queue-mode) {
+          --terminal-dock-height: clamp(220px, 34dvh, 440px);
+          & .scroll-bottom { display: none; }
+          & .scroll-bottom-inline { display: inline-grid; }
+        }
+        &:has(.agent-queues) .messages-container {
+          padding-bottom: 0;
+          > .message.assistant:nth-last-child(2) {
+            margin-bottom: 0;
+            .message-copy-status { flex: initial; }
+          }
+        }
+        & .agent-queues {
+          padding-block: 0;
+          row-gap: 0;
+          & section + section { grid-column: 1; gap: 0; }
+        }
+      }
+    }
+  }
+  .app:has(> .workspace-panel.panel-open.viewer-open:not(.viewer-expanded, .collapsed)) {
+    --terminal-dock-height: clamp(220px, 34dvh, 440px);
+  }
+}

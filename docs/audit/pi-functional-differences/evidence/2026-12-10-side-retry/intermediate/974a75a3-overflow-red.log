@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/side-retry-display.spec.ts:8:3 › desktop-light › shows the active retry alongside a bounded history page and an unsent draft (1.1s)
+  ✓  2 [chromium] › e2e/side-retry-display.spec.ts:8:3 › desktop-dark › shows the active retry alongside a bounded history page and an unsent draft (940ms)
+  ✘  3 [chromium] › e2e/side-retry-display.spec.ts:8:3 › mobile-light › shows the active retry alongside a bounded history page and an unsent draft (628ms)
+  ✘  4 [chromium] › e2e/side-retry-display.spec.ts:8:3 › mobile-dark › shows the active retry alongside a bounded history page and an unsent draft (691ms)
+
+
+  1) [chromium] › e2e/side-retry-display.spec.ts:8:3 › mobile-light › shows the active retry alongside a bounded history page and an unsent draft 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      66 |           scrolls: element.scrollHeight > element.clientHeight, height: element.getBoundingClientRect().height };
+      67 |       });
+    > 68 |       expect(area.wraps).toBe(true); expect(area.scrolls).toBe(true); expect(area.height).toBeLessThanOrEqual(72);
+         |                                                           ^
+      69 |     }
+      70 |     await expect(draft).toBeInViewport({ ratio: 1 });
+      71 |     const stop = pane.getByRole('button', { name: fr ? 'Arrêter le chat latéral' : 'Stop side chat', exact: true });
+        at /app/e2e/side-retry-display.spec.ts:68:59
+
+    Error Context: test-results/side-retry-display-mobile--a2522-ry-page-and-an-unsent-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-retry-display-mobile--a2522-ry-page-and-an-unsent-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-retry-display-mobile--a2522-ry-page-and-an-unsent-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/side-retry-display.spec.ts:8:3 › mobile-dark › shows the active retry alongside a bounded history page and an unsent draft 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      66 |           scrolls: element.scrollHeight > element.clientHeight, height: element.getBoundingClientRect().height };
+      67 |       });
+    > 68 |       expect(area.wraps).toBe(true); expect(area.scrolls).toBe(true); expect(area.height).toBeLessThanOrEqual(72);
+         |                                                           ^
+      69 |     }
+      70 |     await expect(draft).toBeInViewport({ ratio: 1 });
+      71 |     const stop = pane.getByRole('button', { name: fr ? 'Arrêter le chat latéral' : 'Stop side chat', exact: true });
+        at /app/e2e/side-retry-display.spec.ts:68:59
+
+    Error Context: test-results/side-retry-display-mobile--8e217-ry-page-and-an-unsent-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-retry-display-mobile--8e217-ry-page-and-an-unsent-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-retry-display-mobile--8e217-ry-page-and-an-unsent-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/side-retry-display.spec.ts:8:3 › mobile-light › shows the active retry alongside a bounded history page and an unsent draft 
+    [chromium] › e2e/side-retry-display.spec.ts:8:3 › mobile-dark › shows the active retry alongside a bounded history page and an unsent draft 
+  2 passed (5.6s)

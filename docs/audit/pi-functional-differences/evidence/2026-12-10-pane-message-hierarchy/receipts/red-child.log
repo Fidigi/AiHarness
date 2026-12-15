@@ -1,0 +1,45 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/subagent-lifecycle-live.spec.ts:7:1 › saved child preview shares the side pane without navigating or dispatching a second run (11.8s)
+
+
+  1) [chromium] › e2e/subagent-lifecycle-live.spec.ts:7:1 › saved child preview shares the side pane without navigating or dispatching a second run 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Child agent history', exact: true }).getByRole('article').filter({ hasText: 'child:done' }).locator('.message-output')
+    Expected: "solid"
+    Received: "none"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" getByRole('complementary', { name: 'Child agent history', exact: true }).getByRole('article').filter({ hasText: 'child:done' }).locator('.message-output') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Child agent history', exact: true }).getByRole('article').filter({ hasText: 'child:done' }).locator('.message-output')
+        14 × locator resolved to <section class="message-output">…</section>
+           - unexpected value "none"
+
+
+      27 |     await expect(panel.getByRole('log')).toContainText('CHILD_RESULT_é😀');
+      28 |     const childPrompt = panel.getByRole('article').filter({ hasText: 'child:done' }).locator('.message-output');
+    > 29 |     await expect(childPrompt).toHaveCSS('border-top-style', 'solid');
+         |                               ^
+      30 |     await expect(panel.locator('header')).toContainText('General purpose: child:done');
+      31 |     await expect(panel.getByRole('link', { name: 'Open details', exact: true })).toHaveAttribute('href', `/chat/${child.childSessionId}?cwd=${encodeURIComponent(f.cwd)}`);
+      32 |     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: f.base() });
+        at /app/e2e/subagent-lifecycle-live.spec.ts:29:31
+
+    Error Context: test-results/subagent-lifecycle-live-sa-a253b-or-dispatching-a-second-run-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/subagent-lifecycle-live-sa-a253b-or-dispatching-a-second-run-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/subagent-lifecycle-live-sa-a253b-or-dispatching-a-second-run-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:7:1 › saved child preview shares the side pane without navigating or dispatching a second run 

@@ -1,0 +1,80 @@
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='ca.desrt.dconf' requested by ':1.1' (uid=1201 pid=36 comm="/usr/bin/python3 -c from gi.repository import Gio;" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'ca.desrt.dconf'
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='org.a11y.Bus' requested by ':1.4' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[76]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[76]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+✔ reader evidence requires the actual utterance and subsequent module acceptance (0.430222ms)
+✔ a native termination is never success even if a reporter already printed passes (0.087834ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 42.607199
+
+Running 2 tests using 1 worker
+
+dbus-run-session: ignoring unknown child process 224
+dbus-run-session: ignoring unknown child process 226
+dbus-run-session: ignoring unknown child process 229
+dbus-run-session: ignoring unknown child process 230
+dbus-run-session: ignoring unknown child process 369
+  ✘  1 tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Toolbar en: native 200% More and Information (9.7s)
+dbus-run-session: ignoring unknown child process 628
+dbus-run-session: ignoring unknown child process 630
+dbus-run-session: ignoring unknown child process 633
+dbus-run-session: ignoring unknown child process 634
+dbus-run-session: ignoring unknown child process 773
+  ✓  2 tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Toolbar fr: native 200% More and Information (3.9s)
+dbus-run-session: ignoring unknown child process 164
+
+
+  1) tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Toolbar en: native 200% More and Information 
+
+    Error: Fresh actual Orca/espeak announcement: Information push button
+
+    Fresh actual Orca/espeak announcement: Information push button
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "module": true,
+    -   "orca": true,
+    +   "module": false,
+    +   "orca": false,
+      }
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+       at desktop.ts:23
+
+      21 |         .some(line => line.includes('SPEECH OUTPUT:') && line.includes(phrase)),
+      22 |       module: moduleSpoke(readFileSync(speech, 'utf8').slice(mark.speech), phrase),
+    > 23 |     }), { message: `Fresh actual Orca/espeak announcement: ${phrase}` }).toEqual({ orca: true, module: true });
+         |                                                                          ^
+      24 |   }
+      25 |   async queryButton(name: string): Promise<void> {
+      26 |     // DOM focus can precede Orca's own queued AT-SPI focus update. Query only
+        at Desktop.spoken (/app/tests/desktop-accessibility/desktop.ts:23:74)
+        at Desktop.queryButton (/app/tests/desktop-accessibility/desktop.ts:34:16)
+        at /app/tests/desktop-accessibility/toolbar-zoom.spec.ts:40:14
+
+    attachment #1: native-zoom-menu (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/toolbar-zoom-Toolbar-en-native-200-More-and-Information/attachments/native-zoom-menu-088e2b59a78bd10e39f9b0e4e779f4fe10c42af6.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../tmp/desktop-accessibility/results/toolbar-zoom-Toolbar-en-native-200-More-and-Information/error-context.md
+
+  1 failed
+    tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Toolbar en: native 200% More and Information 
+  1 passed (14.7s)
+X connection to :99 broken (explicit kill or server shutdown).
+dbus-run-session: ignoring unknown child process 78

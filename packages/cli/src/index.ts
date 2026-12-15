@@ -10,6 +10,7 @@ import {
   type InputMessageBlock,
   interceptExtensionShell,
   createExtensionHostControl,
+  createExtensionHostUsage,
   createExtensionHostSelection,
   createExtensionHostActivity,
   createExtensionHostContext,
@@ -81,7 +82,7 @@ import type {
   ToolCall,
 } from '@ai-harness/core';
 import path from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, lstatSync } from 'node:fs';
 import { lstat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import readline from 'readline';
@@ -89,6 +90,7 @@ import chalk from 'chalk';
 import { CommandHandler, applyCommandSessionAction, availableCommandModels, selectCommandModel } from './commands/handler.js';
 import { TerminalUI } from './tui/terminal-ui.js';
 import { terminalPresentation, TerminalProgress } from './tui/terminal-presentation.js';
+import { directProgramTerminal, takeTerminalResumeToken, TerminalDialogStatus, TerminalProgramResume, terminalResumeFlags } from './tui/terminal-program.js';
 import { FullscreenUI } from './tui/fullscreen-ui.js';
 import { FullscreenInput } from './tui/fullscreen-input.js';
 import { TerminalInteractions } from './tui/terminal-interactions.js';
@@ -264,6 +266,8 @@ async function chooseStartupSession(sessions: Session[]): Promise<Session | unde
 }
 
 async function main(): Promise<void> {
+  const terminalResumeToken = takeTerminalResumeToken(process.env);
+  outputCredentialRedactor.add(terminalResumeToken);
   const rawArguments = process.argv.slice(2);
   if (rawArguments[0] === 'mcp') {
     process.exitCode = await runMcpCommand(rawArguments.slice(1));
@@ -295,6 +299,7 @@ async function main(): Promise<void> {
     process.exitCode = 2;
     return;
   }
+  if (cliArguments.agentDir !== undefined) process.env.AI_HARNESS_AGENT_DIR = cliArguments.agentDir;
   // Capture environment policy before trusted extension registration, but resolve
   // flag arity only from the authoritative second parse (never the bootstrap).
   const environmentOffline = resolveOfflineMode();
@@ -655,6 +660,12 @@ async function main(): Promise<void> {
   const startupDisplay = resolveStartupDisplay(settingsResolution.settings.quietStartup, cliArguments.verbose);
   const terminalTitleEnabled=applicationMode==='interactive' && process.stdin.isTTY===true && process.stdout.isTTY===true;
   const terminalProgress = new TerminalProgress(sequence => process.stdout.write(sequence));
+  const programOutput = terminalTitleEnabled && process.platform !== 'win32' && directProgramTerminal(process.env);
+  const programResume = programOutput && terminalResumeToken && process.env.AI_HARNESS_PROGRAM_RESUME !== '0'
+    ? new TerminalProgramResume(terminalResumeToken, sequence => process.stdout.write(sequence)) : undefined;
+  const resumeFlags = programResume && !process.execArgv.length ? terminalResumeFlags(cliArguments, offline, process.env) : undefined;
+  const dialogStatus = programOutput && process.env.AI_HARNESS_PROGRAM_STATUS === '1'
+    ? new TerminalDialogStatus(sequence => process.stdout.write(sequence)) : undefined;
   const terminalImage = () => {
     const settings = settingsResolution.settings.terminal;
     const protocol = terminalTitleEnabled && terminalPresentation(process.env, settings).images;
@@ -1378,6 +1389,19 @@ async function main(): Promise<void> {
     return;
   }
   let currentSessionId = startupSession.id;
+  const updateProgramResume = (): void => {
+    if (!programResume || shuttingDown) return;
+    const source = sessionManager.get(currentSessionId);
+    const file = resumeFlags && source?.messages.length && source.cwd === workspaceCwd && settingsResolution.agentDirTrusted
+      && sessionProjectTrust !== true ? store.getSessionFilePath(source.id) : undefined;
+    if (!file || !resumeFlags) { programResume.clear(); return; }
+    let regular = false;
+    try { regular = lstatSync(file).isFile(); } catch { /* Missing journal: do not advertise a replacement. */ }
+    const argv = ['ai-harness', '--agent-dir', settingsResolution.agentDir, '--session', file, ...resumeFlags];
+    if (sessionProjectTrust === false && cliArguments.projectTrust === undefined) argv.push('--no-approve');
+    if (!regular || [workspaceCwd, ...argv].some(argument => redactOutput(argument) !== argument)) programResume.clear();
+    else programResume.update(argv, workspaceCwd);
+  };
   let selectedByExtension: {destination:Session; reason:'new'|'switch'|'fork'|'clone'} | undefined;
   const takeOwnedSelection = () => { const selected=selectedByExtension;selectedByExtension=undefined;return selected; };
   const selectedName = (provider:AiProvider,saved?:string):string => {
@@ -1411,7 +1435,7 @@ async function main(): Promise<void> {
     if (revision === statusRevision && sessionId === currentSessionId && !shuttingDown) terminal.setStatus(snapshot);
   };
   const onTerminalSessionUpdate = async ({ sessionId }: { sessionId: string }): Promise<void> => {
-    if (sessionId === currentSessionId) await refreshTerminalStatus();
+    if (sessionId === currentSessionId) { updateProgramResume(); await refreshTerminalStatus(); }
   };
   if (!printMode) {
     sessionManager.on('session:update', onTerminalSessionUpdate);
@@ -1738,13 +1762,15 @@ async function main(): Promise<void> {
     return restored;
   };
 
-  const shutdown = (message: string, exitCode?: number): void => {
+  const shutdown = (message: string, exitCode?: number, keepProgramResume = false): void => {
     if (shuttingDown) return;
     const id=currentSessionId, source=sessionManager.get(id), cwd=workspaceCwd, workspaceId=source?.workspaceId;
     const epoch=hostControlLifetime.signal;
     const current=()=>!!source&&!epoch.aborted&&currentSessionId===id&&ctx.currentSessionId===id&&sessionManager.get(id)===source
       &&workspaceCwd===cwd&&source.cwd===cwd&&source.workspaceId===workspaceId;
     shuttingDown = true;
+    if (!keepProgramResume) programResume?.clear();
+    dialogStatus?.clear();
     if (componentResizeListener) process.stdout.off('resize', componentResizeListener);
     terminalInteractions?.close();
     shortcutController?.abort();
@@ -1839,6 +1865,7 @@ async function main(): Promise<void> {
 
   async function observeSessionActivation(source:Session, selection:{reason:'startup'} |
     {reason:'new'|'switch'|'fork'|'clone';previousSessionId:string}, previous?:Session):Promise<void> {
+    updateProgramResume();
     const {id,workspaceId,activeLeafId}=source, cwd=workspaceCwd, epoch=hostControlLifetime.signal;
     const current=()=>!shuttingDown&&!epoch.aborted&&currentSessionId===id&&ctx.currentSessionId===id
       &&sessionManager.get(id)===source&&workspaceCwd===cwd&&source.cwd===cwd
@@ -2139,7 +2166,12 @@ async function main(): Promise<void> {
         } catch { return {status:cancelled()?'cancelled':'failed'}; }
       },
     } : undefined;
-    return Object.freeze({scope,selection,activity,context,...(editor?{editor}:{}),...(themeControl?{theme:themeControl}:{}),...(navigation?{session:navigation}:{}),...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
+    const idle = () => current() && !conversationRunning && !conversationRun;
+    const recordExternalUsage = command ? createExtensionHostUsage({scope,sessionManager,signal,
+      authorize: async (_scope,caller) => idle() && !caller.aborted && await workspaceManager.resolve(cwd,{kind:'directory'}) === cwd
+        && await checkProjectTrust(cwd) && idle(),
+    }) : undefined;
+    return Object.freeze({scope,selection,activity,context,...(recordExternalUsage?{recordExternalUsage}:{}),...(editor?{editor}:{}),...(themeControl?{theme:themeControl}:{}),...(navigation?{session:navigation}:{}),...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
       ?Promise.resolve({status:'refused' as const}):invoke(message,options),stop:(options?:{signal?:AbortSignal})=>invoke(undefined,options)});
   }
 
@@ -3207,6 +3239,7 @@ async function main(): Promise<void> {
   let restoreDialogDraft: (() => void) | undefined;
   terminalInteractions = process.stdin.isTTY && process.stdout.isTTY ? new TerminalInteractions(() => {
     if (shuttingDown) return;
+    dialogStatus?.update(terminalInteractions!.blockedKind);
     promptBoundary.invalidate();
     if (terminalInteractions!.active && !restoreDialogDraft) {
       stopEditorKeys();
@@ -3220,6 +3253,7 @@ async function main(): Promise<void> {
     inputDriver.setPrompt(lines ? terminalInteractions!.selectingSession ? 'Session> ' : 'Extension> ' : sessionPrompt());
     inputDriver.prompt(true);
   }, redactOutput) : undefined;
+  dialogStatus?.update();
   componentResizeListener = () => terminalInteractions?.resize();
   if (terminalInteractions) process.stdout.on('resize', componentResizeListener);
   fullscreenTerminal?.setViewProvider(() => terminalInteractions?.render() ?? hotkeyView?.render(
@@ -3623,7 +3657,7 @@ async function main(): Promise<void> {
   }
 
   process.on('SIGINT', interrupt);
-  process.on('SIGTERM', () => shutdown('Arrêt en cours…', 0));
+  process.on('SIGTERM', () => shutdown('Arrêt en cours…', 0, true));
   process.on('exit', () => fullscreenTerminal?.leave());
 }
 

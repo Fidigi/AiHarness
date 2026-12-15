@@ -1,0 +1,12 @@
+plugin-current-desktop-light.png different
+plugin-catalog-state-desktop-light.png identical
+plugin-current-desktop-dark.png different
+plugin-catalog-state-desktop-dark.png identical
+plugin-current-tablet-light.png different
+plugin-catalog-state-tablet-light.png identical
+plugin-current-tablet-dark.png different
+plugin-catalog-state-tablet-dark.png identical
+plugin-current-mobile-light.png different
+plugin-catalog-state-mobile-light.png identical
+plugin-current-mobile-dark.png different
+plugin-catalog-state-mobile-dark.png identical

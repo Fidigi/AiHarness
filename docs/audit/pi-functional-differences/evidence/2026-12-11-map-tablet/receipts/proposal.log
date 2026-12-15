@@ -1,0 +1,12 @@
+6789663b665a558426f7ddb1a25738fdb278b4b76d4b025cd753ce023f62c682
+
+Running 2 tests using 1 worker
+
+/app/e2e/visual.spec.ts-snapshots/history-minimap-tablet-dark-chromium-linux.png is re-generated, writing actual.
+/app/e2e/visual.spec.ts-snapshots/history-minimap-tablet-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  1 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › tablet-dark garde la mini-carte et les fenêtres lisibles (3.5s)
+/app/e2e/visual.spec.ts-snapshots/history-minimap-tablet-light-chromium-linux.png is re-generated, writing actual.
+/app/e2e/visual.spec.ts-snapshots/history-minimap-tablet-light-chromium-linux.png is re-generated, writing actual.
+  ✓  2 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › tablet-light garde la mini-carte et les fenêtres lisibles (3.3s)
+
+  2 passed (9.0s)

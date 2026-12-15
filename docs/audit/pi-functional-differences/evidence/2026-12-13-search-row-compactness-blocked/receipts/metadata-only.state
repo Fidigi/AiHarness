@@ -1,0 +1,1 @@
+name=/aih-search-row-metadata-only-probe image=sha256:ee0908bf75ce0faa5597214b83e3ac9f0c0b18445e8888359e1edbc69a7e4f98 state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-13T08:16:28.503727744Z","FinishedAt":"2026-12-13T08:16:47.020357354Z"}

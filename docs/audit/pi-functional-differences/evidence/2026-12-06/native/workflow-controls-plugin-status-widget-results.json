@@ -1,0 +1,15 @@
+{
+  "platform": "native",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "plugin-status-widget",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\nWorktree review\n10 · 13 minutes ago\nFiles\nChanges\n src\n README.md\n@\n Settings\nWorktree review\n/audit-fixture/project\nChild agents\n0\nSide chats\nBranches\nContext\nInformation\nConversation map\naudit-status\nAudit native plugin ready\n You\nReview the implementation in this checkout. Summarize the changes and suggest an independent follow-up.\n10:25:14 AM\nCopy\nEdit from here\nNew chat from here\n Assistant\n## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```\n\nSee [README.md](README.md) for the review checklist.\n10:25:14 AM\naudit-model\n60 tokens · $0.0000\nCopy\n You\nAUDIT_ASK Ask the synthetic review question.\n10:35:58 AM\nCopy\nEdit from here\nNew chat from here\n Assistant\nAgent process\n2 process blocks\naudit-loopback/audit-model\n0.01s\n60 tokens\nTool call: audit_question\n10:35:58 AM\naudit-model\n60 tokens\nCopy\n audit_question\nTool error: audit_question\nTool is not enabled for this run: audit_question\n10:35:58 AM\nCopy\n Assistant\nAudit questionnaire completed. The approved review is recorded.\n10:35:58 AM\naudit-model\n60 tokens\nCopy\n You\nAUDIT_ASK Ask the synthetic review question.\n10:40:37 AM\nCopy\nEdit from here\nNew chat from here\n Assistant\nAgent process\n2 process blocks\naudit-loopback/audit-model\n0.03s\n60 tokens\nTool call: audit_question\n10:40:37 AM\naudit-model\n60 tokens\nCopy\n audit_question\nTool result: audit_question\nAudit answer: {\"cancelled\":false,\"value\":true}\n10:40:37 AM\nCopy\n Assistant\nAudit questionnaire completed. The approved review is recorded.\n10:40:37 AM\naudit-model\n60 tokens\nCopy\nModel\nAuto · off\noff\nminimal\nlow\nmedium\nhigh\nxhigh\nmax\nAuto · full\nconfigured\nchat-only\nread-only\ndefault\nfull\nAuto · Off\nOn\nOff\nSend\nModel: this conversation\nThinking level: this conversation\nTools: this conversation\nAuto-compaction: this conversation",
+      "tuiCustomRendererVisible": false,
+      "providerCalls": 0
+    }
+  ]
+}

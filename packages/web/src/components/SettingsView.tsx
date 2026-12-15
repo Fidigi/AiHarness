@@ -3,6 +3,7 @@
 // ============================================================
 
 import { lazy, Suspense, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
+import './modal-backdrop.css';
 import '../settings.css';
 import { createPortal } from 'react-dom';
 import { Link, useBlocker, useLocation, useNavigate } from 'react-router-dom';
@@ -21,6 +22,7 @@ import {
   type AppUpdateStatus,
 } from '../services/api';
 import { SubagentSettings } from './SubagentSettings';
+import { QueueDeliverySettings } from './QueueDeliverySettings';
 import { McpSettings } from './McpSettings';
 import { readPreferences, usePreferences } from '../store/preferences';
 import { isSettingsSection, readSettingsNavigation, writeSettingsNavigation } from '../store/settings-navigation';
@@ -505,7 +507,7 @@ function SettingsView({ entryRelease, entryEpoch, category, generalPanel, modelP
               <button type="button" disabled={providers.catalogLoading || batches.busy} onClick={() => void hydrateModelCatalog(true)}>
                 {t('settings.modelCatalog.refresh')}
               </button>
-              <ResourceGroupButtons group={t('settings.modelCatalog.manage')}
+              <ResourceGroupButtons group={t('settings.modelCatalog.manage')} presented={modelPanel === 'model'}
                 rows={visibleModelGroups.flatMap(group => group.models.map(model => ({ key: model.key, enabled: model.enabled })))}
                 disabled={!!providers.catalogLoading || batches.busy}
                 save={changes => batches.save('models', changes)} />
@@ -553,6 +555,7 @@ function SettingsView({ entryRelease, entryEpoch, category, generalPanel, modelP
                   </span>
                 </legend>
                 <ResourceGroupButtons group={getTypeLabel(group.provider as ProviderType, t)}
+                  presented={modelPanel === 'model' && selectedModelMetadata?.group === group.provider && (!modelMobile || !modelOverview)}
                   rows={group.models.map(model => ({ key: model.key, enabled: model.enabled }))}
                   disabled={!!providers.catalogLoading || batches.busy}
                   save={changes => batches.save('models', changes)} />
@@ -657,6 +660,7 @@ function SettingsView({ entryRelease, entryEpoch, category, generalPanel, modelP
                   data-settings-group={JSON.stringify([group.scope, group.source])}>
                   <legend>{t(`settings.skills.scope.${group.scope}`)}{group.source && ` · ${group.source}`}</legend>
                   <ResourceGroupButtons group={group.source || t(`settings.skills.scope.${group.scope}`)}
+                    presented={category === 'skills' && selectedSkillMetadata?.group === JSON.stringify([group.scope, group.source]) && (!skillMobile || !skillOverview)}
                     rows={group.skills.map(skill => ({ key: skill.key, enabled: skill.modelInvocable }))}
                     disabled={!!skills.loading || batches.busy} save={changes => batches.save('skills', changes)} />
                   {group.skills.map((skill, index) => (
@@ -753,6 +757,7 @@ function SettingsView({ entryRelease, entryEpoch, category, generalPanel, modelP
           <label className="preference-toggle"><input type="checkbox" checked={preferences.selectionActions}
             onChange={event => setPreferences({ selectionActions: event.target.checked })} /> {t('settings.selectionActions')}</label>
         </div>
+        {category === 'general' && generalPanel === 'behavior' && <QueueDeliverySettings />}
       </section>
       <div hidden={category !== 'general' || generalPanel !== 'behavior'}><DefaultModelSettings key={`provider-defaults:${providerReload}`} /></div>
 

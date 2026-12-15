@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../hooks/useI18n';
+import './command-palette.css';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { searchFiles } from '../services/api';
 import { shortcutLabel } from '../services/keyboard';

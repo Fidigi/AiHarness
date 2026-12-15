@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/markdown.spec.ts:237:1 › file preview and noninteractive minimap share currency, CJK and math semantics (941ms)
+  ✓  2 [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets en 1440 light › keeps exact history navigation and footer actions independently reachable (933ms)
+  ✓  3 [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets fr 1440 dark › keeps exact history navigation and footer actions independently reachable (827ms)
+  ✓  4 [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable (950ms)
+  ✓  5 [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable (866ms)
+  ✓  6 [chromium] › e2e/sessions.spec.ts:363:3 › Sessions › charge un historique long par fenêtres, rejoint une entrée exacte et préserve l’ancre (932ms)
+
+  6 passed (7.5s)

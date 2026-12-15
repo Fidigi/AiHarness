@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/side-queue.spec.ts:9:3 › en-1440-light › shows counts only for the exact observed side queue (787ms)
+  ✓  2 [chromium] › e2e/side-queue.spec.ts:9:3 › fr-1440-dark › shows counts only for the exact observed side queue (617ms)
+  ✓  3 [chromium] › e2e/side-queue.spec.ts:9:3 › fr-320-light › shows counts only for the exact observed side queue (494ms)
+  ✓  4 [chromium] › e2e/side-queue.spec.ts:9:3 › en-390-dark › shows counts only for the exact observed side queue (592ms)
+  ✓  5 [chromium] › e2e/side-tool-status.spec.ts:8:3 › desktop-light › keeps exact side tool activity and Stop visible while reading history (515ms)
+  ✓  6 [chromium] › e2e/side-tool-status.spec.ts:8:3 › desktop-dark › keeps exact side tool activity and Stop visible while reading history (518ms)
+  ✓  7 [chromium] › e2e/side-tool-status.spec.ts:8:3 › mobile-light › keeps exact side tool activity and Stop visible while reading history (675ms)
+  ✓  8 [chromium] › e2e/side-tool-status.spec.ts:8:3 › mobile-dark › keeps exact side tool activity and Stop visible while reading history (672ms)
+
+  8 passed (6.8s)

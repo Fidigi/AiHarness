@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/file-source-copy.spec.ts:9:3 › en-1440-light › reports source copy without moving focus or leaking feedback to another file (1.0s)
+  ✓  2 [chromium] › e2e/file-source-copy.spec.ts:9:3 › fr-1440-dark › reports source copy without moving focus or leaking feedback to another file (790ms)
+  ✓  3 [chromium] › e2e/file-source-copy.spec.ts:9:3 › fr-320-light › reports source copy without moving focus or leaking feedback to another file (888ms)
+  ✓  4 [chromium] › e2e/file-source-copy.spec.ts:9:3 › en-390-dark › reports source copy without moving focus or leaking feedback to another file (758ms)
+
+  4 passed (5.3s)

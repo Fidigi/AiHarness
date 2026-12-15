@@ -1,0 +1,10 @@
+.capabilities-panel { max-height: 40vh; overflow: auto; padding: .75rem 1rem; border-bottom: 1px solid var(--border-subtle); background: var(--surface-panel); }
+.capabilities-panel:focus-visible { outline-offset: -3px; }
+.capabilities-panel > details { margin-bottom: .5rem; border: 1px solid var(--border-subtle); border-radius: 5px; }
+.capabilities-panel summary { padding: .5rem; cursor: pointer; }
+@media (pointer: coarse) {
+  .capabilities-panel summary { min-height: 44px; align-content: center; }
+}
+.capabilities-panel :is(pre, p) { overflow: auto; padding: .55rem; border-top: 1px solid var(--border-subtle); white-space: pre-wrap; }
+.capabilities-panel pre { overflow-wrap: anywhere; }
+.tool-definition { margin: .35rem; background: var(--surface-raised); }
