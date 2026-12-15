@@ -73,7 +73,7 @@ function QuotePicker({ fr, cwd, sessionId, sessions, items, onAdd }: {
     {pending && <p role="status">{fr ? 'Chargement de l’aperçu…' : 'Loading preview…'}</p>}
     {failed && <p role="alert">{fr ? 'Citation indisponible.' : 'Quote unavailable.'}</p>}
     {preview ? <>
-      <p>{preview.title}{preview.truncated ? (fr ? ' (tronquée)' : ' (truncated)') : ''}</p>
+      {preview.truncated && <p role="status">{fr ? 'Aperçu tronqué.' : 'Truncated preview.'}</p>}
       <pre ref={excerpt} aria-label={fr ? 'Aperçu de la citation' : 'Quote preview'} tabIndex={0}>{preview.text}</pre>
       <button type="button" onClick={() => onAdd(preview)}>{fr ? 'Ajouter la citation' : 'Add quote'}</button>
       <button type="button" onClick={() => { setPreview(undefined); search.current?.focus(); }}>{fr ? 'Choisir une autre source' : 'Choose another source'}</button>

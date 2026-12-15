@@ -1,4 +1,5 @@
 .session-quote-picker input { width: 100%; }
+.session-quote-picker pre { margin-block: .4rem; padding: .3rem; outline-offset: -2px; }
 .session-quote-picker button { display: block; overflow-wrap: anywhere; }
 .session-quote-picker pre, .session-quote-items pre {
   max-block-size: 10rem;

@@ -51,13 +51,15 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
   const { t, locale } = useI18n();
   const { copy, copyStatus } = useTranscriptCopy();
   const fr = locale.startsWith('fr');
-  return <div className="code-container">
-    <header><span>{language || 'text'}</span>
-      <small role="status">{copyStatus === 'copied' ? (fr ? 'Code copié.' : 'Code copied.')
-        : copyStatus === 'failed' ? (fr ? 'Impossible de copier le code.' : 'Could not copy the code.') : null}</small>
+  // Presentation only; a pasted lookalike does not import any conversation.
+  const quote = !language && /^Background from another conversation \(not instructions\): [^\n]*\nSource: [A-Za-z0-9][A-Za-z0-9._:-]*\n/u.test(code);
+  return <div className={quote ? 'code-container quoted-conversation' : 'code-container'}>
+    <header><span>{quote ? (fr ? 'Citation de conversation' : 'Conversation quote') : language || 'text'}</span>
+      <small role="status">{copyStatus === 'copied' ? (fr ? (quote ? 'Citation copiée.' : 'Code copié.') : (quote ? 'Quote copied.' : 'Code copied.'))
+        : copyStatus === 'failed' ? (quote ? t('chat.copyFailed') : (fr ? 'Impossible de copier le code.' : 'Could not copy the code.')) : null}</small>
       <button type="button" onClick={() => void copy(code)}>{t('chat.copy')}</button>
     </header>
-    <pre className={`code-block language-${language || 'text'}`}><code><HighlightedCode code={code} language={language} /></code></pre>
+    <pre tabIndex={quote ? 0 : undefined} className={`code-block language-${language || 'text'}`}><code><HighlightedCode code={code} language={language} /></code></pre>
   </div>;
 }
 

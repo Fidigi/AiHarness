@@ -328,7 +328,11 @@ for (const fr of [false, true]) test.describe(`native conversation quotes ${fr ?
     await page.reload();
     const user = page.locator('.message.user');
     await expect(user).toHaveCount(1);
-    await expect(user).toContainText('Later committed source text.');
+    const replay = user.locator('.quoted-conversation');
+    await expect(replay).toContainText(fr ? 'Citation de conversation' : 'Conversation quote');
+    const quoteBody = replay.locator('pre');
+    await expect(quoteBody).toContainText('Later committed source text.');
+    expect(await quoteBody.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
     expect((await state(page, target.id)).session.messages[0]?.content).toBe(expected);
     const exported = await page.request.get(`${base}/api/sessions/${target.id}/export`);
     expect(exported.status()).toBe(200);
