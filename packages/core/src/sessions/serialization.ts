@@ -71,10 +71,15 @@ export function serializeSession(session: Session): SerializedSession {
   return {
     ...rest,
     providerConfig: redactProviderConfig(providerConfig),
-    messages: messages.map(message => ({
-      ...message,
-      timestamp: message.timestamp.toISOString(),
-    })),
+    messages: messages.map(message => {
+      const metadata = message.metadata;
+      if (metadata && Object.hasOwn(metadata, 'reasoningDrops')) {
+        const { reasoningDrops: _drops, ...publicMetadata } = metadata;
+        return { ...message, metadata: Object.keys(publicMetadata).length ? publicMetadata : undefined,
+          timestamp: message.timestamp.toISOString() };
+      }
+      return { ...message, timestamp: message.timestamp.toISOString() };
+    }),
     ...(commands ? {
       commands: commands.map(command => ({
         ...command,

@@ -58,7 +58,7 @@ import { createTerminalRouter } from './api/terminal-routes.js';
 import {
   MAX_MESSAGE_PAGE_SIZE,
   serializeSessionPage,
-  sessionCacheNotices,
+  sessionTranscriptNotices,
 } from './api/session-pagination.js';
 import {
   authenticationMiddleware,
@@ -1053,8 +1053,7 @@ export function createApp(config?: ServerConfig): express.Application {
         ...(expectedCwd !== undefined ? { source: { id: session.id, cwd: session.cwd, title: session.title,
           ...(readSideChat(session) === undefined && session.metadata?.subagent !== true && !session.parentAgentId ? { recoveryRoot: true } : {}) } } : {}),
         ...serialized.messagePage,
-        ...await sessionCacheNotices(sm, session.id, serialized.messages.map(message => message.id),
-          configurationStore.get('global').showCacheMissNotices !== false),
+        ...await sessionTranscriptNotices(sm, session, serialized.messages.map(message => message.id), configurationStore),
         // Retained for clients of the first paged-route revision.
         hasMore: serialized.messagePage.hasMoreBefore,
       });
@@ -1256,8 +1255,7 @@ export function createApp(config?: ServerConfig): express.Application {
           })
         : serializeSession(session);
       sendBoundedJson(res, { ...serialized,
-        ...await sessionCacheNotices(sm, session.id, serialized.messages.map(message => message.id),
-          configurationStore.get('global').showCacheMissNotices !== false),
+        ...await sessionTranscriptNotices(sm, session, serialized.messages.map(message => message.id), configurationStore),
       });
     } catch {
       console.error('[Server] Failed to get a session.');

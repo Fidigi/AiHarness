@@ -628,7 +628,9 @@ export interface ScopedConfigurationValues {
   thinkingBudgets?: import('../providers/thinking-budgets.js').ThinkingBudgets;
   toolPreset?: Session['toolPreset'];
   autoCompaction?: boolean;
-  /** Global Web presentation only; never disables billable cache warming. */
+  /** Web presentation only. Project keys override the corresponding global choice. */
+  notices?: Partial<import('../providers/cache-notices.js').TranscriptNoticeSettings>;
+  /** Legacy global Web display switch, read only for migration. */
   showCacheMissNotices?: boolean;
   steeringMode?: import('../config/agent-settings.js').AgentQueueMode;
   followUpMode?: import('../config/agent-settings.js').AgentQueueMode;

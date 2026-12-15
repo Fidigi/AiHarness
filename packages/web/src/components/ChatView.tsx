@@ -2193,8 +2193,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
         </>
       )}
     </footer>
-    {!!currentSession.cacheNotices?.length && <Suspense fallback={null}>
-      <CacheNotices notices={currentSession.cacheNotices!} messageId={message.id} locale={locale} />
+    {!!currentSession.transcriptNotices?.length && <Suspense fallback={null}>
+      <CacheNotices notices={currentSession.transcriptNotices} messageId={message.id} locale={locale} />
     </Suspense>}
   </article>;
   };

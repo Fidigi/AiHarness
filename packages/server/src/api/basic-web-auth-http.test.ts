@@ -94,7 +94,7 @@ it('exchanges Basic for a user cookie under trusted HTTPS without authorizing di
   expect(await status({ Cookie })).toMatchObject({ authenticated: true, role: 'user' });
   expect((await fetch(base + '/api/sessions', { headers: { Cookie } })).status).toBe(200);
   expect((await fetch(base + '/api/configuration/scope', { method: 'PATCH', headers: { Cookie, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ scope: 'global', values: { showCacheMissNotices: false } }) })).status).toBe(403);
+    body: JSON.stringify({ scope: 'global', values: { notices: { cacheMisses: true } } }) })).status).toBe(403);
   const native = await fetch(base + '/api/auth/login', { method: 'POST', headers: { ...proxy, 'Content-Type': 'application/json' },
     body: JSON.stringify({ token: 'disposable-basic-test-admin' }) });
   expect(await native.json()).toMatchObject({ authenticated: true, role: 'admin' });

@@ -1,4 +1,4 @@
-import type { CacheTranscriptNotice, Message, TokenUsage } from '@ai-harness/core';
+import type { Message, TokenUsage, TranscriptNotice } from '@ai-harness/core';
 import { useI18n } from '../hooks/useI18n';
 import { cacheNoticeText } from './cache-notice-messages';
 
@@ -31,10 +31,10 @@ function messageUsageDetails(usage: TokenUsage, locale: string): string {
 }
 
 export default function CacheNotices({ notices, messageId, locale }: {
-  notices: CacheTranscriptNotice[]; messageId: string; locale: string;
+  notices: TranscriptNotice[]; messageId: string; locale: string;
 }) {
   return <>{notices.filter(notice => notice.afterEntryId === messageId).map(notice =>
-    <aside key={notice.id} className="notice cache-notice" style={{ color: 'var(--text-primary)' }} role="note" data-cache-notice={notice.id}>
+    <aside key={notice.id} className="notice cache-notice" style={{ color: 'var(--text-primary)' }} role="note" data-notice-kind={notice.kind}>
       {cacheNoticeText(notice, locale)}
     </aside>)}</>;
 }

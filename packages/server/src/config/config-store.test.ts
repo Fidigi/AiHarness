@@ -71,20 +71,31 @@ describe('ConfigurationStore', () => {
     expect(reloaded.get('project', 'project-1')).toEqual({ thinkingBudgets: { high: 7000 } });
   });
 
-  it('persists global-only cache visibility without accepting nonboolean or lower-scope overrides', async () => {
+  it.each([true, false])('migrates a legacy notice switch (%s) passively and layers individual project choices', async legacy => {
     const file = await storePath(), store = new ConfigurationStore(file);
+    const defaults = { cacheMisses: false, cacheWarming: false, compactionCosts: false, reasoningDrops: false };
     await store.load();
-    await store.patch('global', { showCacheMissNotices: false });
-    for (const scope of ['project', 'session'] as const) {
-      await expect(store.patch(scope, { showCacheMissNotices: true }, 'scope')).rejects.toMatchObject({ status: 400 });
-      await expect(store.patch(scope, { showCacheMissNotices: null }, 'scope')).rejects.toMatchObject({ status: 400 });
-      await expect(store.replace(scope, { showCacheMissNotices: false }, 'scope')).rejects.toMatchObject({ status: 400 });
-    }
-    await expect(store.patch('global', { showCacheMissNotices: 'off' })).rejects.toMatchObject({ status: 400 });
+    expect(store.getNoticeSettings()).toEqual(defaults);
+    await mkdir(path.dirname(file));
+    const original = JSON.stringify({ version: 1, global: { showCacheMissNotices: legacy, notices: { cacheMisses: !legacy } },
+      projects: { p: { notices: { cacheWarming: !legacy } } }, sessions: {} });
+    await writeFile(file, original);
+    await store.load();
+    expect(store.getNoticeSettings('p')).toEqual({ cacheMisses: !legacy, cacheWarming: !legacy, compactionCosts: legacy, reasoningDrops: legacy });
+    expect(store.getNoticeSettings('other')).toEqual({ cacheMisses: !legacy, cacheWarming: legacy, compactionCosts: legacy, reasoningDrops: legacy });
+    expect(await readFile(file, 'utf8')).toBe(original);
+    await store.patch('project', { notices: { reasoningDrops: !legacy } }, 'p');
+    expect((await store.patch('project', { notices: { cacheWarming: null } }, 'p')).notices).toEqual({ reasoningDrops: !legacy });
+    await expect(store.patch('session', { notices: null }, 's')).rejects.toMatchObject({ status: 400 });
+    await expect(store.replace('session', { notices: { cacheMisses: true } }, 's')).rejects.toMatchObject({ status: 400 });
+    await expect(store.patch('global', { notices: { cacheWarming: 'off' } })).rejects.toMatchObject({ status: 400 });
+    await expect(store.patch('project', { notices: { unknown: true } }, 'p')).rejects.toMatchObject({ status: 400 });
+    expect(await readFile(file, 'utf8')).not.toContain('showCacheMissNotices');
     const reloaded = new ConfigurationStore(file); await reloaded.load();
-    expect(reloaded.get('global').showCacheMissNotices).toBe(false);
-    await reloaded.patch('global', { showCacheMissNotices: null });
-    expect(reloaded.get('global').showCacheMissNotices).toBeUndefined();
+    expect(reloaded.effective({ projectId: 'p' }).values.notices).toEqual({ cacheMisses: !legacy, cacheWarming: legacy,
+      compactionCosts: legacy, reasoningDrops: !legacy });
+    await reloaded.patch('global', { notices: null });
+    expect(reloaded.getNoticeSettings()).toEqual(defaults);
   });
 
   it('persists independent queue delivery defaults and rejects invalid or nonglobal writes', async () => {

@@ -274,11 +274,16 @@ export class WorkspaceManager {
     return destination;
   }
 
+  /** Persisted checkout identity only; computing it grants no filesystem access. */
+  static idForCanonicalPath(cwd: string): string {
+    return createHash('sha256').update(cwd).digest('hex').slice(0, 24);
+  }
+
   async describe(cwd: string, trusted: boolean): Promise<WorkspaceDescriptor> {
     const canonical = await this.resolve(cwd, { kind: 'directory' });
     const git = trusted ? await this.gitInfo(canonical) : undefined;
     return {
-      id: createHash('sha256').update(canonical).digest('hex').slice(0, 24),
+      id: WorkspaceManager.idForCanonicalPath(canonical),
       cwd: canonical,
       displayPath: this.canonicalHome && inside(this.canonicalHome, canonical)
         ? (canonical === this.canonicalHome ? '~' : `~/${path.relative(this.canonicalHome, canonical).split(path.sep).join('/')}`)

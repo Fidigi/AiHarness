@@ -62,11 +62,19 @@ Anthropic JSON and final cumulative SSE usage distinguish one-hour writes as a s
 
 `before:cache:warm` receives the economic decision and signal; only `action: 'warm' | 'stop'` controls the result. Hook failure falls back to economics. A different action is an explicit extension override, recorded with usage. Economics and time horizons are not a global monetary cap.
 
-[WARNING] Warming is potentially billable. `showCacheMissNotices: false` hides presentation only; it never disables the scheduler, changes usage or grants/revokes credentials.
+[WARNING] Warming is potentially billable. Hiding any transcript notice never disables the scheduler, changes usage or grants/revokes credentials.
 
-CLI composes its trusted agent/project setting (default true) when seeding history and at idle prompt boundaries. Both terminal hosts omit notices if owned ancestry is unavailable and otherwise retain bounded inert historical notices; regular output cannot erase earlier printed lines after a visibility change. Print/JSON/RPC framing remains unchanged. No warming request is started by viewing history.
+CLI composes its trusted `showCacheMissNotices` agent/project setting (default true) when seeding history and at idle prompt boundaries. Both terminal hosts omit notices if owned ancestry is unavailable; regular output cannot erase earlier printed lines after a visibility change. Print/JSON/RPC framing remains unchanged.
 
-Web's independent administrator-owned `config.json` global boolean defaults to true. Provider Settings → Prompt cache controls it for all browser clients; project/session writes refuse, and `null` resets the default. Authenticated session GET/message pages and canonical agent snapshots return only derived notices anchored to their visible message IDs plus the visibility flag, never router state or raw receipts. If complete owned ancestry is unavailable (for example inherited child references), omit auxiliary notices rather than fail history reads or guess from a raw journal; Core routing/state reads remain strict. The store merges page notices by anchor and discards hidden/replaced anchors. A view reload/reconnect fetches current preference/history. Current clients do not receive an immediate cross-tab settings broadcast. Optional accounting/notice presentation loads only with messages, preserving the eager bundle budget and existing time/token/cost labels.
+In Web **Settings → Provider connections → Transcript notices**, an administrator can independently display cache misses, cache warming, summary costs (compaction and branch summaries), and provider-reported reasoning drops. All four default to off. A project overrides only its explicitly set keys, including `false`. Use the native `PATCH /api/configuration/scope` with a checkout's workspace ID, for example:
+
+```json
+{"scope":"project","scopeId":"<workspace descriptor id>","values":{"notices":{"cacheWarming":true,"compactionCosts":false}}}
+```
+
+The keys are `cacheMisses`, `cacheWarming`, `compactionCosts` and `reasoningDrops`. A key set to `null` inherits from the lower layer; `notices: null` clears that scope's choices. Session-level settings are refused. On load the old global `showCacheMissNotices` boolean fills missing keys without rewriting the file; the next configuration mutation that writes the file stores the migrated form. An explicit new key wins over the legacy value.
+
+Session reads derive `transcriptNotices` and `noticeKinds` from the exact selected ancestry and the requested message window. The notices show known summary usage and bounded successful Anthropic Messages/Responses drop counts (not raw provider diagnostics, IDs or reasons). Unpriced summaries do not get a fabricated cost. No journal rewrite, model call, runtime preparation or warming request occurs on read. Missing ancestry omits notices; all-off and metadata-only reads need no ancestry for notices. The browser's bounded tab cache keeps only notices whose message it retains. Older pages restore their own notices; reload and reconnect fetch current preferences without an immediate cross-tab broadcast.
 
 ## Critical Flows
 

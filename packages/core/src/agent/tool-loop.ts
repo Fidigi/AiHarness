@@ -261,6 +261,14 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
     }
     await options.onAssistantResponse?.(response, round, durationMs);
     const toolCalls = response.toolCalls ?? [];
+    const drops = response.reasoningDrops;
+    const metadata = {
+      ...(response.stopReason === 'length' ? { stopReason: 'length' } : {}),
+      ...(response.providerThinkingLevel !== undefined ? { providerThinkingLevel: response.providerThinkingLevel } : {}),
+      ...(response.selection ? { selection: response.selection, thinkingLevel: response.thinkingLevel } : {}),
+      ...(typeof drops === 'number' && Number.isSafeInteger(drops) && drops > 0 && drops <= 4096 ? { reasoningDrops: drops } : {}),
+    };
+    const publicationMetadata = Object.keys(metadata).length ? { metadata } : {};
 
     if (toolCalls.length === 0) {
       let partialId:string|undefined;
@@ -273,11 +281,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
           model: response.model,
           ...(response.api ? { api: response.api } : {}),
           usage: normalizeUsage(response.usage),
-          ...((response.stopReason === 'length' || response.selection || response.providerThinkingLevel !== undefined) ? { metadata: {
-            ...(response.stopReason === 'length' ? { stopReason: 'length' } : {}),
-            ...(response.providerThinkingLevel !== undefined ? { providerThinkingLevel: response.providerThinkingLevel } : {}),
-            ...(response.selection ? { selection: response.selection, thinkingLevel: response.thinkingLevel } : {}),
-          } } : {}),
+          ...publicationMetadata,
           durationMs,
         }, { signal: options.signal, ...(response.stopReason === 'length' ? { skipAutoCompaction: true } : {}) });
       }
@@ -312,11 +316,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
       model: response.model,
       ...(response.api ? { api: response.api } : {}),
       usage: normalizeUsage(response.usage),
-      ...((response.stopReason === 'length' || response.selection || response.providerThinkingLevel !== undefined) ? { metadata: {
-        ...(response.stopReason === 'length' ? { stopReason: 'length' } : {}),
-        ...(response.providerThinkingLevel !== undefined ? { providerThinkingLevel: response.providerThinkingLevel } : {}),
-        ...(response.selection ? { selection: response.selection, thinkingLevel: response.thinkingLevel } : {}),
-      } } : {}),
+      ...publicationMetadata,
       durationMs,
     }, { signal: options.signal, ...(response.stopReason === 'length' ? { skipAutoCompaction: true } : {}) });
 

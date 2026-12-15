@@ -17,7 +17,7 @@ import type { RuntimeServices } from '../runtime/services.js';
 import type { CommandEvent } from '../runtime/command-runtime.js';
 import { resolveAgentRunPolicy } from '../runtime/agent-run-policy.js';
 import { resolveEffectiveConfiguration } from '../config/effective-configuration.js';
-import { serializeSessionPage, sessionCacheNotices, visibleCustomText } from './session-pagination.js';
+import { serializeSessionPage, sessionTranscriptNotices, visibleCustomText } from './session-pagination.js';
 import { capturePackageCaller, requireCapability } from '../security/request-security.js';
 import { SseChannel } from './sse-channel.js';
 import { agentEventPolicy } from './agent-event-policy.js';
@@ -1017,7 +1017,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       const activeNavigationLabel = leaf && manager.getNavigationLabel(session.id, leaf);
       let entries:ReturnType<typeof manager.getActiveBranchEntries>|undefined;
       const read=()=>entries??=manager.getActiveBranchEntries(session.id);
-      const notices=await sessionCacheNotices(manager,session.id,serialized.messages.map(row=>row.id),services.configurationStore.get('global').showCacheMissNotices!==false,read);
+      const notices=await sessionTranscriptNotices(manager,session,serialized.messages.map(row=>row.id),services.configurationStore,read);
       let items:ReturnType<typeof visibleCustomText>=[];
       if(sameTree && sameTree() && cwd){
         try{

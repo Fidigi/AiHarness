@@ -231,8 +231,8 @@ export { VirtualModelRegistry, VirtualModelRoutingError, resolveVirtualModelFall
 export type { VirtualModelDefinition, VirtualModelRequest, VirtualModelContext, VirtualModelReason, PhysicalModelSelection } from './providers/virtual-models.js';
 export { CacheWarmer, DEFAULT_CACHE_WARMING_MODE, getCacheWarmingDelayMs, evaluateCacheWarming, getSessionCacheWarmer, getSessionCacheWarmingStatus, disposeSessionCacheWarmers } from './providers/cache-warmer.js';
 export type { CacheWarmingMode, CacheWarmingDecision, CacheWarmingStatus, CacheWarmRequest } from './providers/cache-warmer.js';
-export { getCacheWarmUsage, getCacheTranscriptNotices } from './providers/cache-notices.js';
-export type { CacheWarmUsage, CacheTranscriptNotice } from './providers/cache-notices.js';
+export { getCacheWarmUsage, getCacheTranscriptNotices, getTranscriptNotices, TRANSCRIPT_NOTICE_SETTING } from './providers/cache-notices.js';
+export type { CacheWarmUsage, CacheTranscriptNotice, TranscriptNotice, TranscriptNoticeSettings } from './providers/cache-notices.js';
 export {
   PUBLISHED_MODEL_METADATA_VERSION,
   PUBLISHED_THINKING_LEVELS,

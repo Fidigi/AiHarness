@@ -134,14 +134,14 @@ export interface SessionMessagePageInfo {
 }
 
 /** Session JSON contract. Dates are ISO strings until the store hydrates them. */
-export interface CacheNoticeProjection {
-  cacheNotices?: import('@ai-harness/core').CacheTranscriptNotice[];
-  showCacheMissNotices?: boolean;
+export interface TranscriptNoticeProjection {
+  transcriptNotices?: import('@ai-harness/core').TranscriptNotice[];
+  noticeKinds?: import('@ai-harness/core').TranscriptNotice['kind'][];
 }
-export type ApiSession = SerializedSession & CacheNoticeProjection & { messagePage?: SessionMessagePageInfo; activeNavigationLabel?: string;
+export type ApiSession = SerializedSession & TranscriptNoticeProjection & { messagePage?: SessionMessagePageInfo; activeNavigationLabel?: string;
   sideChat?: { parentSessionId: string; boundaryEntryId: string } };
 
-export interface SessionMessagePage extends SessionMessagePageInfo, CacheNoticeProjection {
+export interface SessionMessagePage extends SessionMessagePageInfo, TranscriptNoticeProjection {
   source?: Pick<ApiSession, 'id' | 'cwd' | 'title'> & { recoveryRoot?: true };
   messages: SerializedSession['messages'];
   /** Compatibility with the first server-side pagination response. */

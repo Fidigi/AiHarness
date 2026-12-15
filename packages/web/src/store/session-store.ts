@@ -30,7 +30,7 @@ import {
 } from '../services/api.js';
 import type {
   ApiSession,
-  CacheNoticeProjection,
+  TranscriptNoticeProjection,
   SessionMessagePage,
   SessionMessagePageInfo,
 } from '../services/api.js';
@@ -52,7 +52,7 @@ export interface StoredMessagePage extends SessionMessagePageInfo {
   loadedRanges: LoadedMessageRange[];
 }
 
-export interface StoredSession extends Session, CacheNoticeProjection {
+export interface StoredSession extends Session, TranscriptNoticeProjection {
   activeNavigationLabel?: string;
   sideChat?: ApiSession['sideChat'];
   draft?: boolean;
@@ -378,10 +378,20 @@ function sameMessageWindow(previous: SessionMessagePageInfo | undefined, next: S
   return !!previous && previous.revision === next.revision && previous.total === next.total && previous.tailMessageId === next.tailMessageId;
 }
 
+function messageRanges(entries: [number, Message][]): LoadedMessageRange[] {
+  const ranges: LoadedMessageRange[] = [];
+  for (const [index] of entries) {
+    const previous = ranges.at(-1);
+    if (previous?.end === index) previous.end = index + 1;
+    else ranges.push({ start: index, end: index + 1 });
+  }
+  return ranges;
+}
+
 function mergeMessageWindow(
   session: StoredSession,
   rawMessages: SessionMessagePage['messages'],
-  page: SessionMessagePageInfo & CacheNoticeProjection,
+  page: SessionMessagePageInfo & TranscriptNoticeProjection,
 ): StoredSession {
   const hydrated = cloneDto(rawMessages).map(message => ({ ...message, timestamp: asDate(message.timestamp) }));
   const previous = session.messagePage;
@@ -400,12 +410,6 @@ function mergeMessageWindow(
     if (index < 0 || index >= page.total) indexed.delete(index);
   }
   const entries = [...indexed.entries()].sort(([left], [right]) => left - right);
-  const ranges: LoadedMessageRange[] = [];
-  for (const [index] of entries) {
-    const previous = ranges.at(-1);
-    if (previous && previous.end === index) previous.end = index + 1;
-    else ranges.push({ start: index, end: index + 1 });
-  }
   const first = entries[0];
   const last = entries.at(-1);
   const firstIndex = first?.[0] ?? page.end;
@@ -413,10 +417,11 @@ function mergeMessageWindow(
   return {
     ...session,
     messages: entries.map(([, message]) => message),
-    cacheNotices: page.showCacheMissNotices === false ? [] : [
-      ...(reset ? [] : (session.cacheNotices ?? []).filter(notice => !hydrated.some(message => message.id === notice.afterEntryId))),
-      ...(page.cacheNotices ?? []),
-    ].filter(notice => entries.some(([, message]) => message.id === notice.afterEntryId)),
+    transcriptNotices: [
+      ...(reset ? [] : (session.transcriptNotices ?? []).filter(notice => !hydrated.some(message => message.id === notice.afterEntryId))),
+      ...(page.transcriptNotices ?? []),
+    ].filter(notice => (!page.noticeKinds || page.noticeKinds.includes(notice.kind))
+      && entries.some(([, message]) => message.id === notice.afterEntryId)),
     messagePage: storedPage({
       ...page,
       start: firstIndex,
@@ -425,7 +430,7 @@ function mergeMessageWindow(
       hasMoreAfter: lastIndex + 1 < page.total,
       nextBefore: firstIndex > 0 ? first?.[1].id : undefined,
       nextAfter: lastIndex + 1 < page.total ? last?.[1].id : undefined,
-    }, ranges),
+    }, messageRanges(entries)),
   };
 }
 
@@ -452,9 +457,9 @@ function mergeStoredSession(previous: StoredSession | undefined, remote: ApiSess
     ...base,
     messages: previous.messages,
     messagePage: previous.messagePage,
-    cacheNotices: previous.cacheNotices,
+    transcriptNotices: previous.transcriptNotices,
   }, remote.messages, { ...incoming.messagePage,
-    cacheNotices: incoming.cacheNotices, showCacheMissNotices: incoming.showCacheMissNotices,
+    transcriptNotices: incoming.transcriptNotices, noticeKinds: incoming.noticeKinds,
   });
 }
 
@@ -483,12 +488,7 @@ function sessionViewCacheKey(workspaceId: string, version = SESSION_VIEW_CACHE_V
 
 function cacheBoundedSession(session: StoredSession, messageLimit = 160): StoredSession {
   const entries = messageLimit > 0 ? [...indexedMessages(session).entries()].slice(-messageLimit) : [];
-  const ranges: LoadedMessageRange[] = [];
-  for (const [index] of entries) {
-    const previous = ranges.at(-1);
-    if (previous?.end === index) previous.end = index + 1;
-    else ranges.push({ start: index, end: index + 1 });
-  }
+  const messageIds = new Set(entries.map(([, message]) => message.id));
   const first = entries[0]?.[0] ?? session.messagePage?.total ?? 0;
   const last = entries.at(-1)?.[0] ?? first - 1;
   const providerConfig = session.providerConfig
@@ -498,6 +498,8 @@ function cacheBoundedSession(session: StoredSession, messageLimit = 160): Stored
     ...session,
     ...(providerConfig ? { providerConfig } : {}),
     messages: entries.map(([, message]) => message),
+    transcriptNotices: Array.isArray(session.transcriptNotices)
+      ? session.transcriptNotices.filter(notice => messageIds.has(notice?.afterEntryId)) : undefined,
     commands: session.commands?.slice(-20).map(command => ({
       ...command,
       output: (command.output ?? '').slice(-50_000),
@@ -513,7 +515,7 @@ function cacheBoundedSession(session: StoredSession, messageLimit = 160): Stored
         hasMoreAfter: last + 1 < session.messagePage.total,
         nextBefore: first > 0 ? entries[0]?.[1].id : undefined,
         nextAfter: last + 1 < session.messagePage.total ? entries.at(-1)?.[1].id : undefined,
-      }, ranges),
+      }, messageRanges(entries)),
     } : {}),
   };
 }

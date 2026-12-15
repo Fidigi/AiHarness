@@ -45,7 +45,7 @@ for (const theme of ['light', 'dark', 'mist', 'rose', 'pine', 'system-light', 's
       { role: 'user', content: 'Inspect the workspace.' },
       { role: 'assistant', content: 'Readable content\n\n```ts\nconst label = "hello"; // readable comment\nconst count = 42;\n```' },
     ]);
-    session.cacheNotices = [{ id: 'theme-cache-warm', afterEntryId: session.messages[1]!.id, kind: 'cache_warm', costUsd: 0.001 }];
+    session.transcriptNotices = [{ id: 'theme-cache-warm', afterEntryId: session.messages[1]!.id, kind: 'cache_warm', costUsd: 0.001 }];
     session.messages[1]!.blocks = [
       { type: 'text', text: session.messages[1]!.content },
       { type: 'tool_call', id: 'theme-output', name: 'bash', input: { command: 'printf synthetic-output' } },

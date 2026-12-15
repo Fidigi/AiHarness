@@ -373,7 +373,7 @@ export async function createRuntimeServices(
         return readExtensionHostSettings({toolPreset:values.toolPreset,
           autoCompaction:Object.getOwnPropertyDescriptor(sessionManager.getCompactionSettings(), 'enabled')?.value === true
             && (session.autoCompaction ?? values.autoCompaction) !== false,
-          codemodeMode:values.codemodeMode, showCacheMissNotices:configurationStore.get('global').showCacheMissNotices !== false});
+          codemodeMode:values.codemodeMode, showCacheMissNotices:configurationStore.getNoticeSettings(session.workspaceId).cacheMisses});
       },
       resolveHostSelection: async (session,_signal,current) => readAgentSelection(selectionServices(agentRuntime.getSessionExtensionRegistry(session.id)),session,current),
       applyHostSelection: async (session,change,signal,current,isCurrent) => {

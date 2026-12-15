@@ -350,6 +350,8 @@ export interface ChatResponse {
   stopReason?: 'length';
   /** Provider-supplied visible reasoning summary/process text, when available. */
   reasoning?: string;
+  /** Count of provider-reported dropped reasoning items. No raw diagnostics. */
+  reasoningDrops?: number;
   /** Ordered completed native content, including sensitive opaque continuation fields. */
   blocks?: MessageContentBlock[];
   model?: string;
@@ -2929,9 +2931,22 @@ function providerResponseRecord(value: unknown): ProviderResponseRecord | undefi
     : undefined;
 }
 
+/** Count only the protocol's explicit drop records, never IDs, paths, or free-form reasons. */
+function reasoningDropCount(value: unknown, anthropic: boolean): number | undefined {
+  if (!Array.isArray(value) || value.length > 4096) return undefined;
+  let count = 0;
+  for (const candidate of value) {
+    const row = providerResponseRecord(candidate);
+    if (anthropic ? row?.type === 'thinking_dropped'
+      : row?.type === 'reasoning' && row.action === 'removed' && row.reason !== 'turn_boundary') count++;
+  }
+  return count || undefined;
+}
+
 type ResponsesAccumulator = {
   content: string;
   stopReason?: ChatResponse['stopReason'];
+  reasoningDrops?: number;
   reasoning: string;
   model?: string;
   responseId?: string;
@@ -3183,6 +3198,7 @@ async function applyResponsesEvent(
     state.model = typeof response.model === 'string' ? response.model : state.model;
     state.usage = usage(response.usage, response.service_tier) ?? state.usage;
     state.stopReason = lengthStop(providerResponseRecord(response.incomplete_details)?.reason).stopReason;
+    if (state.replay) state.reasoningDrops = reasoningDropCount(response.input_transformations, false);
     for (const [index, item] of (Array.isArray(response.output) ? response.output : []).entries()) {
       const tool = parseResponsesTool(item, toolId, grammarProperty);
       if (tool) setResponsesTool(state, String(index), tool);
@@ -3220,6 +3236,7 @@ function finalizeResponses(state: ResponsesAccumulator): ChatResponse {
     ...(blocks?.length ? { blocks } : {}),
     ...(state.stopReason ? { stopReason: state.stopReason } : {}),
     ...(state.reasoning ? { reasoning: state.reasoning } : {}),
+    ...(state.reasoningDrops ? { reasoningDrops: state.reasoningDrops } : {}),
     ...(state.model ? { model: state.model } : {}),
     ...(state.usage ? { usage: state.usage } : {}),
     ...(toolCalls.length ? { toolCalls } : {}),
@@ -5586,6 +5603,7 @@ export class AnthropicProvider extends AiProvider {
     if (!native && !contentBlock && !toolCalls?.length) {
       throw new Error('No text or tool content in Anthropic response');
     }
+    const reasoningDrops = native ? reasoningDropCount(data.input_transformations, true) : undefined;
 
     return {
       content: native ? data.content?.filter(block => block.type === 'text').map(block => (block as AnthropicTextContent).text ?? '').join('') ?? ''
@@ -5593,6 +5611,7 @@ export class AnthropicProvider extends AiProvider {
       ...(native ? { api: 'anthropic-messages', provider: owner, blocks } : {}),
       ...lengthStop(data.stop_reason),
       ...(reasoning ? { reasoning } : {}),
+      ...(reasoningDrops ? { reasoningDrops } : {}),
       model: native ? model : data.model,
       ...(providerThinkingLevel !== undefined ? { providerThinkingLevel } : {}),
       usage: data.usage ? this.messageUsage(data.usage, model, false, options?.cacheRetention, data.model, native && !!data.content?.some(block => block.type === 'fallback')) : undefined,
@@ -5664,6 +5683,7 @@ export class AnthropicProvider extends AiProvider {
       let stopReason: ChatResponse['stopReason'];
       let reportedUsage: unknown;
       let responseModel: string | undefined, fallback = false;
+      let reasoningDrops: number | undefined;
       let outputBytes = 0;
       let transportBytes = 0;
       let streamEvents = 0;
@@ -5764,6 +5784,7 @@ export class AnthropicProvider extends AiProvider {
             case 'message_start': {
               const msgStart = eventData.message as AnthropicStreamMessage | undefined;
               responseModel = typeof msgStart?.model === 'string' ? msgStart.model : undefined;
+              if (native) reasoningDrops = reasoningDropCount(msgStart?.input_transformations, true);
               if (msgStart?.usage) {
                 reportedUsage = this.updateMessageUsage(reportedUsage, msgStart.usage, true, model);
               }
@@ -5774,6 +5795,9 @@ export class AnthropicProvider extends AiProvider {
             }
             case 'message_delta': {
               stopReason = lengthStop(eventData.delta?.stop_reason ?? eventData.stop_reason).stopReason ?? stopReason;
+              if (native && Array.isArray(eventData.input_transformations)) {
+                reasoningDrops = reasoningDropCount(eventData.input_transformations, true);
+              }
               if (eventData.usage) reportedUsage = this.updateMessageUsage(reportedUsage, eventData.usage, false, model);
               break;
             }
@@ -5802,6 +5826,7 @@ export class AnthropicProvider extends AiProvider {
         ...(native ? { api: 'anthropic-messages', provider: owner, blocks } : {}),
         ...(providerThinkingLevel !== undefined ? { providerThinkingLevel } : {}),
         ...(fullReasoning ? { reasoning: fullReasoning } : {}),
+        ...(reasoningDrops ? { reasoningDrops } : {}),
         model,
         ...(stopReason ? { stopReason } : {}),
         usage: this.messageUsage(reportedUsage, model, true, options?.cacheRetention, responseModel, fallback),
@@ -7235,6 +7260,7 @@ interface AnthropicResponse {
   type?: string;
   model?: string;
   content?: Array<AnthropicTextContent | AnthropicThinkingContent | AnthropicToolUseContent | AnthropicFallbackContent>;
+  input_transformations?: unknown;
   stop_reason?: string;
   usage?: AnthropicUsage;
 }
@@ -7270,6 +7296,7 @@ interface AnthropicStreamMessage {
   type?: string;
   role?: string;
   content?: Array<{ type: string; text?: string }>;
+  input_transformations?: unknown;
   model?: string;
   stop_reason?: string | null;
   usage?: AnthropicUsage;
@@ -7293,6 +7320,7 @@ interface AnthropicContentDelta {
 
 interface AnthropicMessageDelta {
   type: 'message_delta';
+  input_transformations?: unknown;
   delta?: { stop_reason?: string | null };
   usage?: AnthropicUsage;
   stop_reason?: string | null;
