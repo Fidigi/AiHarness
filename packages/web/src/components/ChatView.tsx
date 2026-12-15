@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useEffectEvent, useLa
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import type { CSSProperties, FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { parseShellCommandInput } from '@ai-harness/core/shell-input';
-import type { AgentEvent, AgentRunSnapshot, AgentStateSnapshot, TerminalComponentSnapshot, EffectiveConfiguration, Message, ModelCatalog, ProviderType, Session } from '@ai-harness/core';
+import type { AgentEvent, AgentRunSnapshot, AgentStateSnapshot, TerminalComponentSnapshot, EffectiveConfiguration, Message, ModelCatalog, ProviderType, Session, SessionQuotePreview } from '@ai-harness/core';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { AgentCapabilities, CommandSnapshot, ExtensionWidget, PaletteItem, SessionInfo } from '../services/api';
 import type { DraftAttachment, StoredSession } from '../store/session-store';
@@ -111,6 +111,7 @@ const ConversationActions = lazy(() => import('./ConversationActions').catch(() 
   return <span role="alert">{t('chat.actionsUnavailable')}</span>;
 } })));
 const CacheNotices = lazy(() => import('./CacheNotices'));
+const SessionQuotes = lazy(() => import('./SessionQuotes'));
 const MessageUsage = lazy(() => import('./CacheNotices').then(module => ({ default: module.MessageUsage })));
 const CodemodeCard = lazy(() => import('./CodemodeCard').then(module => ({ default: module.CodemodeCard })));
 const SelectionActions = lazy(() => import('./SelectionActions').catch(() => ({ default: () => null })));
@@ -1240,6 +1241,14 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
   const busyCompacting = compacting || automaticCompacting || currentRun?.phase === 'compacting';
   const workspaceOperationTrusted = Boolean(workspace
     && (workspace.operationTrusted ?? workspace.trusted));
+  const [quotesByDraft, setQuotesByDraft] = useState<Record<string, SessionQuotePreview[]>>({});
+  const quoteKey = JSON.stringify([workspace?.cwd, id]);
+  const sessionQuotes = quotesByDraft[quoteKey];
+  const setSessionQuotes = (quotes: SessionQuotePreview[]) => setQuotesByDraft(previous => ({ ...previous, [quoteKey]: quotes }));
+  const canQuote = !!currentSession && !currentSession.sideChat && currentSession.metadata?.subagent !== true
+    && workspaceOperationTrusted && !active && !starting && !busyCompacting && !stagedEdit;
+  const quoteOpen = canQuote && (sessionQuotes?.length ?? 0) < 3 && !suggestionCount && dismissedSuggestions !== input
+    && /(?:^| )#$/u.test(input) && !/[\n`]/u.test(input) && !/^[!/]/u.test(input.trimStart());
   const argumentPrefix = /^\/([^\s/]+) /.exec(input)?.[0];
   const argumentName = argumentPrefix?.slice(1, -1);
   const argumentOwner = argumentName && palette.find(item => item.name === argumentName);
@@ -1252,7 +1261,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
   const [completing, setCompleting] = useState(false);
   const cancelCompletion = () => { completion.current?.controller.abort(); };
   useLayoutEffect(() => cancelCompletion, [interactionView, input, completionId]);
-  useEscapeLayer(completing || suggestionCount > 0, 'menu', () => {
+  useEscapeLayer(completing || suggestionCount > 0 || quoteOpen, 'menu', () => {
     if (completion.current && !completion.current.controller.signal.aborted) cancelCompletion();
     else setDismissedSuggestions(input);
   }, textareaRef);
@@ -1296,7 +1305,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     if (side && id === currentSession.id) navigate(sessionLinkTo(side.parentSessionId, currentSession.cwd, locationMessageId(location.hash), id), { replace: true });
   }, [id, currentSession, location.hash, navigate]);
   const canSend = Boolean((input.trim() || attachments.length) && currentSession && !currentSession.sideChat && workspaceOperationTrusted
-    && !starting && !busyCompacting && (!stagedEdit || !active) && (!currentSession.draft || configurationReadyFor === configurationKey));
+    && !starting && !busyCompacting && !quoteOpen && (!sessionQuotes?.length || canQuote && !/^[!/]/u.test(input.trimStart()))
+    && (!stagedEdit || !active) && (!currentSession.draft || configurationReadyFor === configurationKey));
   const retry = currentRun?.retry;
   const status = busyCompacting
     ? t('chat.status.compacting')
@@ -1735,6 +1745,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
         cwd: workspace.cwd,
         provider: activeProviderType,
         input: content,
+        ...(sessionQuotes?.length ? { sessionQuotes: sessionQuotes.map(({ sessionId, revision }) => ({ sessionId, revision })) } : {}),
         blocks: [
           { type: 'text', text: content },
           ...attachments.map(attachment => ({
@@ -1756,6 +1767,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
       if (!ownsStart()) return;
       completedView = interactionAddressRef.current;
       if (!result.success || !result.data) throw new Error(result.error || t('chat.unexpectedError'));
+      if (sessionQuotes?.length) setSessionQuotes([]);
       replaceSession(localId, result.data.session);
       clearAttachments(result.data.session.id);
       if (localId !== result.data.session.id) clearAttachments(localId);
@@ -1775,7 +1787,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
       }
     } catch (error) {
       if (!ownsStart()) return;
-      if (!stagedEdit) setDraft(localId, content);
+      if (!stagedEdit) setDraft(localId, sessionQuotes?.length ? input : content);
       setNotice(error instanceof Error ? error.message : t('chat.unexpectedError'));
     } finally {
       if (controller && historyMutation.current === controller) historyMutation.current = undefined;
@@ -2501,6 +2513,16 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
           rows={1}
           disabled={starting || busyCompacting}
         />
+        {(quoteOpen || !!sessionQuotes?.length) && <Suspense fallback={null}><SessionQuotes key={interactionView}
+          open={quoteOpen} items={sessionQuotes ?? []} sessions={sessions} cwd={workspace!.cwd} sessionId={currentSession.id} fr={locale === 'fr'} busy={starting}
+          onAdd={quote => {
+            setSessionQuotes([...(sessionQuotes ?? []), quote]);
+            setDraft(currentSession.id, input.slice(0, -1));
+            textareaRef.current?.focus();
+          }} onRemove={source => {
+            setSessionQuotes((sessionQuotes ?? []).filter(item => item.sessionId !== source));
+            textareaRef.current?.focus();
+          }} /></Suspense>}
         <div className="composer-controls">
           {completionId && <button className="argument-completion" type="button" aria-disabled={completing} onMouseDown={event => event.preventDefault()}
             onClick={() => void completeArgument()}>{locale === 'fr' ? 'Compléter l’argument' : 'Complete argument'}</button>}

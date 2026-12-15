@@ -205,6 +205,7 @@ export async function startAgentRun(input: {
   sessionId?: string;
   expectedActiveLeafId?: string | null;
   expectedTreeRevision?: string;
+  sessionQuotes?: import('@ai-harness/core').SessionQuoteSelection[];
   cwd?: string;
   provider?: string;
   input: string;

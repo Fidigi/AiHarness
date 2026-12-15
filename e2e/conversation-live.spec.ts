@@ -109,7 +109,9 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
       messages: Array<{ role: string; content: unknown }>;
       tools?: Array<{ function: { name: string } }>;
     };
-    const prompt = userTexts(body.messages).filter(text => /^\w+:[\w-]+$/.test(text)).at(-1)!;
+    const texts = userTexts(body.messages);
+    const prompt = texts.find(text => /^quote:[\w-]+\n/u.test(text))?.split('\n')[0]
+      ?? texts.filter(text => /^\w+:[\w-]+$/.test(text)).at(-1)!;
     const [mode, key] = prompt.split(':'); promptBodies.set(key, JSON.stringify(body)); const attempt = (calls.get(key) ?? 0) + 1; calls.set(key, attempt);
     if ((['retry', 'retryside'].includes(mode) && attempt === 1) || (mode === 'retrydefault' && attempt <= 3)) {
       if (mode !== 'retrydefault') await wait(key + '-fail', response);
@@ -254,6 +256,107 @@ async function create(page: Page, title = 'Native conversation', checkout = cwd)
   const response = await page.request.post(`${base}/api/sessions`, { data: { cwd: checkout, title } }); expect(response.status()).toBe(201);
   return await response.json() as { id: string };
 }
+for (const fr of [false, true]) test.describe(`native conversation quotes ${fr ? 'fr' : 'en'}`, () => {
+  test.use({ viewport: fr ? { width: 390, height: 844 } : { width: 1440, height: 900 }, hasTouch: fr, isMobile: fr });
+  test('previews and persists only the selected branch as quoted background', async ({ page }, testInfo) => {
+    if (fr) await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));
+    const manager = await getSessionManager(), title = fr ? 'Source de référence' : 'Reference source';
+    const source = await create(page, title), target = await create(page, 'Quote destination');
+    await manager.update(target.id, { providerConfig: { type: 'reading-upstream', model: 'reading-model' }, model: 'reading-model', autoCompaction: false });
+    const origin = await manager.addMessageWithId(source.id, { role: 'user', content: 'Shared question web02-model-disposable' });
+    await manager.addMessage(source.id, { role: 'assistant', content: 'UNSELECTED SIBLING' });
+    await manager.navigateTree(source.id, origin!);
+    await manager.addMessage(source.id, { role: 'assistant', content: 'TOOL PREAMBLE', toolCalls: [{ id: 'private-tool', name: 'read', input: { value: 'PRIVATE ARGUMENT' } }] });
+    await manager.addMessage(source.id, { role: 'tool', content: 'PRIVATE TOOL RESULT', toolCallId: 'private-tool' });
+    await manager.addMessage(source.id, { role: 'assistant', content: 'Selected final answer.', blocks: [
+      { type: 'reasoning', text: 'PRIVATE REASONING', thinkingSignature: 'PRIVATE SIGNATURE' }, { type: 'text', text: 'Selected final answer.' },
+    ], metadata: { diagnostic: 'PRIVATE DIAGNOSTIC' } });
+    await manager.appendCustomEntry(source.id, 'provider.router_state', { hidden: 'PRIVATE ROUTER STATE' });
+    const sourceEntries = await manager.getRawEntries(source.id);
+    await page.goto(`${base}/chat/${target.id}?cwd=${encodeURIComponent(cwd)}`);
+    const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    const picker = page.getByRole('region', { name: fr ? 'Citer une conversation' : 'Quote a conversation' });
+    const send = page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true });
+    const choose = async () => {
+      await composer.fill('Draft #');
+      await expect(picker).toBeVisible();
+      await composer.press('Tab');
+      const search = picker.getByRole('searchbox');
+      await expect(search).toBeFocused();
+      await search.fill(title);
+      await picker.getByRole('button', { name: title, exact: true }).click();
+      const preview = picker.getByLabel(fr ? 'Aperçu de la citation' : 'Quote preview');
+      await expect(preview).toContainText('Selected final answer.');
+      await expect(preview).toContainText(`Source: ${source.id}`);
+      const text = (await preview.textContent())!;
+      expect(text).not.toMatch(/PRIVATE|UNSELECTED SIBLING|TOOL PREAMBLE|web02-model-disposable|\.jsonl/u);
+      return { text, add: picker.getByRole('button', { name: fr ? 'Ajouter la citation' : 'Add quote' }) };
+    };
+    const first = await choose();
+    await page.screenshot({ path: testInfo.outputPath('quote-preview.png') });
+    expect(await manager.getRawEntries(source.id)).toEqual(sourceEntries);
+    expect(manager.get(target.id)?.messages).toEqual([]);
+    await first.add.click();
+    await expect(composer).toHaveValue('Draft ');
+    await expect(composer).toBeFocused();
+    await manager.addMessage(source.id, { role: 'user', content: 'Later committed source text.' });
+    await composer.fill('Unsent exact draft  ');
+    const resultForSend = () => page.waitForResponse(response => new URL(response.url()).pathname === '/api/agent/runs');
+    const stale = resultForSend(); await send.click(); expect((await stale).status()).toBe(409);
+    await expect(composer).toHaveValue('Unsent exact draft  ');
+    await expect(page.getByRole('button', { name: new RegExp(title, 'u') }).filter({ hasText: '×' })).toBeVisible();
+    expect(manager.get(target.id)?.messages).toEqual([]);
+    await page.getByRole('button', { name: fr ? `Retirer la citation: ${title}` : `Remove quote: ${title}` }).click();
+    const fresh = await choose(); expect(fresh.text).toContain('Later committed source text.');
+    await fresh.add.click();
+    const key = `ref-${target.id}`;
+    const literal = `quote:${key}\n\n\\#${source.id} and \`#${source.id}\`\n\n\`\`\`text\n#${source.id}\n\`\`\``;
+    await composer.fill(literal); await gate(key + '-finish');
+    const accepted = resultForSend(); await send.click(); expect((await accepted).status()).toBe(202);
+    await expect.poll(async () => (await state(page, target.id)).run.phase).toBe('completed');
+    const expected = literal + '\n\n' + fresh.text.split('\n').map(line => '    ' + line).join('\n');
+    expect(userTexts(JSON.parse(promptBodies.get(key)!).messages)).toEqual([expected]);
+    expect(calls.get(key)).toBe(1);
+    await page.reload();
+    const user = page.locator('.message.user');
+    await expect(user).toHaveCount(1);
+    await expect(user).toContainText('Later committed source text.');
+    expect((await state(page, target.id)).session.messages[0]?.content).toBe(expected);
+    const exported = await page.request.get(`${base}/api/sessions/${target.id}/export`);
+    expect(exported.status()).toBe(200);
+    expect((await exported.json()).messages[0].content).toBe(expected);
+    await page.screenshot({ path: testInfo.outputPath('quote-reloaded.png') });
+  });
+});
+
+test('native quote HTTP bounds, unavailable sources and checkout refusal', async ({ page, playwright }) => {
+  const manager = await getSessionManager(), source = await create(page), target = await create(page);
+  await manager.addMessage(source.id, { role: 'user', content: 'Été '.repeat(9_000) });
+  const url = (id: string, dir = cwd) => `${base}/api/agent/session-quotes/${id}?${new URLSearchParams({ cwd: dir })}`;
+  const anonymous = await playwright.request.newContext();
+  try { expect((await anonymous.get(url(source.id))).status()).toBe(401); }
+  finally { await anonymous.dispose(); }
+  const response = await page.request.get(url(source.id)); expect(response.status(), await response.text()).toBe(200);
+  expect(response.headers()['cache-control']).toBe('no-store');
+  const { text, revision, truncated } = await response.json();
+  expect(truncated).toBe(true); expect(Buffer.byteLength(text)).toBeLessThanOrEqual(6_144);
+  expect(text).toContain('Transcript excerpt truncated.'); expect(text).not.toContain('�');
+  expect((await page.request.get(url(crypto.randomUUID()))).status()).toBe(404);
+  const other = await mkdtemp(path.join(root, 'quote-foreign-'));
+  expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: other, confirm: true } })).ok()).toBe(true);
+  const foreign = await create(page, 'Foreign project', other);
+  await manager.addMessage(foreign.id, { role: 'user', content: 'Never include foreign content.' });
+  expect((await page.request.get(url(foreign.id))).status()).toBe(404);
+  const foreignPreview = await page.request.get(url(foreign.id, other)); expect(foreignPreview.status()).toBe(200);
+  const post = (sessionQuotes: unknown, input = 'No model admission') => page.request.post(`${base}/api/agent/runs`, { data: { sessionId: target.id,
+    cwd, input, sessionQuotes } });
+  expect((await post([{ sessionId: foreign.id, revision: (await foreignPreview.json()).revision }])).status()).toBe(404);
+  expect((await post([{ sessionId: source.id, revision }, { sessionId: source.id, revision }])).status()).toBe(400);
+  expect((await post([{ sessionId: source.id, revision }], 'x'.repeat(100_000))).status()).toBe(413);
+  expect(manager.get(target.id)?.messages).toEqual([]);
+  expect(calls.has(target.id)).toBe(false);
+});
+
 test('a thousand saved conversations reveal the selected checkout row without fetching neighboring histories', async ({ page }) => {
   const checkout = await mkdtemp(path.join(root, 'large-library-')), manager = await getSessionManager();
   const ids: string[] = [];

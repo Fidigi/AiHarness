@@ -23,6 +23,7 @@ import { SseChannel } from './sse-channel.js';
 import { agentEventPolicy } from './agent-event-policy.js';
 import { providerAdministration, providerOperation } from '../runtime/provider-administration.js';
 import { sessionCopyRequest } from './session-copy-request.js';
+import { captureSessionQuotes, previewSessionQuote, sessionQuoteSelections } from './session-quotes.js';
 import { compactSession } from '../runtime/manual-compaction.js';
 
 function stringValue(value: unknown, name: string, options: { optional?: boolean; max?: number } = {}): string | undefined {
@@ -691,6 +692,19 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
     } finally { lifetime.dispose(); }
   }));
 
+  router.get('/session-quotes/:sessionId', requireCapability('sessions'), requireCapability('workspace:read'), operation(async (request, response, next) => {
+    try {
+      const services = await servicesPromise;
+      if (!isValidSessionId(request.params.sessionId)) throw Object.assign(new Error('Invalid conversation ID.'), { status: 400 });
+      const cwd = await services.workspaceManager.resolve(stringValue(request.query.cwd, 'cwd', { max: 4096 })!, { kind: 'directory' });
+      if (!await services.trustManager.isTrusted(cwd)) throw Object.assign(new Error('Checkout is not trusted.'), { status: 409 });
+      const workspace = await services.workspaceManager.describe(cwd, true);
+      const { preview } = await previewSessionQuote(services, request.params.sessionId, cwd, workspace.id);
+      response.setHeader('Cache-Control', 'no-store');
+      response.json(preview);
+    } catch (error) { next(error); }
+  }));
+
   router.post('/runs', operation(async (request: Request, response: Response, next): Promise<void> => {
     let releaseActivity: (() => void) | undefined, releaseCheckout: (() => void) | undefined;
     const lifetime = sessionCopyRequest(request, response);
@@ -701,6 +715,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       const body = request.body as Record<string, unknown>;
       let input = stringValue(body.input, 'input')!;
       let blocks = userBlocks(body.blocks);
+      const selections = sessionQuoteSelections(body.sessionQuotes);
       let session: Session | undefined;
       if (typeof body.sessionId === 'string') {
         session = services.sessionManager.get(body.sessionId)
@@ -762,7 +777,15 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
             ],
       );
       const explicitOverrideProtocol = Array.isArray(body.settingOverrides);
-      checkBranch();
+      if (selections.length && (expectedActiveLeafId !== undefined || session && (readSideChat(session) !== undefined
+        || session.metadata?.subagent === true || session.workspaceId !== workspace.id || selections.some(row => row.sessionId === session!.id)))) {
+        throw Object.assign(new Error('Use conversation quotes in a separate foreground conversation.'), { status: 409 });
+      }
+      const quotes = selections.length ? await captureSessionQuotes(services, selections, cwd, workspace.id) : undefined;
+      if (quotes && Buffer.byteLength(input + quotes.suffix) > 100_000) {
+        throw Object.assign(new Error('Message and conversation quotes exceed the input budget.'), { status: 413 });
+      }
+      current(); checkBranch();
       if (session) {
         checkSessionReload(services, session.id);
         if (session.cwd === cwd && session.workspaceId === workspace.id) releaseActivity = services.retainSessionActivity?.(session);
@@ -832,6 +855,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
         &&await services.trustManager.isTrusted(cwd)===true && ownsInput()).catch(error=>{checkInput();throw error;});
       current();checkInput();
       if(processed.status==='handled'){
+        if (quotes) throw Object.assign(new Error('An extension intercepted the message; its conversation quotes were not sent.'), { status: 409 });
         response.status(200).json({handled:true,session:serializeSessionPage(session,{limit:80}),workspace});return;
       }
       input=stringValue(processed.input.content,'input')!;blocks=userBlocks(processed.input.blocks);
@@ -842,6 +866,18 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
         maxRetries: body.maxRetries === undefined ? undefined : integerValue(body.maxRetries, 0, 0, 5),
         maxToolRounds: integerValue(body.maxToolRounds, 8, 1, 32) });
       current();checkInput();checkSessionReload(services,session.id);
+      if (quotes) {
+        quotes.check();
+        const quotedInput = input + quotes.suffix;
+        if (Buffer.byteLength(quotedInput) > 100_000) throw Object.assign(new Error('Message and conversation quotes exceed the input budget.'), { status: 413 });
+        if (blocks?.length) {
+          const first = blocks[0];
+          blocks = first?.type === 'text' && first.text.trim() === input
+            ? [{ type: 'text', text: quotedInput }, ...blocks.slice(1)]
+            : [...blocks, { type: 'text', text: quotes.suffix }];
+        }
+        input = quotedInput;
+      }
       const run = await runtime.start({ ...policy, signal: lifetime.signal, sessionId: session.id, cwd, input, blocks, expectedActiveLeafId, expectedTreeRevision });
       // Ownership transfers to the detached runtime at admission. Closing the
       // response or a later SSE subscription must not cancel the accepted run.

@@ -553,6 +553,18 @@ export enum ProviderType {
   MOCK = 'mock',
 }
 
+/** Explicit attachment of a server-previewed conversation excerpt. */
+export interface SessionQuoteSelection {
+  sessionId: string;
+  revision: string;
+}
+
+export interface SessionQuotePreview extends SessionQuoteSelection {
+  title: string;
+  text: string;
+  truncated: boolean;
+}
+
 /** A session represents a conversation thread. Optional fields preserve v1 callers. */
 export interface Session {
   id: string;

@@ -1,0 +1,15 @@
+.session-quote-picker input { width: 100%; }
+.session-quote-picker button { display: block; overflow-wrap: anywhere; }
+.session-quote-picker pre, .session-quote-items pre {
+  max-block-size: 10rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.session-quote-items > div { display: flex; align-items: start; gap: .5rem; }
+.session-quote-items details { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.session-quote-items summary { cursor: pointer; }
+@media (pointer: coarse) {
+  .session-quote-picker button, .session-quote-picker input, .session-quote-items button, .session-quote-items summary { min-block-size: 44px; }
+  .session-quote-items button { min-inline-size: 44px; }
+}

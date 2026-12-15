@@ -1,0 +1,76 @@
+import { useEffect, useRef, useState } from 'react';
+import type { SessionQuotePreview } from '@ai-harness/core';
+import type { StoredSession } from '../store/session-store';
+import { apiFetch } from '../services/api-transport';
+import './session-quotes.css';
+
+export default function SessionQuotes({ open, items, sessions, sessionId, cwd, fr, busy, onAdd, onRemove }: {
+  open: boolean;
+  items: readonly SessionQuotePreview[];
+  sessions: readonly StoredSession[];
+  sessionId: string;
+  cwd: string;
+  fr: boolean;
+  busy: boolean;
+  onAdd: (quote: SessionQuotePreview) => void;
+  onRemove: (sessionId: string) => void;
+}) {
+  return <>
+    {open && <QuotePicker {...{ fr, cwd, sessionId, sessions, items, onAdd }} />}
+    {items.length > 0 && <div className="session-quote-items">
+      {items.map(item => <div key={item.sessionId}>
+        <details>
+          <summary>{item.title}{item.truncated ? (fr ? ' (tronquée)' : ' (truncated)') : ''}</summary>
+          <pre>{item.text}</pre>
+        </details>
+        <button type="button" disabled={busy} onClick={() => onRemove(item.sessionId)}
+          aria-label={`${fr ? 'Retirer la citation' : 'Remove quote'}: ${item.title}`}>×</button>
+      </div>)}
+    </div>}
+  </>;
+}
+
+function QuotePicker({ fr, cwd, sessionId, sessions, items, onAdd }: {
+  fr: boolean; cwd: string; sessionId: string; sessions: readonly StoredSession[];
+  items: readonly SessionQuotePreview[]; onAdd: (quote: SessionQuotePreview) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [preview, setPreview] = useState<SessionQuotePreview>();
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const request = useRef<AbortController | undefined>(undefined);
+  useEffect(() => () => request.current?.abort(), []);
+  const matches = sessions.filter(row => row.cwd === cwd && row.id !== sessionId && !row.draft && !row.sideChat
+    && row.metadata?.subagent !== true && !items.some(item => item.sessionId === row.id)
+    && (row.title || row.id).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).slice(0, 12);
+  const load = async (id: string) => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setPending(true); setFailed(false); setPreview(undefined);
+    try {
+      const response = await apiFetch(`/api/agent/session-quotes/${encodeURIComponent(id)}?${new URLSearchParams({ cwd })}`, { signal: controller.signal });
+      if (!response.ok) throw new Error('Unavailable quote');
+      const quote: SessionQuotePreview = await response.json();
+      if (!controller.signal.aborted) setPreview(quote);
+    } catch { if (!controller.signal.aborted) setFailed(true); }
+    finally { if (!controller.signal.aborted) setPending(false); }
+  };
+  return <section className="command-palette session-quote-picker" aria-label={fr ? 'Citer une conversation' : 'Quote a conversation'}>
+    <input type="search" value={query} aria-label={fr ? 'Rechercher une conversation à citer' : 'Find a conversation to quote'}
+      placeholder={fr ? 'Rechercher dans ce checkout' : 'Find in this checkout'}
+      onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}
+      onChange={event => {
+        request.current?.abort(); setPending(false); setPreview(undefined); setFailed(false); setQuery(event.target.value);
+      }} />
+    {pending && <p role="status">{fr ? 'Chargement de l’aperçu…' : 'Loading preview…'}</p>}
+    {failed && <p role="alert">{fr ? 'Citation indisponible.' : 'Quote unavailable.'}</p>}
+    {preview ? <>
+      <p>{preview.title}{preview.truncated ? (fr ? ' (tronquée)' : ' (truncated)') : ''}</p>
+      <pre aria-label={fr ? 'Aperçu de la citation' : 'Quote preview'} tabIndex={0}>{preview.text}</pre>
+      <button type="button" onClick={() => onAdd(preview)}>{fr ? 'Ajouter la citation' : 'Add quote'}</button>
+      <button type="button" onClick={() => setPreview(undefined)}>{fr ? 'Choisir une autre source' : 'Choose another source'}</button>
+    </> : matches.length ? matches.map(row => <button key={row.id} type="button" onClick={() => void load(row.id)}>{row.title || row.id}</button>)
+      : <p>{fr ? 'Aucune conversation correspondante.' : 'No matching conversations.'}</p>}
+  </section>;
+}
