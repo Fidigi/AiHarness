@@ -1,0 +1,13 @@
+e10792b7c45b5cef5b48599c899cc5465a4e9a0b64ab10c3a43d59d44ed330b6  ./README.md
+bb81804ce0d7ceda034abecd3d524595a8964c4d7395b520e1c558159666e694  ./receipts/0f811c19-build.log.gz
+7f657c1f90a4e99b980c6a65f0c64bf7725c5fddca103ba3db557f5ab326872e  ./receipts/comparison.txt
+3c76ad7593952e9ab1deba00eda84a5c77e77cf140daf6dcd3d076737a710f82  ./receipts/dbc16f74-focused.log.gz
+dddb3bf7a708b1d6d1bb32355d00555d9f75c65d2703ff2f99baa74dcdf6b768  ./receipts/image.txt
+e20413113875215db0df24ce18c11446a53d3816cabe3fddb624b61d5a2b8433  ./receipts/owners.log.gz
+75b91522e30641e7cfc2eec3c97d2269206ab33241315e665c1b8faa545ea0d3  ./receipts/owners.state
+8f1798c662ae6cf49d1b9fdbb16fe84a8c73334da5287b25dd4326ee41c447e9  ./receipts/plantuml.txt
+1bb00dbc7b5c5caeaf390840404ab39a7a222cb58490d5bfad95653589a4a888  ./receipts/predecessor.log.gz
+bff42fbee3d250045e4b40bb443bd274f52150fd1756906673093518b05c6df1  ./receipts/predecessor.state
+8f01cfa9775796b570925b132bb5ecb875ad6e020be8a6ceb8c1b630fa5ff6d3  ./receipts/typecheck.log.gz
+51199dc4befe171119478a13ab0455d1e95331ff13b781225bb0f7950692e10a  ./receipts/upstream.txt
+024be9cb351fa83b44fdd1f2812bd025b6ae71032513c6d7ffd886bea0f84d74  ./receipts/web-manifest.txt
