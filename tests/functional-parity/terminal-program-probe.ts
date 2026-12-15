@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -61,6 +62,9 @@ export default api => api.registerCommand('resume-probe', { description: 'Exerci
         expect(pane.output()).not.toContain(resumeHeader);
         if ('TMUX' in extra) expect(pane.output()).not.toContain(statusHeader);
       }
+      const headless = spawnSync(command, [...prefix, '--offline', '--no-approve', '--no-extensions', '--no-session',
+        '--model', 'mock/mock-model', '--print', 'synthetic headless input'], { cwd, env: { ...env, ...supplied }, encoding: 'utf8', timeout: 10_000 });
+      expect(headless).toMatchObject({ status: 0, stdout: '[Mock AI Response]\n', stderr: '' });
       return;
     }
     const pane = start(original, supplied);
@@ -107,8 +111,17 @@ export default api => api.registerCommand('resume-probe', { description: 'Exerci
       'state=blocked:app=ai-harness:kind=question', 'state=idle:app=ai-harness', 'state=clear']);
     expect(pane.output()).not.toContain(token);
     const relaunched = start(resumed.argv!.slice(1), { OSC7577_TOKEN: token });
-    await relaunched.wait('Fresh durable resume text');
     await relaunched.wait('editor ready · Enter send');
+    if (mode === 'regular') {
+      relaunched.pty.write('/tree\r');
+      await relaunched.wait('Session tree');
+      await relaunched.wait('[user] Fresh durable resume text');
+      const beforeClose = relaunched.output().length;
+      relaunched.pty.write('\x1b');
+      const journal = await store.loadSession(path.basename(resumed.argv![4]!, '.jsonl'));
+      expect(journal?.messages[0]?.content).toBe('Fresh durable resume text');
+      await vi.waitFor(() => expect(stripVTControlCharacters(relaunched.output().slice(beforeClose))).toContain(`${journal!.title}:`), { timeout: 10_000 });
+    } else await relaunched.wait('Fresh durable resume text');
     expect(decode(relaunched.reports()[0]!).argv).toEqual(resumed.argv);
     await relaunched.stop();
     expect(decode(relaunched.reports().at(-1)!).fields.clear).toBe('1');

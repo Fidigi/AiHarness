@@ -51,7 +51,7 @@ The first prompt concatenates trimmed stdin, Core's file text/labels and the fir
 | `--session-id <id>` | Exact ID open/create; bounded identifier grammar; conflicts with continue/resume/session |
 | `--fork <path-or-id>` | Related startup copy; incompatible with session/continue/resume/no-session; optional new exact ID |
 | `--session-dir <dir>` | Lookup/storage override; an explicitly selected file keeps its parent directory |
-| `--agent-dir <dir>` | Invocation profile instead of `AI_HARNESS_AGENT_DIR`, subject to the same pre-trust and path checks; belongs before extension-contributed options |
+| `--agent-dir <dir>` | Agent startup profile instead of `AI_HARNESS_AGENT_DIR`, subject to the same pre-trust and path checks; belongs before extension-contributed options. Standalone commands still use the environment selector. |
 | `--no-session` | Process-local memory journal; incompatible with persisted source selectors/fork |
 | `-n`, `--name <name>` | Nonempty startup display name |
 
