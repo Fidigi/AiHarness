@@ -555,6 +555,8 @@ export async function compactSession(input: {
   provider: string;
   model?: string;
   instruction?: string;
+  cwd?: string;
+  parkPrompts?: true;
 }, signal?: AbortSignal): Promise<ApiResponse<{
   session: ApiSession;
   summary: string;

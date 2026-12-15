@@ -4,7 +4,7 @@ import { createServer, type ServerResponse } from 'node:http';
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { JsonlSessionStore, SessionManager, type AgentRunSnapshot, type Message, type ShellCommandSnapshot } from '@ai-harness/core';
+import { JsonlSessionStore, SessionManager, type AgentRunSnapshot, type ManualCompactionQueue, type Message, type ShellCommandSnapshot } from '@ai-harness/core';
 import { getSessionManager, start, stop } from '../packages/server/dist/index.js';
 import { expect, test as budgetTest, type Page } from './fixtures/test-budget';
 import { reserveQuota } from './fixtures/api-budget';
@@ -27,6 +27,7 @@ let host: Awaited<ReturnType<typeof start>>;
 let upstream: ReturnType<typeof createServer>;
 const calls = new Map<string, number>();
 const promptBodies = new Map<string, string>();
+const compactionClosed = new Set<string>();
 const envNames = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_MASTER_KEY', 'AI_HARNESS_AGENT_DIR'] as const;
 const previous = envNames.map(name => process.env[name]);
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=';
@@ -108,7 +109,19 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
     const body = JSON.parse(Buffer.concat(chunks).toString()) as {
       messages: Array<{ role: string; content: unknown }>;
       tools?: Array<{ function: { name: string } }>;
+      stream?: boolean;
     };
+    const summary = !body.stream && /Manual queue proof (success|failure|stop)/u.exec(JSON.stringify(body.messages));
+    if (summary) {
+      const operation = summary[1]!;
+      calls.set(`summary-${operation}`, (calls.get(`summary-${operation}`) ?? 0) + 1);
+      response.once('close', () => compactionClosed.add(operation));
+      await wait(`summary-${operation}-release`, response);
+      if (!response.destroyed) response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        choices: [{ message: { role: 'assistant', content: operation === 'failure' ? ' ' : 'Native queue summary.' }, finish_reason: 'stop' }],
+      }));
+      return;
+    }
     const texts = userTexts(body.messages);
     const prompt = texts.find(text => /^quote:[\w-]+\n/u.test(text))?.split('\n')[0]
       ?? texts.filter(text => /^\w+:[\w-]+$/.test(text)).at(-1)!;
@@ -250,12 +263,90 @@ test('prompt inspection separates current instructions from retained post-hook h
 
 async function state(page: Page, id: string) {
   const response = await page.request.get(`${base}/api/agent/sessions/${id}/state`); expect(response.status(), await response.text()).toBe(200);
-  return await response.json() as { run: AgentRunSnapshot; session: { messages: Message[] }; lastSequence: number };
+  return await response.json() as { run: AgentRunSnapshot; manualCompaction?: ManualCompactionQueue; session: { messages: Message[] }; lastSequence: number };
 }
 async function create(page: Page, title = 'Native conversation', checkout = cwd) {
   const response = await page.request.post(`${base}/api/sessions`, { data: { cwd: checkout, title } }); expect(response.status()).toBe(201);
   return await response.json() as { id: string };
 }
+for (const outcome of ['success', 'failure', 'stop'] as const) test.describe(`native manual compaction queue · ${outcome}`, () => {
+  const fr = outcome === 'stop';
+  test.use({ viewport: fr ? { width: 390, height: 844 } : { width: 1440, height: 900 }, hasTouch: fr, isMobile: fr });
+  test('recalls exact images and delivers remaining prompts only after settlement', async ({ page }, testInfo) => {
+    if (fr) await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));
+    const target = await create(page, `Manual queue ${outcome}`), manager = await getSessionManager();
+    await manager.update(target.id, { providerConfig: { type: 'reading-upstream', model: 'reading-model' }, model: 'reading-model', autoCompaction: false });
+    for (let i = 0; i < 10; i++) {
+      await manager.addMessage(target.id, { role: 'user', content: `History ${i}: ` + 'context '.repeat(750) });
+      await manager.addMessage(target.id, { role: 'assistant', content: `Prior reply ${i}: ` + 'details '.repeat(750) });
+    }
+    if (outcome === 'success') {
+      await page.goto(`${base}/settings#behavior`);
+      await page.getByText('Queued message delivery', { exact: true }).click();
+      const steering = page.getByLabel('Steering', { exact: true }), follow = page.getByLabel('Follow-up', { exact: true });
+      await steering.selectOption('all'); await expect(steering).toHaveValue('all');
+      await follow.selectOption('one-at-a-time'); await expect(follow).toHaveValue('one-at-a-time');
+    }
+    await page.goto(`${base}/chat/${target.id}?cwd=${encodeURIComponent(cwd)}`);
+    const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    const cancel = page.getByRole('button', { name: fr ? 'Annuler la compaction' : 'Cancel compaction', exact: true });
+    const queue = page.getByRole('button', { name: fr ? 'Ajouter' : 'Queue', exact: true });
+    const pane = page.getByRole('region', { name: fr ? 'Messages en attente' : 'Pending agent messages', exact: true });
+    const send = async (value: string) => { await composer.fill(value); await queue.click(); await expect(composer).toHaveValue(''); };
+    const prompts = [1, 2, 3].map(n => `queued:${outcome}-park-${n}`);
+    try {
+      await composer.fill(`/compact Manual queue proof ${outcome}`);
+      await page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click();
+      await expect(cancel).toBeEnabled();
+      await expect.poll(() => calls.get(`summary-${outcome}`)).toBe(1);
+      const inbox = (await state(page, target.id)).manualCompaction!;
+      const foreign = await create(page, 'No compaction here');
+      expect((await page.request.post(`${base}/api/agent/sessions/${foreign.id}/compact/${inbox.id}/stop`, { data: { cwd } })).status()).toBe(409);
+      await send(prompts[0]!);
+      await page.locator('input[type="file"][accept*="image"]').setInputFiles({ name: 'recall.png', mimeType: 'image/png', buffer: Buffer.from(png.split(',')[1]!, 'base64') });
+      await send('This image must not be sent');
+      await send(prompts[1]!); await send(prompts[2]!);
+      const before = (await state(page, target.id)).manualCompaction;
+      expect(before?.rows.map(row => row.content)).toEqual([prompts[0], 'This image must not be sent', ...prompts.slice(1)]);
+      expect((await state(page, target.id)).run).toBeUndefined();
+      await page.reload();
+      await expect(cancel).toBeEnabled();
+      await pane.getByRole('button', { name: 'This image must not be sent', exact: true }).click();
+      await expect(composer).toHaveValue('This image must not be sent');
+      await expect(composer).toBeFocused();
+      await expect(page.getByRole('button', { name: fr ? 'Retirer recall.png' : 'Remove recall.png' })).toBeVisible();
+      await expect(pane.getByText('This image must not be sent')).toHaveCount(0);
+      await page.screenshot({ path: testInfo.outputPath('compaction-queue.png') });
+      if (outcome === 'stop') await cancel.click(); else await gate(`summary-${outcome}-release`);
+      await expect.poll(() => compactionClosed.has(outcome)).toBe(true);
+      const key = `${outcome}-park-1`;
+      await expect.poll(() => calls.get(key)).toBe(1);
+      await expect(composer).toHaveValue('This image must not be sent');
+      expect(JSON.stringify([...promptBodies].filter(([key]) => key.startsWith(`${outcome}-`)))).not.toContain('This image must not be sent');
+      expect((await manager.getRawEntries(target.id)).filter(row => row.type === 'compaction')).toHaveLength(outcome === 'success' ? 1 : 0);
+      const run = (await state(page, target.id)).run;
+      expect(run.steerQueue.map(row => row.content)).toEqual(prompts.slice(1));
+      for (const n of [1, 2]) expect((await page.request.post(`${base}/api/agent/runs/${run.id}/queue`, {
+        data: { kind: 'follow-up', content: `queued:${outcome}-follow-${n}` },
+      })).status()).toBe(202);
+      const expected = outcome === 'success' ? [`${outcome}-park-3`] : [`${outcome}-park-2`, `${outcome}-park-3`];
+      for (const next of [...expected, `${outcome}-follow-1`, `${outcome}-follow-2`]) {
+        await gate(`${key}-finish-1`);
+        await expect.poll(() => calls.get(next)).toBe(1);
+        await gate(`${next}-finish-1`);
+      }
+      await expect.poll(async () => (await state(page, target.id)).run.phase).toBe('completed');
+      if (outcome === 'success') expect(calls.get('success-park-2')).toBeUndefined();
+      expect(manager.get(target.id)!.messages.filter(row => row.role === 'user' && row.content.startsWith('queued:')).map(row => row.content))
+        .toEqual([...prompts, `queued:${outcome}-follow-1`, `queued:${outcome}-follow-2`]);
+    } finally {
+      if (outcome === 'success') expect((await page.request.patch(`${base}/api/configuration/scope`, {
+        data: { scope: 'global', values: { steeringMode: null, followUpMode: null } },
+      })).ok()).toBe(true);
+    }
+  });
+});
+
 for (const fr of [false, true]) test.describe(`native conversation quotes ${fr ? 'fr' : 'en'}`, () => {
   test.use({ viewport: fr ? { width: 390, height: 844 } : { width: 1440, height: 900 }, hasTouch: fr, isMobile: fr });
   test('previews and persists only the selected branch as quoted background', async ({ page }, testInfo) => {

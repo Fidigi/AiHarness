@@ -25,6 +25,7 @@ import { providerAdministration, providerOperation } from '../runtime/provider-a
 import { sessionCopyRequest } from './session-copy-request.js';
 import { captureSessionQuotes, previewSessionQuote, sessionQuoteSelections } from './session-quotes.js';
 import { compactSession } from '../runtime/manual-compaction.js';
+import { ManualCompactionInbox } from '../runtime/manual-compaction-queue.js';
 
 function stringValue(value: unknown, name: string, options: { optional?: boolean; max?: number } = {}): string | undefined {
   if (value === undefined && options.optional) return undefined;
@@ -129,6 +130,7 @@ const unsafeArgumentText = /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/u;
 
 export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, readEpoch?: string): Router {
   const router = Router();
+  const compactionInboxes = new WeakMap<Session, ManualCompactionInbox>();
   const operation = (handler: Parameters<typeof providerOperation>[1]) => providerOperation(servicesPromise, handler);
 
   router.get('/palette', async (request, response, next) => {
@@ -1027,7 +1029,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
           }
         }catch{ /* A missing or untrusted ancestry has no display projection. */ }
       }
-      response.json({...snapshot,...(snapshot.run ? {run:{...snapshot.run,readEpoch}} : {}),
+      response.json({...snapshot,manualCompaction:compactionInboxes.get(session)?.snapshot(),...(snapshot.run ? {run:{...snapshot.run,readEpoch}} : {}),
         session:{...serialized,messagePage:{...serialized.messagePage,readEpoch},...notices,...(activeNavigationLabel ? {activeNavigationLabel} : {})},
         ...(wantWidgets?{widgets}:{}),...(requested?{visibleCustom:{cwd,items}}:{})});
     } catch (error) {
@@ -1038,6 +1040,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
   router.post('/sessions/:sessionId/compact', operation(async (request, response, next) => {
     const lifetime = sessionCopyRequest(request, response);
     const sessionId = request.params.sessionId;
+    let inbox: ManualCompactionInbox | undefined;
+    let providerName: string | undefined;
     try {
       const services = await servicesPromise;
       if(lifetime.signal.aborted)throw new DOMException('Compaction cancelled','AbortError');
@@ -1046,14 +1050,30 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       if(!session){response.status(404).json({error:'Session not found'});return;}
       if (readSideChat(session) !== undefined) { response.status(409).json({ code: 'SIDE_CHAT_UNAVAILABLE', error: 'Side chat compaction is disabled.' }); return; }
       if(services.sessionManager!==manager)throw new Error('Compaction context or policy changed.');
-      const result=await compactSession(services,session,lifetime.signal,()=>{
-        const effective=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId,session});
-        const providerName=typeof request.body?.provider==='string'?request.body.provider:effective.values.provider??session.providerConfig?.type??'mock';
-        const provider=services.resolveProvider(providerName,services.agentRuntime.getSessionExtensionRegistry(session.id));
-        if(!provider)throw Object.assign(new Error(`Provider inconnu : ${providerName}`),{status:400});
-        return {provider,providerName,model:typeof request.body?.model==='string'?request.body.model:effective.values.model,
-          instruction:typeof request.body?.instruction==='string'?request.body.instruction.slice(0,10_000):undefined};
-      });
+      if (request.body?.parkPrompts === true) {
+        const candidate = new ManualCompactionInbox(services, session, stringValue(request.body.cwd, 'cwd', { max: 4096 })!);
+        await candidate.authorize(request.body.cwd);
+        lifetime.signal.throwIfAborted();
+        if (compactionInboxes.get(session)?.snapshot() || services.agentRuntime.capturePendingAgentWork(session.id)) {
+          throw Object.assign(new Error('La session est occupée.'), { status: 409, code: 'SESSION_BUSY' });
+        }
+        inbox = candidate;
+        compactionInboxes.set(session, inbox);
+        inbox.publish();
+      }
+      let result: Awaited<ReturnType<typeof compactSession>>;
+      try {
+        result=await compactSession(services,session,inbox?.controller.signal ?? lifetime.signal,()=>{
+          const effective=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId,session});
+          providerName=typeof request.body?.provider==='string'?request.body.provider:effective.values.provider??session.providerConfig?.type??'mock';
+          const provider=services.resolveProvider(providerName,services.agentRuntime.getSessionExtensionRegistry(session.id));
+          if(!provider)throw Object.assign(new Error(`Provider inconnu : ${providerName}`),{status:400});
+          return {provider,providerName,model:typeof request.body?.model==='string'?request.body.model:effective.values.model,
+            instruction:typeof request.body?.instruction==='string'?request.body.instruction.slice(0,10_000):undefined};
+        });
+      } finally {
+        await inbox?.deliver(providerName, (content, blocks) => ({ content: stringValue(content, 'input')!, blocks: userBlocks(blocks) }));
+      }
       if(!response.destroyed&&!response.writableEnded)response.json({session:serializeSessionPage(session,{limit:80}),...result});
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Compaction failed';
@@ -1062,6 +1082,25 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
           ? Object.assign(error, { status: 409 }) : error);
       }
     } finally { lifetime.dispose(); }
+  }));
+
+  router.post('/sessions/:sessionId/compact/:compactionId/:action', operation(async (request, response, next) => {
+    try {
+      const { sessionManager } = await servicesPromise;
+      const session = sessionManager.get(request.params.sessionId);
+      const inbox = session && compactionInboxes.get(session);
+      if (!inbox || inbox.id !== request.params.compactionId) {
+        response.status(409).json({ error: 'Compaction queue is no longer available.' }); return;
+      }
+      await inbox.authorize(request.body?.cwd);
+      if (request.params.action === 'stop') inbox.stop();
+      else if (request.params.action === 'park') inbox.park(stringValue(request.body.content, 'content')!, userBlocks(request.body.blocks));
+      else if (request.params.action === 'recall') {
+        response.setHeader('Cache-Control', 'no-store');
+        response.json(inbox.recall(stringValue(request.body.messageId, 'messageId', { max: 64 })!)); return;
+      } else { response.sendStatus(404); return; }
+      response.status(202).json({ accepted: true });
+    } catch (error) { next(error); }
   }));
 
   router.post('/commands', requireCapability('terminal'), operation(async (request, response, next) => {
@@ -1214,7 +1253,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       };
       const unsubscribe = services.agentRuntime.journal.subscribe(session.id, emit);
       const replay = services.agentRuntime.journal.replay(session.id, after);
-      const snapshot = services.agentRuntime.snapshot(session.id);
+      const snapshot = { ...services.agentRuntime.snapshot(session.id), manualCompaction: compactionInboxes.get(session)?.snapshot() };
       // An expired cursor cannot reconstruct the missing prefix. Start at the
       // current checkpoint rather than filling the channel with its old suffix.
       if (replay.reset) sent = snapshot.lastSequence;

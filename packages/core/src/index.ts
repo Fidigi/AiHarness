@@ -411,6 +411,7 @@ export type {
   TerminalComponentSnapshot,
   TerminalComponentInput,
   AgentStateSnapshot,
+  ManualCompactionQueue,
   AgentMarkdownSnapshot,
   AgentEventReplay,
   QueuedAgentMessage,

@@ -28,7 +28,7 @@ const mutations = new Map<string, Promise<void>>();
 
 const SECRET_KEY = /(?:secret|token|password|api[-_]?key|authorization|credential)/i;
 const STRING_KEYS = new Set<keyof ScopedConfigurationValues>([
-  'provider', 'model', 'thinking', 'toolPreset', 'systemPrompt', 'codemodeMode',
+  'provider', 'model', 'thinking', 'toolPreset', 'systemPrompt', 'codemodeMode', 'steeringMode', 'followUpMode',
 ]);
 const ARRAY_KEYS = new Set<keyof ScopedConfigurationValues>([
   'enabledModels', 'enabledSkills', 'enabledPlugins', 'enabledTools',
@@ -62,6 +62,9 @@ function validateValues(input: unknown): ScopedConfigurationValues {
         invalidConfiguration("Preset d'outils invalide.");
       }
       if (key === 'codemodeMode' && !['on', 'only'].includes(value)) invalidConfiguration('Invalid codemode mode.');
+      if ((key === 'steeringMode' || key === 'followUpMode') && value !== 'all' && value !== 'one-at-a-time') {
+        invalidConfiguration('Invalid queue delivery mode.');
+      }
       Object.assign(result, { [key]: value });
     } else if (key === 'codemodeInlineBudget') {
       if (!Number.isSafeInteger(value) || Number(value) < 0 || Number(value) > 3_000) invalidConfiguration('Invalid codemode inline budget.');
@@ -304,6 +307,7 @@ export class ConfigurationStore {
           this.validateScope('project', id);
           const validated = validateValues(values);
           if (validated.showCacheMissNotices !== undefined) invalidConfiguration('Cache notice visibility is global-only.');
+          if (validated.steeringMode !== undefined || validated.followUpMode !== undefined) invalidConfiguration('Queue mode settings are global-only.');
           return [id, validated];
         }));
       };
@@ -338,6 +342,7 @@ export class ConfigurationStore {
     const patch = validatePatchValues(values);
     this.validateScope(scope, scopeId);
     if (scope !== 'global' && 'showCacheMissNotices' in patch) invalidConfiguration('Cache notice visibility is global-only.');
+    if (scope !== 'global' && ('steeringMode' in patch || 'followUpMode' in patch)) invalidConfiguration('Queue mode settings are global-only.');
     return this.mutate(scope, scopeId, target => {
       for (const [key, value] of Object.entries(patch)) {
         if (value === null) delete (target as Record<string, unknown>)[key];
@@ -427,6 +432,7 @@ export class ConfigurationStore {
       const target = validateValues(update(structuredClone(previous),
         structuredClone(scope === 'global' ? {} : snapshot.global)));
       if (scope !== 'global' && target.showCacheMissNotices !== undefined) invalidConfiguration('Cache notice visibility is global-only.');
+      if (scope !== 'global' && (target.steeringMode !== undefined || target.followUpMode !== undefined)) invalidConfiguration('Queue mode settings are global-only.');
       if (JSON.stringify(target) === JSON.stringify(previous)) {
         this.data = snapshot;
         return structuredClone(target);

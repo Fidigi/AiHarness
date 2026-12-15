@@ -21,6 +21,7 @@ import {
   type AppUpdateStatus,
 } from '../services/api';
 import { SubagentSettings } from './SubagentSettings';
+import { QueueDeliverySettings } from './QueueDeliverySettings';
 import { McpSettings } from './McpSettings';
 import { readPreferences, usePreferences } from '../store/preferences';
 import { isSettingsSection, readSettingsNavigation, writeSettingsNavigation } from '../store/settings-navigation';
@@ -755,6 +756,7 @@ function SettingsView({ entryRelease, entryEpoch, category, generalPanel, modelP
           <label className="preference-toggle"><input type="checkbox" checked={preferences.selectionActions}
             onChange={event => setPreferences({ selectionActions: event.target.checked })} /> {t('settings.selectionActions')}</label>
         </div>
+        {category === 'general' && generalPanel === 'behavior' && <QueueDeliverySettings />}
       </section>
       <div hidden={category !== 'general' || generalPanel !== 'behavior'}><DefaultModelSettings key={`provider-defaults:${providerReload}`} /></div>
 

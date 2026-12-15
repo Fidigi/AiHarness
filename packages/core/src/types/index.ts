@@ -630,6 +630,8 @@ export interface ScopedConfigurationValues {
   autoCompaction?: boolean;
   /** Global Web presentation only; never disables billable cache warming. */
   showCacheMissNotices?: boolean;
+  steeringMode?: import('../config/agent-settings.js').AgentQueueMode;
+  followUpMode?: import('../config/agent-settings.js').AgentQueueMode;
   enabledModels?: string[];
   enabledSkills?: string[];
   enabledPlugins?: string[];

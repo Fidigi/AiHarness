@@ -95,6 +95,8 @@ export interface StartAgentRunRequest {
   allowedExtensions?: string[];
   steeringMode?: AgentQueueMode;
   followUpMode?: AgentQueueMode;
+  /** Optional host policy read at a delivery boundary, not from model input. */
+  resolveQueueMode?: (kind: AgentMessageQueueKind) => AgentQueueMode;
 }
 
 export interface AgentRuntimeOptions {
@@ -153,6 +155,7 @@ interface ActiveRun {
   preparedTools?: PreparedRunTools;
   sideChat?: { tools: string[]; authorize: () => Promise<boolean> };
   queue: AgentMessageQueue<NativeQueuedMessage>;
+  resolveQueueMode?: StartAgentRunRequest['resolveQueueMode'];
 }
 
 interface PendingInteraction {
@@ -373,11 +376,11 @@ export class AgentRuntime {
     }
   }
 
-  async start(request: StartAgentRunRequest): Promise<AgentRunSnapshot> {
-    return this.startRun(request);
+  async start(request: StartAgentRunRequest, parked: readonly QueuedAgentMessage[] = []): Promise<AgentRunSnapshot> {
+    return this.startRun(request, undefined, parked);
   }
 
-  private async startRun(request: StartAgentRunRequest, customPresentation?: NativeCustomPresentation): Promise<AgentRunSnapshot> {
+  private async startRun(request: StartAgentRunRequest, customPresentation?: NativeCustomPresentation, parked: readonly QueuedAgentMessage[] = []): Promise<AgentRunSnapshot> {
     // Capture values and borrowed signal before any host await; later caller
     // mutation cannot change the approved workspace or selected capabilities.
     request = { ...request };
@@ -386,7 +389,8 @@ export class AgentRuntime {
     if (!session) throw new Error('Session introuvable.');
     const side = readSideChat(session);
     const sideUnavailable = () => Object.assign(new Error('Side chat scope or tool ceiling is unavailable.'), { status: 409, code: 'SIDE_CHAT_UNAVAILABLE' });
-    if (side === false || side && !this.authorizeSideChat) throw sideUnavailable();
+    if (side === false || side && (!this.authorizeSideChat || parked.length)) throw sideUnavailable();
+    const queuedAtAdmission = this.redactJson(structuredClone(parked));
     const parent = side && session.parentId ? this.sessionManager.get(session.parentId) : undefined;
     const sideCwd = session.cwd, sideWorkspace = session.workspaceId;
     const sideCurrent = () => !side || Boolean(parent && session.parentId === parent.id && this.sessionManager.get(parent.id) === parent
@@ -519,11 +523,16 @@ export class AgentRuntime {
           excludedTools: effectiveRequest.excludedTools, allowedSkills: effectiveRequest.allowedSkills,
           allowedExtensions: effectiveRequest.allowedExtensions, codemode: effectiveRequest.codemode,
         }),
+        resolveQueueMode: effectiveRequest.resolveQueueMode,
         queue: new AgentMessageQueue({
           steeringMode: effectiveRequest.steeringMode,
           followUpMode: effectiveRequest.followUpMode,
         }),
       };
+      if (queuedAtAdmission.length + (this.hostControlSessions.get(session.id)?.next.size() ?? 0) > 100) {
+        throw new Error('Agent message queue is full (100 entries).');
+      }
+      for (const message of queuedAtAdmission) active.queue.enqueue(message.kind, message);
       // Once admitted to storage, an update must physically settle; cancellation
       // prevents subsequent run/message/provider publication, not write rollback.
       await this.sessionManager.update(session.id, {
@@ -546,6 +555,7 @@ export class AgentRuntime {
       settleAdmission(completion);
       if (request.admissionOnly) detach();
       this.publish(active, 'run.queued', customPresentation?.display === false ? {} : { input: hook.data.input });
+      if (queuedAtAdmission.length) this.publishQueue(active);
       const releaseWork = retainAgentWork();
       void this.execute(active, effectiveRequest, provider,widgetRevision,widgetEpoch,customPresentation).catch(error => {
         // Even cleanup failures belong to this run, never to an unobserved task.
@@ -1590,12 +1600,17 @@ export class AgentRuntime {
   }
 
   private takeQueued(run: ActiveRun, kind: AgentMessageQueueKind): NativeQueuedMessage[] {
+    if (run.resolveQueueMode) run.queue.setMode(kind, run.resolveQueueMode(kind));
     const queued = run.queue.take(kind);
     if (queued.length) this.publishQueue(run);
     return queued;
   }
 
   private takeNextQueued(run: ActiveRun): AgentMessageQueueBatch<NativeQueuedMessage> | undefined {
+    if (run.resolveQueueMode) {
+      run.queue.setMode('steer', run.resolveQueueMode('steer'));
+      run.queue.setMode('follow-up', run.resolveQueueMode('follow-up'));
+    }
     const queued = run.queue.takeNext();
     if (queued) this.publishQueue(run);
     return queued;

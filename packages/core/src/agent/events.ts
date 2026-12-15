@@ -41,6 +41,7 @@ export type AgentEventType =
   | 'compaction.started'
   | 'compaction.completed'
   | 'compaction.failed'
+  | 'compaction.queue'
   | 'subagent.started'
   | 'subagent.updated'
   | 'subagent.completed'
@@ -151,7 +152,14 @@ export interface TerminalComponentSnapshot {
 
 export interface AgentMarkdownSnapshot { cwd:string;revision:string; items:Array<{messageId:string;text:string}>; calls?:Array<{presentationId:string;text:string;sequence?:number}> }
 
+export interface ManualCompactionQueue {
+  id: string;
+  phase: 'compacting' | 'stopping' | 'delivering' | 'recall';
+  rows: Array<Pick<QueuedAgentMessage, 'id' | 'content'>>;
+}
+
 export interface AgentStateSnapshot {
+  manualCompaction?: ManualCompactionQueue;
   /** Inert accepted display cache. Never model/journal content or executable renderer source. */
   markdown?:AgentMarkdownSnapshot;
   /** Session/command-owned UI, independent of model run state. Factories/results never cross this boundary. */

@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useEffectEvent, useLa
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import type { CSSProperties, FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { parseShellCommandInput } from '@ai-harness/core/shell-input';
-import type { AgentEvent, AgentRunSnapshot, AgentStateSnapshot, TerminalComponentSnapshot, EffectiveConfiguration, Message, ModelCatalog, ProviderType, Session, SessionQuotePreview } from '@ai-harness/core';
+import type { AgentEvent, AgentRunSnapshot, AgentStateSnapshot, ManualCompactionQueue, TerminalComponentSnapshot, EffectiveConfiguration, Message, ModelCatalog, ProviderType, Session, SessionQuotePreview } from '@ai-harness/core';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { AgentCapabilities, CommandSnapshot, ExtensionWidget, PaletteItem, SessionInfo } from '../services/api';
 import type { DraftAttachment, StoredSession } from '../store/session-store';
@@ -342,7 +342,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
   const [unseenMessages, setUnseenMessages] = useState(0);
   const [capabilities, setCapabilities] = useState<AgentCapabilities>();
   const [widgetFrame,setWidgetFrame]=useState<{view:string;rows:ExtensionWidget[]}>();
-  const [compacting, setCompacting] = useState(false);
+  const [compactionRequest, setCompactionRequest] = useState<string>();
+  const [compactionFrame, setCompactionFrame] = useState<{ view: string; queue?: ManualCompactionQueue }>();
   const [automaticCompacting, setAutomaticCompacting] = useState(false);
   const [savingDefault, setSavingDefault] = useState(false);
   const [defaultWarning, setDefaultWarning] = useState(false);
@@ -365,6 +366,9 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     return () => { if (interactionMount.current === mount) interactionMount.current = undefined; };
   }, []);
   const interactionEpoch = interactionEpochKey(interactionView, currentRun?.id);
+  const manualQueue = compactionFrame?.view === interactionView ? compactionFrame.queue : undefined;
+  const compacting = Boolean(manualQueue ? manualQueue.phase !== 'recall' : compactionRequest === interactionView);
+  const canPark = manualQueue?.phase === 'compacting';
   const historyMutation = useRef<AbortController | undefined>(undefined);
   useLayoutEffect(() => {
     setStarting(false);
@@ -537,7 +541,6 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
   const requestedScrollTarget = useRef<string | undefined>(undefined);
   const lastScrolledTarget = useRef<string | undefined>(undefined);
   const imageInputRef = useRef<HTMLInputElement>(null);
-  const compactionController = useRef<AbortController | undefined>(undefined);
   const settingMutationVersions = useRef(new Map<string, number>());
   const effectiveRefreshVersion = useRef(0);
   const composingRef = useRef(false);
@@ -614,7 +617,6 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     return () => window.removeEventListener('aih-focus-prompt', focusPrompt);
   }, []);
 
-  useEffect(() => () => compactionController.current?.abort(), [currentSession?.id]);
 
   useEffect(() => {
     if (!(workspace?.operationTrusted ?? workspace?.trusted)) {
@@ -849,8 +851,14 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     // Its first frames cannot belong to the later admitted workspace lifetime.
     if (!workspace?.id || !workspace.cwd || !id || id.startsWith('draft:')) return;
     const controller = new AbortController();
-    let sequence = 0, terminalSequence = 0;
+    let sequence = 0, terminalSequence = 0, compactionSequence = -1;
     const ownsView = () => !controller.signal.aborted && interactionAddressRef.current === interactionView;
+    const restoreCompaction = (at: number, queue?: ManualCompactionQueue) => {
+      if (ownsView() && at >= compactionSequence) {
+        compactionSequence = at;
+        setCompactionFrame({ view: interactionView, queue });
+      }
+    };
     const restorePartial = (run?: AgentRunSnapshot) => {
       const partial = run?.partialMessage;
       if (!partial) return;
@@ -872,6 +880,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     let progressRefresh:number|undefined;
     const readTranscript=()=>getAgentState(id,80,true,controller.signal);
     const applyTranscript=(data:AgentStateResponse,guard:RunRequestGuard)=>{
+      restoreCompaction(data.lastSequence, data.manualCompaction);
       const accepted=acceptInteractionSnapshot(data,guard);
       const synced=accepted||canSyncCanonicalSession(useSessionStore.getState(),id,data,guard,interactionWatermark.current.sequence);
       if(synced)syncTranscript(data,sequence);
@@ -886,6 +895,13 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     };
     const applyEvent = async (event: AgentEvent): Promise<void> => {
       const state = useSessionStore.getState();
+      if (event.type === 'compaction.queue') {
+        if (event.sessionId === id && !getRunAuthority(state.runAuthorities, id)?.deleted) {
+          restoreCompaction(event.sequence, (event.data ?? undefined) as ManualCompactionQueue | undefined);
+          sequence = Math.max(sequence, event.sequence);
+        }
+        return;
+      }
       const run = getStoredRun(state.runs, id);
       const terminalEvent = ['run.completed', 'run.failed', 'run.stopped'].includes(event.type);
       const terminalCompletion = terminalEvent && event.runId === run?.id && run?.phase === event.type.slice(4);
@@ -1140,6 +1156,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
           for await (const record of streamAgentEvents(id, sequence, controller.signal)) {
             if (!ownsView()) break;
             if (record.type === 'connection.ready') {
+              restoreCompaction(record.snapshot.lastSequence, record.snapshot.manualCompaction);
               const readyAccepted = acceptInteractionSnapshot(record.snapshot, streamGuard);
               if (readyAccepted) sequence = Math.max(sequence, record.snapshot.lastSequence);
               let snapshot = readyAccepted ? record.snapshot : undefined;
@@ -1308,7 +1325,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     if (side && id === currentSession.id) navigate(sessionLinkTo(side.parentSessionId, currentSession.cwd, locationMessageId(location.hash), id), { replace: true });
   }, [id, currentSession, location.hash, navigate]);
   const canSend = Boolean((input.trim() || attachments.length) && currentSession && !currentSession.sideChat && workspaceOperationTrusted
-    && !starting && !busyCompacting && !quoteOpen && (!sessionQuotes?.length || canQuote && !/^[!/]/u.test(input.trimStart()))
+    && !starting && (!busyCompacting || canPark && !stagedEdit && !/^[!/]/u.test(input.trimStart()))
+    && !quoteOpen && (!sessionQuotes?.length || canQuote && !/^[!/]/u.test(input.trimStart()))
     && (!stagedEdit || !active) && (!currentSession.draft || configurationReadyFor === configurationKey));
   const retry = currentRun?.retry;
   const status = busyCompacting
@@ -1491,21 +1509,17 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
           setNotice(t('chat.compactDraft'), 'warning');
           return true;
         }
-        const controller = new AbortController();
-        compactionController.current?.abort();
-        compactionController.current = controller;
-        setCompacting(true);
+        setCompactionRequest(interactionView);
         try {
           const result = await compactSession({
-            sessionId: currentSession.id,
+            sessionId: currentSession.id, cwd: workspace.cwd, parkPrompts: true,
             provider: activeProviderType,
             model: model || undefined,
             instruction: argument || undefined,
-          }, controller.signal);
-          if (controller.signal.aborted) setNotice(t('chat.compactCancelled'), 'info');
-          else if (!result.success || !result.data) setNotice(result.error || t('chat.compactFailed'));
+          });
+          if (interactionAddressRef.current !== interactionView) return true;
+          if (!result.success || !result.data) setNotice(result.error || t('chat.compactFailed'));
           else {
-            syncSession(result.data.session);
             setNotice(t('chat.compactComplete', {
               before: result.data.tokensBefore,
               after: result.data.tokensAfter,
@@ -1513,10 +1527,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
             }), 'success');
           }
         } finally {
-          if (compactionController.current === controller) {
-            compactionController.current = undefined;
-            setCompacting(false);
-          }
+          setCompactionRequest(previous => previous === interactionView ? undefined : previous);
         }
         return true;
       }
@@ -1687,6 +1698,21 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
       return;
     }
     if (historyMutation.current) return;
+    if (canPark && manualQueue) {
+      setStarting(true);
+      try {
+        const { changeCompactionQueue } = await import('../services/compaction-queue');
+        await changeCompactionQueue(currentSession.id, manualQueue.id, workspace.cwd, 'park', { content, blocks: [
+          { type: 'text', text: content }, ...attachments.map(({ id: _id, ...attachment }) => ({ type: 'image' as const, ...attachment })),
+        ] });
+        const state = useSessionStore.getState();
+        if (getSessionRecord(state.drafts, currentSession.id) === input) setDraft(currentSession.id, '');
+        for (const attachment of attachments) removeAttachment(currentSession.id, attachment.id);
+      } catch (error) {
+        if (interactionAddressRef.current === interactionView) setNotice(error instanceof Error ? error.message : t('chat.queueFailed'));
+      } finally { if (interactionAddressRef.current === interactionView) setStarting(false); }
+      return;
+    }
     if (!stagedEdit) setDraft(currentSession.id, '');
     setHistory(previous => [content, ...previous.filter(item => item !== content)].slice(0, 100));
     setHistoryIndex(-1);
@@ -1926,18 +1952,37 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     }
   }
 
-  const stageHistoryEdit = (message: Message) => {
-    if (!currentSession || currentSession.draft || active || starting || busyCompacting) return;
-    setStagedEdit({ sessionId: currentSession.id, messageId: message.id,
-      previousDraft: stagedEdit?.previousDraft ?? input, previousAttachments: stagedEdit?.previousAttachments ?? attachments });
-    clearAttachments(currentSession.id);
-    addAttachments(currentSession.id, (message.blocks ?? []).flatMap((block, index) => {
+  const draftImages = (message: Pick<Message, 'id' | 'blocks'>) => (message.blocks ?? []).flatMap((block, index) => {
       if (block.type !== 'image') return [];
       const prefix = `data:${block.mediaType};base64,`;
       if (!block.url.startsWith(prefix)) return [];
       const size = (block.url.length - prefix.length) * 3 / 4 - (block.url.endsWith('==') ? 2 : Number(block.url.endsWith('=')));
       return [{ id: `${message.id}:${index}`, url: block.url, mediaType: block.mediaType, name: block.name ?? 'image', size }];
-    }));
+  });
+
+  const recallCompactionPrompt = async (messageId: string) => {
+    if (!manualQueue || !workspace || !currentSession || starting || input || attachments.length) return;
+    const sessionId = currentSession.id;
+    setStarting(true);
+    try {
+      const { changeCompactionQueue } = await import('../services/compaction-queue');
+      const message = await changeCompactionQueue(sessionId, manualQueue.id, workspace.cwd, 'recall', { messageId });
+      const state = useSessionStore.getState();
+      if (getRunAuthority(state.runAuthorities, sessionId)?.deleted) return;
+      setDraft(sessionId, [message.content, getSessionRecord(state.drafts, sessionId)].filter(Boolean).join('\n\n'));
+      addAttachments(sessionId, draftImages(message));
+      requestAnimationFrame(() => { if (interactionAddressRef.current === interactionView) textareaRef.current?.focus(); });
+    } catch (error) {
+      if (interactionAddressRef.current === interactionView) setNotice(error instanceof Error ? error.message : t('chat.queueFailed'));
+    } finally { if (interactionAddressRef.current === interactionView) setStarting(false); }
+  };
+
+  const stageHistoryEdit = (message: Message) => {
+    if (!currentSession || currentSession.draft || active || starting || busyCompacting) return;
+    setStagedEdit({ sessionId: currentSession.id, messageId: message.id,
+      previousDraft: stagedEdit?.previousDraft ?? input, previousAttachments: stagedEdit?.previousAttachments ?? attachments });
+    clearAttachments(currentSession.id);
+    addAttachments(currentSession.id, draftImages(message));
     setDraft(currentSession.id, message.content);
     window.setTimeout(() => textareaRef.current?.focus(), 0);
   };
@@ -2008,7 +2053,12 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
 
   const stop = async () => {
     if (compacting) {
-      compactionController.current?.abort();
+      if (manualQueue?.phase === 'compacting' && workspace && currentSession) {
+        try {
+          const { changeCompactionQueue } = await import('../services/compaction-queue');
+          await changeCompactionQueue(currentSession.id, manualQueue.id, workspace.cwd, 'stop');
+        } catch (error) { if (interactionAddressRef.current === interactionView) setNotice(error instanceof Error ? error.message : t('chat.stopFailed')); }
+      }
       return;
     }
     if (!currentRun) return;
@@ -2214,7 +2264,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
             previous={previousSession && (() => navigateToSession(previousSession.id))} next={nextSession && (() => navigateToSession(nextSession.id))}
             side={canOpenSide ? () => showSide(!sideVisible) : undefined}
             sideOpen={sideVisible} map={(historyPage?.total ?? currentSession.messages.length) > 8} /></Suspense>}
-          {(active || compacting) && <button className="stop-button" aria-label={stopLabel} onClick={() => void stop()}>
+          {(active || compacting) && <button className="stop-button" aria-label={stopLabel} disabled={compacting && !canPark} onClick={() => void stop()}>
             <span>{stopLabel}</span><span className="stop-compact">{t(busyCompacting ? 'common.cancel' : 'chat.stop')}</span>
           </button>}
         </div>
@@ -2382,7 +2432,14 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
         </section>
       )}
 
-      {active && currentRun && (currentRun.steerQueue.length > 0 || currentRun.followUpQueue.length > 0) && (
+      {manualQueue && manualQueue.rows.length > 0 && <div className="agent-queues" role="region" aria-label={t('chat.queues')}>
+        <section><strong>{t('chat.steerQueue')}: {manualQueue.rows.length}</strong>
+          {manualQueue.rows.map(message => <button key={message.id} title={t('chat.recallQueued')}
+            disabled={starting || !!input || !!attachments.length || !workspaceOperationTrusted || manualQueue.phase === 'delivering'}
+            onClick={() => void recallCompactionPrompt(message.id)}>{message.content}</button>)}
+        </section>
+      </div>}
+      {active && currentRun && manualQueue?.phase !== 'delivering' && (currentRun.steerQueue.length > 0 || currentRun.followUpQueue.length > 0) && (
         <div className="agent-queues" role="region" aria-label={t('chat.queues')}>
           {([
             [t('chat.steerQueue'), currentRun.steerQueue],
@@ -2514,7 +2571,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
           aria-label={t('chat.inputLabel')}
           autoFocus={!displayedInteraction && !displayedComponent && !window.matchMedia?.('(pointer: coarse)').matches}
           rows={1}
-          disabled={starting || busyCompacting}
+          disabled={starting || busyCompacting && !compacting || compacting && !manualQueue}
         />
         {(quoteOpen || !!sessionQuotes?.length) && <Suspense fallback={null}><SessionQuotes key={interactionView}
           open={quoteOpen} items={sessionQuotes ?? []} sessions={sessions} cwd={workspace!.cwd} sessionId={currentSession.id} fr={locale === 'fr'} busy={starting}
@@ -2621,8 +2678,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
             </select>
           )}
         </div>
-        <button className="composer-submit" type="submit" disabled={!canSend} aria-label={active ? t('chat.queue') : t('chat.send')}>
-          <Icon name="arrow-right" /><span>{starting ? '…' : active ? t('chat.queue') : t('chat.send')}</span>
+        <button className="composer-submit" type="submit" disabled={!canSend} aria-label={active || compacting ? t('chat.queue') : t('chat.send')}>
+          <Icon name="arrow-right" /><span>{starting ? '…' : active || compacting ? t('chat.queue') : t('chat.send')}</span>
         </button>
         </div>
       </form>
