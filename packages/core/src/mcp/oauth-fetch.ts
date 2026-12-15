@@ -49,7 +49,9 @@ export function boundedMcpOAuthFetch(
       // Keep connection/caller cancellation linked without imposing a wall-clock lifetime.
       const requestUrl = input instanceof Request ? input.url : String(input);
       const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
-      if (notificationUrl === requestUrl && method.toUpperCase() === 'GET'
+      const notifications = method.toUpperCase() === 'GET' || (method.toUpperCase() === 'POST'
+        && new Headers(init?.headers).get('mcp-method') === 'subscriptions/listen');
+      if (notificationUrl === requestUrl && notifications
         && response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() === 'text/event-stream') {
         clearTimeout(timer);
       }

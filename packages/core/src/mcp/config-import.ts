@@ -706,6 +706,8 @@ function mappedCandidate(
   }
   const timeout = take('timeout');
   if (timeout !== undefined) config.timeout = timeout;
+  const protocolVersion = take('protocolVersion');
+  if (protocolVersion !== undefined) config.protocolVersion = protocolVersion;
   const description = take('description');
   if (boundedString(description)) config.description = description;
   else if (description !== undefined) addNote(notes, note('dropped-properties', { count: 1 }));
