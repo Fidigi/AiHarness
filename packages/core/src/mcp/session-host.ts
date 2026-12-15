@@ -397,28 +397,29 @@ async function connectMcpSession(
     if (client.stateless && capabilities?.tools) {
       let revision = 0, ready = false, refreshing = false;
       const refresh = async (): Promise<void> => {
-        // Retry at most once if a second change arrived during a bounded list read.
-        for (let attempt = 0; attempt < 2; attempt++) {
-          const captured = revision;
-          const next = await listRemoteTools(client, options.requestTimeoutMs, redact, signal, 'url' in config);
-          if (captured !== revision) continue;
-          if (!client.transport || signal.aborted) throw new Error('MCP tool catalogue was retired.');
-          tools = next;
-          options.callbacks.onToolsChanged(next);
-          return;
-        }
-        throw new Error('MCP tool catalogue changed while being read.');
+        refreshing = true;
+        try {
+          // Retry at most once if a second change arrived during a bounded list read.
+          for (let attempt = 0; attempt < 2; attempt++) {
+            const captured = revision;
+            const next = await listRemoteTools(client, options.requestTimeoutMs, redact, AbortSignal.any([signal]), 'url' in config);
+            if (captured !== revision) continue;
+            if (!client.transport || signal.aborted) throw new Error('MCP tool catalogue was retired.');
+            tools = next;
+            options.callbacks.onToolsChanged(next);
+            return;
+          }
+          throw new Error('MCP tool catalogue changed while being read.');
+        } finally { refreshing = false; }
       };
       if (capabilities.tools.listChanged) await client.listenForToolChanges(() => {
         revision++;
         tools = [];
         options.callbacks.onToolsChanged(tools);
-        if (!ready || refreshing) return;
-        refreshing = true;
-        void refresh().catch(options.callbacks.onError).finally(() => { refreshing = false; });
+        if (ready && !refreshing && !signal.aborted) void refresh().catch(options.callbacks.onError);
       }, options.requestTimeoutMs, signal);
-      await refresh();
       ready = true;
+      await refresh();
     } else if (capabilities?.tools) {
       client.setNotificationHandler(ToolListChangedNotificationSchema, async () => {
         try { options.callbacks.onToolsChanged(await listRemoteTools(client, options.requestTimeoutMs, redact)); }

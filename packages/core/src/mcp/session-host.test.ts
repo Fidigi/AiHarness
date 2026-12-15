@@ -44,7 +44,7 @@ describe('McpSessionHost', () => {
     const { agentDir, project, trust } = await workspace();
     const wire: Array<{ method: string; version: unknown; name: unknown; routing: unknown; meta: unknown }> = [];
     const version = '2026-07-28', prefix = 'io.modelcontextprotocol/';
-    let generation = 1, subscription: { id: number; response: ServerResponse } | undefined;
+    let generation = 1, ack = true, subscription: { id: number; response: ServerResponse } | undefined;
     let finishRefresh!: () => void;
     const holdRefresh = new Promise<void>(resolve => { finishRefresh = resolve; });
     const server = createServer(async (request, response) => {
@@ -66,9 +66,10 @@ describe('McpSessionHost', () => {
       } else if (method === 'subscriptions/listen') {
         subscription = { id, response };
         response.writeHead(200, { 'Content-Type': 'text/event-stream' });
-        response.write(`data: ${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/subscriptions/acknowledged', params: {
+        if (ack) response.write(`data: ${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/subscriptions/acknowledged', params: {
           notifications: { toolsListChanged: true }, _meta: { [`${prefix}subscriptionId`]: id },
         } })}\n\n`);
+        else response.flushHeaders();
       } else if (method === 'tools/list') {
         if (generation === 2) await holdRefresh;
         reply({ resultType: 'complete', tools: [
@@ -111,6 +112,17 @@ describe('McpSessionHost', () => {
       subscription!.response.end();
       await vi.waitFor(() => expect(host.getPreparedTools('stateless').tools).toEqual([]));
       await expect(fresh.execute(name, {}, context)).rejects.toThrow('not connected');
+
+      ack = false; subscription = undefined;
+      const abort = new AbortController();
+      const pending = host.prepareForPrompt({ sessionId: 'stopped', cwd: project, signal: abort.signal });
+      const refusal = expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+      await vi.waitFor(() => expect(wire.filter(entry => entry.method === 'subscriptions/listen')).toHaveLength(2));
+      abort.abort();
+      await refusal;
+      await host.releaseSession('stopped');
+      await vi.waitFor(() => expect(subscription?.response.destroyed).toBe(true));
+      expect(wire.filter(entry => entry.method === 'tools/list')).toHaveLength(2);
     } finally { finishRefresh(); await host.shutdown(); server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); }
   });
 
