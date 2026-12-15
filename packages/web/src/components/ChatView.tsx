@@ -103,8 +103,7 @@ const SessionRead = lazy(() => import('./SessionRead').catch(() => ({ default: (
 const SideChatPanel = lazy(() => import('./SideChatPanel'));
 const ChildHistoryPanel = lazy(() => import('./SubagentPanel').then(module => ({ default: module.ChildHistoryPanel })));
 const SessionInfoPanel = lazy(() => import('./SessionInfoPanel'));
-const SessionHistory = lazy(() => import('./SessionHistory'));
-const SessionBranchesPanel = lazy(() => import('./SessionHistory').then(module => ({ default: module.SessionBranchesPanel })));
+const SessionBranchesPanel = lazy(() => import('./SessionHistory'));
 const ConversationMinimap = lazy(() => import('./ConversationMinimap'));
 const ConversationActions = lazy(() => import('./ConversationActions').catch(() => ({ default: () => {
   const { t } = useI18n();
@@ -1072,7 +1071,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
           timeoutMs: 0,
         });
       }
-      if (event.type === 'compaction.completed' && (event.data as { automatic?: unknown }).automatic === true) {
+      if (event.type === 'compaction.completed') {
         const statistics = event.data as { tokensBefore?: unknown; tokensAfter?: unknown; tokensSaved?: unknown };
         setAutomaticCompacting(false);
         setNotice(t('chat.compactComplete', {
@@ -1525,14 +1524,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
           });
           if (interactionAddressRef.current !== interactionView) return true;
           if (result.code === 'COMPACTION_CANCELLED') setNotice(t('chat.compactCancelled'), 'info');
-          else if (!result.success || !result.data) setNotice(result.error || t('chat.compactFailed'));
-          else {
-            setNotice(t('chat.compactComplete', {
-              before: result.data.tokensBefore,
-              after: result.data.tokensAfter,
-              saved: result.data.tokensSaved,
-            }), 'success');
-          }
+          else if (!result.success) setNotice(result.error || t('chat.compactFailed'));
         } finally {
           setCompactionRequest(previous => previous === interactionView ? undefined : previous);
         }
@@ -2302,12 +2294,11 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
         }} t={t} />}
 
       {activeTop === 'branches' && (
-        <Suspense fallback={null}><SessionBranchesPanel label={t('session.branches')}>
-          {!currentSession.draft && !currentSession.sideChat && currentSession.metadata?.subagent !== true && (
-            <Suspense fallback={null}><SessionHistory key={interactionView} id={currentSession.id}
-              leaf={currentSession.activeLeafId} disabled={active || starting || busyCompacting || !workspaceOperationTrusted}
-              onSelect={selectHistoryEntry} locale={locale} /></Suspense>
-          )}
+        <Suspense fallback={null}><SessionBranchesPanel key={interactionView} label={t('session.branches')}
+          history={!currentSession.draft && !currentSession.sideChat && currentSession.metadata?.subagent !== true ? {
+            id: currentSession.id, leaf: currentSession.activeLeafId,
+            disabled: active || starting || busyCompacting || !workspaceOperationTrusted, onSelect: selectHistoryEntry, locale,
+          } : undefined}>
           {branches.map(branch => (
             <button key={branch.id} style={{ paddingLeft: `${.6 + branch.depth * .8}rem` }}
               className={branch.id === currentSession.id ? 'active' : ''}

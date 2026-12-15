@@ -2,8 +2,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { apiFetch } from '../services/api-transport';
 import './session-history.css';
 
-export function SessionBranchesPanel({ label, children }: { label: string; children: ReactNode }) {
-  return <nav className="branch-panel" aria-label={label}>{children}</nav>;
+export default function SessionBranchesPanel({ label, history, children }: {
+  label: string; history?: HistoryProps; children: ReactNode;
+}) {
+  return <nav className="branch-panel" aria-label={label}>{history && <SessionHistory {...history} />}{children}</nav>;
 }
 
 interface HistoryView {
@@ -21,13 +23,15 @@ const labels = {
     current: 'Position actuelle', active: 'Branche active', inactive: 'Autre branche', hint: 'Change de branche dans cette conversation sans créer de copie.' },
 };
 
-export default function SessionHistory({ id, leaf, disabled, onSelect, locale }: {
+interface HistoryProps {
   id: string;
   leaf?: string;
   disabled: boolean;
   onSelect: (entryId: string) => Promise<void>;
   locale: keyof typeof labels;
-}) {
+}
+
+function SessionHistory({ id, leaf, disabled, onSelect, locale }: HistoryProps) {
   const text = labels[locale];
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);

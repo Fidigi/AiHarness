@@ -305,6 +305,7 @@ for (const outcome of ['success', 'failure', 'stop'] as const) test.describe(`na
       expect((await page.request.post(`${base}/api/agent/sessions/${foreign.id}/compact/${inbox.id}/stop`, { data: { cwd } })).status()).toBe(409);
       await send(prompts[0]!);
       await page.locator('input[type="file"][accept*="image"]').setInputFiles({ name: 'recall.png', mimeType: 'image/png', buffer: Buffer.from(png.split(',')[1]!, 'base64') });
+      await expect(page.getByRole('img', { name: 'recall.png', exact: true })).toHaveAttribute('src', png);
       await send('This image must not be sent');
       await send(prompts[1]!); await send(prompts[2]!);
       const before = (await state(page, target.id)).manualCompaction;
@@ -316,6 +317,7 @@ for (const outcome of ['success', 'failure', 'stop'] as const) test.describe(`na
       await expect(composer).toHaveValue('This image must not be sent');
       await expect(composer).toBeFocused();
       await expect(page.getByRole('button', { name: fr ? 'Retirer recall.png' : 'Remove recall.png' })).toBeVisible();
+      await expect(page.getByRole('img', { name: 'recall.png', exact: true })).toHaveAttribute('src', png);
       await expect(pane.getByText('This image must not be sent')).toHaveCount(0);
       await page.screenshot({ path: testInfo.outputPath('compaction-queue.png') });
       if (outcome === 'stop') await cancel.click(); else await gate(`summary-${outcome}-release`);
