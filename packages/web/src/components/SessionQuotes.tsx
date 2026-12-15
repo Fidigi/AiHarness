@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { SessionQuotePreview } from '@ai-harness/core';
 import type { StoredSession } from '../store/session-store';
 import { apiFetch } from '../services/api-transport';
@@ -39,11 +39,15 @@ function QuotePicker({ fr, cwd, sessionId, sessions, items, onAdd }: {
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const request = useRef<AbortController | undefined>(undefined);
+  const search = useRef<HTMLInputElement>(null), excerpt = useRef<HTMLPreElement>(null), focusPreview = useRef(false);
   useEffect(() => () => request.current?.abort(), []);
+  useLayoutEffect(() => {
+    if (preview && focusPreview.current) excerpt.current?.focus();
+  }, [preview]);
   const matches = sessions.filter(row => row.cwd === cwd && row.id !== sessionId && !row.draft && !row.sideChat
     && row.metadata?.subagent !== true && !items.some(item => item.sessionId === row.id)
     && (row.title || row.id).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).slice(0, 12);
-  const load = async (id: string) => {
+  const load = async (id: string, invoker: HTMLButtonElement) => {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -52,12 +56,15 @@ function QuotePicker({ fr, cwd, sessionId, sessions, items, onAdd }: {
       const response = await apiFetch(`/api/agent/session-quotes/${encodeURIComponent(id)}?${new URLSearchParams({ cwd })}`, { signal: controller.signal });
       if (!response.ok) throw new Error('Unavailable quote');
       const quote: SessionQuotePreview = await response.json();
-      if (!controller.signal.aborted) setPreview(quote);
+      if (!controller.signal.aborted) {
+        focusPreview.current = document.activeElement === invoker;
+        setPreview(quote);
+      }
     } catch { if (!controller.signal.aborted) setFailed(true); }
     finally { if (!controller.signal.aborted) setPending(false); }
   };
   return <section className="command-palette session-quote-picker" aria-label={fr ? 'Citer une conversation' : 'Quote a conversation'}>
-    <input type="search" value={query} aria-label={fr ? 'Rechercher une conversation à citer' : 'Find a conversation to quote'}
+    <input ref={search} type="search" value={query} aria-label={fr ? 'Rechercher une conversation à citer' : 'Find a conversation to quote'}
       placeholder={fr ? 'Rechercher dans ce checkout' : 'Find in this checkout'}
       onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}
       onChange={event => {
@@ -67,10 +74,10 @@ function QuotePicker({ fr, cwd, sessionId, sessions, items, onAdd }: {
     {failed && <p role="alert">{fr ? 'Citation indisponible.' : 'Quote unavailable.'}</p>}
     {preview ? <>
       <p>{preview.title}{preview.truncated ? (fr ? ' (tronquée)' : ' (truncated)') : ''}</p>
-      <pre aria-label={fr ? 'Aperçu de la citation' : 'Quote preview'} tabIndex={0}>{preview.text}</pre>
+      <pre ref={excerpt} aria-label={fr ? 'Aperçu de la citation' : 'Quote preview'} tabIndex={0}>{preview.text}</pre>
       <button type="button" onClick={() => onAdd(preview)}>{fr ? 'Ajouter la citation' : 'Add quote'}</button>
-      <button type="button" onClick={() => setPreview(undefined)}>{fr ? 'Choisir une autre source' : 'Choose another source'}</button>
-    </> : matches.length ? matches.map(row => <button key={row.id} type="button" onClick={() => void load(row.id)}>{row.title || row.id}</button>)
+      <button type="button" onClick={() => { setPreview(undefined); search.current?.focus(); }}>{fr ? 'Choisir une autre source' : 'Choose another source'}</button>
+    </> : matches.length ? matches.map(row => <button key={row.id} type="button" onClick={event => void load(row.id, event.currentTarget)}>{row.title || row.id}</button>)
       : <p>{fr ? 'Aucune conversation correspondante.' : 'No matching conversations.'}</p>}
   </section>;
 }

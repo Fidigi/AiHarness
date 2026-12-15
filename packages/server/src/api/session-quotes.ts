@@ -29,8 +29,9 @@ export async function previewSessionQuote(services: RuntimeServices, sessionId: 
   const source = manager.get(sessionId);
   if (!source || source.cwd !== cwd || source.workspaceId !== workspaceId || readSideChat(source) !== undefined
     || source.metadata?.subagent === true) return refuse('Conversation quote is unavailable in this checkout.', 404);
-  const leaf = source.activeLeafId, title = services.redactText(source.title || 'Conversation').replace(/\s+/gu, ' ').trim().slice(0, 160);
-  const current = () => manager.get(sessionId) === source && source.activeLeafId === leaf && source.cwd === cwd
+  const leaf = source.activeLeafId, sourceTitle = source.title;
+  const title = services.redactText(sourceTitle || 'Conversation').replace(/\s+/gu, ' ').trim().slice(0, 160);
+  const current = () => manager.get(sessionId) === source && source.activeLeafId === leaf && source.title === sourceTitle && source.cwd === cwd
     && source.workspaceId === workspaceId && readSideChat(source) === undefined && source.metadata?.subagent !== true;
   const entries = await manager.getActiveBranchEntries(sessionId).catch(() => refuse('Conversation quote is unavailable.', 404));
   if (!current()) return refuse('Conversation changed. Select it again to refresh the quote.');

@@ -6,6 +6,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.session-quote-items { grid-column: 1 / -1; }
 .session-quote-items > div { display: flex; align-items: start; gap: .5rem; }
 .session-quote-items details { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
 .session-quote-items summary { cursor: pointer; }

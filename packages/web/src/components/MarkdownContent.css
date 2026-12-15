@@ -15,6 +15,17 @@
 .code-container header button { min-width: 24px; min-height: 24px; padding: 0 .45rem; border: 1px solid var(--border-control); border-radius: 4px; background: var(--surface-panel); }
 .code-container header button:hover { background: var(--surface-hover); }
 @media (pointer: coarse) { .code-container header button { min-width: 44px; min-height: 44px; } }
+.mermaid-block { margin: .5rem 0; border: 1px solid #40527b; border-radius: 6px; overflow: hidden; background: #f8f9fc; color: #172033; }
+.mermaid-block pre, .mermaid-block > p { min-height: 90px; margin: 0; padding: 1rem; overflow: auto; text-align: center; white-space: pre-wrap; }
+.mermaid-preview { min-height: 90px; padding: 1rem; overflow: auto; text-align: center; }
+.mermaid-preview .mermaid-svg { display: grid; place-items: center; min-width: max-content; }
+.mermaid-preview svg { display: block; max-width: 100%; height: auto; }
+.mermaid-error { color: #9b1c31; }
+.mermaid-block > details { padding: .35rem .6rem; border-top: 1px solid #c5cede; color: #46536a; }
+.mermaid-block > details pre { text-align: left; }
+.mermaid-block.expanded { position: fixed; z-index: 90; inset: 1rem; margin: 0; box-shadow: 0 0 0 100vmax #050914d9; }
+.mermaid-block.expanded .mermaid-preview { height: calc(100% - 36px); display: grid; place-items: center; }
+.mermaid-block.expanded .mermaid-preview svg { max-height: 100%; }
 }
 
 .markdown-content .code-block,

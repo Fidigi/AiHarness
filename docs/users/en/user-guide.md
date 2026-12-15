@@ -997,6 +997,8 @@ Deployments can enforce top-priority values with `AI_HARNESS_DEFAULT_MODEL`, `AI
 
 The composer is multiline and auto-sizing. By default, `Enter` sends and `Shift+Enter` adds a line. **Settings → Appearance → Send key** can instead require `Ctrl+Enter` or `Cmd+Enter`, leaving plain `Enter` for a new line. The choice is persisted in browser preferences; neither active IME composition nor Safari's IME confirmation key submits. `↑`/`↓` recalls history when the input has one line.
 
+To quote another conversation, type a standalone `#` at the end of a single-line draft in an idle main chat. Press `Tab` to reach the picker, or tap a source. Preview the excerpt before choosing **Add quote**. You can attach up to three saved main conversations from the same trusted checkout. Quotes are bounded and omit tool results, private reasoning and inline image data. If a source changes, the send is refused and your draft is kept: remove the old quote and select the source again. Only an explicit attachment becomes model context and is saved with the sent message; pasted reference-like text stays as typed. Unsent quotes stay in the current browser app, not in its reload cache.
+
 Type `@` to fuzzy-search workspace files **and** directories. The palette accepts `↑`/`↓`, `Enter`, `Tab`, `Escape` and the mouse. It first filters the local index, then queries the server if that index was truncated; a path containing spaces is inserted in quotes automatically.
 
 Built-in Web commands:

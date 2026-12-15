@@ -284,9 +284,11 @@ for (const fr of [false, true]) test.describe(`native conversation quotes ${fr ?
       const search = picker.getByRole('searchbox');
       await expect(search).toBeFocused();
       await search.fill(title);
-      await picker.getByRole('button', { name: title, exact: true }).click();
+      const candidate = picker.getByRole('button', { name: title, exact: true });
+      if (fr) await candidate.tap(); else await candidate.press('Enter');
       const preview = picker.getByLabel(fr ? 'Aperçu de la citation' : 'Quote preview');
       await expect(preview).toContainText('Selected final answer.');
+      if (!fr) await expect(preview).toBeFocused();
       await expect(preview).toContainText(`Source: ${source.id}`);
       const text = (await preview.textContent())!;
       expect(text).not.toMatch(/PRIVATE|UNSELECTED SIBLING|TOOL PREAMBLE|web02-model-disposable|\.jsonl/u);
@@ -325,6 +327,8 @@ for (const fr of [false, true]) test.describe(`native conversation quotes ${fr ?
     const exported = await page.request.get(`${base}/api/sessions/${target.id}/export`);
     expect(exported.status()).toBe(200);
     expect((await exported.json()).messages[0].content).toBe(expected);
+    const cold = new SessionManager({ store: new JsonlSessionStore(path.join(root, 'data', 'sessions')) });
+    expect((await cold.loadFromStore(target.id))?.messages[0]?.content).toBe(expected);
     await page.screenshot({ path: testInfo.outputPath('quote-reloaded.png') });
   });
 });
@@ -353,6 +357,14 @@ test('native quote HTTP bounds, unavailable sources and checkout refusal', async
   expect((await post([{ sessionId: foreign.id, revision: (await foreignPreview.json()).revision }])).status()).toBe(404);
   expect((await post([{ sessionId: source.id, revision }, { sessionId: source.id, revision }])).status()).toBe(400);
   expect((await post([{ sessionId: source.id, revision }], 'x'.repeat(100_000))).status()).toBe(413);
+  const many = [];
+  for (let index = 0; index < 3; index++) {
+    const part = await create(page);
+    await manager.addMessage(part.id, { role: 'user', content: '\né'.repeat(5_000) });
+    const preview = await page.request.get(url(part.id)); expect(preview.status()).toBe(200);
+    many.push({ sessionId: part.id, revision: (await preview.json()).revision });
+  }
+  expect((await post(many)).status()).toBe(413);
   expect(manager.get(target.id)?.messages).toEqual([]);
   expect(calls.has(target.id)).toBe(false);
 });
