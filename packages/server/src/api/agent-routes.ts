@@ -1065,10 +1065,11 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       try {
         result=await compactSession(services,session,inbox?.controller.signal ?? lifetime.signal,()=>{
           const effective=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId,session});
-          providerName=typeof request.body?.provider==='string'?request.body.provider:effective.values.provider??session.providerConfig?.type??'mock';
-          const provider=services.resolveProvider(providerName,services.agentRuntime.getSessionExtensionRegistry(session.id));
-          if(!provider)throw Object.assign(new Error(`Provider inconnu : ${providerName}`),{status:400});
-          return {provider,providerName,model:typeof request.body?.model==='string'?request.body.model:effective.values.model,
+          const selected: string=typeof request.body?.provider==='string'?request.body.provider:effective.values.provider??session.providerConfig?.type??'mock';
+          providerName=selected;
+          const provider=services.resolveProvider(selected,services.agentRuntime.getSessionExtensionRegistry(session.id));
+          if(!provider)throw Object.assign(new Error(`Provider inconnu : ${selected}`),{status:400});
+          return {provider,providerName:selected,model:typeof request.body?.model==='string'?request.body.model:effective.values.model,
             instruction:typeof request.body?.instruction==='string'?request.body.instruction.slice(0,10_000):undefined};
         });
       } finally {
