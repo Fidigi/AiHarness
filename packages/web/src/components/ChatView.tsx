@@ -112,6 +112,7 @@ const ConversationActions = lazy(() => import('./ConversationActions').catch(() 
 } })));
 const CacheNotices = lazy(() => import('./CacheNotices'));
 const SessionQuotes = lazy(() => import('./SessionQuotes'));
+const PendingMessages = lazy(() => import('./PendingMessages'));
 const MessageUsage = lazy(() => import('./CacheNotices').then(module => ({ default: module.MessageUsage })));
 const CodemodeCard = lazy(() => import('./CodemodeCard').then(module => ({ default: module.CodemodeCard })));
 const SelectionActions = lazy(() => import('./SelectionActions').catch(() => ({ default: () => null })));
@@ -983,6 +984,10 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
       const messageId = typeof eventData.messageId === 'string'
         ? eventData.messageId
         : runId ? `stream:${runId}` : undefined;
+      if (event.type === 'queue.updated') {
+        const { steer, followUp } = eventData as { steer?: AgentRunSnapshot['steerQueue']; followUp?: AgentRunSnapshot['followUpQueue'] };
+        if (Array.isArray(steer) && Array.isArray(followUp)) patchRun({ steerQueue: steer, followUpQueue: followUp });
+      }
       if (event.type === 'run.phase') {
         const phase = (event.data as { phase?: unknown }).phase;
         if (typeof phase === 'string') patchRun({ phase: phase as AgentRunSnapshot['phase'] });
@@ -1701,13 +1706,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     if (canPark && manualQueue) {
       setStarting(true);
       try {
-        const { changeCompactionQueue } = await import('../services/compaction-queue');
-        await changeCompactionQueue(currentSession.id, manualQueue.id, workspace.cwd, 'park', { content, blocks: [
-          { type: 'text', text: content }, ...attachments.map(({ id: _id, ...attachment }) => ({ type: 'image' as const, ...attachment })),
-        ] });
-        const state = useSessionStore.getState();
-        if (getSessionRecord(state.drafts, currentSession.id) === input) setDraft(currentSession.id, '');
-        for (const attachment of attachments) removeAttachment(currentSession.id, attachment.id);
+        const { parkCompactionPrompt } = await import('../services/compaction-queue');
+        await parkCompactionPrompt(currentSession.id, manualQueue.id, workspace.cwd, input, content, attachments);
       } catch (error) {
         if (interactionAddressRef.current === interactionView) setNotice(error instanceof Error ? error.message : t('chat.queueFailed'));
       } finally { if (interactionAddressRef.current === interactionView) setStarting(false); }
@@ -1965,12 +1965,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     const sessionId = currentSession.id;
     setStarting(true);
     try {
-      const { changeCompactionQueue } = await import('../services/compaction-queue');
-      const message = await changeCompactionQueue(sessionId, manualQueue.id, workspace.cwd, 'recall', { messageId });
-      const state = useSessionStore.getState();
-      if (getRunAuthority(state.runAuthorities, sessionId)?.deleted) return;
-      setDraft(sessionId, [message.content, getSessionRecord(state.drafts, sessionId)].filter(Boolean).join('\n\n'));
-      addAttachments(sessionId, draftImages(message));
+      const { recallCompactionPrompt } = await import('../services/compaction-queue');
+      await recallCompactionPrompt(sessionId, manualQueue.id, workspace.cwd, messageId, draftImages);
       requestAnimationFrame(() => { if (interactionAddressRef.current === interactionView) textareaRef.current?.focus(); });
     } catch (error) {
       if (interactionAddressRef.current === interactionView) setNotice(error instanceof Error ? error.message : t('chat.queueFailed'));
@@ -2432,34 +2428,17 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
         </section>
       )}
 
-      {manualQueue && manualQueue.rows.length > 0 && <div className="agent-queues" role="region" aria-label={t('chat.queues')}>
-        <section><strong>{t('chat.steerQueue')}: {manualQueue.rows.length}</strong>
-          {manualQueue.rows.map(message => <button key={message.id} title={t('chat.recallQueued')}
-            disabled={starting || !!input || !!attachments.length || !workspaceOperationTrusted || manualQueue.phase === 'delivering'}
-            onClick={() => void recallCompactionPrompt(message.id)}>{message.content}</button>)}
-        </section>
-      </div>}
-      {active && currentRun && manualQueue?.phase !== 'delivering' && (currentRun.steerQueue.length > 0 || currentRun.followUpQueue.length > 0) && (
-        <div className="agent-queues" role="region" aria-label={t('chat.queues')}>
-          {([
-            [t('chat.steerQueue'), currentRun.steerQueue],
-            [t('chat.followUpQueue'), currentRun.followUpQueue],
-          ] as const).map(([label, queue]) => (
-            <section key={label}>
-              <strong>{label}: {queue.length}</strong>
-              {queue.map(message => (
-                <button key={message.id} title={t('chat.recallQueued')} onClick={() => {
-                  setDraft(currentSession.id, message.content);
-                  window.setTimeout(() => textareaRef.current?.focus(), 0);
-                }}>{message.content}</button>
-              ))}
-            </section>
-          ))}
-          <button className="clear-queues" onClick={() => void clearAgentQueue(currentRun.id).then(result => {
+      {manualQueue?.rows.length ? <Suspense fallback={null}><PendingMessages steer={manualQueue.rows}
+        disabled={starting || !!input || !!attachments.length || !workspaceOperationTrusted || manualQueue.phase === 'delivering'}
+        onRecall={message => void recallCompactionPrompt(message.id)} /></Suspense>
+        : active && currentRun && (currentRun.steerQueue.length > 0 || currentRun.followUpQueue.length > 0) && <Suspense fallback={null}>
+          <PendingMessages steer={currentRun.steerQueue} followUp={currentRun.followUpQueue} onRecall={message => {
+            setDraft(currentSession.id, message.content);
+            window.setTimeout(() => textareaRef.current?.focus(), 0);
+          }} onClear={() => void clearAgentQueue(currentRun.id).then(result => {
             if (result.success && result.data && interactionEpochRef.current === interactionEpoch) acceptInteractionSnapshot({ sessionId: currentSession.id, lastSequence: result.data.lastSequence, run: result.data });
-          })}>{t('chat.clearQueues')}</button>
-        </div>
-      )}
+          })} />
+        </Suspense>}
 
       {currentRun?.phase==='tool' && markdownFrames.view===interactionView && runTools(currentRun).map(tool=>{
         const row=tool.presentationId?markdownFrames.calls.get(tool.presentationId):undefined;

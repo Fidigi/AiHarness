@@ -86,7 +86,6 @@ export class ManualCompactionInbox {
       if (!release) throw unavailable();
       const sameTree = runtime.captureTreeEpoch(session);
       const expectedActiveLeafId = session.activeLeafId ?? null, expectedTreeRevision = runtime.sessionTreeRevision(session);
-      if (expectedTreeRevision === null) throw unavailable();
       const current = async () => {
         await this.authorize(cwd);
         if (!sameTree() || (session.activeLeafId ?? null) !== expectedActiveLeafId || runtime.sessionTreeRevision(session) !== expectedTreeRevision) throw unavailable();

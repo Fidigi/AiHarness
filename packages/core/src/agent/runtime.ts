@@ -64,7 +64,7 @@ export interface StartAgentRunRequest {
   sessionId: string;
   /** Optional exact journal position required for a staged history resend. */
   expectedActiveLeafId?: string | null;
-  expectedTreeRevision?: string;
+  expectedTreeRevision?: string | null;
   cwd: string;
   /** Caller-owned cancellation across pending admission and the admitted run. */
   signal?: AbortSignal;

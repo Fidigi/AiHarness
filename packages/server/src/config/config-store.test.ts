@@ -87,6 +87,18 @@ describe('ConfigurationStore', () => {
     expect(reloaded.get('global').showCacheMissNotices).toBeUndefined();
   });
 
+  it('persists independent queue delivery defaults and rejects invalid or nonglobal writes', async () => {
+    const file = await storePath(), store = new ConfigurationStore(file);
+    await store.load();
+    await store.patch('global', { steeringMode: 'all', followUpMode: 'one-at-a-time' });
+    await expect(store.patch('global', { followUpMode: 'steer' })).rejects.toMatchObject({ status: 400 });
+    await expect(store.patch('project', { steeringMode: null }, 'project-1')).rejects.toMatchObject({ status: 400 });
+    await expect(store.replace('session', { followUpMode: 'all' }, 'session-1')).rejects.toMatchObject({ status: 400 });
+    const reloaded = new ConfigurationStore(file);
+    await reloaded.load();
+    expect(await reloaded.patch('global', { steeringMode: null })).toEqual({ followUpMode: 'one-at-a-time' });
+  });
+
   it('removes an explicit value with null so the lower scope is inherited', async () => {
     const store = new ConfigurationStore(await storePath());
     await store.load();

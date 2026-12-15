@@ -299,6 +299,7 @@ for (const outcome of ['success', 'failure', 'stop'] as const) test.describe(`na
       await page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click();
       await expect(cancel).toBeEnabled();
       await expect.poll(() => calls.get(`summary-${outcome}`)).toBe(1);
+      await expect(composer).toBeEnabled();
       const inbox = (await state(page, target.id)).manualCompaction!;
       const foreign = await create(page, 'No compaction here');
       expect((await page.request.post(`${base}/api/agent/sessions/${foreign.id}/compact/${inbox.id}/stop`, { data: { cwd } })).status()).toBe(409);
