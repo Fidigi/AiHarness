@@ -665,6 +665,7 @@
         "packages/cli/src/cli/terminal-interactions-process.test.ts",
         "packages/cli/src/cli/terminal-keyboard-pty.test.ts",
         "packages/cli/src/cli/terminal-mermaid-pty.test.ts",
+        "packages/cli/src/cli/terminal-program-process.test.ts",
         "packages/cli/src/cli/theme-sources-process.test.ts",
         "packages/cli/src/cli/thinking-budgets-process.test.ts",
         "packages/cli/src/cli/together-process.test.ts",

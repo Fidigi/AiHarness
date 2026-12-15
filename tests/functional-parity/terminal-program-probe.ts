@@ -53,7 +53,7 @@ export default api => api.registerCommand('resume-probe', { description: 'Exerci
     if (fallback) {
       for (const [extra, extraArgs] of [
         [{ AI_HARNESS_PROGRAM_RESUME: '0' }, []], [{ TMUX: 'synthetic-multiplexer' }, []], [{ OSC7577_TOKEN: '' }, []],
-        [{}, ['--system-prompt', 'Synthetic private override']],
+        [{}, ['--system-prompt', 'Synthetic private override']], [{ NODE_OPTIONS: '--no-warnings' }, []],
       ] as const) {
         const pane = start([...original, ...extraArgs], { ...supplied, ...extra });
         await pane.wait('editor ready · Enter send');

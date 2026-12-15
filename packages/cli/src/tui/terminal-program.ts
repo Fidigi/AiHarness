@@ -17,7 +17,7 @@ export function directProgramTerminal(env: NodeJS.ProcessEnv): boolean {
 /** Never serialize an environment, credential, prompt or extension-contributed option. */
 export function terminalResumeFlags(args: CliArguments, offline: boolean, env: NodeJS.ProcessEnv): string[] | undefined {
   if (args.noSession || args.apiKey || args.projectTrust === true || args.systemPrompt || args.appendSystemPrompts?.length
-    || Object.keys(args.extensionOptions).length) return undefined;
+    || Object.keys(args.extensionOptions).length || env.NODE_OPTIONS || env.NODE_PATH || env.LD_PRELOAD || env.DYLD_INSERT_LIBRARIES) return undefined;
   const captured = new Set(['AI_HARNESS_AGENT_DIR', 'AI_HARNESS_SESSIONS_DIR', 'AI_HARNESS_OFFLINE',
     'AI_HARNESS_PROGRAM_RESUME', 'AI_HARNESS_PROGRAM_STATUS']);
   if (Object.entries(env).some(([key, value]) => key.startsWith('AI_HARNESS_') && value && !captured.has(key))) return undefined;

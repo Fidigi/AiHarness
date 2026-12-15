@@ -660,10 +660,10 @@ async function main(): Promise<void> {
   const startupDisplay = resolveStartupDisplay(settingsResolution.settings.quietStartup, cliArguments.verbose);
   const terminalTitleEnabled=applicationMode==='interactive' && process.stdin.isTTY===true && process.stdout.isTTY===true;
   const terminalProgress = new TerminalProgress(sequence => process.stdout.write(sequence));
-  const programOutput = terminalTitleEnabled && directProgramTerminal(process.env);
+  const programOutput = terminalTitleEnabled && process.platform !== 'win32' && directProgramTerminal(process.env);
   const programResume = programOutput && terminalResumeToken && process.env.AI_HARNESS_PROGRAM_RESUME !== '0'
     ? new TerminalProgramResume(terminalResumeToken, sequence => process.stdout.write(sequence)) : undefined;
-  const resumeFlags = programResume && terminalResumeFlags(cliArguments, offline, process.env);
+  const resumeFlags = programResume && !process.execArgv.length ? terminalResumeFlags(cliArguments, offline, process.env) : undefined;
   const dialogStatus = programOutput && process.env.AI_HARNESS_PROGRAM_STATUS === '1'
     ? new TerminalDialogStatus(sequence => process.stdout.write(sequence)) : undefined;
   const terminalImage = () => {

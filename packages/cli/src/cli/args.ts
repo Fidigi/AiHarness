@@ -187,7 +187,14 @@ export function parseCliArguments(
       case '--session-id': result.sessionId = value(); break;
       case '--fork': result.fork = value(); break;
       case '--session-dir': result.sessionDir = value(); break;
-      case '--agent-dir': result.agentDir = value(); break;
+      case '--agent-dir': {
+        const directory = value();
+        if (Buffer.byteLength(directory) > 4096 || /[\p{Cc}\p{Surrogate}]/u.test(directory)) {
+          throw new CliArgumentError('--agent-dir requires a bounded directory path.');
+        }
+        result.agentDir = directory;
+        break;
+      }
       case '--name': case '-n': result.name = value().trim(); break;
       case '--no-session': booleanOption(); result.noSession = true; break;
       case '--theme': result.theme = value(); break;
