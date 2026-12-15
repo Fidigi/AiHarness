@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-15)
 >
-> Local implementation verifies VIS-01–10, SES-01–06, WT-01–05, PAR-01–04 and NEW-04–06/08. The latest candidate adds native stateless MCP negotiation and tool-change subscriptions (NEW-05). Eight criteria remain open, including whole-product qualification.
+> Local implementation verifies VIS-01–10, SES-01–06, WT-01–05, PAR-01–04 and NEW-04–06/08–09. The latest candidate adds independent Web delivery modes and queued prompts through manual compaction (NEW-09). Seven criteria remain open, including whole-product qualification.
 
 ## 1. Audit Reference
 
@@ -53,27 +53,27 @@ States describe the **remaining integration/qualification work**, not whether th
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 29 | VIS-01–10 — compact shell, icon-first toolbar, top-panel exclusivity, composer, transcript utilities, shared workspace tabs, Settings, explorer and reader, terminal integration, constrained layouts and accessible feedback; SES-01–06 — grouped library, row titles/actions, pin/archive and library views, scoped search, large libraries, history branch selection and previewed conversation quotes; WT-01–05 — identity, draft transfer, contextual worktrees, recovery and occupied-removal safety; PAR-01–04 — family navigation and activity, side tab/draft restoration, native side-chat presentation and independent worktree runs; NEW-04–06/08 — external usage receipts, stateless MCP, terminal resume/dialog status and Web extension argument completion |
-| `PARTIAL` | 4 | Existing native foundations with semantic, plugin insertion or qualification gaps: NEW-07/09, EXT-01, QA-01 |
+| `DONE` | 30 | VIS-01–10 — compact shell, icon-first toolbar, top-panel exclusivity, composer, transcript utilities, shared workspace tabs, Settings, explorer and reader, terminal integration, constrained layouts and accessible feedback; SES-01–06 — grouped library, row titles/actions, pin/archive and library views, scoped search, large libraries, history branch selection and previewed conversation quotes; WT-01–05 — identity, draft transfer, contextual worktrees, recovery and occupied-removal safety; PAR-01–04 — family navigation and activity, side tab/draft restoration, native side-chat presentation and independent worktree runs; NEW-04–06/08–09 — external usage receipts, stateless MCP, terminal resume/dialog status, Web extension argument completion and queue delivery through compaction |
+| `PARTIAL` | 3 | Existing native foundations with semantic, plugin insertion or qualification gaps: NEW-07, EXT-01, QA-01 |
 | `ABSENT` | 0 | No remaining criterion in this state |
 | `TO BE DEFINED` | 4 | NEW-01–03 and NEW-10 need a bounded product/security or qualification decision |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion is separately under implementation |
 | `GAP ACCEPTED` | 0 | No new exclusion is accepted by this report |
-| **Total** | **37** | **78.4% closed: (29 + 0) / 37 × 100** |
+| **Total** | **37** | **81.1% closed: (30 + 0) / 37 × 100** |
 
 This is **not a functional-parity score**. The denominator contains new improvement/verification criteria, not all existing AiHarness features.
 
 | Surface | Done | Partial | Absent | To define | Blocked | In progress | Gap accepted | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Web presentation, VIS-01–10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 |
-| Conversations, SES-01–06 | 5 | 0 | 1 | 0 | 0 | 0 | 0 | 6 |
+| Conversations, SES-01–06 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Worktrees, WT-01–05 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 5 |
 | Parallel conversations, PAR-01–04 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
-| New functional deltas, NEW-01–10 | 2 | 2 | 2 | 4 | 0 | 0 | 0 | 10 |
+| New functional deltas, NEW-01–10 | 5 | 1 | 0 | 4 | 0 | 0 | 0 | 10 |
 | Plugin UI insertion, EXT-01 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | Integrated qualification, QA-01 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| **Total** | **26** | **4** | **3** | **4** | **0** | **0** | **0** | **37** |
+| **Total** | **30** | **3** | **0** | **4** | **0** | **0** | **0** | **37** |
 
 ## 3. Traceability by Surface
 
@@ -140,7 +140,7 @@ These findings do not make all old `DONE` rows false. They identify changed upst
 | NEW-06 | DONE | P3 | **Terminal program resume/status additions.** Verified at `80b7a87d` in the [native PTY acceptance](./evidence/2026-12-15-new06-closure/README.md). Local direct TTYs with `OSC7577_TOKEN` can receive an authenticated OSC 7577 record for the exact saved journal and native profile, retaining supported startup restrictions. The CLI consumes the token before launching children; an unrepresentable invocation cannot silently resume without its restrictions. The separate opt-in OSC 7501 path reports `permission`, `question` or `auth` for a native dialog, without its title or private text. Emitted regular/fullscreen and installed PATH-bin tests validate the actual resumption and shutdown boundaries; no emulator-wide or complete Pi program-status claim. |
 | NEW-07 | PARTIAL | P2 | **Independent transcript-notice controls.** Pi/Pi Web replaced the single setting with cache misses, warming, summary costs and reasoning-drop choices; W defaults these off and reads project overrides. A exposes one server-global `showCacheMissNotices` visibility control, default visible, separate from warming authority (A13/P1/W3/W7). DONE: decide and test four-kind native visibility/scope/default/migration semantics and passive history reconstruction; do not turn off billing or warming as a UI side effect. Existing settings need not adopt Pi's storage grammar. |
 | NEW-08 | DONE | P2 | **Web extension argument completion.** W asks the command's argument-completion callback after `/<name> ` and retires stale replies (W3–W4). Verified at `1d63bb24` in the [installed foreground acceptance](./evidence/2026-12-13-new08-closure/README.md): A's native `registerCommand` opt-in exposes a named explicit completion action for a trusted saved conversation. The Server binds the exact registration and returns one inert insertion; the Web checks draft, caret and view, with keyboard/IME/Escape and late-response retirement. No command handler, submission or model call. No automatic typing callback, side or child API, Pi command objects or package browser JS. |
-| NEW-09 | PARTIAL | P2 | **Queue delivery controls and compaction input.** W exposes steering/follow-up delivery modes and parks prompts during manual compaction. A has Core/CLI/RPC `all`/`one-at-a-time` and Web steer/follow-up selection, but those are different choices; the main textarea is disabled for `busyCompacting` (A2/A16/W3–W4). DONE: decide Web delivery-mode access and manual-compaction queue policy, retain arrival order/recall/images/Stop/settlement and show actual queued state. This is not grounds to replace the native queue engine. |
+| NEW-09 | DONE | P2 | **Queue delivery controls and compaction input.** Verified at `e48bb5d2` in the [native queue acceptance](./evidence/2026-12-15-new09-closure/README.md). Two server defaults independently select steering/follow-up batch sizes without replacing the existing queue engine. A trusted saved foreground conversation can enqueue plain prompts with images during manual compaction. Its server-owned inbox survives Web reload and recalls exact messages into the draft without sending them. After physical settlement, including failure or exact compaction Stop, remaining prompts transfer in arrival order to a native run. Browser/HTTP tests verify effective batch boundaries, exact recall and journal order. No crash-durable inbox or change to ordinary run Stop. |
 | NEW-10 | TO BE DEFINED | P3 | **Post-1.6 model/runtime regression scope.** P's changed source/changelog includes model defaults/catalogues, classifier/image APIs, retry classification, tool schema/reasoning replay, session-dir and current-leaf behavior (P1–P4). A owns many alternatives already; this review does not certify fresh all-model parity. Choose concrete public behavior vectors, starting with changed defaults/retired IDs, error-vs-context recovery, special-operation API dispatch and session resume flags. DONE: bounded source-to-native matrix and synthetic Core plus actual CLI/API consumers for the selected vectors; document deliberate differences. No live-account or foreign journal/API compatibility is implied. |
 
 ### Upstream-aligned plugin integration without foreign package compatibility
@@ -186,7 +186,8 @@ Closure is `(DONE + GAP ACCEPTED) / 37`. Assessment delivery and integration com
 | Existing native design | Earlier approved neutral surfaces, blue accent, thin icons, category-modal Settings, EN/FR and left explorer/right reader | Reuse compatible tokens and ownership, not a competing visual design. The clarified Pi Web fidelity target governs the new layout; retain native capabilities, locales, safety and save semantics. |
 | Foreign compatibility | AUDIT-1 decisions retain native APIs and independent journals/configuration/credentials; Radius, extra UI languages and external skill-installer integration were declined for their recorded scopes | Do not reopen those decisions merely because upstream versions changed. Korean is now present in W, but adding it is not implicitly requested. No new GAP ACCEPTED criterion is created here. |
 | Removed checkout and active work | 2026-12-10: after comparing Pi/Pi Web, the user approves an independent whole-history copy retaining available model/thinking preferences and stricter refusal of occupied checkout removal | No source execution authority or transport configuration is inherited. Never kill a managed agent, shell command or PTY to remove a checkout; force applies to idle dirty files only. |
-| Pending security/product choices | NEW-01–02, NEW-10; NEW-03's concrete isolation/execution contract; policy details in SES-03, NEW-07, NEW-09 | Comparable plugin UI capability is now the required direction, not an optional product choice. The safe native mechanism still needs a bounded design before enabling browser modules; file-write permissions, scope/default changes and provider-wide equivalence remain separately scoped. |
+| Manual-compaction parking | 2026-12-15: the user chooses the Pi Web rule for NEW-09 | After success, failure or explicit compaction cancellation, dispatch unrecalled prompts only after the exact compaction settles. Ordinary run Stop remains separate. |
+| Pending security/product choices | NEW-01–02, NEW-10; NEW-03's concrete isolation/execution contract; policy details in NEW-07 | Comparable plugin UI capability is now the required direction, not an optional product choice. The safe native mechanism still needs a bounded design before enabling browser modules; file-write permissions, scope/default changes and provider-wide equivalence remain separately scoped. |
 
 **No new accepted gaps.** Prefer native equivalents and preserve stronger native safety behavior. In particular, do not copy W's timestamp-only side accounting, guessed removed-worktree paths as authority, raw journal-path disclosure in references, or corrupt-state reset just to imitate its UI.
 
@@ -200,7 +201,7 @@ The batches overlap (notably NEW-03); only unique §3 criteria count toward clos
 | 2 — repository-aware library | SES-01–05 and WT-01 done, including the selected Pi Web pin/archive policy and dedicated library views. | Separate display project identity from true cwd, add bounded grouped/recent/archive navigation; qualify real catalogue/read/selection and existing links. |
 | 3 — worktree workflow | WT-02–05 done (§6). No pending recovery or occupied-removal decision. | Carry empty draft intentionally, branch-first creation with safe path, main/dirty/removed/work-in-progress cases; actual temporary Git repository plus browser. |
 | 4 — parallel workspace | PAR-01–04 and VIS-05/08 done: shared file/PTY/child/side navigation, exact drafts, full-width terminal and independent Stop verified. The wider QA-01 journey remains partial. | Shared panel model, family switcher, retained tabs/drafts and two concurrent checkouts with independent Stop/reconnect. |
-| 5 — complete Web refinement | VIS-06/07, SES-06 and NEW-08 done; NEW-07/09 partial. | All Settings/explorer secondary controls and chosen composer/reference behavior; focused owner regression rather than a new test framework. |
+| 5 — complete Web refinement | VIS-06/07, SES-06 and NEW-08/09 done; NEW-07 partial. | All Settings/explorer secondary controls and chosen composer/reference behavior; focused owner regression rather than a new test framework. |
 | 6 — custom Web cards and separately chosen platform deltas | NEW-04–06 done; NEW-01–03 and NEW-10 to define. | NEW-03 delivers the required richer plugin UI after its isolation design; other file/platform additions retain their own decisions. Qualify SDK/CLI/HTTP/browser boundaries actually crossed. This staging does not defer the EXT-01 design or waive custom UI. |
 | Final — reconciliation | QA-01 partial; candidate-specific checks do not qualify the whole product. | Reviewed captures and requirement-to-evidence closure, without silently accepting remaining rows. |
 
@@ -594,6 +595,8 @@ No duration or performance gain is estimated. A layout prototype should be revie
 | 2026-12-15 | NEW-06 | ABSENT → DONE | [Restricted terminal resume and dialog status](./evidence/2026-12-15-new06-closure/README.md) | `80b7a87d`: frozen build/types; 3/3 focused emitted cases and 41/41 neighboring CLI checks; 2/2 selected installed cases, 459 unselected. Predecessor, lane-manifest failure and regular history oracle retained separately. | PTYs decode and verify native resume argv, relaunch the same journal with its restrictions, and observe token withdrawal from descendants, clear/retain rules and scoped dialog metadata. No Web byte changes or physical-terminal qualification. |
 | 2026-12-15 | NEW-05 | ABSENT → DONE | [Native stateless MCP dialect](./evidence/2026-12-15-new05-closure/README.md) | `69443f43`: frozen build/types; 393 Core/CLI/HTTP cases across 30 files, including seven new cases; 144 unchanged emitted Web digests. Predecessor refusal and intermediate build error retained. | Explicit pins, same-peer discovery after a structured refusal, and tool-change subscription retirement work with synthetic stdio and HTTP. Existing trust, passive OAuth, cancellation and scoped Test boundaries remain authoritative. No SDK bump or full MCP conformance claim. |
 
+| 2026-12-15 | NEW-09 | PARTIAL → DONE | [Native delivery settings and manual-compaction inbox](./evidence/2026-12-15-new09-closure/README.md) | `e48bb5d2`: frozen build/types; three emitted success/failure/Stop cases, 30 browser neighbors including 16 unchanged visual cases, and 176 owner checks on the same-image replay. Eager 184,283 / 184,320 B. | The predecessor textarea refusal, intermediate build/budget failures, exact-name locator failure and owner startup exit 135 remain separate. Arrival order, reload, image recall, independent delivery modes and exact settlement/Stop are qualified for the native foreground inbox. |
+
 ### Initial assessment validation (historical)
 
 - `git status --short` before work: clean; internal source pinned with `git log -1`.
@@ -848,5 +851,5 @@ Recommend an opaque-origin script frame with no direct host DOM, credentials, na
 
 - NEW-01/02: recommend starting with one existing fully read round-trippable text file, content-hash conflict refusal; decide explorer operations separately (e.g. mkdir/rename before recursive move/delete). Larger scope needs independent filesystem, watch and concurrent-agent tests.
 - SES-03, proposed (not approved): remember the pin while archived, omit idle archived rows from the ordinary pinned view and show the pin again on explicit restore. Surface active work without silently clearing the archive flag on a new message. Pi Web instead unpins on archive (§12).
-- NEW-07/09: specify notice visibility/migration independently from actual billing/warming. Choose delivery mode/manual-compaction parking explicitly; do not change arrival order or targeted Stop by implication.
+- NEW-07: specify notice visibility/migration independently from actual billing/warming. NEW-09's manual-compaction and delivery policy has separate acceptance in §6.
 - NEW-10: recommend a finite matrix of changed model IDs/defaults, context-vs-error recovery, operation routing and resume flags, with synthetic native consumers. No real-account campaign or blanket model certification.
