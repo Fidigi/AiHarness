@@ -74,6 +74,8 @@ export interface ExtensionInteractionRequest {
   fields?: ExtensionInteractionField[];
   output?: string;
   ansi?: boolean;
+  /** Optional classification for a physical terminal waiting on this dialog. */
+  blockedKind?: 'permission' | 'question' | 'auth';
   /** Optional host-side timeout for dialog interactions, in milliseconds. */
   timeoutMs?: number;
   /** Optional cancellation signal; never serialized to clients. */
