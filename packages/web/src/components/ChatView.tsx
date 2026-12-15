@@ -1703,16 +1703,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
       return;
     }
     if (historyMutation.current) return;
-    if (canPark && manualQueue) {
-      setStarting(true);
-      try {
-        const { parkCompactionPrompt } = await import('../services/compaction-queue');
-        await parkCompactionPrompt(currentSession.id, manualQueue.id, workspace.cwd, input, content, attachments);
-      } catch (error) {
-        if (interactionAddressRef.current === interactionView) setNotice(error instanceof Error ? error.message : t('chat.queueFailed'));
-      } finally { if (interactionAddressRef.current === interactionView) setStarting(false); }
-      return;
-    }
+    if (canPark) return changeManualQueue(({ parkCompactionPrompt }, key) => parkCompactionPrompt(...key, input, content, attachments));
     if (!stagedEdit) setDraft(currentSession.id, '');
     setHistory(previous => [content, ...previous.filter(item => item !== content)].slice(0, 100));
     setHistoryIndex(-1);
@@ -1960,17 +1951,16 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
       return [{ id: `${message.id}:${index}`, url: block.url, mediaType: block.mediaType, name: block.name ?? 'image', size }];
   });
 
-  const recallCompactionPrompt = async (messageId: string) => {
-    if (!manualQueue || !workspace || !currentSession || starting || input || attachments.length) return;
-    const sessionId = currentSession.id;
+  const changeManualQueue = async (change: (api: typeof import('../services/compaction-queue'), key: [string, string, string]) => Promise<unknown>, focus = false) => {
+    if (!manualQueue || !workspace || !currentSession) return;
     setStarting(true);
+    const owns = () => interactionMount.current && interactionAddressRef.current === interactionView;
     try {
-      const { recallCompactionPrompt } = await import('../services/compaction-queue');
-      await recallCompactionPrompt(sessionId, manualQueue.id, workspace.cwd, messageId, draftImages);
-      requestAnimationFrame(() => { if (interactionAddressRef.current === interactionView) textareaRef.current?.focus(); });
+      await change(await import('../services/compaction-queue'), [currentSession.id, manualQueue.id, workspace.cwd]);
+      if (focus) requestAnimationFrame(() => { if (owns()) textareaRef.current?.focus(); });
     } catch (error) {
-      if (interactionAddressRef.current === interactionView) setNotice(error instanceof Error ? error.message : t('chat.queueFailed'));
-    } finally { if (interactionAddressRef.current === interactionView) setStarting(false); }
+      if (owns()) setNotice(error instanceof Error ? error.message : t('chat.queueFailed'));
+    } finally { if (owns()) setStarting(false); }
   };
 
   const stageHistoryEdit = (message: Message) => {
@@ -2049,12 +2039,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
 
   const stop = async () => {
     if (compacting) {
-      if (manualQueue?.phase === 'compacting' && workspace && currentSession) {
-        try {
-          const { changeCompactionQueue } = await import('../services/compaction-queue');
-          await changeCompactionQueue(currentSession.id, manualQueue.id, workspace.cwd, 'stop');
-        } catch (error) { if (interactionAddressRef.current === interactionView) setNotice(error instanceof Error ? error.message : t('chat.stopFailed')); }
-      }
+      if (canPark) await changeManualQueue(({ changeCompactionQueue }, key) => changeCompactionQueue(...key, 'stop'));
       return;
     }
     if (!currentRun) return;
@@ -2430,7 +2415,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
 
       {manualQueue?.rows.length ? <Suspense fallback={null}><PendingMessages steer={manualQueue.rows}
         disabled={starting || !!input || !!attachments.length || !workspaceOperationTrusted || manualQueue.phase === 'delivering'}
-        onRecall={message => void recallCompactionPrompt(message.id)} /></Suspense>
+        onRecall={message => void changeManualQueue(({ recallCompactionPrompt }, key) => recallCompactionPrompt(...key, message.id, draftImages), true)} /></Suspense>
         : active && currentRun && (currentRun.steerQueue.length > 0 || currentRun.followUpQueue.length > 0) && <Suspense fallback={null}>
           <PendingMessages steer={currentRun.steerQueue} followUp={currentRun.followUpQueue} onRecall={message => {
             setDraft(currentSession.id, message.content);

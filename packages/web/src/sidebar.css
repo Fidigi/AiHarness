@@ -1,3 +1,5 @@
+.language-selector { display: flex; align-items: center; gap: .25rem; color: var(--text-secondary); }
+.language-selector select { width: 82px; padding: .35rem .25rem; border: 1px solid var(--border-control); border-radius: 4px; background-color: var(--surface-input); color: var(--text-primary); cursor: pointer; }
 .sidebar-header { padding: 1rem .5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .35rem .2rem; border-bottom: 1px solid var(--border-subtle); }
 .sidebar-header h1 { font-size: 1.15rem; color: var(--text-primary); }
 .sidebar-actions { display: flex; align-items: center; gap: .35rem; }

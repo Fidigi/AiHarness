@@ -47,23 +47,6 @@ body {
   transition: transform 0.3s ease;
 }
 
-.language-selector {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  color: var(--text-secondary);
-}
-
-.language-selector select {
-  width: 82px;
-  padding: 0.35rem 0.25rem;
-  border: 1px solid var(--border-control);
-  border-radius: 4px;
-  background-color: var(--surface-input);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;
