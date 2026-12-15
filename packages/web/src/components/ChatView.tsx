@@ -104,6 +104,7 @@ const SideChatPanel = lazy(() => import('./SideChatPanel'));
 const ChildHistoryPanel = lazy(() => import('./SubagentPanel').then(module => ({ default: module.ChildHistoryPanel })));
 const SessionInfoPanel = lazy(() => import('./SessionInfoPanel'));
 const SessionHistory = lazy(() => import('./SessionHistory'));
+const SessionBranchesPanel = lazy(() => import('./SessionHistory').then(module => ({ default: module.SessionBranchesPanel })));
 const ConversationMinimap = lazy(() => import('./ConversationMinimap'));
 const ConversationActions = lazy(() => import('./ConversationActions').catch(() => ({ default: () => {
   const { t } = useI18n();
@@ -1523,7 +1524,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
             instruction: argument || undefined,
           });
           if (interactionAddressRef.current !== interactionView) return true;
-          if (!result.success || !result.data) setNotice(result.error || t('chat.compactFailed'));
+          if (result.code === 'COMPACTION_CANCELLED') setNotice(t('chat.compactCancelled'), 'info');
+          else if (!result.success || !result.data) setNotice(result.error || t('chat.compactFailed'));
           else {
             setNotice(t('chat.compactComplete', {
               before: result.data.tokensBefore,
@@ -2300,7 +2302,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
         }} t={t} />}
 
       {activeTop === 'branches' && (
-        <nav className="branch-panel" aria-label={t('session.branches')}>
+        <Suspense fallback={null}><SessionBranchesPanel label={t('session.branches')}>
           {!currentSession.draft && !currentSession.sideChat && currentSession.metadata?.subagent !== true && (
             <Suspense fallback={null}><SessionHistory key={interactionView} id={currentSession.id}
               leaf={currentSession.activeLeafId} disabled={active || starting || busyCompacting || !workspaceOperationTrusted}
@@ -2313,7 +2315,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
               {branch.title || t('sidebar.untitled')}
             </button>
           ))}
-        </nav>
+        </SessionBranchesPanel></Suspense>
       )}
 
       {activeTop === 'context' && (!capabilities?.promptInspection || capabilities.promptInspection.sessionId === currentSession.id) && (

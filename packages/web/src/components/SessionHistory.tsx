@@ -1,6 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { apiFetch } from '../services/api-transport';
 import './session-history.css';
+
+export function SessionBranchesPanel({ label, children }: { label: string; children: ReactNode }) {
+  return <nav className="branch-panel" aria-label={label}>{children}</nav>;
+}
 
 interface HistoryView {
   rows: { id: string; role: 'user' | 'assistant'; text: string; active: boolean }[];

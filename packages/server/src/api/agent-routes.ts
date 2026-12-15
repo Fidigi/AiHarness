@@ -1079,6 +1079,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Compaction failed';
       if (!response.destroyed && !response.writableEnded) {
+        if (inbox?.controller.signal.aborted) { response.status(409).json({ code: 'COMPACTION_CANCELLED' }); return; }
         next(error instanceof Error && ['Compaction cancelled', 'Compaction context or policy changed.'].includes(message)
           ? Object.assign(error, { status: 409 }) : error);
       }

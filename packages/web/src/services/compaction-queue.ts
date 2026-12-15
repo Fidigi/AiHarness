@@ -22,8 +22,7 @@ export async function compactSession(input: {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), signal,
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-    return { success: true, data };
+    return response.ok ? { success: true, data } : { success: false, code: data.code, error: data.error || `HTTP ${response.status}` };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Compaction failed' };
   }
