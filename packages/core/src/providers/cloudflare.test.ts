@@ -42,12 +42,12 @@ async function fixture() {
 }
 
 describe('explicit mixed Cloudflare Workers AI SDK', () => {
-  it('composes eighteen C chats and three native S classifiers without changing the classifier-only SDK or factory authority', async () => {
+  it('composes eighteen C chats and five native S classifiers without changing factory authority', async () => {
     const provider = new providers.CloudflareWorkersAiMixedProvider({ type: 'operator-cloudflare', apiKey: 'disposable-mixed-cloudflare', accountId: 'explicit' });
     expect(provider.getConfiguredModel()).toBe(defaultChat); expect(await provider.getAvailableModels()).toHaveLength(18); expect(provider.canDiscoverModels()).toBe(false);
     expect(provider.getModelApi(chat)).toBe('openai-completions'); expect(provider.getModelApi(native)).toBe('cloudflare-workers-ai-system-one'); expect(provider.getModelApi('future')).toBeUndefined();
     const models = new SpecializedModels(provider);
-    expect(models.getModelsOfType('classifier')).toHaveLength(4); expect(models.getModelsOfType('image')).toEqual([]); expect(SPECIALIZED_MODEL_LIMITS.models).toBe(100);
+    expect(models.getModelsOfType('classifier')).toHaveLength(6); expect(models.getModelsOfType('image')).toEqual([]); expect(SPECIALIZED_MODEL_LIMITS.models).toBe(100);
     expect(models.getModelsOfType('classifier').find(model => model.id === `${defaultChat}:classifier`)).toMatchObject({ virtual: true, api: 'openai-completions', pricing: { inputPerMillion: 1.4 } });
     expect(models.getModelsOfType('classifier').find(model => model.id === native)).toMatchObject({ api: 'cloudflare-workers-ai-system-one', pricing: { inputPerMillion: 0.24 } });
     expect(() => provider.setConfiguredModel(native)).toThrow('Cloudflare chat model is not supported.'); expect(provider.getConfiguredModel()).toBe(defaultChat);

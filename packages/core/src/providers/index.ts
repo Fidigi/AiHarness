@@ -1335,15 +1335,17 @@ interface OpenAiStreamChunk {
 // ===================================================================
 
 export const TYPESAFE_CLASSIFIER_MODEL = Object.freeze({ id: 'jev-latest', type: 'classifier' as const, name: 'Jev',
-  api: 'typesafe-system-one', contextWindow: 64_000,
+  api: 'typesafe-system-one', contextWindow: 64_000, imageInput: true,
   pricing: Object.freeze({ inputPerMillion: 0, outputPerMillion: 0, cacheReadPerMillion: 0, cacheWritePerMillion: 0 }),
 });
 
 export const CLOUDFLARE_CLASSIFIER_MODELS = Object.freeze([
   { id: '@cf/cloudflare/clef', name: 'Clef', contextWindow: 65_536, inputPerMillion: 0.24 },
-  { id: '@cf/cloudflare/clef-flash', name: 'Clef Flash', contextWindow: 65_536, inputPerMillion: 0.09 },
-  { id: 'typesafe/jev', name: 'Jev', contextWindow: 32_000, inputPerMillion: 0 },
-].map(({ inputPerMillion, ...model }) => Object.freeze({ ...model, type: 'classifier' as const, api: 'cloudflare-workers-ai-system-one',
+  { id: '@cf/cloudflare/clef-flash', name: 'Clef Flash', contextWindow: 24_576, inputPerMillion: 0.038 },
+  { id: '@cf/cloudflare/clef-omni', name: 'Clef Omni', contextWindow: 64_000, inputPerMillion: 0.15 },
+  { id: 'typesafe/jev', name: 'Jev', contextWindow: 32_000, inputPerMillion: 0.042 },
+  { id: 'typesafe/jev-1.14.0', name: 'Jev 1.14', contextWindow: 32_000, inputPerMillion: 0.042 },
+].map(({ inputPerMillion, ...model }) => Object.freeze({ ...model, type: 'classifier' as const, api: 'cloudflare-workers-ai-system-one', imageInput: true,
   pricing: Object.freeze({ inputPerMillion, outputPerMillion: 0, cacheReadPerMillion: 0, cacheWritePerMillion: 0 }),
 })));
 
@@ -2528,7 +2530,14 @@ class NativeClassifierProvider extends AiProvider {
   private images(model: string, images: unknown): import('./specialized-models.js').GeneratedImage[] {
     const profile = this.profiles().find(profile => profile.id === model);
     if (!profile || !('imageInput' in profile) || profile.imageInput !== true) throw new Error(`${this.errorLabel()} does not support image input.`);
-    return validateGeneratedImages(images);
+    const validated = validateGeneratedImages(images);
+    if (this.assetImages(model) && validated.some(image => image.mediaType === 'image/webp')) {
+      throw new Error('System One image assets require PNG or JPEG.');
+    }
+    return validated;
+  }
+  private assetImages(model: string): boolean {
+    return this.service === 'TypeSafe' || (this.service === 'Cloudflare Workers AI' && model.startsWith('typesafe/'));
   }
   private answers(value: unknown): unknown { return this.service === 'OpenAI Decisions' ? decisionsAnswers(value) : value; }
   private async classifyNative(model: string, state: unknown, questions: Record<string, NativeWireQuestion>, signal?: AbortSignal,
@@ -2545,8 +2554,18 @@ class NativeClassifierProvider extends AiProvider {
     if (images?.length && (this.bound?.stateImageUrls || this.service === 'OpenRouter classifiers')) state = [
       ...images.map(image => ({ type: 'image_url', image_url: { url: `data:${image.mediaType};base64,${image.data}` } })), state,
     ];
+    let input: Record<string, unknown> = { state, questions };
+    if (images?.length && this.assetImages(model)) {
+      const assets = Object.fromEntries(images.map((image, index) => [`<image-${index + 1}>`, {
+        type: 'image', format: image.mediaType === 'image/png' ? 'png' : 'jpeg', data_base64: image.data,
+      }]));
+      input = { state: [...Object.keys(assets), state], questions, assets };
+      if (this.service === 'TypeSafe') headers.set('TypeSafe-Danger-Zone-Images', 'true');
+    } else if (images?.length && this.service === 'Cloudflare Workers AI') {
+      input.images = images.map(image => `data:${image.mediaType};base64,${image.data}`);
+    }
     const payload = this.service === 'OpenAI Decisions' ? decisionsBody(model, state, questions, images)
-      : this.service === 'Cloudflare Workers AI' ? { model, input: { state, questions } } : { model, state, questions };
+      : this.service === 'Cloudflare Workers AI' ? { model, input } : { model, ...input };
     const response = await this.request(this.endpoint, { method: 'POST', headers, signal, body: await serializeProviderRequest(payload) },
       this.service === 'OpenAI Decisions' ? [504] : undefined);
     if (!response.ok) rejectProviderResponse(response, `${this.errorLabel()} API error (${response.status}).`);

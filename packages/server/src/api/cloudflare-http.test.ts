@@ -10,7 +10,10 @@ it('reloads encrypted explicit Cloudflare hosts and executes native C with S gue
   const chats = ['@cf/deepseek-ai/deepseek-v4-flash-0731', '@cf/google/gemma-4-26b-a4b-it'];
   const native = '@cf/cloudflare/clef', flash = '@cf/cloudflare/clef-flash';
   const keys = ['disposable-cf-http-one', 'disposable-cf-http-two'];
-  const code = `const q=await models.classifyQuestions({model:${JSON.stringify(native)},state:{},questions:{approved:{type:"boolean",prompt:"Approved?"}}}); const label=await models.classify({model:${JSON.stringify(flash)},input:"Approved",labels:["safe","review"]}); text("routed native S"); store("approved",q.answers.approved.value); store("label",label.label); return q.answers.approved.value;`;
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=';
+  const code = `const model=(await models.getAvailableOfType('classifier')).find(model=>model.id===${JSON.stringify(native)});
+    if (!model?.imageInput) throw Error('missing Clef image capability');
+    const q=await models.classifyQuestions({model:model.id,state:{},images:[{mediaType:'image/png',data:${JSON.stringify(png)}}],questions:{approved:{type:"boolean",prompt:"Approved?"}}}); const label=await models.classify({model:${JSON.stringify(flash)},input:"Approved",labels:["safe","review"]}); text("routed native S"); store("approved",q.answers.approved.value); store("label",label.label); return q.answers.approved.value;`;
   const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, any> }> = [];
   let fixtureError: unknown;
   const wire = createServer(async (request, response) => {
@@ -20,6 +23,9 @@ it('reloads encrypted explicit Cloudflare hosts and executes native C with S gue
       const body = JSON.parse(text); calls.push({ url: request.url, headers: request.headers, body });
       if (request.url === '/proxy/accounts/explicit/ai/run') {
         expect([native, flash]).toContain(body.model);
+        expect(body.input.state).toEqual(body.model === native ? {} : { input: 'Approved' });
+        expect(body.input.images).toEqual(body.model === native ? [`data:image/png;base64,${png}`] : undefined);
+        expect(body.input).not.toHaveProperty('assets');
         const answers = Object.fromEntries(Object.entries(body.input.questions).map(([id, question]) => [id,
           (question as { type: string }).type === 'noul' ? { type: 'noul', noul: 0.8 }
             : { type: 'choice', choice: 'safe', confidence: 0.8, probabilities: { safe: 0.8, review: 0.2 } }]));
@@ -90,7 +96,11 @@ it('reloads encrypted explicit Cloudflare hosts and executes native C with S gue
       const tool = state.session.messages.find((message: { role: string }) => message.role === 'tool');
       expect(tool.isError).not.toBe(true); expect(tool.usage.totalTokens).toBe(24);
       expect(tool.metadata.codemode.store).toEqual({ approved: true, label: 'safe' });
-      expect(tool.metadata.codemode.nestedCalls.map((call: { kind: string }) => call.kind)).toEqual(['classifier', 'classifier']);
+      expect(tool.metadata.codemode.nestedCalls).toMatchObject([
+        { kind: 'classifier', state: 'completed', usage: { totalTokens: 12, costUsd: expect.closeTo(0.0000024, 14) } },
+        { kind: 'classifier', state: 'completed', usage: { totalTokens: 12, costUsd: expect.closeTo(0.00000038, 14) } },
+      ]);
+      expect(tool.usage.costUsd).toBeCloseTo(0.00000278, 14);
       expect(state.session.usage.totalTokens).toBe(48);
       const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
       expect(journal.trim().split('\n').map(line => JSON.parse(line))).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'cf-native', model,
@@ -101,7 +111,7 @@ it('reloads encrypted explicit Cloudflare hosts and executes native C with S gue
     expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(8);
     for (const [index, key] of keys.entries()) for (const call of calls.slice(index * 4, (index + 1) * 4)) {
       expect(call.headers.authorization).toBe(`Bearer ${key}`);
-      for (const name of ['x-api-key', 'api-key', 'anthropic-version', 'cf-aig-authorization']) expect(call.headers[name]).toBeUndefined();
+      for (const name of ['x-api-key', 'api-key', 'anthropic-version', 'cf-aig-authorization', 'typesafe-danger-zone-images']) expect(call.headers[name]).toBeUndefined();
     }
     for (const file of ['providers.json', 'provider-secrets.enc']) for (const key of keys) expect(await readFile(path.join(dataDir, file), 'utf8')).not.toContain(key);
   } finally {

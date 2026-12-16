@@ -90,7 +90,7 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
         expect(details).toBeDefined();
         if (available) {
           expect(tool.isError).not.toBe(true); expect(tool.usage?.totalTokens).toBe(12);
-          const cost = kind === 'image' ? expect.closeTo(0.000008, 12) : kind === 'gateway' ? expect.closeTo(0.00000042, 12) : 0;
+          const cost = kind === 'image' ? expect.closeTo((10 * 0.3 + 2 * 30) / 1e6, 12) : kind === 'gateway' ? expect.closeTo(0.00000042, 12) : 0;
           expect(details).toMatchObject({ store: kind === 'image' ? { mediaType: 'image/png' } : { label: 'safe' }, costComplete: true, usage: { totalTokens: 12, costUsd: cost },
             nestedCalls: [{ kind: kind === 'gateway' ? 'classifier' : kind, state: 'completed', usage: { totalTokens: 12, costUsd: cost } }] });
           expect(state.session.usage?.totalTokens).toBe(28);

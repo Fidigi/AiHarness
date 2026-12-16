@@ -16,15 +16,18 @@ it.each([{ mode: 'print', kind: 'classifier' }, { mode: 'rpc', kind: 'classifier
   const nativeModel = kind === 'image' ? 'google/gemini-2.5-flash-image' : 'jev-latest';
   const sourcePath = `/${source}%2Fowner/v1/${kind === 'image' ? 'chat/completions' : 'systemone'}`;
   const chatKey = 'synthetic-deepseek-chat-key', classifierKey = `synthetic-${source}-auxiliary-key`;
+  const vision = kind === 'classifier' && mode === 'rpc';
   const code = `const model = (await models.getAvailableOfType(${JSON.stringify(kind)})).find(model => model.id === ${JSON.stringify(`${source}::${nativeModel}`)});
     ${kind === 'image' ? `const result = await models.generateImages({model:model.id,prompt:'pixel'}); store('mediaType',result.images[0].mediaType); return result.images[0].mediaType;`
-      : `const result = await models.classify({model:model.id,input:'reviewed',labels:['safe','review']}); store('label',result.label); return result;`}`;
+      : `if (${vision} && model.imageInput !== true) throw Error('missing image capability');
+        const result = await models.classify({model:model.id,input:'reviewed',labels:['safe','review']${vision ? `,images:[{mediaType:'image/png',data:${JSON.stringify(png)}}]` : ''}}); store('label',result.label); return result;`}`;
   const calls: Array<{ url?: string; auth?: string; body: Record<string, any> }> = [];
   let fixtureError: unknown;
   const wire = createServer(async (request, response) => {
     try {
       let text = ''; for await (const chunk of request) { text += chunk; expect(text.length).toBeLessThan(2_000_000); }
       const body = JSON.parse(text); calls.push({ url: request.url, auth: request.headers.authorization, body });
+      expect(request.headers['typesafe-danger-zone-images']).toBe(request.url === sourcePath && vision ? 'true' : undefined);
       if (request.url === sourcePath) {
         response.writeHead(200, { 'content-type': 'application/json' });
         response.end(JSON.stringify(kind === 'image'
@@ -62,11 +65,14 @@ it.each([{ mode: 'print', kind: 'classifier' }, { mode: 'rpc', kind: 'classifier
     expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(3);
     expect(calls.map(call => call.auth)).toEqual([`Bearer ${chatKey}`, `Bearer ${classifierKey}`, `Bearer ${chatKey}`]);
     if (kind === 'image') expect(calls[1]).toMatchObject({ url: sourcePath, body: { model: nativeModel, stream: false, modalities: ['image', 'text'], messages: [{ role: 'user', content: [{ type: 'text', text: 'pixel' }] }] } });
-    else expect(calls[1]).toMatchObject({ url: sourcePath, body: { model: nativeModel, state: { input: 'reviewed' }, questions: { label: { type: 'choice', criteria: { safe: 'safe', review: 'review' } } } } });
+    else expect(calls[1]).toMatchObject({ url: sourcePath, body: { model: nativeModel,
+      state: vision ? ['<image-1>', { input: 'reviewed' }] : { input: 'reviewed' },
+      ...(vision ? { assets: { '<image-1>': { type: 'image', format: 'png', data_base64: png } } } : {}),
+      questions: { label: { type: 'choice', criteria: { safe: 'safe', review: 'review' } } } } });
     expect(calls[2].body.model).toBe('deepseek-flash');
     const entries = (await readFile(path.join(sessions, 'typesafe.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
     const tool = entries.find(entry => entry.type === 'message' && entry.role === 'tool');
-    const cost = kind === 'image' ? expect.closeTo(0.000008, 12) : 0;
+    const cost = kind === 'image' ? expect.closeTo((10 * 0.3 + 2 * 30) / 1e6, 12) : 0;
     expect(tool?.metadata?.codemode).toMatchObject({ store: kind === 'image' ? { mediaType: 'image/png' } : { label: 'safe' }, costComplete: true, usage: { totalTokens: 12, costUsd: cost },
       nestedCalls: [{ kind, state: 'completed', usage: { totalTokens: 12, costUsd: cost } }] });
     expect(entries.filter(entry => entry.role === 'assistant').every(entry => entry.provider === 'deepseek' && entry.model === 'deepseek-flash')).toBe(true);

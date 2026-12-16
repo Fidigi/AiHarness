@@ -44,6 +44,9 @@ describe('native typed catalogue coverage', () => {
       const cloudflare = report.rows.find(item => item.provider === 'cloudflare-workers-ai' && item.type === 'classifier');
       expect(cloudflare.sdk).toMatchObject({ constructor: 'CloudflareWorkersAiProvider', nativeScalarQuestions: true });
       expect(cloudflare.hosts.custom.nativeScalarQuestions).toBe(false);
+      const systemOneVision = report.rows.filter(item => ['typesafe', 'cloudflare-workers-ai'].includes(item.provider) && item.type === 'classifier');
+      expect(systemOneVision).toHaveLength(4);
+      expect(systemOneVision.every(item => item.metadata.imageInput && item.operations.classify && !item.operations.chat)).toBe(true);
       const mistral = report.rows.find(item => item.provider === 'mistral');
       expect(mistral.hosts.factory.apiMatch).toBe(true); expect(mistral.hosts.automaticCli).toBeNull();
       expect(mistral.hosts.builtinChatRecord).toEqual({ slot: 'mistral-conversations', modelAdmitted: false });

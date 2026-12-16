@@ -3841,7 +3841,7 @@ it('dispatches mixed Cloudflare C/S through one installed SDK without changing n
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
-      const provider = new CloudflareWorkersAiMixedProvider({ type: 'azure', apiKey: key, baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned/ai/v1/chat/completions' });
+      const provider = new CloudflareWorkersAiMixedProvider({ type: 'azure', apiKey: key, model: chat, baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned/ai/v1/chat/completions' });
       const message = { id: 'input', role: 'user', content: 'Hello', timestamp: new Date(0) }, sdk = new SpecializedModels(provider);
       assert.equal(ProviderFactory.has('cloudflare-workers-ai'), false); assert.equal((await provider.getAvailableModels()).length, 18); assert.equal(provider.canDiscoverModels(), false);
       const profiles = getProviderPublishedModels(provider); assert.equal(profiles.length, 18); assert.equal(profiles.filter(model => model.capabilities.imageInput).length, 7);
@@ -3849,7 +3849,7 @@ it('dispatches mixed Cloudflare C/S through one installed SDK without changing n
       assert.equal(profile.api, 'openai-completions'); assert.deepEqual(profile.pricing, { inputPerMillion: 0.1, outputPerMillion: 0.3, cacheReadPerMillion: 0.05, cacheWritePerMillion: 0 });
       assert.equal(calls.length, 0); profile.pricing.inputPerMillion = 999; assert.equal(getProviderPublishedModels(provider).find(model => model.id === vision).pricing.inputPerMillion, 0.1);
       assert.equal(provider.getModelApi(native), 'cloudflare-workers-ai-system-one'); assert.equal(provider.getModelApi(chat), 'openai-completions'); assert.equal(provider.getModelApi('future'), undefined);
-      assert.equal(sdk.getModelsOfType('classifier').length, 4); assert.equal(sdk.getModelsOfType('image').length, 0);
+      assert.equal(sdk.getModelsOfType('classifier').length, 6); assert.equal(sdk.getModelsOfType('image').length, 0);
       assert.equal(new CloudflareWorkersAiProvider({ type: 'legacy', accountId: 'explicit' }).getConfiguredModel(), undefined);
       const result = await provider.chat([message]); assert.equal(result.provider, 'azure'); assert.equal(result.api, 'openai-completions'); assert.equal(result.usage.promptTokens, 5);
       for (const model of [native, chat + ':classifier']) assert.equal((await sdk.classifyQuestions({ model, state: {}, questions })).answers.approved.value, true);
@@ -3978,20 +3978,25 @@ it('dispatches native Cloudflare classifiers through installed public declaratio
       const body = JSON.parse(text); calls.push({ url: request.url, authorization: request.headers.authorization, body });
       const result = { answers: malformed ? {} : { severity: { type: 'score', score: 1.25, confidence: 0.75 } }, usage: { input_tokens: 10, output_tokens: 2 } };
       response.setHeader('content-type', 'application/json'); response.end(JSON.stringify({ success: true,
-        result: body.model === 'typesafe/jev' ? { state: 'Completed', result } : result }));
+        result: body.model === 'typesafe/jev-1.14.0' ? { state: 'Completed', result } : result }));
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
       const provider = new CloudflareWorkersAiProvider({ type: 'operator-cloudflare', apiKey: 'disposable-installed-key',
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/accounts/explicit/ai' });
-      assert.equal(CLOUDFLARE_CLASSIFIER_MODELS.length, 3); assert.equal(provider.getSpecializedModels().length, 3);
+      assert.equal(CLOUDFLARE_CLASSIFIER_MODELS.length, 5); assert.equal(provider.getSpecializedModels().length, 5);
       const request = { model: '@cf/cloudflare/clef', state: {}, questions: { severity: { type: 'score', instructions: 'Severity?', criteria: ['Low', 'High'] } } };
-      for (const model of ['@cf/cloudflare/clef', 'typesafe/jev']) {
-        const result = await provider.classifyNativeQuestions({ ...request, model });
+      const data = 'iVBORw0KGgo=';
+      for (const model of ['@cf/cloudflare/clef', 'typesafe/jev-1.14.0']) {
+        const result = await provider.classifyNativeQuestions({ ...request, model, images: [{ mediaType: 'image/png', data }] });
         assert.equal(result.stopReason, 'stop'); assert.equal(result.api, 'cloudflare-workers-ai-system-one');
         assert.deepEqual(result.answers.severity, { type: 'score', score: 1.25, confidence: 0.75 });
-        assert.equal(result.usage.totalTokens, 12); assert.equal(result.usage.costUsd, model === 'typesafe/jev' ? 0 : 0.0000024);
+        assert.equal(result.usage.totalTokens, 12);
+        assert.ok(Math.abs(result.usage.costUsd - (model === 'typesafe/jev-1.14.0' ? 0.00000042 : 0.0000024)) < 1e-14);
       }
+      assert.deepEqual(calls[0].body.input, { state: {}, questions: request.questions, images: ['data:image/png;base64,' + data] });
+      assert.deepEqual(calls[1].body.input, { state: ['<image-1>', {}], questions: request.questions,
+        assets: { '<image-1>': { type: 'image', format: 'png', data_base64: data } } });
       malformed = true;
       const finite = { model: request.model, state: {}, questions: { approved: { type: 'boolean', prompt: 'Approved?' } } };
       await assert.rejects(new SpecializedModels(provider).classifyQuestions(finite), error => {

@@ -25,10 +25,11 @@ function modelContext(provider: TypesafeProvider): ExtensionRuntimeContext {
 const servers: Server[] = [];
 afterEach(async () => { vi.unstubAllGlobals(); for (const server of servers.splice(0)) { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); } });
 async function fixture(reply: (response: import('node:http').ServerResponse) => void = response => response.end(JSON.stringify(body()))) {
-  const calls: Array<{ url?: string; authorization?: string; accept?: string; body: Record<string, unknown> }> = [];
+  const calls: Array<{ url?: string; authorization?: string; accept?: string; imageOptIn?: string | string[]; body: Record<string, unknown> }> = [];
   const server = createServer(async (request, response) => {
     let text = ''; for await (const chunk of request) text += chunk;
-    calls.push({ url: request.url, authorization: request.headers.authorization, accept: request.headers.accept, body: JSON.parse(text) });
+    calls.push({ url: request.url, authorization: request.headers.authorization, accept: request.headers.accept, body: JSON.parse(text),
+      ...(request.headers['typesafe-danger-zone-images'] === undefined ? {} : { imageOptIn: request.headers['typesafe-danger-zone-images'] }) });
     response.setHeader('content-type', 'application/json'); reply(response);
   });
   servers.push(server); await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -253,11 +254,31 @@ describe('native TypeSafe System One classifier', () => {
     expect(calls).toHaveLength(3);
   });
 
-  it('refuses images, missing/invalid credentials, unknown chat work and withdrawn input before network dispatch', async () => {
+  it('lowers Jev image assets in order and refuses unsupported or unknown image input', async () => {
+    const { provider, calls, baseUrl } = await fixture();
+    const images = [{ mediaType: 'image/png' as const, data: 'iVBORw0KGgo=' }, { mediaType: 'image/jpeg' as const, data: '/9j/' }];
+    const bridge = new SpecializedModels(provider);
+    expect(bridge.getModelOfType('classifier')?.imageInput).toBe(true);
+    await expect(bridge.classifyQuestions({ ...request, images })).resolves.toMatchObject({ answers: { approved: { value: true } } });
+    expect(calls[0]).toMatchObject({ imageOptIn: 'true', body: { state: ['<image-1>', '<image-2>', request.state], assets: {
+      '<image-1>': { type: 'image', format: 'png', data_base64: images[0].data },
+      '<image-2>': { type: 'image', format: 'jpeg', data_base64: images[1].data },
+    } } });
+    expect(calls[0].body).not.toHaveProperty('images');
+    await bridge.classifyQuestions(request);
+    expect(calls[1]).not.toHaveProperty('imageOptIn');
+    expect(calls[1].body).not.toHaveProperty('assets');
+    await expect(provider.classifyQuestions({ ...request, images: [{ mediaType: 'image/webp', data: 'UklGRgAAAABXRUJQ' }] })).rejects.toThrow('require PNG or JPEG');
+    const unknown = new TypesafeProvider({ type: 'typesafe', baseUrl, apiKey: 'disposable', model: 'future' });
+    await expect(unknown.classifyQuestions({ ...request, model: 'future', images })).rejects.toThrow('does not support image');
+    expect(calls).toHaveLength(2);
+  });
+
+  it('refuses invalid images, missing/invalid credentials, unknown chat work and withdrawn input before network dispatch', async () => {
     const { provider, calls, baseUrl } = await fixture();
     const controller = new AbortController(); controller.abort('private reason');
     await expect(provider.classifyQuestions(request, { signal: controller.signal })).rejects.toThrow('cancelled');
-    await expect(provider.classifyQuestions({ ...request, images: [{ mediaType: 'image/png', data: 'iVBORw0KGgo=' }] })).rejects.toThrow('image');
+    await expect(provider.classifyQuestions({ ...request, images: [{ mediaType: 'image/png', data: 'bm90IGEgcG5n' }] })).rejects.toThrow('image');
     await expect(provider.chat([])).rejects.toThrow('classifier-only');
     const noKey = new TypesafeProvider({ type: 'typesafe', baseUrl }); expect(noKey.validateConfig()).toBe(false);
     await expect(noKey.classifyQuestions(request)).rejects.toThrow('API key');
