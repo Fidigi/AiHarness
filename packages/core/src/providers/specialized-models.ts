@@ -104,10 +104,10 @@ export function validateGeneratedImages(value: unknown, count = 4): GeneratedIma
 export class SpecializedModels {
   constructor(private readonly provider: AiProvider, private readonly redact: (value: string) => string = value => value,
     private readonly before?: BeforeSpecializedModel, private readonly additional?: SpecializedProviderSource) {}
-  private ownModelsOfType(type: SpecializedModelType): SpecializedModel[] {
+  private ownModelsOfType(type: SpecializedModelType, scoped: boolean): SpecializedModel[] {
     if (!['classifier', 'image'].includes(type)) throw new Error('Invalid specialized model type.');
     try {
-      const candidates = this.provider.getSpecializedModels();
+      const candidates = scoped ? this.provider.getSpecializedModels(type) : this.provider.getSpecializedModels();
       const provider = this.redact(this.provider.getProviderType());
       if (!Array.isArray(candidates) || candidates.length > SPECIALIZED_MODEL_LIMITS.models || !text(provider, 500)) {
         throw new Error('Invalid model metadata.');
@@ -147,7 +147,8 @@ export class SpecializedModels {
     const result: ResolvedSpecializedModel[] = [], seen = new Set<string>();
     for (const [name, provider] of sources) {
       if (available && !provider.validateConfig()) continue;
-      for (const candidate of new SpecializedModels(provider, this.redact).ownModelsOfType(type)) {
+      // Auxiliary sources keep their existing bounded view; only the selected adapter may expand by operation.
+      for (const candidate of new SpecializedModels(provider, this.redact).ownModelsOfType(type, name === undefined)) {
         const model = name ? { ...candidate, id: this.redact(`${name}::${candidate.id}`), provider: this.redact(name) } : candidate;
         if (!text(model.id, 500) || seen.has(model.id)) throw new Error('Invalid model metadata.');
         seen.add(model.id); result.push({ model, provider, pricingProvider: candidate.provider });

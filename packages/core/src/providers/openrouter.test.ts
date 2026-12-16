@@ -20,7 +20,7 @@ describe('explicit mixed OpenRouter SDK', () => {
     expect(provider.getModelApi('future/private')).toBeUndefined();
     const models = new SpecializedModels(provider);
     expect(models.getModelsOfType('image')).toHaveLength(76);
-    expect(models.getModelsOfType('classifier')).toHaveLength(22);
+    expect(models.getModelsOfType('classifier')).toHaveLength(54);
     expect(models.getModelsOfType('image').find(profile => profile.id === overlap)?.api).toBe('openrouter-images');
     expect(models.getModelsOfType('classifier').find(profile => profile.id === `${overlap}:classifier`)).toMatchObject({ api: 'openai-completions', virtual: true });
     expect(JSON.stringify(provider.getSpecializedModels())).not.toContain('disposable-mixed-key');

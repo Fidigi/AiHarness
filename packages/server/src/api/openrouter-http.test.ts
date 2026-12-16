@@ -10,7 +10,7 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
   const a = 'anthropic/claude-sonnet-4.6', c = 'google/gemini-3-pro-image', t = '~typesafe/jev-latest', i = 'black-forest-labs/flux-3-image';
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
   const keys = ['disposable-router-http-one', 'disposable-router-http-two'];
-  const code = (imageModel: string) => `const q=await models.classifyQuestions({model:${JSON.stringify(t)},state:{},questions:{approved:{type:"boolean",prompt:"Approved?"}}}); const result=await models.generateImages({model:${JSON.stringify(imageModel)},prompt:"Generate",aspectRatio:"1:1",resolution:"1K"}); text("routed native T/I"); await image(result.images[0]); store("approved",q.answers.approved.value); return q.answers.approved.value;`;
+  const code = (imageModel: string) => `const q=await models.classifyQuestions({model:${JSON.stringify(t)},state:{context:"probe"},questions:{approved:{type:"boolean",prompt:"Approved?"}},images:[{mediaType:"image/png",data:${JSON.stringify(png)}}]}); const result=await models.generateImages({model:${JSON.stringify(imageModel)},prompt:"Generate",aspectRatio:"1:1",resolution:"1K"}); text("routed native T/I"); await image(result.images[0]); store("approved",q.answers.approved.value); return q.answers.approved.value;`;
   const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, any> }> = [];
   let fixtureError: unknown;
   const malformedByCredential = new Set<string | undefined>();
@@ -20,6 +20,8 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
       let text = ''; for await (const chunk of request) { text += chunk; expect(text.length).toBeLessThan(2_000_000); }
       const body = JSON.parse(text); calls.push({ url: request.url, headers: request.headers, body });
       if (request.url?.endsWith('/systemone')) {
+        expect(body).toMatchObject({ model: t, state: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,' + png } }, { context: 'probe' }] });
+        expect(request.headers['typesafe-danger-zone-images']).toBeUndefined();
         response.setHeader('content-type', 'application/json');
         response.end(JSON.stringify({ id: 'gen-private-http-classifier', answers: { approved: { type: 'noul', noul: 0.8 } }, usage: {
           input_tokens: 10, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 }, cost: 0.003,
@@ -84,7 +86,9 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
         expect(profiles).toHaveLength(393); expect(profiles).toContainEqual(expect.objectContaining({ id: a, api: 'anthropic-messages', name: 'Anthropic: Claude Sonnet 4.6', contextWindow: 1000000, maxOutputTokens: 128000 }));
         expect(calls).toHaveLength(0);
       }
-      expect((await post('/api/provider-registry/models', { provider: 'router-native', id: 'future/private' })).status).toBe(400);
+      for (const id of ['future/private', t, 'baseten/bison-1']) {
+        expect((await post('/api/provider-registry/models', { provider: 'router-native', id })).status).toBe(400);
+      }
       for (const model of [a, c]) expect((await post('/api/provider-registry/models', { provider: 'router-native', id: model,
         capabilities: { reasoning: true, imageInput: true, toolCalls: true }, contextWindow: 128000, maxOutputTokens: 2048 })).status).toBe(201);
       const before = calls.length;

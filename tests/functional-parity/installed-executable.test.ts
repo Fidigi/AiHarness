@@ -3629,7 +3629,7 @@ it('dispatches mixed OpenRouter A/C/I/T through one installed SDK without overla
       profile.name = 'mutated'; profile.pricing.inputPerMillion = 999; assert.equal(getProviderPublishedModels(provider).find(model => model.id === a).pricing.inputPerMillion, 3);
       assert.equal(ProviderFactory.has('openrouter'), false);
       const models = new SpecializedModels(provider), messages = [{ id: 'u', role: 'user', content: 'Hello', timestamp: 1 }];
-      assert.equal(models.getModelsOfType('image').length, 61); assert.equal(models.getModelsOfType('classifier').length, 22);
+      assert.equal(models.getModelsOfType('image').length, 61); assert.equal(models.getModelsOfType('classifier').length, 54);
       const nativeA = await provider.chat(messages, { model: a, thinking: 'high', maxTokens: 64 });
       assert.equal(nativeA.api, 'anthropic-messages'); assert.equal(nativeA.usage.costUsd, 0.0000522);
       const nativeC = await provider.chat(messages);
@@ -3699,12 +3699,16 @@ it('dispatches native OpenRouter classifiers through installed declarations, nat
     try {
       const provider = new OpenRouterClassifiersProvider({ type: 'operator-router', apiKey: 'disposable-installed-key',
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/proxy/api/v1/systemone' });
-      assert.equal(OPENROUTER_CLASSIFIER_MODELS.length, 21); assert.equal(provider.getSpecializedModels().length, 21);
-      const request = { model: '~typesafe/jev-latest', state: {}, questions: { severity: { type: 'score', instructions: 'Severity?', criteria: ['Low', 'High'] } } };
+      assert.equal(OPENROUTER_CLASSIFIER_MODELS.length, 53); assert.equal(provider.getSpecializedModels().length, 53);
+      assert.equal(provider.getSpecializedModels().filter(row => row.imageInput).length, 36);
+      const png = 'iVBORw0KGgo=';
+      const request = { model: '~typesafe/jev-latest', state: {}, questions: { severity: { type: 'score', instructions: 'Severity?', criteria: ['Low', 'High'] } },
+        images: [{ mediaType: 'image/png', data: png }] };
       const result = await provider.classifyNativeQuestions(request);
       assert.equal(result.stopReason, 'stop'); assert.equal(result.api, 'typesafe-system-one');
       assert.deepEqual(result.answers.severity, { type: 'score', score: 1.25, confidence: 0.75 });
       assert.equal(result.responseId, 'gen-installed-usage');
+      assert.deepEqual(calls[0].body.state, [{ type: 'image_url', image_url: { url: 'data:image/png;base64,' + png } }, {}]);
       assert.deepEqual(result.usage, { inputTokens: 5, outputTokens: 2, totalTokens: 12, cacheReadTokens: 4, cacheWriteTokens: 1, costUsd: 0.004 });
       const finite = { model: request.model, state: {}, questions: { approved: { type: 'boolean', prompt: 'Approved?' } } };
       assert.equal((await new SpecializedModels(provider).classifyQuestions(finite)).answers.approved.value, true);

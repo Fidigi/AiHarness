@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OpenRouterClassifiersProvider, OPENROUTER_CLASSIFIER_MODELS, TypesafeProvider, OpenAiDecisionsProvider } from './index.js';
+import { OpenRouterClassifiersProvider, OpenRouterProvider, OPENROUTER_CLASSIFIER_MODELS, TypesafeProvider, OpenAiDecisionsProvider, MockProvider } from './index.js';
 import { SpecializedModelError, SpecializedModels } from './specialized-models.js';
 import { runCodemode } from '../tools/codemode.js';
 import type { ExtensionRuntimeContext } from '../extensions/extension-registry.js';
@@ -28,15 +28,15 @@ async function fixture(reply: (response: import('node:http').ServerResponse) => 
 }
 
 describe('native OpenRouter System One classifiers', () => {
-  it('publishes twenty-one owned profiles without claiming ambiguous zero prices or image transport', async () => {
+  it('publishes released and archived profiles without claiming ambiguous zero prices or archived vision', async () => {
     const { provider, calls } = await fixture();
-    expect(OPENROUTER_CLASSIFIER_MODELS).toHaveLength(21); expect(Object.isFrozen(OPENROUTER_CLASSIFIER_MODELS)).toBe(true);
-    expect(OPENROUTER_CLASSIFIER_MODELS.filter(profile => profile.declaredInput.includes('image'))).toHaveLength(6);
-    expect(OPENROUTER_CLASSIFIER_MODELS.filter(profile => profile.pricing === undefined)).toHaveLength(3);
+    expect(OPENROUTER_CLASSIFIER_MODELS).toHaveLength(53); expect(Object.isFrozen(OPENROUTER_CLASSIFIER_MODELS)).toBe(true);
+    expect(OPENROUTER_CLASSIFIER_MODELS.filter(profile => profile.declaredInput.includes('image'))).toHaveLength(38);
+    expect(OPENROUTER_CLASSIFIER_MODELS.filter(profile => profile.pricing === undefined)).toHaveLength(9);
     const profiles = new SpecializedModels(provider).getModelsOfType('classifier');
-    expect(profiles).toHaveLength(21); expect(profiles.every(profile => profile.imageInput !== true)).toBe(true);
+    expect(profiles).toHaveLength(53); expect(profiles.filter(profile => profile.imageInput === true)).toHaveLength(36);
     expect(profiles.find(profile => profile.model === model)).toMatchObject({ name: 'TypeSafe: Jev Latest', api: 'typesafe-system-one',
-      contextWindow: 64000, pricing: { inputPerMillion: 0.042 } });
+      contextWindow: 262144, imageInput: true, pricing: { inputPerMillion: 0.042 } });
     profiles[0].pricing!.inputPerMillion = 999;
     expect(provider.getSpecializedModels()[0].pricing?.inputPerMillion).toBe(0.02);
     expect(provider.getModelApi('openai/gpt-6-luna-decisions')).toBe('typesafe-system-one');
@@ -96,13 +96,42 @@ describe('native OpenRouter System One classifiers', () => {
     expect(calls).toHaveLength(11);
   });
 
-  it('refuses every image before I/O even for the six declared image-input projections', async () => {
-    const { provider, calls } = await fixture();
+  it('projects both bounded operation catalogues and sends image-state questions for a newly released ID', async () => {
+    const { provider, calls, baseUrl } = await fixture(response => response.end(JSON.stringify({ answers: { approved: { type: 'noul', noul: 0.8 } } })));
+    const mixed = new OpenRouterProvider({ type: 'operator-router', apiKey: 'disposable-router', baseUrl });
+    const sdk = new SpecializedModels(mixed), decision = 'baseten/groundhog-1';
+    expect(mixed.getSpecializedModels()).toHaveLength(98);
+    expect(sdk.getAvailableOfType('image')).toHaveLength(76);
+    expect(sdk.getAvailableOfType('classifier')).toHaveLength(54);
+    expect(sdk.getAvailableOfType('classifier').find(row => row.id === decision)).toMatchObject({ contextWindow: 16384, imageInput: true });
+    expect(await mixed.getAvailableModels()).not.toContain(decision);
+    const auxiliary = new SpecializedModels(new MockProvider({ type: 'mock' }), undefined, undefined, () => new Map([['router', mixed]]));
+    const availableAuxiliary = auxiliary.getAvailableOfType('classifier').filter(row => row.provider === 'router');
+    expect(availableAuxiliary).toHaveLength(22);
+    expect(availableAuxiliary.some(row => row.id === `router::${decision}`)).toBe(false);
+    const images = [{ mediaType: 'image/png' as const, data: 'iVBORw0KGgo=' }, { mediaType: 'image/jpeg' as const, data: '/9j/' }];
+    const parts = images.map(({ mediaType, data }) => ({ type: 'image_url', image_url: { url: `data:${mediaType};base64,${data}` } }));
+    const finite = { model: decision, state: 'keep scalar', questions: { approved: { type: 'boolean' as const, prompt: 'Approved?' } }, images };
+    expect((await sdk.classifyQuestions(finite)).answers.approved.value).toBe(true);
+    expect(calls[0]).toMatchObject({ url: '/proxy/api/v1/systemone', authorization: 'Bearer disposable-router', body: { model: decision, state: [...parts, finite.state] } });
+    const direct = { model: decision, state: { probe: true }, questions: { approved: request.questions.approved }, images };
+    expect(await provider.classifyNativeQuestions(direct)).toMatchObject({ stopReason: 'stop', answers: { approved: { type: 'bool', probability: 0.8 } } });
+    expect(calls[1].body).toMatchObject({ state: [...parts, direct.state] });
+    expect(calls).toHaveLength(2);
+  });
+
+  it('refuses unsupported or invalid image input before I/O', async () => {
+    const { provider, calls, baseUrl } = await fixture();
     const images = [{ mediaType: 'image/png' as const, data: 'iVBORw0KGgo=' }];
-    for (const profile of OPENROUTER_CLASSIFIER_MODELS.filter(profile => profile.declaredInput.includes('image'))) {
+    for (const profile of OPENROUTER_CLASSIFIER_MODELS.filter(profile => !profile.imageInput)) {
       expect(await provider.classifyNativeQuestions({ ...request, model: profile.id, images })).toMatchObject({ stopReason: 'error', answers: {}, errorMessage: 'Invalid native classifier request.' });
       await expect(new SpecializedModels(provider).classify({ model: profile.id, input: 'Review', labels: ['safe'], images })).rejects.toThrow('does not support image input');
     }
+    const unknown = new OpenRouterClassifiersProvider({ type: 'operator-router', apiKey: 'disposable-router', baseUrl, model: 'future/decision' });
+    for (const refused of [images.map(image => ({ ...image, data: 'https://fixture.invalid/png' })), Array(5).fill(images[0])]) {
+      expect(await provider.classifyNativeQuestions({ ...request, images: refused })).toMatchObject({ stopReason: 'error' });
+    }
+    expect(await unknown.classifyNativeQuestions({ ...request, model: 'future/decision', images })).toMatchObject({ stopReason: 'error' });
     expect(calls).toEqual([]);
   });
 

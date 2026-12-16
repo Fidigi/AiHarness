@@ -52,11 +52,12 @@ describe('native typed catalogue coverage', () => {
       expect(cerebras.hosts.builtinChatRecord).toEqual({ slot: 'cerebras', modelAdmitted: false });
       expect(chat.hosts.builtinChatRecord).toEqual({ slot: 'openai', modelAdmitted: true });
       expect(report.rows.filter(item => item.provider === 'qwen-token-plan').every(item => item.coverage === 'missing' && item.sdk === null)).toBe(true);
-      const refusedVision = report.rows.filter(item => item.provider === 'openrouter' && item.type === 'classifier' && item.declaredImages);
-      expect(refusedVision).toHaveLength(6);
-      expect(refusedVision.every(item => item.metadata.imageInput === false
-        && item.coverage === 'transport-only-or-partial-profile' && item.operations.classify
-        && item.operations.classifyNativeQuestions && !item.hosts.custom.nativeScalarQuestions)).toBe(true);
+      const routerVision = report.rows.filter(item => item.provider === 'openrouter' && item.type === 'classifier' && item.declaredImages);
+      expect(routerVision).toHaveLength(6);
+      expect(routerVision.filter(item => item.metadata.imageInput && item.coverage === 'native-declaration')).toHaveLength(4);
+      expect(routerVision.filter(item => !item.metadata.imageInput && item.coverage === 'transport-only-or-partial-profile').map(item => item.model))
+        .toEqual(['~perplexity/pplx-decider-27b-latest', 'perplexity/pplx-decider-v1.1-27b']);
+      expect(routerVision.every(item => item.operations.classify && item.operations.classifyNativeQuestions && !item.hosts.custom.nativeScalarQuestions)).toBe(true);
       expect(report.rows.filter(item => item.provider === 'nvidia' && item.metadata.pricing === null)).toHaveLength(19);
       const overlaps = report.rows.filter(item => item.provider === 'openrouter' && item.type === 'image');
       expect(overlaps.every(image => image.operations.generateNativeImages && !image.hosts.custom.nativeImageRequest)).toBe(true);

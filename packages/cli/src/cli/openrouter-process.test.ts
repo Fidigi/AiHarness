@@ -22,8 +22,10 @@ describe('emitted CLI explicit OpenRouter composition', () => {
     const imageRun = native && mode === 'rpc' && api === 'openai-completions';
     const imageModel = 'black-forest-labs/flux-3-image';
     const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
-    const decision = '~typesafe/jev-latest';
-    const code = `const label = await models.classify({model:${JSON.stringify(decision)},input:'Approved',labels:['safe','review']}); store('label',label.label);
+    const decision = 'baseten/bison-1';
+    const code = `const descriptor = (await models.getAvailableOfType('classifier')).find(model => model.id === ${JSON.stringify(decision)});
+      if (!descriptor?.imageInput) throw Error('Missing vision classifier');
+      const label = await models.classify({model:descriptor.id,input:'Approved',labels:['safe','review'],images:[{mediaType:'image/png',data:${JSON.stringify(png)}}]}); store('label',label.label);
       const result = await models.generateImages({model:${JSON.stringify(imageModel)},prompt:'One pixel',resolution:'2K'}); await image(result.images[0]); store('generated',true);`;
     const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, unknown> }> = [];
     let fixtureError: unknown;
@@ -32,7 +34,8 @@ describe('emitted CLI explicit OpenRouter composition', () => {
         let text = ''; for await (const chunk of request) { text += chunk; expect(text.length).toBeLessThan(2_000_000); }
         const body = JSON.parse(text); calls.push({ url: request.url, headers: request.headers, body });
         if (imageRun && request.url === '/proxy/api/v1/systemone') {
-          expect(body).toMatchObject({ model: decision });
+          expect(body).toMatchObject({ model: decision, state: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,' + png } }, { input: 'Approved' }] });
+          expect(request.headers['typesafe-danger-zone-images']).toBeUndefined();
           response.writeHead(200, { 'content-type': 'application/json' });
           response.end(JSON.stringify({ id: 'gen-private-cli-classifier', answers: { label: { type: 'choice', choice: 'safe', confidence: 1,
             probabilities: { safe: 1, review: 0 } } }, usage: { input_tokens: 10, output_tokens: 2,

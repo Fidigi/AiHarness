@@ -100,7 +100,7 @@ export { XAI_MODELS } from './xai.js';
 import { OPENROUTER_MESSAGE_MODELS } from './openrouter-messages-metadata.js';
 export { OPENROUTER_MESSAGE_MODELS } from './openrouter-messages-metadata.js';
 import { openRouterMessageProfile, openRouterMessagesEndpoint, prepareOpenRouterMessage, openRouterMessageBetas, openRouterMessageUsage, validateOpenRouterMessage, openRouterMessageText, mergeOpenRouterMessageUsage } from './openrouter-messages.js';
-import { OPENROUTER_CLASSIFIER_MODELS } from './openrouter-classifiers-metadata.js';
+import { OPENROUTER_CLASSIFIER_MODELS, OPENROUTER_COMPAT_CLASSIFIER_IDS } from './openrouter-classifiers-metadata.js';
 import { openRouterReportedCost } from './openrouter-usage.js';
 export { OPENROUTER_CLASSIFIER_MODELS } from './openrouter-classifiers-metadata.js';
 import { OPENROUTER_IMAGE_MODELS, OPENROUTER_CHAT_IMAGE_API, OPENROUTER_DEDICATED_IMAGE_API,
@@ -127,7 +127,7 @@ import { captureNativeConfiguredModel, registerNativeOutputBudget } from './prov
 export type { ThinkingBudgets } from './thinking-budgets.js';
 import {
   validateClassificationRequest, validateImageGenerationRequest, validateGeneratedImages, SpecializedModelError,
-  type SpecializedModel, type ClassificationRequest, type ClassificationResult,
+  type SpecializedModel, type SpecializedModelType, type ClassificationRequest, type ClassificationResult,
   type ImageGenerationRequest, type ImageGenerationResult, type SpecializedModelOptions,
 } from './specialized-models.js';
 import { copyQuestionClassificationRequest, copyQuestionAnswers, questionValues,
@@ -555,8 +555,8 @@ export abstract class AiProvider {
       : undefined;
   }
 
-  /** Virtual classifier backed by the configured chat model; native providers may add image models. */
-  getSpecializedModels(): SpecializedModel[] {
+  /** Supply an operation to request a scoped view where supported. Legacy providers may return their bounded mixed view. */
+  getSpecializedModels(_type?: SpecializedModelType): SpecializedModel[] {
     const model = this.getConfiguredModel();
     return model ? [{ id: `${model}:classifier`, type: 'classifier', provider: this.getProviderType(), model, virtual: true,
       ...(getPublishedModelMetadata(this.getProviderType(), model)?.capabilities.imageInput === true ? { imageInput: true } : {}),
@@ -2542,7 +2542,7 @@ class NativeClassifierProvider extends AiProvider {
       headers.set('Content-Type', 'application/json'); headers.set('Accept', 'application/json');
       headers.set('Authorization', `Bearer ${this.config.apiKey}`);
     } catch { throw new Error(`Invalid ${this.service} request headers.`); }
-    if (this.bound?.stateImageUrls && images?.length) state = [
+    if (images?.length && (this.bound?.stateImageUrls || this.service === 'OpenRouter classifiers')) state = [
       ...images.map(image => ({ type: 'image_url', image_url: { url: `data:${image.mediaType};base64,${image.data}` } })), state,
     ];
     const payload = this.service === 'OpenAI Decisions' ? decisionsBody(model, state, questions, images)
@@ -2635,7 +2635,8 @@ class NativeClassifierProvider extends AiProvider {
       type: question.type === 'boolean' ? 'noul' : 'choice', instructions: question.prompt,
       criteria: Object.fromEntries(questionValues(question).map(value => [String(value), String(value)])),
     }]));
-    const state = this.service === 'OpenAI Decisions' || this.bound?.stateImageUrls || this.record(request.state) ? request.state : { input: request.state };
+    const state = this.service === 'OpenAI Decisions' || this.bound?.stateImageUrls
+      || (this.service === 'OpenRouter classifiers' && images?.length) || this.record(request.state) ? request.state : { input: request.state };
     const result = await this.classifyNative(request.model, state, questions, options.signal, images);
     return this.decode(result, request.model, Object.keys(questions).length, native => {
       const answers = Object.fromEntries(Object.entries(request.questions).map(([id, question]) => {
@@ -2671,7 +2672,7 @@ export class OpenAiDecisionsProvider extends NativeClassifierProvider {
   constructor(config: ProviderConfig) { super(config, 'OpenAI Decisions', systemOneEndpoint(config.baseUrl || 'https://api.openai.com/v1/', 'decisions', 'OpenAI Decisions')); }
 }
 
-/** Native OpenRouter System One classifiers; text only even where catalogue input declares images. */
+/** Native OpenRouter System One classifiers; only released vision profiles admit image state. */
 export class OpenRouterClassifiersProvider extends NativeClassifierProvider {
   constructor(config: ProviderConfig) { super(config, 'OpenRouter classifiers', systemOneEndpoint(config.baseUrl || 'https://openrouter.ai/api/v1/', 'systemone', 'OpenRouter classifiers')); }
 }
@@ -7251,11 +7252,17 @@ export class OpenRouterProvider extends AiProvider {
     if (!nativeOpenRouterCompletions.has(this)) nativeOpenRouterCompletions.delete(provider);
     return provider;
   }
-  override getSpecializedModels(): SpecializedModel[] {
-    const native = { ...this.config, model: undefined }, model = this.getConfiguredModel(), profile = model ? this.getPublishedModels().find(profile => profile.id === model) : undefined;
-    return [...(profile ? [{ id: `${profile.id}:classifier`, type: 'classifier' as const, provider: this.getProviderType(), model: profile.id, virtual: true,
-      name: profile.name, api: profile.api, contextWindow: profile.contextWindow, ...(profile.capabilities.imageInput ? { imageInput: true } : {}), ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}) }] : []),
-      ...new OpenRouterClassifiersProvider(native).getSpecializedModels(), ...new OpenRouterImagesProvider({ ...native, baseUrl: this.imageBase }).getSpecializedModels()];
+  override getSpecializedModels(type?: SpecializedModelType): SpecializedModel[] {
+    const native = { ...this.config, model: undefined };
+    const images = () => new OpenRouterImagesProvider({ ...native, baseUrl: this.imageBase }).getSpecializedModels();
+    if (type === 'image') return images();
+    const model = this.getConfiguredModel(), profile = model ? this.getPublishedModels().find(profile => profile.id === model) : undefined;
+    const virtual: SpecializedModel[] = profile ? [{ id: `${profile.id}:classifier`, type: 'classifier', provider: this.getProviderType(), model: profile.id, virtual: true,
+      name: profile.name, api: profile.api, contextWindow: profile.contextWindow, ...(profile.capabilities.imageInput ? { imageInput: true } : {}), ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}) }] : [];
+    const classifiers = new OpenRouterClassifiersProvider(native).getSpecializedModels();
+    if (type === 'classifier') return [...virtual, ...classifiers];
+    const byId = new Map(classifiers.map(row => [row.id, row]));
+    return [...virtual, ...OPENROUTER_COMPAT_CLASSIFIER_IDS.map(id => byId.get(id)!), ...images()];
   }
   override async chat(messages: Message[], options?: ChatOptions): Promise<ChatResponse> {
     const model = options?.model ?? this.getConfiguredModel()!, providerName = this.getProviderType();
