@@ -107,6 +107,14 @@ export class WorkspaceManager {
     return () => { this.checkoutUsers.delete(use); };
   }
 
+  /** Exclude new managed cwd users while moving or removing a confined directory. */
+  reserveDirectoryMutation(target: string): () => void {
+    if ([...this.checkoutUsers].some(use => inside(target, use.cwd))
+      || [...this.removing].some(other => inside(other, target) || inside(target, other))) throw this.occupied();
+    this.removing.add(target);
+    return () => { this.removing.delete(target); };
+  }
+
   private occupied(): WorkspacePathError {
     return Object.assign(new WorkspacePathError('WORKTREE_OCCUPIED', 'Le worktree est utilisé.'), { status: 409 });
   }
@@ -523,11 +531,9 @@ export class WorkspaceManager {
     }
     if (entry.main) throw new WorkspacePathError('MAIN_WORKTREE', 'Le worktree principal ne peut pas être supprimé.');
     if (entry.locked !== undefined) throw new WorkspacePathError('LOCKED_WORKTREE', 'Le worktree est verrouillé.');
-    if ([...this.checkoutUsers].some(use => inside(target, use.cwd))
-      || [...this.removing].some(other => inside(other, target) || inside(target, other))) throw this.occupied();
-    this.removing.add(target);
+    const release = this.reserveDirectoryMutation(target);
     try { await this.removeUnoccupied(canonicalCwd, target, force, identity, beforeMutation); }
-    finally { this.removing.delete(target); }
+    finally { release(); }
   }
 
   private async removeUnoccupied(canonicalCwd: string, target: string, force: boolean, identity: { dev: number; ino: number }, beforeMutation?: () => Promise<void>): Promise<void> {

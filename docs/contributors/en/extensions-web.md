@@ -15,7 +15,7 @@
 
 ## Overview
 
-Web extensions execute in the Server's Node process. The browser receives cleaned metadata, declarative requests and inert presentation data, never extension source code. For executable CLI extensions, see [extensions-cli.md](./extensions-cli.md).
+Web extensions execute in the Server's Node process. The browser receives cleaned metadata, declarative requests and inert presentation data. Only an explicitly declared browser module from an installed package can run in the isolated Web adapter; the server's own extension code is not served. For executable CLI extensions, see [extensions-cli.md](./extensions-cli.md).
 
 ## Choose a native author entry point
 
@@ -28,12 +28,34 @@ Choose by effect rather than porting Pi objects or Pi Web browser modules:
 | Slash command or tool-driven action | `api.registerCommand` for native slash dispatch; `api.registerTool` for a tool exposed under the host's tool policy. Neither registers a browser event handler. |
 | Dialog, status or widget | `context.requestInteraction` for a Web form on an active run; `context.notify` for a notice. `api.registerUI` supplies supported plain-text placements: Web takes run-admitted header/status widgets, not terminal footer/title. Real TTYs have their own dialogs; RPC's optional `context.ui` is a separate adapter. |
 | Message or tool presentation | `api.registerMarkdownRenderer` supplies display-only Markdown. The Web renderer consumes inert output from the Server, not a package-owned component. Terminal-only `api.registerToolOutputView` does not control Web. |
-| Custom interactive UI | If `context.requestTerminalComponent` is supplied, use a native `render`/`handleInput` component. A real TTY renders it in the terminal; Server executes it headlessly and Web presents the filtered frame in a **blocking dialog**. Neither an inline browser tool card nor a floating or nonblocking custom command panel is available through this entry point. |
+| Custom interactive UI | If `context.requestTerminalComponent` is supplied, use a native `render`/`handleInput` component. A real TTY renders it in the terminal; Server executes it headlessly and Web presents the filtered frame in a **blocking dialog**. An installed package can add an isolated Web renderer for an inline tool card or floating command. For a nonblocking tab, use `context.openWebPanel` in a registered command. |
 
 - **Tool questionnaire:** in the registered tool's `execute`, check for `context.requestInteraction`, await a `kind: 'custom'` request with the tool's signal, and handle cancellation separately from the answer. The [installed questionnaire example](../../../e2e/conversation-live.spec.ts) (`packaged_review`) returns the exact form values through the originating tool call. Use a standard tool result when the host does not supply the interaction.
 - **Stateful command:** in the registered command handler, check for `context.requestTerminalComponent` and await the component result. Keep state in the factory's closure, call `requestRender` when input changes it and `complete` to return a value. The [installed command example](../../../e2e/interaction-live-boundary.spec.ts) (`component-proof`) shows this on an idle saved conversation, without starting a model run. Reopening the browser view can restore a current frame, not recreate a retired component.
 
 Use the [native host map](../../ai/topics/extensions/native-extension-contract.md#imports-results-and-ui-by-host) for the full CLI/Print/JSON/RPC/Web/SDK boundaries and the [terminal-component contract](../../ai/topics/extensions/terminal-components.md#headless-serverweb-adapter) for input, cancellation and ownership. An SDK can answer a tool questionnaire through its explicit runtime adapter; it has no built-in browser or terminal renderer.
+
+## Custom Web cards and tabs
+
+In an installed tool or command, pass `{ title, web: { entry: 'card.mjs' } }` to `context.requestTerminalComponent`. This invokes the same native factory; keep `render` and `handleInput` for TTY and fallback. Add `renderWeb()` to return bounded JSON state and `handleWebMessage(value)` to validate and handle a Web intent. Use the existing `requestRender` and `complete` callbacks. From a command, `await context.openWebPanel?.(factory, options)` opens a tab and reports whether it was admitted; it does not wait for Close or block the chat.
+
+Ship `card.mjs` as one self-contained sibling of the extension entry, not as another entry under `aiHarness.extensions`. It exports `mount({ render })` and returns `update(state, theme)` plus optional synchronous `input(action, value)`. Return JSON from `input` to send it to the native component. A simple renderer:
+
+```js
+export function mount({ render }) {
+  return {
+    update(state) {
+      render({ tag: 'section', children: [
+        { tag: 'p', text: `Count: ${state.count}` },
+        { tag: 'button', text: 'Increment', action: 'increment' },
+      ] });
+    },
+    input(action) { return { action }; },
+  };
+}
+```
+
+Compose nested elements using `tag`, `children`, `text`, `label`, `value`, `disabled`, `action` and `layout: 'row' | 'grid'`. Text inputs and buttons generate named events. The module can run its own state logic and render at any time, but the worker has no DOM, host storage, credential access, external fetch or HTML injection. Pass only UI data, not secrets, in Web state. Prefer the standard native form when it is sufficient. A refresh restores only the same active server component; Close, trust withdrawal or extension reload retires it. See the [complete installed example](../../../e2e/conversation-live.spec.ts) (`web_review`, `web-float`, `web-panel`).
 
 ## Loading and Atomic Reload
 

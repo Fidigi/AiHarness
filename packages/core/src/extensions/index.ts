@@ -2,7 +2,7 @@ export { BUILTIN_EXTENSION_NAMES, resolveBuiltinExtensionPolicy } from './builti
 export type { BuiltinExtensionName, BuiltinExtensionPolicy } from './builtin-extensions.js';
 export { TerminalTextFilter, terminalText } from './terminal-component-text.js';
 export { TerminalComponentSession } from './terminal-component.js';
-export type { TerminalComponent, TerminalComponentSize, TerminalComponentContext, TerminalComponentFactory, TerminalComponentResult, TerminalComponentFrame, TerminalComponentRequestOptions, TerminalComponentRequester } from './terminal-component.js';
+export type { TerminalComponent, TerminalComponentSize, TerminalComponentContext, TerminalComponentFactory, TerminalComponentResult, TerminalComponentFrame, TerminalComponentRequestOptions, TerminalComponentRequester, WebPanelRequester } from './terminal-component.js';
 export { ExtensionProviderTransportError, withExtensionProviderTransport, interceptProviderRequest, interceptProviderHeaders, observeProviderResponse, observeProviderStreamEvent } from './provider-transport-hooks.js';
 export type { ExtensionProviderRequestEvent, ExtensionProviderRequestPatch, ExtensionProviderHeadersEvent, ExtensionProviderHeadersPatch, ExtensionProviderResponseEvent, ExtensionProviderStreamEvent } from './provider-transport-hooks.js';
 export { bindExtensionProviderHost } from './provider-host.js';

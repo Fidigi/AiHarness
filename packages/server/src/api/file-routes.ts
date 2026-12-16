@@ -23,6 +23,7 @@ import { docxPreview, DocumentPreviewError } from './docx-preview.js';
 import { htmlPreview } from './html-preview.js';
 import { FILE_TRANSFER_BYTES, MAX_UPLOAD_FILES, readMultipartUpload } from './file-upload.js';
 import { sessionCopyRequest } from './session-copy-request.js';
+import { createFileManagementRouter, managedEntryRevision } from './file-management.js';
 
 const execFileAsync = promisify(execFile);
 const MAX_SOURCE_BYTES = 2 * 1024 * 1024;
@@ -364,12 +365,16 @@ async function writeStableUpload(destination: string, bytes: Buffer, overwrite: 
   }
 }
 
-export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Router {
+export function createFileRouter(servicesPromise: Promise<RuntimeServices>, projectPaths: () => Promise<string[]>): Router {
   const router = Router();
   router.use((_request, response, next) => {
     response.set('Cache-Control', 'no-store').set('X-Content-Type-Options', 'nosniff');
     next();
   });
+  const managedWatches = new Set<{ target: string; invalidate: () => void }>();
+  router.use(createFileManagementRouter(servicesPromise, projectPaths, source => {
+    for (const watch of managedWatches) if (isWithin(source, watch.target)) watch.invalidate();
+  }));
   let activeWatchers = 0;
   let activeDownloads = 0;
   let uploading = false;
@@ -390,10 +395,12 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
           changedDirectories.add(parts.slice(0, index).join('/'));
         }
       }
+      const manage = captureFileWriter(request)?.current() === true;
       response.json({
         cwd,
         path: relativePath,
         truncated: listing.truncated,
+        ...(manage ? { manage: true } : {}),
         entries: entries.map(({ entry, stats }) => {
           const entryPath = path.relative(cwd, path.join(target, entry.name)).split(path.sep).join('/');
           const exact = statusByPath.get(entryPath);
@@ -403,6 +410,7 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
             isDirectory: stats.isDirectory(),
             isSymbolicLink: stats.isSymbolicLink(),
             hidden: entry.name.startsWith('.'),
+            ...(manage ? { revision: managedEntryRevision(cwd, entryPath, stats) } : {}),
             ...(exact ? { gitStatus: exact.status }
               : stats.isDirectory() && changedDirectories.has(entryPath) ? { gitStatus: 'changed' } : {}),
           };
@@ -887,7 +895,7 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
   });
 
   router.get('/watch', async (request, response, next) => {
-    let releaseSlot: (() => void) | undefined;
+    let releaseSlot: (() => void) | undefined, closeWatch: (() => void) | undefined;
     let watchedParentHandle: Awaited<ReturnType<typeof open>> | undefined;
     let watchedHandle: Awaited<ReturnType<typeof open>> | undefined;
     try {
@@ -959,9 +967,7 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
               || parentCurrent.ino !== watchedParentOpened.ino || !parentPathCurrent?.isDirectory()
               || parentPathCurrent.isSymbolicLink() || parentPathCurrent.dev !== watchedParentOpened.dev
               || parentPathCurrent.ino !== watchedParentOpened.ino) {
-              channel.send('file.unavailable', services.redactJson({ path: relativePath }));
-              channel.close();
-              cleanup();
+              invalidate();
               return;
             }
             revision++;
@@ -977,6 +983,7 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
       const cleanup = (): void => {
         if (cleaned) return;
         cleaned = true;
+        managedWatches.delete(managedWatch);
         if (debounce) clearTimeout(debounce);
         if (watchState.heartbeat) clearInterval(watchState.heartbeat);
         watcher.close();
@@ -986,13 +993,20 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
         watchedParentHandle = undefined;
         releaseSlot?.();
       };
-      watcher.on('error', () => {
+      const invalidate = (): void => {
         if (!response.writableEnded && !response.destroyed) {
           channel.send('file.unavailable', services.redactJson({ path: relativePath }));
           channel.close();
         }
         cleanup();
-      });
+      };
+      const managedWatch = { target, invalidate };
+      managedWatches.add(managedWatch);
+      watcher.on('error', invalidate);
+      closeWatch = cleanup;
+      request.once('close', cleanup);
+      response.once('finish', cleanup);
+      response.once('close', cleanup);
       const [watchedAfter, watchedAnchoredAfter, watchedParentAfter, watchedParentPathAfter] = await Promise.all([
         lstat(target), lstat(anchoredTarget), stableParentHandle.stat(), lstat(watchedParentPath),
       ]);
@@ -1008,19 +1022,18 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
         cleanup();
         throw Object.assign(new Error('Fichier instable pour la surveillance.'), { status: 409 });
       }
+      if (cleaned) return;
       response.flushHeaders?.();
       channel.send('connection.ready', services.redactJson({ path: relativePath, revision }));
       watchState.heartbeat = setInterval(() => {
         if (!response.writableEnded && !response.destroyed) channel.heartbeat();
       }, 15_000);
-      request.once('close', cleanup);
-      response.once('finish', cleanup);
-      response.once('close', cleanup);
     } catch (error) {
+      closeWatch?.();
       await watchedHandle?.close().catch(() => undefined);
       await watchedParentHandle?.close().catch(() => undefined);
       releaseSlot?.();
-      next(error);
+      if (!response.writableEnded && !response.destroyed) next(error);
     }
   });
 

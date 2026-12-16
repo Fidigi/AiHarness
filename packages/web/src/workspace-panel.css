@@ -43,6 +43,25 @@
 .upload-progress button { min-width: 32px; min-height: 32px; padding: .15rem .35rem; border: 1px solid var(--border-control); border-radius: 3px; color: inherit; background: transparent; cursor: pointer; }
 .file-tree { flex: 1; min-height: 0; overflow: auto; padding: .25rem; }
 .file-tree ul { list-style: none; }
+.file-entry-actions { position: relative; flex: 0 0 auto; }
+.file-entry-actions summary { display: grid; place-items: center; width: 28px; min-height: 32px; cursor: pointer; list-style: none; }
+.file-entry-actions summary::-webkit-details-marker { display: none; }
+.file-entry-actions > div { position: absolute; z-index: 4; right: 0; min-width: max-content; display: grid;
+  padding: 4px; background: var(--surface-panel); border: 1px solid var(--border-control); border-radius: 6px; }
+.file-entry-actions button { padding: 6px 8px; text-align: start; color: var(--text-primary); background: var(--surface-raised); border: 0; cursor: pointer; }
+.file-entry-actions button:hover { background: var(--surface-hover); }
+.file-manage-backdrop { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
+  padding: 16px; background: #0008; }
+.file-manage-dialog { width: min(100%, 440px); max-height: 100%; overflow: auto; padding: 16px;
+  color: var(--text-primary); background: var(--surface-panel); border: 1px solid var(--border-control); border-radius: 8px; overflow-wrap: anywhere; }
+.file-manage-dialog label, .file-manage-dialog input { display: block; width: 100%; }
+.file-manage-dialog input, .file-manage-footer button { padding: 6px 10px; border: 1px solid var(--border-control); border-radius: 4px;
+  color: var(--text-primary); background: var(--surface-raised); }
+.file-manage-dialog :focus-visible, .file-entry-actions :focus-visible { outline: 2px solid var(--text-link); outline-offset: -2px; }
+.file-manage-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+@media (pointer: coarse) {
+  .file-entry-actions summary, .file-entry-actions button, .file-manage-dialog input, .file-manage-footer button { min-width: 44px; min-height: 44px; }
+}
 .file-node > div, .file-tree > ul > li:not(.file-node) { display: flex; min-width: 0; align-items: center; }
 .file-name, .file-tree > ul > li > button:first-child { scroll-margin-block: .3rem; min-width: 0; min-height: 32px; flex: 1; overflow: hidden; padding: .35rem; border: 0; border-radius: 3px; color: var(--text-primary); background: transparent; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .file-tree > .file-search-results > li > button:first-child { display: flex; gap: .35rem; align-items: flex-start; white-space: normal; }

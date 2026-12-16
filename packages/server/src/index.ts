@@ -667,6 +667,7 @@ export function createApp(config?: ServerConfig): express.Application {
   app.use('/api/diagrams/plantuml', createPlantUmlRouter(value => redactor.redact(value), credentialRuntime.controller.signal));
   // A text edit has its own small JSON envelope, independent of upload batches.
   app.put('/api/files/content', express.json({ limit: '2mb', strict: true }));
+  app.post('/api/files/manage', express.json({ limit: '32kb', strict: true }));
   app.use('/api', jsonBody);
   // Retired stateless chat has no adapter, provider initialization or upgrade path.
   app.use('/api/chat', (_request, response) => { response.status(404).json({ error: 'Not found' }); });
@@ -730,7 +731,7 @@ export function createApp(config?: ServerConfig): express.Application {
   const sidebar = createSidebarRouter(servicesPromise, path.join(dataDir, 'sidebar-state.json'), readEpoch);
   activeSidebar = sidebar;
   app.use('/api/workspaces', requireCapability('workspace:read'), createWorkspaceRouter(servicesPromise, config?.fileManager, sidebar.projectPaths));
-  app.use('/api/files', requireCapability('files:read'), createFileRouter(servicesPromise));
+  app.use('/api/files', requireCapability('files:read'), createFileRouter(servicesPromise, sidebar.projectPaths));
   app.use('/api/mcp', requireCapability('workspace:read'), createMcpRouter(servicesPromise, {
     getOAuthRuntime: async () => {
       const services = await servicesPromise;

@@ -7,6 +7,10 @@ export interface TerminalComponentSize {
 export interface TerminalComponent {
   render(size: TerminalComponentSize): readonly string[];
   handleInput?(data: string): void;
+  /** Optional data for a separately declared, isolated Web renderer. */
+  renderWeb?(): unknown;
+  /** Optional synchronous Web intent handler; never receives host capabilities. */
+  handleWebMessage?(message: unknown): void;
   dispose?(): void;
 }
 
@@ -20,7 +24,10 @@ export interface TerminalComponentContext<T> {
 export interface TerminalComponentRequestOptions {
   title: string;
   signal?: AbortSignal;
+  /** Installed package sibling .js or .mjs module. Native terminal hosts ignore it. */
+  web?: { entry: string };
 }
+export type WebPanelRequester = <T>(factory: TerminalComponentFactory<T>, options: TerminalComponentRequestOptions & { web: { entry: string } }) => Promise<boolean>;
 export type TerminalComponentRequester = <T>(factory: TerminalComponentFactory<T>, options: TerminalComponentRequestOptions) => Promise<TerminalComponentResult<T>>;
 
 export type TerminalComponentFactory<T> = (context: TerminalComponentContext<T>) => TerminalComponent | Promise<TerminalComponent>;
@@ -108,12 +115,30 @@ export class TerminalComponentSession<T> {
     finally { this.invoking = false; }
   }
 
+  webState(): unknown {
+    const value = this.active && !this.invoking ? this.component?.renderWeb?.() : undefined;
+    if (value instanceof Promise) {
+      void value.catch(() => undefined);
+      throw new Error('Web state must be synchronous.');
+    }
+    return value;
+  }
+
+  webInput(data: unknown): boolean {
+    const component = this.component;
+    return !!component?.handleWebMessage && this.dispatch(() => component.handleWebMessage!(data));
+  }
+
   input(data: string): boolean {
-    if (!this.active || !this.component?.handleInput || this.invoking) return false;
+    const component = this.component;
+    return !!component?.handleInput && typeof data === 'string' && this.dispatch(() => component.handleInput!(data));
+  }
+
+  private dispatch(input: () => unknown): boolean {
+    if (!this.active || this.invoking) return false;
     this.invoking = true;
     try {
-      if (typeof data !== 'string') throw new Error('Invalid input.');
-      const returned: unknown = this.component.handleInput(data);
+      const returned = input();
       if (returned && typeof (returned as PromiseLike<unknown>).then === 'function') {
         void Promise.resolve(returned).catch(() => undefined);
         this.fail(); // Input is synchronous; do not admit asynchronous callback publication.

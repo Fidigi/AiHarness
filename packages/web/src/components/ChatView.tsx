@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useEffectEvent, useLa
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import type { CSSProperties, FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { parseShellCommandInput } from '@ai-harness/core/shell-input';
-import type { AgentEvent, AgentRunSnapshot, AgentStateSnapshot, ManualCompactionQueue, TerminalComponentSnapshot, EffectiveConfiguration, Message, ModelCatalog, ProviderType, Session, SessionQuotePreview } from '@ai-harness/core';
+import type { AgentEvent, AgentRunSnapshot, AgentStateSnapshot, ManualCompactionQueue, TerminalComponentInput, TerminalComponentSnapshot, EffectiveConfiguration, Message, ModelCatalog, ProviderType, Session, SessionQuotePreview } from '@ai-harness/core';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { AgentCapabilities, CommandSnapshot, ExtensionWidget, PaletteItem, SessionInfo } from '../services/api';
 import type { DraftAttachment, StoredSession } from '../store/session-store';
@@ -110,6 +110,7 @@ const ConversationActions = lazy(() => import('./ConversationActions').catch(() 
   return <span role="alert">{t('chat.actionsUnavailable')}</span>;
 } })));
 const CacheNotices = lazy(() => import('./CacheNotices'));
+const TerminalComponentSurface = lazy(() => import('./TerminalComponentSurface'));
 const SessionQuotes = lazy(() => import('./SessionQuotes'));
 const PendingMessages = lazy(() => import('./PendingMessages'));
 const MessageUsage = lazy(() => import('./CacheNotices').then(module => ({ default: module.MessageUsage })));
@@ -426,7 +427,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
       if(value)setMarkdownFrames({view:interactionView,items:value.items,calls:value.calls});
     }).catch(()=>{});
   };
-  const componentAction = async (componentId: string, input: { keys?: string[]; cancelled?: boolean }, signal?: AbortSignal) => {
+  const componentAction = async (componentId: string, input: Partial<TerminalComponentInput>, signal?: AbortSignal) => {
     const authority = componentAuthority.current;
     const frame = authority.requests.find(item => item.id === componentId);
     if (!id || authority.view !== interactionView || interactionAddressRef.current !== interactionView || !frame) return;
@@ -491,8 +492,9 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
   };
   const interactions = currentRun && currentRun.sessionId === id && (!workspace || currentRun.cwd === workspace.cwd)
     ? orderedExtensionRequests(currentRun).filter(request => !ledgerFor(currentRun.id).closed.has(request.id)) : [];
-  const nativeComponents = componentFrames.view === interactionView ? componentFrames.requests : [];
-  const displayedComponent = nativeComponents[0] && (!interactions[0] || nativeComponents[0].createdAt < interactions[0].createdAt) ? nativeComponents[0] : undefined;
+  const ownedComponents = componentFrames.view === interactionView ? componentFrames.requests : [];
+  const headComponent = ownedComponents.find(frame => frame.web?.placement !== 'panel');
+  const displayedComponent = headComponent && (!interactions[0] || headComponent.createdAt < interactions[0].createdAt) ? headComponent : undefined;
   const displayedInteraction = displayedComponent ? undefined : interactions[0];
   useEffect(() => {
     if (!displayedInteraction || !currentRun) return;
@@ -2258,13 +2260,11 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
         </details>)}
       </aside>}
 
-      {displayedComponent && <ExtensionInteractionBoundary key={`${interactionView}:${displayedComponent.id}`}
-        request={{ id: displayedComponent.id, kind: 'custom', title: displayedComponent.title, output: displayedComponent.output, createdAt: displayedComponent.createdAt }}
-        waitingCount={Math.max(0, nativeComponents.length + interactions.length - 1)} locale={locale}
-        restoreFocusRef={textareaRef} canRestoreFocus={() => Boolean(interactionMount.current) && interactionAddressRef.current === interactionView}
-        componentPending={displayedComponent.revision === 0}
-        componentInput={keys => componentAction(displayedComponent.id, { keys })}
-        onResolve={async (_result, signal) => { try { await componentAction(displayedComponent.id, { cancelled: true }, signal); } catch { setNotice(t('chat.extensionInteractionFailed')); } }} t={t} />}
+      {ownedComponents.length > 0 && workspaceOperationTrusted && <Suspense fallback={null}><TerminalComponentSurface key={interactionView}
+        sessionId={currentSession.id} frames={ownedComponents} blocking={displayedComponent} interactionCount={interactions.length}
+        inlineHost={messagesEndRef} restoreFocusRef={textareaRef}
+        canRestoreFocus={() => Boolean(interactionMount.current) && interactionAddressRef.current === interactionView}
+        onAction={componentAction} onFailure={() => setNotice(t('chat.extensionInteractionFailed'))} /></Suspense>}
 
       {displayedInteraction && currentRun && <ExtensionInteractionBoundary
         key={interactionViewKey}

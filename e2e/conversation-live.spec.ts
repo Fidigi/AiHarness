@@ -141,6 +141,15 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
       response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'side-read-call', type: 'function',
         function: { name: 'read', arguments: JSON.stringify({ path: file }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
     }
+    if (mode === 'webcard' && !body.messages.some(message => message.role === 'tool')) {
+      if (body.tools?.some(tool => tool.function.name === 'web_review')) {
+        response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'web-review-call', type: 'function',
+          function: { name: 'web_review', arguments: '{}' } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`);
+      } else {
+        delta(response, 'Web review extension is absent.', 'stop'); response.end('data: [DONE]\n\n');
+      }
+      return;
+    }
     if (mode === 'packaged' && !body.messages.some(message => message.role === 'tool')) {
       if (body.tools?.some(tool => tool.function.name === 'packaged_review')) {
         response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'reading-call', type: 'function',
@@ -201,6 +210,7 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
 });
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
+    if (window !== window.top) return;
     localStorage.setItem('ai-harness-locale', 'en');
     localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, sidebarVisible: false, filesOpen: false, selectionActions: true }));
   });
@@ -1470,6 +1480,152 @@ async function begin(page: Page, mode: string, composerName = 'Message composer'
   expect(response.status(), await response.text()).toBe(202);
   return { id: session.id, key, connections };
 }
+
+for (const [locale, theme, width] of [['en', 'dark', 1440], ['fr', 'light', 390]] as const) test.describe(`installed Web component ${locale}`, () => {
+  const fr = locale === 'fr';
+  test.use({ viewport: { width, height: 900 }, colorScheme: theme, hasTouch: fr, isMobile: fr });
+  test('runs an isolated tool card, floating command and nonblocking command tab', async ({ page }, testInfo) => {
+    await page.addInitScript(locale => { if (window === window.top) localStorage.setItem('ai-harness-locale', locale); }, locale);
+    const source = path.join(cwd, `web-component-${locale}`), name = `browser-components-${locale}`;
+    await mkdir(source, { recursive: true });
+    await writeFile(path.join(source, 'package.json'), JSON.stringify({ name, version: '1.0.0', aiHarness: { extensions: ['register.mjs'] } }));
+    await writeFile(path.join(source, 'register.mjs'), `
+const options=(title,entry='card.mjs')=>({title,web:{entry}});
+const component=(kind)=>control=>{
+  let count=0;
+  return {render:()=>['Native '+kind+' '+count],renderWeb:()=>({kind,count}),
+    handleInput:key=>{if(key==='j')count++;if(key==='\\r')control.complete('native:'+count);control.requestRender()},
+    handleWebMessage:message=>{if(message.action==='add')count++;else if(message.action==='answer')control.complete(message.value);control.requestRender()}};
+};
+export default api=>{
+  api.registerTool({name:'web_review',description:'Installed Web questionnaire',parameters:{type:'object',properties:{}},execute:async(_input,ctx)=>{
+    const result=await ctx.requestTerminalComponent(component('tool'),options('Review Web card'));
+    return {content:result.status==='completed'?'Web answer: '+result.value:'Web review cancelled'};
+  }});
+  api.registerCommand('web-float',{description:'Show floating Web component',handler:async(_args,ctx)=>{
+    const result=await ctx.requestTerminalComponent(component('float'),options('Floating Web command'));
+    return 'Floating result: '+result.value;
+  }});
+  api.registerCommand('web-panel',{description:'Open Web tab',handler:async(_args,ctx)=>{
+    if(!await ctx.openWebPanel?.(component('panel'),options('Persistent Web panel')))throw Error('Panel unavailable');
+  }});
+  api.registerCommand('web-broken',{description:'Exercise native fallback',handler:async(_args,ctx)=>{
+    return String((await ctx.requestTerminalComponent(component('fallback'),options('Broken Web command','broken.mjs'))).value);
+  }});
+};`);
+    await writeFile(path.join(source, 'broken.mjs'), 'export function mount(){throw Error("synthetic module failure")}');
+    await writeFile(path.join(source, 'card.mjs'), `
+const probe=fetch(${JSON.stringify(`${base}/web-worker-network-probe`)}, {credentials:'include'}).then(()=> 'network allowed',()=> 'network blocked');
+export function mount({render}) {
+  let value='', state, theme, result='checking transport';
+  const show=()=>render({tag:'div',children:[
+    {tag:'p',text:'Kind '+state.kind+' count '+state.count+' scheme '+theme.scheme},
+    {tag:'p',text:result+'; DOM '+typeof document+'; storage '+typeof localStorage},
+    {tag:'textarea',label:'Web answer',action:'edit',value},
+    {tag:'div',layout:'row',children:[{tag:'button',text:'Increment',action:'add'},{tag:'button',text:'Answer',action:'answer'}]}
+  ]});
+  probe.then(proof=>{result=proof;if(state)show()});
+  return {update(next,colors){state=next;theme=colors;show()},input(action,answer){
+    if(action==='edit'){value=answer;return}return {action,value};
+  }};
+}`);
+    const reload = async () => {
+      const reply = await page.request.post(`${base}/api/plugins/reload`, { data: { cwd } });
+      expect(reply.status(), await reply.text()).toBe(200);
+      expect((await reply.json()).reload).toMatchObject({ committed: true, errors: [] });
+    };
+    let packageKey: string | undefined;
+    const remove = async () => {
+      if (!packageKey) return;
+      expect((await page.request.post(`${base}/api/plugins`, { data: { action: 'remove', key: packageKey, scope: 'project', cwd } })).status()).toBe(200);
+      packageKey = undefined; await reload();
+    };
+    try {
+      const installed = await page.request.post(`${base}/api/plugins`, { data: { action: 'install', scope: 'project', cwd, source } });
+      expect(installed.status(), await installed.text()).toBe(200);
+      packageKey = (await installed.json()).packages.find((item: { packageName: string }) => item.packageName === name).key;
+      await reload();
+      const probes: string[] = [];
+      page.on('request', request => { if (new URL(request.url()).pathname === '/web-worker-network-probe') probes.push(request.url()); });
+      const label = fr ? 'Zone de rédaction' : 'Message composer';
+      const { id, key } = await begin(page, 'webcard', label);
+      await gate(`${key}-finish`);
+      const composer = page.getByRole('textbox', { name: label, exact: true });
+      const iframe = (title: string) => page.frameLocator(`iframe[title="${title}"]`);
+      const tool = iframe('Review Web card');
+      await expect(tool.getByText('network blocked; DOM undefined; storage undefined')).toBeVisible();
+      await expect(tool.getByText(`Kind tool count 0 scheme ${theme}`)).toBeVisible();
+      const card = page.getByRole('log').getByRole('region', { name: 'Review Web card', exact: true });
+      await expect(card).toHaveAttribute('data-tool-call', 'web-review-call');
+      await expect(card.locator('iframe')).toHaveAttribute('sandbox', 'allow-scripts');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await composer.fill('Draft stays in the host');
+      await tool.getByRole('textbox', { name: 'Web answer' }).fill('Décision exacte — été');
+      await page.screenshot({ path: testInfo.outputPath('isolated-tool-card.png') });
+      await tool.getByRole('button', { name: 'Answer', exact: true }).click();
+      await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
+      expect(promptBodies.get(key)).toContain('Web answer: Décision exacte — été');
+      await expect(composer).toHaveValue('Draft stays in the host');
+
+      const command = async (name: string) => {
+        await composer.fill(`/${name}`);
+        await page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click();
+      };
+      await command('web-float');
+      const floating = iframe('Floating Web command');
+      await expect(page.getByRole('dialog', { name: 'Floating Web command' })).toBeVisible();
+      await floating.getByRole('button', { name: 'Increment' }).click();
+      await expect(floating.getByText(`Kind float count 1 scheme ${theme}`)).toBeVisible();
+      await page.reload();
+      await expect(floating.getByText(`Kind float count 1 scheme ${theme}`)).toBeVisible();
+      await floating.getByRole('button', { name: 'Answer', exact: true }).click();
+      await expect(page.getByRole('dialog', { name: 'Floating Web command' })).toHaveCount(0);
+      await command('web-broken');
+      const fallback = page.getByRole('dialog', { name: 'Broken Web command' });
+      await expect(fallback).toContainText('Native fallback 0');
+      await fallback.getByRole('button', { name: fr ? 'Annuler' : 'Cancel', exact: true }).click();
+      await expect(fallback).toHaveCount(0);
+
+      await command('web-panel');
+      const panel = iframe('Persistent Web panel');
+      const snapshot = async () => (await (await page.request.get(`${base}/api/agent/sessions/${id}/state`)).json()).components[0] as { id: string; revision: number };
+      await expect(panel.getByText(`Kind panel count 0 scheme ${theme}`)).toBeVisible();
+      await expect(page.getByRole('tab', { name: 'Persistent Web panel' })).toBeVisible();
+      const first = await snapshot();
+      expect((await fetch(`${base}/api/agent/sessions/${id}/components/${first.id}/module?cwd=${encodeURIComponent(cwd)}`)).status).toBe(401);
+      await panel.getByRole('button', { name: 'Increment' }).click();
+      await expect(panel.getByText(`Kind panel count 1 scheme ${theme}`)).toBeVisible();
+      const input = `${base}/api/agent/sessions/${id}/components/${first.id}/input`;
+      expect((await page.request.post(input, { data: { revision: first.revision, webMessage: '{"action":"add"}' } })).status()).toBe(409);
+      const other = await create(page);
+      expect((await page.request.get(`${base}/api/agent/sessions/${other.id}/components/${first.id}/module?cwd=${encodeURIComponent(cwd)}`)).status()).toBe(404);
+      await composer.fill('Keep this while the panel is live');
+      await page.reload();
+      await expect(panel.getByText(`Kind panel count 1 scheme ${theme}`)).toBeVisible();
+      await expect(composer).toHaveValue('Keep this while the panel is live');
+      const running = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: id, cwd,
+        provider: 'reading-upstream', model: 'reading-model', input: `plain:panel-${key}`, maxRetries: 0 } });
+      expect(running.status()).toBe(202);
+      await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+      await page.locator('.stop-button').click();
+      await expect.poll(async () => (await state(page, id)).run.phase).toBe('stopped');
+      await expect(panel.getByText(`Kind panel count 1 scheme ${theme}`)).toBeVisible();
+      await expect(page.getByRole('tabpanel', { name: 'Persistent Web panel' }).getByRole('button', {
+        name: fr ? 'Fermer' : 'Close', exact: true,
+      })).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: testInfo.outputPath('nonblocking-web-panel.png') });
+      if (fr) {
+        expect((await page.request.delete(`${base}/api/workspaces/trust`, { data: { cwd, confirm: true } })).status()).toBe(200);
+        try { await expect(page.getByRole('tab', { name: 'Persistent Web panel' })).toHaveCount(0); }
+        finally { expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd, confirm: true } })).status()).toBe(200); }
+      }
+      await remove();
+      await expect(page.getByRole('tab', { name: 'Persistent Web panel' })).toHaveCount(0);
+      expect((await page.request.post(input, { data: { revision: first.revision, webMessage: '{"action":"add"}' } })).status()).toBe(404);
+      expect(probes).toEqual([]);
+    } finally { await remove(); await rm(source, { recursive: true, force: true }); }
+  });
+});
 
 for (const [locale, theme, width, height, variant] of [
   ['fr', 'light', 320, 640], ['en', 'dark', 390, 844],

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { WorkspaceFileContent } from '../services/api';
 import { apiFetch } from '../services/api-transport';
 import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
+import { underFilePath } from './FileManagementDialog';
 
 export type FileDraft = {
   file: WorkspaceFileContent;
@@ -68,6 +69,24 @@ export function dropFileDraft(cwd: string, path: string, confirm?: string): bool
     if (!drafts.size) window.removeEventListener('aih-auth-required', retireDrafts);
   }
   return true;
+}
+
+export function hasFileDraftsBelow(cwd: string, directory: string): boolean {
+  return [...drafts].some(([id, draft]) => id === key(cwd, draft.file.path) && underFilePath(draft.file.path, directory));
+}
+
+export function relocateFileDrafts(cwd: string, source: string, destination?: string): void {
+  for (const [id, draft] of [...drafts]) {
+    if (id !== key(cwd, draft.file.path) || !underFilePath(draft.file.path, source)) continue;
+    if (!destination) { dropFileDraft(cwd, draft.file.path); continue; }
+    const path = destination + draft.file.path.slice(source.length), next = key(cwd, path);
+    if (drafts.has(next)) { draft.changed = true; continue; }
+    drafts.delete(id);
+    draft.file = { ...draft.file, path, name: path.slice(path.lastIndexOf('/') + 1) };
+    // A save base is bound to the old path. Require explicit recovery at the new one.
+    draft.changed = true;
+    drafts.set(next, draft);
+  }
 }
 
 export default function FileTextEditor({ cwd, file, draft, locale, onDone }: {

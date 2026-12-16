@@ -466,6 +466,7 @@
         "packages/server/src/api/deepseek-http.test.ts",
         "packages/server/src/api/docx-preview.test.ts",
         "packages/server/src/api/extension-execution-http.test.ts",
+        "packages/server/src/api/file-management-http.test.ts",
         "packages/server/src/api/file-preview-http.test.ts",
         "packages/server/src/api/file-transfer-http.test.ts",
         "packages/server/src/api/github-copilot-http.test.ts",

@@ -1139,6 +1139,7 @@ export interface WorkspaceFileEntry {
   isSymbolicLink: boolean;
   hidden: boolean;
   gitStatus?: string;
+  revision?: string;
 }
 
 export interface WorkspaceFileListing {
@@ -1146,6 +1147,7 @@ export interface WorkspaceFileListing {
   path: string;
   entries: WorkspaceFileEntry[];
   truncated?: boolean;
+  manage?: true;
 }
 
 export interface WorkspaceFileContent {

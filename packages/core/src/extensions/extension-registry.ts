@@ -6,7 +6,9 @@ import { copyShellReplacement, type ExtensionShellEvent } from './shell-hooks.js
 import type { ShellCommandReplacement } from '../tools/shell-command-runtime.js';
 import { AgentAbortError } from '../agent/agent-errors.js';
 import { bindExtensionHostControl, type ExtensionHostControl } from './host-control.js';
-import type { TerminalComponentRequester } from './terminal-component.js';
+import type { TerminalComponentRequester, WebPanelRequester } from './terminal-component.js';
+import { isAbsolute } from 'node:path';
+import { webComponentOwners } from './web-component-asset.js';
 import type { AiProvider, ChatOptions, ChatResponse } from '../providers/index.js';
 import { streamProviderTurn } from '../agent/provider-turn.js';
 import type { BeforeSpecializedModel, SpecializedModelType, SpecializedModelRequest, SpecializedProviderSource } from '../providers/specialized-models.js';
@@ -147,6 +149,8 @@ export interface ExtensionRuntimeContext {
   requestInteraction?(request: ExtensionInteractionRequest): ExtensionInteractionPromise;
   /** Optional native executable UI host, never a serialized factory or browser code payload. */
   requestTerminalComponent?: TerminalComponentRequester;
+  /** Present for an installed command in a Web host. Open a session-owned, nonblocking panel. */
+  openWebPanel?: WebPanelRequester;
   /** Optional session-scoped host message/run admission, never a raw runtime or process controller. */
   hostControl?: ExtensionHostControl;
   /** RPC presentation intents only; never terminal control sequences or input execution. */
@@ -921,7 +925,7 @@ export class ExtensionRegistry {
       admission?.();
       const executionContext = { ...hook.data.context, toolCallId: hostToolCallId,
         onProgress: hostToolCallId ? hostProgress : undefined, executeTool: hostExecuteTool,
-        requestTerminalComponent: hostTerminalComponent, hostControl };
+        requestTerminalComponent: hostTerminalComponent, openWebPanel: undefined, hostControl };
       if (operatorShell) {
         Object.assign(executionContext,operatorContext);
         this.operatorShellContexts.set(executionContext,operatorAdmission);
@@ -945,22 +949,36 @@ export class ExtensionRegistry {
   }
 
   private withHostCapabilities<T>(extension: LoadedExtension, context: ExtensionRuntimeContext,
-    invoke: (context: ExtensionRuntimeContext) => T | Promise<T>, signal?: AbortSignal, command = false): T | Promise<T> {
+    invoke: (context: ExtensionRuntimeContext) => T | Promise<T>, signal?: AbortSignal, surface?: 'command' | 'tool'): T | Promise<T> {
     const request = context.requestTerminalComponent;
+    const command = surface === 'command';
+    const installed = extension.packageContributions && extension.source && isAbsolute(extension.id);
+    const panel = installed && command ? context.openWebPanel : undefined;
+    const webOwner = installed && (command || surface === 'tool' && context.toolCallId) ? {
+      moduleFile: extension.id, signal: extension.componentLifetime.signal,
+      toolCallId: surface === 'tool' ? context.toolCallId : undefined,
+    } : undefined;
     const source = context.hostControl;
     const control = !command && (source?.session || source?.recordExternalUsage)
       ? {...source,session:undefined,recordExternalUsage:undefined} : source;
-    if (!request && !control) return invoke(context);
+    if (!request && !control && !context.openWebPanel) return invoke(context);
     const operation = new AbortController();
     const lifetime = AbortSignal.any([extension.componentLifetime.signal, operation.signal, ...(signal ? [signal] : [])]);
     const bound: TerminalComponentRequester = (factory, options) => {
       const combined = options.signal ? AbortSignal.any([lifetime, options.signal]) : lifetime;
-      return combined.aborted ? Promise.resolve({ status: 'cancelled' })
-        : request!(factory, { ...options, signal: combined });
+      const owned = { ...options, signal: combined };
+      if (webOwner && options.web) webComponentOwners.set(owned, webOwner);
+      return combined.aborted ? Promise.resolve({ status: 'cancelled' }) : request!(factory, owned);
     };
     return (async () => {
       try {
-        const owned = {...context, ...(request ? {requestTerminalComponent:bound} : {}),
+        const openWebPanel: WebPanelRequester | undefined = panel && webOwner ? (factory, options) => {
+          if (lifetime.aborted) return Promise.resolve(false);
+          const owned = { ...options, signal: options.signal ? AbortSignal.any([options.signal, lifetime]) : lifetime };
+          webComponentOwners.set(owned, webOwner);
+          return panel(factory, owned);
+        } : undefined;
+        const owned = {...context, ...(request ? {requestTerminalComponent:bound} : {}), openWebPanel,
           ...(control ? {hostControl:bindExtensionHostControl(control,{sessionId:context.currentSessionId??'',cwd:context.cwd??''},lifetime)} : {})};
         if (this.operatorShellContexts.has(context)) this.operatorShellContexts.set(owned,this.operatorShellContexts.get(context));
         return await invoke(owned);
@@ -1713,7 +1731,7 @@ export class ExtensionRegistry {
             open=false;
             return result;
           } catch (error) { open=false; throw error; }
-        },undefined,true)});
+        },undefined,'command')});
         const metadata=copySessionCustomValue({description:registered.description,...(registered.usage===undefined?{}:{usage:registered.usage})},64*1024) as {description:string;usage?:string};
         if(typeof metadata.description!=='string'||metadata.description.length>16384||metadata.usage!==undefined&&(typeof metadata.usage!=='string'||metadata.usage.length>16384))throw new Error('Invalid command metadata.');
         this.commandMetadata.set(registered,Object.freeze(metadata));
@@ -1779,7 +1797,7 @@ export class ExtensionRegistry {
         const normalized = this.normalizeName(tool.name);
         const source = extension.source;
         const execute: ExtensionTool['execute'] = (input, context, signal) =>
-          this.withHostCapabilities(extension, context, bound => tool.execute(input, bound, signal), signal);
+          this.withHostCapabilities(extension, context, bound => tool.execute(input, bound, signal), signal, 'tool');
         extension.cleanups.push(this.registerContribution(this.tools, normalized, { ...tool, name: normalized,
           execute: source?.project ? async (input, context, signal) => {
             const {cwd, currentSessionId, sessionManager, isProjectTrusted} = context;

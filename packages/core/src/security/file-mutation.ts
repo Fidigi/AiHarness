@@ -1,16 +1,25 @@
-const queues = new Map<string, Promise<void>>();
+import path from 'node:path';
 
-/** Serialize in-process mutations of one already confined canonical file path. */
-export async function withWorkspaceFileMutation<T>(filePath: string, operation: () => Promise<T>): Promise<T> {
-  const previous = queues.get(filePath) ?? Promise.resolve();
+const mutations = new Set<{ paths: readonly string[]; done: Promise<void> }>();
+function contains(parent: string, candidate: string): boolean {
+  const relative = path.relative(parent, candidate);
+  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+}
+
+/** Serialize overlapping canonical paths, including descendants of a moved or deleted directory. */
+export async function withWorkspacePathMutation<T>(paths: readonly string[], operation: () => Promise<T>): Promise<T> {
+  const owned = [...paths];
+  const waiting = [...mutations].filter(item => item.paths.some(a => owned.some(b => contains(a, b) || contains(b, a))));
   let release = (): void => undefined;
-  const gate = new Promise<void>(resolve => { release = resolve; });
-  const current = previous.then(() => gate);
-  queues.set(filePath, current);
-  await previous;
-  try { return await operation(); }
-  finally {
-    release();
-    if (queues.get(filePath) === current) queues.delete(filePath);
-  }
+  const done = new Promise<void>(resolve => { release = resolve; });
+  const current = { paths: owned, done };
+  mutations.add(current);
+  try {
+    await Promise.all(waiting.map(item => item.done));
+    return await operation();
+  } finally { mutations.delete(current); release(); }
+}
+
+export function withWorkspaceFileMutation<T>(filePath: string, operation: () => Promise<T>): Promise<T> {
+  return withWorkspacePathMutation([filePath], operation);
 }

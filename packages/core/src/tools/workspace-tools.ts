@@ -525,14 +525,16 @@ export async function registerWorkspaceTools(
         throw new Error(`Content exceeds the ${formatToolBytes(MAX_WRITE_BYTES)} write limit.`);
       }
       const root = await workspaceRoot(workspaceManager, context);
-      await workspaceManager.ensureDirectory(nodePath.dirname(nodePath.resolve(root, requestedPath)), { base: root });
-      const filePath = await workspacePath(workspaceManager, context, requestedPath, {
-        mustExist: false,
-        kind: 'file',
-        publication: true,
-      });
-      return withWorkspaceFileMutation(filePath, async () => {
+      const target = nodePath.resolve(root, requestedPath);
+      if (!inside(root, target)) throw new Error('Path is outside the active workspace.');
+      return withWorkspaceFileMutation(target, async () => {
         throwIfAborted(signal);
+        await requireTrust(context, workspaceManager, signal);
+        await workspaceManager.ensureDirectory(nodePath.dirname(target), { base: root });
+        const filePath = await workspacePath(workspaceManager, context, requestedPath, {
+          mustExist: false, kind: 'file', publication: true,
+        });
+        if (filePath !== target) throw new Error('The publication path changed.');
         await atomicWriteStableFile(filePath, content, { overwrite: true, maxBytes: MAX_WRITE_BYTES,
           beforeCommit: () => requireTrust(context, workspaceManager, signal) });
         throwIfAborted(signal);

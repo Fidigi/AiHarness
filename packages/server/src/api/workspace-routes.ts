@@ -303,6 +303,7 @@ export function createWorkspaceRouter(
       }
       const cwd = await services.workspaceManager.resolve(request.body.cwd, { kind: 'directory' });
       await services.trustManager.refuse(cwd);
+      services.agentRuntime.revokeWebComponents(cwd);
       for (const terminal of services.terminalRuntime.list(cwd)) {
         if (terminal.status === 'running') services.terminalRuntime.kill(terminal.id);
       }

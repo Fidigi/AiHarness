@@ -1,6 +1,6 @@
 import { retireScheduledSessionWarm } from '../providers/cache-warmer.js';
 import { TerminalComponentHost } from './terminal-component-host.js';
-import type { TerminalComponentRequester } from '../extensions/terminal-component.js';
+import type { TerminalComponentRequester, WebPanelRequester } from '../extensions/terminal-component.js';
 import type { AiProvider, ChatResponse, ChatToolDefinition, ThinkingBudgets } from '../providers/index.js';
 import { prepareMessageImages, resolveRoutedImageTarget } from '../media/message-images.js';
 import { processExtensionInput } from '../extensions/input-hooks.js';
@@ -350,13 +350,15 @@ export class AgentRuntime {
     const resolveComponentCwd = options.resolveTerminalComponentCwd;
     if (options.terminalComponents) this.componentHost = new TerminalComponentHost({
       authorize: async sessionId => {
-        const cwd = this.sessionManager.get(sessionId)?.cwd;
+        const source = this.sessionManager.get(sessionId), cwd = source?.cwd, workspace = source?.workspaceId;
         if (!cwd) throw Object.assign(new Error('Session not found.'), { status: 404, code: 'SESSION_NOT_FOUND' });
         if (resolveComponentCwd && await resolveComponentCwd(cwd) !== cwd) {
           throw Object.assign(new Error('Session workspace changed.'), { status: 409, code: 'SESSION_CHANGED' });
         }
         if (!await this.isProjectTrusted(cwd)) throw Object.assign(new Error('Project trust required.'), { status: 403, code: 'PROJECT_TRUST_REQUIRED' });
-        if (this.sessionManager.get(sessionId)?.cwd !== cwd) throw Object.assign(new Error('Session changed.'), { status: 409, code: 'SESSION_CHANGED' });
+        if (this.sessionManager.get(sessionId) !== source || source.cwd !== cwd || source.workspaceId !== workspace) {
+          throw Object.assign(new Error('Session changed.'), { status: 409, code: 'SESSION_CHANGED' });
+        }
         return cwd;
       },
       others: sessionId => this.getSessionRun(sessionId)?.extensionRequests ?? [],
@@ -933,9 +935,24 @@ export class AgentRuntime {
     const source=this.sessionManager.get(sessionId);
     if (!this.componentHost) return async () => ({ status: 'cancelled' });
     const epoch=this.captureSessionExtensionSignal(source);
-    const request=this.componentHost.bind(sessionId,signal ? AbortSignal.any([epoch,signal]) : epoch);
-    return (factory,options)=>!source || this.sessionManager.get(sessionId)===source ? request(factory,options) : Promise.resolve({status:'cancelled'});
+    const cwd = source?.cwd, workspace = source?.workspaceId;
+    return this.componentHost.bind(sessionId, signal ? AbortSignal.any([epoch,signal]) : epoch,
+      () => !source || this.sessionManager.get(sessionId) === source && source.cwd === cwd && source.workspaceId === workspace, epoch);
   }
+
+  createWebPanelRequester(sessionId: string, operation: AbortSignal): WebPanelRequester | undefined {
+    const source = this.sessionManager.get(sessionId), cwd = source?.cwd, workspace = source?.workspaceId;
+    if (!source || !cwd || !this.componentHost || source.metadata?.subagent === true || readSideChat(source)) return undefined;
+    return this.componentHost.bindPanel(sessionId, this.captureSessionExtensionSignal(source),
+      () => this.sessionManager.get(sessionId) === source && source.cwd === cwd && source.workspaceId === workspace, operation);
+  }
+
+  async readWebComponent(sessionId: string, id: string, cwd: string) {
+    if (!this.componentHost) throw Object.assign(new Error('Web component unavailable.'), { status: 404 });
+    return this.componentHost.moduleSource(sessionId, id, cwd);
+  }
+
+  revokeWebComponents(cwd: string): void { this.componentHost?.revokeWeb(cwd); }
 
   async inputTerminalComponent(sessionId: string, id: string, input: import('./events.js').TerminalComponentInput): Promise<AgentStateSnapshot> {
     if (!this.componentHost) throw Object.assign(new Error('Terminal components unavailable.'), { status: 404 });

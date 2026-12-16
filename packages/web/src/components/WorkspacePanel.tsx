@@ -23,7 +23,9 @@ import { useLocation } from 'react-router-dom';
 import DocumentPreview from './DocumentPreview';
 import { parseDelimited, DelimitedPreviewError } from './delimited-preview';
 import { filePreviewMessages } from './file-preview-messages';
-import FileTextEditor, { dropFileDraft, fileEditMessages, getFileDraft, startFileDraft } from './FileTextEditor';
+import FileTextEditor, { dropFileDraft, fileEditMessages, getFileDraft, hasFileDraftsBelow,
+  relocateFileDrafts, startFileDraft } from './FileTextEditor';
+import FileManagementDialog, { FileEntryActions, NewExplorerFolder, parentFilePath, underFilePath, type FileAction } from './FileManagementDialog';
 import type { FamilyTab, WorkspaceTabHosts } from './WorkspacePanelBoundary';
 import { Icon } from './Icon';
 import { canHighlightSource, sourceGrammar, type SourceToken } from './source-language';
@@ -38,7 +40,7 @@ function quoteMention(path: string): string {
   return path.includes(' ') ? `@"${path}"` : `@${path}`;
 }
 
-function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, showHidden, activePath, expandedPaths, onToggle, refreshVersion, onReveal }: {
+function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, showHidden, activePath, expandedPaths, onToggle, refreshVersion, onReveal, onManage, dragEntry }: {
   entry: WorkspaceFileEntry;
   cwd: string;
   depth: number;
@@ -51,9 +53,12 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
   onToggle: (path: string) => void;
   refreshVersion: number;
   onReveal: (path: string, element: HTMLButtonElement) => void;
+  onManage: (action: FileAction) => void;
+  dragEntry: { current: WorkspaceFileEntry | undefined };
 }) {
   const { t, locale } = useI18n();
   const open = expandedPaths.has(entry.path);
+  const dropFolder = entry.isDirectory ? entry.path : parentFilePath(entry.path);
   const visible = !entry.hidden || showHidden;
   const [children, setChildren] = useState<WorkspaceFileListing>();
   const [error, setError] = useState('');
@@ -76,7 +81,22 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
   return (
     <li className="file-node">
       <div style={{ paddingLeft: `${depth * .8}rem` }}>
-        <button ref={element => { if (element) onReveal(entry.path, element); }} className="file-name" onClick={event => entry.isDirectory ? onToggle(entry.path)
+        <button ref={element => { if (element) onReveal(entry.path, element); }} className="file-name"
+          draggable={Boolean(entry.revision)} onDragStart={event => {
+            if (!entry.revision) { event.preventDefault(); return; }
+            dragEntry.current = entry; event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('application/x-aih-explorer-entry', 'move');
+          }} onDragEnd={() => { dragEntry.current = undefined; }}
+          onDragOver={event => {
+            if (entry.revision && dragEntry.current && !underFilePath(dropFolder, dragEntry.current.path)) {
+              event.preventDefault(); event.dataTransfer.dropEffect = 'move';
+            }
+          }} onDrop={event => {
+            const source = dragEntry.current;
+            if (!entry.revision || !source || underFilePath(dropFolder, source.path) || parentFilePath(source.path) === dropFolder) return;
+            event.preventDefault(); dragEntry.current = undefined;
+            onManage({ kind: 'move', entry: source, directory: dropFolder });
+          }} onClick={event => entry.isDirectory ? onToggle(entry.path)
           : onOpen(entry.path, entry.isSymbolicLink ? event.currentTarget : undefined)} title={entry.path}
           aria-expanded={entry.isDirectory ? open : undefined} aria-busy={entry.isDirectory ? loading : undefined}
           aria-current={!entry.isDirectory && activePath === entry.path ? 'true' : undefined}>
@@ -84,6 +104,7 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
           {entry.gitStatus && <span className={`git-badge ${entry.gitStatus}`} title={entry.gitStatus}>{gitBadge(entry.gitStatus)}</span>}
         </button>
         {!entry.isDirectory && <button className="file-mention" onClick={() => onMention(entry.path)} aria-label={`${t('files.mention')} ${entry.path}`}>@</button>}
+        {entry.revision && <FileEntryActions entry={entry} locale={locale} select={onManage} />}
       </div>
       {entry.isSymbolicLink && <small className="file-link-reason"><button type="button"
         onClick={() => onLinkedDirectory(entry.path)}>{linkedDirectoryMessages(locale).review}</button></small>}
@@ -94,7 +115,8 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
       {entry.isDirectory && open && children && <ul>{children.entries.map(child => (
         <FileNode key={child.path} entry={child} cwd={cwd} depth={depth + 1}
           onOpen={onOpen} onMention={onMention} onLinkedDirectory={onLinkedDirectory} showHidden={showHidden}
-          activePath={activePath} expandedPaths={expandedPaths} onToggle={onToggle} refreshVersion={refreshVersion} onReveal={onReveal} />
+          activePath={activePath} expandedPaths={expandedPaths} onToggle={onToggle} refreshVersion={refreshVersion} onReveal={onReveal}
+          onManage={onManage} dragEntry={dragEntry} />
       ))}</ul>}
     </li>
   );
@@ -158,6 +180,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const tabsRef = useRef<OpenFile[]>([]);
   const publishTabs = (files: OpenFile[]) => { tabsRef.current = files; setOpenedFiles(files); };
   const [activePath, setActivePath] = useState('');
+  const dragEntry = useRef<WorkspaceFileEntry | undefined>(undefined);
+  const [management, setManagement] = useState<{ scope: string; action: FileAction }>();
   const panelRef = useRef<HTMLDivElement>(null);
   const fileTabList = useRef<HTMLDivElement>(null);
   const [sharedTabs, setSharedTabs] = useState(false);
@@ -170,6 +194,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const maximizeButton = useRef<HTMLButtonElement>(null);
   const controlsRef = useRef<HTMLElement>(null);
   const optionsButton = useRef<HTMLButtonElement>(null);
+  const refreshButton = useRef<HTMLButtonElement>(null);
   const uploadButton = useRef<HTMLButtonElement>(null);
   const [popup, setPopup] = useState<'options' | 'upload'>();
   const [reading, setReading] = useState(false);
@@ -204,6 +229,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     && (workspace.operationTrusted ?? workspace.trusted));
 
   const workspaceScope = JSON.stringify([workspace?.id, workspace?.cwd, workspaceOperationTrusted]);
+  const managementScope = `${workspaceScope}:${linkedDirectoryNavigation}`;
+  const chooseManagement = (action: FileAction) => setManagement({ scope: managementScope, action });
   const hasReader = openedFiles.length > 0 && workspaceOperationTrusted;
   const expanded = viewerExpanded && hasReader && !collapsed;
   const shared = sharedTabs && hasReader && !expanded;
@@ -332,7 +359,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
 
   useEffect(() => {
     setExpandedPaths(new Set()); revealRequest.current = undefined;
-    setPopup(undefined); setViewerExpanded(false);
+    setPopup(undefined); setViewerExpanded(false); setManagement(undefined); dragEntry.current = undefined;
     uploadAbortRef.current?.abort();
     openFileAbortRef.current?.abort();
     refreshAbortRef.current?.abort();
@@ -403,7 +430,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     // New explicit read admission retires old metadata before any response/import await.
     if (linkOrigin) setLinkedDirectoryRequest(undefined);
     setError('');
-    const match = rawPath.match(/^(.*?)(?:#L(\d+))?$/i);
+    const match = revealInExplorer ? rawPath.match(/^(.*?)(?:#L(\d+))?$/i) : undefined;
     const filePath = match?.[1] || rawPath;
     const line = requestedLine ?? (match?.[2] ? Number(match[2]) : undefined);
     const previous = tabsRef.current.find(file => file.path === filePath);
@@ -491,6 +518,34 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
       target?.focus();
     });
   };
+  const applyManagement = (action: FileAction, result: string) => {
+    setManagement(undefined);
+    if (!workspace) return;
+    if (action.kind === 'mkdir') revealFile(result);
+    else if (action.entry.path !== result || action.kind === 'delete') {
+      const source = action.entry.path, destination = action.kind === 'delete' ? undefined : result;
+      const project = workspace.cwd;
+      const map = (name: string) => !underFilePath(name, source) ? name : destination ? destination + name.slice(source.length) : undefined;
+      relocateFileDrafts(project, source, destination);
+      const previous = tabsRef.current;
+      publishTabs(previous.flatMap(file => {
+        const path = map(file.path);
+        return path ? [{ ...file, path }] : [];
+      }).filter((file, index, files) => files.findIndex(other => other.path === file.path) === index));
+      setExpandedPaths(paths => new Set([...paths].flatMap(name => map(name) ?? [])));
+      if (destination) revealFile(destination);
+      const current = activePath;
+      if (underFilePath(current, source)) {
+        readEpoch.current++; openFileAbortRef.current?.abort();
+        setSelected(undefined); setReading(false); setActivePath('');
+        const newPath = map(current), next = newPath ? tabsRef.current.find(file => file.path === newPath) : tabsRef.current[0];
+        if (next) void openFile(next.path, next.mode);
+        else setViewerExpanded(false);
+      }
+    }
+    setRefreshVersion(value => value + 1);
+    void refresh();
+  };
   const selectMode = (mode: ViewerTab) => {
     setViewerTab(mode);
     publishTabs(tabsRef.current.map(file => file.path === activePath ? { ...file, mode } : file));
@@ -521,7 +576,10 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
           if (event.type === 'file.unavailable') {
             const editor = getFileDraft(workspace.cwd, selected.path);
             if (editor) { editor.changed = true; refreshEditor(value => value + 1); }
+            else setSelected(undefined);
             setError(t('files.watchUnavailable'));
+            setRefreshVersion(value => value + 1);
+            await refresh();
             break;
           }
           const [content, nextDiff] = await Promise.all([
@@ -624,7 +682,9 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
           </button>
         </div>
         <div className="panel-header-actions">
-          <button disabled={!workspaceOperationTrusted} onClick={() => { setRefreshVersion(value => value + 1); void refresh(); }} aria-label={t('files.refresh')}><Icon name="refresh" /></button>
+          {workspaceOperationTrusted && listing?.manage && <NewExplorerFolder locale={locale}
+            onClick={() => chooseManagement({ kind: 'mkdir', directory: '.' })} />}
+          <button ref={refreshButton} disabled={!workspaceOperationTrusted} onClick={() => { setRefreshVersion(value => value + 1); void refresh(); }} aria-label={t('files.refresh')}><Icon name="refresh" /></button>
           <button ref={uploadButton} disabled={!workspaceOperationTrusted || Boolean(uploadProgress && uploadProgress.phase !== 'complete')}
             aria-label={t('files.upload')} aria-expanded={popup === 'upload'} aria-controls={popup === 'upload' ? `${tabId}-upload` : undefined}
             onClick={() => setPopup(popup === 'upload' ? undefined : 'upload')}><Icon name="upload" /></button>
@@ -688,7 +748,16 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
               {uploadProgress.phase !== 'complete' && <button onClick={() => uploadAbortRef.current?.abort()}>{t('common.cancel')}</button>}
             </div>}
           {error && <p className="panel-error" role="alert">{error}</p>}
-          <div className="file-tree">
+          <div className="file-tree" onDragOver={event => {
+            if (event.target === event.currentTarget && dragEntry.current && parentFilePath(dragEntry.current.path) !== '.') {
+              event.preventDefault(); event.dataTransfer.dropEffect = 'move';
+            }
+          }} onDrop={event => {
+            const entry = dragEntry.current;
+            if (event.target !== event.currentTarget || !entry || parentFilePath(entry.path) === '.') return;
+            event.preventDefault(); dragEntry.current = undefined;
+            chooseManagement({ kind: 'move', entry, directory: '.' });
+          }}>
             {query && !normalizedQuery && <p className="panel-empty" role="status">{t('files.searchWhitespace')}</p>}
             {normalizedQuery ? !currentSearch ? <p className="panel-empty" role="status">{t('files.searchLoading')}</p>
               : currentSearch.failed ? <p className="panel-error" role="alert">{t('files.searchFailed')}</p> : <>
@@ -702,7 +771,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
                 {listing?.entries.length ? <ul>{listing.entries.map(entry => <FileNode key={entry.path} entry={entry} cwd={workspace.cwd}
                   depth={0} onOpen={(path, origin) => void openFile(path, 'source', undefined, origin)} onMention={mention} showHidden={showHidden}
                   activePath={activePath} expandedPaths={expandedPaths} onToggle={toggleDirectory} refreshVersion={refreshVersion} onReveal={revealRow}
-                  onLinkedDirectory={path => openLinkedDirectory(path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '.')} />)}</ul>
+                  onManage={chooseManagement} dragEntry={dragEntry} onLinkedDirectory={path => openLinkedDirectory(path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '.')} />)}</ul>
                   : !listing?.truncated && <p className="panel-empty">{t('files.empty')}</p>}
               </> : gitSummary.repository ? (
               <>
@@ -729,6 +798,12 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     </section>;
 
   return <>
+    {isOpen && workspaceOperationTrusted && management?.scope === managementScope && <FileManagementDialog
+      key={managementScope} cwd={workspace.cwd} locale={locale} action={management.action} restoreFocus={refreshButton}
+      canMove={destination => !hasFileDraftsBelow(workspace.cwd, destination)}
+      onDone={result => applyManagement(management.action, result)} onClose={() => {
+        setManagement(undefined); setRefreshVersion(value => value + 1); void refresh();
+      }} />}
     {explorerHost && createPortal(explorer, explorerHost)}
     <div ref={panelRef} className={`workspace-panel ${isOpen ? 'panel-open' : ''} ${hasReader ? 'viewer-open' : ''} ${expanded ? 'viewer-expanded' : ''} ${explorerHost ? 'split' : ''} ${explorerHost && !hasReader ? 'reader-empty' : ''}`}
       style={hasReader ? { flexBasis: `${visibleViewerWidth}px`, width: `${visibleViewerWidth}px` } : undefined}>

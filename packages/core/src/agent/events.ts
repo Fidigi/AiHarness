@@ -134,6 +134,8 @@ export interface TerminalComponentInput {
   data?: string;
   /** Bounded native key batch; callbacks still receive one key at a time. */
   keys?: string[];
+  /** Bounded JSON envelope for an isolated Web component, not terminal input. */
+  webMessage?: string;
   cancelled?: boolean;
   columns?: number;
   rows?: number;
@@ -148,6 +150,7 @@ export interface TerminalComponentSnapshot {
   columns: number;
   rows: number;
   createdAt: string;
+  web?: { placement: 'tool' | 'float' | 'panel'; toolCallId?: string; state: string; unavailable?: true };
 }
 
 export interface AgentMarkdownSnapshot { cwd:string;revision:string; items:Array<{messageId:string;text:string}>; calls?:Array<{presentationId:string;text:string;sequence?:number}> }

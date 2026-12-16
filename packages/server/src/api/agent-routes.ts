@@ -225,11 +225,22 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
     }
   });
 
+  router.get('/sessions/:sessionId/components/:componentId/module', async (request, response, next) => {
+    try {
+      const cwd = stringValue(request.query.cwd, 'cwd', { max: 4_096 });
+      const services = await servicesPromise;
+      if (!cwd) { response.sendStatus(400); return; }
+      const { source, current } = await services.agentRuntime.readWebComponent(request.params.sessionId, request.params.componentId, cwd);
+      if (!current() || services.redactText(source) !== source) { response.sendStatus(404); return; }
+      response.set('Cache-Control', 'no-store').set('X-Content-Type-Options', 'nosniff').json({ source });
+    } catch (error) { next(error); }
+  });
+
   router.post('/sessions/:sessionId/components/:componentId/input', async (request, response, next) => {
     try {
       const body = request.body;
       if (!body || typeof body !== 'object' || Array.isArray(body) || !Number.isSafeInteger(body.revision) || body.revision < 0
-        || Object.keys(body).some(key => !['revision', 'data', 'keys', 'cancelled', 'columns', 'rows'].includes(key))
+        || Object.keys(body).some(key => !['revision', 'data', 'keys', 'cancelled', 'columns', 'rows', 'webMessage'].includes(key))
         || body.cancelled !== undefined && typeof body.cancelled !== 'boolean') throw Object.assign(new Error('Invalid component input.'), { status: 400 });
       const services = await servicesPromise;
       response.json(await services.agentRuntime.inputTerminalComponent(request.params.sessionId, request.params.componentId, body));
@@ -302,6 +313,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       // Bind before session/trust awaits: an old command cannot inherit a later generation.
       const requestInteraction = services.agentRuntime.createExtensionInteractionRequester(request.params.sessionId);
       const requestTerminalComponent = services.agentRuntime.createTerminalComponentRequester(request.params.sessionId, controller.signal);
+      const openWebPanel = services.agentRuntime.createWebPanelRequester(request.params.sessionId, controller.signal);
       const intentSource = services.sessionManager.get(request.params.sessionId);
       if (intentSource) {
         if (services.isSessionExtensionDormant?.(intentSource)) {
@@ -483,6 +495,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
           ),
           requestInteraction,
           requestTerminalComponent,
+          openWebPanel,
           hostControl:sameTree?.()===false?undefined:viewSession?{...hostControl!,session:viewSession}:hostControl,
         }, acceptsIntent ? text => { if (current()) {draftText = text;insert=false;} } : undefined,
         acceptsTitle ? {setTitle:text=>{if(current())title=text;}} : undefined,
@@ -493,6 +506,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
           if(draftText===undefined)insert=true;
           draftText=combined;
         } : undefined);
+        if (response.destroyed) return;
         // A self-reload retires the command owner; its cancelled handle is not the host's commit receipt.
         const reloaded=await pendingReload;
         const destination:Session|undefined=target;

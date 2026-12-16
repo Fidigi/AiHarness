@@ -124,7 +124,7 @@ export default function ExtensionInteractionDialog({ request, waitingCount, onRe
 }
 
 
-function ComponentKeyboard({ title, send, cancel, errorText, disabled }: { title: string; send(keys: string[]): Promise<void>; cancel(): void; errorText: string; disabled?: boolean }) {
+export function ComponentKeyboard({ title, send, cancel, errorText, disabled }: { title: string; send(keys: string[]): Promise<void>; cancel(): void; errorText: string; disabled?: boolean }) {
   const [draft, setDraft] = useState(''), [error, setError] = useState(false);
   const state = useRef({ alive: true, running: false, queue: [] as string[], inFlight: [] as string[], composing: false, timer: undefined as ReturnType<typeof setTimeout> | undefined });
   const sender = useRef(send); sender.current = send;
