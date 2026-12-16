@@ -19,7 +19,7 @@ import { LLAMA_CPP_CATALOGUE_BYTES, llamaCppRouterOrigin, readLlamaCppRows, llam
 import { parseProviderToolArguments } from './tool-arguments.js';
 import { consumeBedrockStream } from './bedrock-converse-stream.js';
 import { bedrockRedactedBytes, bedrockReplayBlocks } from './bedrock-replay.js';
-import { applyBedrockProfileSimplePolicy, applyBedrockProfilePromptCache, prepareBedrockOutputBudget, bedrockProfileUsage, bedrockPublishedProfiles, hasBedrockProfile } from './bedrock-profiles.js';
+import { applyBedrockProfileSimplePolicy, applyBedrockProfilePromptCache, prepareBedrockOutputBudget, bedrockProfileUsage, bedrockPublishedProfiles, hasBedrockProfile, omitsBedrockReasoningReplay } from './bedrock-profiles.js';
 import { OPENAI_DECISIONS_MODEL, decisionsBody, decisionsAnswers, type NativeWireQuestion } from './openai-decisions.js';
 export { OPENAI_DECISIONS_MODEL } from './openai-decisions.js';
 import { OPENAI_RESPONSE_MODELS } from './openai-responses-metadata.js';
@@ -5262,6 +5262,7 @@ export class BedrockProvider extends AiProvider {
 
   private requestBody(messages: Message[], options?: ChatOptions, replayModel?: string, toolConfig?: Record<string, unknown>): Record<string, unknown> {
     const nativeReplay = replayModel !== undefined && hasBedrockProfile(replayModel);
+    const omitReasoning = nativeReplay && omitsBedrockReasoningReplay(replayModel);
     if (replayModel) messages = messages.flatMap(message => {
       if (message.role !== 'assistant' || !nativeReplay
         && !(message.api === 'bedrock-converse-stream' && hasBedrockProfile(message.model ?? ''))) return [message];
@@ -5289,7 +5290,7 @@ export class BedrockProvider extends AiProvider {
             const data = parseDataImage(block.url);
             return data ? [{ image: { format: data.mediaType.split('/')[1], source: { bytes: data.data } } }] : [];
           }
-          if (block.type !== 'reasoning') return [];
+          if (block.type !== 'reasoning' || omitReasoning) return [];
           if (block.redacted) return block.thinkingSignature ? [{ reasoningContent: { redactedContent: bedrockRedactedBytes(block.thinkingSignature).toString('base64') } }] : [];
           if (!block.text.trim()) return [];
           // Exact profile admission precedes this private vendor policy; labels grant no support.
@@ -5317,7 +5318,7 @@ export class BedrockProvider extends AiProvider {
       };
     });
     const body: Record<string, unknown> = {
-      messages: mapped,
+      messages: omitReasoning ? mapped.filter(message => message.role !== 'assistant' || message.content.length > 0) : mapped,
       ...(system.length ? { system } : {}),
       inferenceConfig: {
         ...(options?.maxTokens ? { maxTokens: options.maxTokens } : {}),

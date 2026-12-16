@@ -82,6 +82,7 @@ const rows: readonly Row[] = [
   ["global.anthropic.claude-sonnet-5","Claude Sonnet 5 (Global)",1000000,128000,true,true,{"input":2,"output":10,"cacheRead":0.2,"cacheWrite":2.5}],
   ["global.anthropic.claude-sonnet-5-5","Claude Sonnet 5.5 (Global)",1000000,128000,true,true,{"input":2,"output":10,"cacheRead":0.1,"cacheWrite":2.5}],
   ["global.moonshotai.kimi-k3","Kimi K3 (Global)",1048576,128000,true,true,{"input":3,"output":15,"cacheRead":0.3,"cacheWrite":3.75}],
+  ["global.moonshotai.kimi-k3.1","Kimi K3.1 Pro Highspeed (Global)",1048576,1048576,true,true,{"input":4,"output":20,"cacheRead":0.2,"cacheWrite":5}],
   ["global.openai.gpt-5.6-luna","GPT-5.6 Luna (Global)",1050000,128000,true,true,{"input":0.2,"output":1.2,"cacheRead":0.02,"cacheWrite":0.25,"tiers":[{"inputTokensAbove":272000,"input":0.4,"output":1.8,"cacheRead":0.04,"cacheWrite":0.5}]}],
   ["global.openai.gpt-5.6-sol","GPT-5.6 Sol (Global)",1050000,128000,true,true,{"input":4,"output":20,"cacheRead":0.4,"cacheWrite":5,"tiers":[{"inputTokensAbove":272000,"input":8,"output":30,"cacheRead":0.8,"cacheWrite":10}]}],
   ["global.openai.gpt-5.6-terra","GPT-5.6 Terra (Global)",1050000,128000,true,true,{"input":2,"output":12,"cacheRead":0.2,"cacheWrite":2.5,"tiers":[{"inputTokensAbove":272000,"input":4,"output":18,"cacheRead":0.4,"cacheWrite":5}]}],
@@ -98,6 +99,8 @@ const rows: readonly Row[] = [
   ["in.anthropic.claude-haiku-4-5-20251001-v1:0","Claude Haiku 4.5 (India)",200000,64000,true,true,{"input":1.1,"output":5.5,"cacheRead":0.11,"cacheWrite":1.375}],
   ["in.anthropic.claude-opus-5","Claude Opus 5 (India)",1000000,128000,true,true,{"input":5.5,"output":27.5,"cacheRead":0.55,"cacheWrite":6.875}],
   ["in.anthropic.claude-sonnet-5","Claude Sonnet 5 (India)",1000000,128000,true,true,{"input":2.2,"output":11,"cacheRead":0.22,"cacheWrite":2.75}],
+  ["in.moonshotai.kimi-k3","Kimi K3 (India)",1048576,128000,true,true,{"input":3.3,"output":16.5,"cacheRead":0.33,"cacheWrite":4.125}],
+  ["in.moonshotai.kimi-k3.1","Kimi K3.1 Pro Highspeed (India)",1048576,1048576,true,true,{"input":4.4,"output":22,"cacheRead":0.22,"cacheWrite":5.5}],
   ["in.openai.gpt-5.6-luna","GPT-5.6 Luna (India)",1050000,128000,true,true,{"input":0.22,"output":1.32,"cacheRead":0.022,"cacheWrite":0.275,"tiers":[{"inputTokensAbove":272000,"input":0.44,"output":1.98,"cacheRead":0.044,"cacheWrite":0.55}]}],
   ["in.openai.gpt-5.6-terra","GPT-5.6 Terra (India)",1050000,128000,true,true,{"input":2.2,"output":13.2,"cacheRead":0.22,"cacheWrite":2.75,"tiers":[{"inputTokensAbove":272000,"input":4.4,"output":19.8,"cacheRead":0.44,"cacheWrite":5.5}]}],
   ["jp.amazon.nova-2-lite-v1:0","Nova 2 Lite (JP)",1000000,65535,true,true,{"input":0.396,"output":3.311,"cacheRead":0.099,"cacheWrite":0.396}],
@@ -185,6 +188,7 @@ const rows: readonly Row[] = [
   ["us.meta.llama4-scout-17b-instruct-v1:0","Llama 4 Scout 17B Instruct (US)",10000000,8192,false,true,{"input":0.17,"output":0.66,"cacheRead":0,"cacheWrite":0}],
   ["us.mistral.pixtral-large-2502-v1:0","Pixtral Large (25.02) (US)",128000,8192,false,true,{"input":2,"output":6,"cacheRead":0,"cacheWrite":0}],
   ["us.moonshotai.kimi-k3","Kimi K3 (US)",1048576,128000,true,true,{"input":3.3,"output":16.5,"cacheRead":0.33,"cacheWrite":4.125}],
+  ["us.moonshotai.kimi-k3.1","Kimi K3.1 Pro Highspeed (US)",1048576,1048576,true,true,{"input":4.4,"output":22,"cacheRead":0.22,"cacheWrite":5.5}],
   ["us.openai.gpt-5.6-luna","GPT-5.6 Luna (US)",1050000,128000,true,true,{"input":0.22,"output":1.32,"cacheRead":0.022,"cacheWrite":0.275,"tiers":[{"inputTokensAbove":272000,"input":0.44,"output":1.98,"cacheRead":0.044,"cacheWrite":0.55}]}],
   ["us.openai.gpt-5.6-sol","GPT-5.6 Sol (US)",1050000,128000,true,true,{"input":4.4,"output":22,"cacheRead":0.44,"cacheWrite":5.5,"tiers":[{"inputTokensAbove":272000,"input":8.8,"output":33,"cacheRead":0.88,"cacheWrite":11}]}],
   ["us.openai.gpt-5.6-terra","GPT-5.6 Terra (US)",1050000,128000,true,true,{"input":2.2,"output":13.2,"cacheRead":0.22,"cacheWrite":2.75,"tiers":[{"inputTokensAbove":272000,"input":4.4,"output":19.8,"cacheRead":0.44,"cacheWrite":5.5}]}],
@@ -240,17 +244,27 @@ const profiles = new Map(rows.map(([id, name, contextWindow, maxOutputTokens, re
   return [id, { metadata, cost, contextWindow, maxOutputTokens, rawDefaultMaxTokens: id.includes('anthropic.claude') ? maxOutputTokens : undefined }] as const;
 }));
 export function hasBedrockProfile(model: string): boolean { return profiles.has(model); }
+const kimiRegions = ['global', 'in', 'us'];
+const noReasoningReplay = new Set(kimiRegions.flatMap(region => [`${region}.moonshotai.kimi-k3`, `${region}.moonshotai.kimi-k3.1`]));
+export function omitsBedrockReasoningReplay(model: string): boolean { return noReasoningReplay.has(model); }
+const flatLevels = { off: null, minimal: null, low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' } as const;
+const kimiLevels = { ...flatLevels, off: 'none' } as const;
+const flatReasoningLevels = new Map<string, NonNullable<PublishedModelMetadata['thinkingLevelMap']>>([
+  ...kimiRegions.map(region => [`${region}.moonshotai.kimi-k3.1`, kimiLevels] as const),
+  ['global.zai.glm-5.3', flatLevels], ['us.zai.glm-5.3', flatLevels],
+]);
 // Host levels follow the pinned catalogue, independently of accepted direct requests.
 const nonnumericThinkingLevels = new Map<string, NonNullable<PublishedModelMetadata['thinkingLevelMap']>>([
+  ['in.moonshotai.kimi-k3', {}],
   ...["anthropic.claude-fable-5","anthropic.claude-fable-5-1","eu.anthropic.claude-fable-5","global.anthropic.claude-fable-5","global.anthropic.claude-fable-5-1","us.anthropic.claude-fable-5","us.anthropic.claude-fable-5-1"].map(id => [id, {"off":null,"xhigh":"xhigh","max":"max"}] as const),
   ...["anthropic.claude-haiku-5-5","anthropic.claude-opus-4-7","anthropic.claude-opus-4-8","anthropic.claude-opus-5-5","anthropic.claude-sonnet-5","anthropic.claude-sonnet-5-5","au.anthropic.claude-haiku-5-5","au.anthropic.claude-opus-4-7","au.anthropic.claude-opus-4-8","au.anthropic.claude-opus-5","au.anthropic.claude-opus-5-5","au.anthropic.claude-sonnet-5","eu.anthropic.claude-haiku-5-5","eu.anthropic.claude-opus-4-7","eu.anthropic.claude-opus-4-8","eu.anthropic.claude-opus-5","eu.anthropic.claude-opus-5-5","eu.anthropic.claude-sonnet-5","eu.anthropic.claude-sonnet-5-5","global.anthropic.claude-haiku-5-5","global.anthropic.claude-opus-4-7","global.anthropic.claude-opus-4-8","global.anthropic.claude-opus-5","global.anthropic.claude-opus-5-5","global.anthropic.claude-sonnet-5","global.anthropic.claude-sonnet-5-5","in.anthropic.claude-opus-5","in.anthropic.claude-sonnet-5","jp.anthropic.claude-haiku-5-5","jp.anthropic.claude-opus-4-7","jp.anthropic.claude-opus-4-8","jp.anthropic.claude-opus-5","jp.anthropic.claude-opus-5-5","jp.anthropic.claude-sonnet-5","us.anthropic.claude-haiku-5-5","us.anthropic.claude-opus-4-7","us.anthropic.claude-opus-4-8","us.anthropic.claude-opus-5","us.anthropic.claude-opus-5-5","us.anthropic.claude-sonnet-5","us.anthropic.claude-sonnet-5-5"].map(id => [id, {"xhigh":"xhigh","max":"max"}] as const),
   ...["anthropic.claude-opus-4-6-v1","anthropic.claude-sonnet-4-6","au.anthropic.claude-opus-4-6-v1","au.anthropic.claude-sonnet-4-6","eu.anthropic.claude-opus-4-6-v1","eu.anthropic.claude-sonnet-4-6","global.anthropic.claude-opus-4-6-v1","global.anthropic.claude-sonnet-4-6","jp.anthropic.claude-sonnet-4-6","us.anthropic.claude-opus-4-6-v1","us.anthropic.claude-sonnet-4-6"].map(id => [id, {"max":"max"}] as const),
   ...["global.openai.gpt-5.6-luna","global.openai.gpt-5.6-sol","global.openai.gpt-5.6-terra","global.openai.gpt-6-astra","global.openai.gpt-6-luna","global.openai.gpt-6-sol","global.openai.gpt-6.1-sol","in.openai.gpt-5.6-luna","in.openai.gpt-5.6-terra","openai.gpt-5.4","openai.gpt-5.5","openai.gpt-5.6-luna","openai.gpt-5.6-sol","openai.gpt-5.6-terra","openai.gpt-6-astra","openai.gpt-6-luna","openai.gpt-6-sol","openai.gpt-6.1-sol","us.openai.gpt-5.6-luna","us.openai.gpt-5.6-sol","us.openai.gpt-5.6-terra","us.openai.gpt-6-astra","us.openai.gpt-6-luna","us.openai.gpt-6-sol","us.openai.gpt-6.1-sol"].map(id => [id, {"xhigh":"xhigh"}] as const),
-  ...["openai.gpt-oss-120b","openai.gpt-oss-120b-1:0","openai.gpt-oss-20b","openai.gpt-oss-20b-1:0","openai.gpt-oss-safeguard-120b","openai.gpt-oss-safeguard-20b","us-gov.openai.gpt-oss-120b-1:0","us-gov.openai.gpt-oss-20b-1:0","amazon.nova-2-lite-v1:0","deepseek.v3-v1:0","deepseek.v3.2","eu.amazon.nova-2-lite-v1:0","global.amazon.nova-2-lite-v1:0","global.moonshotai.kimi-k3","global.xai.grok-4.6","global.xai.grok-4.7","global.zai.glm-5.3","google.gemma-4-26b-a4b","google.gemma-4-31b","google.gemma-4-e2b","jp.amazon.nova-2-lite-v1:0","minimax.minimax-m2","minimax.minimax-m2.1","minimax.minimax-m2.5","mistral.magistral-small-2509","moonshot.kimi-k2-thinking","moonshotai.kimi-k2.5","nvidia.nemotron-nano-3-30b","nvidia.nemotron-super-3-120b","qwen.qwen3-32b-v1:0","us.amazon.nova-2-lite-v1:0","us.moonshotai.kimi-k3","us.writer.palmyra-x4-v1:0","us.writer.palmyra-x5-v1:0","us.xai.grok-4.6","us.xai.grok-4.7","us.zai.glm-5.3","writer.palmyra-x4-v1:0","writer.palmyra-x5-v1:0","xai.grok-4.3","xai.grok-4.6","zai.glm-4.7","zai.glm-4.7-flash","zai.glm-5"].map(id => [id, {}] as const),
+  ...["openai.gpt-oss-120b","openai.gpt-oss-120b-1:0","openai.gpt-oss-20b","openai.gpt-oss-20b-1:0","openai.gpt-oss-safeguard-120b","openai.gpt-oss-safeguard-20b","us-gov.openai.gpt-oss-120b-1:0","us-gov.openai.gpt-oss-20b-1:0","amazon.nova-2-lite-v1:0","deepseek.v3-v1:0","deepseek.v3.2","eu.amazon.nova-2-lite-v1:0","global.amazon.nova-2-lite-v1:0","global.moonshotai.kimi-k3","global.xai.grok-4.6","global.xai.grok-4.7","google.gemma-4-26b-a4b","google.gemma-4-31b","google.gemma-4-e2b","jp.amazon.nova-2-lite-v1:0","minimax.minimax-m2","minimax.minimax-m2.1","minimax.minimax-m2.5","mistral.magistral-small-2509","moonshot.kimi-k2-thinking","moonshotai.kimi-k2.5","nvidia.nemotron-nano-3-30b","nvidia.nemotron-super-3-120b","qwen.qwen3-32b-v1:0","us.amazon.nova-2-lite-v1:0","us.moonshotai.kimi-k3","us.writer.palmyra-x4-v1:0","us.writer.palmyra-x5-v1:0","us.xai.grok-4.6","us.xai.grok-4.7","writer.palmyra-x4-v1:0","writer.palmyra-x5-v1:0","xai.grok-4.3","xai.grok-4.6","zai.glm-4.7","zai.glm-4.7-flash","zai.glm-5"].map(id => [id, {}] as const),
 ]);
 export function bedrockPublishedProfiles(): PublishedModelMetadata[] {
   return [...profiles.values()].map(({ metadata }) => {
-    const thinkingLevelMap = nonnumericThinkingLevels.get(metadata.id) ?? metadata.thinkingLevelMap;
+    const thinkingLevelMap = flatReasoningLevels.get(metadata.id) ?? nonnumericThinkingLevels.get(metadata.id) ?? metadata.thinkingLevelMap;
     return { ...metadata, capabilities: { ...metadata.capabilities },
       ...(thinkingLevelMap ? { thinkingLevelMap: { ...thinkingLevelMap } } : {}),
       ...(metadata.pricing ? { pricing: { ...metadata.pricing } } : {}) };
@@ -383,6 +397,13 @@ const reasoningProfiles = new Map(reasoningGroups.flatMap(profile => profile.mod
 
 /** Private exact-ID caller policy; unused numeric budgets and public metadata stay opaque. */
 function applyBedrockProfileReasoningPolicy(model: string, body: Record<string, unknown>, options: ChatOptions | undefined, region: string): void {
+  const flat = flatReasoningLevels.get(model);
+  if (flat) {
+    const level = options?.thinking ?? 'off';
+    const effort = Object.hasOwn(flat, level) ? flat[level] : undefined;
+    if (typeof effort === 'string') body.additionalModelRequestFields = { reasoning_effort: effort };
+    return;
+  }
   const profile = reasoningProfiles.get(model);
   if (!profile) return;
   const level = options?.thinking;

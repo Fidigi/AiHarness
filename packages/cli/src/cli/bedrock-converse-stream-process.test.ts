@@ -86,11 +86,12 @@ describe('emitted CLI native Bedrock stream', () => {
     }
   }, 30_000);
 
-  it.each(['print', 'json', 'rpc'] as const)('%s retains exact Opus signed history through native built-in composition', async mode => {
+  it.each([['print', 'anthropic.claude-opus-4-6-v1'], ['json', 'anthropic.claude-opus-4-6-v1'], ['rpc', 'anthropic.claude-opus-4-6-v1'],
+    ['json', 'global.moonshotai.kimi-k3.1']] as const)('%s projects %s signed history through native built-in composition', async (mode, model) => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-bedrock-signed-cli-'));
     const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
     const journal = path.join(sessions, 'native-continuation.jsonl'), effects = path.join(root, 'effects'), preload = path.join(root, 'network.mjs');
-    const model = 'anthropic.claude-opus-4-6-v1', foreignModel = 'anthropic.claude-sonnet-4-6', key = 'emitted-continuation-disposable-key';
+    const kimi = model === 'global.moonshotai.kimi-k3.1', foreignModel = 'anthropic.claude-sonnet-4-6', key = 'emitted-continuation-disposable-key';
     type NativeBlock = { text?: string; reasoningContent?: { reasoningText?: { text: string; signature: string }; redactedContent?: string };
       toolUse?: { toolUseId: string; name: string; input: { value: number } } };
     const content = (turn: number, foreign = false): NativeBlock[] => [
@@ -102,7 +103,8 @@ describe('emitted CLI native Bedrock stream', () => {
     const blocks = (turn: number): MessageBlock[] => [{ type: 'text', text: `native-${turn}-left` }, { type: 'reasoning', text: `visible-${turn}`, thinkingSignature: 'opaque-[REDACTED]-tail' },
         { type: 'reasoning', text: '', redacted: true, thinkingSignature: 'AP8BgAI=' }, { type: 'text', text: `native-${turn}-right` },
         ...(turn === 1 ? [{ type: 'tool_call' as const, id: 'native-call', name: 'continuation_echo', input: { value: 1 } }] : [])];
-    const calls: Array<{ url?: string; authorization?: string; body: { messages: Array<{ role: string; content: Array<Record<string, unknown>> }> } }> = [];
+    const calls: Array<{ url?: string; authorization?: string; body: { additionalModelRequestFields?: unknown;
+      messages: Array<{ role: string; content: Array<Record<string, unknown>> }> } }> = [];
     let fixtureError: unknown;
     const upstream = createServer(async (request, response) => {
       try {
@@ -148,7 +150,7 @@ describe('emitted CLI native Bedrock stream', () => {
         };`);
       for (const run of mode === 'rpc' ? [1] : [1, 2]) {
         const child = spawn(process.execPath, ['--import', preload, cli, '--no-approve', '--offline', '--api-key', key,
-          '--session-dir', sessions, '--session-id', 'native-continuation', '--model', `bedrock/${model}`, '--thinking', 'low', '--tools', 'continuation_echo',
+          '--session-dir', sessions, '--session-id', 'native-continuation', '--model', `bedrock/${model}`, '--thinking', kimi ? run === 1 ? 'off' : 'xhigh' : 'low', '--tools', 'continuation_echo',
           ...(mode === 'print' ? ['--print'] : ['--mode', mode]), ...(mode === 'rpc' ? [] : ['Continue native history.'])], {
           cwd, env: { PATH: process.env.PATH, HOME: path.join(root, 'home'), TMPDIR: root, NO_COLOR: '1', AWS_REGION: 'us-east-1', AI_HARNESS_AGENT_DIR: agent },
           stdio: ['pipe', 'pipe', 'pipe'],
@@ -217,7 +219,11 @@ describe('emitted CLI native Bedrock stream', () => {
         expect(call.url).toBe(`/model/${encodeURIComponent(mode === 'rpc' && index === 3 ? foreignModel : model)}/converse-stream`);
         expect(call.authorization).toBe(`Bearer ${key}`);
       });
-      expect(assistants(0)).toEqual([]); expect(assistants(1)).toEqual([content(1)]); expect(assistants(2)).toEqual([content(1), content(2)]);
+      const replay = (turn: number) => kimi ? content(turn).filter(block => !block.reasoningContent) : content(turn);
+      expect(assistants(0)).toEqual([]); expect(assistants(1)).toEqual([replay(1)]); expect(assistants(2)).toEqual([replay(1), replay(2)]);
+      if (kimi) expect(calls.map(call => call.body.additionalModelRequestFields)).toEqual([
+        { reasoning_effort: 'none' }, { reasoning_effort: 'none' }, { reasoning_effort: 'xhigh' },
+      ]);
       for (const call of calls.slice(1)) expect(call.body.messages.flatMap(message => message.content).filter(block => 'toolResult' in block))
         .toEqual([{ toolResult: { toolUseId: 'native-call', content: [{ text: 'native-tool-result' }], status: 'success' } }]);
       expect(await readFile(effects, 'utf8')).toBe('{"value":1}\n');

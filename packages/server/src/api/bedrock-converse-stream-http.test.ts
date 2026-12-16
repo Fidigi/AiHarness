@@ -8,9 +8,11 @@ import { expect, it, vi } from 'vitest';
 import { getProxy, start, stop } from '../index.js';
 import { bedrockFrame as frame, bedrockText } from '../../../../tests/fixtures/bedrock-event-stream.js';
 
-it.each(['sigv4', 'bearer'] as const)('routes built-in Bedrock %s settings through actual binary HTTP and reloads encrypted credentials and native history', async auth => {
+it.each([['sigv4', 'fixture:0'], ['bearer', 'fixture:0'], ['bearer', 'in.moonshotai.kimi-k3.1'], ['bearer', 'us.zai.glm-5.3']] as const)(
+  'routes built-in Bedrock %s/%s settings through actual binary HTTP and reloads encrypted credentials and native history', async (auth, model) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-bedrock-http-'));
-  const cwd = path.join(root, 'work'), dataDir = path.join(root, 'private'), model = 'fixture:0';
+  const cwd = path.join(root, 'work'), dataDir = path.join(root, 'private');
+  const kimi = model === 'in.moonshotai.kimi-k3.1', nativeProfile = model !== 'fixture:0';
   const calls: Array<{ url?: string; authorization?: string; token?: string; authHeaders: string[]; body: unknown }> = [];
   const keyFile = path.join(root, 'loopback.key'), certFile = path.join(root, 'loopback.crt');
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=127.0.0.1',
@@ -25,10 +27,23 @@ it.each(['sigv4', 'bearer'] as const)('routes built-in Bedrock %s settings throu
       response.writeHead(200, { 'content-type': 'application/vnd.amazon.eventstream' });
       response.end(auth === 'sigv4' && calls.length === 1
         ? frame('throttlingException', { message: 'Too many tokens, please wait before trying again. private-bedrock-throttle' }, 'exception')
-        : bedrockText('native-bedrock-http-ok', 'end_turn', { inputTokens: 7, outputTokens: 2, cacheReadInputTokens: 3, totalTokens: 12 }));
+        : kimi ? Buffer.concat([
+          frame('messageStart', { role: 'assistant' }),
+          frame('contentBlockDelta', { contentBlockIndex: 0, delta: { reasoningContent: { text: 'consider' } } }),
+          frame('contentBlockDelta', { contentBlockIndex: 0, delta: { reasoningContent: { signature: 'synthetic-kimi-http' } } }),
+          frame('contentBlockStop', { contentBlockIndex: 0 }),
+          frame('contentBlockDelta', { contentBlockIndex: 1, delta: { text: 'native-bedrock-http-ok' } }),
+          frame('contentBlockStop', { contentBlockIndex: 1 }), frame('messageStop', { stopReason: 'end_turn' }),
+          frame('metadata', { usage: { inputTokens: 7, outputTokens: 2, cacheReadInputTokens: 3, totalTokens: 12 } }),
+        ]) : bedrockText('native-bedrock-http-ok', 'end_turn', { inputTokens: 7, outputTokens: 2, cacheReadInputTokens: 3, totalTokens: 12 }));
     } catch (error) { fixtureError = error; response.writeHead(500); response.end('Invalid Bedrock fixture'); }
   });
   await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
+  const transport = globalThis.fetch;
+  vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
+    if (new URL(input instanceof Request ? input.url : input).hostname !== '127.0.0.1') throw new Error('Non-loopback Bedrock fixture transport refused.');
+    return transport(input, init);
+  });
   vi.stubEnv('AI_HARNESS_MASTER_KEY', 'disposable-bedrock-http-master');
   vi.stubEnv('AI_HARNESS_AUTH_TOKEN', 'bedrock-user'); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', 'bedrock-admin');
   const privateValue = auth === 'sigv4' ? 'disposablehttpsecret' : 'disposablehttp:opaque:bearer';
@@ -47,15 +62,22 @@ it.each(['sigv4', 'bearer'] as const)('routes built-in Bedrock %s settings throu
         expect((restored as unknown as { config: { apiKey: string } }).config.apiKey).toBe(privateValue);
       }
       const post = (route: string, body: unknown, token = 'bedrock-admin') => fetch(`${base}${route}`, { method: 'POST', headers: { ...headers, Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+      const definition = { type: 'bedrock', apiKey: credential, model, baseUrl: `https://127.0.0.1:${(upstream.address() as { port: number }).port}/proxy` };
       if (!index) {
-        const definition = { type: 'bedrock', apiKey: credential, model, baseUrl: `https://127.0.0.1:${(upstream.address() as { port: number }).port}/proxy` };
         expect((await post('/api/config', definition, 'bedrock-user')).status).toBe(403);
         expect((await post('/api/config', { ...definition, baseUrl: definition.baseUrl.replace('https:', 'http:') })).status).toBe(400);
+        expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
+      }
+      // Built-in credential reload does not restore a runtime-only endpoint override.
+      if (!index || nativeProfile) {
         const saved = await post('/api/config', definition); const savedText = await saved.text();
         expect(saved.status, savedText).toBe(200); expect(savedText).not.toContain(privateValue);
         expect(await readFile(path.join(dataDir, 'credentials.enc'), 'utf8')).not.toContain(privateValue);
-        expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
-        const response = await post('/api/agent/runs', { cwd, provider: 'bedrock', model, input: 'hello', ...(auth === 'sigv4' ? { maxRetries: 1 } : {}) });
+      }
+      if (!index || nativeProfile) {
+        const response = await post('/api/agent/runs', { cwd, provider: 'bedrock', model, input: 'hello', ...(sessionId ? { sessionId } : {}),
+          ...(nativeProfile ? { thinking: kimi && !index ? 'off' : index ? 'max' : 'xhigh', autoCompaction: false, maxRetries: 0 } : {}),
+          ...(auth === 'sigv4' ? { maxRetries: 1 } : {}) });
         expect(response.status).toBe(202);
         const { run } = await response.json() as { run: { id: string; sessionId: string } }; sessionId = run.sessionId;
         await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(result => result.json())).toMatchObject({ phase: 'completed' }));
@@ -73,14 +95,27 @@ it.each(['sigv4', 'bearer'] as const)('routes built-in Bedrock %s settings throu
         usage: expect.objectContaining({ inputTokens: 7, outputTokens: 2, cacheReadTokens: 3, totalTokens: 12 }) }));
       expect(text + journal + JSON.stringify(catalog)).not.toContain(privateValue);
       expect(text + journal).not.toContain('private-bedrock-throttle');
+      if (kimi) {
+        // Authenticated state is the native history; ordinary JSON export is not.
+        expect((await fetch(`${base}/api/agent/sessions/${sessionId}/state`)).status).toBe(401);
+        expect(text).toContain('synthetic-kimi-http'); expect(journal).toContain('synthetic-kimi-http');
+        const exported = await fetch(`${base}/api/sessions/${sessionId}/export?format=json`, { headers });
+        expect(exported.status).toBe(200); expect(await exported.text()).not.toContain('synthetic-kimi-http');
+      }
       await stop();
       if (auth === 'bearer') vi.stubEnv('AWS_BEARER_TOKEN_BEDROCK', undefined);
     }
-    expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(auth === 'sigv4' ? 2 : 1);
+    expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(auth === 'sigv4' || nativeProfile ? 2 : 1);
     if (auth === 'sigv4') expect(calls[1]).toMatchObject({ body: calls[0].body, url: calls[0].url, authorization: expect.stringContaining('Credential=DISPOSABLEHTTP/') });
-    expect(calls[0]).toMatchObject({ url: '/proxy/model/fixture%3A0/converse-stream', authorization: auth === 'sigv4' ? expect.stringContaining('Credential=DISPOSABLEHTTP/') : `Bearer ${privateValue}`, token: auth === 'sigv4' ? 'disposablehttpsession' : undefined, body: { messages: expect.any(Array) } });
+    expect(calls[0]).toMatchObject({ url: `/proxy/model/${encodeURIComponent(model)}/converse-stream`, authorization: auth === 'sigv4' ? expect.stringContaining('Credential=DISPOSABLEHTTP/') : `Bearer ${privateValue}`, token: auth === 'sigv4' ? 'disposablehttpsession' : undefined, body: { messages: expect.any(Array) } });
     if (auth === 'bearer') expect(calls[0].authHeaders).toEqual([]);
+    if (nativeProfile) {
+      expect(calls[0].body).toMatchObject({ additionalModelRequestFields: { reasoning_effort: kimi ? 'none' : 'xhigh' } });
+      expect(calls[1].body).toMatchObject({ additionalModelRequestFields: { reasoning_effort: 'max' }, messages: expect.arrayContaining([
+        { role: 'assistant', content: [{ text: 'native-bedrock-http-ok' }] },
+      ]) });
+    }
   } finally {
-    await stop(); upstream.closeAllConnections(); await new Promise<void>(resolve => upstream.close(() => resolve())); vi.unstubAllEnvs(); setDefaultCACertificates(authorities); await rm(root, { recursive: true, force: true });
+    await stop(); upstream.closeAllConnections(); await new Promise<void>(resolve => upstream.close(() => resolve())); vi.unstubAllEnvs(); vi.unstubAllGlobals(); setDefaultCACertificates(authorities); await rm(root, { recursive: true, force: true });
   }
 }, 30_000);

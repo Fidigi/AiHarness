@@ -51,6 +51,16 @@ const signedReference = JSON.parse(signedReferenceBytes.toString()) as {
   }> }>;
 };
 
+const glm53Levels = { off: null, minimal: null, low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' } as const;
+const archivedKimi = ['global.moonshotai.kimi-k3', 'us.moonshotai.kimi-k3'];
+const archivedGlm = ['global.zai.glm-5.3', 'us.zai.glm-5.3'];
+function currentBedrockReplay(model: string, captured: unknown[]): unknown[] {
+  // The Pi 1.8 Kimi delta is only the omission of private reasoning blocks.
+  if (!archivedKimi.includes(model)) return captured;
+  return (captured as Array<{ role: string; content: Array<Record<string, unknown>> }>).map(message => message.role !== 'assistant' ? message
+    : { ...message, content: message.content.filter(block => !Object.hasOwn(block, 'reasoningContent')) });
+}
+
 describe('native Bedrock ConverseStream', () => {
   it.each([false, true])('treats a Bedrock throttle as an ordinary retry only before output (visible=%s)', async visible => {
     const throttle = frame('throttlingException', { message: 'Too many tokens, please wait before trying again. private-bedrock-throttle' }, 'exception');
@@ -74,6 +84,49 @@ describe('native Bedrock ConverseStream', () => {
       expect(fetch).toHaveBeenCalledTimes(2);
       expect(fetch.mock.calls[0][1].body).toBe(fetch.mock.calls[1][1].body);
     }
+  });
+
+  it.each([
+    ...['global', 'in', 'us'].flatMap(region => [
+      { model: `${region}.moonshotai.kimi-k3`, skipReasoning: true, effort: undefined, off: undefined },
+      { model: `${region}.moonshotai.kimi-k3.1`, skipReasoning: true, effort: 'xhigh', off: 'none' },
+    ]),
+    ...archivedGlm.map(model => ({ model, skipReasoning: false, effort: 'xhigh', off: undefined })),
+  ])('projects the current Bedrock reasoning policy for $model in both facades', async ({ model, skipReasoning, effort, off }) => {
+    const history: Message[] = [...messages, { id: 'a', role: 'assistant', timestamp: new Date(1), content: 'answer',
+      provider: 'bedrock', api: 'bedrock-converse-stream', model, blocks: [
+        { type: 'reasoning', text: 'consider', thinkingSignature: 'synthetic-signature' },
+        { type: 'reasoning', text: '', redacted: true, thinkingSignature: 'AP8=' }, { type: 'text', text: 'answer' },
+      ] }, { ...messages[0], id: 'next' }];
+    const fetch = vi.fn(async (url: string, _init: RequestInit) => url.endsWith('-stream') ? response(bedrockText('ok', 'end_turn', { inputTokens: 2, outputTokens: 1, totalTokens: 3 }))
+      : Response.json({ output: { message: { role: 'assistant', content: [{ text: 'ok' }] } }, stopReason: 'end_turn' }));
+    vi.stubGlobal('fetch', fetch);
+    const provider = create({ model }), before = structuredClone(history);
+    for (const thinking of ['xhigh', undefined, 'off', 'minimal'] as const) {
+      const options = { thinking, maxTokens: 64 } as const;
+      await provider.chat(history, options); await provider.streamChat(history, () => {}, undefined, undefined, options);
+    }
+    expect(fetch).toHaveBeenCalledTimes(8);
+    const expectedEfforts = [effort, effort, off, off, off, off, undefined, undefined];
+    for (const [index, [, init]] of fetch.mock.calls.entries()) {
+      const body = JSON.parse(String(init.body));
+      const expected = expectedEfforts[index];
+      expect(body.additionalModelRequestFields).toEqual(expected === undefined ? undefined : { reasoning_effort: expected });
+      expect(body.messages[1]).toEqual({ role: 'assistant', content: [...(skipReasoning ? [] : [
+        { reasoningContent: { reasoningText: { text: 'consider' } } }, { reasoningContent: { redactedContent: 'AP8=' } },
+      ]), { text: 'answer' }] });
+    }
+    expect(history).toEqual(before);
+    if (skipReasoning) {
+      const assistant = history[1];
+      await provider.chat([history[0], { ...assistant, content: '', blocks: assistant.blocks!.slice(0, 2) }, history[2]], { maxTokens: 64 });
+      expect(JSON.parse(String(fetch.mock.calls.at(-1)?.[1].body)).messages).toEqual([
+        { role: 'user', content: [{ text: 'hello' }] }, { role: 'user', content: [{ text: 'hello' }] },
+      ]);
+    }
+    if (off !== undefined) expect(provider.getPublishedModels()?.find(row => row.id === model)).toMatchObject({
+      contextWindow: 1048576, maxOutputTokens: 1048576, thinkingLevelMap: { ...glm53Levels, off },
+    });
   });
 
   it.each(signedReference.rows)('captures and replays the E13 Opus4.6 signed carrier ($case)', async row => {
@@ -212,10 +265,10 @@ describe('native Bedrock ConverseStream', () => {
     const provider = create({ model }), tools = [{ name: 'echo', description: 'Echo', parameters: { type: 'object' } }];
     let effects = 0, turn = 0, withTool = false;
     const captured: Array<{ messages: Array<{ role: string; content: unknown[] }> }> = [];
-    const native = (signature: string, replay = false) => [
+    const native = (signature: string, replay = false) => [...(replay && archivedKimi.includes(model) ? [] : [
       { reasoningContent: { reasoningText: { text: 'consider', ...(!replay || replaysSignature ? { signature } : {}) } } },
-      { reasoningContent: { redactedContent: 'AP8BgAI=' } }, { text: 'answer' },
-    ];
+      { reasoningContent: { redactedContent: 'AP8BgAI=' } },
+    ]), { text: 'answer' }];
     const tool = { toolUse: { toolUseId: 'call', name: 'echo', input: { x: 1 } } };
     vi.stubGlobal('fetch', vi.fn(async (input: unknown, init?: RequestInit) => {
       captured.push(JSON.parse(String(init?.body)) as { messages: Array<{ role: string; content: unknown[] }> });
@@ -677,7 +730,7 @@ describe('owned original Bedrock declarations, observed accounting and explicit 
     const published = provider.getPublishedModels?.() ?? [];
     const nonnumericMaps = new Map([
       ...reasoningReference.models.map(model => [model.id, model.thinkingLevelMap ?? {}] as const),
-      ...baselineHostReference.models.map(model => [model.id, {}] as const),
+      ...baselineHostReference.models.map(model => [model.id, archivedGlm.includes(model.id) ? glm53Levels : {}] as const),
     ]);
     expect(published.filter(row => reference.models.some(model => model.id === row.id))).toEqual(reference.models.map(model => ({
       id: model.id, name: model.name, api: model.api, contextWindow: model.contextWindow, maxOutputTokens: model.maxTokens,
@@ -707,6 +760,10 @@ describe('owned original Bedrock declarations, observed accounting and explicit 
     expect(clampedCases).toBe(59);
     let baselineClamps = 0;
     for (const model of baselineHostReference.models) {
+      if (archivedGlm.includes(model.id)) {
+        expect(getSupportedThinkingLevels('operator-bedrock', model.id, undefined, provider)).toEqual(['low', 'medium', 'high', 'xhigh', 'max']);
+        continue;
+      }
       const available = getSupportedThinkingLevels('operator-bedrock', model.id, undefined, provider);
       expect(available, model.id).toEqual(baselineHostReference.standardLevels);
       for (const level of levels) {
@@ -718,7 +775,7 @@ describe('owned original Bedrock declarations, observed accounting and explicit 
       expect(provider.getPublishedModels?.().find(row => row.id === model.id)?.thinkingLevelMap).toEqual({});
       expect(getSupportedThinkingLevels('operator-bedrock', model.id, undefined, provider)).toEqual(baselineHostReference.standardLevels);
     }
-    expect(baselineClamps).toBe(72);
+    expect(baselineClamps).toBe(68);
     let numericClamps = 0;
     for (const model of simpleNumeric.models) {
       const available = getSupportedThinkingLevels('operator-bedrock', model.id, undefined, provider);
@@ -835,9 +892,11 @@ describe('owned original Bedrock declarations, observed accounting and explicit 
     }
     const baseline = baselineHostReference.rows.find(row => row.model === model.id);
     if (baseline) for (const clamp of baselineHostReference.hostClamps) {
-      const thinking = clampPublishedThinkingLevel(clamp.requested, available); expect(thinking).toBe(clamp.selected);
+      const currentGlm = archivedGlm.includes(model.id);
+      const thinking = clampPublishedThinkingLevel(clamp.requested, available); expect(thinking).toBe(currentGlm ? clamp.requested : clamp.selected);
       await bindSelectedSimple([{ id: 'u', role: 'user', content: 'probe', timestamp: new Date(0) }],
-        { ...structuredClone(baseline.options), model: model.id, thinking }, baseline.expectedBody, defaults.result);
+        { ...structuredClone(baseline.options), model: model.id, thinking }, currentGlm
+          ? { ...baseline.expectedBody, additionalModelRequestFields: { reasoning_effort: thinking } } : baseline.expectedBody, defaults.result);
     }
     const numericHigh = simpleNumeric.rows.find(row => row.observed.model === model.id && row.observed.case === 'simple-high-output64');
     if (numericHigh) for (const requested of ['xhigh', 'max'] as const) {
@@ -893,7 +952,7 @@ describe('owned original Bedrock declarations, observed accounting and explicit 
         if (binary) await provider.streamChat(history, () => {}, () => {}, error, options);
         else await provider.chat(history, options);
         expect(error).not.toHaveBeenCalled();
-        expect(captured.at(-1)?.messages, vector.case).toEqual(vector.expectedMessages);
+        expect(captured.at(-1)?.messages, vector.case).toEqual(currentBedrockReplay(model.id, vector.expectedMessages));
         expect({ history, options }).toEqual(before);
       }
     }
@@ -918,7 +977,7 @@ describe('owned original Bedrock declarations, observed accounting and explicit 
         messages: history, tools: structuredClone(profileReplay.tools), extensionRegistry: registry,
         resolveProvider: name => name === 'bedrock' ? provider : undefined, cacheWarming: 'off', maxRetries: 0 });
       const target = profileReplay.rows.find(row => row.model === physical)!;
-      const expected = [...target.cases.find(row => row.case === (foreign ? 'foreign-model' : 'same'))!.expectedMessages];
+      const expected = currentBedrockReplay(physical, [...target.cases.find(row => row.case === (foreign ? 'foreign-model' : 'same'))!.expectedMessages]);
       // Captured SDK replay vectors disable cache. The agent's unchanged short default now emits its native hint.
       if (physical.includes('anthropic.claude')) {
         expect(expected.pop()).toEqual({ role: 'user', content: [{ text: 'followup' }] });
