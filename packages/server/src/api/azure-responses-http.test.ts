@@ -5,8 +5,9 @@ import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { start, stop } from '../index.js';
 
-it.each(['logical-model', 'o3-mini', 'gpt-6.2-sol-healthcare'])('preserves Azure Responses deployment %s through credential initialization and rotation', async model => {
-  const healthcare = model.endsWith('-healthcare'), gross = healthcare ? 272_001 : 10;
+it.each(['logical-model', 'o3-mini', 'gpt-6.2-sol-healthcare', 'gpt-daybreak-blue-latest'])('preserves Azure Responses deployment %s through credential initialization and rotation', async model => {
+  const tiered = model === 'gpt-6.2-sol-healthcare' || model === 'gpt-daybreak-blue-latest', gross = tiered ? 272_001 : 10;
+  const price = model === 'gpt-daybreak-blue-latest' ? (271_997 * 10 + 3 + 12.5 + 2 * 45) / 1e6 : (271_997 * 4 + 0.6 + 5 + 2 * 15) / 1e6;
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-azure-http-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'private');
   const keys = ['disposable-http-azure-key-one', 'disposable-http-azure-key-two'];
@@ -20,7 +21,7 @@ it.each(['logical-model', 'o3-mini', 'gpt-6.2-sol-healthcare'])('preserves Azure
       for (const event of [
         { type: 'response.output_text.delta', delta: 'native-azure-http-ok' },
         { type: 'response.completed', response: { id: 'azure-http-response', model: 'physical-deployment',
-          usage: { input_tokens: gross, input_tokens_details: { cached_tokens: 3, ...(healthcare ? { cache_write_tokens: 1 } : {}) }, output_tokens: 2, total_tokens: gross + 2 } } },
+          usage: { input_tokens: gross, input_tokens_details: { cached_tokens: 3, ...(tiered ? { cache_write_tokens: 1 } : {}) }, output_tokens: 2, total_tokens: gross + 2 } } },
       ]) response.write(`data: ${JSON.stringify(event)}\n\n`);
       response.end();
     } catch (error) { fixtureError = error; response.writeHead(500); response.end('Invalid Azure fixture'); }
@@ -45,8 +46,8 @@ it.each(['logical-model', 'o3-mini', 'gpt-6.2-sol-healthcare'])('preserves Azure
     const azureModels = catalogue.providers.find(entry => entry.provider === 'azure')!.models;
     expect(azureModels.some(row => row.id === 'gpt-4')).toBe(false);
     expect(azureModels.some(row => row.id === 'o3-mini')).toBe(model === 'o3-mini');
-    if (healthcare) expect(azureModels).toContainEqual(expect.objectContaining({ id: model, api: 'azure-openai-responses',
-      name: 'GPT-6.2 Sol Healthcare', contextWindow: 1_050_000, maxOutputTokens: 128_000 }));
+    if (tiered) expect(azureModels).toContainEqual(expect.objectContaining({ id: model, api: 'azure-openai-responses',
+      name: model === 'gpt-daybreak-blue-latest' ? 'Daybreak Blue' : 'GPT-6.2 Sol Healthcare', contextWindow: 1_050_000, maxOutputTokens: 128_000 }));
     expect(calls).toHaveLength(0);
     for (let index = 0; index < keys.length; index++) {
       if (index) expect((await post('/api/config', { type: 'azure', apiKey: keys[index] })).status).toBe(200);
@@ -62,8 +63,8 @@ it.each(['logical-model', 'o3-mini', 'gpt-6.2-sol-healthcare'])('preserves Azure
       const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
       const entries = journal.trim().split('\n').map(line => JSON.parse(line));
       expect(entries).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'azure', model: expectedModel,
-        usage: expect.objectContaining({ inputTokens: gross - (healthcare ? 4 : 3), cacheReadTokens: 3, outputTokens: 2, totalTokens: gross + 2,
-          ...(healthcare ? { cacheWriteTokens: 1, costUsd: expect.closeTo((271_997 * 4 + 0.6 + 5 + 2 * 15) / 1e6, 12) } : {}) }) }));
+        usage: expect.objectContaining({ inputTokens: gross - (tiered ? 4 : 3), cacheReadTokens: 3, outputTokens: 2, totalTokens: gross + 2,
+          ...(tiered ? { cacheWriteTokens: 1, costUsd: expect.closeTo(price, 12) } : {}) }) }));
       for (const key of keys) { expect(text).not.toContain(key); expect(journal).not.toContain(key); }
     }
     expect(fixtureError).toBeUndefined();

@@ -126,7 +126,7 @@ describe('ModelCatalogService', () => {
     const overrides: CustomModelDefinition[] = [];
     const catalog = new ModelCatalogService(proxy, () => overrides);
     const models = (await catalog.getCatalog()).find(provider => provider.provider === 'mistral')!.models;
-    expect(models).toHaveLength(38); expect(models.every(model => model.api === 'openai-responses')).toBe(true);
+    expect(models).toHaveLength(44); expect(models.every(model => model.api === 'openai-responses')).toBe(true);
     expect(models.find(model => model.id === 'gpt-6-luna')).toMatchObject({ name: 'GPT-6 Luna', contextWindow: 272000, maxOutputTokens: 128000 });
     expect(catalog.getCapabilities('mistral', 'gpt-6-luna')).toEqual({ reasoning: true, imageInput: true, toolCalls: true });
     expect(catalog.getPricing('mistral', 'gpt-6-luna')).toEqual({ inputPerMillion: 0.1, outputPerMillion: 0.5, cacheReadPerMillion: 0.01, cacheWritePerMillion: 0.125 });

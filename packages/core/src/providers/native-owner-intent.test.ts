@@ -44,6 +44,6 @@ it('keeps Azure C prepared defaults and catalogue intent independent of a forged
 it('keeps mixed Azure catalogue construction intent private without changing its separate delegate/runtime authority', () => {
   class Derived extends AzureProvider {}
   for (const genuine of [false, true]) {
-    const provider = genuine ? new AzureProvider({ type: 'azure', apiKey: 'synthetic-key', model: 'gpt-4o', baseUrl: 'https://azure.synthetic/openai/v1' }) : new Derived({ type: 'azure', apiKey: 'synthetic-key', model: 'gpt-4o', baseUrl: 'https://azure.synthetic/openai/v1' }), getter = vi.fn(() => !genuine); Object.defineProperty(provider, 'ownsNativeProfiles', { configurable: true, get: getter }); expect(provider.getPublishedModels()?.length).toBe(genuine ? 39 : undefined); expect(getter).not.toHaveBeenCalled();
+    const provider = genuine ? new AzureProvider({ type: 'azure', apiKey: 'synthetic-key', model: 'gpt-4o', baseUrl: 'https://azure.synthetic/openai/v1' }) : new Derived({ type: 'azure', apiKey: 'synthetic-key', model: 'gpt-4o', baseUrl: 'https://azure.synthetic/openai/v1' }), getter = vi.fn(() => !genuine); Object.defineProperty(provider, 'ownsNativeProfiles', { configurable: true, get: getter }); expect(provider.getPublishedModels()?.length).toBe(genuine ? 45 : undefined); expect(getter).not.toHaveBeenCalled();
   }
 });

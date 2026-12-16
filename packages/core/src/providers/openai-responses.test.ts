@@ -127,6 +127,28 @@ it.each(['openai', 'azure'] as const)('%s uses exact Healthcare wire policy and 
   expect(fetch).toHaveBeenCalledTimes(2);
 });
 
+it.each(['openai', 'azure'] as const)('%s prices the revised Daybreak Blue and GPT-6 Cyber tiers on gross input', async scope => {
+  for (const [model, base, above] of [
+    ['gpt-daybreak-blue-latest', [5, 30, 0.5, 6.25], [10, 45, 1, 12.5]],
+    ['gpt-6-cyber', [20, 100, 2, 25], [40, 150, 4, 25]],
+  ] as const) {
+    const { call, fetch, provider, respond } = fixture(scope, model);
+    expect(getProviderPublishedModel(provider.getProviderType(), model, provider)).toMatchObject({ contextWindow: 1_050_000,
+      pricing: { inputPerMillion: base[0], outputPerMillion: base[1], cacheReadPerMillion: base[2], cacheWritePerMillion: base[3] } });
+    for (const [gross, [input, output, read, write]] of [[272_000, base], [272_001, above]] as const) {
+      respond(() => new Response(`data: ${JSON.stringify({ type: 'response.completed', response: { id: 'resp_tariff', model: 'not-logical',
+        usage: { input_tokens: gross, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 }, output_tokens: 2, total_tokens: gross + 2 } } })}\n\n`,
+      { headers: { 'content-type': 'text/event-stream' } }));
+      const result = await call(gross > 272_000);
+      expect(result).toMatchObject({ model, api: scope === 'azure' ? 'azure-openai-responses' : 'openai-responses',
+        usage: { promptTokens: gross - 5, cacheReadTokens: 4, cacheWriteTokens: 1, completionTokens: 2, totalTokens: gross + 2,
+          costUsd: expect.closeTo(((gross - 5) * input + 2 * output + 4 * read + write) / 1e6, 12) } });
+      expect(JSON.parse(String(fetch.mock.calls.at(-1)?.[1]?.body)).model).toBe(scope === 'azure' ? 'owned-deployment' : model);
+    }
+    fetch.mockRestore();
+  }
+});
+
 const encryptedItems = (tool = true): Array<Record<string, unknown>> => [
   { type: 'reasoning', id: 'rs_empty', summary: [], encrypted_content: 'opaque-empty' },
   { type: 'message', id: 'msg_left', phase: 'commentary', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text: 'left', annotations: [] }] },

@@ -8,7 +8,12 @@ import { start, stop } from '../index.js';
 it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no static connection certificate', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-oa-http-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'private');
   const chats = ['gpt-6-luna', 'gpt-4'], keys = ['disposable-oa-http-one', 'disposable-oa-http-two'];
-  const code = (index: number) => `const q=await models.classifyQuestions({model:"gpt-6-luna",state:{},questions:{approved:{type:"boolean",prompt:"Approved?"}}}); const label=await models.classify({model:"gpt-6-luna",input:"Approved",labels:["safe","review"]}); const r=await models.classifyQuestions({model:${JSON.stringify(`${index ? 'gpt-4' : chats[0]}:classifier`)},state:{},questions:{approved:{type:"boolean",prompt:"Approved?"}}}); const rl=await models.classify({model:${JSON.stringify(`${index ? 'gpt-4' : chats[0]}:classifier`)},input:"Approved",labels:["safe","review"]}); text("routed native R/D"); store("approved",q.answers.approved.value); store("label",label.label); store("rApproved",r.answers.approved.value); store("rLabel",rl.label); return r.answers.approved.value;`;
+  // Restart uses the first saved model after import, not the per-turn override below.
+  const virtual = ['gpt-6-luna', 'chat-latest'];
+  const code = (index: number) => `const q=await models.classifyQuestions({model:"gpt-6-luna",state:{},questions:{approved:{type:"boolean",prompt:"Approved?"}}}); const label=await models.classify({model:"gpt-6-luna",input:"Approved",labels:["safe","review"]}); const id=${JSON.stringify(`${virtual[index]}:classifier`)};
+    const listed=(await models.getAvailableOfType('classifier')).filter(model=>model.virtual&&!model.id.includes('::'));
+    if(listed.length!==1||listed[0].id!==id) throw Error('Unexpected virtual classifier selection');
+    const r=await models.classifyQuestions({model:id,state:{},questions:{approved:{type:"boolean",prompt:"Approved?"}}}); const rl=await models.classify({model:id,input:"Approved",labels:["safe","review"]}); text("routed native R/D"); store("approved",q.answers.approved.value); store("label",label.label); store("rApproved",r.answers.approved.value); store("rLabel",rl.label); return r.answers.approved.value;`;
   const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, any> }> = [];
   let fixtureError: unknown;
   const wire = createServer(async (request, response) => {
@@ -26,14 +31,14 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
           input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } })); return;
       }
       expect(request.url).toBe('/proxy%2Fowned/v1/responses'); expect(body.stream).toBe(true);
-      const systemRole = body.model === 'gpt-6-luna' ? 'developer' : 'system';
+      const systemRole = body.model === 'gpt-4' ? 'system' : 'developer';
       expect(body.input.some((item: { role?: string }) => item.role === (systemRole === 'developer' ? 'system' : 'developer'))).toBe(false);
       const system = body.input.filter((item: { role?: string }) => item.role === systemRole).map((item: { content: string }) => item.content).join('\n');
       const classification = system.includes('Classify the user input') || system.includes('Answer these finite-domain questions');
       const finished = body.input.some((item: { type?: string }) => item.type === 'function_call_output');
       const content = system.includes('Classify the user input') ? JSON.stringify({ label: 'safe' })
         : classification ? JSON.stringify({ answers: { approved: { value: true, probabilities: [{ value: false, probability: 0.2 }, { value: true, probability: 0.8 }] } } }) : 'native-oa-http-ok';
-      if (classification) expect(body.model).toBe(index ? 'gpt-4' : chats[0]); else expect(body.model).toBe(chats[index]);
+      if (classification) expect(body.model).toBe(virtual[index]); else expect(body.model).toBe(chats[index]);
       const output = classification || finished ? [] : [{ type: 'function_call', call_id: 'script-1', name: 'codemode', arguments: JSON.stringify({ code: code(index) }) }];
       const events = classification || finished ? [{ type: 'response.output_text.delta', delta: content }] : [];
       response.setHeader('content-type', 'text/event-stream');
@@ -62,7 +67,7 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
       if (!index) {
         const fresh = await fetch(`${base}/api/models`, { headers }).then(result => result.json());
         const native = fresh.providers.find((provider: { provider: string }) => provider.provider === 'oa-native').models;
-        expect(native).toHaveLength(38); expect(native.find((model: { id: string }) => model.id === 'gpt-6-luna')).toMatchObject({ name: 'GPT-6 Luna', api: 'openai-responses', contextWindow: 272000, maxOutputTokens: 128000 });
+        expect(native).toHaveLength(44); expect(native.find((model: { id: string }) => model.id === 'gpt-6-luna')).toMatchObject({ name: 'GPT-6 Luna', api: 'openai-responses', contextWindow: 272000, maxOutputTokens: 128000 });
         expect(native.some((model: { id: string }) => model.id === 'gpt-4')).toBe(false);
         expect(calls).toHaveLength(0);
       }
@@ -76,7 +81,8 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
       expect((await post('/api/provider-registry/auth/oa-native/test', {})).status).toBe(409);
       const imported = await post('/api/provider-registry/custom/oa-native/import-models', {}); expect(imported.status).toBe(200);
       const current = await imported.json() as { id: string }[];
-      expect(current).toHaveLength(38); expect(current.some(model => model.id === 'gpt-4' || model.id === 'o3-mini')).toBe(false);
+      expect(current).toHaveLength(44); expect(current.some(model => ['gpt-4', 'o3-mini', 'gpt-5-chat-latest'].includes(model.id))).toBe(false);
+      expect(current.find(model => model.id === 'chat-latest')).toMatchObject({ name: 'Chat Latest', contextWindow: 400_000, maxOutputTokens: 128_000 });
       expect(current.find(model => model.id === 'gpt-6-astra-healthcare')).toMatchObject({ name: 'GPT-6 Astra Healthcare',
         contextWindow: 1_050_000, maxOutputTokens: 128_000, pricing: { inputPerMillion: 10, outputPerMillion: 50, cacheReadPerMillion: 1, cacheWritePerMillion: 0 } });
       expect(calls).toHaveLength(before);
@@ -97,7 +103,7 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
       expect(tool.usage).toMatchObject({ inputTokens: 20, outputTokens: 8, cacheReadTokens: 16, cacheWriteTokens: 4, totalTokens: 48 });
       expect(tool.metadata.codemode.store).toEqual({ approved: true, label: 'safe', rApproved: true, rLabel: 'safe' });
       expect(tool.metadata.codemode.nestedCalls.map((call: { kind: string }) => call.kind)).toEqual(['classifier', 'classifier', 'classifier', 'classifier']);
-      expect(tool.metadata.codemode.nestedCalls.map((call: { usage: { costUsd: number } }) => call.usage.costUsd)).toEqual([0.000001, 0.000001, ...(index ? [0.00027, 0.00027] : [0.000001665, 0.000001665])]);
+      expect(tool.metadata.codemode.nestedCalls.map((call: { usage: { costUsd: number } }) => call.usage.costUsd)).toEqual([0.000001, 0.000001, ...(index ? [0.000087, 0.000087] : [0.000001665, 0.000001665])]);
       for (const call of tool.metadata.codemode.nestedCalls.slice(0, 2)) {
         expect(call.usage).toMatchObject({ inputTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 });
       }

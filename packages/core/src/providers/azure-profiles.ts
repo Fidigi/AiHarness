@@ -51,7 +51,13 @@ const rows: readonly Row[] = [
   ["gpt-6.1-sol-healthcare","GPT-6.1 Sol Healthcare","azure-openai-responses",1050000,128000,true,true,{"input":2,"output":10,"cacheRead":0.1,"cacheWrite":0,"tiers":[{"inputTokensAbove":272000,"input":4,"output":15,"cacheRead":0.2,"cacheWrite":0}]},{"xhigh":"xhigh","max":"max"}],
   ["gpt-6.2-astra-healthcare","GPT-6.2 Astra Healthcare","azure-openai-responses",1050000,128000,true,true,{"input":8,"output":40,"cacheRead":0.4,"cacheWrite":10,"tiers":[{"inputTokensAbove":272000,"input":16,"output":60,"cacheRead":0.8,"cacheWrite":20}]},{"xhigh":"xhigh","max":"max"}],
   ["gpt-6.2-sol-healthcare","GPT-6.2 Sol Healthcare","azure-openai-responses",1050000,128000,true,true,{"input":2,"output":10,"cacheRead":0.1,"cacheWrite":2.5,"tiers":[{"inputTokensAbove":272000,"input":4,"output":15,"cacheRead":0.2,"cacheWrite":5}]},{"xhigh":"xhigh","max":"max"}],
-  ["gpt-daybreak-blue-latest","Daybreak Blue","azure-openai-responses",1050000,128000,true,true,{"input":4,"output":20,"cacheRead":0.4,"cacheWrite":5},{}],
+  ["chat-latest","Chat Latest","azure-openai-responses",400000,128000,true,true,{"input":5,"output":30,"cacheRead":0.5,"cacheWrite":0},{}],
+  ["gpt-5.6-cyber","GPT-5.6 Cyber","azure-openai-responses",400000,128000,true,true,{"input":12.5,"output":75,"cacheRead":1.25,"cacheWrite":15.625},{"off":null,"xhigh":"xhigh","max":"max"}],
+  ["gpt-6-cyber","GPT-6 Cyber","azure-openai-responses",1050000,128000,true,true,{"input":20,"output":100,"cacheRead":2,"cacheWrite":25,"tiers":[{"inputTokensAbove":272000,"input":40,"output":150,"cacheRead":4,"cacheWrite":25}]},{"xhigh":"xhigh","max":"max"}],
+  ["gpt-6.1-terra","GPT-6.1 Terra","azure-openai-responses",1050000,128000,true,true,{"input":1,"output":5,"cacheRead":0.05,"cacheWrite":1.25,"tiers":[{"inputTokensAbove":272000,"input":2,"output":7.5,"cacheRead":0.1,"cacheWrite":2.5}]},{"off":"none","minimal":null,"low":"low","medium":"medium","high":"high","xhigh":"xhigh","max":"max"}],
+  ["gpt-6.2-astra","GPT-6.2 Astra","azure-openai-responses",1050000,128000,true,true,{"input":8,"output":40,"cacheRead":0.4,"cacheWrite":10,"tiers":[{"inputTokensAbove":272000,"input":16,"output":60,"cacheRead":0.8,"cacheWrite":20}]},{"off":null,"minimal":null,"low":"low","medium":"medium","high":"high","xhigh":"xhigh","max":"max"}],
+  ["gpt-6.2-sol","GPT-6.2 Sol","azure-openai-responses",1050000,128000,true,true,{"input":2,"output":10,"cacheRead":0.1,"cacheWrite":2.5,"tiers":[{"inputTokensAbove":272000,"input":4,"output":15,"cacheRead":0.2,"cacheWrite":5}]},{"off":null,"minimal":null,"low":"low","medium":"medium","high":"high","xhigh":"xhigh","max":"max"}],
+  ["gpt-daybreak-blue-latest","Daybreak Blue","azure-openai-responses",1050000,128000,true,true,{"input":5,"output":30,"cacheRead":0.5,"cacheWrite":6.25,"tiers":[{"inputTokensAbove":272000,"input":10,"output":45,"cacheRead":1,"cacheWrite":12.5}]},{}],
   ["gpt-daybreak-red-latest","Daybreak Red","azure-openai-responses",400000,128000,true,true,{"input":12.5,"output":75,"cacheRead":1.25,"cacheWrite":15.625},{}],
   ["gpt-realtime-2.1","GPT-Realtime-2.1","azure-openai-responses",128000,32000,true,true,{"input":4,"output":24,"cacheRead":0.4,"cacheWrite":0},{}],
   ["o1","o1","azure-openai-responses",200000,100000,true,true,{"input":15,"output":60,"cacheRead":7.5,"cacheWrite":0},{}],
@@ -68,6 +74,7 @@ const grammarModels = new Set([
   'gpt-5.3-chat-latest', 'gpt-5.3-codex', 'gpt-5.3-codex-spark', 'gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano', 'gpt-5.4-pro', 'gpt-5.5',
   'gpt-5.5-pro', 'gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol',
   'gpt-6-astra-healthcare', 'gpt-6.1-sol-healthcare', 'gpt-6.2-astra-healthcare', 'gpt-6.2-sol-healthcare',
+  'gpt-5.6-cyber', 'gpt-6-cyber', 'gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol',
 ]);
 const pricing = (cost: Rates) => ({ inputPerMillion: cost.input, outputPerMillion: cost.output,
   cacheReadPerMillion: cost.cacheRead, cacheWritePerMillion: cost.cacheWrite });

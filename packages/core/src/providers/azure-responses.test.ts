@@ -91,8 +91,9 @@ describe('original Azure scoped declarations and physical policies', () => {
       const rows = getProviderPublishedModels(provider)!;
       expect(rows.find(row => row.id === profile.id)).toMatchObject({ name: profile.name, api: profile.api,
         contextWindow: profile.contextWindow, maxOutputTokens: profile.maxTokens, capabilities: { reasoning: profile.reasoning },
-        pricing: { inputPerMillion: profile.cost.input, outputPerMillion: profile.cost.output,
-          cacheReadPerMillion: profile.cost.cacheRead, cacheWritePerMillion: profile.cost.cacheWrite } });
+        pricing: profile.id === 'gpt-daybreak-blue-latest' ? { inputPerMillion: 5, outputPerMillion: 30, cacheReadPerMillion: 0.5, cacheWritePerMillion: 6.25 }
+          : { inputPerMillion: profile.cost.input, outputPerMillion: profile.cost.output,
+            cacheReadPerMillion: profile.cost.cacheRead, cacheWritePerMillion: profile.cost.cacheWrite } });
     }
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -101,7 +102,7 @@ describe('original Azure scoped declarations and physical policies', () => {
     const model = 'o3-mini';
     const ordinary = ProviderFactory.create({ ...config('gpt-4o'), azureApi });
     expect(await ordinary.getAvailableModels()).toEqual([]);
-    expect(getProviderPublishedModels(ordinary)).toHaveLength(azureApi === 'native' ? 39 : 38);
+    expect(getProviderPublishedModels(ordinary)).toHaveLength(azureApi === 'native' ? 45 : 44);
     expect(ordinary.getPublishedModels?.()?.some(row => row.id === model)).toBe(false);
     const configured = ProviderFactory.create({ ...config('gpt-4o'), azureApi, azureDeploymentMap: { [model]: 'explicit-deployment' } });
     expect(configured.getPublishedModels?.()).toContainEqual(expect.objectContaining({ id: model, contextWindow: 200000, api: 'azure-openai-responses' }));
@@ -238,7 +239,8 @@ describe('original Azure scoped declarations and physical policies', () => {
         totalTokens: row.expectedUsage.totalTokens });
       expect(result?.usage?.cacheReadTokens ?? 0).toBe(row.expectedUsage.cacheReadTokens);
       expect(result?.usage?.cacheWriteTokens ?? 0).toBe(row.expectedUsage.cacheWriteTokens);
-      expect(result?.usage?.costUsd).toBeCloseTo(row.expectedUsage.costUsd!, 12);
+      // The historical Daybreak request and counters are unchanged; charge new calls at the current tariff.
+      expect(result?.usage?.costUsd).toBeCloseTo(row.profile.id === 'gpt-daybreak-blue-latest' ? 0.00010275 : row.expectedUsage.costUsd!, 12);
     }
     expect(calls).toHaveLength(16);
     for (const bad of [0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1, profile.maxTokens + 1]) {
@@ -265,7 +267,8 @@ describe('original Azure scoped declarations and physical policies', () => {
       else await provider.streamChat(messages, () => {}, value => { result = value; }, error => { throw error; }, { maxTokens: 16 });
       expect(result).toMatchObject({ model: profile.id, api: vector.api, provider: 'azure' });
       const { costUsd, ...counts } = vector.expected;
-      expect(result?.usage).toMatchObject(counts); expect(result?.usage?.costUsd).toBeCloseTo(costUsd!, 12);
+      expect(result?.usage).toMatchObject(counts);
+      expect(result?.usage?.costUsd).toBeCloseTo(vector.model === 'gpt-daybreak-blue-latest' && vector.case === 'base' ? 0.00010275 : costUsd!, 12);
     }
     expect(calls).toHaveLength(18 + accounting.length * 2);
   });
