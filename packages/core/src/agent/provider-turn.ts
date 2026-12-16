@@ -1,6 +1,7 @@
 import {
   normalizeProviderUsage,
   AnthropicProvider,
+  nativeCodexEffortForBudget,
   type AiProvider,
   type ChatResponse,
   type ChatToolDefinition,
@@ -449,11 +450,13 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
         const requestOptions = nativeOutput?.options ?? projected.options;
         const ownedHistory = options.routeReason !== 'direct' && sessionManager && sessionId;
         const model = requestOptions.model ?? '';
-        const managedEffort = contextBudget && supportsResponsesToolHistory(provider, model)
-          ? openAiManagedResponsesEffort(model, requestOptions.thinking) : undefined;
-        const budgetMessages = managedEffort ? [...requestMessages, { id: 'native-effort-budget', role: 'system' as const, timestamp: new Date(0),
-          content: responsesEffortFraming(requestMessages, { provider: prepared.data.provider, api: 'openai-responses', model }, managedEffort),
-        }] : requestMessages;
+        const codexEffort = contextBudget ? nativeCodexEffortForBudget(provider, model, requestOptions.thinking) : undefined;
+        const managedEffort = codexEffort ?? (contextBudget && supportsResponsesToolHistory(provider, model)
+          ? openAiManagedResponsesEffort(model, requestOptions.thinking) : undefined);
+        const effortFraming = managedEffort && responsesEffortFraming(requestMessages, { provider: codexEffort ? 'openai-codex' : prepared.data.provider,
+          api: codexEffort ? 'openai-codex-responses' : 'openai-responses', model }, managedEffort);
+        const budgetMessages = effortFraming ? [...requestMessages, { id: 'native-effort-budget', role: 'system' as const,
+          timestamp: new Date(0), content: effortFraming }] : requestMessages;
         const initialFraming = contextBudget && !ownedHistory && requestOptions.tools?.length
           ? responsesInitialToolFraming(provider, model) : undefined;
         if (contextBudget) assertProviderRequestBudget(initialFraming ? [...budgetMessages, {

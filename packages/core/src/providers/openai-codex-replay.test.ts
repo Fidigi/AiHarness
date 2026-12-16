@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { estimateCanonicalProviderRequest } from '../agent/provider-request-estimate.js';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CredentialRedactor, ExtensionRegistry, JsonlSessionStore, OPENAI_CODEX_MODELS, OpenAICodexProvider, SessionManager,
   runToolLoop, serializeSessionForExport, streamProviderTurn, type ChatResponse, type Message, type ProviderOAuthCredential } from '../index.js';
@@ -92,6 +93,52 @@ it.each([
     expect(history).toEqual(before);
   }
   expect(f.calls).toHaveLength(4);
+});
+
+it('keeps the first surviving exact-owner CX effort and skips duplicates, invalid history and off-null updates', async () => {
+  const model = 'gpt-6-luna', f = fixture(model);
+  f.respond(reference.finalEvents);
+  const assistant = (id: string, level: string, extra?: Partial<Message>): Message => ({ id, role: 'assistant', content: id,
+    timestamp: new Date(2), provider: 'openai-codex', api: 'openai-codex-responses', model, metadata: { providerThinkingLevel: level }, ...extra });
+  const history = [user, assistant('foreign', 'max', { model: 'gpt-6-sol' }), assistant('wrong-api', 'max', { api: 'openai-responses' }),
+    assistant('failed', 'high', { metadata: { providerThinkingLevel: 'high', outputError: true } }), assistant('empty', 'high', { blocks: [], content: '' }),
+    assistant('invalid', 'bogus'), assistant('first', 'low'), assistant('duplicate', 'low'), assistant('changed', 'high'),
+  ];
+  const before = structuredClone(history);
+  const reply = await f.call(false, history, { thinking: 'off', reasoningSummary: 'concise' });
+  expect(reply.providerThinkingLevel).toBe('none');
+  const body = f.calls.at(-1)!;
+  expect(body.reasoning).toEqual({ effort: 'low', summary: 'concise' });
+  const frames = body.input as Array<Record<string, unknown>>;
+  expect(frames.filter(item => item.type === 'configuration_update')).toEqual([
+    { type: 'configuration_update', reasoning: { effort: 'high' } }, { type: 'configuration_update', reasoning: { effort: 'none' } },
+  ]);
+  expect(frames.at(-2)?.content).toEqual([{ type: 'output_text', text: 'changed', annotations: [] }]);
+  expect(history).toEqual(before);
+  const saved = assistant('off-reply', 'none');
+  await f.call(true, [user, saved], { thinking: 'high' });
+  expect(f.calls.at(-1)?.reasoning).toEqual({ effort: 'none', summary: 'auto' });
+  await f.call(false, [user], { thinking: 'off', model: 'gpt-6.1-sol' });
+  expect(f.calls.at(-1)?.reasoning).toBeUndefined();
+  const derived = fixture(model, true);
+  expect((await derived.call(false, history, { thinking: 'high' })).providerThinkingLevel).toBeUndefined();
+  expect(derived.calls.at(-1)?.reasoning).toEqual({ effort: 'high', summary: 'auto' });
+});
+
+it('charges effort framing against the canonical context budget only when history can emit a control', async () => {
+  const model = 'gpt-6.1-sol', f = fixture(model);
+  f.respond(reference.finalEvents);
+  const earlier = source({ content: 'earlier' }, model);
+  earlier.metadata = { providerThinkingLevel: 'low' };
+  const registry = new ExtensionRegistry();
+  const run = (messages: Message[]) => streamProviderTurn({ provider: f.provider, providerName: 'openai-codex', model, messages, tools: [],
+    thinking: 'high', extensionRegistry: registry, maxRetries: 0, contextBudget: {
+      contextWindow: estimateCanonicalProviderRequest(messages).estimatedTokens + 1, reserveTokens: 0,
+    },
+  });
+  await expect(run([user])).resolves.toMatchObject({ providerThinkingLevel: 'high' });
+  await expect(run([user, earlier, { ...user, id: 'next' }])).rejects.toThrow('owned context budget');
+  expect(f.calls).toHaveLength(1);
 });
 
 it('does not admit derived instances or mutable names as native CX replay authority', async () => {

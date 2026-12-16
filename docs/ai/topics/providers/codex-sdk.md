@@ -65,6 +65,12 @@ A hashed identity includes account, access-token generation, session, physical m
 Canonical CLI composition now accepts the existing WebSocket setting, and Server no longer suppresses native Codex under that explicit policy. The bounded receipt records fresh SDK six-frame/two-connection capture, seven old-product REDs, actual RFC6455 loopback continuation/reset, separate authenticated source-HTTP WebSocket/Disconnect and CLI composition controls. Fresh Docker build/workspace/parity/six explicit roots and724 focused cases/ten files pass. Sixteen independently confirmed pre-existing strict diagnostics in `index.test.ts` remain HOLD; new credential-union/implicit-parameter diagnostics are corrected. No new CLI-process/installed/browser/production/account or full-MOD-03 qualification is implied. Earlier incidents/waiver remain unchanged.
 
 
+## Codex Reasoning Baseline
+
+For the exact native CX facade on GPT-6 Astra/Luna/Sol and GPT-6.1 Sol, an explicit mapped effort starts at the first surviving same-provider/API/model assistant's recorded level, or at the requested level if none is recorded. Keep the start level at the request root. Send `configuration_update` only when the level changes, immediately before the corresponding assistant item group or at the request end for the next reply. `ChatResponse.providerThinkingLevel` records the effective reply effort, including `none` on profiles that support turning it off. Omitted effort, an off/null profile, unsupported profiles and derived facades keep their existing behavior.
+
+Journal and CLI projections use the existing metadata field. Failed/empty/foreign history does not set the baseline, and updates never split an assistant/tool result pair. A changing level can retain an exact cached prefix: the response-array projection does not add a second effort item to the cached assistant. This does not loosen account/model admission, fallback, exact-prefix proof or context/body budgets. The current native instruction and tool-loadout placement remains separate. See the [synthetic qualification](../../../audit/pi-functional-differences/evidence/2026-12-16-new10-inventory/README.md#codex-reasoning-baseline).
+
 ## Common Changes
 
 - Change a contract here only after inspecting its named implementation and colocated tests; use the [overview](./subscription-providers.md) for shared entry points.

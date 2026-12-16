@@ -12,7 +12,7 @@ import type {
 } from '@ai-harness/core';
 
 function providerEffort(value: unknown): string | undefined {
-  return typeof value === 'string' && ['low', 'medium', 'high', 'xhigh', 'max'].includes(value) ? value : undefined;
+  return typeof value === 'string' && ['none', 'low', 'medium', 'high', 'xhigh', 'max'].includes(value) ? value : undefined;
 }
 
 interface JsonRecord {

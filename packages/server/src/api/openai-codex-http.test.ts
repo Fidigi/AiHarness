@@ -180,7 +180,7 @@ it('owns native Codex HTTP login, encrypted restart/refresh, CX private replay a
         }
         privateActive = true; const before = responses().length;
         const response = await post('/api/agent/runs', { cwd, provider: 'openai-codex', model, input: generation === 1 ? 'probe' : 'continue',
-          ...(sessionId ? { sessionId } : {}), thinking: 'off', autoCompaction: false });
+          ...(sessionId ? { sessionId } : {}), thinking: generation === 1 ? 'high' : 'xhigh', autoCompaction: false });
         expect(response.status).toBe(202); const { run } = await response.json() as { run: { id: string; sessionId: string } }; sessionId = run.sessionId;
         await vi.waitFor(async () => expect(await fetch(base + '/api/agent/runs/' + run.id, { headers }).then(response => response.json())).toMatchObject({ phase: 'completed' }));
         expect(await readFile(marker, 'utf8')).toBe('effect\n');
@@ -188,12 +188,17 @@ it('owns native Codex HTTP login, encrypted restart/refresh, CX private replay a
         if (generation === 1) {
           expect(JSON.parse(responses()[before]!.body).tools).toContainEqual(expect.objectContaining({ type: 'function', name: 'echo' }));
           expect(JSON.parse(responses().at(-1)!.body).input).toEqual(toolInput);
-        } else expect(JSON.parse(responses().at(-1)!.body).input).toEqual([...toolInput, ...finalInput, exact.at(-1)]);
+        } else {
+          expect(JSON.parse(responses().at(-1)!.body)).toMatchObject({ reasoning: { effort: 'high', summary: 'auto' },
+            input: [...toolInput, ...finalInput, exact.at(-1), { type: 'configuration_update', reasoning: { effort: 'xhigh' } }],
+          });
+        }
         const sessionFile = path.join(dataDir, 'sessions', run.sessionId + '.jsonl'), journal = await readFile(sessionFile, 'utf8');
         const messages = journal.trim().split('\n').map(line => JSON.parse(line)).filter(entry => entry.type === 'message');
         expect(messages).toContainEqual(expect.objectContaining({ role: 'assistant', provider: 'openai-codex', api: 'openai-codex-responses', model, blocks }));
         expect(messages).toContainEqual(expect.objectContaining({ role: 'tool', toolCallId: 'call_native|fc_native', content: 'result' }));
-        expect(messages.filter(message => message.role === 'assistant')).toHaveLength(generation === 1 ? 2 : 3);
+        expect(messages.filter(message => message.role === 'assistant').map(message => message.metadata?.providerThinkingLevel))
+          .toEqual(generation === 1 ? ['high', 'high'] : ['high', 'high', 'xhigh']);
         expect((await stat(sessionFile)).mode & 0o777).toBe(0o600);
         expect(journal).not.toContain(access); expect(journal).toContain('opaque-[REDACTED]-tail');
         for (const complete of [false, true]) {

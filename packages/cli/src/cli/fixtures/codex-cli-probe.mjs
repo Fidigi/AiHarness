@@ -156,8 +156,9 @@ try {
         if (input.x !== 1) throw new Error('Invalid fixture input.');
         await appendFile(${JSON.stringify(effects)}, 'effect\\n'); return { content: 'result' };
       } });`);
+    const managedEffort = mode === 'rpc';
     const args = (resume, prompt) => ['--approve', '--no-extensions', '--no-context-files', '-e', extension, '--tools', 'echo',
-      '--provider', 'openai-codex', '--model', model, '--thinking', 'off', '--session-dir', sessions,
+      '--provider', 'openai-codex', '--model', model, '--thinking', managedEffort ? (resume ? 'xhigh' : 'high') : 'off', '--session-dir', sessions,
       ...(resume ? ['--session', journalFile] : ['--session-id', 'codex-terminal']),
       ...(mode === 'print' ? ['--print', prompt] : ['--mode', mode, ...(mode === 'rpc' ? [] : [prompt])])];
     const input = prompt => mode === 'rpc' ? JSON.stringify({ type: 'prompt', id: 'codex', message: prompt }) + '\n' : '';
@@ -203,9 +204,14 @@ try {
     const durable = await refreshed.resolve('openai-codex', { env: {}, subscriptionProvider: 'openai-codex', now: 0 });
     assert.equal(durable?.credential.type, 'oauth'); assert.equal(durable.credential.accessToken, rotatedToken); assert.equal(durable.credential.refreshToken, rotatedRefresh);
     assert.deepEqual(durable.credential.subscription, { provider: 'openai-codex', accountId: account }); assert(durable.credential.expiresAt > Date.now());
-    assert.equal(bodies().length, 3); assert.deepEqual(bodies()[2].input, [...toolInput, ...finalInput, exact.at(-1)]);
+    assert.equal(bodies().length, 3);
+    assert.deepEqual(bodies()[2].input, [...toolInput, ...finalInput, exact.at(-1),
+      ...(managedEffort ? [{ type: 'configuration_update', reasoning: { effort: 'xhigh' } }] : []),
+    ]);
+    if (managedEffort) assert.deepEqual(bodies().map(body => body.reasoning), Array(3).fill({ effort: 'high', summary: 'auto' }));
     assert.equal(await readFile(effects, 'utf8'), 'effect\n');
     const restarted = await readFile(journalFile, 'utf8'), assistants = restarted.trim().split('\n').map(line => JSON.parse(line)).filter(record => record.type === 'message' && record.role === 'assistant');
+    if (managedEffort) assert.deepEqual(assistants.map(message => message.metadata?.providerThinkingLevel), ['high', 'high', 'xhigh']);
     assert.equal(assistants.length, 3); assert.deepEqual(assistants.slice(0, 2).map(record => record.blocks), [blocks, blocks.filter(block => block.type !== 'tool_call')]);
     assert.equal(assistants[2].provider, 'openai-codex'); assert.equal(assistants[2].api, 'openai-codex-responses'); assert.equal(assistants[2].model, model);
     assert.deepEqual(assistants[2].blocks, [{ type: 'text', text: 'ok', textSignature: '{"v":1,"id":"msg_final"}' }]);

@@ -74,7 +74,8 @@ afterEach(async () => {
 });
 
 describe('Codex real WebSocket transport', () => {
-  it.each([false, true])('keeps private Codex deltas on the account socket until scope reset (changing cap=%s)', async capped => {
+  it.each(['unchanged', 'cap', 'effort'] as const)('keeps private Codex deltas on the account socket until scope reset (%s)', async variant => {
+    const capped = variant === 'cap', managed = variant === 'effort';
     const replay = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/codex-continuation-reference.json', import.meta.url), 'utf8')) as {
       events: Array<Record<string, unknown>>; finalEvents: Array<Record<string, unknown>>;
     };
@@ -116,16 +117,23 @@ describe('Codex real WebSocket transport', () => {
     const user = message('user', 'user', 'probe'), options = { tools: row.tools, sessionId: row.sessionId };
     const assistant = (response: import('./index.js').ChatResponse): Message => ({ ...response, id: 'assistant', role: 'assistant', timestamp: new Date(2) });
     try {
-      const cap = (maxTokens: number) => capped ? { ...options, maxTokens } : options;
-      const first = await provider.chat([user], cap(256));
-      const history: Message[] = [user, assistant(first), { id: 'result', role: 'tool', name: 'echo', toolCallId: first.toolCalls![0].id, content: 'result', timestamp: new Date(3) }];
-      const final = await provider.chat(history, cap(64));
-      const next = [...history, assistant(final), message('next', 'user', 'continue')];
-      const third = await provider.chat(next, cap(32));
-      const expected = capped ? row.frames.map((frame, index) => ({ ...frame, max_output_tokens: [256, 64, 32][index] })) : row.frames;
+      const opts = (maxTokens: number, thinking: 'low' | 'high') => capped ? { ...options, maxTokens } : managed ? { ...options, thinking } : options;
+      const saved = (reply: import('./index.js').ChatResponse): Message => ({ ...assistant(reply),
+        ...(managed ? { metadata: { providerThinkingLevel: reply.providerThinkingLevel } } : {}),
+      });
+      const first = await provider.chat([user], opts(256, 'low'));
+      const history: Message[] = [user, saved(first), { id: 'result', role: 'tool', name: 'echo', toolCallId: first.toolCalls![0].id, content: 'result', timestamp: new Date(3) }];
+      const final = await provider.chat(history, opts(64, 'high'));
+      const next = [...history, saved(final), message('next', 'user', 'continue')];
+      const third = await provider.chat(next, opts(32, 'high'));
+      const expected = row.frames.map((frame, index) => capped ? { ...frame, max_output_tokens: [256, 64, 32][index] } : managed ? {
+        ...frame, reasoning: { effort: 'low', summary: 'auto' }, input: index === 1 ? [...frame.input as unknown[],
+          { type: 'configuration_update', reasoning: { effort: 'high' } }] : frame.input,
+      } : frame);
+      if (managed) expect([first, final, third].map(reply => reply.providerThinkingLevel)).toEqual(['low', 'high', 'high']);
       expect(requests).toEqual(expected); expect(upgrades).toHaveLength(1); expect(sockets.size).toBe(1);
       if (capped) {
-        await provider.chat([...next, assistant(third), message('changed', 'user', 'continue again')], { ...cap(128), systemPrompt: 'Changed instructions' });
+        await provider.chat([...next, assistant(third), message('changed', 'user', 'continue again')], { ...opts(128, 'high'), systemPrompt: 'Changed instructions' });
         expect(requests[3]).not.toHaveProperty('previous_response_id');
         expect(requests[3]).toMatchObject({ instructions: 'Changed instructions', max_output_tokens: 128, input: expect.arrayContaining([
           expect.objectContaining({ type: 'function_call', name: 'echo', call_id: 'call_native', status: 'completed' }),
@@ -133,7 +141,7 @@ describe('Codex real WebSocket transport', () => {
         ]) });
       }
       await closeProviderNetworkDispatchers(scope); await waitForCondition(() => sockets.size === 0);
-      await provider.chat([user], cap(256)); expect(upgrades).toHaveLength(2); expect(requests.at(-1)).toEqual(expected[0]);
+      await provider.chat([user], opts(256, 'low')); expect(upgrades).toHaveLength(2); expect(requests.at(-1)).toEqual(expected[0]);
       expect(upgrades).toEqual(Array(2).fill({ account: accountId, bearer: 'Bearer ' + accessToken, beta: 'responses_websockets=2026-02-06' }));
       expect(fetcher).toHaveBeenCalledTimes(capped ? 5 : 4);
     } finally {

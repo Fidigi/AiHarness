@@ -131,23 +131,37 @@ function historicalEffort(message: Message, owner: ResponsesReplayOwner): Respon
   if (message.role !== 'assistant' || message.provider !== owner.provider || message.model !== owner.model
     || message.api !== owner.api || message.metadata?.outputError) return undefined;
   const effort = message.metadata?.providerThinkingLevel;
-  return isResponsesEffort(effort) ? effort : undefined;
+  return isResponsesEffort(effort) || owner.api === 'openai-codex-responses' && effort === 'none' ? effort : undefined;
 }
 const effortItem = (effort: ResponsesEffort) => ({ type: 'configuration_update', reasoning: { effort } });
 /** Conservative canonical estimate; only the wire projection decides which historical slots survive. */
-export function responsesEffortFraming(messages: Message[], owner: ResponsesReplayOwner, effort: ResponsesEffort): string {
-  return JSON.stringify([...messages.flatMap(message => {
+export function responsesEffortFraming(messages: Message[], owner: ResponsesReplayOwner, effort: ResponsesEffort): string | undefined {
+  const controls = [...messages.flatMap(message => {
     const previous = historicalEffort(message, owner);
     return previous ? [effortItem(previous)] : [];
-  }), effortItem(effort)]);
-}
-export function applyResponsesEffort(body: { input: Item[]; reasoning?: unknown }, effort: ResponsesEffort): void {
-  const anchors = effortAnchors.get(body);
-  body.input = [...body.input.flatMap(item => {
-    const previous = anchors?.get(item);
-    return previous ? [effortItem(previous), item] : [item];
   }), effortItem(effort)];
-  body.reasoning = { effort: 'medium', summary: 'auto' };
+  // Codex uses at least one of these values as the top-level baseline, never as an item.
+  if (owner.api === 'openai-codex-responses') controls.shift();
+  return controls.length ? JSON.stringify(controls) : undefined;
+}
+export function applyResponsesEffort(body: { input: Item[]; reasoning?: unknown }, effort: ResponsesEffort,
+  baseline: 'fixed' | 'initial' = 'fixed', supportsNone = false): void {
+  const anchors = effortAnchors.get(body);
+  let first: ResponsesEffort | undefined, previous: ResponsesEffort | undefined;
+  const emit = (level: ResponsesEffort): Item[] => {
+    if (level === 'none' && !supportsNone) return [];
+    if (baseline === 'initial') {
+      if (previous === level) return [];
+      previous = level;
+      if (first === undefined) { first = level; return []; }
+    }
+    return [effortItem(level)];
+  };
+  body.input = [...body.input.flatMap(item => {
+    const saved = anchors?.get(item);
+    return saved ? [...emit(saved), item] : [item];
+  }), ...emit(effort)];
+  body.reasoning = { ...(record(body.reasoning) ? body.reasoning : { summary: 'auto' }), effort: first ?? 'medium' };
   requestEfforts.set(body, effort);
 }
 

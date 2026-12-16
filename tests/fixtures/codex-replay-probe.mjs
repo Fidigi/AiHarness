@@ -18,7 +18,9 @@ const user = { id: 'u', role: 'user', content: 'probe', timestamp: new Date(1) }
 for (const row of reference.rows) {
   const provider = new OpenAICodexProvider({ type: 'not-api-key', model: row.model }, async () => available ? credential : undefined);
   events = reference.events;
-  const first = await provider.chat([user], { tools: reference.tools });
+  const managed = row.model === 'gpt-6.1-sol';
+  const first = await provider.chat([user], { tools: reference.tools, ...(managed ? { thinking: 'low' } : {}) });
+  if (managed) assert.equal(first.providerThinkingLevel, 'low');
   assert.equal(first.api, 'openai-codex-responses'); assert.equal(first.provider, 'openai-codex'); assert.equal(first.model, row.model);
   assert.deepEqual(first.toolCalls, [{ id: 'call_native|fc_native', name: 'echo', input: { x: 1 } }]);
   assert.deepEqual(first.blocks, row.firstObserved.content.map(block => block.type === 'thinking'
@@ -35,10 +37,19 @@ for (const row of reference.rows) {
     if (vector.case === 'expurgated') for (const block of message.blocks) { delete block.thinkingSignature; delete block.textSignature; }
     const history = [user, message, ...(vector.case === 'failed' ? [] : [{ id: 'result', role: 'tool', name: 'echo', toolCallId: 'call_native|fc_native', content: 'result', timestamp: new Date(3) }]),
       { id: 'next', role: 'user', content: 'continue', timestamp: new Date(4) }];
-    const before = JSON.stringify(history); events = reference.finalEvents;
+    events = reference.finalEvents;
     const cap = vector.case === 'exact' ? 8 : undefined;
-    await provider.chat(history, { tools: reference.tools, maxTokens: cap });
-    assert.deepEqual(request.input, vector.expected.map(item => item.type === 'function_call' ? { ...item, status: 'completed' } : item));
+    const replayEffort = managed && vector.case === 'exact';
+    if (replayEffort) message.metadata = { providerThinkingLevel: first.providerThinkingLevel };
+    const before = JSON.stringify(history);
+    const result = await provider.chat(history, { tools: reference.tools, maxTokens: cap, ...(replayEffort ? { thinking: 'high' } : {}) });
+    const expected = vector.expected.map(item => item.type === 'function_call' ? { ...item, status: 'completed' } : item);
+    if (replayEffort) {
+      expected.push({ type: 'configuration_update', reasoning: { effort: 'high' } });
+      assert.deepEqual(request.reasoning, { effort: 'low', summary: 'auto' });
+      assert.equal(result.providerThinkingLevel, 'high');
+    }
+    assert.deepEqual(request.input, expected);
     assert.equal(request.max_output_tokens, cap === undefined ? undefined : 16);
     assert.equal(JSON.stringify(history), before);
   }

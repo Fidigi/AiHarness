@@ -2,8 +2,8 @@ import type { Message } from '../types/index.js';
 import type { ChatOptions, ResponsesChatOptions } from './index.js';
 import type { ProviderOAuthCredential } from './credentials.js';
 import { openAICodexAccountId } from './openai-codex-oauth.js';
-import { applyResponsesReplay } from './responses-replay.js';
-import { applyNativeResponsesToolPolicy, applyNativeResponsesToolHistory } from './openai-responses.js';
+import { applyResponsesEffort, applyResponsesReplay } from './responses-replay.js';
+import { applyNativeResponsesToolPolicy, applyNativeResponsesToolHistory, isResponsesEffort, type ResponsesEffort } from './openai-responses.js';
 
 export const OPENAI_CODEX_RESPONSES_URL = 'https://chatgpt.com/backend-api/codex/responses';
 // Models endpoint contract reviewed separately against official Codex rust-v0.167.2.
@@ -14,6 +14,7 @@ export interface OpenAICodexModel {
   readonly contextWindow: number; readonly maxTokens: number;
   readonly input: readonly ('text' | 'image')[];
   readonly supportsMidConvoSystemMessages?: boolean;
+  readonly supportsMidConvoEffort?: boolean;
   readonly thinkingLevelMap: Readonly<Partial<Record<'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max', string | null>>>;
 }
 export interface OpenAICodexChatOptions extends ChatOptions {
@@ -27,8 +28,8 @@ const models: OpenAICodexModel[] = [
   { id: 'gpt-5.3-codex-spark', name: 'GPT-5.3 Codex Spark', api: 'openai-codex-responses', provider: 'openai-codex', contextWindow: 128000, maxTokens: 128000, input: ['text'], thinkingLevelMap: { xhigh: 'xhigh', minimal: 'low' } },
   { id: 'gpt-5.5', name: 'GPT-5.5', api: 'openai-codex-responses', provider: 'openai-codex', contextWindow: 272000, maxTokens: 128000, input: ['text', 'image'], supportsMidConvoSystemMessages: true, thinkingLevelMap: { xhigh: 'xhigh', minimal: 'low' } },
   ...(['luna', 'sol', 'terra'] as const).map(suffix => ({ id: `gpt-5.6-${suffix}`, name: `GPT-5.6 ${suffix.charAt(0).toUpperCase() + suffix.slice(1)}`, api: 'openai-codex-responses' as const, provider: 'openai-codex' as const, contextWindow: 272000, maxTokens: 128000, input: ['text', 'image'] as const, supportsMidConvoSystemMessages: true, thinkingLevelMap: { xhigh: 'xhigh', max: 'max', minimal: 'low' } })),
-  ...(['astra', 'luna', 'sol'] as const).map(suffix => ({ id: `gpt-6-${suffix}`, name: `GPT-6 ${suffix.charAt(0).toUpperCase() + suffix.slice(1)}`, api: 'openai-codex-responses' as const, provider: 'openai-codex' as const, contextWindow: 272000, maxTokens: 128000, input: ['text', 'image'] as const, supportsMidConvoSystemMessages: true, thinkingLevelMap: { off: suffix === 'astra' ? null : 'none', minimal: 'low', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' } })),
-  { id: 'gpt-6.1-sol', name: 'GPT-6.1 Sol', api: 'openai-codex-responses', provider: 'openai-codex', contextWindow: 272000, maxTokens: 128000, input: ['text', 'image'], supportsMidConvoSystemMessages: true, thinkingLevelMap: { off: null, minimal: 'low', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' } },
+  ...(['astra', 'luna', 'sol'] as const).map(suffix => ({ id: `gpt-6-${suffix}`, name: `GPT-6 ${suffix.charAt(0).toUpperCase() + suffix.slice(1)}`, api: 'openai-codex-responses' as const, provider: 'openai-codex' as const, contextWindow: 272000, maxTokens: 128000, input: ['text', 'image'] as const, supportsMidConvoSystemMessages: true, supportsMidConvoEffort: true, thinkingLevelMap: { off: suffix === 'astra' ? null : 'none', minimal: 'low', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' } })),
+  { id: 'gpt-6.1-sol', name: 'GPT-6.1 Sol', api: 'openai-codex-responses', provider: 'openai-codex', contextWindow: 272000, maxTokens: 128000, input: ['text', 'image'], supportsMidConvoSystemMessages: true, supportsMidConvoEffort: true, thinkingLevelMap: { off: null, minimal: 'low', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' } },
 ];
 for (const model of models) { Object.freeze(model.input); Object.freeze(model.thinkingLevelMap); Object.freeze(model); }
 export const OPENAI_CODEX_MODELS: readonly OpenAICodexModel[] = Object.freeze(models);
@@ -47,6 +48,17 @@ export function openAICodexHeaders(credential: ProviderOAuthCredential): Record<
   const current = openAICodexCredential(credential);
   return { Authorization: `Bearer ${current.accessToken}`, 'chatgpt-account-id': current.subscription.accountId,
     'OpenAI-Beta': 'responses=experimental', originator: 'ai-harness', 'User-Agent': 'AiHarness/0.1.0' };
+}
+
+function resolveCodexEffort(model: OpenAICodexModel, requested: ChatOptions['thinking']): string | null {
+  return requested === undefined || requested === 'off' ? model.thinkingLevelMap.off ?? (model.thinkingLevelMap.off === null ? null : 'none')
+    : model.thinkingLevelMap[requested] ?? requested;
+}
+export function openAICodexManagedEffort(id: string, requested: ChatOptions['thinking']): ResponsesEffort | undefined {
+  const model = models.find(row => row.id === id);
+  if (!model?.supportsMidConvoEffort || requested === undefined) return undefined;
+  const effort = resolveCodexEffort(model, requested);
+  return effort === 'none' || isResponsesEffort(effort) ? effort : undefined;
 }
 
 /** CX request policy. Native caller limits are explicit and bounded by the selected CX profile. */
@@ -68,7 +80,7 @@ export function openAICodexBody(model: OpenAICodexModel, messages: readonly Mess
   // Omitted/empty system slots must not advance the private replay converter's cursor.
   const history = messages.filter(message => message !== initial
     && (message.role !== 'system' || model.supportsMidConvoSystemMessages && message.content.length > 0));
-  let input: Record<string, unknown>[] = [];
+  const input: Record<string, unknown>[] = [];
   for (const message of history) {
     if (message.role === 'system') { input.push({ role: 'developer', content: message.content }); continue; }
     if (message.role === 'tool') {
@@ -90,7 +102,10 @@ export function openAICodexBody(model: OpenAICodexModel, messages: readonly Mess
     ] });
     for (const call of message.toolCalls ?? []) input.push({ type: 'function_call', call_id: call.id.split('|')[0], name: call.name, arguments: JSON.stringify(call.input) });
   }
+  const requested = options.thinking, effort = resolveCodexEffort(model, requested);
+  const managed = nativeReplay && model.supportsMidConvoEffort && requested !== undefined && (effort === 'none' || isResponsesEffort(effort)) ? effort : undefined;
   let replayHistory = history;
+  const wire = { input };
   if (nativeReplay) {
     replayHistory = history.map(message => message.role !== 'assistant' || message.blocks ? message : { ...message,
       blocks: [
@@ -98,27 +113,24 @@ export function openAICodexBody(model: OpenAICodexModel, messages: readonly Mess
         ...(message.toolCalls ?? []).map(call => ({ type: 'tool_call' as const, ...call })),
       ],
     });
-    const body = { input }, owner = { provider: 'openai-codex', api: 'openai-codex-responses', model: model.id };
-    applyResponsesReplay(body, replayHistory, owner);
-    input = body.input;
+    applyResponsesReplay(wire, replayHistory, { provider: 'openai-codex', api: 'openai-codex-responses', model: model.id }, managed !== undefined);
   }
   if (!nativeReplay && options.tools?.some(tool => tool.constrainedSampling)) throw new Error('OpenAI Codex constrained tools require native construction.');
   const cap = nativeReplay ? options.maxTokens : undefined;
   if (cap !== undefined && (!Number.isSafeInteger(cap) || cap < 1 || cap > model.maxTokens)) throw new Error('Invalid OpenAI Codex output limit.');
-  const requested = options.thinking;
-  const effort = requested === undefined || requested === 'off' ? model.thinkingLevelMap.off ?? (model.thinkingLevelMap.off === null ? null : 'none') : model.thinkingLevelMap[requested] ?? requested;
-  const body = { model: model.id, store: false, stream: true as const,
-    instructions, input,
+  const body = Object.assign(wire, { model: model.id, store: false, stream: true as const,
+    instructions,
     text: { verbosity: options.textVerbosity ?? 'low' }, include: ['reasoning.encrypted_content'], tool_choice: options.toolChoice ?? 'auto', parallel_tool_calls: true,
     ...(options.temperature === undefined ? {} : { temperature: options.temperature }),
     ...(cap === undefined ? {} : { max_output_tokens: Math.max(16, cap) }),
     ...(effort === null ? {} : { reasoning: { effort, ...(requested !== undefined ? { summary: options.reasoningSummary ?? 'auto' } : {}) } }),
     ...(options.tools?.length ? { tools: options.tools.map(tool => ({ type: 'function', name: tool.name, description: tool.description, parameters: structuredClone(tool.parameters), strict: null })) } : {}),
     ...(options.sessionId ? { prompt_cache_key: options.sessionId } : {}),
-  };
+  });
   // All nine pinned CX profiles support strict schema and OpenAI grammar tools.
   applyNativeResponsesToolPolicy(body, { ...options, toolChoice: options.toolChoice ?? 'auto' }, true, null);
   if (nativeReplay) {
+    if (managed) applyResponsesEffort(body, managed, 'initial', model.thinkingLevelMap.off === 'none');
     applyNativeResponsesToolHistory(body, replayHistory, 'openai-codex', model.id, 'openai-codex-responses');
     for (const item of body.input) if (item.type === 'function_call' || item.type === 'custom_tool_call') item.status = 'completed';
   }

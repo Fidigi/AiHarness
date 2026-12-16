@@ -70,7 +70,7 @@ import { createMistralCapture, mistralReplayMessages } from './mistral-replay.js
 import { MISTRAL_DEFAULT_MODEL } from './mistral-metadata.js';
 import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassifierAccount, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, type GitHubCopilotChatOptions } from './github-copilot.js';
 import type { ProviderOAuthCredential } from './credentials.js';
-import { OPENAI_CODEX_MODELS, OPENAI_CODEX_MODELS_URL, OPENAI_CODEX_RESPONSES_URL, openAICodexModel, openAICodexCredential, openAICodexHeaders, openAICodexBody, openAICodexAccountModels, type OpenAICodexChatOptions } from './openai-codex.js';
+import { OPENAI_CODEX_MODELS, OPENAI_CODEX_MODELS_URL, OPENAI_CODEX_RESPONSES_URL, openAICodexModel, openAICodexCredential, openAICodexHeaders, openAICodexBody, openAICodexAccountModels, openAICodexManagedEffort, type OpenAICodexChatOptions } from './openai-codex.js';
 import { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, OPENCODE_DEFAULT_MODEL, opencodeProfile, opencodeBase, opencodeHeaders, prepareOpenCodeMessage, prepareOpenCodeChat, prepareOpenCodeResponse, prepareOpenCodeOutputBudget, opencodeUsage, mergeOpenCodeUsage, opencodeReasoning, validateOpenCodeMessage, validateOpenCodeChat, opencodeMessageText, opencodeStreamValidator, opencodeFailure, opencodeGoogleBody } from './opencode.js';
 export { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS } from './opencode.js';
 import { BASETEN_CLASSIFIER_MODELS, OPENCODE_GO_CLASSIFIER_MODELS, type BoundClassifierProfile } from './managed-system-one.js';
@@ -353,7 +353,7 @@ export interface ChatResponse {
   provider?: string;
   thinkingLevel?: ThinkingLevel;
   /** Physical managed effort for replay, never inferred from a virtual/logical selection. */
-  providerThinkingLevel?: Exclude<ThinkingLevel, 'off' | 'minimal'>;
+  providerThinkingLevel?: Exclude<ThinkingLevel, 'off' | 'minimal'> | 'none';
   selection?: { provider: string; id: string; thinkingLevel: ThinkingLevel };
   /** Explicit provider length exhaustion; never inferred from prose or missing output. */
   stopReason?: 'length';
@@ -3978,6 +3978,9 @@ export class OpenAiResponsesProvider extends AiProvider {
 }
 
 const nativeCodexResponses = new WeakSet<AiProvider>();
+export function nativeCodexEffortForBudget(provider: AiProvider, model: string, thinking: ThinkingLevel | undefined) {
+  return nativeCodexResponses.has(provider) ? openAICodexManagedEffort(model, thinking) : undefined;
+}
 class OpenAICodexResponsesDelegate extends OpenAiResponsesProvider {
   constructor(config: ProviderConfig, private readonly credential: ReturnType<typeof openAICodexCredential>, private readonly generation: string) { super(config); }
   override getModelApi(): string { return 'openai-codex-responses'; }
@@ -3991,7 +3994,7 @@ class OpenAICodexResponsesDelegate extends OpenAiResponsesProvider {
   protected override responseContinuationInput(response: ChatResponse, body: ResponsesRequest, options?: OpenAICodexChatOptions): ResponsesInput | undefined {
     if (!nativeCodexResponses.has(this)) return super.responseContinuationInput(response, body, options);
     return this.requestBody([{ ...response, provider: 'openai-codex', api: 'openai-codex-responses', model: body.model,
-      id: randomUUID(), role: 'assistant', timestamp: new Date() }], { ...options, model: body.model }).input;
+      id: randomUUID(), role: 'assistant', timestamp: new Date() }], { ...options, model: body.model, thinking: undefined }).input;
   }
   protected override responseUrl(): string { return OPENAI_CODEX_RESPONSES_URL; }
   protected override requiresCompleteSseResponse(): boolean { return true; }
