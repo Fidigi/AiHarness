@@ -74,7 +74,7 @@ afterEach(async () => {
 });
 
 describe('Codex real WebSocket transport', () => {
-  it('keeps private tool/final deltas on the account socket and discards them on scope reset', async () => {
+  it.each([false, true])('keeps private Codex deltas on the account socket until scope reset (changing cap=%s)', async capped => {
     const replay = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/codex-continuation-reference.json', import.meta.url), 'utf8')) as {
       events: Array<Record<string, unknown>>; finalEvents: Array<Record<string, unknown>>;
     };
@@ -116,15 +116,26 @@ describe('Codex real WebSocket transport', () => {
     const user = message('user', 'user', 'probe'), options = { tools: row.tools, sessionId: row.sessionId };
     const assistant = (response: import('./index.js').ChatResponse): Message => ({ ...response, id: 'assistant', role: 'assistant', timestamp: new Date(2) });
     try {
-      const first = await provider.chat([user], options);
+      const cap = (maxTokens: number) => capped ? { ...options, maxTokens } : options;
+      const first = await provider.chat([user], cap(256));
       const history: Message[] = [user, assistant(first), { id: 'result', role: 'tool', name: 'echo', toolCallId: first.toolCalls![0].id, content: 'result', timestamp: new Date(3) }];
-      const final = await provider.chat(history, options);
-      await provider.chat([...history, assistant(final), message('next', 'user', 'continue')], options);
-      expect(requests).toEqual(row.frames); expect(upgrades).toHaveLength(1); expect(sockets.size).toBe(1);
+      const final = await provider.chat(history, cap(64));
+      const next = [...history, assistant(final), message('next', 'user', 'continue')];
+      const third = await provider.chat(next, cap(32));
+      const expected = capped ? row.frames.map((frame, index) => ({ ...frame, max_output_tokens: [256, 64, 32][index] })) : row.frames;
+      expect(requests).toEqual(expected); expect(upgrades).toHaveLength(1); expect(sockets.size).toBe(1);
+      if (capped) {
+        await provider.chat([...next, assistant(third), message('changed', 'user', 'continue again')], { ...cap(128), systemPrompt: 'Changed instructions' });
+        expect(requests[3]).not.toHaveProperty('previous_response_id');
+        expect(requests[3]).toMatchObject({ instructions: 'Changed instructions', max_output_tokens: 128, input: expect.arrayContaining([
+          expect.objectContaining({ type: 'function_call', name: 'echo', call_id: 'call_native', status: 'completed' }),
+          expect.objectContaining({ type: 'function_call_output', call_id: 'call_native', output: 'result' }),
+        ]) });
+      }
       await closeProviderNetworkDispatchers(scope); await waitForCondition(() => sockets.size === 0);
-      await provider.chat([user], options); expect(upgrades).toHaveLength(2); expect(requests[3]).toEqual(row.frames[0]);
+      await provider.chat([user], cap(256)); expect(upgrades).toHaveLength(2); expect(requests.at(-1)).toEqual(expected[0]);
       expect(upgrades).toEqual(Array(2).fill({ account: accountId, bearer: 'Bearer ' + accessToken, beta: 'responses_websockets=2026-02-06' }));
-      expect(fetcher).toHaveBeenCalledTimes(4);
+      expect(fetcher).toHaveBeenCalledTimes(capped ? 5 : 4);
     } finally {
       fetcher.mockRestore(); await closeProviderNetworkDispatchers(scope, { permanent: true });
       for (const socket of sockets) socket.destroy(); await new Promise<void>(resolve => server.close(() => resolve()));

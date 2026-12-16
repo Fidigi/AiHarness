@@ -3520,8 +3520,10 @@ async function* responsesWebSocketEvents(
   }
 }
 
-function responseRequestComparable(body: ResponsesRequest): string {
+function responseRequestComparable(body: ResponsesRequest, nativeCodex: boolean): string {
   const { input: _input, previous_response_id: _previous, ...rest } = body;
+  // Codex applies this limit to the new response only, not the retained prefix.
+  if (nativeCodex) delete rest.max_output_tokens;
   return JSON.stringify(rest);
 }
 
@@ -3529,7 +3531,8 @@ function cachedResponsesBody(
   body: ResponsesRequest,
   continuation: ResponsesContinuation | undefined,
 ): ResponsesRequest {
-  if (!continuation || responseRequestComparable(body) !== responseRequestComparable(continuation.request)) return body;
+  const nativeCodex = nativeResponsesOwners.get(body)?.api === 'openai-codex-responses';
+  if (!continuation || responseRequestComparable(body, nativeCodex) !== responseRequestComparable(continuation.request, nativeCodex)) return body;
   const baseline = [...continuation.request.input, ...continuation.responseInput];
   if (body.input.length < baseline.length
     || JSON.stringify(body.input.slice(0, baseline.length)) !== JSON.stringify(baseline)) return body;

@@ -57,7 +57,7 @@ it.each(reference.rows)('matches the independently normalized SDK body for $mode
   const before = JSON.stringify({ user, options });
   const reply = await f.provider.chat([user], options);
   expect(f.calls.map(call => call.url)).toEqual([OPENAI_CODEX_MODELS_URL, row.request.url]);
-  expect(f.calls[1].body).toEqual(row.request.body);
+  expect(f.calls[1].body).toEqual({ ...row.request.body, ...(row.case === 'thinking' ? { max_output_tokens: 64 } : {}) });
   for (const call of f.calls) {
     expect(call.headers.get('authorization')).toBe('Bearer ' + accessToken);
     expect(call.headers.get('chatgpt-account-id')).toBe(accountId);
@@ -68,6 +68,22 @@ it.each(reference.rows)('matches the independently normalized SDK body for $mode
   expect(reply).toMatchObject({ content: 'ok', provider: 'openai-codex', api: 'openai-codex-responses', model: row.model });
   expect(reply.usage?.costUsd).toBeUndefined();
   expect(JSON.stringify({ user, options })).toBe(before);
+});
+
+it('bounds explicit native Codex output without changing omission or granting derived transports a cap', async () => {
+  const f = fixture();
+  await f.provider.chat([user], { maxTokens: 1 });
+  expect(f.calls.at(-1)?.body?.max_output_tokens).toBe(16);
+  await f.provider.chat([user]);
+  expect(f.calls.at(-1)?.body).not.toHaveProperty('max_output_tokens');
+  const sent = f.calls.filter(call => call.body).length;
+  for (const maxTokens of [0, -1, 1.5, 128_001, Number.POSITIVE_INFINITY]) {
+    await expect(f.provider.chat([user], { maxTokens })).rejects.toThrow('OpenAI Codex request failed.');
+  }
+  expect(f.calls.filter(call => call.body)).toHaveLength(sent);
+  class Derived extends OpenAICodexProvider {}
+  await new Derived({ type: 'openai-codex', model: OPENAI_CODEX_MODELS[0].id }, f.source).chat([user], { maxTokens: 64 });
+  expect(f.calls.at(-1)?.body).not.toHaveProperty('max_output_tokens');
 });
 
 it('intersects discovery with account-listed pinned models, never static/custom fallback on failure', async () => {
@@ -248,7 +264,7 @@ it('retains native composite tool IDs and accepts paired text tool results', asy
     { id: 'result', role: 'tool', toolCallId: 'call_fixture|fc_fixture', content: 'result', timestamp: new Date(3) }]);
   expect(f.calls.at(-1)?.body?.input).toEqual([
     { role: 'user', content: [{ type: 'input_text', text: 'probe' }] },
-    { type: 'function_call', id: 'fc_fixture', call_id: 'call_fixture', name: 'echo', arguments: '{"x":1}' },
+    { type: 'function_call', id: 'fc_fixture', call_id: 'call_fixture', name: 'echo', arguments: '{"x":1}', status: 'completed' },
     { type: 'function_call_output', call_id: 'call_fixture', output: 'result' },
   ]);
 });
@@ -330,7 +346,9 @@ it.each(['gpt-5.3-codex-spark', 'gpt-6.1-sol'])('%s maps raw grammar input and p
       const history: Message[] = [user, assistant, { id: 'result', role: 'tool', name: 'echo', toolCallId: 'call_native|ctc_native', content: 'result', timestamp: new Date(3) }];
       const before = structuredClone(history);
       await call(history, vector.case === 'function' ? [{ ...grammarTool, constrainedSampling: false }] : [grammarTool]);
-      expect(f.calls.at(-1)?.body?.input, vector.case).toEqual(vector.expected); expect(history).toEqual(before);
+      expect(f.calls.at(-1)?.body?.input, vector.case).toEqual(vector.expected.map(item =>
+        item.type === 'function_call' || item.type === 'custom_tool_call' ? { ...item, status: 'completed' } : item));
+      expect(history).toEqual(before);
     }
   }
 });

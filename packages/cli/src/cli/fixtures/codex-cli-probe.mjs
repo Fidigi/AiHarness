@@ -163,7 +163,8 @@ try {
     const input = prompt => mode === 'rpc' ? JSON.stringify({ type: 'prompt', id: 'codex', message: prompt }) + '\n' : '';
     const row = replay.rows.find(row => row.model === model);
     const redact = value => JSON.parse(JSON.stringify(value).replaceAll('opaque-sensitive-tail', 'opaque-[REDACTED]-tail'));
-    const exact = redact(row.projections.find(vector => vector.case === 'exact').expected), toolInput = exact.slice(0, -1);
+    const exact = redact(row.projections.find(vector => vector.case === 'exact').expected)
+      .map(item => item.type === 'function_call' ? { ...item, status: 'completed' } : item), toolInput = exact.slice(0, -1);
     const finalInput = exact.slice(1, -2).filter(item => item.type !== 'function_call');
     const blocks = redact(row.firstObserved.content.map(block => block.type === 'thinking'
       ? { type: 'reasoning', text: block.thinking, thinkingSignature: block.thinkingSignature }

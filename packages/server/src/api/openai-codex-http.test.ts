@@ -73,7 +73,8 @@ it('owns native Codex HTTP login, encrypted restart/refresh, CX private replay a
   };
   const row = replay.rows.find(row => row.model === model)!;
   const redacted = <T>(value: T): T => JSON.parse(JSON.stringify(value).replaceAll('opaque-sensitive-tail', 'opaque-[REDACTED]-tail'));
-  const exact = redacted(row.projections.find(projection => projection.case === 'exact')!.expected), toolInput = exact.slice(0, -1);
+  const exact = redacted(row.projections.find(projection => projection.case === 'exact')!.expected)
+    .map(item => item.type === 'function_call' ? { ...item, status: 'completed' } : item), toolInput = exact.slice(0, -1);
   const finalInput = exact.slice(1, -2).filter(item => item.type !== 'function_call');
   const blocks = redacted(row.firstObserved.content.map(block => block.type === 'thinking'
     ? { type: 'reasoning', text: block.thinking, thinkingSignature: block.thinkingSignature }

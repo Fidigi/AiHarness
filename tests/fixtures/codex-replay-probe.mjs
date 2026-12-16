@@ -36,7 +36,11 @@ for (const row of reference.rows) {
     const history = [user, message, ...(vector.case === 'failed' ? [] : [{ id: 'result', role: 'tool', name: 'echo', toolCallId: 'call_native|fc_native', content: 'result', timestamp: new Date(3) }]),
       { id: 'next', role: 'user', content: 'continue', timestamp: new Date(4) }];
     const before = JSON.stringify(history); events = reference.finalEvents;
-    await provider.chat(history, { tools: reference.tools }); assert.deepEqual(request.input, vector.expected); assert.equal(JSON.stringify(history), before);
+    const cap = vector.case === 'exact' ? 8 : undefined;
+    await provider.chat(history, { tools: reference.tools, maxTokens: cap });
+    assert.deepEqual(request.input, vector.expected.map(item => item.type === 'function_call' ? { ...item, status: 'completed' } : item));
+    assert.equal(request.max_output_tokens, cap === undefined ? undefined : 16);
+    assert.equal(JSON.stringify(history), before);
   }
   available = false; const count = posts;
   await assert.rejects(provider.chat([user])); assert.equal(posts, count); available = true;

@@ -39,6 +39,7 @@ function source(response: ChatResponse, model: string): Message {
   return { id: 'assistant', role: 'assistant', timestamp: new Date(2), content: response.content,
     blocks: structuredClone(response.blocks), toolCalls: structuredClone(response.toolCalls), provider: 'openai-codex', api: 'openai-codex-responses', model };
 }
+const currentReplay = (input: Array<Record<string, unknown>>) => input.map(item => item.type === 'function_call' ? { ...item, status: 'completed' } : item);
 it.each(reference.rows)('$model captures and replays independently bound native/foreign complete input arrays through both facades', async row => {
   const f = fixture(row.model);
   for (const stream of [false, true]) {
@@ -63,7 +64,7 @@ it.each(reference.rows)('$model captures and replays independently bound native/
         { id: 'continue', role: 'user', content: 'continue', timestamp: new Date(4) }];
       const before = structuredClone(history);
       await f.call(stream, history, { tools: reference.tools, systemPrompt: 'Follow instructions' });
-      expect(f.calls.at(-1)?.input, `${stream}/${projection.case}`).toEqual(projection.expected);
+      expect(f.calls.at(-1)?.input, `${stream}/${projection.case}`).toEqual(currentReplay(projection.expected));
       expect(history).toEqual(before);
     }
   }
@@ -74,7 +75,7 @@ it.each([
   { model: 'gpt-5.5', inPlace: true }, { model: 'gpt-5.3-codex-spark', inPlace: false },
 ])('$model preserves system updates and private replay without mutating history', async ({ model, inPlace }) => {
   const f = fixture(model), row = reference.rows.find(row => row.model === model)!;
-  const exact = row.projections.find(projection => projection.case === 'exact')!.expected;
+  const exact = currentReplay(row.projections.find(projection => projection.case === 'exact')!.expected);
   const initial: Message = { ...user, id: 'initial', role: 'system', content: 'History prompt' };
   const update: Message = { ...initial, id: 'update', content: 'Use the revised instructions.' };
   const lastUpdate: Message = { ...update, id: 'last-update', content: 'Keep the tool result.' };

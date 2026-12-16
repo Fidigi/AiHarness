@@ -49,7 +49,7 @@ export function openAICodexHeaders(credential: ProviderOAuthCredential): Record<
     'OpenAI-Beta': 'responses=experimental', originator: 'ai-harness', 'User-Agent': 'AiHarness/0.1.0' };
 }
 
-/** CX request policy. Never posts API-key OpenAI output/store fields or infers a different owner. */
+/** CX request policy. Native caller limits are explicit and bounded by the selected CX profile. */
 export function openAICodexBody(model: OpenAICodexModel, messages: readonly Message[], options: OpenAICodexChatOptions = {}, nativeReplay = false) {
   const levels = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
   if (options.thinking !== undefined && (!levels.includes(options.thinking)
@@ -103,19 +103,25 @@ export function openAICodexBody(model: OpenAICodexModel, messages: readonly Mess
     input = body.input;
   }
   if (!nativeReplay && options.tools?.some(tool => tool.constrainedSampling)) throw new Error('OpenAI Codex constrained tools require native construction.');
+  const cap = nativeReplay ? options.maxTokens : undefined;
+  if (cap !== undefined && (!Number.isSafeInteger(cap) || cap < 1 || cap > model.maxTokens)) throw new Error('Invalid OpenAI Codex output limit.');
   const requested = options.thinking;
   const effort = requested === undefined || requested === 'off' ? model.thinkingLevelMap.off ?? (model.thinkingLevelMap.off === null ? null : 'none') : model.thinkingLevelMap[requested] ?? requested;
   const body = { model: model.id, store: false, stream: true as const,
     instructions, input,
     text: { verbosity: options.textVerbosity ?? 'low' }, include: ['reasoning.encrypted_content'], tool_choice: options.toolChoice ?? 'auto', parallel_tool_calls: true,
     ...(options.temperature === undefined ? {} : { temperature: options.temperature }),
+    ...(cap === undefined ? {} : { max_output_tokens: Math.max(16, cap) }),
     ...(effort === null ? {} : { reasoning: { effort, ...(requested !== undefined ? { summary: options.reasoningSummary ?? 'auto' } : {}) } }),
     ...(options.tools?.length ? { tools: options.tools.map(tool => ({ type: 'function', name: tool.name, description: tool.description, parameters: structuredClone(tool.parameters), strict: null })) } : {}),
     ...(options.sessionId ? { prompt_cache_key: options.sessionId } : {}),
   };
   // All nine pinned CX profiles support strict schema and OpenAI grammar tools.
   applyNativeResponsesToolPolicy(body, { ...options, toolChoice: options.toolChoice ?? 'auto' }, true, null);
-  if (nativeReplay) applyNativeResponsesToolHistory(body, replayHistory, 'openai-codex', model.id, 'openai-codex-responses');
+  if (nativeReplay) {
+    applyNativeResponsesToolHistory(body, replayHistory, 'openai-codex', model.id, 'openai-codex-responses');
+    for (const item of body.input) if (item.type === 'function_call' || item.type === 'custom_tool_call') item.status = 'completed';
+  }
   return body;
 }
 
