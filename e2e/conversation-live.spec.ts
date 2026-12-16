@@ -4,7 +4,7 @@ import { createServer, type ServerResponse } from 'node:http';
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { JsonlSessionStore, SessionManager, type AgentRunSnapshot, type ManualCompactionQueue, type Message, type ShellCommandSnapshot } from '@ai-harness/core';
+import { JsonlSessionStore, SessionManager, type AgentRunSnapshot, type ManualCompactionQueue, type Message, type ShellCommandSnapshot, type TerminalComponentSnapshot } from '@ai-harness/core';
 import { getSessionManager, start, stop } from '../packages/server/dist/index.js';
 import { expect, test as budgetTest, type Page } from './fixtures/test-budget';
 import { reserveQuota } from './fixtures/api-budget';
@@ -273,7 +273,8 @@ test('prompt inspection separates current instructions from retained post-hook h
 
 async function state(page: Page, id: string) {
   const response = await page.request.get(`${base}/api/agent/sessions/${id}/state`); expect(response.status(), await response.text()).toBe(200);
-  return await response.json() as { run: AgentRunSnapshot; manualCompaction?: ManualCompactionQueue; session: { messages: Message[] }; lastSequence: number };
+  return await response.json() as { run: AgentRunSnapshot; manualCompaction?: ManualCompactionQueue; session: { messages: Message[] };
+    components?: TerminalComponentSnapshot[]; lastSequence: number };
 }
 async function create(page: Page, title = 'Native conversation', checkout = cwd) {
   const response = await page.request.post(`${base}/api/sessions`, { data: { cwd: checkout, title } }); expect(response.status()).toBe(201);
@@ -1625,6 +1626,142 @@ export function mount({render}) {
       expect(probes).toEqual([]);
     } finally { await remove(); await rm(source, { recursive: true, force: true }); }
   });
+});
+
+test('installed author panels keep colliding registrations and assets scoped to their workspace and session', async ({ page }, testInfo) => {
+  const consumer = await mkdtemp(path.join(root, 'panel-sdk-'));
+  const otherCwd = await mkdtemp(path.join(root, 'other-panel-workspace-'));
+  const source = await mkdtemp(path.join(cwd, 'panel-authors-'));
+  const keys = new Map<string, string>();
+  const collisions = ['Package command collision: review-panel; kind-specific precedence applies.'];
+  const reload = async (target: string, diagnostics: string[]) => {
+    const response = await page.request.post(`${base}/api/plugins/reload`, { data: { cwd: target } });
+    expect(response.status(), await response.text()).toBe(200);
+    const report = (await response.json()).reload;
+    expect(report).toMatchObject({ committed: true, restartRequired: false });
+    expect(report.errors.map((error: { message: string }) => error.message)).toEqual(diagnostics);
+  };
+  const remove = async (owner: string) => {
+    const response = await page.request.post(`${base}/api/plugins`, { data: { action: 'remove', scope: 'project', key: keys.get(owner), cwd } });
+    expect(response.status(), await response.text()).toBe(200);
+    keys.delete(owner);
+  };
+  const route = (id: string, target: string) => `${base}/chat/${id}?cwd=${encodeURIComponent(target)}`;
+  const posts: string[] = [];
+  page.on('request', request => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/agent/runs') posts.push(request.url());
+  });
+  try {
+    // Compile the actual author code outside the checkout against a packed
+    // public Core artifact. The browser then consumes those compiled bytes.
+    const installedCore = path.join(consumer, 'node_modules', '@ai-harness', 'core');
+    await mkdir(installedCore, { recursive: true });
+    const archive = execFileSync('npm', ['pack', './packages/core', '--offline', '--ignore-scripts', '--silent', '--pack-destination', consumer], {
+      encoding: 'utf8', timeout: 20_000,
+      env: { PATH: process.env.PATH, HOME: consumer, NPM_CONFIG_USERCONFIG: path.join(consumer, 'user.npmrc'),
+        NPM_CONFIG_GLOBALCONFIG: path.join(consumer, 'global.npmrc') },
+    }).trim();
+    execFileSync('tar', ['-xzf', path.join(consumer, archive), '--strip-components=1', '-C', installedCore]);
+    const author = path.join(consumer, 'author.mts');
+    await writeFile(author, await readFile(new URL('./fixtures/extension-panel-author.mts', import.meta.url)));
+    execFileSync(process.execPath, ['--no-maglev', '--no-turbofan', path.resolve('node_modules/typescript/bin/tsc'),
+      '--strict', '--module', 'nodenext', '--skipLibCheck', author], { cwd: consumer, timeout: 15_000 });
+    const emitted = await readFile(path.join(consumer, 'author.mjs'));
+    for (const owner of ['beta', 'alpha']) {
+      const directory = path.join(source, owner), name = `review-author-${owner}`;
+      await mkdir(directory);
+      await writeFile(path.join(directory, 'package.json'), JSON.stringify({ name, version: '1.0.0', aiHarness: { extensions: ['register.mjs'] } }));
+      await writeFile(path.join(directory, 'author.mjs'), emitted);
+      await writeFile(path.join(directory, 'register.mjs'), `import { registerReviewPanel } from './author.mjs'; export default registerReviewPanel(${JSON.stringify(owner)});`);
+      await writeFile(path.join(directory, 'card.mjs'), `export function mount({render}) {
+  return { update(state) { render({tag:'div',children:[{tag:'p',text:${JSON.stringify(`Asset ${owner}`)}+' / State '+state.owner+' '+state.count},
+    {tag:'button',text:'Increment',action:'increment'}]}); }, input(action) {return action;} };
+}`);
+      const installed = await page.request.post(`${base}/api/plugins`, { data: { action: 'install', scope: 'project', cwd, source: directory } });
+      expect(installed.status(), await installed.text()).toBe(200);
+      const entry = (await installed.json()).packages.find((item: { packageName: string }) => item.packageName === name);
+      expect(entry).toMatchObject({ scope: 'project', enabled: true });
+      keys.set(owner, entry.key);
+    }
+    await reload(cwd, collisions);
+    expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: otherCwd, confirm: true } })).status()).toBe(200);
+    const session = await create(page, 'Authored panel owner'), foreign = await create(page, 'Independent workspace', otherCwd);
+    const address = route(session.id, cwd), foreignAddress = route(foreign.id, otherCwd);
+    const componentUrl = (frame: TerminalComponentSnapshot, endpoint: string) => `${base}/api/agent/sessions/${session.id}/components/${frame.id}/${endpoint}`;
+    const getFrames = async () => (await state(page, session.id)).components ?? [];
+    const stale = async (frame: TerminalComponentSnapshot) => {
+      expect((await page.request.get(componentUrl(frame, `module?cwd=${encodeURIComponent(cwd)}`))).status()).toBe(404);
+      expect((await page.request.post(componentUrl(frame, 'input'), { data: { revision: frame.revision, webMessage: '"increment"' } })).status()).toBe(404);
+    };
+    await page.goto(address);
+    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    const tabs = page.getByRole('tablist', { name: 'Extension panels' });
+    const tab = (owner: string) => tabs.getByRole('tab', { name: `Review panel ${owner}`, exact: true });
+    const frame = (owner: string) => page.frameLocator(`iframe[title="Review panel ${owner}"]`);
+    const count = (owner: string, value: number) => frame(owner).getByText(`Asset ${owner} / State ${owner} ${value}`, { exact: true });
+    const palette = page.locator('.command-palette').getByRole('option');
+    const open = async (aliases: string[], index: number, owner: string) => {
+      await composer.fill('/review-panel');
+      await expect(palette.locator('strong')).toHaveText(aliases);
+      await palette.nth(index).click();
+      await expect(composer).toHaveValue(`${aliases[index]} `);
+      const reply = page.waitForResponse(response => new URL(response.url()).pathname.endsWith(`/commands/${encodeURIComponent(aliases[index]!.slice(1))}`));
+      await page.getByRole('button', { name: 'Send', exact: true }).click();
+      expect((await reply).status()).toBe(200); // The handler settled while its panel stayed open.
+      await expect(count(owner, 0)).toBeVisible();
+    };
+    const aliases = ['/review-panel:1', '/review-panel:2'];
+    await open(aliases, 0, 'alpha');
+    await frame('alpha').getByRole('button', { name: 'Increment' }).press('Enter');
+    await expect(count('alpha', 1)).toBeVisible();
+    await open(aliases, 1, 'beta');
+    await expect(tab('beta')).toHaveAttribute('aria-selected', 'true');
+    await tab('beta').press('ArrowLeft');
+    await expect(tab('alpha')).toBeFocused();
+    await expect(tab('alpha')).toHaveAttribute('aria-selected', 'true');
+    await expect(count('alpha', 1)).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('colliding-author-panels.png') });
+    const original = await getFrames();
+    expect(original.map(item => JSON.parse(item.web!.state))).toEqual([{ owner: 'alpha', count: 1 }, { owner: 'beta', count: 0 }]);
+    expect((await state(page, session.id)).session.messages).toEqual([]);
+    expect((await state(page, session.id)).run).toBeUndefined();
+
+    await composer.fill('Draft in the authored workspace');
+    await page.goto(foreignAddress);
+    await expect(composer).toBeVisible();
+    await expect(composer).toHaveValue('');
+    await expect(tabs).toHaveCount(0);
+    expect((await state(page, foreign.id)).components).toEqual([]);
+    expect((await page.request.get(componentUrl(original[0]!, `module?cwd=${encodeURIComponent(otherCwd)}`))).status()).toBe(404);
+    expect((await getFrames()).map(item => item.id)).toEqual(original.map(item => item.id));
+    await page.screenshot({ path: testInfo.outputPath('other-workspace-no-panel.png') });
+    await reload(otherCwd, []);
+    for (const component of original) await stale(component);
+    await page.goto(address);
+    await expect(composer).toHaveValue('Draft in the authored workspace');
+    await expect(tabs).toHaveCount(0);
+
+    await reload(cwd, collisions);
+    await page.reload();
+    await open(aliases, 0, 'alpha');
+    const retiring = (await getFrames())[0]!;
+    await remove('alpha');
+    await expect(count('alpha', 0)).toBeVisible(); // Catalogue change alone is not executable withdrawal.
+    await reload(cwd, []);
+    await expect(tabs).toHaveCount(0);
+    await stale(retiring);
+    await page.reload();
+    await open(['/review-panel'], 0, 'beta');
+    const remaining = (await getFrames())[0]!;
+    expect((await page.request.delete(`${base}/api/sessions/${session.id}`)).status()).toBe(200);
+    await expect(tabs).toHaveCount(0);
+    await stale(remaining);
+    expect(posts).toEqual([]);
+  } finally {
+    for (const owner of keys.keys()) await remove(owner);
+    await reload(cwd, []);
+    await Promise.all([consumer, source, otherCwd].map(directory => rm(directory, { force: true, recursive: true })));
+  }
 });
 
 for (const [locale, theme, width, height, variant] of [

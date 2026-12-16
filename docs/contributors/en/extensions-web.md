@@ -4,6 +4,7 @@
 
 - [Overview](#overview)
 - [Choose a native author entry point](#choose-a-native-author-entry-point)
+- [Custom Web cards and tabs](#custom-web-cards-and-tabs)
 - [Loading and atomic reload](#loading-and-atomic-reload)
 - [Widgets, notices and interactive requests](#widgets-notices-and-interactive-requests)
   - [Interaction types](#interaction-types)
@@ -27,7 +28,7 @@ Choose by effect rather than porting Pi objects or Pi Web browser modules:
 |---|---|
 | Slash command or tool-driven action | `api.registerCommand` for native slash dispatch; `api.registerTool` for a tool exposed under the host's tool policy. Neither registers a browser event handler. |
 | Dialog, status or widget | `context.requestInteraction` for a Web form on an active run; `context.notify` for a notice. `api.registerUI` supplies supported plain-text placements: Web takes run-admitted header/status widgets, not terminal footer/title. Real TTYs have their own dialogs; RPC's optional `context.ui` is a separate adapter. |
-| Message or tool presentation | `api.registerMarkdownRenderer` supplies display-only Markdown. The Web renderer consumes inert output from the Server, not a package-owned component. Terminal-only `api.registerToolOutputView` does not control Web. |
+| Message or tool presentation | Use `api.registerMarkdownRenderer` for display-only assistant/tool Markdown, `api.registerMessageRenderer` for a visible custom message type, or `api.registerToolRenderer` for an exact tool's call/progress/result. These [native display hooks](../../ai/topics/extensions/command-and-presentation.md#correlated-tool-presentation) run in Node; Web consumes inert output, and history and model input stay original. Terminal-only `api.registerToolOutputView` does not control Web. |
 | Custom interactive UI | If `context.requestTerminalComponent` is supplied, use a native `render`/`handleInput` component. A real TTY renders it in the terminal; Server executes it headlessly and Web presents the filtered frame in a **blocking dialog**. An installed package can add an isolated Web renderer for an inline tool card or floating command. For a nonblocking tab, use `context.openWebPanel` in a registered command. |
 
 - **Tool questionnaire:** in the registered tool's `execute`, check for `context.requestInteraction`, await a `kind: 'custom'` request with the tool's signal, and handle cancellation separately from the answer. The [installed questionnaire example](../../../e2e/conversation-live.spec.ts) (`packaged_review`) returns the exact form values through the originating tool call. Use a standard tool result when the host does not supply the interaction.
@@ -39,7 +40,7 @@ Use the [native host map](../../ai/topics/extensions/native-extension-contract.m
 
 In an installed tool or command, pass `{ title, web: { entry: 'card.mjs' } }` to `context.requestTerminalComponent`. This invokes the same native factory; keep `render` and `handleInput` for TTY and fallback. Add `renderWeb()` to return bounded JSON state and `handleWebMessage(value)` to validate and handle a Web intent. Use the existing `requestRender` and `complete` callbacks. From a command, `await context.openWebPanel?.(factory, options)` opens a tab and reports whether it was admitted; it does not wait for Close or block the chat.
 
-Ship `card.mjs` as one self-contained sibling of the extension entry, not as another entry under `aiHarness.extensions`. It exports `mount({ render })` and returns `update(state, theme)` plus optional synchronous `input(action, value)`. Return JSON from `input` to send it to the native component. A simple renderer:
+The [typed panel example](../../../e2e/fixtures/extension-panel-author.mts) imports only `@ai-harness/core` and shares one factory between the native fallback and Web panel. Ship `card.mjs` as one self-contained sibling of the extension entry, not as another entry under `aiHarness.extensions`. It exports `mount({ render })` and returns `update(state, theme)` plus optional synchronous `input(action, value)`. Return JSON from `input` to send it to the native component. A simple renderer:
 
 ```js
 export function mount({ render }) {
