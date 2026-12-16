@@ -5,7 +5,8 @@ import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { start, stop } from '../index.js';
 
-it.each(['logical-model', 'o3-mini'])('preserves Azure Responses deployment %s through credential initialization and rotation', async model => {
+it.each(['logical-model', 'o3-mini', 'gpt-6.2-sol-healthcare'])('preserves Azure Responses deployment %s through credential initialization and rotation', async model => {
+  const healthcare = model.endsWith('-healthcare'), gross = healthcare ? 272_001 : 10;
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-azure-http-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'private');
   const keys = ['disposable-http-azure-key-one', 'disposable-http-azure-key-two'];
@@ -19,7 +20,7 @@ it.each(['logical-model', 'o3-mini'])('preserves Azure Responses deployment %s t
       for (const event of [
         { type: 'response.output_text.delta', delta: 'native-azure-http-ok' },
         { type: 'response.completed', response: { id: 'azure-http-response', model: 'physical-deployment',
-          usage: { input_tokens: 10, input_tokens_details: { cached_tokens: 3 }, output_tokens: 2, total_tokens: 12 } } },
+          usage: { input_tokens: gross, input_tokens_details: { cached_tokens: 3, ...(healthcare ? { cache_write_tokens: 1 } : {}) }, output_tokens: 2, total_tokens: gross + 2 } } },
       ]) response.write(`data: ${JSON.stringify(event)}\n\n`);
       response.end();
     } catch (error) { fixtureError = error; response.writeHead(500); response.end('Invalid Azure fixture'); }
@@ -33,7 +34,7 @@ it.each(['logical-model', 'o3-mini'])('preserves Azure Responses deployment %s t
   vi.stubEnv('AZURE_OPENAI_DEPLOYMENT', ''); vi.stubEnv('AZURE_OPENAI_MODEL', model);
   vi.stubEnv('AZURE_OPENAI_API_VERSION', '2025-04-01-preview');
   vi.stubEnv('AZURE_OPENAI_DEPLOYMENT_NAME_MAP', `${model}=physical-deployment`);
-  const expectedModel = model === 'o3-mini' ? model : 'physical-deployment';
+  const expectedModel = model === 'logical-model' ? 'physical-deployment' : model;
   try {
     await mkdir(cwd);
     const server = await start({ port: 0, host: '127.0.0.1', dataDir, allowedRoots: [cwd], defaultCwd: cwd });
@@ -44,6 +45,8 @@ it.each(['logical-model', 'o3-mini'])('preserves Azure Responses deployment %s t
     const azureModels = catalogue.providers.find(entry => entry.provider === 'azure')!.models;
     expect(azureModels.some(row => row.id === 'gpt-4')).toBe(false);
     expect(azureModels.some(row => row.id === 'o3-mini')).toBe(model === 'o3-mini');
+    if (healthcare) expect(azureModels).toContainEqual(expect.objectContaining({ id: model, api: 'azure-openai-responses',
+      name: 'GPT-6.2 Sol Healthcare', contextWindow: 1_050_000, maxOutputTokens: 128_000 }));
     expect(calls).toHaveLength(0);
     for (let index = 0; index < keys.length; index++) {
       if (index) expect((await post('/api/config', { type: 'azure', apiKey: keys[index] })).status).toBe(200);
@@ -59,7 +62,8 @@ it.each(['logical-model', 'o3-mini'])('preserves Azure Responses deployment %s t
       const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
       const entries = journal.trim().split('\n').map(line => JSON.parse(line));
       expect(entries).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'azure', model: expectedModel,
-        usage: expect.objectContaining({ inputTokens: 7, cacheReadTokens: 3, outputTokens: 2, totalTokens: 12 }) }));
+        usage: expect.objectContaining({ inputTokens: gross - (healthcare ? 4 : 3), cacheReadTokens: 3, outputTokens: 2, totalTokens: gross + 2,
+          ...(healthcare ? { cacheWriteTokens: 1, costUsd: expect.closeTo((271_997 * 4 + 0.6 + 5 + 2 * 15) / 1e6, 12) } : {}) }) }));
       for (const key of keys) { expect(text).not.toContain(key); expect(journal).not.toContain(key); }
     }
     expect(fixtureError).toBeUndefined();

@@ -3164,7 +3164,9 @@ it('dispatches Azure native v1 and explicit Responses through installed public d
       const provider = ProviderFactory.create(azureEnvironmentConfig({ AZURE_OPENAI_BASE_URL: 'http://127.0.0.1:' + server.address().port,
         AZURE_OPENAI_MODEL: 'logical', AZURE_OPENAI_DEPLOYMENT_NAME_MAP: ['logical=physical', ...profiles.map(row => row.id + '=owned-deployment')].join(',') }, 'disposable-installed-key'));
       assert.ok(provider instanceof AzureProvider);
-      assert.equal(provider.getPublishedModels().length, 45);
+      const published = provider.getPublishedModels();
+      assert.equal(published.length, 49);
+      assert.equal(published.filter(profile => profile.id.endsWith('-healthcare') && profile.contextWindow === 1050000 && profile.api === 'azure-openai-responses').length, 4);
       const explicit = { type: 'azure', apiKey: 'disposable-installed-key', baseUrl: 'http://127.0.0.1:' + server.address().port + '/openai/v1' };
       assert.ok(ProviderFactory.create({ ...explicit, azureApi: 'responses' }) instanceof AzureResponsesProvider);
       assert.ok(ProviderFactory.create({ ...explicit, azureApi: 'completions', model: 'deepseek-v4-pro' }) instanceof AzureCompletionsProvider);
@@ -3776,9 +3778,10 @@ it('dispatches overlapping OpenAI R/D through one installed SDK with operation-o
       const previous = ProviderFactory.getRegisteredTypes();
       const provider = new OpenAiMixedProvider({ type: 'azure', apiKey: key, model, transport: 'sse', baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned%2Fproxy/v1/decisions' });
       const sdk = new SpecializedModels(provider), message = { id: 'input', role: 'user', content: 'Hello', timestamp: new Date(0) };
-      assert.equal(OPENAI_RESPONSE_MODELS.length, 44); assert.ok(Object.isFrozen(OPENAI_RESPONSE_MODELS[0].pricing));
-      assert.equal((await provider.getAvailableModels()).length, 34); assert.equal(provider.canDiscoverModels(), false); assert.equal(provider.getModelApi(model), 'openai-responses');
-      const published = getProviderPublishedModels(provider); assert.equal(published.length, 34); assert.ok(published.every(profile => profile.api === 'openai-responses'));
+      assert.equal(OPENAI_RESPONSE_MODELS.length, 48); assert.ok(Object.isFrozen(OPENAI_RESPONSE_MODELS[0].pricing));
+      assert.equal((await provider.getAvailableModels()).length, 38); assert.equal(provider.canDiscoverModels(), false); assert.equal(provider.getModelApi(model), 'openai-responses');
+      const published = getProviderPublishedModels(provider); assert.equal(published.length, 38); assert.ok(published.every(profile => profile.api === 'openai-responses'));
+      assert.equal(published.filter(profile => profile.id.endsWith('-healthcare') && profile.contextWindow === 1050000).length, 4);
        assert.equal(published.some(profile => profile.id === 'gpt-4'), false);
       assert.deepEqual(published.find(profile => profile.id === model), { id: model, name: 'GPT-6 Luna', api: 'openai-responses', capabilities: { reasoning: true, imageInput: true, toolCalls: true },
         contextWindow: 272000, maxOutputTokens: 128000, pricing: { inputPerMillion: 0.1, outputPerMillion: 0.5, cacheReadPerMillion: 0.01, cacheWritePerMillion: 0.125 },

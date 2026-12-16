@@ -101,7 +101,7 @@ describe('original Azure scoped declarations and physical policies', () => {
     const model = 'o3-mini';
     const ordinary = ProviderFactory.create({ ...config('gpt-4o'), azureApi });
     expect(await ordinary.getAvailableModels()).toEqual([]);
-    expect(getProviderPublishedModels(ordinary)).toHaveLength(azureApi === 'native' ? 35 : 34);
+    expect(getProviderPublishedModels(ordinary)).toHaveLength(azureApi === 'native' ? 39 : 38);
     expect(ordinary.getPublishedModels?.()?.some(row => row.id === model)).toBe(false);
     const configured = ProviderFactory.create({ ...config('gpt-4o'), azureApi, azureDeploymentMap: { [model]: 'explicit-deployment' } });
     expect(configured.getPublishedModels?.()).toContainEqual(expect.objectContaining({ id: model, contextWindow: 200000, api: 'azure-openai-responses' }));

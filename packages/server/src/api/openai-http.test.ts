@@ -62,7 +62,7 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
       if (!index) {
         const fresh = await fetch(`${base}/api/models`, { headers }).then(result => result.json());
         const native = fresh.providers.find((provider: { provider: string }) => provider.provider === 'oa-native').models;
-        expect(native).toHaveLength(34); expect(native.find((model: { id: string }) => model.id === 'gpt-6-luna')).toMatchObject({ name: 'GPT-6 Luna', api: 'openai-responses', contextWindow: 272000, maxOutputTokens: 128000 });
+        expect(native).toHaveLength(38); expect(native.find((model: { id: string }) => model.id === 'gpt-6-luna')).toMatchObject({ name: 'GPT-6 Luna', api: 'openai-responses', contextWindow: 272000, maxOutputTokens: 128000 });
         expect(native.some((model: { id: string }) => model.id === 'gpt-4')).toBe(false);
         expect(calls).toHaveLength(0);
       }
@@ -76,7 +76,9 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
       expect((await post('/api/provider-registry/auth/oa-native/test', {})).status).toBe(409);
       const imported = await post('/api/provider-registry/custom/oa-native/import-models', {}); expect(imported.status).toBe(200);
       const current = await imported.json() as { id: string }[];
-      expect(current).toHaveLength(34); expect(current.some(model => model.id === 'gpt-4' || model.id === 'o3-mini')).toBe(false);
+      expect(current).toHaveLength(38); expect(current.some(model => model.id === 'gpt-4' || model.id === 'o3-mini')).toBe(false);
+      expect(current.find(model => model.id === 'gpt-6-astra-healthcare')).toMatchObject({ name: 'GPT-6 Astra Healthcare',
+        contextWindow: 1_050_000, maxOutputTokens: 128_000, pricing: { inputPerMillion: 10, outputPerMillion: 50, cacheReadPerMillion: 1, cacheWritePerMillion: 0 } });
       expect(calls).toHaveLength(before);
       const catalog = await fetch(`${base}/api/models`, { headers }).then(result => result.json());
       const models = catalog.providers.find((provider: { provider: string }) => provider.provider === 'oa-native').models;

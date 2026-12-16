@@ -159,10 +159,10 @@ describe('explicit mixed OpenAI Responses/Decisions SDK', () => {
     expect(failed.isError).toBe(true); expect(failed.details?.store).toBeUndefined(); expect(failed.details).toMatchObject({ usage: { totalTokens: 12, costUsd: 0.000001 }, nestedCalls: [{ state: 'failed', usage: { totalTokens: 12 } }] });
     expect(calls.map(call => call.url)).toEqual(['/proxy%2Ftenant/v1/decisions', '/proxy%2Ftenant/v1/decisions', '/proxy%2Ftenant/v1/responses', '/proxy%2Ftenant/v1/decisions']); expect(provider.getConfiguredModel()).toBe(model);
   });
-  it('publishes 34 current R conversations and distinct R/D descriptors for the overlapping physical ID without changing the existing factory', async () => {
+  it('publishes 38 current R conversations and distinct R/D descriptors for the overlapping physical ID without changing the existing factory', async () => {
     const previous = providers.ProviderFactory.getRegisteredTypes();
     const provider = new providers.OpenAiMixedProvider({ type: 'operator-openai', apiKey: 'disposable-openai', model });
-    expect(await provider.getAvailableModels()).toHaveLength(34); expect(provider.canDiscoverModels()).toBe(false);
+    expect(await provider.getAvailableModels()).toHaveLength(38); expect(provider.canDiscoverModels()).toBe(false);
     expect(provider.getModelApi(model)).toBe('openai-responses'); expect(provider.getModelApi('future')).toBeUndefined();
     expect(new SpecializedModels(provider).getModelsOfType('classifier')).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: model, model, api: 'openai-decisions', contextWindow: 922000, pricing: { inputPerMillion: 0.1, outputPerMillion: 0, cacheReadPerMillion: 0.1, cacheWritePerMillion: 0.1 } }),

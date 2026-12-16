@@ -96,6 +96,37 @@ function fixture(scope: Scope, model: string, legacy?: 'generic' | 'derived-azur
   return { provider, fetch, call, chunks, items: (value?: Array<Record<string, unknown>>) => { items = value; },
     respond: (value: () => Response) => { response = value; } };
 }
+it.each(['openai', 'azure'] as const)('%s uses exact Healthcare wire policy and gross-input cache tariffs', async scope => {
+  const model = 'gpt-6.2-sol-healthcare', api = scope === 'openai' ? 'openai-responses' : 'azure-openai-responses';
+  const { call, fetch, provider, respond } = fixture(scope, model);
+  expect(getProviderPublishedModel(provider.getProviderType(), model, provider)).toMatchObject({ api, contextWindow: 1_050_000,
+    maxOutputTokens: 128_000, pricing: { inputPerMillion: 2, outputPerMillion: 10, cacheReadPerMillion: 0.1, cacheWritePerMillion: 2.5 } });
+  const image = 'data:image/png;base64,iVBORw0KGgo=';
+  const messages: Message[] = [{ ...user[0], blocks: [{ type: 'image', mediaType: 'image/png', url: image }] }];
+  const options: ResponsesChatOptions = { thinking: 'max', maxTokens: 128_000, cacheRetention: 'none', sessionId: 'owned-session', tools: [
+    { name: 'echo', description: 'Echo a token.', parameters: { type: 'object', properties: { value: { type: 'string' } }, required: ['value'] },
+      constrainedSampling: { type: 'grammar', variants: { openai_regex: '[a-z]+' } } },
+  ] };
+  for (const [gross, inputRate, outputRate, cacheRead, cacheWrite] of [[272_000, 2, 10, 0.1, 2.5], [272_001, 4, 15, 0.2, 5]]) {
+    respond(() => new Response(`data: ${JSON.stringify({ type: 'response.completed', response: { id: 'resp_healthcare', model: 'not-logical',
+      usage: { input_tokens: gross, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 }, output_tokens: 2, total_tokens: gross + 2 } } })}\n\n`,
+    { headers: { 'content-type': 'text/event-stream' } }));
+    const result = await call(gross > 272_000, messages, options);
+    expect(result).toMatchObject({ model, api, usage: { promptTokens: gross - 5, cacheReadTokens: 4, cacheWriteTokens: 1,
+      completionTokens: 2, totalTokens: gross + 2, costUsd: expect.closeTo(((gross - 5) * inputRate + 2 * outputRate + 4 * cacheRead + cacheWrite) / 1e6, 12) } });
+    const body = JSON.parse(String(fetch.mock.calls.at(-1)?.[1]?.body));
+    expect(body).toMatchObject({ model: scope === 'azure' ? 'owned-deployment' : model, store: false, max_output_tokens: 128_000,
+      reasoning: { effort: 'max', summary: 'auto' }, include: ['reasoning.encrypted_content'],
+      tools: [{ type: 'custom', name: 'echo', format: { type: 'grammar', syntax: 'regex', definition: '[a-z]+' } }],
+      input: expect.arrayContaining([expect.objectContaining({ role: 'user', content: expect.arrayContaining([expect.objectContaining({ type: 'input_image', image_url: image })]) })]),
+    });
+    expect(body.prompt_cache_options).toEqual(scope === 'azure' ? undefined : { mode: 'explicit' });
+    expect(body.prompt_cache_key).toBe(scope === 'azure' ? 'owned-session' : undefined);
+  }
+  await expect(call(false, messages, { ...options, maxTokens: 128_001 })).rejects.toThrow('output limit');
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
 const encryptedItems = (tool = true): Array<Record<string, unknown>> => [
   { type: 'reasoning', id: 'rs_empty', summary: [], encrypted_content: 'opaque-empty' },
   { type: 'message', id: 'msg_left', phase: 'commentary', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text: 'left', annotations: [] }] },

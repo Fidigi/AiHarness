@@ -10,10 +10,11 @@ const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 const core = fileURLToPath(new URL('../../../core/dist/index.js', import.meta.url));
 
 describe('emitted CLI explicit native OpenAI composition', () => {
-  it.each(['print', 'json', 'rpc'] as const)('%s preserves R rather than D provenance for the shared ID with trusted registration', async mode => {
+  it.each([['print', 'gpt-6-luna'], ['json', 'gpt-6-luna'], ['rpc', 'gpt-6-luna'], ['rpc', 'gpt-6.2-sol-healthcare']] as const)(
+    '%s preserves native R provenance for %s with trusted registration', async (mode, model) => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-oa-cli-'));
     const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
-    const key = 'disposable-cli-oa-key', model = 'gpt-6-luna', api = 'openai-responses';
+    const key = 'disposable-cli-oa-key', api = 'openai-responses', healthcare = model.endsWith('-healthcare');
     const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, unknown> }> = [];
     let fixtureError: unknown;
     const wire = createServer(async (request, response) => {
@@ -37,7 +38,7 @@ describe('emitted CLI explicit native OpenAI composition', () => {
         export default api => api.registerProvider('oa-native', { defaultConfig: { transport:'sse',model:${JSON.stringify(model)},baseUrl:'http://127.0.0.1:${(wire.address() as { port: number }).port}/proxy%2Fowned/v1/decisions' }, create(config) { return new OpenAiMixedProvider(config); } });`);
       const result = await new Promise<{ code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((resolve, reject) => {
         const child = spawn(process.execPath, [cli, '--approve', '--offline', '--session-dir', sessions, '--api-key', key,
-          '--model', `oa-native/${model}`, '--thinking', 'off', ...(mode === 'print' ? ['--print'] : ['--mode', mode]), ...(mode === 'rpc' ? [] : ['hello'])], {
+          '--model', `oa-native/${model}`, '--thinking', healthcare ? 'max' : 'off', ...(mode === 'print' ? ['--print'] : ['--mode', mode]), ...(mode === 'rpc' ? [] : ['hello'])], {
           cwd, env: { PATH: process.env.PATH, HOME: path.join(root, 'home'), TMPDIR: root, NO_COLOR: '1', AI_HARNESS_AGENT_DIR: agent }, stdio: ['pipe', 'pipe', 'pipe'],
         });
         let stdout = '', stderr = '';
@@ -53,20 +54,23 @@ describe('emitted CLI explicit native OpenAI composition', () => {
         const records = result.stdout.trim().split('\n').map(line => JSON.parse(line));
         expect(records.find(record => record.type === 'message_end' && record.message?.role === 'assistant')?.message.api).toBe(api);
         if (mode === 'rpc') {
-          const profile = { id: model, api, name: 'GPT-6 Luna', reasoning: true, input: ['text', 'image'], contextWindow: 272000, maxTokens: 128000,
-            cost: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 } };
+          const profile = { id: model, api, name: healthcare ? 'GPT-6.2 Sol Healthcare' : 'GPT-6 Luna', reasoning: true, input: ['text', 'image'],
+            contextWindow: healthcare ? 1_050_000 : 272_000, maxTokens: 128_000,
+            cost: healthcare ? { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 } : { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 } };
           expect(records.find(record => record.id === 'oa-state')?.data.model).toMatchObject(profile);
           const models = records.find(record => record.id === 'oa-models')?.data.models;
-          expect(models.filter((entry: { provider: string }) => entry.provider === 'oa-native')).toHaveLength(34);
+          expect(models.filter((entry: { provider: string }) => entry.provider === 'oa-native')).toHaveLength(38);
           expect(models).toContainEqual(expect.objectContaining({ provider: 'oa-native', ...profile }));
         }
       }
       expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(1);
       expect(calls[0]).toMatchObject({ url: '/proxy%2Fowned/v1/responses', body: { model, stream: true } }); expect(calls[0]?.headers.authorization).toBe(`Bearer ${key}`);
+      if (healthcare) expect(calls[0].body).toMatchObject({ store: false, reasoning: { effort: 'max' } });
       for (const name of ['x-api-key', 'api-key', 'anthropic-version', 'cf-aig-authorization']) expect(calls[0]?.headers[name]).toBeUndefined();
       const entries = (await Promise.all((await readdir(sessions)).filter(name => name.endsWith('.jsonl')).map(name => readFile(path.join(sessions, name), 'utf8')))).flatMap(text => text.trim().split('\n').map(line => JSON.parse(line)));
       expect(entries).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'oa-native', model, api,
-        usage: expect.objectContaining({ inputTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, outputTokens: 2, totalTokens: 12 }) }));
+        usage: expect.objectContaining({ inputTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, outputTokens: 2, totalTokens: 12,
+          costUsd: expect.closeTo(healthcare ? 0.0000329 : 0.000001665, 12) }) }));
       expect(JSON.stringify(entries)).not.toContain(key);
     } finally { wire.closeAllConnections(); await new Promise<void>(resolve => wire.close(() => resolve())); await rm(root, { recursive: true, force: true }); }
   }, 30_000);

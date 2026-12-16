@@ -60,7 +60,7 @@ describe('configured CLI providers', () => {
     expect(native.get('openai-native')).toBeInstanceOf(OpenAiMixedProvider);
     const catalog = await collectProviderModelCatalog(native, { discover: false, includePublishedProviders: false });
     const models = catalog.find(provider => provider.provider === 'openai-native')!.models;
-    expect(models).toHaveLength(34); expect(models.every(model => model.api === 'openai-responses')).toBe(true);
+    expect(models).toHaveLength(38); expect(models.every(model => model.api === 'openai-responses')).toBe(true);
     expect(await resolveStartupProvider(native, { provider: 'openai-native', model: 'gpt-4', offline: true }, {}))
       .toMatchObject({ providerName: 'openai-native', model: 'gpt-4' });
     expect(native.get('openai-native')?.getSpecializedModels()).toEqual(expect.arrayContaining([expect.objectContaining({ api: 'openai-decisions', type: 'classifier' })]));
