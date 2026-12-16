@@ -33,7 +33,7 @@ import { projectAssistantReplay } from '../providers/message-replay.js';
 import { hasBedrockProfile } from '../providers/bedrock-profiles.js';
 import { blockMessageImages } from '../media/message-images.js';
 import { supportsAnthropicToolHistory, attachAnthropicToolHistory } from '../providers/anthropic-tool-history.js';
-import { supportsResponsesToolHistory, attachResponsesToolHistory } from '../providers/responses-tool-history.js';
+import { supportsResponsesToolHistory, attachResponsesToolHistory, responsesInitialToolFraming } from '../providers/responses-tool-history.js';
 
 export interface StreamProviderTurnOptions {
   provider: AiProvider;
@@ -445,8 +445,12 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
         const requestMessages = blockImages ? blockMessageImages(projected.messages) : projected.messages;
         const nativeOutput = nativeOutputPolicy?.(projected.options, requestMessages);
         const requestOptions = nativeOutput?.options ?? projected.options;
-        if (contextBudget) assertProviderRequestBudget(requestMessages, requestOptions, contextBudget,
-          Math.max(prepared.requestedMaxTokens ?? 0, nativeOutput?.maxTokens ?? 0));
+        const ownedHistory = options.routeReason !== 'direct' && sessionManager && sessionId;
+        const initialFraming = contextBudget && !ownedHistory && requestOptions.tools?.length
+          ? responsesInitialToolFraming(provider, requestOptions.model ?? '') : undefined;
+        if (contextBudget) assertProviderRequestBudget(initialFraming ? [...requestMessages, {
+          id: 'native-tool-budget', role: 'system', content: initialFraming, timestamp: new Date(0),
+        }] : requestMessages, requestOptions, contextBudget, Math.max(prepared.requestedMaxTokens ?? 0, nativeOutput?.maxTokens ?? 0));
         let historyLeaf: string | undefined;
         if (options.routeReason !== 'direct' && sessionManager && sessionId) {
           if (!sourceSession || sessionManager.get(sessionId) !== sourceSession) throw new Error('Request session changed.');

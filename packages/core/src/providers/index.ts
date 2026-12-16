@@ -4601,7 +4601,7 @@ export class XaiOAuthProvider extends XaiProvider {
 
 /** Reviewed native R policy, isolated from the legacy Responses/Azure entry points. */
 class ReviewedOpenAiResponsesProvider extends OpenAiResponsesProvider {
-  constructor(config: ProviderConfig, private readonly retention?: ChatOptions['cacheRetention']) { super(config); registerResponsesToolHistory(this); }
+  constructor(config: ProviderConfig, private readonly retention?: ChatOptions['cacheRetention']) { super(config); }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey) && super.validateConfig(); }
   override canDiscoverModels(): boolean { return false; }
   override async getAvailableModels(): Promise<string[]> { return OPENAI_RESPONSE_MODELS.filter(profile => !isRetiredResponsesModel(profile.id)).map(profile => profile.id); }

@@ -3809,6 +3809,12 @@ it('dispatches overlapping OpenAI R/D through one installed SDK with operation-o
       assert.equal(calls.length, 6); assert.equal(calls.filter(call => call.path.endsWith('/decisions')).length, 3);
       for (const call of calls) { assert.equal(call.body.model, model); assert.equal(call.headers.authorization, 'Bearer ' + key); assert.equal(call.headers['api-key'], undefined); assert.equal(call.headers['x-api-key'], undefined); }
       assert.ok(!JSON.stringify([result, guest, failed, provider.getSpecializedModels()]).includes(key));
+      const inlineTool = { name: 'echo', description: 'Echo a token.', parameters: { type: 'object', properties: { value: { type: 'string' } }, required: ['value'] } };
+      const inline = await provider.chat([message], { model: 'gpt-6.2-sol', tools: [inlineTool] });
+      assert.equal(inline.model, 'gpt-6.2-sol'); assert.equal(inline.api, 'openai-responses'); assert.equal(inline.usage.totalTokens, 12);
+      assert.equal(calls.length, 7); assert.equal(calls[6].path, '/owned%2Fproxy/v1/responses'); assert.equal(calls[6].headers.authorization, 'Bearer ' + key);
+      assert.equal(calls[6].body.tools, undefined);
+      assert.deepEqual(calls[6].body.input[0], { type: 'additional_tools', role: 'developer', tools: [{ type: 'function', ...inlineTool, strict: false }] });
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed mixed OpenAI OK');
   `);

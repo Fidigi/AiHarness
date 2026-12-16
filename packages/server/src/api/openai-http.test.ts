@@ -31,6 +31,15 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
           input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } })); return;
       }
       expect(request.url).toBe('/proxy%2Fowned/v1/responses'); expect(body.stream).toBe(true);
+      if (body.model === 'gpt-6.2-sol') {
+        expect(index).toBe(1); expect(body.tools).toBeUndefined();
+        expect(body.input[0]).toEqual(expect.objectContaining({ type: 'additional_tools', role: 'developer',
+          tools: [expect.objectContaining({ name: 'codemode', type: 'function', strict: false })] }));
+        response.setHeader('content-type', 'text/event-stream');
+        response.end([{ type: 'response.output_text.delta', delta: 'native-inline-tools-http-ok' },
+          { type: 'response.completed', response: { id: 'native-inline-response', model: 'not-logical', usage: { input_tokens: 10, output_tokens: 2, total_tokens: 12 } } }]
+          .map(event => `data: ${JSON.stringify(event)}\n\n`).join('')); return;
+      }
       const systemRole = body.model === 'gpt-4' ? 'system' : 'developer';
       expect(body.input.some((item: { role?: string }) => item.role === (systemRole === 'developer' ? 'system' : 'developer'))).toBe(false);
       const system = body.input.filter((item: { role?: string }) => item.role === systemRole).map((item: { content: string }) => item.content).join('\n');
@@ -111,9 +120,19 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
       const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
       expect(journal.trim().split('\n').map(line => JSON.parse(line))).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'oa-native', model, api: 'openai-responses', content: 'native-oa-http-ok', usage: expect.objectContaining({ inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 }) }));
       for (const secret of keys) { expect(JSON.stringify(state)).not.toContain(secret); expect(journal).not.toContain(secret); }
+      if (index) {
+        const inline = await post('/api/agent/runs', { cwd, provider: 'oa-native', model: 'gpt-6.2-sol', input: 'Inline tool declarations', autoCompaction: false });
+        expect(inline.status).toBe(202);
+        const { run } = await inline.json() as { run: { id: string; sessionId: string } };
+        await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(result => result.json())).toMatchObject({ phase: 'completed' }));
+        const entries = (await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+        expect(entries).toContainEqual(expect.objectContaining({ role: 'assistant', provider: 'oa-native', model: 'gpt-6.2-sol', api: 'openai-responses',
+          content: 'native-inline-tools-http-ok', usage: expect.objectContaining({ totalTokens: 12 }) }));
+      }
       await stop();
     }
-    expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(12);
+    expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(13);
+    expect(calls[12]).toMatchObject({ headers: { authorization: `Bearer ${keys[1]}` }, body: { model: 'gpt-6.2-sol' } });
     expect(calls.filter(call => call.url?.endsWith('/decisions'))).toHaveLength(4);
     for (const [index, key] of keys.entries()) for (const call of calls.slice(index * 6, (index + 1) * 6)) {
       expect(call.headers.authorization).toBe(`Bearer ${key}`); for (const name of ['x-api-key', 'api-key', 'anthropic-version', 'cf-aig-authorization']) expect(call.headers[name]).toBeUndefined();

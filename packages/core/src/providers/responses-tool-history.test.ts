@@ -14,30 +14,68 @@ function reply(index: number, grammar = false) { const output = grammar ? [{ typ
 async function turn(manager: SessionManager, id: string, provider: AiProvider, tools: ChatToolDefinition[], registry = new ExtensionRegistry(), extra: Partial<Parameters<typeof streamProviderTurn>[0]> = {}) { return streamProviderTurn({ provider, providerName: owner, model, tools, messages: messages(manager, id), sessionManager: manager, sessionId: id, extensionRegistry: registry, systemPrompt: 'guard', maxTokens: 64, cacheWarming: 'off', ...extra }); }
 async function append(manager: SessionManager, id: string, result: ChatResponse) { await manager.addMessage(id, { role: 'assistant', content: result.content, blocks: result.blocks, toolCalls: result.toolCalls, provider: result.provider, api: result.api, model: result.model, usage: { inputTokens: 8, outputTokens: 2, totalTokens: 10 } }); }
 afterEach(async () => { vi.restoreAllMocks(); vi.unstubAllGlobals(); await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
-it.each([false, true])('anchors post-hook additions, empty initial state, opaque/grammar replay and actual cold continuation (durable=%s)', async durable => {
+it.each([[false, model], [true, model], [true, 'gpt-6.2-sol']] as const)(
+  'anchors post-hook additions, opaque/grammar replay and actual cold continuation (durable=%s, model=%s)', async (durable, selected) => {
+  const inline = selected !== model, scoped = { model: selected };
   const root = durable ? await mkdtemp(path.join(os.tmpdir(), 'aih-r-tools-')) : undefined; if (root) roots.push(root); const store = root ? new JsonlSessionStore(root) : undefined;
-  let manager = new SessionManager({ store }), provider = new OpenAiMixedProvider(config()); const session = await manager.create(), initial = durable ? [echo] : [], current = [...initial, added], before = structuredClone(current), bodies: Array<Record<string, any>> = [];
-  vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return reply(bodies.length, bodies.length === 2); }); await manager.addMessage(session.id, { role: 'user', content: 'first' }); await append(manager, session.id, await turn(manager, session.id, provider, initial));
-  if (store) { manager = new SessionManager({ store }); await manager.loadFromStore(session.id); provider = new OpenAiMixedProvider(config()); }
+  let manager = new SessionManager({ store }), provider = new OpenAiMixedProvider(config(selected)); const session = await manager.create(), initial = durable ? [echo] : [], current = [...initial, added], before = structuredClone(current), bodies: Array<Record<string, any>> = [];
+  vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return reply(bodies.length, bodies.length === 2); }); await manager.addMessage(session.id, { role: 'user', content: 'first' }); await append(manager, session.id, await turn(manager, session.id, provider, initial, undefined, scoped));
+  if (store) { manager = new SessionManager({ store }); await manager.loadFromStore(session.id); provider = new OpenAiMixedProvider(config(selected)); }
   await manager.addMessage(session.id, { role: 'user', content: 'next' }); const registry = new ExtensionRegistry(); await registry.load('added-tools', api => api.before('before:provider', data => ({ ...data, options: { ...data.options, tools: current } })));
-  let result: ChatResponse; try { result = await turn(manager, session.id, provider, initial, registry); } finally { await registry.unloadAll(); }
-  expect(bodies[1].tools).toEqual(initial.length ? [functionDeclaration] : undefined); expect(bodies[1].input.at(-1)).toEqual({ type: 'additional_tools', role: 'developer', tools: [grammarDeclaration] }); expect(JSON.stringify(bodies[1].input)).toContain('private-history-opaque-1');
-  expect(result.toolCalls).toEqual([{ id: 'call_added|ctc_added', name: 'added', input: { value: 'xyz' } }]); await append(manager, session.id, result); await manager.addMessage(session.id, { role: 'tool', content: 'grammar-result', toolCallId: 'call_added|ctc_added', name: 'added' }); await manager.addMessage(session.id, { role: 'user', content: 'third' }); await turn(manager, session.id, provider, current);
-  const items = bodies[2].input, index = items.findIndex((item: Record<string, unknown>) => item.type === 'additional_tools'); expect(items[index]).toEqual(bodies[1].input.at(-1)); expect(items[index + 1]).toMatchObject({ type: 'custom_tool_call', name: 'added', input: 'xyz', call_id: 'call_added', id: 'ctc_added' }); expect(items[index + 2]).toMatchObject({ type: 'custom_tool_call_output', call_id: 'call_added', output: 'grammar-result' });
-  expect(items.filter((item: Record<string, unknown>) => item.type === 'additional_tools')).toHaveLength(1); expect(manager.getSessionLoadout(session.id)?.tools).toEqual(current); expect(current).toEqual(before); expect(JSON.stringify(items)).not.toContain('tool_search_');
+  let result: ChatResponse; try { result = await turn(manager, session.id, provider, initial, registry, scoped); } finally { await registry.unloadAll(); }
+  expect(bodies[1].tools).toEqual(initial.length && !inline ? [functionDeclaration] : undefined); expect(bodies[1].input.at(-1)).toEqual({ type: 'additional_tools', role: 'developer', tools: [grammarDeclaration] }); expect(JSON.stringify(bodies[1].input)).toContain('private-history-opaque-1');
+  expect(result.toolCalls).toEqual([{ id: 'call_added|ctc_added', name: 'added', input: { value: 'xyz' } }]); await append(manager, session.id, result); await manager.addMessage(session.id, { role: 'tool', content: 'grammar-result', toolCallId: 'call_added|ctc_added', name: 'added' }); await manager.addMessage(session.id, { role: 'user', content: 'third' }); await turn(manager, session.id, provider, current, undefined, scoped);
+  if (inline) for (const body of bodies) { expect(body.tools).toBeUndefined(); expect(body.input[0]).toEqual({ type: 'additional_tools', role: 'developer', tools: [functionDeclaration] }); }
+  const items = bodies[2].input, index = items.findIndex((item: Record<string, unknown>, index: number) => (!inline || index > 0) && item.type === 'additional_tools'); expect(items[index]).toEqual(bodies[1].input.at(-1)); expect(items[index + 1]).toMatchObject({ type: 'custom_tool_call', name: 'added', input: 'xyz', call_id: 'call_added', id: 'ctc_added' }); expect(items[index + 2]).toMatchObject({ type: 'custom_tool_call_output', call_id: 'call_added', output: 'grammar-result' });
+  expect(items.filter((item: Record<string, unknown>) => item.type === 'additional_tools')).toHaveLength(inline ? 2 : 1); expect(manager.getSessionLoadout(session.id)?.tools).toEqual(current); expect(current).toEqual(before); expect(JSON.stringify(items)).not.toContain('tool_search_');
 });
-it.each(['remove', 'redefine'] as const)('uses current flat declarations for any non-additive history (%s)', async mode => {
-  const manager = new SessionManager(), session = await manager.create(), provider = new OpenAiMixedProvider(config()), bodies: Array<Record<string, any>> = []; vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return reply(bodies.length); });
-  await manager.addMessage(session.id, { role: 'user', content: 'first' }); await append(manager, session.id, await turn(manager, session.id, provider, [echo])); await manager.addMessage(session.id, { role: 'user', content: 'next' }); const current = mode === 'remove' ? [] : [{ ...echo, description: 'Changed definition' }, added]; await append(manager, session.id, await turn(manager, session.id, provider, current));
+it.each([['remove', model], ['redefine', model], ['remove', 'gpt-6.2-sol'], ['redefine', 'gpt-6.2-sol']] as const)(
+  'uses current flat declarations for any non-additive history (%s, %s)', async (mode, selected) => {
+  const manager = new SessionManager(), session = await manager.create(), scoped = { model: selected }, provider = new OpenAiMixedProvider(config(selected)), bodies: Array<Record<string, any>> = []; vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return reply(bodies.length); });
+  await manager.addMessage(session.id, { role: 'user', content: 'first' }); await append(manager, session.id, await turn(manager, session.id, provider, [echo], undefined, scoped)); await manager.addMessage(session.id, { role: 'user', content: 'next' }); const current = mode === 'remove' ? [] : [{ ...echo, description: 'Changed definition' }, added]; await append(manager, session.id, await turn(manager, session.id, provider, current, undefined, scoped));
   expect(bodies[1].tools).toEqual(mode === 'remove' ? undefined : [{ ...functionDeclaration, description: 'Changed definition' }, grammarDeclaration]); expect(bodies[1].input.some((item: Record<string, unknown>) => item.type === 'additional_tools')).toBe(false);
-  await manager.addMessage(session.id, { role: 'user', content: 'later' }); await turn(manager, session.id, provider, [...current, { name: 'later', description: 'Later', parameters: { type: 'object' } }]); expect(bodies[2].input.some((item: Record<string, unknown>) => item.type === 'additional_tools')).toBe(false);
+  await manager.addMessage(session.id, { role: 'user', content: 'later' }); await turn(manager, session.id, provider, [...current, { name: 'later', description: 'Later', parameters: { type: 'object' } }], undefined, scoped); expect(bodies[2].input.some((item: Record<string, unknown>) => item.type === 'additional_tools')).toBe(false);
 });
+it('places only converted current SDK declarations inline on the three exact native profiles', async () => {
+  class Derived extends OpenAiMixedProvider {}
+  const selected = ['gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol'];
+  const bodies: Array<Record<string, any>> = [];
+  vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return reply(bodies.length); });
+  const message: Message = { id: 'u', role: 'user', content: 'probe', timestamp: new Date(0) };
+  for (const id of selected) {
+    const result = await new OpenAiMixedProvider(config(id)).chat([message], { tools: [echo, added], toolChoice: { type: 'function', name: 'echo' }, systemPrompt: 'guard' });
+    expect(result.model).toBe(id);
+    expect(bodies.at(-1)).toMatchObject({ tool_choice: { type: 'function', name: 'echo' }, input: [
+      { type: 'additional_tools', role: 'developer', tools: [functionDeclaration, grammarDeclaration] },
+      { role: 'developer', content: 'guard' }, { role: 'user', content: 'probe' },
+    ] });
+    expect(bodies.at(-1)).not.toHaveProperty('tools');
+  }
+  for (const provider of [new OpenAiResponsesProvider(config(selected[0])), new AzureProvider(config(selected[0])), new Derived(config(selected[0])), new OpenAiMixedProvider(config('gpt-6.2-sol-healthcare'))]) {
+    await provider.chat([message], { tools: [echo] });
+    expect(bodies.at(-1)?.tools).toHaveLength(1);
+    expect(bodies.at(-1)?.input.some((item: Record<string, unknown>) => item.type === 'additional_tools')).toBe(false);
+  }
+});
+
 it('counts additive framing without double-counting schemas already present in current tools', async () => {
   const manager = new SessionManager(), session = await manager.create(), provider = new OpenAiMixedProvider(config()), large = { ...echo, description: 'x'.repeat(8000) }, fetch = vi.fn(async () => reply(1)); vi.stubGlobal('fetch', fetch);
   await manager.addMessage(session.id, { role: 'user', content: 'first' }); await append(manager, session.id, await turn(manager, session.id, provider, [large])); await manager.addMessage(session.id, { role: 'user', content: 'next' }); const current = [large, added], bare = estimateCanonicalProviderRequest(messages(manager, session.id), { systemPrompt: 'guard', tools: current }).estimatedTokens;
   await expect(turn(manager, session.id, provider, current, undefined, { contextBudget: { contextWindow: bare + 164, reserveTokens: 10 } })).resolves.toMatchObject({ usage: { totalTokens: 10 } });
   await expect(turn(manager, session.id, provider, current, undefined, { contextBudget: { contextWindow: bare + 64, reserveTokens: 10 } })).rejects.toThrow('owned context budget'); expect(fetch).toHaveBeenCalledTimes(2);
 });
+it.each([undefined, 'direct'] as const)('counts the initial inline frame exactly once in the owned estimate (%s)', async routeReason => {
+  const selected = 'gpt-6.2-sol', manager = new SessionManager(), session = await manager.create();
+  const provider = new OpenAiMixedProvider(config(selected)), fetch = vi.fn(async () => reply(1)); vi.stubGlobal('fetch', fetch);
+  await manager.addMessage(session.id, { role: 'user', content: 'probe' });
+  const bare = estimateCanonicalProviderRequest(messages(manager, session.id), { systemPrompt: 'guard', tools: [echo] }).estimatedTokens;
+  const needsFraming = (contextWindow: number) => turn(manager, session.id, provider, [echo], undefined,
+    { model: selected, routeReason, contextBudget: { contextWindow, reserveTokens: 10 } });
+  await expect(needsFraming(bare + 64)).rejects.toThrow('owned context budget');
+  await expect(needsFraming(bare + 164)).resolves.toMatchObject({ usage: { totalTokens: 10 } });
+  expect(fetch).toHaveBeenCalledOnce();
+});
+
 it('does not read native tool ancestry for generic, Azure, derived or unsupported-model consumers despite public fields', async () => {
   class Derived extends OpenAiMixedProvider {}
   for (const provider of [new OpenAiResponsesProvider(config()), new AzureProvider(config()), new Derived(config()), new OpenAiMixedProvider(config('gpt-5.4-nano'))]) {
