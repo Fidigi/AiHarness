@@ -81,7 +81,7 @@ it.each([undefined, 'resume-hint'] as const)('prints the configured fullscreen e
     expect(output).toContain('\x1b[?1006h');
     expect(output.slice(0, output.indexOf(leave))).toContain('\x1b[?1006l');
     const primary = output.split(leave)[1]!;
-    expect(primary).toContain(`--session-id ${session.id}`);
+    expect(primary).toContain(`--session '${file}' --session-dir '${sessions}'`);
     expect(primary).not.toMatch(/PRIVATE_EXIT_CONTEXT|UNSENT_EXIT_DRAFT|editor ready/u);
     if (fullscreenExitOutput === 'resume-hint') expect(primary).not.toMatch(/VISIBLE_EXIT_(QUESTION|ANSWER)/u);
     else expect(primary).toMatch(/Vous: VISIBLE_EXIT_QUESTION[\s\S]*Assistant: VISIBLE_EXIT_ANSWER/u);

@@ -10,6 +10,60 @@ it.each(['cloud-key', 'legacy-bearer', 'stored-bearer'] as const)('preserves bui
   vi.stubEnv('VERTEX_BASE_URL', endpoint); vi.stubEnv('VERTEX_MODEL', model); vi.stubEnv('AI_HARNESS_MASTER_KEY', master); vi.stubEnv('AI_HARNESS_AUTH_TOKEN', 'vertex-user'); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', 'vertex-admin'); const calls: string[] = []; vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => { const target = String(url); if (target.startsWith('http://127.0.0.1:')) return original(url, init); calls.push(target); expect(target).toBe(`${endpoint}${kind === 'cloud-key' ? '/v1/publishers/google' : ''}/models/${model}:streamGenerateContent?alt=sse`); expect(target).not.toContain(secret); const headers = new Headers(init?.headers); expect(headers.get(kind === 'cloud-key' ? 'x-goog-api-key' : 'authorization')).toBe(kind === 'cloud-key' ? secret : 'Bearer ' + secret); expect(headers.has(kind === 'cloud-key' ? 'authorization' : 'x-goog-api-key')).toBe(false); return new Response('data: ' + JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: 'Vertex API ready', thoughtSignature: 'private-vertex-http-signature' }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 8, candidatesTokenCount: 2, totalTokenCount: 10 } }) + '\n\n', { headers: { 'content-type': 'text/event-stream' } }); });
   try { const application = await start({ port: 0, host: '127.0.0.1', dataDir, defaultCwd: cwd, allowedRoots: [cwd] }), base = `http://127.0.0.1:${application.port}`, headers = { authorization: 'Bearer vertex-admin', 'content-type': 'application/json' }, request = (route: string, body?: unknown, method = 'POST') => original(base + route, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); const status = await request('/api/provider-registry/auth', undefined, 'GET').then(result => result.json()) as Array<{ type: string; connected: boolean; environmentVariable?: string; method: string; reconnectSupported: boolean; disconnectSupported: boolean }>; const vertex = status.find(row => row.type === 'vertex')!; expect(vertex.connected).toBe(true); if (kind !== 'stored-bearer') { expect(vertex.environmentVariable).toBe(kind === 'cloud-key' ? 'GOOGLE_CLOUD_API_KEY' : 'GOOGLE_VERTEX_ACCESS_TOKEN'); expect(vertex.disconnectSupported).toBe(false); expect((await request('/api/provider-registry/auth/vertex', undefined, 'DELETE')).status).toBe(409); } if (kind === 'cloud-key') expect(vertex).toMatchObject({ method: 'environment', reconnectSupported: false }); expect((await request('/api/provider-registry/auth/vertex/test', {})).status).toBe(409); expect(calls).toEqual([]); expect(getProxy().getAgentProvider('vertex')?.getConfiguredModel()).toBe(model); expect((await request('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200); expect((await request('/api/tools', { enabledTools: [], toolPreset: 'chat-only', powershellEnabled: false, codemodeEnabled: false }, 'PATCH')).status).toBe(200); const result = await request('/api/agent/runs', { cwd, provider: 'vertex', model, input: 'Vertex HTTP probe', thinking: 'off', autoCompaction: false }); expect(result.status).toBe(202); const { run } = await result.json() as { run: { id: string; sessionId: string } }; await vi.waitFor(async () => expect(await request('/api/agent/runs/' + run.id, undefined, 'GET').then(response => response.json())).toMatchObject({ phase: 'completed' }), { timeout: 5000 }); expect(calls).toHaveLength(1); expect(JSON.stringify(status) + await readFile(path.join(dataDir, 'sessions', run.sessionId + '.jsonl'), 'utf8')).not.toContain(secret); } finally { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30000);
+it('does not retry a blocked Vertex prompt, but recovers a malformed response before output over HTTP', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-vertex-outcome-http-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
+  const endpoint = 'https://synthetic-vertex.test/prefix', model = 'gemini-2.5-flash';
+  const key = 'disposable-vertex-outcome-key', diagnostic = 'disposable-private-block-diagnostic';
+  const original = globalThis.fetch;
+  await mkdir(cwd);
+  for (const name of ['GOOGLE_VERTEX_ACCESS_TOKEN', 'GOOGLE_APPLICATION_CREDENTIALS', 'AI_HARNESS_VERTEX_API_KEY_COMMAND']) vi.stubEnv(name, undefined);
+  for (const [name, value] of Object.entries({ GOOGLE_CLOUD_API_KEY: key, VERTEX_BASE_URL: endpoint, VERTEX_MODEL: model,
+    AI_HARNESS_AUTH_TOKEN: 'synthetic-vertex-client', AI_HARNESS_ADMIN_TOKEN: 'synthetic-vertex-admin' })) vi.stubEnv(name, value);
+  let scenario: 'blocked' | 'malformed' = 'blocked', calls = 0;
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    if (String(url).startsWith('http://127.0.0.1:')) return original(url, init);
+    expect(String(url)).toBe(`${endpoint}/v1/publishers/google/models/${model}:streamGenerateContent?alt=sse`);
+    expect(new Headers(init?.headers).get('x-goog-api-key')).toBe(key);
+    calls++;
+    const event = scenario === 'blocked' ? { promptFeedback: { blockReason: 'SAFETY', blockReasonMessage: diagnostic } }
+      : calls === 1 ? { candidates: [{ finishReason: 'MALFORMED_RESPONSE' }] }
+      : { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'Recovered Vertex answer' }] } }],
+        usageMetadata: { promptTokenCount: 8, candidatesTokenCount: 2, totalTokenCount: 10 } };
+    return new Response(`data: ${JSON.stringify(event)}\n\n`, { headers: { 'content-type': 'text/event-stream' } });
+  });
+  try {
+    const server = await start({ host: '127.0.0.1', port: 0, defaultCwd: cwd, dataDir, allowedRoots: [cwd] });
+    const base = `http://127.0.0.1:${server.port}`;
+    const headers = { Authorization: 'Bearer synthetic-vertex-admin', Origin: base, 'Content-Type': 'application/json' };
+    expect((await original(`${base}/api/workspaces/trust`, { method: 'POST', headers, body: JSON.stringify({ cwd, confirm: true }) })).status).toBe(200);
+    for (const lane of ['blocked', 'malformed'] as const) {
+      scenario = lane; calls = 0;
+      const response = await original(`${base}/api/agent/runs`, { method: 'POST', headers, body: JSON.stringify({ cwd,
+        provider: 'vertex', model, input: 'Synthetic Vertex outcome', toolPreset: 'chat-only', autoCompaction: false, maxRetries: 1 }) });
+      expect(response.status).toBe(202);
+      const { run } = await response.json() as { run: { id: string; sessionId: string } };
+      const state = await vi.waitFor(async () => {
+        const snapshot = await original(`${base}/api/agent/runs/${run.id}`, { headers }).then(result => result.json());
+        expect(snapshot).toMatchObject({ phase: lane === 'blocked' ? 'failed' : 'completed' });
+        return snapshot;
+      }, { timeout: 5000 });
+      expect(calls).toBe(lane === 'blocked' ? 1 : 2);
+      const journal = await readFile(path.join(dataDir, 'sessions', run.sessionId + '.jsonl'), 'utf8');
+      const entries = journal.trim().split('\n').map(line => JSON.parse(line));
+      const assistants = entries.filter(row => row.role === 'assistant');
+      if (lane === 'blocked') {
+        expect(JSON.stringify(state)).toContain('Google prompt blocked: SAFETY.');
+        expect(assistants).toEqual([]);
+      } else {
+        expect(assistants).toMatchObject([{ content: 'Recovered Vertex answer', usage: { totalTokens: 10 } }]);
+      }
+      expect(entries.some(row => row.type === 'compaction')).toBe(false);
+      expect(journal + JSON.stringify(state)).not.toContain(diagnostic);
+      expect(journal + JSON.stringify(state)).not.toContain(key);
+    }
+  } finally { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
+}, 30_000);
+
 it('persists only explicitly selected Vertex Cloud-key mode through HTTP restart, keeps old Bearer defaults and rejects invalid mode before mutation', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-stored-vertex-http-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), endpoint = 'https://synthetic-stored-vertex.test/prefix', model = 'gemini-2.5-flash', secret = 'same-opaque-vertex-secret', master = 'synthetic-stored-vertex-master', original = globalThis.fetch, signature = Buffer.from('stored-vertex-private-signature').toString('base64'); await mkdir(cwd);
   for (const key of ['GOOGLE_VERTEX_ACCESS_TOKEN', 'GOOGLE_CLOUD_API_KEY', 'GOOGLE_CLOUD_PROJECT', 'GCLOUD_PROJECT', 'GOOGLE_CLOUD_LOCATION', 'GOOGLE_APPLICATION_CREDENTIALS', 'AI_HARNESS_VERTEX_API_KEY_COMMAND']) vi.stubEnv(key, undefined); for (const [key, value] of Object.entries({ VERTEX_BASE_URL: endpoint, VERTEX_MODEL: model, AI_HARNESS_MASTER_KEY: master, AI_HARNESS_AUTH_TOKEN: 'vertex-user', AI_HARNESS_ADMIN_TOKEN: 'vertex-admin' })) vi.stubEnv(key, value);

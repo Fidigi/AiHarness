@@ -10,7 +10,8 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { EncryptedCredentialStore, ProviderCredentialService } from '@ai-harness/core';
 const { spawn } = await import(process.env.AIH_TEST_PTY_MODULE ?? 'node-pty');
 const requestedMode = process.argv[2], privateMode = /^private-([acr])-(print|json|rpc)$/u.exec(requestedMode);
-const mode = privateMode ? privateMode[2] : requestedMode; assert(['regular', 'fullscreen', 'print', 'json', 'rpc'].includes(mode));
+const decisions = requestedMode === 'decisions-json';
+const mode = decisions ? 'json' : privateMode ? privateMode[2] : requestedMode; assert(['regular', 'fullscreen', 'print', 'json', 'rpc'].includes(mode));
 const model = privateMode?.[1] === 'a' ? 'claude-fable-5.1' : privateMode?.[1] === 'c' ? 'gemini-3.5-flash' : 'gpt-5-mini';
 const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-terminal-'));
 const cwd = root + '/work', agent = root + '/agent', sessions = root + '/sessions', trace = root + '/transport.jsonl';
@@ -20,6 +21,8 @@ const reference = JSON.parse(await readFile(process.env.AIH_COPILOT_RESPONSE_FIL
 const events = Array.isArray(reference) ? reference : reference.rows.find(row => row.model === model && row.case === 'user').responseEvents;
 const continuation = privateMode ? JSON.parse(await readFile(process.env.AIH_COPILOT_CONTINUATION_FILE ?? new URL('../../../../../tests/fixtures/github-copilot-continuation-reference.json', import.meta.url), 'utf8')) : undefined;
 const row = continuation?.rows.find(row => row.model === model && (row.api !== 'openai-completions' || row.lane === 'details'));
+const decisionFixture = decisions ? JSON.parse(await readFile(process.env.AIH_COPILOT_DECISIONS_FILE ?? new URL('../../../../../tests/fixtures/github-copilot-decisions.json', import.meta.url), 'utf8')) : undefined;
+const classifierIds = ['gpt-6-luna-decisions', 'microsoft-decision-1'];
 const payload = (value, secret) => JSON.parse(JSON.stringify(value).replace(/opaque-copilot-(redacted|c-sensitive-one|sensitive-tail)/gu,
   (_match, suffix) => `opaque-${secret}-copilot-${suffix}`));
 const redact = value => payload(value, '[REDACTED]');
@@ -61,7 +64,7 @@ const absent = async () => {
 };
 try {
   await mkdir(cwd); await mkdir(agent);
-  await writeFile(agent + '/settings.json', JSON.stringify({ cacheWarming: 'off' }));
+  await writeFile(agent + '/settings.json', JSON.stringify({ cacheWarming: 'off', ...(decisions ? { codemode: {} } : {}) }));
   wire = createServer(await createLocalTLSFixture(root), async (request, response) => {
     try {
       let body = ''; for await (const chunk of request) { body += chunk; assert(body.length < 2000000); }
@@ -73,21 +76,29 @@ try {
       }
       const currentToken = privateMode && exchanges > 1 ? rotatedToken : token;
       const currentEndpoint = privateMode && exchanges > 1 ? 'https://api.business.githubcopilot.com' : 'https://api.individual.githubcopilot.com';
-      if (request.url === '/models' || ['/responses', '/chat/completions', '/v1/messages?beta=true'].includes(request.url)) {
+      if (request.url === '/models' || ['/responses', '/chat/completions', '/v1/messages?beta=true', '/v1/systemone', '/v1/decisions'].includes(request.url)) {
         assert.equal(request.headers['x-fixture-original-url'], currentEndpoint + request.url);
         assert.equal(request.headers.authorization, `Bearer ${currentToken}`); assert.equal(request.headers['x-api-key'], undefined);
+      }
+      if (decisions && ['/v1/systemone', '/v1/decisions'].includes(request.url)) {
+        const luna = request.url === '/v1/decisions';
+        assert.equal(JSON.parse(body).model, classifierIds[luna ? 0 : 1]);
+        response.writeHead(200, { 'content-type': 'application/json' });
+        response.end(JSON.stringify(luna ? decisionFixture.decisions : decisionFixture.systemOne)); return;
       }
       if (['/responses', '/chat/completions', '/v1/messages?beta=true'].includes(request.url)) {
         assert.equal(JSON.parse(body).model, model);
         assert.equal(request.url, !row || row.api === 'openai-responses' ? '/responses' : row.api === 'openai-completions' ? '/chat/completions' : '/v1/messages?beta=true');
-        const selected = !row ? events : ++privateTurns === 1 ? payload(row.seed.events, token) : privateTurns === 2 ? payload(privateFinal, token) : events;
+        const selected = decisions ? JSON.parse(body).input.some(item => item.type === 'function_call_output') ? events : decisionFixture.first
+          : !row ? events : ++privateTurns === 1 ? payload(row.seed.events, token) : privateTurns === 2 ? payload(privateFinal, token) : events;
         response.writeHead(200, { 'content-type': 'text/event-stream' });
         response.end(selected.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + (selected[0].type ? '' : 'data: [DONE]\n\n')); return;
       }
       const value = request.url === '/login/device/code' ? { device_code: 'private-terminal-device', user_code: 'TERMINAL-CODE', verification_uri: 'https://github.com/login/device', expires_in: 60, interval: 0.01 }
         : request.url === '/login/oauth/access_token' ? { access_token: grant }
         : request.url === '/copilot_internal/v2/token' ? { token: currentToken, expires_at: Math.floor(Date.now() / 1000) + 3600 }
-        : request.url === '/models' ? { data: [{ id: model, model_picker_enabled: true }] } : undefined;
+        : request.url === '/models' ? { data: [{ id: model, model_picker_enabled: true },
+          ...(decisions ? classifierIds.map(id => ({ id, model_picker_enabled: false, capabilities: { type: 'decisions' } })) : [])] } : undefined;
       assert(value, 'Unexpected fixture target');
       response.setHeader('content-type', 'application/json');
       if (request.url === '/models' && hold) { held = response; return; }
@@ -128,7 +139,22 @@ try {
     });
     const login = await run(['auth', 'login', 'github-copilot', '--issuer', 'github-copilot']);
     assert.equal(login.code, 0, JSON.stringify(login)); assert.equal(login.signal, null);
-    if (privateMode) {
+    if (decisions) {
+      const turn = await run(['--approve', '--no-extensions', '-e', 'builtin:codemode', '--no-context-files', '--tools', 'codemode',
+        '--provider', 'github-copilot', '--model', model, '--thinking', 'off', '--session-dir', sessions, '--session-id', 'copilot-decisions', '--mode', 'json', 'probe']);
+      assert.equal(turn.code, 0, JSON.stringify(turn)); assert.equal(turn.signal, null);
+      const journal = await readFile(sessions + '/copilot-decisions.jsonl', 'utf8');
+      const guest = journal.trim().split('\n').map(line => JSON.parse(line)).find(record => record.type === 'message' && record.role === 'tool');
+      assert(guest && !guest.isError, JSON.stringify(guest));
+      assert.deepEqual(guest.metadata.codemode.store.ids, classifierIds);
+      assert.deepEqual(classifierIds.map(id => guest.metadata.codemode.store[id].value), [true, true]);
+      assert.equal(guest.usage.totalTokens, 24); assert.equal(guest.usage.cacheReadTokens, 8);
+      assert(Math.abs(guest.usage.costUsd - 0.00000121) < 1e-14);
+      assert.deepEqual(calls.map(call => call.path), ['/login/device/code', '/login/oauth/access_token', '/copilot_internal/v2/token', '/models',
+        '/responses', '/v1/decisions', '/v1/systemone', '/responses']);
+      assert.equal(fixtureError, undefined);
+      for (const secret of secrets) assert(!(JSON.stringify([login, turn]) + journal).includes(secret));
+    } else if (privateMode) {
       const extension = cwd + '/echo.mjs', effects = root + '/echo-effects', journalFile = sessions + '/copilot-terminal.jsonl';
       await writeFile(extension, `import { appendFile } from 'node:fs/promises';
         export default api => api.registerTool({ ...${JSON.stringify(continuation.tools[0])}, execute: async input => {
@@ -188,7 +214,7 @@ try {
       const refreshed = reader(); await refreshed.load();
       const durable = await refreshed.resolve('github-copilot', { env: {}, subscriptionProvider: 'github-copilot', now: 0 });
       assert.equal(durable?.credential.type, 'oauth'); assert.equal(durable.credential.accessToken, rotatedToken); assert.equal(durable.credential.refreshToken, grant);
-      assert(durable.credential.expiresAt > Date.now()); assert.deepEqual(durable.credential.subscription, { provider: 'github-copilot', availableModelIds: [model] });
+      assert(durable.credential.expiresAt > Date.now()); assert.deepEqual(durable.credential.subscription, { provider: 'github-copilot', availableModelIds: [model], availableClassifierModelIds: [] });
       assert.equal(bodies().length, 3); assert.deepEqual(history(bodies()[2]), expected(true)); assert.equal(await readFile(effects, 'utf8'), 'effect\n');
       const restarted = await readFile(journalFile, 'utf8'), assistants = restarted.trim().split('\n').map(line => JSON.parse(line)).filter(record => record.type === 'message' && record.role === 'assistant');
       assert.equal(assistants.length, 3); assert.deepEqual(assistants.slice(0, 2).map(record => record.blocks), [blocks, finalBlocks]);
@@ -271,7 +297,8 @@ try {
   assert.deepEqual(calls.map(call => call.url), [...Array(2).fill(['https://github.com/login/device/code', 'https://github.com/login/oauth/access_token', 'https://api.github.com/copilot_internal/v2/token', 'https://api.individual.githubcopilot.com/models']).flat(),
     'https://api.individual.githubcopilot.com/responses', 'https://github.com/login/device/code', 'https://github.com/login/oauth/access_token', 'https://api.github.com/copilot_internal/v2/token', 'https://api.individual.githubcopilot.com/models']);
   }
-  assert(calls.filter(call => call.method === 'POST').every(call => call.path.startsWith('/login/') || ['/responses', '/chat/completions', '/v1/messages?beta=true'].includes(call.path)));
+  assert(calls.filter(call => call.method === 'POST').every(call => call.path.startsWith('/login/')
+    || ['/responses', '/chat/completions', '/v1/messages?beta=true', ...(decisions ? ['/v1/decisions', '/v1/systemone'] : [])].includes(call.path)));
   console.log('COPILOT_INTERACTIVE_OK ' + requestedMode);
 } finally {
   if (child) { const pending = child; pending.kill('SIGKILL'); await new Promise(resolve => pending.once('close', resolve)); }

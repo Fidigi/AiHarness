@@ -21,7 +21,7 @@ The manager maintains the same journal semantics in process memory under `--no-s
 
 `JsonlSessionStore` limits IDs to 256 bytes, each file to 64 MiB and inventory to 10,000 files. It creates a private `0700` directory without traversing symbolic-link components, opens only stable UTF-8 regular files with one link, checks inode/device/size/timestamps around reads, and forces files to `0600`. Inventory uses the shared bounded stable-directory handle/listing and deterministic O(n log n) ordering.
 
-CLI and RPC choose storage in this order: an explicit `--session <path>` parent, `--session-dir`, `AI_HARNESS_SESSIONS_DIR`, merged agent setting `sessionDir`, then `~/.ai-harness/sessions`. Project `sessionDir` participates only after project trust resolves; no project settings body is read before trust. `--no-session` bypasses the store regardless of the resolved directory.
+CLI and RPC choose storage for **new journals** in this order: `--session-dir`, `AI_HARNESS_SESSIONS_DIR`, merged agent `sessionDir`, then `~/.ai-harness/sessions`. Project `sessionDir` participates only after project trust resolves; no project settings body is read before trust. `--session <path>` opens only that existing native journal in place; it neither scans the source directory for siblings nor redirects new sessions, copies or clones there. A same-ID journal in the normal directory is not opened or modified by that explicit selection. An update refuses a missing selected file at write admission rather than treating it as a new session. `--no-session` still bypasses the store. RPC `get_state` and `get_session_stats` report the actual file for the selected session.
 
 ### Effective context and compaction
 

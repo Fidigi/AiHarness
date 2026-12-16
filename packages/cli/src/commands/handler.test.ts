@@ -610,6 +610,9 @@ describe('/export command', () => {
       expect(manager.getCompactionContextWindow()).toBe(200_000);
       expect(manager.getCompactionContextWindow(ctx.currentSessionId)).toBe(200_000);
       expect(ctx.thinkingLevel).toBe('high');
+      await handler.execute('/model native-r/gpt-4');
+      expect(ctx.provider?.getConfiguredModel()).toBe('gpt-4');
+      expect(manager.getCompactionContextWindow(ctx.currentSessionId)).toBe(8192);
       manager.setCompactionContextWindow(80_000, ctx.currentSessionId);
       await handler.execute('/model not-reviewed/invalid');
       expect(manager.getCompactionContextWindow(ctx.currentSessionId)).toBe(80_000);

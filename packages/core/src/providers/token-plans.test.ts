@@ -16,12 +16,13 @@ const tool = { name: 'read', description: 'Read', parameters: { type: 'object', 
 const usage = { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4 } };
 afterEach(() => vi.restoreAllMocks());
 
-function reply(stream: boolean, tools = false): Response {
+function reply(stream: boolean, tools = false, usageOnly = false): Response {
   const message = { content: tools ? 'working' : 'done', reasoning_content: 'consider',
     ...(tools ? { tool_calls: [{ id: 'read-1', type: 'function', function: { name: 'read', arguments: '{"path":"file"}' } }] } : {}) };
   return stream ? new Response([
     { choices: [{ index: 0, delta: { ...message, ...(tools ? { tool_calls: message.tool_calls!.map(call => ({ ...call, index: 0 })) } : {}) } }] },
-    { choices: [{ index: 0, delta: {}, finish_reason: tools ? 'tool_calls' : 'stop' }], usage },
+    { choices: [{ index: 0, delta: {}, finish_reason: tools ? 'tool_calls' : 'stop' }], ...(usageOnly ? {} : { usage }) },
+    ...(usageOnly ? [{ choices: [], usage }] : []),
   ].map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } })
     : Response.json({ choices: [{ message, finish_reason: tools ? 'tool_calls' : 'stop' }], usage });
 }
@@ -39,10 +40,11 @@ describe('explicit native regional/token-plan C integrations', () => {
       input: string[]; reasoning: boolean; thinkingLevelMap?: object; inputLimits?: object; cost: Record<string, number>;
     }>>;
     const rows = Object.values(reference['openai-completions']!), provider = new Adapter({ type: 'operator-owned', apiKey: 'synthetic-plan' });
-    expect(await provider.getAvailableModels()).toEqual(rows.map(row => row.id));
+    const added = plan.startsWith('qwen-') ? ['qwen4-max'] : [];
+    expect(await provider.getAvailableModels()).toEqual([...rows.map(row => row.id), ...added]);
     expect(provider.canDiscoverModels()).toBe(false); expect(provider.getModelApi()).toBe('openai-completions');
     expect(TOKEN_PLAN_BASE_URLS[plan]).toBe(rows[0]!.baseUrl);
-    expect(provider.getPublishedModels()).toEqual(rows.map(row => ({ id: row.id, name: row.name, api: row.api,
+    expect(provider.getPublishedModels().filter(row => !added.includes(row.id))).toEqual(rows.map(row => ({ id: row.id, name: row.name, api: row.api,
       contextWindow: row.contextWindow, maxOutputTokens: row.maxTokens,
       ...(row.thinkingLevelMap ? { thinkingLevelMap: row.thinkingLevelMap } : {}),
       ...(Object.values(row.cost).some(value => value > 0) ? { pricing: { inputPerMillion: row.cost.input, outputPerMillion: row.cost.output,
@@ -55,6 +57,36 @@ describe('explicit native regional/token-plan C integrations', () => {
     }
     expect(provider.getPublishedModels().filter(row => row.pricing)).toHaveLength(plan === 'zai-coding-cn' ? 3 : 0);
     expect(() => provider.setConfiguredModel('future/private')).toThrow('Token-plan chat model is not supported.');
+  });
+
+  it.each(adapters.filter(([plan]) => plan.startsWith('qwen-')))('%s supports the released Qwen4 Max without aliasing the preview', async (plan, Adapter) => {
+    const calls: Array<{ url: string; auth: string | null; body: Record<string, unknown> }> = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      const body = JSON.parse(String(init?.body)); calls.push({ url: String(url), auth: new Headers(init?.headers).get('authorization'), body });
+      return reply(body.stream === true, false, true);
+    });
+    const provider = new Adapter({ type: 'operator-owned', apiKey: 'synthetic-plan' });
+    const defaultModel = provider.getConfiguredModel();
+    expect(() => provider.setConfiguredModel('qwen4-max-preview')).toThrow('Token-plan chat model is not supported.');
+    await expect(provider.chat([user], { model: 'qwen4-max-preview' })).rejects.toThrow('Token-plan chat model is not supported.');
+    expect(calls).toEqual([]);
+    expect(provider.getPublishedModels().find(model => model.id === 'qwen4-max')).toEqual({ id: 'qwen4-max', name: 'Qwen4 Max', api: 'openai-completions',
+      contextWindow: 1_000_000, maxOutputTokens: 262_144, thinkingLevelMap: { off: 'none', minimal: null, low: 'low', medium: null, high: 'high', xhigh: 'xhigh', max: null },
+      capabilities: { reasoning: true, imageInput: true, toolCalls: true } });
+    const url = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aT6sAAAAASUVORK5CYII=';
+    const illustrated: Message = { ...user, blocks: [{ type: 'image', url, mediaType: 'image/png' }] };
+    for (const stream of [false, true]) {
+      const result = await invoke(provider, stream, [illustrated], { model: 'qwen4-max', thinking: stream ? 'off' : 'high', maxTokens: 64 });
+      expect(result).toMatchObject({ model: 'qwen4-max', usage: { totalTokens: 12 } });
+      expect(result.usage).not.toHaveProperty('costUsd');
+      expect(calls.at(-1)).toMatchObject({ url: `${TOKEN_PLAN_BASE_URLS[plan]}/chat/completions`, auth: 'Bearer synthetic-plan',
+        body: { model: 'qwen4-max', stream, max_completion_tokens: 64, enable_thinking: !stream,
+          messages: [{ role: 'user', content: expect.arrayContaining([{ type: 'image_url', image_url: { url } }]) }] } });
+      if (stream) expect(calls.at(-1)?.body).not.toHaveProperty('reasoning_effort');
+      else expect(calls.at(-1)?.body.reasoning_effort).toBe('high');
+    }
+    expect(provider.getConfiguredModel()).toBe(defaultModel);
+    expect(calls).toHaveLength(2);
   });
 
   it.each(adapters)('%s uses exact plan endpoints, useful tools/plain replay and unknown pricing through both facades', async (plan, Adapter) => {

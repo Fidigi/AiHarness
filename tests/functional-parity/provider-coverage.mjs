@@ -47,7 +47,9 @@ function configuration(type, api) {
   return { type, apiKey: 'disposable-coverage', accountId: 'owned-account',
     region: 'us-east-1', project: 'owned-project', location: 'us-central1',
     ...(type === 'azure' ? { baseUrl: 'https://owned.invalid/openai/v1',
-      azureApi: api === 'azure-openai-responses' ? 'responses' : 'completions' } : {}) };
+      azureApi: api === 'azure-openai-responses' ? 'responses' : 'completions' } : {}),
+    // The frozen image rows name the legacy native chat API; the standalone SDK still supports it explicitly.
+    ...(type === 'openrouter' && api === 'openrouter-images' ? { baseUrl: 'https://owned.invalid/v1/chat/completions' } : {}) };
 }
 function projection(provider, [,, api, type], model) {
   if (!provider) return null;

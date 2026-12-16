@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { start, stop } from '../packages/server/dist/index.js';
 import { expect, test } from './fixtures/test-budget';
+import { selectCatalogueModel } from './fixtures/settings-navigation';
 
 const admin = 'llama-browser-admin', key = 'llama-browser-router-key', hubKey = 'llama-browser-hub-key';
 const repository = 'native/example-GGUF', selected = `${repository}:Q4_K_M`;
@@ -90,9 +91,51 @@ for (const locale of ['en', 'fr'] as const) test(`${locale}: manages a configure
     expect(hubCalls.map(row => row.path)).toEqual(['/api/models', `/api/models/${repository}`, `/api/models/${repository}`]);
     expect(hubCalls.every(row => row.auth === `Bearer ${hubKey}`)).toBe(true);
   } finally {
-    if (host) await stop(host);
+    if (host) await stop();
     globalThis.fetch = native;
     upstream.closeAllConnections(); await new Promise<void>(resolve => upstream.close(() => resolve()));
+    for (const [name, value] of Object.entries(previous)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    await rm(root, { force: true, recursive: true });
+  }
+});
+
+test('shows the trained window of an autoloadable llama.cpp model in Settings without loading it', async ({ page }) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-browser-llama-inference-'));
+  const inferenceKey = 'disposable-browser-llama-inference';
+  const calls: Array<{ method?: string; path?: string; auth?: string }> = [];
+  const peer = createServer((request, response) => {
+    calls.push({ method: request.method, path: request.url, auth: request.headers.authorization });
+    if (request.method === 'GET' && request.url === '/models') {
+      response.end(JSON.stringify({ data: [{ id: 'autoloadable.gguf', source: '/private/model.gguf', status: { value: 'unloaded' }, context_length: 65536 }] })); return;
+    }
+    if (request.method === 'GET' && request.url === '/props') { response.end('{"models_autoload":true}'); return; }
+    response.writeHead(404).end();
+  });
+  await new Promise<void>(resolve => peer.listen(0, '127.0.0.1', resolve));
+  const env = { AI_HARNESS_ADMIN_TOKEN: admin, AI_HARNESS_AUTH_TOKEN: 'llama-browser-user', AI_HARNESS_MASTER_KEY: '32'.repeat(32),
+    AI_HARNESS_AGENT_DIR: path.join(root, 'agent'), AI_HARNESS_LLAMA_ROUTER_URL: '', LOCAL_BASE_URL: '', LOCAL_API_KEY: '',
+    LLAMA_BASE_URL: `http://127.0.0.1:${(peer.address() as { port: number }).port}/v1`, LLAMA_API_KEY: inferenceKey };
+  const previous = Object.fromEntries(Object.keys(env).map(name => [name, process.env[name]]));
+  Object.assign(process.env, env);
+  let host: Awaited<ReturnType<typeof start>> | undefined;
+  try {
+    host = await start({ port: 0, host: '127.0.0.1', defaultCwd: root, dataDir: path.join(root, 'data'), allowedRoots: [root],
+      webRoot: path.resolve('packages/web/dist') });
+    const base = `http://127.0.0.1:${host.port}`;
+    expect((await page.request.post(`${base}/api/auth/login`, { data: { token: admin } })).status()).toBe(200);
+    await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'en'));
+    await page.goto(`${base}/settings?cwd=${encodeURIComponent(root)}#model`);
+    await selectCatalogueModel(page, 'Local Model', 'autoloadable.gguf');
+    const row = page.locator('[data-settings-selection="local:autoloadable.gguf"]');
+    await expect(row).toBeVisible(); await expect(row).toContainText('65,536 ctx'); await expect(row).toContainText('65,536 max');
+    await expect(row).not.toContainText('Unavailable');
+    expect(calls.map(call => call.path)).toEqual(expect.arrayContaining(['/models', '/props']));
+    expect(calls.every(call => call.method === 'GET' && ['/models', '/props'].includes(call.path!) && call.auth === `Bearer ${inferenceKey}`)).toBe(true);
+    await expect(page.locator('body')).not.toContainText(inferenceKey);
+    await expect(page.locator('body')).not.toContainText('/private/model.gguf');
+  } finally {
+    if (host) await stop();
+    peer.closeAllConnections(); await new Promise<void>(resolve => peer.close(() => resolve()));
     for (const [name, value] of Object.entries(previous)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
     await rm(root, { force: true, recursive: true });
   }

@@ -2,7 +2,8 @@ import { crc32 } from 'node:zlib';
 
 /** AWS EventStream wire fixture, independently framed from the provider decoder. */
 export function bedrockFrame(type: string, body: unknown, messageType = 'event'): Buffer {
-  const headers = Buffer.concat(Object.entries({ ':message-type': messageType, ':event-type': type, ':content-type': 'application/json' }).map(([name, value]) => {
+  const typeHeader = messageType === 'exception' ? ':exception-type' : ':event-type';
+  const headers = Buffer.concat(Object.entries({ ':message-type': messageType, [typeHeader]: type, ':content-type': 'application/json' }).map(([name, value]) => {
     const key = Buffer.from(name), text = Buffer.from(value), length = Buffer.alloc(2);
     length.writeUInt16BE(text.length);
     return Buffer.concat([Buffer.from([key.length]), key, Buffer.from([7]), length, text]);

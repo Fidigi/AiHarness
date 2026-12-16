@@ -51,6 +51,70 @@ async function fixture(reply?: ((body: Record<string, unknown>, response: import
 }
 
 describe('native OpenRouter Chat Completions', () => {
+  it.each([undefined, null])('replays a reasoning signature delivered with %s text after a cold session load', async text => {
+    const detail = { type: 'reasoning.text', index: 0, text: 'Checking the calendar.', signature: 'synthetic-signature', format: 'anthropic-claude-v1' };
+    const { calls, baseUrl } = await fixture({ C: [
+      { choices: [{ delta: { reasoning_details: [{ ...detail, signature: undefined }] } }] },
+      { choices: [{ delta: { reasoning_details: [{ ...detail, text }] } }] },
+      { choices: [{ delta: { content: 'Ready' }, finish_reason: 'stop' }] },
+    ] });
+    const provider = new providers.OpenRouterCompletionsProvider({ type: 'openrouter', model, apiKey: 'disposable-openrouter-indexed', baseUrl });
+    let completed: providers.ChatResponse | undefined;
+    await provider.streamChat([message], (text, event) => {
+      expect(text + JSON.stringify(event ?? {})).not.toMatch(/synthetic-signature|Checking the calendar/);
+    }, value => { completed = value; }, error => { throw error; });
+    expect(completed?.content).toBe('Ready');
+    const reasoning = completed?.blocks?.find(block => block.type === 'reasoning');
+    expect(reasoning?.text).toBe('');
+    expect(JSON.parse(reasoning?.thinkingSignature ?? 'null')).toEqual([detail]);
+
+    const root = await mkdtemp(path.join(os.tmpdir(), 'aih-openrouter-indexed-'));
+    roots.push(root);
+    const store = new JsonlSessionStore(root), manager = new SessionManager({ store });
+    const session = await manager.create({ title: 'Indexed signatures' });
+    await manager.addMessage(session.id, { role: 'user', content: message.content });
+    await manager.addMessage(session.id, { role: 'assistant', ...completed!, content: 'Ready' });
+    const loaded = await new SessionManager({ store }).loadFromStore(session.id);
+    expect(loaded?.messages).toHaveLength(2);
+    expect(JSON.stringify(serializeSessionForExport(loaded!))).not.toMatch(/synthetic-signature|Checking the calendar/);
+    await provider.chat([...loaded!.messages, { ...message, id: 'next', content: 'Continue' }]);
+    expect(calls.at(-1)?.body.messages.find((item: { role: string }) => item.role === 'assistant')).toEqual({
+      role: 'assistant', content: 'Ready', reasoning_details: [detail],
+    });
+  });
+
+  it.each([providers.OpenRouterCompletionsProvider, providers.OpenRouterProvider])('handles malformed empty stops without replaying visible output (%s)', async Ctor => {
+    const malformed = { finish_reason: 'stop', native_finish_reason: 'MALFORMED_RESPONSE' };
+    const clean = { choices: [{ finish_reason: 'stop', native_finish_reason: 'clean-upstream-stop', delta: {} }] };
+    const terminal = { choices: [{ ...malformed, delta: { reasoning_details: [{ type: 'reasoning.encrypted', data: 'opaque-unpublished' }] } }] };
+    const answer = { choices: [{ finish_reason: 'stop', delta: { content: 'Recovered' } }] };
+    const events = { C: [terminal] as unknown[] };
+    const { calls, baseUrl } = await fixture(events, { C: { choices: [{ ...malformed, message: { content: '' } }] } });
+    const provider = new Ctor({ type: 'openrouter', model, apiKey: 'disposable-openrouter-outcome', baseUrl });
+    const registry = new ExtensionRegistry(), failure = 'OpenRouter returned an empty response (native_finish_reason: MALFORMED_RESPONSE).';
+    const onRetryStart = vi.fn(() => { events.C = [answer]; }), onReasoningDelta = vi.fn();
+    const turn = () => streamProviderTurn({ provider, providerName: 'openrouter', model, messages: [message], tools: [], extensionRegistry: registry,
+      maxRetries: 1, retryDelayMs: 0, onRetryStart, onReasoningDelta });
+    try {
+      await expect(provider.chat([message])).rejects.toThrow(failure);
+      expect(await turn()).toMatchObject({ content: 'Recovered' });
+      expect(calls).toHaveLength(3);
+      expect(onReasoningDelta).not.toHaveBeenCalled();
+      expect(onRetryStart).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ error: expect.objectContaining({ message: failure }) }));
+      onRetryStart.mockClear();
+
+      events.C = [clean];
+      expect(await turn()).toMatchObject({ content: '' });
+      events.C = [{ choices: [{ ...malformed, delta: { content: 'Visible text' } }] }];
+      expect(await turn()).toMatchObject({ content: 'Visible text' });
+      events.C = [{ choices: [{ delta: { reasoning: 'Already delivered' } }] }, terminal];
+      await expect(turn()).rejects.toThrow(failure);
+      expect(calls).toHaveLength(6);
+      expect(onRetryStart).not.toHaveBeenCalled();
+      expect(onReasoningDelta.mock.calls).toEqual([['Already delivered']]);
+    } finally { await registry.shutdown(); }
+  });
+
   it.each(completionModels)('compares independently bound whole private OpenRouter C bodies and typed carriers for %s', async model => {
     const reference = completions.rows.find((row: { model: string }) => row.model === model), events = { C: reference.seedResponseEvents }, replies = { C: reference.syntheticJsonResponse };
     const { calls, baseUrl } = await fixture(events, replies);

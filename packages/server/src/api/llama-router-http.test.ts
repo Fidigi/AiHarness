@@ -7,6 +7,7 @@ import { start, stop } from '../index.js';
 import { configuredLlamaRouter } from '../runtime/llama-router.js';
 
 const admin = 'llama-disposable-admin', user = 'llama-disposable-user', key = 'llama-disposable-router';
+const inferenceKey = 'llama-disposable-inference';
 const repository = 'author/model-GGUF', selected = `${repository}:Q4_K_M`;
 const hubKey = 'llama-disposable-hub', hubCalls: Array<{ path: string; key: string | null }> = [];
 let downloadStatus: string | undefined;
@@ -24,8 +25,15 @@ const upstream = createServer(async (request, response) => {
     if (fault === 'redirect') { response.writeHead(302, { location: '/must-not-follow' }).end(); return; }
     if (fault === 'oversized') { response.end('x'.repeat(512 * 1024 + 1)); return; }
     response.end(JSON.stringify({ data: [{ id: 'fixture.gguf', ...(fault === 'single' ? {} : { status: { value: status } }),
-      source: '/private/path/model.gguf', config: { apiKey: key } },
+      source: '/private/path/model.gguf', config: { apiKey: key }, context_length: 65536 },
       ...(downloadStatus ? [{ id: selected, status: { value: downloadStatus } }] : [])] })); return;
+  }
+  if (request.url === '/props' && request.method === 'GET') { response.end('{"models_autoload":true}'); return; }
+  if (request.url === '/v1/chat/completions' && request.method === 'POST') {
+    status = 'loaded';
+    response.setHeader('Content-Type', 'text/event-stream');
+    response.end(`data: ${JSON.stringify({ model: body.model, choices: [{ delta: { content: 'Router inferred' }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`);
+    return;
   }
   if (request.url === '/models' && request.method === 'POST' && body?.model === selected) downloadStatus = 'downloading';
   if (request.url === '/models/load') status = 'loaded';
@@ -41,6 +49,8 @@ beforeAll(async () => {
   vi.stubEnv('AI_HARNESS_AUTH_TOKEN', user); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', admin);
   vi.stubEnv('AI_HARNESS_LLAMA_ROUTER_URL', `${url}/v1`); vi.stubEnv('AI_HARNESS_LLAMA_ROUTER_KEY', key);
   vi.stubEnv('AI_HARNESS_LLAMA_HF_TOKEN', hubKey);
+  vi.stubEnv('LOCAL_BASE_URL', undefined); vi.stubEnv('LOCAL_API_KEY', undefined);
+  vi.stubEnv('LLAMA_BASE_URL', `${url}/v1`); vi.stubEnv('LLAMA_API_KEY', inferenceKey);
   const fetchLoopback = fetch;
   vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
     const address = new URL(input instanceof Request ? input.url : input);
@@ -95,6 +105,34 @@ it('projects the router catalog and changes only an admitted current model', asy
     path, method: 'POST', key: `Bearer ${key}`, body: { model: 'fixture.gguf' },
   })));
   expect(received.every(row => row.key === `Bearer ${key}`)).toBe(true);
+});
+
+it('offers an unloaded inference model with its trained context without granting router management', async () => {
+  const userHeaders = { authorization: `Bearer ${user}`, 'content-type': 'application/json' };
+  const post = (route: string, body: unknown, auth = userHeaders) => fetch(origin + route, { method: 'POST', headers: auth, body: JSON.stringify(body) });
+  expect((await fetch(`${base}/models`, { headers: userHeaders })).status).toBe(403);
+  expect((await post('/api/llama-router/models/action', { action: 'load', model: 'fixture.gguf', confirm: true })).status).toBe(403);
+  expect(received).toEqual([]);
+  const response = await fetch(`${origin}/api/models`, { headers: userHeaders });
+  expect(response.status).toBe(200);
+  const catalogue = await response.text();
+  expect(JSON.parse(catalogue).providers.find((entry: { provider: string }) => entry.provider === 'local')?.models)
+    .toContainEqual(expect.objectContaining({ id: 'fixture.gguf', available: true, contextWindow: 65536, maxOutputTokens: 65536 }));
+  expect(catalogue).not.toContain(key); expect(catalogue).not.toContain(inferenceKey); expect(catalogue).not.toContain('/private/path');
+  expect(received.map(row => [row.method, row.path, row.key])).toEqual([
+    ['GET', '/models', `Bearer ${inferenceKey}`], ['GET', '/props', `Bearer ${inferenceKey}`],
+  ]);
+  expect((await post('/api/workspaces/trust', { cwd: root, confirm: true }, headers)).status).toBe(200);
+  const started = await post('/api/agent/runs', { cwd: root, provider: 'local', model: 'fixture.gguf', input: 'Infer locally',
+    toolPreset: 'chat-only', autoCompaction: false });
+  expect(started.status).toBe(202);
+  const { run } = await started.json() as { run: { id: string; sessionId: string } };
+  await vi.waitFor(async () => expect(await fetch(`${origin}/api/agent/runs/${run.id}`, { headers: userHeaders }).then(result => result.json())).toMatchObject({ phase: 'completed' }));
+  const history = await fetch(`${origin}/api/agent/sessions/${run.sessionId}/state`, { headers: userHeaders }).then(result => result.text());
+  expect(history).toContain('Router inferred');
+  expect(received.filter(row => row.method === 'POST')).toEqual([expect.objectContaining({ path: '/v1/chat/completions',
+    key: `Bearer ${inferenceKey}`, body: expect.objectContaining({ model: 'fixture.gguf' }) })]);
+  expect(hubCalls).toEqual([]);
 });
 
 it('does not follow redirects, return remote details or control a single-model server', async () => {

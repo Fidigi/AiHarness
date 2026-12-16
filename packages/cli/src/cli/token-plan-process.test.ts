@@ -9,6 +9,7 @@ import { expect, it } from 'vitest';
 const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 it.each([
   { provider: 'qwen-token-plan-individual', model: 'qwen3.8-flash', mode: 'print', effort: 'xhigh' },
+  { provider: 'qwen-token-plan-individual', model: 'qwen4-max', mode: 'json', effort: 'high' },
   { provider: 'xiaomi-token-plan-cn', model: 'mimo-v2.5', mode: 'json', effort: 'high' },
   { provider: 'zai-coding-cn', model: 'glm-5.3', mode: 'rpc', effort: 'high' },
 ] as const)('$provider uses native $mode without registration and preserves its physical C policy', async ({ provider, model, mode, effort }) => {
@@ -22,8 +23,10 @@ it.each([
       let text = ''; for await (const chunk of request) { text += chunk; expect(text.length).toBeLessThan(2_000_000); }
       calls.push({ url: request.url, auth: request.headers.authorization, body: JSON.parse(text) });
       response.writeHead(200, { 'content-type': 'text/event-stream' });
+      const usage = { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4 } };
       response.end([{ choices: [{ delta: { content: 'native-plan-cli-ok', reasoning_content: 'plan thought' } }] },
-        { choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4 } } },
+        { choices: [{ delta: {}, finish_reason: 'stop' }], ...(model === 'qwen4-max' ? {} : { usage }) },
+        ...(model === 'qwen4-max' ? [{ choices: [], usage }] : []),
       ].map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n');
     } catch (error) { fixtureError = error; response.statusCode = 500; response.end('Invalid token-plan CLI fixture'); }
   });

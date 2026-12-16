@@ -95,8 +95,10 @@ export function applyAnthropicProfileToolDeclarations(body: Record<string, unkno
       }
     }
     if (!admitted) return tool;
+    const dialect = strict ? undefined : Object.getOwnPropertyDescriptor(parameters, '$schema')?.value;
+    const draft7 = dialect === 'http://json-schema.org/draft-07/schema#' || dialect === 'https://json-schema.org/draft-07/schema#';
     return { ...tool, eager_input_streaming: true, ...(strict ? { strict: true } : {}),
-      input_schema: { ...(strict ? parameters : {}), type: 'object', properties: parameters.properties ?? {}, required: parameters.required ?? [] } };
+      input_schema: { ...(strict ? parameters : draft7 ? { $schema: dialect } : {}), type: 'object', properties: parameters.properties ?? {}, required: parameters.required ?? [] } };
   });
   if (scaffold && admitted && anthropicInlineTools(String(body.model), declarations.length)) {
     if (declarations.some(tool => tool.name === '__aih_deferred_placeholder__')) invalid();

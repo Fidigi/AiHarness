@@ -180,6 +180,26 @@ function signedEvents(content: Array<Record<string, unknown>>, finish = 'end_tur
   ]), { type: 'message_delta', delta: { stop_reason: finish }, usage: observed }, { type: 'message_stop' }];
 }
 
+it('preserves the declared Draft 7 dialect for non-strict Anthropic tuples without forwarding unknown dialects', async () => {
+  const f = fixture('claude-sonnet-4-6');
+  const draft7 = 'http://json-schema.org/draft-07/schema#';
+  for (const stream of [false, true]) for (const dialect of [draft7, 'https://synthetic.invalid/custom-schema']) {
+    const parameters = { $schema: dialect, type: 'object', properties: { pair: {
+      type: 'array', items: [{ type: 'string' }, { type: 'string' }], minItems: 2, maxItems: 2,
+    } }, required: ['pair'] };
+    for (const constrainedSampling of [undefined, { type: 'json_schema' as const, strict: 'prefer' as const }]) {
+      const options: AnthropicChatOptions = { tools: [{ name: 'echo', description: 'Tuple probe', parameters, constrainedSampling }] };
+      const before = structuredClone(options);
+      await f.call(stream, 'none', options);
+      const wire = JSON.parse(String(f.fetch.mock.calls.at(-1)?.[1]?.body));
+      const { $schema, ...legacy } = parameters;
+      expect(wire.tools).toEqual([{ name: 'echo', description: 'Tuple probe', eager_input_streaming: true,
+        input_schema: $schema === draft7 ? parameters : legacy }]);
+      expect(options).toEqual(before);
+    }
+  }
+});
+
 describe('owned Anthropic response authority', () => {
   for (const profile of profiles) it(`${profile.id}: normalizes all text/thinking and accepts only successful terminal reasons`, async () => {
     const f = fixture(profile.id);

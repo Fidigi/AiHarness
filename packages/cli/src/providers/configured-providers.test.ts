@@ -60,7 +60,9 @@ describe('configured CLI providers', () => {
     expect(native.get('openai-native')).toBeInstanceOf(OpenAiMixedProvider);
     const catalog = await collectProviderModelCatalog(native, { discover: false, includePublishedProviders: false });
     const models = catalog.find(provider => provider.provider === 'openai-native')!.models;
-    expect(models).toHaveLength(44); expect(models.every(model => model.api === 'openai-responses')).toBe(true);
+    expect(models).toHaveLength(34); expect(models.every(model => model.api === 'openai-responses')).toBe(true);
+    expect(await resolveStartupProvider(native, { provider: 'openai-native', model: 'gpt-4', offline: true }, {}))
+      .toMatchObject({ providerName: 'openai-native', model: 'gpt-4' });
     expect(native.get('openai-native')?.getSpecializedModels()).toEqual(expect.arrayContaining([expect.objectContaining({ api: 'openai-decisions', type: 'classifier' })]));
     expect(createConfiguredProviders({ OPENAI_NATIVE_API_KEY: 'synthetic-native', OPENAI_NATIVE_MODEL: 'unknown' }).has('openai-native')).toBe(false);
     expect(ProviderFactory.has('openai-native')).toBe(false);
@@ -100,8 +102,9 @@ describe('configured CLI providers', () => {
     expect([...source.keys()]).toEqual(['opencode', 'openrouter', 'cloudflare-workers-ai', 'typesafe', 'openai-native']);
     const bridge = new SpecializedModels(providers.get('deepseek')!, undefined, undefined, () => source);
     const images = bridge.getAvailableOfType('image');
-    expect(images).toHaveLength(61); expect(images.every(model => model.provider === 'openrouter' && model.api === 'openrouter-images')).toBe(true);
-    expect(bridge.getModelOfType('image')).toMatchObject({ provider: 'openrouter', api: 'openrouter-images' });
+    expect(images).toHaveLength(76); expect(images.every(model => model.provider === 'openrouter')).toBe(true);
+    expect(images.filter(model => model.api === 'openrouter-image-endpoint')).toHaveLength(56);
+    expect(bridge.getModelOfType('image')).toMatchObject({ provider: 'openrouter', api: 'openrouter-image-endpoint' });
     expect(bridge.getAvailableOfType('classifier').map(model => model.api))
       .toEqual(expect.arrayContaining(['typesafe-system-one', 'cloudflare-workers-ai-system-one', 'openai-decisions']));
     expect(providers.get('deepseek')?.getConfiguredModel()).toBe('deepseek-flash');
@@ -234,7 +237,8 @@ describe('configured CLI providers', () => {
     expect(providers.get('qwen-token-plan')).toBeInstanceOf(QwenTokenPlanProvider);
     for (const id of ['qwen-token-plan-cn', 'qwen-token-plan-individual', 'xiaomi-token-plan-cn', 'zai-coding-cn']) expect(providers.has(id)).toBe(false);
     const individual = createConfiguredProviders({ QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY: 'synthetic-individual' }).get('qwen-token-plan-individual')!;
-    expect(individual.getPublishedModels?.()).toHaveLength(9);
+    expect(individual.getPublishedModels?.()).toHaveLength(10);
+    expect(individual.getPublishedModels?.().some(model => model.id === 'qwen4-max')).toBe(true);
     expect(() => individual.setConfiguredModel('deepseek-v3.2')).toThrow('Token-plan chat model is not supported.');
   });
 
@@ -284,7 +288,7 @@ describe('configured CLI providers', () => {
       apiKey: 'first', model: 'magistral-medium-latest', baseUrl: 'http://127.0.0.1/owned/v1',
     });
     const stored = createConfiguredProviders({}, { credentials: new Map([['mistral-conversations', 'stored']]) });
-    expect(stored.get('mistral-conversations')?.getConfiguredModel()).toBe('mistral-small-latest');
+    expect(stored.get('mistral-conversations')?.getConfiguredModel()).toBe('mistral-medium-latest');
     expect(stored.get('mistral-conversations')?.validateConfig()).toBe(true);
     const { selection } = applyAgentModelSettings({}, { defaultProvider: 'mistral-conversations', defaultModel: 'magistral-medium-latest' });
     await expect(resolveStartupProvider(stored, selection, {})).resolves.toMatchObject({ providerName: 'mistral-conversations', model: 'magistral-medium-latest' });

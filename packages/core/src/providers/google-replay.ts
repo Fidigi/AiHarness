@@ -36,9 +36,9 @@ export function appendGoogleResponseBlocks(blocks: MessageContentBlock[], incomi
   }
 }
 
-// Google TYPE_BYTES replay follows the pinned structural base64 check, not signature authentication.
+// Proto3 TYPE_BYTES accepts standard or URL-safe base64. This is not signature authentication.
 function signature(value: string | undefined): string | undefined {
-  return value && value.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : undefined;
+  return value && value.length % 4 === 0 && /^[A-Za-z0-9+/_-]+={0,2}(?![\s\S])/u.test(value) ? value : undefined;
 }
 
 /** History has already crossed the exact provider/API/model projection boundary. */

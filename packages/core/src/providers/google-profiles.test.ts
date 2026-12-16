@@ -645,7 +645,7 @@ describe('native original Google/Vertex response authority', () => {
     it(`${scope}: refuses invalid responses or missing finishes without completing or publishing pending tools`, async () => {
       const f = fixture(scope, 'gemini-3.8-flash'), call = { functionCall: { name: 'read', args: {} } };
       const candidate = (finishReason?: string, parts: unknown = [call]) => ({ candidates: [{ content: { parts }, ...(finishReason === undefined ? {} : { finishReason }) }] });
-      for (const data of [candidate(), null, [], {}, { error: { message: 'PRIVATE-vendor-error' } }, candidate('SAFETY'), candidate('RECITATION'),
+      for (const data of [candidate(), null, [], {}, { error: { message: 'PRIVATE-vendor-error' } },
         candidate('OTHER'), candidate('MALFORMED_FUNCTION_CALL'), { candidates: [{ finishReason: 'STOP' }, { finishReason: 'STOP' }] },
         { candidates: {} }, { candidates: [{ finishReason: 'STOP', content: [] }] },
         candidate('STOP', null), candidate('STOP', {}), candidate('STOP', [{ text: 23 }]),
@@ -658,6 +658,12 @@ describe('native original Google/Vertex response authority', () => {
           expect(f.completed).toHaveLength(count); expect(f.chunks.some(([, type]) => type === 'tool_call')).toBe(false);
         }
       }
+      for (const reason of ['SAFETY', 'RECITATION']) for (const stream of [false, true]) {
+        f.fetch.mockImplementationOnce(async () => reply(candidate(reason), stream));
+        await expect(f.call(stream)).rejects.toThrow(`Google response blocked: ${reason}.`);
+      }
+      expect(f.completed).toEqual([]);
+      expect(f.chunks).toEqual([]);
       f.fetch.mockImplementationOnce(async () => reply(candidate('STOP'), true));
       expect((await f.call(true)).toolCalls).toMatchObject([{ name: 'read', input: {} }]);
       expect(f.chunks.filter(([, type]) => type === 'tool_call')).toHaveLength(1);
@@ -698,7 +704,7 @@ describe('native original Google/Vertex response authority', () => {
         { type: 'tool_call', id: 'native-call', name: 'echo', input: {}, thoughtSignature: 'dG9vbA==' },
         { type: 'text', text: '', textSignature: 'ZW1wdHk=' },
       ] });
-      for (const opaque of ['bad', 'AAAA====', '=AA=']) {
+      for (const opaque of ['bad', 'AAAA====', '=AA=', '--_\n']) {
         const message: Message = { id: 'invalid-signature', role: 'assistant', content: 'visible', timestamp: new Date(0),
           provider: response.provider, api: response.api, model: response.model,
           blocks: [{ type: 'text', text: 'visible', textSignature: opaque }, { type: 'reasoning', text: '', thinkingSignature: opaque }] };
@@ -768,7 +774,9 @@ describe('native original Google/Vertex signed durability', () => {
       const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson });
       const session = await manager.create({ title: 'Google native replay' }), registry = new ExtensionRegistry();
       const provider = scope === 'google' ? 'google' : 'vertex';
-      const native = signedParts.map((part, index) => index === 0 ? { ...part, thoughtSignature: 'c2VjcmV0' } : part);
+      const urlSafeToolSignature = '--__-_8=';
+      const native = signedParts.map((part, index) => index === 0 ? { ...part, thoughtSignature: 'c2VjcmV0' }
+        : part.functionCall ? { ...part, thoughtSignature: urlSafeToolSignature } : part);
       let turn = 0, effects = 0;
       await registry.load('echo', api => api.registerTool({ name: 'echo', description: 'Echo', execute: () => { effects++; return { content: 'result' }; } }));
       const now = Date.now(), clock = vi.spyOn(Date, 'now');
@@ -790,7 +798,8 @@ describe('native original Google/Vertex signed durability', () => {
         expect(bytes).not.toContain('c2VjcmV0'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
         const history = session.messages.filter(message => message.role === 'assistant');
         expect(history[0].timestamp.getTime()).toBeGreaterThan(history[1].timestamp.getTime());
-        const expected = signedBlocks.map((block, index) => index === 0 ? { ...block, textSignature: '[REDACTED]' } : block);
+        const expected = signedBlocks.map((block, index) => index === 0 ? { ...block, textSignature: '[REDACTED]' }
+          : block.type === 'tool_call' ? { ...block, thoughtSignature: urlSafeToolSignature } : block);
         expect(history.map(message => message.blocks)).toEqual([expected, expected.filter(block => block.type !== 'tool_call')]);
         expect(history.map(message => [message.provider, message.api, message.model])).toEqual(Array(2).fill([provider, f.provider.getModelApi(), 'gemini-3.8-flash']));
         const restarted = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson });
@@ -811,7 +820,7 @@ describe('native original Google/Vertex signed durability', () => {
         const projected = restarted.getEffectiveContext(clone.id).flatMap((entry): Message[] => entry.type === 'message' ? [{ ...entry, timestamp: new Date(entry.timestamp) }] : []);
         await f.call(stream, { maxTokens: 64 }, projected);
         const edited = JSON.parse(String(f.fetch.mock.calls.at(-1)![1]?.body)).contents.filter((content: { role: string }) => content.role === 'model');
-        expect(edited[0].parts).toEqual([{ functionCall: { id: 'native-call', name: 'echo', args: { x: 1 } }, thoughtSignature: 'dG9vbA==' }, { text: 'edited answer' }]);
+        expect(edited[0].parts).toEqual([{ functionCall: { id: 'native-call', name: 'echo', args: { x: 1 } }, thoughtSignature: urlSafeToolSignature }, { text: 'edited answer' }]);
         expect(edited[1].parts).toEqual(retained.filter(part => !part.functionCall));
         expect((await restarted.getRawEntries(session.id)).filter(entry => entry.type === 'message').filter(entry => entry.role === 'assistant').map(entry => entry.blocks))
           .toEqual(history.map(message => message.blocks));
@@ -859,6 +868,50 @@ describe('native original Google/Vertex signed durability', () => {
 
 describe('original Google/Vertex through the shared physical turn', () => {
   for (const scope of ['google', 'google-vertex'] as const) {
+    it(`${scope}: distinguishes a blocked prompt from malformed output before or after publication`, async () => {
+      const model = 'gemini-3.8-flash', providerName = scope === 'google' ? 'google' : 'vertex';
+      const f = fixture(scope, model), registry = new ExtensionRegistry(), onRetryStart = vi.fn(), onTextDelta = vi.fn(), onProviderEvent = vi.fn();
+      const blocked = { promptFeedback: { blockReason: 'SAFETY', blockReasonMessage: 'private-test-diagnostic' } };
+      const malformed = { candidates: [{ finishReason: 'MALFORMED_RESPONSE', content: { parts: [
+        { functionCall: { id: 'unpublished', name: 'echo', args: {} } },
+      ] } }] };
+      const answer = { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'recovered' }] } }] };
+      const frame = (...events: unknown[]) => new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''));
+      const options = { provider: f.provider, providerName, model, messages: input, tools: [], extensionRegistry: registry,
+        cacheRetention: 'none' as const, maxRetries: 1, retryDelayMs: 0, onRetryStart, onTextDelta, onProviderEvent,
+        redactText: (text: string) => text.replace(/private-test-diagnostic/gu, '[REDACTED]') };
+      const turn = () => streamProviderTurn(options);
+      try {
+        f.fetch.mockImplementationOnce(async () => new Response(JSON.stringify(blocked), { headers: { 'Content-Type': 'application/json' } }));
+        await expect(f.call(false)).rejects.toThrow(/^Google prompt blocked: SAFETY\.$/u);
+        f.fetch.mockImplementationOnce(async () => frame(blocked));
+        await expect(turn()).rejects.toThrow(/^Google prompt blocked: SAFETY\.$/u);
+        expect(f.fetch).toHaveBeenCalledTimes(2);
+        expect(onRetryStart).not.toHaveBeenCalled();
+        expect(onProviderEvent).not.toHaveBeenCalled();
+
+        f.fetch.mockImplementationOnce(async () => frame(malformed)).mockImplementationOnce(async () => frame(answer));
+        expect(await turn()).toMatchObject({ content: 'recovered' });
+        expect(f.fetch).toHaveBeenCalledTimes(4);
+        expect(onRetryStart).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ error: expect.objectContaining({ message: 'Provider stopped with: MALFORMED_RESPONSE' }) }));
+        expect(onTextDelta.mock.calls).toEqual([['recovered']]);
+        expect(onProviderEvent.mock.calls.every(([event]) => event.type !== 'tool_call')).toBe(true);
+
+        f.fetch.mockImplementationOnce(async () => frame({ candidates: [{ content: { parts: [{ text: 'prefix' }] } }] }, malformed));
+        await expect(turn()).rejects.toThrow('Provider stopped with: MALFORMED_RESPONSE');
+        expect(f.fetch).toHaveBeenCalledTimes(5);
+        expect(onRetryStart).toHaveBeenCalledTimes(1);
+        expect(onTextDelta.mock.calls).toEqual([['recovered'], ['prefix']]);
+        expect(onProviderEvent.mock.calls.every(([event]) => event.type !== 'tool_call')).toBe(true);
+
+        registry.virtualModels.register({ provider: 'router', id: 'auto', route: () => ({ provider: providerName, id: model }) });
+        f.fetch.mockImplementationOnce(async () => frame({ promptFeedback: { blockReason: 'private-test-diagnostic' } }));
+        await expect(streamProviderTurn({ ...options, provider: registry.getVirtualProvider('router')!, providerName: 'router',
+          model: 'auto', resolveProvider: name => name === providerName ? f.provider : undefined })).rejects.toThrow(/^Google prompt blocked\.$/u);
+        expect(f.fetch).toHaveBeenCalledTimes(6);
+        expect(onRetryStart).toHaveBeenCalledTimes(1);
+      } finally { await registry.shutdown(); }
+    });
     it(`${scope}: does not fill unknown unattributed cost from a legacy provider-name price`, async () => {
       const f = fixture(scope, 'gemini-2.5-pro'), registry = new ExtensionRegistry();
       const turn = () => streamProviderTurn({ provider: f.provider, providerName: 'google', model: 'gemini-2.5-pro',

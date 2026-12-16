@@ -52,7 +52,7 @@ test('explicit OpenAI R/D Settings retains the native dialect, static import and
     const [connection] = await Promise.all([page.waitForResponse(response => response.url().endsWith('/api/provider-registry/auth/oa-native/test')), card.getByRole('button', { name: 'Test connection', exact: true }).click()]);
     expect(connection.status()).toBe(409); expect(calls).toEqual([]);
     const [imported] = await Promise.all([page.waitForResponse(response => response.url().endsWith('/api/provider-registry/custom/oa-native/import-models')), card.getByRole('button', { name: 'Import models', exact: true }).click()]);
-    expect(imported.status()).toBe(200); const importedModels = await imported.json(); expect(importedModels).toHaveLength(44); expect(calls).toEqual([]);
+    expect(imported.status()).toBe(200); const importedModels = await imported.json(); expect(importedModels).toHaveLength(34); expect(importedModels.some((entry: { id: string }) => entry.id === 'gpt-4')).toBe(false); expect(calls).toEqual([]);
     expect(importedModels.find((entry: { id: string }) => entry.id === model)).toMatchObject({ name: 'GPT-6 Luna', contextWindow: 272000, maxOutputTokens: 128000 });
     await page.goto(`${base}/settings?cwd=${encodeURIComponent(cwd)}#custom-models`); await page.reload();
     await selectCustomModel(page, `oa-native:${model}`);

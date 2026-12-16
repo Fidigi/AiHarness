@@ -273,6 +273,7 @@ export class OAuthDeviceClient {
           });
           return { accessToken: exchanged.accessToken, refreshToken: exchanged.refreshToken, expiresAt: exchanged.expiresAt,
             subscription: { provider: 'github-copilot', availableModelIds: exchanged.availableModelIds,
+              availableClassifierModelIds: exchanged.availableClassifierModelIds,
               ...(exchanged.enterpriseDomain === undefined ? {} : { enterpriseDomain: exchanged.enterpriseDomain }) } };
         }
         const expiresIn = data.expires_in as number | undefined;

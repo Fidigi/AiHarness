@@ -22,7 +22,8 @@ describe('native Mistral Conversations dialect', () => {
     const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
     const provider = providers.ProviderFactory.create({ type: 'mistral-conversations', apiKey: 'disposable-native-factory' });
     expect(provider).toBeInstanceOf(providers.MistralProvider);
-    expect(provider.getConfiguredModel()).toBe('mistral-small-latest');
+    expect(provider.getConfiguredModel()).toBe('mistral-medium-latest');
+    expect(create().getConfiguredModel()).toBe('mistral-medium-latest');
     expect(provider.getModelApi!()).toBe('mistral-conversations');
     expect(provider.validateConfig()).toBe(true);
     expect(providers.ProviderFactory.has('mistral-conversations')).toBe(true);
@@ -31,7 +32,7 @@ describe('native Mistral Conversations dialect', () => {
     const rows = getProviderPublishedModels(provider)!;
     expect(rows).toHaveLength(40);
     expect(getProviderPublishedModel('mistral', provider.getConfiguredModel()!, provider)).toMatchObject({
-      api: 'mistral-conversations', contextWindow: 262144, maxOutputTokens: 256000,
+      api: 'mistral-conversations', contextWindow: 262144, maxOutputTokens: 262144,
     });
     expect(providers.ProviderFactory.create({ type: 'mistral-conversations', apiKey: 'disposable', model: 'magistral-medium-latest' })
       .getConfiguredModel()).toBe('magistral-medium-latest');

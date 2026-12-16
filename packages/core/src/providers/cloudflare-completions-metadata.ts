@@ -16,6 +16,8 @@ export interface CloudflareChatProfile {
   readonly declaredInputLimits?: Readonly<{ images: Readonly<{ resize: Readonly<{ maxWidth: number; maxHeight: number; maxBytes: number; jpegQuality: number }> }> }>;
 }
 
+export const CLOUDFLARE_DEFAULT_CHAT_MODEL = '@cf/zai-org/glm-5.3';
+
 // Reviewed cloudflare-workers-ai.json C projection, not account access or an effective resizer.
 const rows: readonly (Omit<CloudflareChatProfile, 'api' | 'compat' | 'declaredInputLimits'> & { deepseek?: true })[] = [
   { id: '@cf/deepseek-ai/deepseek-v4-flash-0731', name: 'DeepSeek V4 Flash 0731', contextWindow: 1048576, maxOutputTokens: 1048576, reasoning: true, declaredInput: ['text'], pricing: { inputPerMillion: 0.44, outputPerMillion: 1.32, cacheReadPerMillion: 0.014, cacheWritePerMillion: 0 }, thinkingLevelMap: { minimal: null, low: null, medium: null, high: 'high', max: 'max' }, deepseek: true },
@@ -34,7 +36,7 @@ const rows: readonly (Omit<CloudflareChatProfile, 'api' | 'compat' | 'declaredIn
   { id: '@cf/qwen/qwen3.8-27b', name: 'Qwen3.8 27B', contextWindow: 262144, maxOutputTokens: 262144, reasoning: true, declaredInput: ['text', 'image'], pricing: { inputPerMillion: 0.45, outputPerMillion: 3.2, cacheReadPerMillion: 0.05, cacheWritePerMillion: 0 }, thinkingLevelMap: { off: null, minimal: null, low: 'low', medium: 'medium', high: null, xhigh: 'xhigh', max: null } },
   { id: '@cf/zai-org/glm-4.7-flash', name: 'GLM-4.7-Flash', contextWindow: 131072, maxOutputTokens: 131072, reasoning: true, declaredInput: ['text'], pricing: { inputPerMillion: 0.0605, outputPerMillion: 0.4, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } },
   { id: '@cf/zai-org/glm-5.2', name: 'Glm 5.2', contextWindow: 262144, maxOutputTokens: 256000, reasoning: true, declaredInput: ['text'], pricing: { inputPerMillion: 1.4, outputPerMillion: 4.4, cacheReadPerMillion: 0.26, cacheWritePerMillion: 0 }, thinkingLevelMap: { off: 'none', minimal: null, low: null, medium: null, high: 'high', xhigh: null, max: 'max' } },
-  { id: '@cf/zai-org/glm-5.3', name: 'Glm 5.3', contextWindow: 1048576, maxOutputTokens: 1048576, reasoning: true, declaredInput: ['text'], pricing: { inputPerMillion: 1.4, outputPerMillion: 4.4, cacheReadPerMillion: 0.26, cacheWritePerMillion: 0 }, thinkingLevelMap: { off: null, minimal: null, low: 'low', medium: null, high: 'high', xhigh: null, max: 'max' } },
+  { id: CLOUDFLARE_DEFAULT_CHAT_MODEL, name: 'Glm 5.3', contextWindow: 1048576, maxOutputTokens: 1048576, reasoning: true, declaredInput: ['text'], pricing: { inputPerMillion: 1.4, outputPerMillion: 4.4, cacheReadPerMillion: 0.26, cacheWritePerMillion: 0 }, thinkingLevelMap: { off: null, minimal: null, low: 'low', medium: null, high: 'high', xhigh: null, max: 'max' } },
   { id: '@cf/zai-org/glm-5.3-flash', name: 'Glm 5.3 Flash', contextWindow: 1048576, maxOutputTokens: 1048576, reasoning: true, declaredInput: ['text', 'image'], pricing: { inputPerMillion: 0.15, outputPerMillion: 0.5, cacheReadPerMillion: 0.03, cacheWritePerMillion: 0 }, thinkingLevelMap: { off: null, minimal: null, low: 'low', medium: null, high: 'high', xhigh: null, max: 'max' } },
 ];
 const declaredInputLimits = Object.freeze({ images: Object.freeze({ resize: Object.freeze({ maxWidth: 2000, maxHeight: 2000, maxBytes: 4718592, jpegQuality: 80 }) }) });

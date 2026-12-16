@@ -6,6 +6,12 @@
 
 Owns native Google/Vertex caller tools, unsigned results, image placement and generation projections. Do not equate supplied Bearer construction with ADC resolution. Historical evidence does not replace current-checkout validation.
 
+### Native response outcomes and signature replay
+
+The exact native Google/Vertex codecs treat a prompt block or explicit content-policy stop as a refusal. Only recognized reason codes reach the public error; upstream prose and unknown reason strings are not reflected. The shared turn and virtual router do not retry that refusal. `MALFORMED_RESPONSE` is a distinct stream error: the normal bounded retry can recover before any output was delivered, not after a visible prefix or reasoning delta. No error authorizes context compaction or tool execution.
+
+Native same-provider/API/model replay preserves standard and URL-safe base64 thought signatures as received when structurally valid. This is not signature authentication: foreign or failed history does not gain private replay authority, and public exports still omit opaque carriers. The Core coverage is in `google-profiles.test.ts`; emitted Vertex and authenticated HTTP fixtures keep their own transport boundaries.
+
 ### Native Google/Vertex tool declarations
 
 The test-only journal-oracle follow-up retains all four signed Google/Vertex durability scenarios while forcing descending assistant timestamps via `Date.now` only. Copied raw journals assert exact membership/count; active ancestry and posted replay retain ordered whole-array equality. Native Date objects/timers,provider/session implementation and existing references stay unchanged. Strict owning-file types and251 tests pass on a single-source overlay;this is not a fresh canonical image/full-gate rerun,clock diagnosis of the preceding failure,or historical native/ordinary incident repair.

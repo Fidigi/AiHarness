@@ -7,7 +7,7 @@ import { start, stop } from '../index.js';
 
 it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no static connection certificate', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-oa-http-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'private');
-  const chats = ['gpt-6-luna', 'gpt-4o'], keys = ['disposable-oa-http-one', 'disposable-oa-http-two'];
+  const chats = ['gpt-6-luna', 'gpt-4'], keys = ['disposable-oa-http-one', 'disposable-oa-http-two'];
   const code = (index: number) => `const q=await models.classifyQuestions({model:"gpt-6-luna",state:{},questions:{approved:{type:"boolean",prompt:"Approved?"}}}); const label=await models.classify({model:"gpt-6-luna",input:"Approved",labels:["safe","review"]}); const r=await models.classifyQuestions({model:${JSON.stringify(`${index ? 'gpt-4' : chats[0]}:classifier`)},state:{},questions:{approved:{type:"boolean",prompt:"Approved?"}}}); const rl=await models.classify({model:${JSON.stringify(`${index ? 'gpt-4' : chats[0]}:classifier`)},input:"Approved",labels:["safe","review"]}); text("routed native R/D"); store("approved",q.answers.approved.value); store("label",label.label); store("rApproved",r.answers.approved.value); store("rLabel",rl.label); return r.answers.approved.value;`;
   const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, any> }> = [];
   let fixtureError: unknown;
@@ -61,7 +61,8 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
       if (!index) {
         const fresh = await fetch(`${base}/api/models`, { headers }).then(result => result.json());
         const native = fresh.providers.find((provider: { provider: string }) => provider.provider === 'oa-native').models;
-        expect(native).toHaveLength(44); expect(native.find((model: { id: string }) => model.id === 'gpt-6-luna')).toMatchObject({ name: 'GPT-6 Luna', api: 'openai-responses', contextWindow: 272000, maxOutputTokens: 128000 });
+        expect(native).toHaveLength(34); expect(native.find((model: { id: string }) => model.id === 'gpt-6-luna')).toMatchObject({ name: 'GPT-6 Luna', api: 'openai-responses', contextWindow: 272000, maxOutputTokens: 128000 });
+        expect(native.some((model: { id: string }) => model.id === 'gpt-4')).toBe(false);
         expect(calls).toHaveLength(0);
       }
       for (const id of ['future/private', 'gpt-6-luna-decisions']) expect((await post('/api/provider-registry/models', { provider: 'oa-native', id })).status).toBe(400);
@@ -72,12 +73,14 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
       }
       const before = calls.length;
       expect((await post('/api/provider-registry/auth/oa-native/test', {})).status).toBe(409);
-      const imported = await post('/api/provider-registry/custom/oa-native/import-models', {}); expect(imported.status).toBe(200); expect(await imported.json()).toHaveLength(44); expect(calls).toHaveLength(before);
+      const imported = await post('/api/provider-registry/custom/oa-native/import-models', {}); expect(imported.status).toBe(200);
+      const current = await imported.json() as { id: string }[];
+      expect(current).toHaveLength(34); expect(current.some(model => model.id === 'gpt-4' || model.id === 'o3-mini')).toBe(false);
+      expect(calls).toHaveLength(before);
       const catalog = await fetch(`${base}/api/models`, { headers }).then(result => result.json());
       const models = catalog.providers.find((provider: { provider: string }) => provider.provider === 'oa-native').models;
       for (const id of chats) expect(models).toContainEqual(expect.objectContaining({ id, api: 'openai-responses', available: true, contextWindow: 128000, maxOutputTokens: 2048 }));
-      expect(models).toContainEqual(expect.objectContaining({ id: 'o3-mini', api: 'openai-responses', contextWindow: 200000, maxOutputTokens: 100000,
-        capabilities: { reasoning: true, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 1.1, outputPerMillion: 4.4, cacheReadPerMillion: 0.55, cacheWritePerMillion: 0 } }));
+      expect(models.some((model: { id: string }) => model.id === 'o3-mini')).toBe(false);
       expect(JSON.stringify(catalog)).not.toContain(key);
       expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
       expect((await fetch(`${base}/api/tools`, { method: 'PATCH', headers, body: JSON.stringify({ enabledTools: ['codemode'], toolPreset: 'default', powershellEnabled: false, codemodeEnabled: true, codemodeMode: 'only' }) })).status).toBe(200);

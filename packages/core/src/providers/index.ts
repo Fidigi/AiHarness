@@ -13,7 +13,9 @@ import { ExtensionProviderTransportError, observeProviderStreamEvent, interceptP
 import { AgentAbortError } from '../agent/agent-errors.js';
 import { resolveProviderDiscoveryEndpoint } from './provider-endpoints.js';
 import { azureDeployments, normalizeAzureResponsesBaseUrl, usesAzureResponses } from './azure-config.js';
-import { azureCompletionReasoning, azureCompletionStreamValidator, azureProfileApi, azureProfileUsage, azurePublishedProfiles, prepareAzureCompletion, prepareAzureResponses, validateAzureCompletion } from './azure-profiles.js';
+import { azureCompletionReasoning, azureCompletionStreamValidator, azureProfileApi, azureProfileUsage, azurePublishedProfile, azurePublishedProfiles, prepareAzureCompletion, prepareAzureResponses, validateAzureCompletion } from './azure-profiles.js';
+import { isRetiredResponsesModel } from './responses-catalogue.js';
+import { LLAMA_CPP_CATALOGUE_BYTES, llamaCppRouterOrigin, readLlamaCppRows, llamaCppAutoloadEnabled, llamaCppChatProfiles } from './llama-cpp-catalogue.js';
 import { parseProviderToolArguments } from './tool-arguments.js';
 import { consumeBedrockStream } from './bedrock-converse-stream.js';
 import { bedrockRedactedBytes, bedrockReplayBlocks } from './bedrock-replay.js';
@@ -25,12 +27,12 @@ export { OPENAI_RESPONSE_MODELS } from './openai-responses-metadata.js';
 import { applyNativeResponsesToolHistory, prepareNativeResponses, nativeResponsesToolId, nativeResponsesGrammarProperty, openAiMixedBase, openAiResponseProfile, prepareOpenAiResponse, openAiResponseUsage } from './openai-responses.js';
 import { registerResponsesToolHistory, copyResponsesToolHistory, projectResponsesToolHistory } from './responses-tool-history.js';
 import { applyResponsesReplay, applyResponsesWholeIdHistory, applyResponsesSplitIdHistory, createResponsesReplayCapture, type ResponsesReplayOwner } from './responses-replay.js';
-import { CLOUDFLARE_CHAT_MODELS } from './cloudflare-completions-metadata.js';
+import { CLOUDFLARE_CHAT_MODELS, CLOUDFLARE_DEFAULT_CHAT_MODEL } from './cloudflare-completions-metadata.js';
 export { CLOUDFLARE_CHAT_MODELS } from './cloudflare-completions-metadata.js';
 import { cloudflareAiBase, cloudflareChatEndpoint, cloudflareChatProfile, cloudflareMixedBases, prepareCloudflareChat, cloudflareChatUsage, validateCloudflareChat, cloudflareNativeReasoning, cloudflareStreamValidator } from './cloudflare-completions.js';
 import { OPENROUTER_COMPLETION_MODELS } from './openrouter-completions-metadata.js';
 export { OPENROUTER_COMPLETION_MODELS } from './openrouter-completions-metadata.js';
-import { openRouterCompletionProfile, prepareOpenRouterCompletion, openRouterCompletionReasoning, openRouterCompletionUsage, validateOpenRouterCompletion, openRouterCompletionStreamValidator } from './openrouter-completions.js';
+import { openRouterCompletionProfile, prepareOpenRouterCompletion, openRouterCompletionReasoning, openRouterCompletionUsage, validateOpenRouterCompletion, openRouterCompletionStreamValidator, OPENROUTER_MALFORMED_STOP } from './openrouter-completions.js';
 import { bindOpenRouterUserModel, openRouterUserModel, readOpenRouterUserModels, type OpenRouterUserModel } from './openrouter-user-models.js';
 import { FIREWORKS_MODELS, fireworksProfile, fireworksBase, fireworksHeaders, prepareFireworksMessage, prepareFireworksChat, prepareFireworksOutputBudget, fireworksUsage, mergeFireworksUsage, fireworksReasoning, validateFireworksMessage, validateFireworksChat, fireworksMessageText, fireworksStreamValidator, fireworksFailure } from './fireworks.js';
 export { FIREWORKS_MODELS } from './fireworks.js';
@@ -44,13 +46,13 @@ import { TOKEN_PLAN_MODELS, TOKEN_PLAN_BASE_URLS, tokenPlanProfile, prepareToken
   validateTokenPlanResponse, tokenPlanStreamValidator, tokenPlanUsage, tokenPlanHistory, type TokenPlanId } from './token-plans.js';
 import { BASETEN_MODELS, basetenProfile, prepareBasetenChat, basetenUsage, basetenReasoning, validateBasetenChat, basetenStreamValidator } from './baseten.js';
 export { BASETEN_MODELS } from './baseten.js';
-import { ANT_LING_MODELS, antLingProfile, prepareAntLingChat, antLingUsage, antLingReasoning, validateAntLingChat, antLingStreamValidator } from './ant-ling.js';
+import { ANT_LING_MODELS, ANT_LING_DEFAULT_MODEL, antLingProfile, prepareAntLingChat, antLingUsage, antLingReasoning, validateAntLingChat, antLingStreamValidator } from './ant-ling.js';
 export { ANT_LING_MODELS } from './ant-ling.js';
 import { CEREBRAS_MODELS, cerebrasProfile, prepareCerebrasChat, cerebrasUsage, cerebrasReasoning, validateCerebrasChat, cerebrasStreamValidator } from './cerebras.js';
 export { CEREBRAS_MODELS } from './cerebras.js';
 import { DEEPSEEK_MODELS, deepSeekProfile, prepareDeepSeekChat, deepSeekUsage, deepSeekReasoning, validateDeepSeekChat, deepSeekStreamValidator } from './deepseek.js';
 export { DEEPSEEK_MODELS } from './deepseek.js';
-import { GROQ_MODELS, groqProfile, prepareGroqChat, groqUsage, groqReasoning, validateGroqChat, groqStreamValidator } from './groq.js';
+import { GROQ_MODELS, GROQ_DEFAULT_MODEL, GROQ_CURRENT_MODEL_IDS, groqProfile, prepareGroqChat, groqUsage, groqReasoning, validateGroqChat, groqStreamValidator } from './groq.js';
 export { GROQ_MODELS } from './groq.js';
 import { ZAI_MODELS, zaiProfile, prepareZaiChat, zaiUsage, zaiReasoning, validateZaiChat, zaiStreamValidator } from './zai.js';
 export { ZAI_MODELS } from './zai.js';
@@ -64,11 +66,13 @@ import { OPENCODE_GO_MODELS, opencodeGoProfile, opencodeGoBase, opencodeGoHeader
 export { OPENCODE_GO_MODELS } from './opencode-go.js';
 import { applyCompletionHistory, createCompletionCapture } from './completions-replay.js';
 import { createMistralCapture, mistralReplayMessages } from './mistral-replay.js';
-import { GITHUB_COPILOT_MODELS, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, type GitHubCopilotChatOptions } from './github-copilot.js';
+import { MISTRAL_DEFAULT_MODEL } from './mistral-metadata.js';
+import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassifierAccount, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, type GitHubCopilotChatOptions } from './github-copilot.js';
 import type { ProviderOAuthCredential } from './credentials.js';
 import { OPENAI_CODEX_MODELS, OPENAI_CODEX_MODELS_URL, OPENAI_CODEX_RESPONSES_URL, openAICodexModel, openAICodexCredential, openAICodexHeaders, openAICodexBody, openAICodexAccountModels, type OpenAICodexChatOptions } from './openai-codex.js';
-import { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, opencodeProfile, opencodeBase, opencodeHeaders, prepareOpenCodeMessage, prepareOpenCodeChat, prepareOpenCodeResponse, prepareOpenCodeOutputBudget, opencodeUsage, mergeOpenCodeUsage, opencodeReasoning, validateOpenCodeMessage, validateOpenCodeChat, opencodeMessageText, opencodeStreamValidator, opencodeFailure, opencodeGoogleBody } from './opencode.js';
+import { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, OPENCODE_DEFAULT_MODEL, opencodeProfile, opencodeBase, opencodeHeaders, prepareOpenCodeMessage, prepareOpenCodeChat, prepareOpenCodeResponse, prepareOpenCodeOutputBudget, opencodeUsage, mergeOpenCodeUsage, opencodeReasoning, validateOpenCodeMessage, validateOpenCodeChat, opencodeMessageText, opencodeStreamValidator, opencodeFailure, opencodeGoogleBody } from './opencode.js';
 export { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS } from './opencode.js';
+import { BASETEN_CLASSIFIER_MODELS, OPENCODE_GO_CLASSIFIER_MODELS, type BoundClassifierProfile } from './managed-system-one.js';
 import { KIMI_CODING_MODELS, kimiCodingProfile, kimiCodingEndpoint, prepareKimiCodingMessage, prepareKimiCodingOutputBudget, kimiCodingUsage, mergeKimiCodingUsage, validateKimiCodingMessage, kimiCodingMessageText, kimiCodingStreamValidator } from './kimi-coding.js';
 export { KIMI_CODING_MODELS } from './kimi-coding.js';
 import { validAnthropicOAuthIdentity, type AnthropicOAuthCredential, type AnthropicOAuthCredentialSource } from './anthropic-oauth.js';
@@ -98,7 +102,8 @@ export { OPENROUTER_MESSAGE_MODELS } from './openrouter-messages-metadata.js';
 import { openRouterMessageProfile, openRouterMessagesEndpoint, prepareOpenRouterMessage, openRouterMessageBetas, openRouterMessageUsage, validateOpenRouterMessage, openRouterMessageText, mergeOpenRouterMessageUsage } from './openrouter-messages.js';
 import { OPENROUTER_CLASSIFIER_MODELS } from './openrouter-classifiers-metadata.js';
 export { OPENROUTER_CLASSIFIER_MODELS } from './openrouter-classifiers-metadata.js';
-import { OPENROUTER_IMAGE_MODELS, openRouterImagePricing } from './openrouter-images-metadata.js';
+import { OPENROUTER_IMAGE_MODELS, OPENROUTER_CHAT_IMAGE_API, OPENROUTER_DEDICATED_IMAGE_API,
+  openRouterImagePricing, openRouterImageProfile, type OpenRouterImageApi } from './openrouter-images-metadata.js';
 export { OPENROUTER_IMAGE_MODELS } from './openrouter-images-metadata.js';
 import { copyNativeImageRequest, openRouterImagesBody, openRouterImagesOutput, openRouterImagesUsage, type NativeImageRequest, type NativeImageResult } from './openrouter-images.js';
 import { copyNativeClassifierRequest, parseSystemOneAnswers, type NativeClassifierRequest, type NativeClassifierResult } from './native-classification.js';
@@ -115,6 +120,7 @@ import { registerAnthropicToolHistory, readAnthropicToolHistory, copyAnthropicTo
 import { validateAnthropicResponse, anthropicResponseStreamValidator, assertAnthropicResponseActive } from './anthropic-response.js';
 import { projectAssistantReplay } from './message-replay.js';
 import { googleResponseBlocks, appendGoogleResponseBlocks, googleReplayParts, type GoogleResponsePart } from './google-replay.js';
+import { assertGoogleResponseNotBlocked } from './google-response-error.js';
 import { applyGoogleNativeGenerationConfig, applyGoogleToolPolicy, applyGoogleToolHistory, googlePublishedProfiles, hasGoogleProfile, googleProfileUsage, type GoogleNativeScope } from './google-profiles.js';
 import { captureNativeConfiguredModel, registerNativeOutputBudget } from './provider-output-budget.js';
 export type { ThinkingBudgets } from './thinking-budgets.js';
@@ -129,6 +135,7 @@ import type { AgentProviderNetworkSettings } from '../config/agent-settings.js';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   acquireProviderWebSocket,
+  disableProviderNetworkRetries,
   fetchProviderResponse,
   providerNetworkScopeSignal,
   PROVIDER_NETWORK_SCOPE,
@@ -275,7 +282,7 @@ function rejectProviderResponse(response: Response, message: string): never {
   throw new Error(message);
 }
 
-async function readProviderJson<T>(response: Response): Promise<T> {
+async function readProviderJson<T>(response: Response, maxBytes = MAX_PROVIDER_JSON_BYTES): Promise<T> {
   // Keep lightweight test/custom fetch shims compatible; native fetch responses
   // always expose Headers and a Web ReadableStream and take the bounded path.
   if (!response.headers?.get || !response.body?.getReader) {
@@ -296,7 +303,7 @@ async function readProviderJson<T>(response: Response): Promise<T> {
     try { serialized = JSON.stringify(value); }
     catch { throw new Error('The provider response was invalid.'); }
     if (serialized === undefined) throw new Error('The provider response was invalid.');
-    if (Buffer.byteLength(serialized) > MAX_PROVIDER_JSON_BYTES) {
+    if (Buffer.byteLength(serialized) > maxBytes) {
       throw new Error('The provider response exceeded the output limit.');
     }
     try { return JSON.parse(serialized) as T; }
@@ -304,7 +311,7 @@ async function readProviderJson<T>(response: Response): Promise<T> {
   }
   const contentLength = response.headers.get('content-length');
   if (contentLength !== null && (!/^(?:0|[1-9]\d*)$/u.test(contentLength)
-    || Number(contentLength) > MAX_PROVIDER_JSON_BYTES)) {
+    || Number(contentLength) > maxBytes)) {
     void response.body?.cancel('provider-response-limit').catch(() => undefined);
     throw new Error('The provider response exceeded the output limit.');
   }
@@ -318,7 +325,7 @@ async function readProviderJson<T>(response: Response): Promise<T> {
       const item = await reader.read();
       if (item.done) { completed = true; break; }
       bytes += item.value.byteLength;
-      if (bytes > MAX_PROVIDER_JSON_BYTES) {
+      if (bytes > maxBytes) {
         void reader.cancel('provider-response-limit').catch(() => undefined);
         throw new Error('The provider response exceeded the output limit.');
       }
@@ -680,7 +687,7 @@ export class ProviderFactory {
       case 'cerebras':
         return new CerebrasProvider(config);
       case 'mistral-conversations':
-        return new MistralProvider({ ...config, model: config.model || this.getDefaultModel(ProviderType.MISTRAL_CONVERSATIONS) });
+        return new MistralProvider(config);
       case 'azure':
         if (config.azureApi === 'native' || (config.azureApi === undefined && usesAzureResponses(config))) return new AzureProvider(config);
         if (usesAzureResponses(config)) return new AzureResponsesProvider(config);
@@ -735,7 +742,7 @@ export class ProviderFactory {
       case 'anthropic': return 'claude-3-haiku-20240307';
       case 'google': return 'gemini-2.0-flash';
       case 'cerebras': return CEREBRAS_MODELS[0].id;
-      case 'mistral-conversations': return 'mistral-small-latest';
+      case 'mistral-conversations': return MISTRAL_DEFAULT_MODEL;
       case 'azure': return 'gpt-4o';
       case 'vertex': return 'gemini-2.0-flash';
       case 'bedrock': return 'anthropic.claude-3-haiku-20240307-v1:0';
@@ -802,6 +809,7 @@ export class OpenAiProvider extends AiProvider {
   override async generateImages(request: ImageGenerationRequest, options: SpecializedModelOptions = {}): Promise<ImageGenerationResult> {
     validateImageGenerationRequest(request);
     if (this.azure || !['dall-e-2', 'dall-e-3'].includes(request.model) || !this.validateConfig()
+      || request.images !== undefined || request.aspectRatio !== undefined || request.resolution !== undefined
       || (request.model === 'dall-e-3' && ((request.count ?? 1) !== 1 || (request.size ?? '1024x1024') !== '1024x1024'))) {
       throw new Error('Image model or options are not supported.');
     }
@@ -940,7 +948,7 @@ export class OpenAiProvider extends AiProvider {
     }, options, messages), owner = nativeCompletionsOwners.get(body);
     const response = await this.request(url, { method: 'POST', headers, body: await serializeProviderRequest(body), signal: options?.signal });
 
-    if (!response.ok) await rejectProviderHttpResponse(response, `OpenAI API error (${response.status}).`);
+    if (!response.ok) await rejectProviderHttpResponse(response, `OpenAI API error (${response.status}).`, openCodeGoHttpAdapters.has(this));
 
     const data = await readProviderJson<OpenAiResponse>(response);
     this.validateChatResponse(data, body);
@@ -1014,7 +1022,7 @@ export class OpenAiProvider extends AiProvider {
         signal: options?.signal,
       });
 
-      if (!response.ok) await rejectProviderHttpResponse(response, `OpenAI API error (${response.status}).`);
+      if (!response.ok) await rejectProviderHttpResponse(response, `OpenAI API error (${response.status}).`, openCodeGoHttpAdapters.has(this));
       if (!response.body) throw new Error('OpenAI streaming response has no body');
 
       const validateStream = this.createStreamValidator(prepared);
@@ -1156,6 +1164,9 @@ export class OpenAiProvider extends AiProvider {
 export class LocalProvider extends OpenAiProvider {
   static readonly LOCAL_DEFAULT_BASE_URL = 'http://localhost:11434/v1';
   private readonly localBaseUrl: string;
+  readonly #llamaOrigin: string | undefined;
+  #llamaProfiles: PublishedModelMetadata[] | undefined;
+  #llamaRefresh = 0;
 
   constructor(config: ProviderConfig) {
     const baseUrl = LocalProvider.normalizeBaseUrl(config.baseUrl || LocalProvider.LOCAL_DEFAULT_BASE_URL);
@@ -1167,6 +1178,7 @@ export class LocalProvider extends OpenAiProvider {
       model: config.model || 'local-model',
     });
     this.localBaseUrl = baseUrl;
+    if (config.llamaCppRouter === true) this.#llamaOrigin = llamaCppRouterOrigin(baseUrl);
   }
 
   /** Local OpenAI-compatible servers generally do not require credentials. */
@@ -1179,9 +1191,64 @@ export class LocalProvider extends OpenAiProvider {
     }
   }
 
-  /** Query the OpenAI-compatible model catalogue when exposed by the server. */
-  async getAvailableModels(): Promise<string[]> {
+  #directLlamaRouter(): boolean { return this.#llamaOrigin !== undefined && !providerNetworkSettings(this.config).httpProxy; }
+
+  override getPublishedModels(): PublishedModelMetadata[] | undefined {
+    return this.isModelDiscoveryAuthoritative() ? structuredClone(this.#llamaProfiles) : undefined;
+  }
+
+  override isModelDiscoveryAuthoritative(): boolean { return this.#llamaProfiles !== undefined && this.#directLlamaRouter(); }
+  override getCachedAvailableModelIds(): string[] | undefined {
+    return this.isModelDiscoveryAuthoritative() ? this.#llamaProfiles?.map(profile => profile.id) : undefined;
+  }
+
+  /** Foreground refresh with only the inference credential. Never load, wake or download a model. */
+  async refreshLlamaCppModels(caller?: AbortSignal): Promise<string[] | undefined> {
+    if (!this.#directLlamaRouter()) return undefined;
+    const refresh = ++this.#llamaRefresh, deadline = AbortSignal.timeout(8_000);
+    const signal = caller ? AbortSignal.any([caller, deadline]) : deadline;
+    disableProviderNetworkRetries(signal);
+    const key = this.config.apiKey;
+    const headers: Record<string, string> = key ? { Authorization: `Bearer ${key}` } : {};
+    const get = (path: '/models' | '/props') => {
+      if (!this.#directLlamaRouter()) throw new Error('llama.cpp inference catalogue is unavailable.');
+      return this.request(`${this.#llamaOrigin}${path}`, { signal, headers });
+    };
+    let next: PublishedModelMetadata[] | undefined;
+    try {
+      const response = await get('/models');
+      if (response.status === 404 || response.status === 405) {
+        void response.body?.cancel().catch(() => {});
+      } else {
+        if (!response.ok) rejectProviderResponse(response, 'llama.cpp inference catalogue is unavailable.');
+        const rows = readLlamaCppRows(await readProviderJson(response, LLAMA_CPP_CATALOGUE_BYTES), key);
+        if (rows) {
+          let autoload = false;
+          if (rows.some(row => row.state === 'unloaded' && !row.failed && !row.decisionOnly)) {
+            try {
+              const props = await get('/props');
+              if (!props.ok) rejectProviderResponse(props, 'llama.cpp inference properties are unavailable.');
+              autoload = llamaCppAutoloadEnabled(await readProviderJson(props, LLAMA_CPP_CATALOGUE_BYTES));
+            } catch { /* Missing autoload authority leaves only already usable chat models. */ }
+          }
+          next = llamaCppChatProfiles(rows, autoload, this.#llamaProfiles ?? []);
+        }
+      }
+      signal.throwIfAborted();
+      if (refresh === this.#llamaRefresh) this.#llamaProfiles = next;
+      return this.getCachedAvailableModelIds();
+    } catch (error) {
+      if (!caller?.aborted && refresh === this.#llamaRefresh && this.#llamaProfiles) this.#llamaProfiles = [];
+      throw error;
+    }
+  }
+
+  /** Query the OpenAI-compatible model catalogue for ordinary local and single-model servers. */
+  override async getAvailableModels(options?: { signal?: AbortSignal }): Promise<string[]> {
+    const router = await this.refreshLlamaCppModels(options?.signal);
+    if (router !== undefined) return router;
     const response = await this.request(`${this.localBaseUrl}/models`, {
+      signal: options?.signal,
       headers: this.config.apiKey ? { Authorization: `Bearer ${String(this.config.apiKey)}` } : {},
     });
     if (!response.ok) rejectProviderResponse(response, `Model discovery failed with HTTP ${response.status}`);
@@ -1343,7 +1410,10 @@ export class TokenPlanProvider extends OpenAiProvider {
   }
   protected override validateChatResponse(value: unknown): void { validateTokenPlanResponse(value); }
   protected override createStreamValidator(): (value?: unknown) => void { return tokenPlanStreamValidator(); }
-  protected override responseReasoning(value: unknown): string | undefined { return tokenPlanReasoning(value); }
+  protected override responseReasoning(value: unknown): string | undefined {
+    // Streaming usage may arrive in a separate event with no choice delta.
+    return value === undefined ? undefined : tokenPlanReasoning(value);
+  }
   protected override responseUsage(value: unknown, model: string): ChatResponse['usage'] { return tokenPlanUsage(value, tokenPlanProfile(this.plan(), model)); }
   private failure(error: unknown, signal?: AbortSignal): Error {
     if (signal?.aborted) return new Error('Token-plan request aborted.');
@@ -1589,7 +1659,7 @@ export class BasetenProvider extends OpenAiProvider {
     super({ ...config, model, baseUrl: endpoint }); this.endpoint = endpoint;
     if (new.target === BasetenProvider) nativeBasetenReplay.add(this);
   }
-  override getModelApi(_model?: string): string { return 'openai-completions'; }
+  override getModelApi(model = this.config.model!): string { return BASETEN_CLASSIFIER_MODELS.find(profile => profile.id === model)?.api ?? 'openai-completions'; }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override setConfiguredModel(model: string): void { basetenProfile(model); super.setConfiguredModel(model); }
   override canDiscoverModels(): boolean { return false; }
@@ -1599,10 +1669,20 @@ export class BasetenProvider extends OpenAiProvider {
       maxOutputTokens: profile.maxOutputTokens, pricing: { ...profile.pricing }, thinkingLevelMap: { ...profile.thinkingLevelMap },
       capabilities: { reasoning: profile.reasoning, imageInput: profile.declaredInput.includes('image'), toolCalls: true } }));
   }
+  private classifiers(): NativeClassifierProvider {
+    return new StateImageClassifierProvider(this.config, this.endpoint.slice(0, -'/chat/completions'.length), BASETEN_CLASSIFIER_MODELS);
+  }
   override getSpecializedModels(): SpecializedModel[] {
     const profile = basetenProfile(this.getConfiguredModel()!);
-    return [{ id: `${profile.id}:classifier`, model: profile.id, name: profile.name, provider: this.getProviderType(), type: 'classifier', virtual: true,
+    return [...this.classifiers().getSpecializedModels(), { id: `${profile.id}:classifier`, model: profile.id, name: profile.name, provider: this.getProviderType(), type: 'classifier', virtual: true,
       api: profile.api, contextWindow: profile.contextWindow, pricing: { ...profile.pricing }, imageInput: profile.declaredInput.includes('image') }];
+  }
+  async classifyNativeQuestions(request: NativeClassifierRequest, options?: SpecializedModelOptions): Promise<NativeClassifierResult> { return this.classifiers().classifyNativeQuestions(request, options); }
+  override async classify(request: ClassificationRequest, options?: SpecializedModelOptions): Promise<ClassificationResult> {
+    return BASETEN_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers().classify(request, options) : super.classify(request, options);
+  }
+  override async classifyQuestions(request: QuestionClassificationRequest, options?: SpecializedModelOptions): Promise<QuestionClassificationResult> {
+    return BASETEN_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers().classifyQuestions(request, options) : super.classifyQuestions(request, options);
   }
   override async generateImages(_request: ImageGenerationRequest, _options?: SpecializedModelOptions): Promise<ImageGenerationResult> { throw new Error('Image model or options are not supported.'); }
   protected override getChatUrl(): string { return this.endpoint; }
@@ -1659,7 +1739,7 @@ const nativeAntLingReplay = new WeakSet<AiProvider>();
 export class AntLingProvider extends OpenAiProvider {
   private readonly endpoint: string;
   constructor(config: ProviderConfig) {
-    const model = config.model ?? ANT_LING_MODELS[0].id; antLingProfile(model);
+    const model = config.model ?? ANT_LING_DEFAULT_MODEL; antLingProfile(model);
     const endpoint = systemOneEndpoint(config.baseUrl ?? 'https://api.ant-ling.com/v1', 'chat/completions', 'Ant Ling');
     super({ ...config, model, baseUrl: endpoint }); this.endpoint = endpoint;
     if (new.target === AntLingProvider) nativeAntLingReplay.add(this);
@@ -1888,7 +1968,7 @@ const nativeGroqReplay = new WeakSet<AiProvider>();
 export class GroqProvider extends OpenAiProvider {
   private readonly endpoint: string;
   constructor(config: ProviderConfig) {
-    const model = config.model ?? GROQ_MODELS[0].id; groqProfile(model);
+    const model = config.model ?? GROQ_DEFAULT_MODEL; groqProfile(model);
     const endpoint = systemOneEndpoint(config.baseUrl ?? 'https://api.groq.com/openai/v1', 'chat/completions', 'Groq');
     super({ ...config, model, baseUrl: endpoint }); this.endpoint = endpoint;
     if (new.target === GroqProvider) nativeGroqReplay.add(this);
@@ -1897,7 +1977,7 @@ export class GroqProvider extends OpenAiProvider {
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override setConfiguredModel(model: string): void { groqProfile(model); super.setConfiguredModel(model); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return GROQ_MODELS.map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> { return [...GROQ_CURRENT_MODEL_IDS]; }
   override getPublishedModels(): readonly PublishedModelMetadata[] {
     return GROQ_MODELS.map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow,
       ...(profile.thinkingLevelMap ? { thinkingLevelMap: { ...profile.thinkingLevelMap } } : {}), maxOutputTokens: profile.maxOutputTokens, pricing: { ...profile.pricing },
@@ -2273,7 +2353,7 @@ export class OpenRouterCompletionsProvider extends OpenAiProvider {
     if (signal?.aborted) return new Error('OpenRouter request aborted.');
     if (error instanceof ProviderContextOverflowError) return new ProviderContextOverflowError();
     const fixed = ['OpenRouter API key is required.', 'OpenRouter chat model is not supported.', 'Invalid OpenRouter thinking level.',
-      'Invalid OpenRouter output limit.', 'OpenRouter chat model does not support images.', 'Invalid OpenRouter request headers.', 'Invalid OpenRouter chat response.'];
+      'Invalid OpenRouter output limit.', 'OpenRouter chat model does not support images.', 'Invalid OpenRouter request headers.', 'Invalid OpenRouter chat response.', OPENROUTER_MALFORMED_STOP];
     return new Error(error instanceof Error && fixed.includes(error.message) ? error.message : 'OpenRouter chat request failed.');
   }
   override async chat(messages: Message[], options?: ChatOptions): Promise<ChatResponse> {
@@ -2306,7 +2386,7 @@ const nativeCloudflareReplay = new WeakSet<AiProvider>();
 export class CloudflareWorkersAiChatProvider extends OpenAiProvider {
   private readonly endpoint: string;
   constructor(config: CloudflareWorkersAiConfig) {
-    const model = config.model || CLOUDFLARE_CHAT_MODELS[0].id;
+    const model = config.model || CLOUDFLARE_DEFAULT_CHAT_MODEL;
     cloudflareChatProfile(model);
     const endpoint = cloudflareChatEndpoint(config);
     super({ ...config, model, baseUrl: endpoint }); this.endpoint = endpoint;
@@ -2387,11 +2467,12 @@ export class CloudflareWorkersAiChatProvider extends OpenAiProvider {
 
 /** Shared bounded native questions/answers; service identity owns wire shape and pricing. */
 class NativeClassifierProvider extends AiProvider {
-  protected constructor(config: ProviderConfig, private readonly service: 'TypeSafe' | 'Cloudflare Workers AI' | 'OpenAI Decisions' | 'OpenRouter classifiers' | 'OpenCode classifiers' | 'Vercel AI Gateway classifiers', private readonly endpoint: string) { super(config); }
+  constructor(config: ProviderConfig, private readonly service: 'TypeSafe' | 'Cloudflare Workers AI' | 'OpenAI Decisions' | 'OpenRouter classifiers' | 'System One' | 'Vercel AI Gateway classifiers', private readonly endpoint: string,
+    private readonly bound?: { profiles: readonly BoundClassifierProfile[]; stateImageUrls?: boolean }) { super(config); }
   private profiles() {
+    if (this.bound) return this.bound.profiles;
     if (this.service === 'TypeSafe') return [TYPESAFE_CLASSIFIER_MODEL];
     if (this.service === 'OpenRouter classifiers') return OPENROUTER_CLASSIFIER_MODELS;
-    if (this.service === 'OpenCode classifiers') return OPENCODE_CLASSIFIER_MODELS;
     if (this.service === 'Vercel AI Gateway classifiers') return VERCEL_AI_GATEWAY_CLASSIFIER_MODELS;
     return this.service === 'Cloudflare Workers AI' ? CLOUDFLARE_CLASSIFIER_MODELS : [OPENAI_DECISIONS_MODEL];
   }
@@ -2457,6 +2538,9 @@ class NativeClassifierProvider extends AiProvider {
       headers.set('Content-Type', 'application/json'); headers.set('Accept', 'application/json');
       headers.set('Authorization', `Bearer ${this.config.apiKey}`);
     } catch { throw new Error(`Invalid ${this.service} request headers.`); }
+    if (this.bound?.stateImageUrls && images?.length) state = [
+      ...images.map(image => ({ type: 'image_url', image_url: { url: `data:${image.mediaType};base64,${image.data}` } })), state,
+    ];
     const payload = this.service === 'OpenAI Decisions' ? decisionsBody(model, state, questions, images)
       : this.service === 'Cloudflare Workers AI' ? { model, input: { state, questions } } : { model, state, questions };
     const response = await this.request(this.endpoint, { method: 'POST', headers, signal, body: await serializeProviderRequest(payload) },
@@ -2504,6 +2588,20 @@ class NativeClassifierProvider extends AiProvider {
     const token = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
     const inputTokens = token(value.input_tokens), outputTokens = token(value.output_tokens);
     if (inputTokens === undefined && outputTokens === undefined) return undefined;
+    if (this.bound) {
+      const profile = this.bound.profiles.find(row => row.id === model);
+      const details = this.record(value.input_tokens_details) ? value.input_tokens_details : {};
+      const gross = inputTokens ?? 0, output = outputTokens ?? 0;
+      const cacheRead = Math.min(token(details.cached_tokens) ?? 0, gross);
+      const cacheWrite = Math.min(token(details.cache_write_tokens) ?? 0, gross - cacheRead);
+      const input = gross - cacheRead - cacheWrite;
+      const tier = profile?.pricingTiers?.[0];
+      const pricing = tier && gross > tier.inputTokensAbove ? tier : profile?.pricing;
+      return { inputTokens: input, outputTokens: output, cacheReadTokens: cacheRead, cacheWriteTokens: cacheWrite,
+        totalTokens: Math.min(Number.MAX_SAFE_INTEGER, gross + output),
+        ...(pricing ? { costUsd: (input * pricing.inputPerMillion + output * pricing.outputPerMillion
+          + cacheRead * pricing.cacheReadPerMillion + cacheWrite * pricing.cacheWritePerMillion) / 1_000_000 } : {}) };
+    }
     let pricing: { inputPerMillion: number; outputPerMillion: number } | undefined = this.profiles().find(profile => profile.id === model)?.pricing;
     if (this.service === 'OpenAI Decisions' && model === OPENAI_DECISIONS_MODEL.id && inputTokens !== undefined
       && inputTokens > OPENAI_DECISIONS_MODEL.pricingTiers[0].inputTokensAbove) pricing = OPENAI_DECISIONS_MODEL.pricingTiers[0];
@@ -2526,7 +2624,7 @@ class NativeClassifierProvider extends AiProvider {
       type: question.type === 'boolean' ? 'noul' : 'choice', instructions: question.prompt,
       criteria: Object.fromEntries(questionValues(question).map(value => [String(value), String(value)])),
     }]));
-    const state = this.service === 'OpenAI Decisions' || this.record(request.state) ? request.state : { input: request.state };
+    const state = this.service === 'OpenAI Decisions' || this.bound?.stateImageUrls || this.record(request.state) ? request.state : { input: request.state };
     const result = await this.classifyNative(request.model, state, questions, options.signal, images);
     return this.decode(result, request.model, Object.keys(questions).length, native => {
       const answers = Object.fromEntries(Object.entries(request.questions).map(([id, question]) => {
@@ -2567,39 +2665,62 @@ export class OpenRouterClassifiersProvider extends NativeClassifierProvider {
   constructor(config: ProviderConfig) { super(config, 'OpenRouter classifiers', systemOneEndpoint(config.baseUrl || 'https://openrouter.ai/api/v1/', 'systemone', 'OpenRouter classifiers')); }
 }
 
-/** Explicit native image SDK; no chat fallback, ambient credentials or model discovery. */
+function explicitOpenRouterImageApi(path: string): OpenRouterImageApi | undefined {
+  path = path.replace(/\/+$/u, '');
+  if (path.endsWith('/images')) return OPENROUTER_DEDICATED_IMAGE_API;
+  if (path.endsWith('/chat/completions')) return OPENROUTER_CHAT_IMAGE_API;
+  return undefined;
+}
+
+/** Explicit native image SDK; no cross-route fallback, ambient credentials or model discovery. */
 export class OpenRouterImagesProvider extends AiProvider {
-  private readonly endpoint: string;
+  private readonly base: string;
+  private readonly explicitApi?: OpenRouterImageApi;
   constructor(config: ProviderConfig) {
     super(config);
-    this.endpoint = systemOneEndpoint(config.baseUrl || 'https://openrouter.ai/api/v1/', 'chat/completions', 'OpenRouter images');
+    // Validate the base without having to infer the operation from the provider's label.
+    const base = config.baseUrl || 'https://openrouter.ai/api/v1/';
+    try {
+      const url = new URL(base);
+      if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error();
+      this.explicitApi = explicitOpenRouterImageApi(url.pathname);
+      this.base = url.href.replace(/\/+$/u, '');
+    } catch { throw new Error('Invalid OpenRouter images endpoint.'); }
   }
-  override getModelApi(_model?: string): string { return 'openrouter-images'; }
+  override getModelApi(model = this.config.model?.trim()): OpenRouterImageApi {
+    return this.explicitApi ?? openRouterImageProfile(model)?.api ?? OPENROUTER_CHAT_IMAGE_API;
+  }
   override getConfiguredModel(): undefined { return undefined; }
   override canDiscoverModels(): boolean { return false; }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override getSpecializedModels(): SpecializedModel[] {
     const model = this.config.model?.trim();
-    const profiles = model ? [OPENROUTER_IMAGE_MODELS.find(profile => profile.id === model) ?? { id: model, type: 'image' as const, api: this.getModelApi() }] : OPENROUTER_IMAGE_MODELS;
-    return profiles.map(profile => ({ id: profile.id, model: profile.id, type: 'image', api: profile.api,
-      provider: this.getProviderType(), ...('name' in profile ? { name: profile.name } : {}),
-      ...('input' in profile && profile.input.includes('image') ? { imageInput: true } : {}),
-      ...(openRouterImagePricing(profile.id) ? { pricing: { ...openRouterImagePricing(profile.id)! } } : {}),
-    }));
+    const ids = model ? [model] : OPENROUTER_IMAGE_MODELS.map(profile => profile.id);
+    return ids.map(id => {
+      const profile = openRouterImageProfile(id), pricing = openRouterImagePricing(id);
+      return { id, model: id, type: 'image', api: this.getModelApi(id), provider: this.getProviderType(),
+        ...(profile ? { name: profile.name } : {}), ...(profile?.input.includes('image') ? { imageInput: true } : {}),
+        ...(pricing ? { pricing: { ...pricing } } : {}),
+      };
+    });
   }
   override async chat(_messages: Message[]): Promise<ChatResponse> { throw new Error('OpenRouter images is image-only.'); }
   override async streamChat(_messages: Message[], _chunk: StreamChunkCallback, _complete?: (response?: ChatResponse) => void,
     onError?: (error: Error) => void): Promise<void> { onError?.(new Error('OpenRouter images is image-only.')); }
 
   async generateNativeImages(request: NativeImageRequest, options: SpecializedModelOptions = {}): Promise<NativeImageResult> {
-    const result: NativeImageResult = { api: this.getModelApi(), provider: this.getProviderType(), model: this.config.model?.trim() || OPENROUTER_IMAGE_MODELS[0].id,
+    const fallbackModel = this.config.model?.trim() || OPENROUTER_IMAGE_MODELS[0].id;
+    const result: NativeImageResult = { api: this.getModelApi(fallbackModel), provider: this.getProviderType(), model: fallbackModel,
       output: [], timestamp: Date.now(), stopReason: 'stop' };
     let phase: 'request' | 'dispatch' | 'output' = 'request';
     try {
       if (options.signal?.aborted) throw new Error('Cancelled.');
       request = copyNativeImageRequest(request); result.model = request.model;
-      const model = this.getSpecializedModels().find(profile => profile.id === request.model);
-      if (!model || (request.input.some(part => part.type === 'image') && model.imageInput !== true)) throw new Error('Unsupported image model.');
+      const profile = openRouterImageProfile(request.model), configured = this.config.model?.trim();
+      if ((configured ? request.model !== configured : !profile)
+        || (request.input.some(part => part.type === 'image') && !profile?.input.includes('image'))) throw new Error('Unsupported image model.');
+      const api = this.getModelApi(request.model); result.api = api;
+      const payload = openRouterImagesBody(request, profile?.output.includes('text') === true, api);
       phase = 'dispatch';
       if (!this.validateConfig()) throw new Error('OpenRouter images API key is required.');
       let headers: Headers;
@@ -2607,14 +2728,16 @@ export class OpenRouterImagesProvider extends AiProvider {
         headers = new Headers(configuredHeaders(this.config));
         headers.set('Content-Type', 'application/json'); headers.set('Accept', 'application/json'); headers.set('Authorization', `Bearer ${this.config.apiKey}`);
       } catch { throw new Error('Invalid OpenRouter images request headers.'); }
-      const profile = OPENROUTER_IMAGE_MODELS.find(profile => profile.id === request.model);
-      const response = await this.request(this.endpoint, { method: 'POST', headers, signal: options.signal,
-        body: await serializeProviderRequest(openRouterImagesBody(request, profile?.output.includes('text') === true)) });
+      const signal = options.signal ? AbortSignal.any([options.signal]) : new AbortController().signal;
+      // A retry can generate and bill a second image even when the first response was lost.
+      disableProviderNetworkRetries(signal);
+      const endpoint = this.explicitApi ? this.base : `${this.base}/${api === OPENROUTER_DEDICATED_IMAGE_API ? 'images' : 'chat/completions'}`;
+      const response = await this.request(endpoint, { method: 'POST', headers, signal, redirect: 'manual', body: await serializeProviderRequest(payload) });
       if (!response.ok) rejectProviderResponse(response, 'OpenRouter image generation failed.');
       const body = await readProviderJson<unknown>(response);
-      result.usage = openRouterImagesUsage(body && typeof body === 'object' ? (body as Record<string, unknown>).usage : undefined, request.model);
-      if (options.signal?.aborted) throw new Error('Cancelled.');
-      phase = 'output'; Object.assign(result, openRouterImagesOutput(body)); return result;
+      result.usage = openRouterImagesUsage(body && typeof body === 'object' ? (body as Record<string, unknown>).usage : undefined, request.model, api);
+      if (signal.aborted) throw new Error('Cancelled.');
+      phase = 'output'; Object.assign(result, openRouterImagesOutput(body, api)); return result;
     } catch {
       result.output = []; result.stopReason = options.signal?.aborted ? 'aborted' : 'error';
       result.errorMessage = result.stopReason === 'aborted' ? 'OpenRouter image request cancelled.'
@@ -2625,7 +2748,11 @@ export class OpenRouterImagesProvider extends AiProvider {
   override async generateImages(request: ImageGenerationRequest, options: SpecializedModelOptions = {}): Promise<ImageGenerationResult> {
     validateImageGenerationRequest(request);
     if ((request.count ?? 1) !== 1 || request.size !== undefined) throw new Error('Image model or options are not supported.');
-    const result = await this.generateNativeImages({ model: request.model, input: [{ type: 'text', text: request.prompt }] }, options);
+    const result = await this.generateNativeImages({ model: request.model,
+      input: [{ type: 'text', text: request.prompt }, ...(request.images ?? []).map(({ mediaType, data }) => ({ type: 'image' as const, mediaType, data }))],
+      ...(request.aspectRatio === undefined ? {} : { aspectRatio: request.aspectRatio }),
+      ...(request.resolution === undefined ? {} : { resolution: request.resolution }),
+    }, options);
     if (result.stopReason !== 'stop') throw new SpecializedModelError(result.errorMessage!, result.usage);
     try { return { images: validateGeneratedImages(result.output.filter(part => part.type === 'image'), 1), usage: result.usage }; }
     catch { throw new SpecializedModelError('Invalid OpenRouter image response.', result.usage); }
@@ -2644,7 +2771,7 @@ export class MistralProvider extends AiProvider {
   private readonly baseUrl: string;
 
   constructor(config: ProviderConfig) {
-    super(config);
+    super({ ...config, model: config.model || MISTRAL_DEFAULT_MODEL });
     this.baseUrl = resolveProviderDiscoveryEndpoint('mistral-conversations', config.baseUrl || 'https://api.mistral.ai').replace(/\/models$/, '');
     if (new.target === MistralProvider) nativeMistralProviders.add(this);
   }
@@ -2680,7 +2807,7 @@ export class MistralProvider extends AiProvider {
   }
 
   private body(messages: Message[], options?: ChatOptions): Record<string, unknown> {
-    const model = options?.model || this.getConfiguredModel() || 'mistral-small-latest';
+    const model = options?.model || this.getConfiguredModel() || MISTRAL_DEFAULT_MODEL;
     const metadata = getPublishedModelMetadata('mistral', model);
     const native = nativeMistralProviders.has(this) && metadata !== undefined;
     const imagesAllowed = metadata?.capabilities.imageInput === true;
@@ -3679,7 +3806,7 @@ export class OpenAiResponsesProvider extends AiProvider {
       body: serializeProviderBody(body),
       signal: options?.signal,
     });
-    if (!response.ok) await rejectProviderHttpResponse(response, `OpenAI Responses API error (${response.status}).`);
+    if (!response.ok) await rejectProviderHttpResponse(response, `OpenAI Responses API error (${response.status}).`, openCodeGoHttpAdapters.has(this));
     if (!response.body) throw new Error('OpenAI Responses streaming response has no body.');
     const state: ResponsesAccumulator = {
       content: '', reasoning: '', tools: new Map(), outputBytes: 0, events: 0, completed: false, started: false,
@@ -3947,7 +4074,7 @@ function azureNativeChunk(onChunk: StreamChunkCallback, signal?: AbortSignal): S
 export class AzureResponsesProvider extends OpenAiResponsesProvider {
   override getModelApi(): string { return 'azure-openai-responses'; }
   override getPublishedModels(): readonly PublishedModelMetadata[] | undefined {
-    return this.#ownsNativeProfiles ? azurePublishedProfiles('azure-openai-responses') : undefined;
+    return this.#ownsNativeProfiles ? azurePublishedProfiles('azure-openai-responses', this.getConfiguredModel(), this.deployments) : undefined;
   }
 
   private readonly deployments: ReadonlyMap<string, string>;
@@ -3960,6 +4087,7 @@ export class AzureResponsesProvider extends OpenAiResponsesProvider {
     this.deployments = azureDeployments(config);
     this.#ownsNativeProfiles = new.target === AzureResponsesProvider;
     this.replayProvider = azureResponsesOwnerNames.get(config) ?? 'azure';
+    if (this.#ownsNativeProfiles) registerPublishedModelReader(this, nativeAzureResponsesPublishedModels, id => azurePublishedProfile(id, 'azure-openai-responses'));
   }
 
   override validateConfig(): boolean { return Boolean(this.config.apiKey) && super.validateConfig(); }
@@ -4097,19 +4225,27 @@ export class AzureCompletionsProvider extends OpenAiProvider {
   }
 }
 
+const nativeAzureResponsesPublishedModels = AzureResponsesProvider.prototype.getPublishedModels;
+
 /** Native Azure v1 composition; explicit single-API selectors and unversioned legacy C stay separate. */
 export class AzureProvider extends AiProvider {
   readonly #ownsNativeProfiles: boolean;
+  readonly #deployments: ReadonlyMap<string, string>;
   constructor(config: ProviderConfig) {
     super({ ...config, model: config.model || 'gpt-4o', baseUrl: normalizeAzureResponsesBaseUrl(config.baseUrl) });
-    azureDeployments(config); this.#ownsNativeProfiles = new.target === AzureProvider;
-    if (new.target === AzureProvider) nativeAzureCompletions.add(this);
+    this.#deployments = azureDeployments(config); this.#ownsNativeProfiles = new.target === AzureProvider;
+    if (this.#ownsNativeProfiles) {
+      nativeAzureCompletions.add(this);
+      registerPublishedModelReader(this, nativeAzurePublishedModels, id => azurePublishedProfile(id));
+    }
   }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override canDiscoverModels(): boolean { return false; }
   override async getAvailableModels(): Promise<string[]> { return []; }
   override getModelApi(model = this.getConfiguredModel() ?? 'gpt-4o'): string { return azureProfileApi(model) ?? 'azure-openai-responses'; }
-  override getPublishedModels(): readonly PublishedModelMetadata[] | undefined { return this.#ownsNativeProfiles ? azurePublishedProfiles() : undefined; }
+  override getPublishedModels(): readonly PublishedModelMetadata[] | undefined {
+    return this.#ownsNativeProfiles ? azurePublishedProfiles(undefined, this.getConfiguredModel(), this.#deployments) : undefined;
+  }
   private conversation(model: string, provider: string): AiProvider {
     const config = { ...this.config, type: provider, model };
     azureResponsesOwnerNames.set(config, provider);
@@ -4133,6 +4269,7 @@ export class AzureProvider extends AiProvider {
   }
 }
 
+const nativeAzurePublishedModels = AzureProvider.prototype.getPublishedModels;
 const nativeMetaResponses = new WeakSet<AiProvider>();
 
 /** Explicit Meta SSE policy; only the exact owning facade admits private replay. Muse auth stays separate. */
@@ -4436,7 +4573,7 @@ class ReviewedOpenAiResponsesProvider extends OpenAiResponsesProvider {
   constructor(config: ProviderConfig, private readonly retention?: ChatOptions['cacheRetention']) { super(config); registerResponsesToolHistory(this); }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey) && super.validateConfig(); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return OPENAI_RESPONSE_MODELS.map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> { return OPENAI_RESPONSE_MODELS.filter(profile => !isRetiredResponsesModel(profile.id)).map(profile => profile.id); }
   override getSpecializedModels(): SpecializedModel[] {
     const model = this.getConfiguredModel(); if (!model) return [];
     const profile = openAiResponseProfile(model);
@@ -4488,13 +4625,20 @@ export class OpenAiMixedProvider extends AiProvider {
   constructor(config: ProviderConfig) {
     const model = config.model ?? 'gpt-4o'; openAiResponseProfile(model);
     const baseUrl = openAiMixedBase(config.baseUrl); super({ ...config, model }); this.baseUrl = baseUrl;
-    if (new.target === OpenAiMixedProvider) registerResponsesToolHistory(this);
+    if (new.target === OpenAiMixedProvider) {
+      registerResponsesToolHistory(this);
+      registerPublishedModelReader(this, nativeOpenAiPublishedModels, id => this.#publishedModels(row => row === id));
+    }
   }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return OPENAI_RESPONSE_MODELS.map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> { return OPENAI_RESPONSE_MODELS.filter(profile => !isRetiredResponsesModel(profile.id)).map(profile => profile.id); }
   override getPublishedModels(): readonly PublishedModelMetadata[] {
-    return OPENAI_RESPONSE_MODELS.map(profile => ({ id: profile.id, api: 'openai-responses', name: profile.name,
+    const configuredModel = this.getConfiguredModel();
+    return this.#publishedModels(id => id === configuredModel || !isRetiredResponsesModel(id));
+  }
+  #publishedModels(select: (id: string) => boolean): PublishedModelMetadata[] {
+    return OPENAI_RESPONSE_MODELS.filter(profile => select(profile.id)).map(profile => ({ id: profile.id, api: 'openai-responses', name: profile.name,
       ...(profile.thinkingLevelMap === undefined ? {} : { thinkingLevelMap: profile.thinkingLevelMap === null ? null : { ...profile.thinkingLevelMap } }),
       capabilities: { reasoning: profile.reasoning, imageInput: profile.declaredInput.includes('image'), toolCalls: true },
       contextWindow: profile.contextWindow, maxOutputTokens: profile.maxOutputTokens,
@@ -4537,12 +4681,15 @@ export class OpenAiMixedProvider extends AiProvider {
   override async generateImages(_request: ImageGenerationRequest, _options?: SpecializedModelOptions): Promise<ImageGenerationResult> { throw new Error('Image model or options are not supported.'); }
 }
 
+const nativeOpenAiPublishedModels = OpenAiMixedProvider.prototype.getPublishedModels;
+
 // ===================================================================
 // Google Gemini Provider
 // ===================================================================
 
 interface GeminiResponse {
   candidates?: Array<{ content?: { parts?: GoogleResponsePart[] }; finishReason?: string }>;
+  promptFeedback?: { blockReason?: unknown };
   usageMetadata?: {
     promptTokenCount?: number;
     candidatesTokenCount?: number;
@@ -4693,6 +4840,8 @@ export class GeminiProvider extends AiProvider {
       const candidateContent = candidates?.[0]?.content;
       if (candidateContent !== undefined && (!candidateContent || typeof candidateContent !== 'object' || Array.isArray(candidateContent))) throw new Error('Invalid Google response.');
       const finish = candidates?.[0]?.finishReason;
+      assertGoogleResponseNotBlocked(response.promptFeedback?.blockReason, finish);
+      if (finish === 'MALFORMED_RESPONSE') throw new Error('Provider stopped with: MALFORMED_RESPONSE');
       if ((complete || finish !== undefined) && finish !== 'STOP' && finish !== 'MAX_TOKENS') throw new Error('Invalid Google response.');
     }
     if (response.error?.message) throw new Error('Gemini API returned an error.');
@@ -5289,6 +5438,7 @@ const nativeFireworksMessages = new WeakSet<AnthropicProvider>();
 const nativeFireworksCompletions = new WeakSet<AiProvider>();
 const nativeOpenRouterReplay = new WeakSet<AiProvider>();
 const nativeOpenCodeGoReplay = new WeakSet<AiProvider>();
+const openCodeGoHttpAdapters = new WeakSet<AiProvider>();
 const nativeOpenCodeReplay = new WeakSet<AiProvider>();
 const nativeAiGatewayProviders = new WeakSet<AiProvider>();
 const nativeKimiOAuthProviders = new WeakSet<AiProvider>();
@@ -5580,7 +5730,7 @@ export class AnthropicProvider extends AiProvider {
       signal: options?.signal,
     });
 
-    if (!response.ok) await rejectProviderHttpResponse(response, `Anthropic API error (${response.status}).`);
+    if (!response.ok) await rejectProviderHttpResponse(response, `Anthropic API error (${response.status}).`, openCodeGoHttpAdapters.has(this));
     providerThinkingLevel ??= this.messageThinkingLevel(body);
 
     const data = await readProviderJson<AnthropicResponse>(response);
@@ -5675,7 +5825,7 @@ export class AnthropicProvider extends AiProvider {
         signal: options?.signal,
       });
 
-      if (!response.ok) await rejectProviderHttpResponse(response, `Anthropic API error (${response.status}).`);
+      if (!response.ok) await rejectProviderHttpResponse(response, `Anthropic API error (${response.status}).`, openCodeGoHttpAdapters.has(this));
       providerThinkingLevel ??= this.messageThinkingLevel(body);
 
       let fullContent = '';
@@ -6084,6 +6234,7 @@ class GitHubCopilotMessagesDelegate extends AnthropicProvider {
 
 /** Subscription SDK composition; exact facade membership grants independently captured A/C/R replay. */
 export class GitHubCopilotProvider extends AiProvider {
+  #classifierSnapshot?: { owner: string; expiresAt: number; ids: ReadonlySet<string>; lifetime: AbortSignal };
   constructor(config: ProviderConfig, private readonly credentialSource: (signal?: AbortSignal) => Promise<ProviderOAuthCredential | undefined>) {
     if (typeof credentialSource !== 'function' || typeof config.model !== 'string') throw new Error('GitHub Copilot subscription and model are required.');
     githubCopilotModel(config.model);
@@ -6102,10 +6253,58 @@ export class GitHubCopilotProvider extends AiProvider {
   }
   override getModelApi(model = this.config.model!): string { return githubCopilotModel(model).api; }
   override setConfiguredModel(model: string): void { githubCopilotModel(model); super.setConfiguredModel(model); }
+  #recordClassifiers(credential: ProviderOAuthCredential | undefined, lifetime: AbortSignal) {
+    this.#classifierSnapshot = undefined;
+    const account = githubCopilotClassifierAccount(credential);
+    if (!account) return undefined;
+    const owner = createHash('sha256').update(JSON.stringify([account.grant, account.origin, account.enterpriseDomain])).digest('hex');
+    this.#classifierSnapshot = { owner, ids: account.ids, expiresAt: credential!.expiresAt!, lifetime };
+    return account;
+  }
+  override getSpecializedModels(): SpecializedModel[] {
+    const snapshot = this.#classifierSnapshot;
+    if (!snapshot || snapshot.expiresAt <= Date.now() || snapshot.lifetime.aborted) return [];
+    return GITHUB_COPILOT_CLASSIFIERS.filter(profile => snapshot.ids.has(profile.id))
+      .map(({ id, type, name, api, contextWindow, imageInput, pricing }) => ({ id, model: id, type, name, api, contextWindow, imageInput,
+        pricing: { ...pricing }, provider: 'github-copilot' }));
+  }
+  async #classify<T extends { usage?: TokenUsage }>(model: string, options: SpecializedModelOptions,
+    run: (delegate: NativeClassifierProvider, signal: AbortSignal) => Promise<T>): Promise<T> {
+    const profile = GITHUB_COPILOT_CLASSIFIERS.find(row => row.id === model);
+    if (!profile || (options.api !== undefined && options.api !== profile.api)) throw new Error('Classification model is not available.');
+    const previous = this.#classifierSnapshot;
+    const lifetime = providerNetworkScopeSignal(providerNetworkScope(this.config));
+    const signal = AbortSignal.any(options.signal ? [lifetime, options.signal] : [lifetime]);
+    signal.throwIfAborted();
+    let credential: ProviderOAuthCredential | undefined;
+    try { credential = await this.credentialSource(signal); }
+    catch { this.#classifierSnapshot = undefined; throw new Error('GitHub Copilot subscription is unavailable.'); }
+    signal.throwIfAborted();
+    const account = this.#recordClassifiers(credential, lifetime), selected = this.#classifierSnapshot;
+    if (!account?.ids.has(profile.id) || (previous && previous.owner !== selected?.owner)) throw new Error('Classification model is not available.');
+    const decisions = profile.api === 'openai-decisions';
+    const delegate = new NativeClassifierProvider({ ...this.config, apiKey: account.accessToken, model, customHeaders: { ...account.headers } },
+      decisions ? 'OpenAI Decisions' : 'TypeSafe', `${account.origin}/v1/${decisions ? 'decisions' : 'systemone'}`, { profiles: [profile] });
+    nativeSubscriptionStreamConsumers.add(delegate);
+    disableProviderNetworkRetries(signal);
+    const result = await run(delegate, signal);
+    const current = this.#classifierSnapshot;
+    if (signal.aborted || current?.owner !== selected?.owner || !current?.ids.has(model)) {
+      throw new SpecializedModelError('GitHub Copilot classification authority changed during execution.', result.usage);
+    }
+    return result;
+  }
+  override async classify(request: ClassificationRequest, options: SpecializedModelOptions = {}): Promise<ClassificationResult> {
+    return this.#classify(request.model, options, (delegate, signal) => delegate.classify(request, { signal }));
+  }
+  override async classifyQuestions(request: QuestionClassificationRequest, options: SpecializedModelOptions = {}): Promise<QuestionClassificationResult> {
+    return this.#classify(request.model, options, (delegate, signal) => delegate.classifyQuestions(request, { signal }));
+  }
   override async getAvailableModels(): Promise<string[]> {
     const lifetime = providerNetworkScopeSignal(providerNetworkScope(this.config));
     const credential = await this.credentialSource(lifetime);
     lifetime.throwIfAborted();
+    this.#recordClassifiers(credential, lifetime);
     if (!credential || credential.subscription?.provider !== 'github-copilot') return [];
     return githubCopilotAccountModels(credential.subscription.availableModelIds).map(model => githubCopilotRoute(credential, model.id).model.id);
   }
@@ -6122,6 +6321,7 @@ export class GitHubCopilotProvider extends AiProvider {
     try {
       lifetime = providerNetworkScopeSignal(providerNetworkScope(this.config));
       active(); const credential = await this.credentialSource(options?.signal); active();
+      this.#recordClassifiers(credential, lifetime);
       if (!credential) throw new Error('GitHub Copilot subscription is unavailable.');
       const route = githubCopilotRoute(credential, options?.model ?? this.config.model!);
       for (const message of messages) for (const image of messageImages(message)) {
@@ -6209,11 +6409,14 @@ class OpenCodeGoResponsesProvider extends OpenAiResponsesProvider {
   protected override responseUsage(value: unknown, model: string): ChatResponse['usage'] { return opencodeGoUsage(value, model); }
 }
 
-/** Supplied-key mixed OpenCode Go SDK; no ambient auth, factory, dialect or Server/Settings composition. */
+/** Supplied-key mixed OpenCode Go SDK with an independently owned System One route. */
 export class OpenCodeGoProvider extends AiProvider {
+  readonly #classifierBase: string;
   constructor(config: ProviderConfig) {
     const model = config.model ?? OPENCODE_GO_MODELS[0].id; opencodeGoProfile(model);
-    super({ ...config, model, baseUrl: opencodeGoBase(config.baseUrl ?? 'https://opencode.ai/zen/go') });
+    const baseUrl = opencodeGoBase(config.baseUrl ?? 'https://opencode.ai/zen/go');
+    super({ ...config, model, baseUrl });
+    this.#classifierBase = config.baseUrl === undefined ? 'https://opencode.ai/inference/go/systemone/v1' : baseUrl;
     if (new.target === OpenCodeGoProvider) nativeOpenCodeGoReplay.add(this);
     registerNativeOutputBudget(this, () => { const selected = captureNativeConfiguredModel(this.config, OPENCODE_GO_MODELS[0].id); return options => prepareOpenCodeGoOutputBudget(options, selected); });
   }
@@ -6221,25 +6424,32 @@ export class OpenCodeGoProvider extends AiProvider {
   override canDiscoverModels(): boolean { return false; }
   override async getAvailableModels(): Promise<string[]> { return OPENCODE_GO_MODELS.map(profile => profile.id); }
   override setConfiguredModel(model: string): void { opencodeGoProfile(model); super.setConfiguredModel(model); }
-  override getModelApi(model = this.getConfiguredModel()!): string | undefined { return OPENCODE_GO_MODELS.find(profile => profile.id === model)?.api; }
+  override getModelApi(model = this.getConfiguredModel()!): string | undefined { return OPENCODE_GO_MODELS.find(profile => profile.id === model)?.api ?? OPENCODE_GO_CLASSIFIER_MODELS.find(profile => profile.id === model)?.api; }
   override getPublishedModels(): readonly PublishedModelMetadata[] {
     return OPENCODE_GO_MODELS.map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow, maxOutputTokens: profile.maxOutputTokens,
       ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}), thinkingLevelMap: { ...profile.thinkingLevelMap }, capabilities: { reasoning: true, imageInput: profile.declaredInput.includes('image'), toolCalls: true } }));
   }
+  private classifiers(): NativeClassifierProvider { return new StateImageClassifierProvider(this.config, this.#classifierBase, OPENCODE_GO_CLASSIFIER_MODELS); }
   override getSpecializedModels(): SpecializedModel[] {
-    const profile = opencodeGoProfile(this.getConfiguredModel()!); return [{ id: `${profile.id}:classifier`, model: profile.id, name: profile.name, provider: this.getProviderType(), type: 'classifier', virtual: true, api: profile.api,
+    const profile = opencodeGoProfile(this.getConfiguredModel()!); return [...this.classifiers().getSpecializedModels(), { id: `${profile.id}:classifier`, model: profile.id, name: profile.name, provider: this.getProviderType(), type: 'classifier', virtual: true, api: profile.api,
       contextWindow: profile.contextWindow, ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}), imageInput: profile.declaredInput.includes('image') }];
+  }
+  async classifyNativeQuestions(request: NativeClassifierRequest, options?: SpecializedModelOptions): Promise<NativeClassifierResult> { return this.classifiers().classifyNativeQuestions(request, options); }
+  override async classify(request: ClassificationRequest, options?: SpecializedModelOptions): Promise<ClassificationResult> {
+    return OPENCODE_GO_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers().classify(request, options) : super.classify(request, options);
+  }
+  override async classifyQuestions(request: QuestionClassificationRequest, options?: SpecializedModelOptions): Promise<QuestionClassificationResult> {
+    return OPENCODE_GO_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers().classifyQuestions(request, options) : super.classifyQuestions(request, options);
   }
   private conversation(messages: Message[], model: string, options?: ChatOptions): AiProvider {
     if (!this.validateConfig()) throw new Error('OpenCode Go API key is required.'); const profile = opencodeGoProfile(model);
     for (const message of messages) for (const image of messageImages(message)) { if (!profile.declaredInput.includes('image')) throw new Error('OpenCode Go chat model does not support images.'); if (!parseDataImage(image.url)) throw new Error('Invalid OpenCode Go image input.'); }
     const config = { ...this.config, model }, native = nativeOpenCodeGoReplay.has(this);
-    if (profile.api === 'openai-responses') {
-      const delegate = new OpenCodeGoResponsesProvider(config, options);
-      if (native) nativeOpenCodeGoReplay.add(delegate);
-      return delegate;
-    }
-    return profile.api === 'anthropic-messages' ? new OpenCodeGoMessagesProvider(config, native) : new OpenCodeGoCompletionsProvider(config, native);
+    const delegate = profile.api === 'openai-responses' ? new OpenCodeGoResponsesProvider(config, options)
+      : profile.api === 'anthropic-messages' ? new OpenCodeGoMessagesProvider(config, native) : new OpenCodeGoCompletionsProvider(config, native);
+    if (native && profile.api === 'openai-responses') nativeOpenCodeGoReplay.add(delegate);
+    openCodeGoHttpAdapters.add(delegate);
+    return delegate;
   }
   private conversationOptions(messages: Message[], model: string, options?: ChatOptions): ChatOptions {
     const owned = { ...options, model }; if (opencodeGoProfile(model).api === 'anthropic-messages' && !nativeOpenCodeGoReplay.has(this) && owned.systemPrompt === undefined) { const system = messages.filter(message => message.role === 'system').map(message => message.content).join('\n'); if (system) owned.systemPrompt = system; } return owned;
@@ -6315,8 +6525,10 @@ class OpenCodeResponsesProvider extends OpenAiResponsesProvider {
   protected override headers(_websocket: boolean, _sessionId?: string): Record<string, string> { return opencodeHeaders(this.config, this.options, 'openai-responses'); }
   protected override responseUsage(value: unknown, model: string): ChatResponse['usage'] { return opencodeUsage(value, model); }
 }
-class OpenCodeNativeClassifierProvider extends NativeClassifierProvider {
-  constructor(config: ProviderConfig) { super(config, 'OpenCode classifiers', `${config.baseUrl}/systemone`); }
+class StateImageClassifierProvider extends NativeClassifierProvider {
+  constructor(config: ProviderConfig, baseUrl: string, profiles: readonly BoundClassifierProfile[]) {
+    super({ ...config, model: undefined }, 'System One', systemOneEndpoint(baseUrl, 'systemone', 'System One'), { profiles, stateImageUrls: true });
+  }
 }
 
 /** Zen Google REST owns native levels/auth/terminal authority;generic Gemini remains unchanged. */
@@ -6382,13 +6594,15 @@ class OpenCodeGoogleProvider extends AiProvider {
   }
 }
 
-/** Supplied-key mixed OpenCode SDK; no ambient auth, factory, dialect or Server/Settings composition. */
+const OPENCODE_ZEN_BASE = 'https://opencode.ai/zen/v1';
+
+/** Supplied-key mixed OpenCode SDK; no ambient auth or unrequested host selection. */
 export class OpenCodeProvider extends AiProvider {
   constructor(config: ProviderConfig) {
-    const model = config.model ?? OPENCODE_MODELS[0].id; if (!OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === model)) opencodeProfile(model);
-    super({ ...config, model, baseUrl: opencodeBase(config.baseUrl ?? 'https://opencode.ai/zen') });
+    const model = config.model ?? OPENCODE_DEFAULT_MODEL; if (!OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === model)) opencodeProfile(model);
+    super({ ...config, model, baseUrl: config.baseUrl === undefined ? undefined : opencodeBase(config.baseUrl) });
     if (new.target === OpenCodeProvider) nativeOpenCodeReplay.add(this);
-    registerNativeOutputBudget(this, () => { const selected = captureNativeConfiguredModel(this.config, OPENCODE_MODELS[0].id); return options => prepareOpenCodeOutputBudget(options, selected); });
+    registerNativeOutputBudget(this, () => { const selected = captureNativeConfiguredModel(this.config, OPENCODE_DEFAULT_MODEL); return options => prepareOpenCodeOutputBudget(options, selected); });
   }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override canDiscoverModels(): boolean { return false; }
@@ -6400,7 +6614,9 @@ export class OpenCodeProvider extends AiProvider {
     return OPENCODE_MODELS.map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow, maxOutputTokens: profile.maxOutputTokens,
       ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}), thinkingLevelMap: { ...profile.thinkingLevelMap }, capabilities: { reasoning: true, imageInput: profile.declaredInput.includes('image'), toolCalls: true } }));
   }
-  private classifiers(): OpenCodeNativeClassifierProvider { return new OpenCodeNativeClassifierProvider({ ...this.config, model: undefined }); }
+  private classifiers(): NativeClassifierProvider {
+    return new StateImageClassifierProvider(this.config, this.config.baseUrl ?? 'https://opencode.ai/inference/systemone/v1', OPENCODE_CLASSIFIER_MODELS);
+  }
   override getSpecializedModels(): SpecializedModel[] {
     const native = this.classifiers().getSpecializedModels(), model = this.getConfiguredModel(); if (!model) return native;
     const profile = opencodeProfile(model); return [...native, { id: `${profile.id}:classifier`, model: profile.id, name: profile.name, provider: this.getProviderType(), type: 'classifier', virtual: true, api: profile.api,
@@ -6416,7 +6632,8 @@ export class OpenCodeProvider extends AiProvider {
   private conversation(messages: Message[], model: string, options?: ChatOptions): AiProvider {
     if (!this.validateConfig()) throw new Error('OpenCode API key is required.'); const profile = opencodeProfile(model);
     for (const message of messages) for (const image of messageImages(message)) { if (!profile.declaredInput.includes('image')) throw new Error('OpenCode chat model does not support images.'); if (!parseDataImage(image.url)) throw new Error('Invalid OpenCode image input.'); }
-    const config = { ...this.config, model }, native = nativeOpenCodeReplay.has(this);
+    const baseUrl = this.config.baseUrl ?? (model === OPENCODE_DEFAULT_MODEL ? 'https://opencode.ai/inference/openai/v1' : OPENCODE_ZEN_BASE);
+    const config = { ...this.config, model, baseUrl }, native = nativeOpenCodeReplay.has(this);
     if (profile.api === 'openai-responses') {
       const delegate = new OpenCodeResponsesProvider(config, options);
       if (native) nativeOpenCodeReplay.add(delegate);
@@ -6863,7 +7080,7 @@ function openRouterApiBase(value: unknown): string {
     if (typeof value !== 'string') throw new Error();
     const url = new URL(value);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error();
-    let path = url.pathname.replace(/\/+$/, '').replace(/\/(?:chat\/completions|messages|systemone)$/, '');
+    let path = url.pathname.replace(/\/+$/, '').replace(/\/(?:chat\/completions|messages|systemone|images)$/, '');
     if (!/\/v\d+$/.test(path)) path += '/v1';
     url.pathname = path; return url.toString().replace(/\/$/, '');
   } catch { throw new Error('Invalid OpenRouter API base URL.'); }
@@ -6873,7 +7090,7 @@ function openRouterApiBase(value: unknown): string {
 export class CloudflareWorkersAiMixedProvider extends AiProvider {
   private readonly bases: { chat: string; classifier: string };
   constructor(config: CloudflareWorkersAiConfig) {
-    const model = config.model ?? CLOUDFLARE_CHAT_MODELS[0].id;
+    const model = config.model ?? CLOUDFLARE_DEFAULT_CHAT_MODEL;
     cloudflareChatProfile(model);
     const bases = cloudflareMixedBases(config);
     super({ ...config, model });
@@ -6943,10 +7160,13 @@ export class OpenRouterProvider extends AiProvider {
   private userCatalogueGeneration = 0;
   private userCataloguePublishedGeneration = 0;
   private explicitModel: boolean;
+  private readonly imageBase: string;
   constructor(config: ProviderConfig) {
     const model = config.model ?? 'openai/gpt-4o';
     openRouterConversationApi(model);
-    super({ ...config, model, baseUrl: openRouterApiBase(config.baseUrl ?? 'https://openrouter.ai/api/v1') }); this.explicitModel = config.model !== undefined;
+    const rawBase = config.baseUrl ?? 'https://openrouter.ai/api/v1', baseUrl = openRouterApiBase(rawBase);
+    super({ ...config, model, baseUrl }); this.explicitModel = config.model !== undefined;
+    this.imageBase = explicitOpenRouterImageApi(new URL(rawBase).pathname) ? rawBase : baseUrl;
     if (new.target === OpenRouterProvider) {
       nativeOpenRouterReplay.add(this); nativeOpenRouterCompletions.add(this);
       if (OPENROUTER_COMPLETION_MODELS.length + OPENROUTER_MESSAGE_MODELS.length <= 500) {
@@ -7008,8 +7228,8 @@ export class OpenRouterProvider extends AiProvider {
     if (OPENROUTER_MESSAGE_MODELS.some(profile => profile.id === model)) return 'anthropic-messages';
     if (OPENROUTER_COMPLETION_MODELS.some(profile => profile.id === model)) return 'openai-completions';
     if (OPENROUTER_CLASSIFIER_MODELS.some(profile => profile.id === model)) return 'typesafe-system-one';
-    if (OPENROUTER_IMAGE_MODELS.some(profile => profile.id === model)) return 'openrouter-images';
-    return undefined;
+    const image = openRouterImageProfile(model);
+    return image && (explicitOpenRouterImageApi(new URL(this.imageBase).pathname) ?? image.api);
   }
   private conversation(model: string): AiProvider {
     const current = this.currentUserModels(); if (current && !current.has(model)) throw new Error('OpenRouter chat model is not available.');
@@ -7024,7 +7244,7 @@ export class OpenRouterProvider extends AiProvider {
     const native = { ...this.config, model: undefined }, model = this.getConfiguredModel(), profile = model ? this.getPublishedModels().find(profile => profile.id === model) : undefined;
     return [...(profile ? [{ id: `${profile.id}:classifier`, type: 'classifier' as const, provider: this.getProviderType(), model: profile.id, virtual: true,
       name: profile.name, api: profile.api, contextWindow: profile.contextWindow, ...(profile.capabilities.imageInput ? { imageInput: true } : {}), ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}) }] : []),
-      ...new OpenRouterClassifiersProvider(native).getSpecializedModels(), ...new OpenRouterImagesProvider(native).getSpecializedModels()];
+      ...new OpenRouterClassifiersProvider(native).getSpecializedModels(), ...new OpenRouterImagesProvider({ ...native, baseUrl: this.imageBase }).getSpecializedModels()];
   }
   override async chat(messages: Message[], options?: ChatOptions): Promise<ChatResponse> {
     const model = options?.model ?? this.getConfiguredModel()!, providerName = this.getProviderType();
@@ -7062,8 +7282,8 @@ export class OpenRouterProvider extends AiProvider {
   }
   override async generateImages(request: ImageGenerationRequest, options?: SpecializedModelOptions): Promise<ImageGenerationResult> {
     validateImageGenerationRequest(request);
-    if (!OPENROUTER_IMAGE_MODELS.some(profile => profile.id === request.model)) throw new Error('Image model or options are not supported.');
-    return new OpenRouterImagesProvider({ ...this.config, model: request.model }).generateImages(request, options);
+    if (!openRouterImageProfile(request.model)) throw new Error('Image model or options are not supported.');
+    return new OpenRouterImagesProvider({ ...this.config, baseUrl: this.imageBase, model: request.model }).generateImages(request, options);
   }
 }
 
@@ -7164,7 +7384,8 @@ abstract class AiGatewayProvider extends AiProvider {
   private readonly root: string;
   private readonly gatewayHeaders: Readonly<Record<string, string>>;
   protected constructor(private readonly gateway: AiGatewayId, config: AiGatewayConfig, native: boolean) {
-    const profile = gatewayModels(gateway).find(profile => profile.type === 'chat' && (!config.model || profile.id === config.model));
+    const model = config.model || (gateway === 'cloudflare-ai-gateway' ? `workers-ai/${CLOUDFLARE_DEFAULT_CHAT_MODEL}` : undefined);
+    const profile = gatewayModels(gateway).find(profile => profile.type === 'chat' && (!model || profile.id === model));
     if (!profile) throw new Error('Gateway chat model is not supported.');
     const root = gatewayBase(gateway, config); super({ ...config, model: profile.id, baseUrl: root }); this.root = root;
     const headers = new Headers(configuredHeaders(this.config));
@@ -7352,7 +7573,8 @@ export class MockProvider extends AiProvider {
 
   override async generateImages(request: ImageGenerationRequest, options: SpecializedModelOptions = {}): Promise<ImageGenerationResult> {
     validateImageGenerationRequest(request);
-    if (options.signal?.aborted || request.model !== 'mock-image') throw new Error('Invalid mock image request.');
+    if (options.signal?.aborted || request.model !== 'mock-image' || request.images !== undefined
+      || request.aspectRatio !== undefined || request.resolution !== undefined) throw new Error('Invalid mock image request.');
     return { images: Array.from({ length: request.count ?? 1 }, () => ({ mediaType: 'image/png' as const,
       data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=' })) };
   }

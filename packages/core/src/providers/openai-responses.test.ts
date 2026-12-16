@@ -9,6 +9,7 @@ import { getCompactionModelMessages } from '../sessions/compaction-model-message
 import { getSummaryModelMessages } from '../sessions/summary-model-messages.js';
 import { ExtensionRegistry } from '../extensions/extension-registry.js';
 import { CredentialRedactor } from './credentials.js';
+import { getProviderPublishedModel } from './provider-model-metadata.js';
 import { runToolLoop } from '../agent/tool-loop.js';
 import { streamProviderTurn } from '../agent/provider-turn.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -365,8 +366,10 @@ describe('original OpenAI/Azure Responses unsigned call/item IDs and paired tool
       expect([...new Set(imageReference.rows.filter(row => row.scope === scope).map(row => row.model))]).toEqual(models);
       expect([...new Set(imageReference.rows.filter(row => row.scope === scope && !row.supportsImages).map(row => row.model))]).toEqual(['gpt-4', 'o3-mini']);
       const f = fixture(scope, models[0]);
-      const published = f.provider.getPublishedModels!()!.filter(row => row.api === (scope === 'openai' ? 'openai-responses' : 'azure-openai-responses'));
-      expect(published.map(row => row.id).sort()).toEqual([...models].sort()); expect(f.fetch).not.toHaveBeenCalled();
+      // Historic wire vectors retain exact-model admission, not passive catalogue visibility.
+      const api = scope === 'openai' ? 'openai-responses' : 'azure-openai-responses';
+      for (const id of models) expect(getProviderPublishedModel(f.provider.getProviderType(), id, f.provider)).toMatchObject({ id, api });
+      expect(f.fetch).not.toHaveBeenCalled();
     });
     for (const model of models) it(`${scope}/${model}: binds provided IDs, identity replay and one-image function outputs on both facades`, async () => {
       const rows = vectors.filter(row => row.model === model), f = fixture(scope, model);

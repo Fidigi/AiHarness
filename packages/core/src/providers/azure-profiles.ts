@@ -3,6 +3,7 @@ import type { AzureCompletionsChatOptions, ChatOptions, ChatResponse } from './i
 import { makeStrictToolSchema, UnsupportedStrictToolSchema } from './strict-tool-schema.js';
 import { clampPublishedThinkingLevel, PUBLISHED_THINKING_LEVELS, type PublishedModelMetadata, type PublishedThinkingLevel } from './model-metadata.js';
 import { nativeResponsesUsage, prepareNativeResponses, type NativeResponsesProfile } from './openai-responses.js';
+import { isRetiredResponsesModel } from './responses-catalogue.js';
 
 // Independent frozen Azure data, source revision 06a4669 / 46c4e25b84463c6475e706c581196d2735c35feb9612d2efca0ab932c917d727.
 // Sparse maps and C tariffs belong to Azure, not same-ID OpenAI/DeepSeek declarations.
@@ -72,12 +73,20 @@ const profiles = new Map(rows.map(([id, name, api, contextWindow, maxOutputToken
 }));
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 export function azureProfileApi(model: string): Api | undefined { return profiles.get(model)?.api; }
-export function azurePublishedProfiles(api?: Api): PublishedModelMetadata[] {
-  return [...profiles.values()].filter(profile => api === undefined || profile.api === api).map(profile => ({
+function publishedProfile(profile: NonNullable<ReturnType<typeof profiles.get>>): PublishedModelMetadata {
+  return {
     id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow, maxOutputTokens: profile.maxOutputTokens,
     capabilities: { reasoning: profile.reasoning, imageInput: profile.declaredInput.includes('image'), toolCalls: true },
     thinkingLevelMap: profile.reasoning ? { ...profile.thinkingLevelMap } : null, pricing: { ...profile.pricing },
-  }));
+  };
+}
+export function azurePublishedProfile(id: string, api?: Api): PublishedModelMetadata[] {
+  const profile = profiles.get(id);
+  return profile && (api === undefined || profile.api === api) ? [publishedProfile(profile)] : [];
+}
+export function azurePublishedProfiles(api?: Api, model?: string, deployments?: ReadonlyMap<string, string>): PublishedModelMetadata[] {
+  return [...profiles.values()].filter(profile => (api === undefined || profile.api === api)
+    && (!isRetiredResponsesModel(profile.id) || profile.id === model || deployments?.has(profile.id))).map(publishedProfile);
 }
 export function prepareAzureResponses(body: Record<string, unknown>, options?: ChatOptions): void {
   const profile = profiles.get(String(body.model)); if (profile?.api !== 'azure-openai-responses') return;

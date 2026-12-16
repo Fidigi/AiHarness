@@ -3,6 +3,7 @@ import type { PublishedModelMetadata } from './model-metadata.js';
 // Native projection of the frozen mistral.json catalogue.
 // Provenance and refresh/qualification limits: docs/ai/topics/provider-matrix.md.
 // No source or vendor fetch occurs at runtime; aliases retain their pinned meaning.
+export const MISTRAL_DEFAULT_MODEL = 'mistral-medium-latest';
 type Row = [id: string, name: string, context: number, output: number, inputPrice: number,
   outputPrice: number, cachePrice: number, vision: boolean, thinking?: 'effort' | 'max' | 'required-max'];
 const rows: Row[] = [
@@ -31,7 +32,7 @@ const rows: Row[] = [
   ['mistral-medium-2508', 'Mistral Medium 3.1', 262144, 262144, 0.4, 2, 0.04, true],
   ['mistral-medium-2604', 'Mistral Medium 3.5', 262144, 262144, 1.5, 7.5, 0.15, true, 'effort'],
   ['mistral-medium-3.5', 'Mistral Medium 3.5', 262144, 262144, 1.5, 7.5, 0, true, 'effort'],
-  ['mistral-medium-latest', 'Mistral Medium (latest)', 262144, 262144, 1.5, 7.5, 0.15, true, 'effort'],
+  [MISTRAL_DEFAULT_MODEL, 'Mistral Medium (latest)', 262144, 262144, 1.5, 7.5, 0.15, true, 'effort'],
   ['mistral-nemo', 'Mistral Nemo', 128000, 128000, 0.15, 0.15, 0.015, false],
   ['mistral-small-2506', 'Mistral Small 3.2', 128000, 16384, 0.1, 0.3, 0.01, true],
   ['mistral-small-2603', 'Mistral Small 4', 262144, 256000, 0.15, 0.6, 0.015, true, 'effort'],

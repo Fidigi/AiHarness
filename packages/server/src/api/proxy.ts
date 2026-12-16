@@ -461,18 +461,9 @@ export class AiProxyServer {
     const localBaseUrl = process.env.LOCAL_BASE_URL || process.env.LLAMA_BASE_URL;
     if (localBaseUrl) {
       try {
-        const apiKey = process.env.LOCAL_API_KEY || process.env.LLAMA_API_KEY;
-        const baseUrl = normalizeLocalBaseUrl(localBaseUrl);
-        const model = process.env.LOCAL_MODEL || process.env.LLAMA_MODEL || 'local-model';
-        const provider = new LocalProvider({
-          ...network,
-          type: ProviderType.LOCAL,
-          ...(apiKey ? { apiKey } : {}),
-          baseUrl,
-          model,
-        });
-        this.localProxy = new CoreProviderProxy(provider, true);
-        this.publishAgentProvider('local', provider);
+        this.setLocalProvider({ apiKey: process.env.LOCAL_API_KEY || process.env.LLAMA_API_KEY,
+          baseUrl: localBaseUrl, model: process.env.LOCAL_MODEL || process.env.LLAMA_MODEL,
+          llamaCppRouter: !process.env.LOCAL_BASE_URL && Boolean(process.env.LLAMA_BASE_URL) });
       } catch { /* Skip initialization */ }
     }
 
@@ -555,6 +546,13 @@ export class AiProxyServer {
   getBedrockCredentialEnvironmentVariable(): string | undefined { return this.bedrockProfileLifetime ? this.bedrockCredentialEnvironment : undefined; }
   hasBedrockProfile(): boolean { return this.getBedrockCredentialEnvironmentVariable() === 'AWS_PROFILE'; }
 
+  setLocalProvider(config: Pick<ProviderConfig, 'apiKey' | 'baseUrl' | 'model' | 'llamaCppRouter'>): void {
+    if (config.apiKey) this.redactor.add(config.apiKey);
+    const provider = new LocalProvider({ ...providerNetworkConfig(this.network, this.networkScope), ...config, type: ProviderType.LOCAL });
+    this.localProxy = new CoreProviderProxy(provider, true);
+    this.publishAgentProvider('local', provider);
+  }
+
   /** Set provider API keys dynamically and refresh both chat and agent adapters. */
   setApiKey(type: 'openai' | 'anthropic' | 'google' | 'azure' | 'vertex' | 'bedrock' | 'local', apiKey: string, baseUrl?: string, model?: string, anthropicAuthMode: 'api-key' | 'oauth' = 'api-key', vertexAuthMode: 'api-key' | 'bearer' = 'bearer'): void {
     if (apiKey) this.redactor.add(apiKey);
@@ -606,16 +604,8 @@ export class AiProxyServer {
       this.bedrockProfileLifetime?.abort(); this.bedrockProfileLifetime = undefined;
       this.bedrockProxy = new CoreProviderProxy(provider);
     } else {
-      const normalizedBaseUrl = normalizeLocalBaseUrl(baseUrl || 'http://localhost:11434/v1');
-      const selectedModel = model || 'local-model';
-      provider = new LocalProvider({
-        ...network,
-        type: ProviderType.LOCAL,
-        ...(apiKey ? { apiKey } : {}),
-        baseUrl: normalizedBaseUrl,
-        model: selectedModel,
-      });
-      this.localProxy = new CoreProviderProxy(provider, true);
+      this.setLocalProvider({ apiKey, baseUrl, model });
+      return;
     }
     this.publishAgentProvider(type, provider);
   }
@@ -1096,10 +1086,6 @@ export class AiProxyServer {
 // SSE Helpers
 // ===================================================================
 
-function normalizeLocalBaseUrl(baseUrl: string): string {
-  const normalized = baseUrl.replace(/\/+$/, '');
-  return normalized.endsWith('/v1') ? normalized : `${normalized}/v1`;
-}
 
 function textToSSE(eventType: string, data: Record<string, unknown>): Uint8Array {
   return new TextEncoder().encode(`event: ${eventType}\ndata: ${JSON.stringify(data)}\n\n`);

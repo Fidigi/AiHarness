@@ -51,9 +51,11 @@ const qwen = Object.freeze([
   profile('qwen3.7-plus', 'Qwen3.7 Plus', 1000000, 65536, true),
   profile('qwen3.8-flash', 'Qwen3.8 Flash', 1000000, 131072, true, qwenEfforts),
   profile('qwen3.8-max', 'Qwen3.8 Max', 1000000, 131072, true, qwenEfforts),
+  // Pi 1.8.0 declares the final ID on each supported Qwen plan, with no known token price.
+  profile('qwen4-max', 'Qwen4 Max', 1000000, 262144, true, Object.freeze({ ...qwenEfforts, off: 'none', medium: null, high: 'high' })),
 ]);
 const individual = new Set(['deepseek-v4-flash-0731', 'deepseek-v4-pro', 'deepseek-v4-pro-0813', 'glm-5.2',
-  'qwen3.6-flash', 'qwen3.7-max', 'qwen3.7-plus', 'qwen3.8-flash', 'qwen3.8-max']);
+  'qwen3.6-flash', 'qwen3.7-max', 'qwen3.7-plus', 'qwen3.8-flash', 'qwen3.8-max', 'qwen4-max']);
 const xiaomi = Object.freeze([
   profile('mimo-v2.5', 'MiMo-V2.5', 1048576, 131072, true),
   profile('mimo-v2.5-pro', 'MiMo-V2.5-Pro', 1048576, 131072, false),

@@ -152,7 +152,7 @@ describe('high-level Core session SDK', () => {
       expect(construct).toHaveBeenCalledTimes(1);
       expect(construct.mock.results[0].value).toBeInstanceOf(MistralProvider);
       expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(2);
-      expect(calls.map(call => call.body.model)).toEqual(['mistral-small-latest', 'magistral-medium-latest']);
+      expect(calls.map(call => call.body.model)).toEqual(['mistral-medium-latest', 'magistral-medium-latest']);
       expect(calls.map(call => call.body.reasoning_effort)).toEqual(['none', 'high']);
       for (const call of calls) {
         expect(call.authorization).toBe(`Bearer ${key}`);
@@ -162,10 +162,10 @@ describe('high-level Core session SDK', () => {
         expect(call.body).not.toHaveProperty('max_completion_tokens');
       }
       expect(sdk.messages().filter(message => message.role === 'assistant').map(message => message.content)).toEqual([
-        'factory-sdk-mistral-small-latest [REDACTED]', 'factory-sdk-magistral-medium-latest [REDACTED]',
+        'factory-sdk-mistral-medium-latest [REDACTED]', 'factory-sdk-magistral-medium-latest [REDACTED]',
       ]);
       expect(sdk.snapshot().usage).toMatchObject({ inputTokens: 18, outputTokens: 4, cacheReadTokens: 2, totalTokens: 24 });
-      expect(sdk.snapshot().usage.costUsd).toBeCloseTo((9 * 0.15 + 0.015 + 2 * 0.6 + 9 * 2 + 0.2 + 2 * 5) / 1e6, 12);
+      expect(sdk.snapshot().usage.costUsd).toBeCloseTo((9 * 1.5 + 0.15 + 2 * 7.5 + 9 * 2 + 0.2 + 2 * 5) / 1e6, 12);
       expect(JSON.stringify([sdk.snapshot(), sdk.exportSession(), sdk.events(), await sdk.history()])).not.toContain(key);
     } finally {
       try { await sdk?.dispose(); } finally {

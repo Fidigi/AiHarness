@@ -5,7 +5,7 @@ import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { start, stop } from '../index.js';
 
-it('preserves Azure Responses environment metadata through credential initialization and rotation', async () => {
+it.each(['logical-model', 'o3-mini'])('preserves Azure Responses deployment %s through credential initialization and rotation', async model => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-azure-http-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'private');
   const keys = ['disposable-http-azure-key-one', 'disposable-http-azure-key-two'];
@@ -26,33 +26,39 @@ it('preserves Azure Responses environment metadata through credential initializa
   });
   await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
   vi.stubEnv('AI_HARNESS_MASTER_KEY', 'disposable-azure-http-master');
-  vi.stubEnv('AI_HARNESS_AUTH_TOKEN', ''); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', '');
+  vi.stubEnv('AI_HARNESS_AUTH_TOKEN', 'disposable-azure-user'); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', 'disposable-azure-admin');
   vi.stubEnv('AZURE_OPENAI_API_KEY', keys[0]);
   vi.stubEnv('AZURE_OPENAI_BASE_URL', `http://127.0.0.1:${(upstream.address() as { port: number }).port}`);
   vi.stubEnv('AZURE_OPENAI_RESOURCE_NAME', ''); vi.stubEnv('AZURE_OPENAI_ENDPOINT', '');
-  vi.stubEnv('AZURE_OPENAI_DEPLOYMENT', ''); vi.stubEnv('AZURE_OPENAI_MODEL', 'logical-model');
+  vi.stubEnv('AZURE_OPENAI_DEPLOYMENT', ''); vi.stubEnv('AZURE_OPENAI_MODEL', model);
   vi.stubEnv('AZURE_OPENAI_API_VERSION', '2025-04-01-preview');
-  vi.stubEnv('AZURE_OPENAI_DEPLOYMENT_NAME_MAP', 'logical-model=physical-deployment');
+  vi.stubEnv('AZURE_OPENAI_DEPLOYMENT_NAME_MAP', `${model}=physical-deployment`);
+  const expectedModel = model === 'o3-mini' ? model : 'physical-deployment';
   try {
     await mkdir(cwd);
     const server = await start({ port: 0, host: '127.0.0.1', dataDir, allowedRoots: [cwd], defaultCwd: cwd });
-    const base = `http://127.0.0.1:${server.port}`, headers = { 'Content-Type': 'application/json' };
+    const base = `http://127.0.0.1:${server.port}`, headers = { 'Content-Type': 'application/json', Authorization: 'Bearer disposable-azure-admin' };
     const post = (route: string, body: unknown) => fetch(`${base}${route}`, { method: 'POST', headers, body: JSON.stringify(body) });
     expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
+    const catalogue = await fetch(`${base}/api/models`, { headers }).then(response => response.json()) as { providers: { provider: string; models: { id: string }[] }[] };
+    const azureModels = catalogue.providers.find(entry => entry.provider === 'azure')!.models;
+    expect(azureModels.some(row => row.id === 'gpt-4')).toBe(false);
+    expect(azureModels.some(row => row.id === 'o3-mini')).toBe(model === 'o3-mini');
+    expect(calls).toHaveLength(0);
     for (let index = 0; index < keys.length; index++) {
       if (index) expect((await post('/api/config', { type: 'azure', apiKey: keys[index] })).status).toBe(200);
       const response = await post('/api/agent/runs', { cwd, provider: 'azure', input: 'hello' });
       expect(response.status).toBe(202);
       const { run } = await response.json() as { run: { id: string; sessionId: string } };
       await vi.waitFor(async () => {
-        expect(await fetch(`${base}/api/agent/runs/${run.id}`).then(result => result.json())).toMatchObject({ phase: 'completed' });
+        expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(result => result.json())).toMatchObject({ phase: 'completed' });
       });
-      const history = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`);
+      const history = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers });
       expect(history.status).toBe(200); const text = await history.text();
-      expect(text).toContain('native-azure-http-ok'); expect(text).toContain('physical-deployment');
+      expect(text).toContain('native-azure-http-ok'); expect(text).toContain(expectedModel);
       const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
       const entries = journal.trim().split('\n').map(line => JSON.parse(line));
-      expect(entries).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'azure', model: 'physical-deployment',
+      expect(entries).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'azure', model: expectedModel,
         usage: expect.objectContaining({ inputTokens: 7, cacheReadTokens: 3, outputTokens: 2, totalTokens: 12 }) }));
       for (const key of keys) { expect(text).not.toContain(key); expect(journal).not.toContain(key); }
     }

@@ -1,7 +1,7 @@
 import {
   buildProviderModelCatalog,
   discoverProviderModelIds,
-  getPublishedModelMetadata,
+  getProviderPublishedModel,
   getProviderPublishedModels,
   getProviderPublication,
   readPublishedProviderApi,
@@ -83,9 +83,7 @@ export class ModelCatalogService {
   }
 
   private publishedModel(provider: string, model: string): PublishedModelMetadata | undefined {
-    const instance = this.proxy.getAgentProvider(provider);
-    const models = instance ? getProviderPublishedModels(instance) : undefined;
-    return models === undefined ? getPublishedModelMetadata(provider, model) : models.find(candidate => candidate.id === model);
+    return getProviderPublishedModel(provider, model, this.proxy.getAgentProvider(provider));
   }
 
   /** Drop source-bound discovery after provider replacement/removal/rename. */

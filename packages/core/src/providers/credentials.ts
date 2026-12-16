@@ -57,6 +57,8 @@ export interface ProviderOAuthCredential {
     provider: 'github-copilot';
     enterpriseDomain?: string;
     availableModelIds: string[];
+    /** Account-confirmed Decisions IDs. Legacy records without this list do not authorize classifiers. */
+    availableClassifierModelIds?: string[];
   } | {
     provider: 'openai-codex';
     accountId: string;
@@ -224,14 +226,18 @@ function validateCredential(value: unknown): ProviderCredential {
       credential.subscription = { provider: 'kimi-coding', oauthHost: subscription.oauthHost, grantId: subscription.grantId };
     } else {
       if (!subscription || typeof subscription !== 'object' || Array.isArray(subscription)
-        || subscription.provider !== 'github-copilot' || !credential.refreshToken || credential.expiresAt === undefined
-        || !Array.isArray(subscription.availableModelIds) || subscription.availableModelIds.length > 2048) invalid();
-      const ids = [...subscription.availableModelIds];
-      if (!ids.every(id => typeof id === 'string' && id.length > 0 && id.length <= 256
-        && !/[\u0000-\u0020\u007f-\u009f]/u.test(id)) || Buffer.byteLength(JSON.stringify(ids)) > MAX_OAUTH_RESPONSE_BYTES) invalid();
+        || subscription.provider !== 'github-copilot' || !credential.refreshToken || credential.expiresAt === undefined) invalid();
+      const modelIds = (value: unknown) => {
+        if (!Array.isArray(value) || value.length > 2048) return invalid();
+        const ids = [...value];
+        if (!ids.every(id => typeof id === 'string' && id.length > 0 && id.length <= 256
+          && !/[\u0000-\u0020\u007f-\u009f]/u.test(id)) || Buffer.byteLength(JSON.stringify(ids)) > MAX_OAUTH_RESPONSE_BYTES) invalid();
+        return [...new Set(ids)] as string[];
+      };
       try { getGitHubCopilotOAuthConfig(subscription.enterpriseDomain); }
       catch { invalid(); }
-      credential.subscription = { provider: 'github-copilot', availableModelIds: [...new Set(ids)],
+      credential.subscription = { provider: 'github-copilot', availableModelIds: modelIds(subscription.availableModelIds),
+        ...(subscription.availableClassifierModelIds === undefined ? {} : { availableClassifierModelIds: modelIds(subscription.availableClassifierModelIds) }),
         ...(subscription.enterpriseDomain === undefined ? {} : { enterpriseDomain: subscription.enterpriseDomain.toLowerCase() }) };
     }
   }
@@ -1182,6 +1188,7 @@ export class ProviderCredentialService {
         return { version: 1, type: 'oauth', accessToken: exchanged.accessToken, refreshToken: exchanged.refreshToken,
           expiresAt: exchanged.expiresAt, ...(current.tokenType ? { tokenType: current.tokenType } : {}),
           subscription: { provider: 'github-copilot', availableModelIds: exchanged.availableModelIds,
+            availableClassifierModelIds: exchanged.availableClassifierModelIds,
             ...(exchanged.enterpriseDomain === undefined ? {} : { enterpriseDomain: exchanged.enterpriseDomain }) } };
       } catch {
         if (options.signal?.aborted) throw options.signal.reason;

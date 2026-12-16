@@ -80,6 +80,7 @@ import { JsonEventStream, toJsonProtocolMessage } from '../cli/json-output.js';
 import { renderSessionHtml, sanitizeFilename } from '../utils/session-export.js';
 import { EXPORT_PRIVACY_WARNING } from '../security/privacy-warnings.js';
 import { parseResourceCommandLine, type ResourceManager } from '../resources/resource-manager.js';
+import { includeExplicitResponsesModels } from '../providers/configured-providers.js';
 
 const FOREGROUND_SAFE_COMMANDS = new Set([
   'abort', 'abort_retry', 'get_state', 'get_session_stats', 'get_entries', 'get_tree',
@@ -114,7 +115,7 @@ export interface RpcControllerContext {
   providers?: Map<string, AiProvider>;
   sessionManager: SessionManager;
   sessionId: string;
-  sessionDir?: string;
+  sessionFile?(sessionId: string): string | undefined;
   extensionRegistry: ExtensionRegistry;
   resourceManager?: ResourceManager;
   toolContext: ExtensionRuntimeContext;
@@ -819,7 +820,8 @@ export class RpcController {
           const sources = new Map(this.context.providers ?? [[this.context.providerName, this.context.provider]]);
           const available = await this.availableModels();
           if (!this.hasModelSources(sources)) return failure(id, command, 'Model catalogue changed during selection.');
-          if (!selected || !available.some(model => model.provider === provider && model.id === modelId)) {
+          const explicit = includeExplicitResponsesModels(available, sources, [modelId], provider);
+          if (!selected || !explicit.some(model => model.provider === provider && model.id === modelId)) {
             return failure(id, command, `Model not found: ${provider}/${modelId}`);
           }
           await this.selectModel(provider, modelId, selected);
@@ -829,13 +831,15 @@ export class RpcController {
           const sources = new Map(this.context.providers ?? [[this.context.providerName, this.context.provider]]);
           const available = await this.availableModels();
           if (!this.hasModelSources(sources)) return failure(id, command, 'Model catalogue changed during selection.');
-          const explicitScope = this.context.scopedModels ?? [];
+          const explicitScope = this.context.scopedModels ?? [], patterns = this.context.scopedModelPatterns ?? [];
+          const scopedModels = includeExplicitResponsesModels(available, sources, explicitScope.length
+            ? explicitScope.map(candidate => `${candidate.provider}/${candidate.id}`) : patterns);
           const scoped = explicitScope.length > 0
             ? explicitScope.flatMap(candidate => {
-                const model = available.find(item => item.provider === candidate.provider && item.id === candidate.id);
+                const model = scopedModels.find(item => item.provider === candidate.provider && item.id === candidate.id);
                 return model ? [{ model, thinkingLevel: candidate.thinkingLevel }] : [];
               })
-            : resolveSharedModelScope(this.context.scopedModelPatterns ?? [], available).models;
+            : resolveSharedModelScope(patterns, scopedModels).models;
           const hasScope = explicitScope.length > 0 || (this.context.scopedModelPatterns?.length ?? 0) > 0;
           if (hasScope && scoped.length === 0) {
             return failure(id, command, 'No models match the active model scope.');
@@ -2497,7 +2501,7 @@ export class RpcController {
       isCompacting: this.compacting,
       steeringMode: this.messageQueue.getMode('steer'),
       followUpMode: this.messageQueue.getMode('follow-up'),
-      sessionFile: this.context.sessionDir ? path.join(this.context.sessionDir, `${session.id}.jsonl`) : undefined,
+      sessionFile: this.context.sessionFile?.(session.id),
       sessionId: session.id,
       sessionName: session.title,
       autoCompactionEnabled: session.autoCompaction !== false && this.context.sessionManager.getCompactionSettings().enabled,
@@ -2516,7 +2520,7 @@ export class RpcController {
     const contextWindow = metadata?.contextWindow;
     const contextTokens = this.context.sessionManager.estimateContextTokens(session.id);
     return {
-      sessionFile: this.context.sessionDir ? path.join(this.context.sessionDir, `${session.id}.jsonl`) : undefined,
+      sessionFile: this.context.sessionFile?.(session.id),
       sessionId: session.id,
       userMessages: history.userMessages,
       assistantMessages: history.assistantMessages,

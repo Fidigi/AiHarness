@@ -60,6 +60,9 @@ describe('native typed catalogue coverage', () => {
       expect(report.rows.filter(item => item.provider === 'nvidia' && item.metadata.pricing === null)).toHaveLength(19);
       const overlaps = report.rows.filter(item => item.provider === 'openrouter' && item.type === 'image');
       expect(overlaps.every(image => image.operations.generateNativeImages && !image.hosts.custom.nativeImageRequest)).toBe(true);
+      // Do not mistake explicitly selectable legacy support for the mixed custom proxy's new default.
+      expect(overlaps.filter(image => !image.hosts.custom.apiMatch)).toHaveLength(42);
+      expect(overlaps.find(image => image.model === 'black-forest-labs/flux-3-image')?.hosts.custom.apiMatch).toBe(false);
       expect(overlaps.some(image => report.rows.some(item => item.provider === image.provider && item.model === image.model
         && item.type === 'chat' && item.api !== image.api && item.sdk.apiMatch && image.sdk.apiMatch))).toBe(true);
       expect(network).not.toHaveBeenCalled();

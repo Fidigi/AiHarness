@@ -773,7 +773,7 @@ await sdk.newSession();`);
         mode: scenario.split('/')[0], signal: scenario.split('/')[1] });
     });
 
-  it.each(['regular', 'fullscreen', 'print', 'json', 'rpc', ...['a', 'c', 'r'].flatMap(api => ['print', 'json', 'rpc'].map(mode => `private-${api}-${mode}`))])('owns native Copilot login and withdrawal through the installed executable (%s)', async mode => {
+  it.each(['regular', 'fullscreen', 'print', 'json', 'rpc', 'decisions-json', ...['a', 'c', 'r'].flatMap(api => ['print', 'json', 'rpc'].map(mode => `private-${api}-${mode}`))])('owns native Copilot login and account routing through the installed executable (%s)', async mode => {
     const probe = path.join(consumer, `copilot-interactive-${mode}.mjs`);
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs'), probe);
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/oauth-local-tls.mjs'), path.join(consumer, 'oauth-local-tls.mjs'));
@@ -782,8 +782,11 @@ await sdk.newSession();`);
     await writeFile(response, JSON.stringify(mode.startsWith('private-') ? reference : reference.rows.find((row: { model: string; case: string }) => row.model === 'gpt-5-mini' && row.case === 'user').responseEvents));
     const continuation = path.join(consumer, 'copilot-continuation-reference.json');
     if (mode.startsWith('private-')) await cp(path.join(checkout, 'tests/fixtures/github-copilot-continuation-reference.json'), continuation);
+    const decisions = path.join(consumer, 'copilot-decisions.json');
+    if (mode === 'decisions-json') await cp(path.join(checkout, 'tests/fixtures/github-copilot-decisions.json'), decisions);
     expect(await run(process.execPath, [probe, mode], consumer, { ...environment,
-      AIH_COPILOT_COMMAND: 'ai-harness', AIH_TEST_PTY_MODULE: require.resolve('node-pty'), AIH_COPILOT_RESPONSE_FILE: response, AIH_COPILOT_CONTINUATION_FILE: continuation }, '', 25000))
+      AIH_COPILOT_COMMAND: 'ai-harness', AIH_TEST_PTY_MODULE: require.resolve('node-pty'), AIH_COPILOT_RESPONSE_FILE: response,
+      AIH_COPILOT_CONTINUATION_FILE: continuation, AIH_COPILOT_DECISIONS_FILE: decisions }, '', 25000))
       .toEqual({ code: 0, stdout: `COPILOT_INTERACTIVE_OK ${mode}\n`, stderr: '' });
   }, 30000);
 
@@ -1636,7 +1639,7 @@ await sdk.newSession();`);
         expect(output).toContain('\x1b[<1u');
         expect(output).toContain('\x1b[?1006l\x1b[?25h\x1b[?1049l');
         expect(output.split('\x1b[?1049l')[1]).not.toContain('Installed user draft');
-        expect(output.split('\x1b[?1049l')[1]).toContain('--session-id');
+        expect(output.split('\x1b[?1049l')[1]).toMatch(/--session '[^'\r\n]+\.jsonl' --session-dir /u);
       }
       if (mode === 'regular') {
         expect(output).not.toContain('\x1b[?1006h');
@@ -3765,8 +3768,9 @@ it('dispatches overlapping OpenAI R/D through one installed SDK with operation-o
       const provider = new OpenAiMixedProvider({ type: 'azure', apiKey: key, model, transport: 'sse', baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned%2Fproxy/v1/decisions' });
       const sdk = new SpecializedModels(provider), message = { id: 'input', role: 'user', content: 'Hello', timestamp: new Date(0) };
       assert.equal(OPENAI_RESPONSE_MODELS.length, 44); assert.ok(Object.isFrozen(OPENAI_RESPONSE_MODELS[0].pricing));
-      assert.equal((await provider.getAvailableModels()).length, 44); assert.equal(provider.canDiscoverModels(), false); assert.equal(provider.getModelApi(model), 'openai-responses');
-      const published = getProviderPublishedModels(provider); assert.equal(published.length, 44); assert.ok(published.every(profile => profile.api === 'openai-responses'));
+      assert.equal((await provider.getAvailableModels()).length, 34); assert.equal(provider.canDiscoverModels(), false); assert.equal(provider.getModelApi(model), 'openai-responses');
+      const published = getProviderPublishedModels(provider); assert.equal(published.length, 34); assert.ok(published.every(profile => profile.api === 'openai-responses'));
+       assert.equal(published.some(profile => profile.id === 'gpt-4'), false);
       assert.deepEqual(published.find(profile => profile.id === model), { id: model, name: 'GPT-6 Luna', api: 'openai-responses', capabilities: { reasoning: true, imageInput: true, toolCalls: true },
         contextWindow: 272000, maxOutputTokens: 128000, pricing: { inputPerMillion: 0.1, outputPerMillion: 0.5, cacheReadPerMillion: 0.01, cacheWritePerMillion: 0.125 },
         thinkingLevelMap: { off: 'none', minimal: null, low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' } });
@@ -4123,13 +4127,13 @@ it('dispatches native Groq through installed public declarations and captured C 
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
-      const provider = new GroqProvider({ type: 'azure', apiKey: 'disposable-installed-groq', model,
+      const provider = new GroqProvider({ type: 'azure', apiKey: 'disposable-installed-groq',
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned%2Fgroq/openai/v1/chat/completions/' });
-      assert.equal(ProviderFactory.has('groq'), false); assert.equal(GROQ_MODELS.length, 7); assert.ok(Object.isFrozen(GROQ_MODELS));
+      assert.equal(ProviderFactory.has('groq'), false); assert.equal(provider.getConfiguredModel(), model); assert.equal(GROQ_MODELS.length, 7); assert.ok(Object.isFrozen(GROQ_MODELS));
       for (const profile of GROQ_MODELS) { assert.ok(Object.isFrozen(profile)); assert.ok(Object.isFrozen(profile.pricing)); assert.ok(Object.isFrozen(profile.declaredInput)); }
       assert.equal(getProviderPublishedModel('azure', model, provider).contextWindow, 131072);
       assert.equal(getProviderPublishedModel('azure', 'gpt-4o', provider), undefined);
-      assert.equal(getProviderPublishedModel('azure', 'qwen/qwen3.8-27b', provider).contextWindow, 131042);
+      assert.equal(getProviderPublishedModel('azure', 'qwen/qwen3.8-27b', provider).contextWindow, 131072);
       assert.equal(getProviderPublishedModel('azure', model, provider).capabilities.imageInput, false);
       assert.deepEqual(getSupportedThinkingLevels('azure', model, undefined, provider), ['low','medium','high']);
       assert.equal(calls.length, 0);
@@ -4139,18 +4143,23 @@ it('dispatches native Groq through installed public declarations and captured C 
       assert.deepEqual(events, ['reasoning_delta', 'text_delta']); assert.equal(complete.content, 'Installed Groq');
       assert.equal(complete.api, 'openai-completions'); assert.equal(complete.provider, 'azure'); assert.equal(complete.model, model);
       assert.equal(complete.usage.promptTokens, 6); assert.equal(complete.usage.cacheReadTokens, 4);
-      assert.equal(complete.usage.costUsd, (6 * 0.15 + 2 * 0.6 + 4 * 0.075) / 1e6);
+      assert.equal(complete.usage.costUsd, (6 * 0.33 + 2 * 0.71 + 4 * 0.17) / 1e6);
       assert.equal(provider.getSpecializedModels().length, 1); assert.equal(provider.getSpecializedModels()[0].model, 'qwen/qwen3.8-27b');
       provider.setConfiguredModel('qwen/qwen3.6-27b');
       const sdk = new SpecializedModels(provider); assert.deepEqual(sdk.getModelsOfType('image'), []);
       const result = await sdk.classify({ model: 'qwen/qwen3.6-27b:classifier', input: 'Approve', labels: ['safe','review'] });
       assert.equal(result.label, 'safe'); assert.equal(result.usage.totalTokens, 12);
-      assert.equal(calls.length, 2); assert.equal(calls[0].body.max_completion_tokens, 64); assert.equal(calls[0].body.tools[0].function.strict, false);
-      assert.equal(calls[0].body.reasoning_effort, 'low'); assert.equal(calls[0].body.messages[0].role, 'developer'); assert.equal(calls[1].body.reasoning_effort, 'none');
+      assert.equal(calls.length, 2); assert.equal(calls[0].body.max_completion_tokens, 64); assert.equal(Object.hasOwn(calls[0].body.tools[0].function, 'strict'), false);
+      assert.equal(calls[0].body.reasoning_effort, 'low'); assert.equal(calls[0].body.messages[0].role, 'system'); assert.equal(calls[1].body.reasoning_effort, 'none');
       for (const call of calls) { assert.equal(call.url, '/owned%2Fgroq/openai/v1/chat/completions'); assert.equal(call.authorization, 'Bearer disposable-installed-groq'); assert.equal(call.apiKey, undefined); assert.equal(call.body.max_tokens, undefined); assert.equal(call.body.thinking, undefined); assert.equal(call.body.store, false); }
       for(const row of completions.rows)for(const facade of['chat','stream']){
         const owner=new GroqProvider({type:'groq',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fgroq/openai/v1'}),options={...row.options,model:row.model,systemPrompt:'owned Groq C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
-        const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-groq-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
+        const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;
+          if(['openai/gpt-oss-120b','openai/gpt-oss-20b','openai/gpt-oss-safeguard-20b','qwen/qwen3.8-27b'].includes(body.model)){
+            for(const message of value.messages)if(message.role==='developer')message.role='system';
+            for(const tool of value.tools??[])delete tool.function.strict;
+          }
+          return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-groq-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'groq');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));
         privateReply={row,raw:true};const raw=await invoke([probe]);assert.deepEqual(raw.blocks,row.rawSeed.expectedBlocks);assert.deepEqual(raw.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));for(const field of['normalizeReasoningMarker','invalidResponse'])assert.equal(raw[field],undefined);
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed Groq C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
@@ -5380,7 +5389,7 @@ it('dispatches native Ant Ling through installed public declarations and capture
     try {
       const provider = new AntLingProvider({ type: 'azure', apiKey: 'disposable-installed-ant-ling', model,
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned%2Fant-ling/v1/chat/completions/' });
-      assert.equal(ProviderFactory.has('ant-ling'), false); assert.equal(ANT_LING_MODELS.length, 3); assert.ok(Object.isFrozen(ANT_LING_MODELS));
+      assert.equal(ProviderFactory.has('ant-ling'), false); assert.equal(ANT_LING_MODELS.length, 4); assert.ok(Object.isFrozen(ANT_LING_MODELS));
       assert.ok(ANT_LING_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput)));
       assert.equal(getProviderPublishedModel('azure', model, provider).contextWindow, 262144);
       assert.equal(getProviderPublishedModel('azure', 'gpt-4o', provider), undefined);
@@ -5559,17 +5568,17 @@ it('dispatches native Mistral through installed public declarations and runtime'
       assert.equal(ProviderFactory.has('mistral-conversations'), true); assert.equal(ProviderFactory.has('mistral'), false);
       const native = ProviderFactory.create({ type: ProviderType.MISTRAL_CONVERSATIONS, apiKey: 'disposable-native-key',
         baseUrl: 'http://127.0.0.1:' + server.address().port });
-      assert.ok(native instanceof MistralProvider); assert.equal(native.getConfiguredModel(), 'mistral-small-latest');
-      assert.equal(ProviderFactory.getDefaultModel(ProviderType.MISTRAL_CONVERSATIONS), 'mistral-small-latest');
+      assert.ok(native instanceof MistralProvider); assert.equal(native.getConfiguredModel(), 'mistral-medium-latest');
+      assert.equal(ProviderFactory.getDefaultModel(ProviderType.MISTRAL_CONVERSATIONS), 'mistral-medium-latest');
       const answer = await native.chat([{ id: 'n', role: 'user', content: 'native factory', timestamp: new Date() }],
         { thinking: 'off', maxTokens: 64 });
       assert.equal(answer.content, 'installed Mistral'); assert.equal(answer.provider, 'mistral-conversations');
-      assert.equal(answer.model, 'mistral-small-latest'); assert.equal(answer.api, 'mistral-conversations');
+      assert.equal(answer.model, 'mistral-medium-latest'); assert.equal(answer.api, 'mistral-conversations');
       assert.equal(answer.usage.promptTokens, 3); assert.equal(answer.usage.cacheReadTokens, 1);
-      assert.ok(Math.abs(answer.usage.costUsd - (3 * 0.15 + 0.015 + 0.6) / 1e6) < 1e-12);
+      assert.ok(Math.abs(answer.usage.costUsd - (3 * 1.5 + 0.15 + 7.5) / 1e6) < 1e-12);
       assert.equal(calls.length, 2); assert.equal(calls[1].url, '/v1/chat/completions');
       assert.equal(calls[1].authorization, 'Bearer disposable-native-key');
-      assert.equal(calls[1].body.model, 'mistral-small-latest'); assert.equal(calls[1].body.reasoning_effort, 'none');
+      assert.equal(calls[1].body.model, 'mistral-medium-latest'); assert.equal(calls[1].body.reasoning_effort, 'none');
       assert.equal(calls[1].body.max_tokens, 64); assert.equal('max_completion_tokens' in calls[1].body, false);
       for (const mode of ['print', 'json', 'rpc']) {
         const result = await new Promise((resolve, reject) => {
@@ -5625,11 +5634,15 @@ it('dispatches native Mistral through installed public declarations and runtime'
 
 it('dispatches native OpenCode Zen through installed A/G/C/R/T declarations and owned accounting', async () => {
   await writeFile(path.join(consumer, 'opencode-public.ts'), `
-    import { OpenCodeProvider, OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, AI_HARNESS_CORE_API_VERSION, type OpenCodeProfile, type NativeClassifierResult } from '@ai-harness/core';
+    import { BasetenProvider, OpenCodeGoProvider, OpenCodeProvider, OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, AI_HARNESS_CORE_API_VERSION, type OpenCodeProfile, type NativeClassifierResult } from '@ai-harness/core';
     const profile: OpenCodeProfile = OPENCODE_MODELS[0]; const priced: NonNullable<OpenCodeProfile['pricing']> = profile.pricing!;
     const provider = new OpenCodeProvider({ type: 'operator', apiKey: 'disposable' }); const api: 'anthropic-messages' | 'google-generative-ai' | 'openai-completions' | 'openai-responses' = profile.api;
     const native: Promise<NativeClassifierResult> = provider.classifyNativeQuestions({ model: 'jev-1.13', state: {}, questions: { level: { type: 'score', instructions: 'Level', criteria: ['Low', 'High'] } } });
     provider.setConfiguredModel(profile.id); void provider.getPublishedModels(); void api; void native; const version: 2 = AI_HARNESS_CORE_API_VERSION; void version;
+    for (const Adapter of [OpenCodeGoProvider, BasetenProvider]) {
+      const owned: ReturnType<OpenCodeProvider['classifyNativeQuestions']> = new Adapter({ type: 'operator' }).classifyNativeQuestions({ model: 'decision', state: {}, questions: {} });
+      void owned;
+    }
     // @ts-expect-error physical limits are readonly
     profile.maxOutputTokens = 1;
     // @ts-expect-error native maps are readonly
@@ -5654,7 +5667,7 @@ it('dispatches native OpenCode Zen through installed A/G/C/R/T declarations and 
   await writeFile(path.join(consumer, 'opencode-continuation-reference-completions.json'), await readFile(new URL('../fixtures/opencode-continuation-reference-completions.json', import.meta.url), 'utf8'));
   await writeFile(path.join(consumer, 'opencode-public.mjs'), String.raw`
     import assert from 'node:assert/strict'; import { createServer } from 'node:http'; import { fileURLToPath } from 'node:url'; import { readFile } from 'node:fs/promises';
-    import { OpenCodeProvider, OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, SpecializedModels, ProviderFactory, getProviderPublishedModel, runCodemode, closeProviderNetworkDispatchers } from '@ai-harness/core';
+    import { BasetenProvider, OpenCodeGoProvider, OpenCodeProvider, OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, SpecializedModels, ProviderFactory, getProviderPublishedModel, runCodemode, closeProviderNetworkDispatchers } from '@ai-harness/core';
     assert.ok(fileURLToPath(import.meta.resolve('@ai-harness/core')).includes('/node_modules/@ai-harness/core/'));
     const continuation=JSON.parse(await readFile(new URL('./opencode-continuation-reference-ar.json',import.meta.url),'utf8')),googleContinuation=JSON.parse(await readFile(new URL('./opencode-continuation-reference-google.json',import.meta.url),'utf8')),completions=JSON.parse(await readFile(new URL('./opencode-continuation-reference-completions.json',import.meta.url),'utf8'));let privateReply;
     const calls=[],input={id:'u',role:'user',content:'Hello',timestamp:new Date(0)},key='disposable-installed-zen',usage={A:{input_tokens:5,output_tokens:2,cache_read_input_tokens:4,cache_creation_input_tokens:1},G:{promptTokenCount:10,candidatesTokenCount:2,thoughtsTokenCount:3,cachedContentTokenCount:4,totalTokenCount:15},C:{prompt_tokens:10,completion_tokens:2,prompt_tokens_details:{cached_tokens:4,cache_write_tokens:1}},R:{input_tokens:10,output_tokens:2,input_tokens_details:{cached_tokens:4,cache_write_tokens:1}},T:{input_tokens:10,output_tokens:2}};let malformed=false;
@@ -5666,16 +5679,16 @@ it('dispatches native OpenCode Zen through installed A/G/C/R/T declarations and 
     });await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
     const baseUrl='http://127.0.0.1:'+server.address().port+'/owned%2Fzen';
     try{
-      assert.equal(OPENCODE_MODELS.length,83);assert.equal(OPENCODE_MODELS.filter(p=>p.pricing).length,72);assert.equal(OPENCODE_CLASSIFIER_MODELS.length,2);assert.equal(ProviderFactory.has('opencode'),false);
+      assert.equal(OPENCODE_MODELS.length,84);assert.equal(OPENCODE_MODELS.filter(p=>p.pricing).length,73);assert.equal(OPENCODE_CLASSIFIER_MODELS.length,5);assert.equal(ProviderFactory.has('opencode'),false);
       for(const[model,api,rates]of[['claude-haiku-5-5','anthropic-messages',[.1,.5,.01,.125]],['gemini-3.1-pro','google-generative-ai',[2,12,.2,0]],['glm-5.3','openai-completions',[1.4,4.4,.26,0]],['gpt-6-luna','openai-responses',[.1,.5,.01,.125]]]){
         const google=api==='google-generative-ai',provider=new OpenCodeProvider({type:'anthropic',apiKey:key,model,baseUrl}),options={model:'',thinking:'high',sessionId:'installed-zen',cacheRetention:'long'},cost=((google?6:5)*rates[0]+(google?5:2)*rates[1]+4*rates[2]+(google?0:rates[3]))/1e6;
-        assert.equal(provider.getModelApi(model),api);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,83);assert.equal(getProviderPublishedModel('anthropic',model,provider).api,api);
+        assert.equal(provider.getModelApi(model),api);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,84);assert.equal(getProviderPublishedModel('anthropic',model,provider).api,api);
         const first=await provider.chat([input],options);let final;await provider.streamChat([input],async()=>{await Promise.resolve();provider.setConfiguredModel(model==='glm-5.3'?'claude-haiku-5-5':'glm-5.3');},v=>{final=v;},undefined,options);
         for(const result of[first,final]){assert.equal(result.model,model);assert.equal(result.api,api);assert.equal(result.usage.costUsd,cost);assert.equal(result.content,'Ready');}
         for(const call of calls.slice(-2)){assert.equal(call.model,model);assert.equal(call.headers['x-opencode-session'],'installed-zen');assert.equal(call.headers['session-id'],undefined);if(google){assert.equal(call.url,'/owned%2Fzen/v1/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse');assert.equal(call.headers['x-goog-api-key'],key);}else assert.equal(call.url,'/owned%2Fzen/v1/'+(api==='anthropic-messages'?'messages':api==='openai-completions'?'chat/completions':'responses'));}
         provider.setConfiguredModel(model);const label=await new SpecializedModels(provider).classify({model:model+':classifier',input:'Approve',labels:['safe','review']});assert.equal(label.label,'safe');assert.equal(label.usage.inputTokens,google?6:5);assert.equal(label.usage.outputTokens,google?5:2);assert.equal(google?calls.at(-1).body.generationConfig.maxOutputTokens:calls.at(-1).body[api==='openai-responses'?'max_output_tokens':'max_tokens'],512);
       }
-      const provider=new OpenCodeProvider({type:'operator-zen',apiKey:key,baseUrl}),sdk=new SpecializedModels(provider);assert.equal(sdk.getModelsOfType('classifier').filter(p=>p.api==='typesafe-system-one').length,2);
+      const provider=new OpenCodeProvider({type:'operator-zen',apiKey:key,baseUrl}),sdk=new SpecializedModels(provider);assert.equal(sdk.getModelsOfType('classifier').filter(p=>p.api==='typesafe-system-one').length,5);
       for(const model of['jev-1.13','jev-1.13-free']){const result=await provider.classifyNativeQuestions({model,state:{},questions:{approved:{type:'bool',instructions:'Approved?',criteria:{true:'Approved',false:'Not approved'}},level:{type:'score',instructions:'Level',criteria:['Low','High']}}});assert.equal(result.stopReason,'stop');assert.deepEqual(result.answers.approved,{type:'bool',probability:.75});assert.deepEqual(result.answers.level,{type:'score',score:3.5,confidence:.8});assert.equal(result.usage.costUsd,model==='jev-1.13'?10*.042/1e6:undefined);assert.equal((await sdk.classify({model,input:'Approve',labels:['safe','review']})).label,'safe');for(const call of calls.slice(-2)){assert.equal(call.url,'/owned%2Fzen/v1/systemone');assert.equal(call.headers['x-opencode-session'],undefined);assert.equal(call.headers.authorization,'Bearer '+key);}}
       malformed=true;const finite={model:'jev-1.13',state:{},questions:{approved:{type:'boolean',prompt:'Approved?'}}};const failed=await runCodemode({code:'store("bad",true); await models.classifyQuestions('+JSON.stringify(finite)+')',context:{provider},tools:()=>[],execute:async()=>{throw Error('Unexpected tool');}});assert.equal(failed.isError,true);assert.equal(failed.details.store,undefined);assert.equal(failed.details.nestedCalls.length,1);assert.equal(failed.details.usage.totalTokens,12);assert.equal(failed.details.usage.costUsd,10*.042/1e6);assert.equal(failed.details.costComplete,true);
       malformed=false;const unpriced=await runCodemode({code:'await models.classify('+JSON.stringify({model:'jev-1.13-free',input:'Approve',labels:['safe','review']})+')',context:{provider},tools:()=>[],execute:async()=>{throw Error('Unexpected tool');}});assert.equal(unpriced.isError,false);assert.equal(unpriced.details.usage.totalTokens,12);assert.equal(unpriced.details.costComplete,false);assert.equal(unpriced.details.nestedCalls.length,1);
@@ -5749,7 +5762,17 @@ it('dispatches native OpenCode Zen through installed A/G/C/R/T declarations and 
         assert.deepEqual(calls.at(-1).body,native?row.cases[0].expectedBody:legacyReplay);assert.deepEqual(history,before);
         for(const call of calls.slice(-2)){assert.equal(call.url,'/owned%2Fzen/v1/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse');assert.equal(call.headers['x-goog-api-key'],key);assert.equal(call.headers.authorization,undefined);}
       }
-      assert.equal(calls.length,2231);console.log('native opencode zen installed OK');
+      assert.equal(calls.length,2231);privateReply=undefined;
+      const data='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jC1sAAAAASUVORK5CYII=';
+      for(const [Adapter,model,count] of [[OpenCodeProvider,'jev-1.14',5],[OpenCodeGoProvider,'gemini-decision-1',3],[BasetenProvider,'decision-models/baseten-bison-latest',5]]){
+        const owner=new Adapter({type:'installed',apiKey:key,baseUrl:baseUrl+'/v1'}),sdk=new SpecializedModels(owner);
+        assert.equal(sdk.getAvailableOfType('classifier').filter(row=>!row.virtual).length,count);
+        assert(!(await owner.getAvailableModels()).includes(model));
+        const result=await sdk.classifyQuestions({model,state:{probe:true},questions:{approved:{type:'boolean',prompt:'Approved?'}},images:[{mediaType:'image/png',data}]});
+        assert.equal(result.answers.approved.value,true);assert.equal(result.usage.totalTokens,12);
+        assert.equal(calls.at(-1).url,'/owned%2Fzen/v1/systemone');assert.deepEqual(calls.at(-1).body.state,[{type:'image_url',image_url:{url:'data:image/png;base64,'+data}},{probe:true}]);
+      }
+      assert.equal(calls.length,2234);console.log('native opencode zen installed OK');
     }finally{await closeProviderNetworkDispatchers();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
   `);
   expect(await run(process.execPath, ['opencode-public.mjs'], consumer, environment)).toEqual({ code: 0, stdout: 'native opencode zen installed OK\n', stderr: '' });

@@ -18,7 +18,7 @@ describe('GitHub Copilot subscription token exchange', () => {
       exchangeUrl: 'https://api.github.com/copilot_internal/v2/token' });
     const fetcher = transport([model('allowed', true, 'enabled'), model('disabled', true, 'disabled'), model('hidden', false, 'enabled'), model('no-tools', true, 'enabled', false), model('allowed', true)]);
     expect(await exchangeGitHubCopilotToken(githubToken, { fetcher, now })).toEqual({ accessToken, refreshToken: githubToken,
-      expiresAt: expiresAt - 300_000, baseUrl: 'https://api.individual.githubcopilot.com', availableModelIds: ['allowed'] });
+      expiresAt: expiresAt - 300_000, baseUrl: 'https://api.individual.githubcopilot.com', availableModelIds: ['allowed'], availableClassifierModelIds: [] });
     expect(fetcher).toHaveBeenCalledTimes(2);
     const headers = { Accept: 'application/json', 'User-Agent': 'GitHubCopilotChat/0.35.0', 'Editor-Version': 'vscode/1.107.0',
       'Editor-Plugin-Version': 'copilot-chat/0.35.0', 'Copilot-Integration-Id': 'vscode-chat' };
@@ -27,6 +27,19 @@ describe('GitHub Copilot subscription token exchange', () => {
     expect(fetcher.mock.calls[1]).toEqual(['https://api.individual.githubcopilot.com/models', {
       method: 'GET', redirect: 'manual', signal: fetcher.mock.calls[0][1]!.signal,
       headers: { ...headers, Authorization: `Bearer ${accessToken}`, 'X-GitHub-Api-Version': '2026-06-01' } }]);
+  });
+
+  it('records account decisions separately even when they are not in the chat picker', async () => {
+    const decision = (id: string, picker = false, state = 'enabled') => ({ ...model(id, picker, state), capabilities: { type: 'decisions' } });
+    const fetcher = transport([model('chat', true, 'enabled'), decision('microsoft-decision-1'),
+      decision('gpt-6-luna-decisions', true), decision('disabled-decisions', false, 'disabled'),
+      { ...decision('no-tools'), capabilities: { type: 'decisions', supports: { tool_calls: false } } },
+      decision('microsoft-decision-1')], 'tid=disposable;proxy-ep=proxy.business.githubcopilot.com');
+    const result = await exchangeGitHubCopilotToken(githubToken, { fetcher, now });
+    expect(result.availableModelIds).toEqual(['chat']);
+    expect(result.availableClassifierModelIds).toEqual(['microsoft-decision-1', 'gpt-6-luna-decisions']);
+    expect(fetcher.mock.calls.every(([, init]) => init?.method === 'GET')).toBe(true);
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
   it.each(['individual', 'business', 'enterprise'])('limits the empty-picker policy fallback to Individual (%s)', async tier => {

@@ -71,13 +71,13 @@ describe('ProviderRegistryService', () => {
   });
 
   it.each([
-    ['ant-ling', AntLingProvider, 3], ['baseten', BasetenProvider, 22], ['fireworks', FireworksProvider, 22],
+    ['ant-ling', AntLingProvider, 4], ['baseten', BasetenProvider, 22], ['fireworks', FireworksProvider, 22],
     ['huggingface', HuggingFaceProvider, 78], ['kimi-coding', KimiCodingProvider, 4], ['meta', MetaProvider, 6],
     ['minimax', MiniMaxProvider, 3], ['minimax-cn', MiniMaxCnProvider, 3], ['opencode-go', OpenCodeGoProvider, 31],
-    ['opencode', OpenCodeProvider, 83], ['together', TogetherProvider, 17], ['xai', XaiProvider, 4],
+    ['opencode', OpenCodeProvider, 84], ['together', TogetherProvider, 17], ['xai', XaiProvider, 4],
     ['xiaomi', XiaomiProvider, 6], ['moonshot-cn', MoonshotCnProvider, 4],
-    ['qwen-token-plan', QwenTokenPlanProvider, 20], ['qwen-token-plan-cn', QwenTokenPlanCnProvider, 20],
-    ['qwen-token-plan-individual', QwenTokenPlanIndividualProvider, 9], ['xiaomi-token-plan-ams', XiaomiTokenPlanAmsProvider, 4],
+    ['qwen-token-plan', QwenTokenPlanProvider, 21], ['qwen-token-plan-cn', QwenTokenPlanCnProvider, 21],
+    ['qwen-token-plan-individual', QwenTokenPlanIndividualProvider, 10], ['xiaomi-token-plan-ams', XiaomiTokenPlanAmsProvider, 4],
     ['xiaomi-token-plan-cn', XiaomiTokenPlanCnProvider, 4], ['xiaomi-token-plan-sgp', XiaomiTokenPlanSgpProvider, 4], ['zai-coding-cn', ZaiCodingCnProvider, 4],
     ['cloudflare-ai-gateway', CloudflareAiGatewayProvider, 57], ['vercel-ai-gateway', VercelAiGatewayProvider, 245],
   ] as const)('composes %s through encrypted native registry lifecycle without discovery or borrowed model admission', async (dialect, Adapter, count) => {
@@ -124,10 +124,10 @@ describe('ProviderRegistryService', () => {
     await service.upsertProvider({ id: 'oa-profile', name: 'Native profiles', baseUrl: 'https://models.example/v1', dialect: 'openai', apiKey: 'disposable-profile-key' });
     const override = await service.upsertModel({ provider: 'oa-profile', id: 'gpt-4o', name: 'Operator GPT', contextWindow: 777, maxOutputTokens: 44,
       capabilities: { reasoning: false, imageInput: false, toolCalls: false }, pricing: { inputPerMillion: 999 } });
-    const imported = await service.importProviderModels('oa-profile'); expect(imported).toHaveLength(44);
+    const imported = await service.importProviderModels('oa-profile'); expect(imported).toHaveLength(34);
     expect(imported.find(model => model.id === 'gpt-6-luna')).toMatchObject({ name: 'GPT-6 Luna', contextWindow: 272000, maxOutputTokens: 128000,
       capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.1, outputPerMillion: 0.5, cacheReadPerMillion: 0.01, cacheWritePerMillion: 0.125 } });
-    expect(imported.find(model => model.id === 'o3-mini')?.capabilities.imageInput).toBe(false);
+    expect(imported.some(model => model.id === 'o3-mini')).toBe(false);
     expect(imported.find(model => model.id === 'gpt-4o')).toEqual(override);
     expect(proxy.getAgentProvider('oa-profile')?.getSpecializedModels()).toContainEqual(expect.objectContaining({ id: 'gpt-6-luna', api: 'openai-decisions', contextWindow: 922000 }));
     expect(fetch).not.toHaveBeenCalled(); expect(JSON.stringify(imported)).not.toContain('disposable-profile-key');
@@ -139,7 +139,7 @@ describe('ProviderRegistryService', () => {
     const reload = service.reload(); await started;
     try {
       expect(service.getModels()).toEqual(snapshot); expect(service.getRevision()).toBe(revision);
-      expect(service.listProviders()).toContainEqual(expect.objectContaining({ id: 'oa-profile', modelCount: 44 }));
+      expect(service.listProviders()).toContainEqual(expect.objectContaining({ id: 'oa-profile', modelCount: 34 }));
     } finally { release(); await reload; load.mockRestore(); }
     expect(service.getModels()).toEqual(snapshot);
     await rm(path.join(root, 'providers.json')); await service.reload();
@@ -308,22 +308,25 @@ describe('ProviderRegistryService', () => {
     const { root, proxy, service } = await fixture();
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network request'));
     const llama = 'llama-3.1-8b-instant', gpt = 'openai/gpt-oss-120b', qwen = 'qwen/qwen3.8-27b';
-    const ids = [llama, 'llama-3.3-70b-versatile', gpt, 'openai/gpt-oss-20b', 'openai/gpt-oss-safeguard-20b', 'qwen/qwen3.6-27b', qwen];
+    const currentIds = [gpt, 'openai/gpt-oss-20b', 'openai/gpt-oss-safeguard-20b', qwen];
     await service.upsertProvider({ id: 'gq-native', name: 'Native Groq', baseUrl: 'https://models.example/proxy%2Fowned/v1/chat/completions', dialect: 'groq', apiKey: 'disposable-gq-key' });
     const initial = proxy.getAgentProvider('gq-native')!;
-    expect(initial).toBeInstanceOf(GroqProvider); expect(initial.getConfiguredModel()).toBe(llama);
+    expect(initial).toBeInstanceOf(GroqProvider); expect(initial.getConfiguredModel()).toBe(gpt);
     const override = await service.upsertModel({ provider: 'gq-native', id: gpt, name: 'Operator GPT', contextWindow: 777, maxOutputTokens: 44,
       capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 999 } });
-    expect(proxy.getAgentProvider('gq-native')).toBe(initial); expect(initial.getConfiguredModel()).toBe(llama);
+    expect(proxy.getAgentProvider('gq-native')).toBe(initial); expect(initial.getConfiguredModel()).toBe(gpt);
     await service.upsertProvider({ apiKey: 'disposable-gq-replaced' }, 'gq-native');
     const selected = proxy.getAgentProvider('gq-native')!;
     expect(selected).toBeInstanceOf(GroqProvider); expect(selected.getConfiguredModel()).toBe(gpt);
     expect(selected.getSpecializedModels()).toEqual([expect.objectContaining({ id: `${gpt}:classifier`, model: gpt, api: 'openai-completions', contextWindow: 131072, imageInput: false, virtual: true })]);
-    const imported = await service.importProviderModels('gq-native'); expect(imported.map(model => model.id).sort()).toEqual([...ids].sort());
+    const imported = await service.importProviderModels('gq-native'); expect(imported.map(model => model.id)).toEqual(currentIds);
     expect(imported.find(model => model.id === gpt)).toEqual(override);
-    expect(imported.find(model => model.id === llama)).toMatchObject({ name: 'Llama 3.1 8B', contextWindow: 131072, maxOutputTokens: 131072,
-      capabilities: { reasoning: false, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 0.05, outputPerMillion: 0.08, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } });
-    expect(imported.find(model => model.id === qwen)).toMatchObject({ name: 'Qwen3.8 27B', contextWindow: 131042, maxOutputTokens: 16384,
+    expect(imported.find(model => model.id === 'openai/gpt-oss-safeguard-20b')?.pricing).toEqual({ inputPerMillion: 0.17, outputPerMillion: 0.36, cacheReadPerMillion: 0.09, cacheWritePerMillion: 0 });
+    expect(service.getModels().some(model => model.id === llama)).toBe(false);
+    // An operator may still name the older model, unlike a fresh catalogue import.
+    const explicit = await service.upsertModel({ provider: 'gq-native', id: llama });
+    expect(explicit.id).toBe(llama);
+    expect(imported.find(model => model.id === qwen)).toMatchObject({ name: 'Qwen3.8 27B', contextWindow: 131072, maxOutputTokens: 16384,
       capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.8, outputPerMillion: 4, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } });
     await expect(service.testProvider('gq-native')).rejects.toMatchObject({ status: 409, message: 'Provider does not support connection discovery.' });
     const metadata = await readFile(path.join(root, 'providers.json'), 'utf8'), secrets = await readFile(path.join(root, 'secrets.enc'), 'utf8');
@@ -448,7 +451,7 @@ describe('ProviderRegistryService', () => {
       expect.objectContaining({ id: model, model, api: 'openai-decisions', contextWindow: 922000 }),
     ]));
     await expect(service.testProvider('oa-native')).rejects.toMatchObject({ status: 409, message: 'Provider does not support connection discovery.' });
-    expect(await service.importProviderModels('oa-native')).toHaveLength(44); expect(fetch).not.toHaveBeenCalled();
+    expect(await service.importProviderModels('oa-native')).toHaveLength(34); expect(fetch).not.toHaveBeenCalled();
     await service.upsertProvider({ id: 'legacy-r', name: 'Legacy R', baseUrl: 'https://models.example/v1', dialect: 'openai-responses', apiKey: 'disposable-legacy-r' });
     await service.upsertModel({ provider: 'legacy-r', id: 'future/private' });
     expect(proxy.getAgentProvider('legacy-r')?.getModelApi?.('future/private')).toBe('openai-responses');
@@ -465,7 +468,7 @@ describe('ProviderRegistryService', () => {
     await expect(new ProviderRegistryService(path.join(root, 'providers.json'), new AiProxyServer(), path.join(root, 'secrets.enc'), 'test-master-key-with-32-characters').load()).rejects.toMatchObject({ status: 400, code: 'INVALID_MODEL' });
     await writeFile(path.join(root, 'providers.json'), metadata); await restored.load();
     await restored.renameProvider('oa-native', 'oa-renamed', restored.getRevision(), async commit => commit());
-    expect(await readFile(path.join(root, 'secrets.enc'), 'utf8')).toBe(secrets); expect(restored.getModels().filter(model => model.provider === 'oa-renamed')).toHaveLength(44);
+    expect(await readFile(path.join(root, 'secrets.enc'), 'utf8')).toBe(secrets); expect(restored.getModels().filter(model => model.provider === 'oa-renamed')).toHaveLength(34);
     expect(restoredProxy.getAgentProvider('oa-native')).toBeUndefined(); expect(restoredProxy.getAgentProvider('oa-renamed')?.getSpecializedModels()).toHaveLength(2);
     await restored.disconnect('oa-renamed'); await restored.load(); expect(restoredProxy.getAgentProvider('oa-renamed')).toBeUndefined();
     await restored.upsertProvider({ apiKey: 'disposable-oa-reconnected' }, 'oa-renamed');
@@ -550,7 +553,7 @@ describe('ProviderRegistryService', () => {
     expect(restored.listProviders()).toContainEqual(expect.objectContaining({ id: 'router-native', dialect: 'openrouter', configured: true }));
     expect(restoredProxy.getAgentProvider('router-native')?.getModelApi?.(a)).toBe('anthropic-messages');
     expect(restoredProxy.getAgentProvider('router-native')?.getModelApi?.(c)).toBe('openai-completions');
-    expect(restoredProxy.getAgentProvider('router-native')?.getSpecializedModels()).toHaveLength(83);
+    expect(restoredProxy.getAgentProvider('router-native')?.getSpecializedModels()).toHaveLength(98);
     expect(metadata).not.toContain('disposable-router-key'); expect(secrets).not.toContain('disposable-router-key');
     await restored.renameProvider('router-native', 'router-renamed', restored.getRevision(), async commit => commit());
     expect(await readFile(path.join(root, 'secrets.enc'), 'utf8')).toBe(secrets);

@@ -20,7 +20,8 @@ export async function probeTerminalProgram(command: string, prefix: string[], di
   try {
     await mkdir(cwd); await mkdir(agent);
     await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ theme: 'dark', fullscreenExitOutput: 'resume-hint' }));
-    const store = new JsonlSessionStore(sessionDir), manager = new SessionManager({ store });
+    const archive = new JsonlSessionStore(path.join(root, 'archive journals'));
+    const store = new JsonlSessionStore(sessionDir), manager = new SessionManager({ store: archive });
     const source = await manager.create({ cwd, title: 'Resume fixture' });
     await manager.addMessage(source.id, { role: 'user', content: 'Saved resume fixture text' });
     await writeFile(extension, `import { execFileSync } from 'node:child_process';
@@ -49,7 +50,7 @@ export default api => api.registerCommand('resume-probe', { description: 'Exerci
     }
     const restrictions = ['--offline', '--no-approve', '--no-extensions', '--no-mcp', '--no-skills', '--no-prompt-templates',
       '--no-context-files', '--tools', 'read', '--exclude-tools', 'bash', '--model', 'mock/mock-model', '--tui-mode', mode, '--extension', extension];
-    const original = [...restrictions, '--session-dir', sessionDir, '--session-id', source.id];
+    const original = [...restrictions, '--session-dir', sessionDir, '--session', archive.getSessionFilePath(source.id)!];
     const supplied = { AI_HARNESS_AGENT_DIR: agent, OSC7577_TOKEN: token, AI_HARNESS_PROGRAM_STATUS: '1' };
     if (fallback) {
       for (const [extra, extraArgs] of [
@@ -80,7 +81,8 @@ export default api => api.registerCommand('resume-probe', { description: 'Exerci
       return { fields, argv: fields.argv?.split(',').map(from64), directory: fields.cwd ? from64(fields.cwd) : undefined };
     };
     const first = decode(pane.reports()[0]!);
-    expect(first.argv).toEqual(['ai-harness', '--agent-dir', agent, '--session', store.getSessionFilePath(source.id), ...restrictions]);
+    expect(first.argv).toEqual(['ai-harness', '--agent-dir', agent, '--session', archive.getSessionFilePath(source.id),
+      ...restrictions, '--session-dir', sessionDir]);
     expect(first.directory).toBe(cwd);
     pane.pty.write('/resume-probe\r');
     await pane.wait(`${statusHeader}state=blocked:app=ai-harness:kind=permission`, true);
@@ -100,7 +102,7 @@ export default api => api.registerCommand('resume-probe', { description: 'Exerci
     await vi.waitFor(() => expect(pane.reports()).toHaveLength(3), { timeout: 10_000 });
     const resumed = decode(pane.reports()[2]!);
     expect(resumed.directory).toBe(cwd);
-    expect(resumed.argv?.slice(5)).toEqual(restrictions);
+    expect(resumed.argv?.slice(5)).toEqual([...restrictions, '--session-dir', sessionDir]);
     expect(resumed.argv?.[4]).not.toBe(first.argv?.[4]);
     expect(path.dirname(resumed.argv![4]!)).toBe(sessionDir);
     await pane.stop('SIGTERM');

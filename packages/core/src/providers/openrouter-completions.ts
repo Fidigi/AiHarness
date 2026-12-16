@@ -110,26 +110,45 @@ export function openRouterCompletionUsage(value: unknown, model: string, persona
 }
 
 const validFinish = (value: unknown): boolean => ['stop', 'end', 'length', 'tool_calls', 'function_call'].includes(String(value));
+export const OPENROUTER_MALFORMED_STOP = 'OpenRouter returned an empty response (native_finish_reason: MALFORMED_RESPONSE).';
+const hasVisibleOutput = (message: Record<string, unknown>): boolean =>
+  (typeof message.content === 'string' && message.content.trim().length > 0) || (Array.isArray(message.tool_calls) && message.tool_calls.length > 0);
+function assertOpenRouterFinish(choice: Record<string, unknown>, visible: boolean): void {
+  if (!visible && choice.finish_reason === 'stop' && typeof choice.native_finish_reason === 'string'
+    && choice.native_finish_reason.toLowerCase() === 'malformed_response') throw new Error(OPENROUTER_MALFORMED_STOP);
+}
 export function validateOpenRouterCompletion(value: unknown, nativeReplay = false): void {
   if (!record(value) || value.error || !Array.isArray(value.choices) || !record(value.choices[0]) || !record(value.choices[0].message)) {
     throw new Error('Invalid OpenRouter chat response.');
   }
-  const message = value.choices[0].message;
+  const choice = value.choices[0], message = value.choices[0].message;
   if (message.refusal || (message.content !== undefined && message.content !== null && typeof message.content !== 'string')
-    || (nativeReplay && !validFinish(value.choices[0].finish_reason))
+    || (nativeReplay && !validFinish(choice.finish_reason))
     || (value.model !== undefined && (typeof value.model !== 'string' || Buffer.byteLength(value.model) > 500
       || /[\u0000-\u001f\u007f-\u009f]/u.test(value.model)))) throw new Error('Invalid OpenRouter chat response.');
-  if (nativeReplay) openRouterCompletionReasoning(message, true);
+  if (nativeReplay) {
+    openRouterCompletionReasoning(message, true);
+    assertOpenRouterFinish(choice, hasVisibleOutput(message));
+  }
 }
 export function openRouterCompletionStreamValidator(nativeReplay = false): (value?: unknown) => void {
   if (!nativeReplay) return () => {};
-  let finished = false;
+  let finished = false, visible = false;
   return value => {
     if (value === undefined) { if (!finished) throw new Error('Invalid OpenRouter chat response.'); return; }
     if (!record(value) || !Array.isArray(value.choices)) throw new Error('Invalid OpenRouter chat response.');
     const choice = value.choices[0]; if (choice === undefined) return;
     if (!record(choice) || finished || (choice.delta !== undefined && !record(choice.delta))) throw new Error('Invalid OpenRouter chat response.');
-    openRouterCompletionReasoning(choice.delta, true); if (record(choice.delta) && choice.delta.refusal) throw new Error('Invalid OpenRouter chat response.');
-    if (choice.finish_reason !== undefined && choice.finish_reason !== null) { if (!validFinish(choice.finish_reason)) throw new Error('Invalid OpenRouter chat response.'); finished = true; }
+    const delta = choice.delta;
+    openRouterCompletionReasoning(delta, true);
+    if (record(delta)) {
+      if (delta.refusal) throw new Error('Invalid OpenRouter chat response.');
+      visible ||= hasVisibleOutput(delta);
+    }
+    if (choice.finish_reason !== undefined && choice.finish_reason !== null) {
+      if (!validFinish(choice.finish_reason)) throw new Error('Invalid OpenRouter chat response.');
+      assertOpenRouterFinish(choice, visible);
+      finished = true;
+    }
   };
 }

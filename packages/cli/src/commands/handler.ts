@@ -68,7 +68,7 @@ import { DIAGNOSTIC_PRIVACY_WARNING, EXPORT_PRIVACY_WARNING, SHARE_PRIVACY_WARNI
 import { copyToClipboard } from '../utils/system-integration.js';
 import type { ProjectTrustManager } from '../security/project-trust.js';
 import { OAuthDeviceClient, oauthConfigFromEnv } from '../security/oauth-device.js';
-import { createConfiguredProviders, getConfiguredSpecializedProviders } from '../providers/configured-providers.js';
+import { createConfiguredProviders, getConfiguredSpecializedProviders, includeExplicitResponsesModels } from '../providers/configured-providers.js';
 import { cliGitHubCopilotCredentialSource, cliSubscriptionCredentialSource } from '../providers/provider-runtime.js';
 import { loginOpenAICodex, loginOpenAICodexBrowser } from '../security/codex-login.js';
 import { loginKimiCoding } from '../security/kimi-login.js';
@@ -793,7 +793,7 @@ const commands: CommandEntry[] = [
 
       if (args[0]?.toLowerCase() === 'cycle' || args[0]?.toLowerCase() === '--cycle') {
         const scope = ctx.modelPatterns?.length
-          ? resolveModelScope(ctx.modelPatterns, available).models
+          ? resolveModelScope(ctx.modelPatterns, includeExplicitResponsesModels(available, ctx.providers, ctx.modelPatterns)).models
           : available.filter(model => model.provider === activeProviderName)
             .map(model => ({ model, thinkingLevel: undefined as ThinkingLevel | undefined }));
         if (!scope.length) return chalk.yellow('No models match the active model scope.');
@@ -810,7 +810,7 @@ const commands: CommandEntry[] = [
 
       if (args.length > 0 && args[0]?.toLowerCase() !== 'list') {
         const reference = args.join(' ');
-        const resolved = resolveModelReference(reference, available);
+        const resolved = resolveModelReference(reference, includeExplicitResponsesModels(available, ctx.providers, [reference]));
         if (!resolved.model) {
           return chalk.red(`${resolved.message ?? `Unknown model: ${reference}`} Available:\n  `
             + available.map(model => `${chalk.cyan(`${model.provider}/${model.id}`)} - ${modelLabel(model)}`).join('\n  '));

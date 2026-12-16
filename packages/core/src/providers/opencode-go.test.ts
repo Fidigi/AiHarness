@@ -12,6 +12,7 @@ import { CredentialRedactor } from './credentials.js';
 import { ExtensionRegistry } from '../extensions/extension-registry.js';
 import { runToolLoop } from '../agent/tool-loop.js';
 import { streamProviderTurn } from '../agent/provider-turn.js';
+import { ProviderContextOverflowError } from './context-overflow.js';
 import * as providers from './index.js';
 import { getProviderPublishedModel } from './provider-model-metadata.js';
 import { getSupportedThinkingLevels } from './model-metadata.js';
@@ -45,6 +46,42 @@ async function fixture(override?: (api: 'A' | 'C' | 'R', body: Record<string, an
 }
 
 describe('explicit native OpenCode Go A/C/R SDK', () => {
+  it.each([a, c, r])('recognizes the Go gateway HTTP 400 before any output for %s', async model => {
+    let status = 400;
+    const overflow = { param: null, type: 'invalid_request_error', code: 'invalid_request_error',
+      message: 'Upstream request failed: [invalid_request_error] decoded body exceeds 50331648 bytes (request_id: private-fixture)' };
+    let payload: object = overflow;
+    const { calls, baseUrl } = await fixture((_api, _body, response) => {
+      response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(payload));
+    });
+    const provider = new providers.OpenCodeGoProvider({ type: 'owned-go', model, apiKey: 'disposable-go-limit', baseUrl });
+    await expect(provider.chat([input])).rejects.toBeInstanceOf(ProviderContextOverflowError);
+    const chunk = vi.fn(), complete = vi.fn(), error = vi.fn();
+    await provider.streamChat([input], chunk, complete, error);
+    expect(chunk).not.toHaveBeenCalled(); expect(complete).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledExactlyOnceWith(new ProviderContextOverflowError());
+    payload = { ...overflow, code: 'plugin_request_too_large' };
+    await expect(provider.chat([input])).rejects.toEqual(new Error('OpenCode Go chat request failed.'));
+    status = 403; payload = overflow;
+    await expect(provider.chat([input])).rejects.toEqual(new Error('OpenCode Go chat request failed.'));
+    expect(calls).toHaveLength(4);
+  });
+
+  it('refuses oversized native JSON before dispatch and does not apply the Go gateway signature to generic C', async () => {
+    const { calls, baseUrl } = await fixture((_api, _body, response) => {
+      response.writeHead(400).end(JSON.stringify({ type: 'invalid_request_error', code: 'invalid_request_error',
+        message: 'Upstream request failed: [invalid_request_error] decoded body exceeds 50331648 bytes' }));
+    });
+    const config = { type: 'owned-go', model: c, apiKey: 'disposable-go-limit', baseUrl };
+    const generic = new providers.OpenAiProvider(config), go = new providers.OpenCodeGoProvider(config);
+    const overLimit = [{ ...input, content: 'é'.repeat(8 * 1024 * 1024) }]; // text alone is 16 MiB, before JSON framing
+    await expect(generic.chat(overLimit)).rejects.toThrow('The provider request exceeded the input limit.');
+    await expect(go.chat(overLimit)).rejects.toEqual(new Error('OpenCode Go chat request failed.'));
+    expect(calls).toEqual([]);
+    await expect(generic.chat([input])).rejects.toEqual(new Error('OpenAI API error (400).'));
+    expect(calls).toHaveLength(1);
+  });
+
   it.each(continuation.rows.filter((row: { kind: string }) => row.kind === 'R').map((row: { model: string }) => row.model) as string[])('does not grant or revoke Go R replay through mutable facade/delegate fields for %s', async model => {
     const reference = continuation.rows.find((row: { model: string }) => row.model === model);
     let events = reference.seedResponseEvents;

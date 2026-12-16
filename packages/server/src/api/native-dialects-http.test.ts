@@ -4,16 +4,69 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { start, stop } from '../index.js';
+import { managedSystemOnePeer, managedSystemOnePeers } from '../../../../tests/fixtures/managed-system-one-peer.js';
+
+it('runs the selected Zen, Go and Baseten classifiers after an authenticated encrypted registry restart', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-system-one-http-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'private');
+  const wire = await managedSystemOnePeer();
+  const keys = managedSystemOnePeers.map(({ dialect }) => `disposable-${dialect}-http`);
+  vi.stubEnv('AI_HARNESS_MASTER_KEY', 'disposable-managed-classifiers-master');
+  vi.stubEnv('AI_HARNESS_AUTH_TOKEN', 'classifier-http-user'); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', 'classifier-http-admin');
+  try {
+    await mkdir(cwd);
+    for (const restart of [false, true]) {
+      const server = await start({ port: 0, host: '127.0.0.1', dataDir, allowedRoots: [cwd], defaultCwd: cwd });
+      const base = `http://127.0.0.1:${server.port}`, headers = { 'content-type': 'application/json', authorization: 'Bearer classifier-http-admin' };
+      const post = (route: string, value: unknown, method = 'POST') => fetch(base + route, { method, headers, body: JSON.stringify(value) });
+      if (restart) {
+        expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
+        expect((await post('/api/tools', { enabledTools: ['codemode'], toolPreset: 'default', powershellEnabled: false, codemodeEnabled: true, codemodeMode: 'only' }, 'PATCH')).status).toBe(200);
+      }
+      for (const [{ dialect, chat, decision, cost }, key] of managedSystemOnePeers.map((row, i) => [row, keys[i]] as const)) {
+        const provider = `native-${dialect}`;
+        if (!restart) {
+          expect((await post('/api/provider-registry/custom', { id: provider, name: provider, dialect, apiKey: key, baseUrl: `${wire.origin}/${dialect}/v1` })).status).toBe(201);
+          continue;
+        }
+        const imported = await post(`/api/provider-registry/custom/${provider}/import-models`, {});
+        expect(imported.status).toBe(200);
+        expect(await imported.text()).not.toContain(decision);
+        expect((await post('/api/provider-registry/models', { provider, id: decision })).status).toBe(400);
+        const result = await post('/api/agent/runs', { cwd, provider, model: chat, input: 'probe', autoCompaction: false });
+        expect(result.status).toBe(202);
+        const { run } = await result.json() as { run: { id: string; sessionId: string } };
+        await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(response => response.json())).toMatchObject({ phase: 'completed' }));
+        const { session } = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(response => response.json());
+        const tool = session.messages.find((row: { role: string }) => row.role === 'tool');
+        expect(tool).toMatchObject({ metadata: { codemode: { store: { answer: { value: true } } } },
+          usage: { inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 } });
+        expect(tool.usage.costUsd).toBeCloseTo(cost, 14);
+        expect(session.usage.totalTokens).toBe(22);
+        const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
+        for (const secret of keys) expect(JSON.stringify(session) + journal).not.toContain(secret);
+        expect(wire.calls.slice(-3)).toEqual([
+          { path: `/${dialect}/v1/chat/completions`, key: `Bearer ${key}`, model: chat },
+          { path: `/${dialect}/v1/systemone`, key: `Bearer ${key}`, model: decision },
+          { path: `/${dialect}/v1/chat/completions`, key: `Bearer ${key}`, model: chat },
+        ]);
+      }
+      if (!restart) expect(wire.calls).toEqual([]);
+      await stop();
+    }
+    expect(wire.failure).toBeUndefined(); expect(wire.calls).toHaveLength(9);
+  } finally { await stop(); await wire.close(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
+}, 30000);
 
 it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation and encrypted restart', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-dialects-http-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
   const profiles = [
     { dialect: 'minimax', model: 'MiniMax-M2.7', api: 'a', count: 3 },
-    { dialect: 'opencode', model: 'gemini-3.1-pro', api: 'g', count: 83 },
+    { dialect: 'opencode', model: 'gemini-3.1-pro', api: 'g', count: 84 },
     { dialect: 'huggingface', model: 'Qwen/Qwen3.8-2.4T-A95B', api: 'c', count: 78 },
     { dialect: 'meta', model: 'muse-spark-1.3', api: 'r', count: 6 },
-    { dialect: 'qwen-token-plan', model: 'qwen3.8-flash', api: 'c', count: 20 },
+    { dialect: 'qwen-token-plan', model: 'qwen3.8-flash', api: 'c', count: 21 },
+    { dialect: 'qwen-token-plan-individual', model: 'qwen4-max', api: 'c', count: 10 },
     { dialect: 'xiaomi-token-plan-cn', model: 'mimo-v2.5', api: 'c', count: 4 },
     { dialect: 'zai-coding-cn', model: 'glm-5.3', api: 'c', count: 4 },
     { dialect: 'cloudflare-ai-gateway', model: 'claude-fable-5', api: 'a', count: 57 },
@@ -29,6 +82,11 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       const model = google ? decodeURIComponent(request.url!.split('/models/')[1]!.split(':streamGenerateContent')[0]!) : body.model;
       const profile = profiles.find(row => row.model === model)!; expect(profile).toBeDefined();
       if (profile.dialect === 'qwen-token-plan') expect(body).toMatchObject({ enable_thinking: true, reasoning_effort: 'low' });
+      if (profile.model === 'qwen4-max') {
+        expect(request.url).toBe('/owned/chat/completions');
+        expect(body).toMatchObject({ enable_thinking: true, reasoning_effort: 'high' });
+        expect(body).not.toHaveProperty('store');
+      }
       if (profile.dialect === 'xiaomi-token-plan-cn') expect(body).toMatchObject({ thinking: { type: 'disabled' }, store: false });
       if (profile.dialect === 'zai-coding-cn') expect(body).toMatchObject({ thinking: { type: 'enabled', clear_thinking: false }, reasoning_effort: 'low', tool_stream: true });
       const header = profile.dialect === 'cloudflare-ai-gateway' ? request.headers['cf-aig-authorization'] : profile.api === 'a' ? request.headers['x-api-key'] : profile.api === 'g' ? request.headers['x-goog-api-key'] : request.headers.authorization;
@@ -40,7 +98,9 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
         { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 1 } }, { type: 'message_stop' }];
       const g = [{ candidates: [{ content: { role: 'model', parts: [{ text: 'native-http-ok' }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 4, candidatesTokenCount: 1, totalTokenCount: 5 } }];
       const r = [{ type: 'response.output_text.delta', delta: 'native-http-ok' }, { type: 'response.completed', response: { id: 'answer', model, usage: { input_tokens: 4, output_tokens: 1 } } }];
-      const c = [{ model, choices: [{ delta: { content: 'native-http-ok' }, finish_reason: 'stop' }], usage: { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 } }];
+      const usage = { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 };
+      const c = [{ model, choices: [{ delta: { content: 'native-http-ok' }, finish_reason: 'stop' }], ...(model === 'qwen4-max' ? {} : { usage }) },
+        ...(model === 'qwen4-max' ? [{ model, choices: [], usage }] : [])];
       const events = profile.api === 'a' ? a : profile.api === 'g' ? g : profile.api === 'r' ? r : c;
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       response.end(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + (profile.api === 'c' ? 'data: [DONE]\n\n' : ''));
@@ -66,19 +126,24 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
         const before = calls.length;
         const imported = await post(`/api/provider-registry/custom/${id}/import-models`, {});
         expect(imported.status).toBe(200); expect(await imported.json()).toHaveLength(profile.count);
+        if (profile.model === 'qwen4-max') expect((await post('/api/provider-registry/models', { provider: id, id: 'qwen4-max-preview' })).status).toBe(400);
         expect((await post(`/api/provider-registry/auth/${id}/test`, {})).status).toBe(409);
         expect((await post('/api/provider-registry/models', { provider: id, id: 'future/private' })).status).toBe(400);
         expect(calls).toHaveLength(before);
         const chat = async () => {
           // The retired raw maxTokens option is not an agent HTTP capability.
           const result = await post('/api/agent/runs', { cwd, provider: id, model: profile.model,
-            input: 'Native probe', thinking: 'off', toolPreset: 'chat-only', autoCompaction: false });
+            input: 'Native probe', thinking: profile.model === 'qwen4-max' ? 'high' : 'off', toolPreset: 'chat-only', autoCompaction: false });
           expect(result.status).toBe(202);
           const { run } = await result.json() as { run: { id: string; sessionId: string } };
           await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(response => response.json()))
             .toMatchObject({ phase: 'completed' }));
           const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(response => response.json());
-          expect(state.session.messages.at(-1)).toMatchObject({ content: 'native-http-ok', provider: id, model: profile.model });
+          const message = state.session.messages.at(-1);
+          expect(message).toMatchObject({ content: 'native-http-ok', provider: id, model: profile.model });
+          if (profile.model === 'qwen4-max') {
+            expect(message.usage).toMatchObject({ totalTokens: 5 }); expect(message.usage).not.toHaveProperty('costUsd');
+          }
         };
         await chat();
         expect(calls.at(-1)).toMatchObject({ model: profile.model, key: `synthetic-${profile.dialect}-${restart ? 'rotated' : 'first'}` });
@@ -89,7 +154,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       }
       await stop();
     }
-    expect(calls).toHaveLength(27); expect(fixtureError).toBeUndefined();
+    expect(calls).toHaveLength(30); expect(fixtureError).toBeUndefined();
     expect(calls.some(call => call.url?.endsWith('/v1/messages'))).toBe(true);
     expect(calls.some(call => call.url?.includes(':streamGenerateContent?alt=sse'))).toBe(true);
     expect(calls.some(call => call.url?.endsWith('/chat/completions'))).toBe(true);

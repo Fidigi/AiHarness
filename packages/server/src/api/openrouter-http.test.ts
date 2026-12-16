@@ -7,12 +7,13 @@ import { start, stop } from '../index.js';
 
 it('reloads encrypted mixed OpenRouter configuration and executes native A/C plus guest T/I without metadata connection claims', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-router-http-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'private');
-  const a = 'anthropic/claude-sonnet-4.6', c = 'google/gemini-3-pro-image', t = '~typesafe/jev-latest';
+  const a = 'anthropic/claude-sonnet-4.6', c = 'google/gemini-3-pro-image', t = '~typesafe/jev-latest', i = 'black-forest-labs/flux-3-image';
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
   const keys = ['disposable-router-http-one', 'disposable-router-http-two'];
-  const code = `const q=await models.classifyQuestions({model:${JSON.stringify(t)},state:{},questions:{approved:{type:"boolean",prompt:"Approved?"}}}); const result=await models.generateImages({model:${JSON.stringify(c)},prompt:"Generate"}); text("routed native T/I"); await image(result.images[0]); store("approved",q.answers.approved.value); return q.answers.approved.value;`;
+  const code = (imageModel: string) => `const q=await models.classifyQuestions({model:${JSON.stringify(t)},state:{},questions:{approved:{type:"boolean",prompt:"Approved?"}}}); const result=await models.generateImages({model:${JSON.stringify(imageModel)},prompt:"Generate",aspectRatio:"1:1",resolution:"1K"}); text("routed native T/I"); await image(result.images[0]); store("approved",q.answers.approved.value); return q.answers.approved.value;`;
   const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, any> }> = [];
   let fixtureError: unknown;
+  const malformedByCredential = new Set<string | undefined>();
   const wire = createServer(async (request, response) => {
     try {
       expect(request.method).toBe('POST');
@@ -23,24 +24,36 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
         response.end(JSON.stringify({ answers: { approved: { type: 'noul', noul: 0.8 } }, usage: { input_tokens: 10, output_tokens: 2 } })); return;
       }
       const usage = { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } };
+      if (request.url === '/proxy/api/v1/images') {
+        expect(body).toEqual({ model: i, prompt: 'Generate', response_format: 'b64_json', aspect_ratio: '1:1', resolution: '1K' });
+        expect(request.headers['x-session-id']).toBeUndefined();
+        response.setHeader('content-type', 'application/json');
+        response.end(JSON.stringify({ data: [{ b64_json: `data:image/png;base64,${png}` }], usage: { ...usage, cost: 0.042 } })); return;
+      }
       if (body.modalities) {
+        expect(body).toMatchObject({ model: c, image_config: { aspect_ratio: '1:1', image_size: '1K' } });
         response.setHeader('content-type', 'application/json');
         response.end(JSON.stringify({ choices: [{ message: { images: [{ image_url: { url: `data:image/png;base64,${png}` } }] } }], usage })); return;
       }
       const finished = body.messages.some((message: Record<string, any>) => message.role === 'tool'
         || Array.isArray(message.content) && message.content.some((part: Record<string, unknown>) => part.type === 'tool_result'));
       response.setHeader('content-type', 'text/event-stream');
+      if (request.url?.endsWith('/chat/completions') && !malformedByCredential.has(request.headers.authorization)) {
+        malformedByCredential.add(request.headers.authorization);
+        response.end(`data: ${JSON.stringify({ choices: [{ finish_reason: 'stop', native_finish_reason: 'MALFORMED_RESPONSE', delta: {} }] })}\n\ndata: [DONE]\n\n`);
+        return;
+      }
       if (request.url?.endsWith('/messages')) {
         const events: unknown[] = [{ type: 'message_start', message: { model: body.model, usage: { input_tokens: 5, output_tokens: 2,
           cache_read_input_tokens: 4, cache_creation_input_tokens: 1, cache_creation: { ephemeral_1h_input_tokens: 1 } } } }];
         if (finished) events.push({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
           { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'native-router-http-ok' } });
         else events.push({ type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'script-1', name: 'codemode', input: {} } },
-          { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify({ code }) } });
+          { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify({ code: code(c) }) } });
         events.push({ type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: finished ? 'end_turn' : 'tool_use' }, usage: { output_tokens: 2 } }, { type: 'message_stop' });
         response.end(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''));
       } else response.end([{ model: body.model, choices: [{ index: 0, delta: finished ? { content: 'native-router-http-ok' }
-        : { tool_calls: [{ index: 0, id: 'script-1', type: 'function', function: { name: 'codemode', arguments: JSON.stringify({ code }) } }] } }] },
+        : { tool_calls: [{ index: 0, id: 'script-1', type: 'function', function: { name: 'codemode', arguments: JSON.stringify({ code: code(i) }) } }] } }] },
         { choices: [{ index: 0, delta: {}, finish_reason: finished ? 'stop' : 'tool_calls' }], usage },
       ].map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n');
     } catch (error) { fixtureError = error; response.statusCode = 500; response.end('Invalid OpenRouter fixture'); }
@@ -88,7 +101,9 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
       expect((await fetch(`${base}/api/tools`, { method: 'PATCH', headers, body: JSON.stringify({ enabledTools: ['codemode'], toolPreset: 'default',
         powershellEnabled: false, codemodeEnabled: true, codemodeMode: 'only' }) })).status).toBe(200);
       for (const model of [a, c]) {
-        const response = await post('/api/agent/runs', { cwd, provider: 'router-native', model, input: 'Exercise native operations', autoCompaction: false });
+        const attemptStart = calls.length;
+        const response = await post('/api/agent/runs', { cwd, provider: 'router-native', model, input: 'Exercise native operations', autoCompaction: false,
+          ...(model === c ? { maxRetries: 1 } : {}) });
         expect(response.status).toBe(202);
         const { run } = await response.json() as { run: { id: string; sessionId: string } };
         await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(result => result.json())).toMatchObject({ phase: 'completed' }));
@@ -98,6 +113,14 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
         expect(tool.metadata.codemode.store).toEqual({ approved: true });
         expect(tool.metadata.codemode.nestedCalls.map((call: { kind: string }) => call.kind)).toEqual(['classifier', 'image']);
         expect(state.session.usage.totalTokens).toBe(48);
+        if (model === c) {
+          expect(calls.slice(attemptStart).map(call => call.url)).toEqual([
+            '/proxy/api/v1/chat/completions', '/proxy/api/v1/chat/completions', '/proxy/api/v1/systemone',
+            '/proxy/api/v1/images', '/proxy/api/v1/chat/completions',
+          ]);
+          expect(calls[attemptStart + 1]?.body).toEqual(calls[attemptStart]?.body);
+          expect(tool.metadata.codemode.nestedCalls[1]).toMatchObject({ state: 'completed', usage: { totalTokens: 12, costUsd: 0.042 } });
+        }
         const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
         expect(journal.trim().split('\n').map(line => JSON.parse(line))).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'router-native', model,
           api: model === a ? 'anthropic-messages' : 'openai-completions', content: 'native-router-http-ok', usage: expect.objectContaining({ inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 }) }));
@@ -105,8 +128,8 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
       }
       await stop();
     }
-    expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(16);
-    for (const [index, key] of keys.entries()) for (const call of calls.slice(index * 8, (index + 1) * 8)) {
+    expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(18);
+    for (const [index, key] of keys.entries()) for (const call of calls.slice(index * 9, (index + 1) * 9)) {
       if (call.url?.endsWith('/messages')) { expect(call.headers['x-api-key']).toBe(key); expect(call.headers.authorization).toBeUndefined(); }
       else { expect(call.headers.authorization).toBe(`Bearer ${key}`); expect(call.headers['x-api-key']).toBeUndefined(); }
     }

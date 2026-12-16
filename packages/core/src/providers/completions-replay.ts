@@ -13,6 +13,12 @@ function detail(value: unknown): value is Item {
       : value.type === 'reasoning.text' && typeof value.text === 'string'
         && (value.signature === undefined || value.signature === null || typeof value.signature === 'string');
 }
+function streamedDetail(value: unknown): Item | undefined {
+  if (detail(value)) return value;
+  if (!record(value) || value.type !== 'reasoning.text' || value.text != null || typeof value.signature !== 'string' || !value.signature) return undefined;
+  const normalized = { ...value, text: '' };
+  return detail(normalized) ? normalized : undefined;
+}
 function signedDetails(signature: string | undefined): Item[] | undefined {
   if (!signature) return undefined;
   try { const parsed: unknown = JSON.parse(signature); return Array.isArray(parsed) && parsed.length > 0 && parsed.every(detail) ? parsed : undefined; }
@@ -92,7 +98,9 @@ export function createCompletionCapture(normalizeReasoningMarker: boolean, inval
         const index = complete ? position : call.index;
         if (typeof index === 'number' && !toolIndexes.has(index)) { toolIndexes.add(index); slots.push(index); }
       }
-      if (Array.isArray(value.reasoning_details)) for (const incoming of value.reasoning_details) if (detail(incoming)) {
+      if (Array.isArray(value.reasoning_details)) for (const raw of value.reasoning_details) {
+        const incoming = complete ? (detail(raw) ? raw : undefined) : streamedDetail(raw);
+        if (!incoming) continue;
         thinking(''); details ??= []; const last = details.at(-1);
         if (last && (incoming.type === 'reasoning.text' || incoming.type === 'reasoning.summary') && last.type === incoming.type) {
           const field = incoming.type === 'reasoning.text' ? 'text' : 'summary'; last[field] = String(last[field]) + String(incoming[field]);

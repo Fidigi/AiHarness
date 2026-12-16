@@ -526,11 +526,19 @@ async function acquireSessionLock(filePath: string): Promise<() => Promise<void>
 /** Manages sessions with JSONL file persistence */
 export class JsonlSessionStore {
   private readonly sessionsDir: string;
+  private readonly selected?: { id: string; file: string };
   private redactText: (value: string) => string = value => value;
   private redactJson: <T>(value: T) => T = value => value;
 
-  constructor(sessionsDir?: string, private readonly enabled = true) {
+  /** A selected file admits only that existing journal, never its siblings or new writes beside it. */
+  constructor(sessionsDir?: string, private readonly enabled = true, selectedFile?: string) {
     this.sessionsDir = path.resolve(sessionsDir || path.join(process.env.HOME || '.', '.ai-harness', 'sessions'));
+    if (enabled && selectedFile !== undefined) {
+      const file = path.resolve(selectedFile);
+      const name = path.basename(file), id = name.replace(/\.jsonl$/iu, '');
+      if (id === name || !isValidSessionId(id)) throw new Error('Invalid session file name.');
+      this.selected = { id, file };
+    }
     if (new.target === JsonlSessionStore) sessionStoreKinds.set(this, enabled ? 'native' : 'memory');
   }
 
@@ -561,15 +569,18 @@ export class JsonlSessionStore {
 
   /** Ensure the sessions directory exists without traversing linked path components. */
   async ensureDir(): Promise<void> {
-    if (!this.enabled) return;
-    const parsed = path.parse(this.sessionsDir);
+    if (this.enabled) await this.ensureSessionDirectory(this.sessionsDir, true);
+  }
+
+  private async ensureSessionDirectory(directory: string, create: boolean): Promise<void> {
+    const parsed = path.parse(directory);
     let current = parsed.root;
-    for (const component of this.sessionsDir.slice(parsed.root.length).split(path.sep).filter(Boolean)) {
+    for (const component of directory.slice(parsed.root.length).split(path.sep).filter(Boolean)) {
       current = path.join(current, component);
       let info: Awaited<ReturnType<typeof fs.lstat>>;
       try { info = await fs.lstat(current); }
       catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        if (!create || (error as NodeJS.ErrnoException).code !== 'ENOENT') {
           throw new Error('Session directory is unavailable.');
         }
         try { await fs.mkdir(current, { mode: 0o700 }); }
@@ -585,9 +596,9 @@ export class JsonlSessionStore {
       }
     }
 
-    const before = await fs.lstat(this.sessionsDir);
+    const before = await fs.lstat(directory);
     const handle = await fs.open(
-      this.sessionsDir,
+      directory,
       fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0),
     );
     try {
@@ -609,11 +620,14 @@ export class JsonlSessionStore {
 
   private async withStableSessionDirectory<T>(
     operation: (directoryPath: string, handle: Awaited<ReturnType<typeof fs.open>>) => Promise<T>,
+    file?: string,
   ): Promise<T> {
-    await this.ensureDir();
-    const before = await fs.lstat(this.sessionsDir);
+    const directory = file === undefined ? this.sessionsDir : path.dirname(file);
+    if (!this.selected) await this.ensureDir();
+    else await this.ensureSessionDirectory(directory, file !== undefined && file !== this.selected.file);
+    const before = await fs.lstat(directory);
     const handle = await fs.open(
-      this.sessionsDir,
+      directory,
       fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0) | (fsConstants.O_DIRECTORY ?? 0),
     );
     try {
@@ -622,9 +636,9 @@ export class JsonlSessionStore {
         || (typeof process.getuid === 'function' && opened.uid !== process.getuid())) {
         throw new Error('Session directory changed unexpectedly.');
       }
-      const directoryPath = process.platform === 'linux' ? `/proc/self/fd/${handle.fd}` : this.sessionsDir;
+      const directoryPath = process.platform === 'linux' ? `/proc/self/fd/${handle.fd}` : directory;
       const result = await operation(directoryPath, handle);
-      const [openedAfter, pathAfter] = await Promise.all([handle.stat(), fs.lstat(this.sessionsDir)]);
+      const [openedAfter, pathAfter] = await Promise.all([handle.stat(), fs.lstat(directory)]);
       if (!openedAfter.isDirectory() || openedAfter.dev !== opened.dev || openedAfter.ino !== opened.ino
         || !pathAfter.isDirectory() || pathAfter.isSymbolicLink()
         || pathAfter.dev !== opened.dev || pathAfter.ino !== opened.ino) {
@@ -646,6 +660,7 @@ export class JsonlSessionStore {
       throw new Error('Invalid session ID.');
     }
 
+    if (this.selected?.id === sessionId) return this.selected.file;
     const sessionsRoot = path.resolve(this.sessionsDir);
     const filePath = path.resolve(sessionsRoot, `${sessionId}.jsonl`);
     if (!filePath.startsWith(`${sessionsRoot}${path.sep}`)) {
@@ -713,19 +728,20 @@ export class JsonlSessionStore {
   }
 
   private async appendSessionFile(filePath: string, content: string): Promise<void> {
+    const create = filePath !== this.selected?.file;
     await this.withStableSessionDirectory(async (directoryPath, directoryHandle) => {
       const anchoredPath = this.anchoredFilePath(directoryPath, filePath);
       const release = await acquireSessionLock(anchoredPath);
       let releaseInventory: (() => Promise<void>) | undefined;
       try {
-        releaseInventory = await this.acquireSessionInventorySlot(directoryPath, anchoredPath, directoryHandle);
-        await this.verifySessionPath(anchoredPath, true);
+        if (create) releaseInventory = await this.acquireSessionInventorySlot(directoryPath, anchoredPath, directoryHandle);
+        await this.verifySessionPath(anchoredPath, create);
         const safeContent = this.redactJsonLines(content);
         const contentBytes = Buffer.byteLength(safeContent);
         if (contentBytes > MAX_SESSION_FILE_BYTES) throw new Error('Session file exceeds its size limit.');
         const handle = await fs.open(
           anchoredPath,
-          fsConstants.O_WRONLY | fsConstants.O_APPEND | fsConstants.O_CREAT
+          fsConstants.O_WRONLY | fsConstants.O_APPEND | (create ? fsConstants.O_CREAT : 0)
             | (fsConstants.O_NOFOLLOW ?? 0) | (fsConstants.O_NONBLOCK ?? 0),
           0o600,
         );
@@ -752,7 +768,7 @@ export class JsonlSessionStore {
         try { await releaseInventory?.(); }
         finally { await release(); }
       }
-    });
+    }, filePath);
   }
 
   private async rewriteSessionFile(
@@ -760,10 +776,11 @@ export class JsonlSessionStore {
     content: string,
     directoryHandle?: Awaited<ReturnType<typeof fs.open>>,
     contentIsRedacted = false,
+    create = true,
   ): Promise<SessionEntry[]> {
-    await this.verifySessionPath(filePath, true);
+    await this.verifySessionPath(filePath, create);
     const expected = await fs.lstat(filePath).catch(error => {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+      if (create && (error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
       throw error;
     });
     const safeContent = contentIsRedacted ? content : this.redactJsonLines(content);
@@ -845,7 +862,7 @@ export class JsonlSessionStore {
         }
         return sessions
           .sort((left, right) => right.mtimeMs - left.mtimeMs || left.id.localeCompare(right.id))
-          .map(entry => entry.id);
+          .map(entry => entry.id).filter(id => id !== this.selected?.id);
       });
     } catch {
       // Directory doesn't exist or can't be read
@@ -857,8 +874,9 @@ export class JsonlSessionStore {
   async loadSession(sessionId: string): Promise<Session | null> {
     const initial = await this.getSessionSnapshot(sessionId);
     if (!initial || sessionStoreKinds.get(this) !== 'native') return initial?.session ?? null;
+    const file = this.getFilePath(sessionId);
     return this.withStableSessionDirectory(async (directoryPath, directoryHandle) => {
-      const filePath = this.anchoredFilePath(directoryPath, this.getFilePath(sessionId));
+      const filePath = this.anchoredFilePath(directoryPath, file);
       const release = await acquireSessionLock(filePath);
       try {
         // Reread under the writer lock; never scrub an earlier snapshot over a later append.
@@ -874,14 +892,14 @@ export class JsonlSessionStore {
           return JSON.stringify(entry);
         }).join('\n');
         // Commit exactly the scrubbed bytes used below, without applying a caller redactor twice.
-        if (content !== original) await this.rewriteSessionFile(filePath, content, directoryHandle, true);
+        if (content !== original) await this.rewriteSessionFile(filePath, content, directoryHandle, true, file !== this.selected?.file);
         const snapshot = this.parseSessionSnapshot(sessionId, content);
         committedSessionEntries.set(snapshot.session, structuredClone(snapshot.entries));
         return snapshot.session;
       } finally {
         await release();
       }
-    });
+    }, file);
   }
 
   /** Read one bounded stable file into an owned session and journal, without writing it. */
@@ -893,7 +911,7 @@ export class JsonlSessionStore {
     try {
       content = await this.withStableSessionDirectory(directoryPath => (
         this.readSessionFile(this.anchoredFilePath(directoryPath, filePath))
-      ));
+      ), filePath);
     } catch {
       return null;
     }
@@ -1154,17 +1172,19 @@ export class JsonlSessionStore {
       throw new Error('Session entries are invalid.');
     }
     const filePath = this.getFilePath(session.id);
+    const create = filePath !== this.selected?.file;
+    if (!create && options.requireAbsent) throw new Error('Selected session ID is reserved.');
     await this.withStableSessionDirectory(async (directoryPath, directoryHandle) => {
       const anchoredPath = this.anchoredFilePath(directoryPath, filePath);
       const release = await acquireSessionLock(anchoredPath);
       let releaseInventory: (() => Promise<void>) | undefined;
       try {
-        releaseInventory = await this.acquireSessionInventorySlot(directoryPath, anchoredPath, directoryHandle);
+        if (create) releaseInventory = await this.acquireSessionInventorySlot(directoryPath, anchoredPath, directoryHandle);
         let existingLines: string[] = [];
         try {
           existingLines = (await this.readSessionFile(anchoredPath)).split('\n').filter(line => line.trim());
         } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+          if (!create || (error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
           // File does not exist yet.
         }
         if (options.requireAbsent && existingLines.length > 0) {
@@ -1226,13 +1246,13 @@ export class JsonlSessionStore {
         .map(entry => JSON.stringify(entry));
         const lines = [JSON.stringify(metadataEntry), ...durableLines, ...newEntries];
 
-        const snapshot = await this.rewriteSessionFile(anchoredPath, `${lines.join('\n')}\n`, directoryHandle);
+        const snapshot = await this.rewriteSessionFile(anchoredPath, `${lines.join('\n')}\n`, directoryHandle, false, create);
         committedSessionEntries.set(session, snapshot);
       } finally {
         try { await releaseInventory?.(); }
         finally { await release(); }
       }
-    });
+    }, filePath);
   }
 
   /** Append a message entry to the session file */
@@ -1251,7 +1271,6 @@ export class JsonlSessionStore {
     };
     if (!this.enabled) return message.id;
 
-    await this.ensureDir();
     await this.appendSessionFile(
       this.getFilePath(sessionId),
       `${JSON.stringify(messageToEntry(message))}\n`,
@@ -1277,7 +1296,6 @@ export class JsonlSessionStore {
       version: SESSION_SCHEMA_VERSION,
       timestamp: record.timestamp.getTime(),
     };
-    await this.ensureDir();
     await this.appendSessionFile(this.getFilePath(sessionId), `${JSON.stringify(entry)}\n`);
     return record;
   }
@@ -1292,7 +1310,6 @@ export class JsonlSessionStore {
       'instruction' | 'tokensBefore' | 'tokensAfter' | 'parentEntryId' | 'provider' | 'model' | 'usage'> = {},
   ): Promise<void> {
     if (!this.enabled) return;
-    await this.ensureDir();
     const line = JSON.stringify({
       id: `compaction-${crypto.randomUUID()}`,
       type: 'compaction',
@@ -1333,7 +1350,6 @@ export class JsonlSessionStore {
       timestamp: Date.now(),
     };
     if (this.enabled) {
-      await this.ensureDir();
       await this.appendSessionFile(this.getFilePath(sessionId), `${JSON.stringify(entry)}\n`);
     }
     return entry;
@@ -1361,7 +1377,7 @@ export class JsonlSessionStore {
       } finally {
         await release();
       }
-    });
+    }, filePath);
   }
 
   /** Get the raw entries from a session file (for compaction/tree operations) */
@@ -1371,7 +1387,7 @@ export class JsonlSessionStore {
     try {
       const content = await this.withStableSessionDirectory(directoryPath => (
         this.readSessionFile(this.anchoredFilePath(directoryPath, filePath))
-      ));
+      ), filePath);
       const entries: SessionEntry[] = [];
 
       for (const line of content.split('\n').filter(l => l.trim())) {

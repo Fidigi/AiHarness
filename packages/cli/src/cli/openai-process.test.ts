@@ -57,7 +57,7 @@ describe('emitted CLI explicit native OpenAI composition', () => {
             cost: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 } };
           expect(records.find(record => record.id === 'oa-state')?.data.model).toMatchObject(profile);
           const models = records.find(record => record.id === 'oa-models')?.data.models;
-          expect(models.filter((entry: { provider: string }) => entry.provider === 'oa-native')).toHaveLength(44);
+          expect(models.filter((entry: { provider: string }) => entry.provider === 'oa-native')).toHaveLength(34);
           expect(models).toContainEqual(expect.objectContaining({ provider: 'oa-native', ...profile }));
         }
       }

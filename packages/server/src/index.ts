@@ -288,6 +288,9 @@ function initializeCredentials(
         const mode = resolved.descriptor.source === 'environment' && !credentialEnvironment.GOOGLE_VERTEX_ACCESS_TOKEN && credentialEnvironment.GOOGLE_CLOUD_API_KEY ? 'api-key'
           : resolved.credential.type === 'api-key' ? resolved.credential.vertexAuthMode ?? 'bearer' : 'bearer';
         proxy.setApiKey(type, value, credentialEnvironment.VERTEX_BASE_URL, credentialEnvironment.VERTEX_MODEL, 'api-key', mode);
+      } else if (type === 'local' && !credentialEnvironment.LOCAL_BASE_URL && credentialEnvironment.LLAMA_BASE_URL) {
+        proxy.setLocalProvider({ apiKey: value, baseUrl: credentialEnvironment.LLAMA_BASE_URL,
+          model: credentialEnvironment.LOCAL_MODEL || credentialEnvironment.LLAMA_MODEL, llamaCppRouter: true });
       } else proxy.setApiKey(type, value);
     }
     if (runtime.closed) throw new Error('Application runtime is no longer active.');

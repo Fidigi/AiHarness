@@ -15,12 +15,17 @@ async function fixture(credentials = true, mutateEnvironment?: '0' | '1', extens
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-offline-process-')), cwd = path.join(root, 'work'), agent = path.join(root, 'agent');
   await mkdir(cwd); await mkdir(agent);
   const requests: Array<{ method: string; url: string; body: Record<string, unknown> }> = [];
-  const discovery = { status: 200 };
+  const discovery = { status: 200, llamaRouter: false };
   const server = createServer(async (request, response) => {
     let text = ''; for await (const chunk of request) text += chunk;
     const body = text && request.url !== '/oauth/token' ? JSON.parse(text) : {};
     requests.push({ method: request.method ?? '', url: request.url ?? '', body });
-    if (request.url === '/oauth/token') { response.setHeader('Content-Type', 'application/json'); response.end(JSON.stringify({ access_token: 'fresh-offline-fixture', expires_in: 3600 })); }
+    if (discovery.llamaRouter && request.url === '/models') {
+      response.setHeader('Content-Type', 'application/json');
+      response.end(JSON.stringify({ data: [{ id: 'trained', status: { value: 'unloaded' }, context_length: 65536 }] }));
+    } else if (discovery.llamaRouter && request.url === '/props') {
+      response.setHeader('Content-Type', 'application/json'); response.end('{"models_autoload":true}');
+    } else if (request.url === '/oauth/token') { response.setHeader('Content-Type', 'application/json'); response.end(JSON.stringify({ access_token: 'fresh-offline-fixture', expires_in: 3600 })); }
     else if (request.url?.endsWith('/models')) { response.statusCode = discovery.status; response.setHeader('Content-Type', 'application/json'); response.end(discovery.status === 200 ? JSON.stringify({ data: [{ id: request.url === '/openai/models' ? 'gpt-fixture' : 'local-model' }, { id: 'live-only' }] }) : 'disposable-private-discovery-error'); }
     else if (request.url === '/v1/chat/completions') { response.setHeader('Content-Type', 'text/event-stream'); response.end(`data: ${JSON.stringify({ id: 'fixture', choices: [{ delta: { role: 'assistant', content: 'LOCAL EXPLICIT RESPONSE' }, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ id: 'fixture', choices: [{ delta: {}, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`); }
     else { response.end('explicit extension network allowed'); }
@@ -114,6 +119,28 @@ describe('actual offline startup and conserved explicit operations', () => {
       } finally { await test.close(); }
     }, 30_000);
   }
+  it.each([false, true])('uses an exact llama.cpp selection with offline=%s and never performs a management action', async offline => {
+    const test = await fixture(false);
+    test.discovery.llamaRouter = true;
+    test.env.LLAMA_BASE_URL = test.env.LOCAL_BASE_URL;
+    delete test.env.LOCAL_BASE_URL;
+    try {
+      const flags = ['--model', 'local/trained', ...(offline ? ['--offline'] : [])];
+      const result = await run(test, 'rpc', flags, 'mock', undefined, [
+        { type: 'get_state', id: 'state' }, { type: 'get_available_models', id: 'models' }, { type: 'prompt', id: 'turn', message: 'Hello.' },
+      ]);
+      success(result, 'rpc', 'LOCAL EXPLICIT RESPONSE');
+      if (!offline) {
+        const records = result.stdout.trim().split('\n').map(line => JSON.parse(line));
+        expect(records.find(record => record.id === 'state')).toMatchObject({ success: true, data: { model: { id: 'trained', contextWindow: 65536, maxTokens: 65536 } } });
+        expect(test.requests.slice(0, 2).map(row => row.url)).toEqual(['/models', '/props']);
+        expect(test.requests.filter(row => row.method === 'GET').every(row => ['/models', '/props'].includes(row.url))).toBe(true);
+      } else expect(test.requests.map(row => row.url)).toEqual(['/v1/chat/completions']);
+      expect(test.requests.filter(row => row.method === 'POST')).toEqual([
+        expect.objectContaining({ url: '/v1/chat/completions', body: expect.objectContaining({ model: 'trained' }) }),
+      ]);
+    } finally { await test.close(); }
+  }, 30_000);
   it('RPC cycles the actual discovered scope and sends the selected physical model', async () => {
     const test = await fixture(false);
     try {

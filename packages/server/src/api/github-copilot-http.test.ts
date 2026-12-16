@@ -275,6 +275,79 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
   } finally { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30000);
 
+it('keeps Copilot Decisions out of chat and accounts for native guest calls after encrypted reload and refresh', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-decisions-http-'));
+  const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), file = path.join(dataDir, 'credentials.enc');
+  const master = 'disposable-decisions-key', grant = 'disposable-decisions-grant';
+  const firstToken = 'disposable-decisions-token', secondToken = 'tid=disposable;proxy-ep=proxy.business.githubcopilot.com';
+  const system = 'microsoft-decision-1', luna = 'gpt-6-luna-decisions', model = 'gpt-5-mini';
+  const fixture = JSON.parse(await readFile(new URL('../../../../tests/fixtures/github-copilot-decisions.json', import.meta.url), 'utf8'));
+  const reference = JSON.parse(await readFile(new URL('../../../../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8'));
+  const finalEvents = reference.rows.find((row: { model: string; case: string }) => row.model === model && row.case === 'user').responseEvents;
+  const originalFetch = globalThis.fetch;
+  let refresh = false;
+  const calls: string[] = [];
+  vi.stubEnv('AI_HARNESS_MASTER_KEY', master);
+  vi.stubEnv('AI_HARNESS_AUTH_TOKEN', 'decisions-user'); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', 'decisions-admin');
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    const target = new URL(String(url)), headers = new Headers(init?.headers);
+    if (target.hostname === '127.0.0.1') return originalFetch(url, init);
+    calls.push(target.pathname);
+    expect(init?.redirect).toBe('manual');
+    if (target.href === 'https://api.github.com/copilot_internal/v2/token') {
+      expect(refresh).toBe(true); expect(headers.get('authorization')).toBe(`Bearer ${grant}`);
+      return Response.json({ token: secondToken, expires_at: Math.floor(Date.now() / 1000) + 3600 });
+    }
+    expect(target.hostname).toBe(`api.${refresh ? 'business' : 'individual'}.githubcopilot.com`);
+    expect(headers.get('authorization')).toBe(`Bearer ${refresh ? secondToken : firstToken}`);
+    if (target.pathname === '/models') return Response.json({ data: [{ id: model, model_picker_enabled: true },
+      { id: system, model_picker_enabled: false, capabilities: { type: 'decisions' } },
+      { id: luna, model_picker_enabled: true, capabilities: { type: 'decisions' }, policy: { state: 'disabled' } }] });
+    if (target.pathname === '/v1/systemone') return Response.json(fixture.systemOne);
+    if (target.pathname === '/v1/decisions' && !refresh) return Response.json(fixture.decisions);
+    expect(target.pathname).toBe('/responses');
+    const body = JSON.parse(String(init?.body));
+    const events = body.input.some((item: { type?: string }) => item.type === 'function_call_output') ? finalEvents : fixture.first;
+    return new Response(events.map((event: unknown) => `data: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
+  });
+  try {
+    await mkdir(cwd); await mkdir(dataDir);
+    const credentials = new ProviderCredentialService({ store: new EncryptedCredentialStore(file, master) });
+    await credentials.load();
+    for (refresh of [false, true]) {
+      await credentials.setOAuth('github-copilot', { accessToken: firstToken, refreshToken: grant,
+        expiresAt: refresh ? 1 : Date.now() + 3600000, subscription: { provider: 'github-copilot', availableModelIds: [model],
+          availableClassifierModelIds: [system, luna] } });
+      const server = await start({ port: 0, host: '127.0.0.1', dataDir, allowedRoots: [cwd], defaultCwd: cwd });
+      const base = `http://127.0.0.1:${server.port}`, headers = { 'content-type': 'application/json', authorization: 'Bearer decisions-admin' };
+      const post = (route: string, value: unknown, method = 'POST') => fetch(base + route, { method, headers, body: JSON.stringify(value) });
+      expect((await fetch(base + '/api/models')).status).toBe(401);
+      const catalogue = await fetch(base + '/api/models', { headers }).then(response => response.json()) as ModelCatalog;
+      expect(catalogue.providers.find(row => row.provider === 'github-copilot')?.models.filter(row => row.available).map(row => row.id)).toEqual([model]);
+      expect(JSON.stringify(catalogue)).not.toContain(luna);
+      expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
+      expect((await post('/api/tools', { enabledTools: ['codemode'], toolPreset: 'default', powershellEnabled: false, codemodeEnabled: true, codemodeMode: 'only' }, 'PATCH')).status).toBe(200);
+      const started = await post('/api/agent/runs', { cwd, provider: 'github-copilot', model, input: 'probe', autoCompaction: false });
+      expect(started.status).toBe(202);
+      const { run } = await started.json() as { run: { id: string; sessionId: string } };
+      await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(response => response.json())).toMatchObject({ phase: 'completed' }));
+      const { session } = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(response => response.json()) as { session: Session };
+      const tool = session.messages.find(row => row.role === 'tool');
+      expect(tool?.isError).not.toBe(true);
+      expect(tool).toMatchObject({ usage: { inputTokens: refresh ? 5 : 10, outputTokens: refresh ? 2 : 4,
+        cacheReadTokens: refresh ? 4 : 8, cacheWriteTokens: refresh ? 1 : 2, totalTokens: refresh ? 12 : 24 },
+        metadata: { codemode: { store: { ids: refresh ? [system] : [luna, system], [system]: { value: true } } } } });
+      expect(tool?.usage?.costUsd).toBeCloseTo(refresh ? 0.00000021 : 0.00000121, 14);
+      expect(session.usage?.totalTokens).toBe(8 + (refresh ? 12 : 24) + (finalEvents.at(-1).response.usage?.total_tokens ?? 0));
+      const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
+      for (const secret of [grant, firstToken, secondToken]) { expect(JSON.stringify(session)).not.toContain(secret); expect(journal).not.toContain(secret); }
+      await stop();
+    }
+    expect(calls).toEqual(['/responses', '/v1/decisions', '/v1/systemone', '/responses',
+      '/copilot_internal/v2/token', '/models', '/responses', '/v1/systemone', '/responses']);
+  } finally { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
+}, 30000);
+
 it.each(['logout', 'shutdown', 'request-cancel', 'refresh-exchange-cancel', 'refresh-catalogue-cancel', 'refresh-catalogue-body-cancel', 'inference-body-cancel'] as const)('retires held HTTP credential or detached inference work on %s without a late encrypted publication', async mutation => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-http-retire-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');

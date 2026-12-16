@@ -1,10 +1,12 @@
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { managedSystemOnePeer, managedSystemOnePeers } from '../../../../tests/fixtures/managed-system-one-peer.js';
 
 const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 const core = fileURLToPath(new URL('../../../core/dist/index.js', import.meta.url));
@@ -14,6 +16,32 @@ const profiles = [
   { id: 'glm-5.3', api: 'openai-completions', name: 'GLM-5.3', contextWindow: 1000000, maxTokens: 131072, input: ['text'], cost: { input: 1.4, output: 4.4, cacheRead: 0.26, cacheWrite: 0 } },
   { id: 'gpt-6-luna', api: 'openai-responses', name: 'GPT-6 Luna', contextWindow: 1050000, maxTokens: 128000, input: ['text', 'image'], cost: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 } },
 ];
+
+it.each(managedSystemOnePeers)('emits native $dialect classifier guest requests without changing the configured chat', async ({ dialect, chat, decision, cost }) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-system-one-cli-')), cwd = path.join(root, 'work'), agent = path.join(root, 'agent');
+  const sessions = path.join(root, 'sessions'), key = `disposable-${dialect}-cli`, prefix = dialect.toUpperCase().replace(/-/g, '_');
+  const wire = await managedSystemOnePeer();
+  try {
+    await mkdir(cwd); await mkdir(agent); await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ cacheWarming: 'off', codemode: {} }));
+    const run = promisify(execFile)(process.execPath, [cli, '--approve', '--offline', '--no-extensions', '--no-context-files', '-e', 'builtin:codemode', '--tools', 'codemode',
+      '--session-dir', sessions, '--session-id', 'managed-decision', '--model', `${dialect}/${chat}`, '--thinking', 'off', '--mode', 'json', 'probe'], {
+      cwd, timeout: 15_000, env: { PATH: process.env.PATH, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent,
+        [`${prefix}_API_KEY`]: key, [`${prefix}_BASE_URL`]: `${wire.origin}/${dialect}/v1` },
+    });
+    run.child.stdin?.end();
+    const result = await run;
+    expect(result.stdout).toContain('managed-system-one-ok');
+    const journal = await readFile(path.join(sessions, 'managed-decision.jsonl'), 'utf8');
+    const tool = journal.trim().split('\n').map(line => JSON.parse(line)).find(row => row.type === 'message' && row.role === 'tool');
+    expect(tool).toMatchObject({ metadata: { codemode: { store: { answer: { value: true } } } },
+      usage: { inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 } });
+    expect(tool.usage.costUsd).toBeCloseTo(cost, 14);
+    expect(wire.failure).toBeUndefined();
+    expect(wire.calls.map(call => [call.path, call.model, call.key])).toEqual(['chat/completions', 'systemone', 'chat/completions']
+      .map((route, i) => [`/${dialect}/v1/${route}`, i === 1 ? decision : chat, `Bearer ${key}`]));
+    expect(journal + result.stdout + result.stderr).not.toContain(key);
+  } finally { await wire.close(); await rm(root, { recursive: true, force: true }); }
+}, 30_000);
 
 describe('emitted CLI mixed OpenCode Zen composition', () => {
   it.each([
@@ -46,7 +74,7 @@ describe('emitted CLI mixed OpenCode Zen composition', () => {
         child.stdin.end(mode === 'rpc' ? [{ type: 'get_available_models', id: 'zen-models' }, { type: 'get_state', id: 'zen-state' }, { type: 'get_available_thinking_levels', id: 'zen-levels' }, { type: 'prompt', id: 'zen-prompt', message: 'hello' }].map(command => JSON.stringify(command)).join('\n') + '\n' : '');
       });
       expect(result, result.stderr).toMatchObject({ code: 0, signal: null }); expect(result.stdout).toContain('native-opencode-cli-ok'); expect(result.stdout + result.stderr).not.toContain(key);
-      if (mode !== 'print') { const records = result.stdout.trim().split('\n').map(line => JSON.parse(line)); expect(records.find(record => record.type === 'message_end' && record.message?.role === 'assistant')?.message.api).toBe(api); if (mode === 'rpc') { expect(records.find(record => record.id === 'zen-state')?.data.model).toMatchObject({ ...profile, reasoning: true }); expect(records.find(record => record.id === 'zen-state')?.data.thinkingLevel).toBe(selected); expect(records.find(record => record.id === 'zen-levels')?.data.levels).toEqual(a ? ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] : g ? ['low', 'medium', 'high'] : r ? ['off', 'low', 'medium', 'high', 'xhigh', 'max'] : ['low', 'high', 'max']); expect(records.find(record => record.id === 'zen-models')?.data.models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(83); } }
+      if (mode !== 'print') { const records = result.stdout.trim().split('\n').map(line => JSON.parse(line)); expect(records.find(record => record.type === 'message_end' && record.message?.role === 'assistant')?.message.api).toBe(api); if (mode === 'rpc') { expect(records.find(record => record.id === 'zen-state')?.data.model).toMatchObject({ ...profile, reasoning: true }); expect(records.find(record => record.id === 'zen-state')?.data.thinkingLevel).toBe(selected); expect(records.find(record => record.id === 'zen-levels')?.data.levels).toEqual(a ? ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] : g ? ['low', 'medium', 'high'] : r ? ['off', 'low', 'medium', 'high', 'xhigh', 'max'] : ['low', 'high', 'max']); expect(records.find(record => record.id === 'zen-models')?.data.models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(84); } }
       expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(1); expect(calls[0].url).toBe('/owned%2Fzen/v1/' + (a ? 'messages' : g ? 'models/' + encodeURIComponent(model) + ':streamGenerateContent?alt=sse' : r ? 'responses' : 'chat/completions')); if (!g) expect(calls[0].body).toMatchObject({ model, stream: true }); expect(calls[0].headers['x-opencode-session']).toEqual(expect.any(String)); expect(calls[0].headers['session-id']).toBeUndefined();
       if (a) { expect(calls[0].headers['x-api-key']).toBe(key); expect(calls[0].body).toMatchObject({ max_tokens: 128000, thinking: thinking === 'off' ? { type: 'disabled' } : { type: 'adaptive', display: 'summarized' } }); expect(calls[0].body.output_config).toEqual(thinking === 'off' ? undefined : { effort: 'high' }); }
       else if (g) { expect(calls[0].headers['x-goog-api-key']).toBe(key); expect(calls[0].headers.authorization).toBeUndefined(); expect(calls[0].body.generationConfig.thinkingConfig).toEqual({ includeThoughts: true, thinkingLevel: selected.toUpperCase() }); expect(calls[0].body.generationConfig).not.toHaveProperty('maxOutputTokens'); }

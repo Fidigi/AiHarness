@@ -5,6 +5,8 @@ import type { Message, MessageContentBlock, ProviderConfig } from '../types/inde
 import type { ProviderOAuthCredential } from './credentials.js';
 import { GITHUB_COPILOT_MODELS, type GitHubCopilotChatOptions } from './github-copilot.js';
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from './provider-network.js';
+import { ProviderContextOverflowError } from './context-overflow.js';
+import { SpecializedModelError, SpecializedModels } from './specialized-models.js';
 
 const fixture = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8')) as {
   rows: { model: string; api: string; case: string; expectedPath: string; expectedBody: Record<string, unknown>; expectedHeaders: Record<string, string>; responseEvents: unknown[] }[];
@@ -41,7 +43,112 @@ function response(events: unknown[]): Response {
 }
 afterEach(() => vi.restoreAllMocks());
 
+describe('Copilot Decisions', () => {
+  const system = 'microsoft-decision-1', luna = 'gpt-6-luna-decisions';
+  const subscription = (ids?: string[]): ProviderOAuthCredential => ({ ...credential(),
+    accessToken: 'tid=disposable;proxy-ep=proxy.business.githubcopilot.com',
+    subscription: { provider: 'github-copilot', availableModelIds: ['gpt-5-mini', luna, system], availableClassifierModelIds: ids } });
+  const question = { approved: { type: 'boolean' as const, prompt: 'Approved?' } };
+  it('uses the pinned routes and typed answers, including observed cache accounting and failed responses', async () => {
+    const provider = new providers.GitHubCopilotProvider({ type: 'github-copilot', model: 'gpt-5-mini',
+      baseUrl: 'https://unrelated.invalid', apiKey: 'not-the-account-token', customHeaders: { 'X-Api-Key': 'not-the-account-token' } }, async () => subscription([system, luna, 'unknown']));
+    const peer = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected fixture request'));
+    const sdk = new SpecializedModels(provider);
+    expect(sdk.getAvailableOfType('classifier')).toEqual([]);
+    expect(await provider.getAvailableModels()).toEqual(['gpt-5-mini']);
+    expect(peer).not.toHaveBeenCalled();
+    expect(sdk.getAvailableOfType('classifier')).toMatchObject([
+      { id: luna, api: 'openai-decisions', imageInput: true, contextWindow: 872000 }, { id: system, api: 'typesafe-system-one', contextWindow: 32768 },
+    ]);
+    const usage = { input_tokens: 272001, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } };
+    const answer = { approved: { value: true, probabilities: [{ value: true, probability: 0.75 }, { value: false, probability: 0.25 }] } };
+    const images = [{ mediaType: 'image/png' as const, data: image.url.split(',')[1] }];
+    await expect(sdk.classifyQuestions({ model: system, state: {}, questions: question, images })).rejects.toThrow('image');
+    for (const model of [system, luna]) {
+      const decisions = model === luna;
+      peer.mockImplementationOnce(async (url, init) => {
+        expect(String(url)).toBe(`https://api.business.githubcopilot.com/v1/${decisions ? 'decisions' : 'systemone'}`);
+        expect(init).toMatchObject({ method: 'POST', redirect: 'manual' });
+        const headers = new Headers(init?.headers);
+        expect(headers.get('authorization')).toBe(`Bearer ${subscription().accessToken}`);
+        expect(headers.get('editor-plugin-version')).toBe('copilot-chat/0.35.0');
+        expect(headers.get('x-api-key')).toBeNull();
+        expect(headers.get('x-initiator')).toBeNull();
+        const body = JSON.parse(String(init?.body));
+        if (decisions) {
+          expect(body).toMatchObject({ model, input: [{ role: 'user', content: [{ type: 'input_text', text: '{"probe":true}' },
+            { type: 'input_image', image_url: image.url }] }], questions: [{ name: 'approved', type: 'predicate' }] });
+        } else expect(body).toEqual({ model, state: { probe: true }, questions: { approved: { type: 'noul', instructions: 'Approved?', criteria: { true: 'true', false: 'false' } } } });
+        return Response.json({ answers: decisions ? [{ name: 'approved', type: 'predicate', probability: 0.75 }]
+          : { approved: { type: 'noul', noul: 0.75 } }, usage });
+      });
+      const result = await sdk.classifyQuestions({ model, state: { probe: true }, questions: question, ...(decisions ? { images } : {}) });
+      expect(result.answers).toEqual(answer);
+      expect(result.usage).toMatchObject({ inputTokens: 271996, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 272003 });
+      expect(result.usage?.costUsd).toBeCloseTo(decisions ? 0.0544002 : 0.011423832, 12);
+    }
+    peer.mockResolvedValueOnce(Response.json({ answers: [], usage }));
+    const error = await sdk.classifyQuestions({ model: luna, state: {}, questions: question }).catch(error => error);
+    expect(error).toBeInstanceOf(SpecializedModelError);
+    expect(error.usage.totalTokens).toBe(272003);
+    peer.mockResolvedValueOnce(new Response('disposable private failure', { status: 503 }));
+    await expect(sdk.classifyQuestions({ model: luna, state: {}, questions: question })).rejects.toThrow('Specialized model operation failed or was cancelled.');
+    expect(peer).toHaveBeenCalledTimes(4);
+  });
+
+  it('retires a held classifier body with the subscription network lifetime', async () => {
+    const scope = createProviderNetworkScope();
+    const provider = new providers.GitHubCopilotProvider({ type: 'github-copilot', model: 'gpt-5-mini',
+      [PROVIDER_NETWORK_SCOPE]: scope } as ProviderConfig, async () => subscription([system]));
+    const cancel = vi.fn();
+    let reading!: () => void;
+    const started = new Promise<void>(resolve => { reading = resolve; });
+    const peer = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new ReadableStream({
+      pull() { reading(); return new Promise<void>(() => {}); }, cancel,
+    }, { highWaterMark: 0 })));
+    await provider.getAvailableModels();
+    const pending = new SpecializedModels(provider).classifyQuestions({ model: system, state: {}, questions: question });
+    const refused = expect(pending).rejects.toThrow();
+    await started;
+    await closeProviderNetworkDispatchers(scope, { permanent: true });
+    await refused;
+    expect(provider.getSpecializedModels()).toEqual([]);
+    expect(cancel).toHaveBeenCalledOnce(); expect(peer).toHaveBeenCalledOnce();
+  });
+
+  it('fails closed without a current grant and never dispatches a selection across an account change', async () => {
+    let current: ProviderOAuthCredential | undefined = subscription();
+    const provider = candidate('gpt-5-mini', async () => current), sdk = new SpecializedModels(provider);
+    const peer = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected fixture request'));
+    const request = { model: system, state: {}, questions: question };
+    await provider.getAvailableModels(); expect(sdk.getAvailableOfType('classifier')).toEqual([]);
+    await expect(provider.classifyQuestions(request)).rejects.toThrow('not available');
+    current = subscription([system]); await provider.getAvailableModels();
+    current = { ...subscription([system]), refreshToken: 'disposable-different-account' };
+    await expect(sdk.classifyQuestions(request)).rejects.toThrow('Specialized model operation failed or was cancelled.');
+    current = subscription([]);
+    await expect(sdk.classifyQuestions(request)).rejects.toThrow('Specialized model operation failed or was cancelled.');
+    expect(sdk.getAvailableOfType('classifier')).toEqual([]);
+    expect(peer).not.toHaveBeenCalled();
+  });
+});
+
 describe('Copilot A/C/R transport', () => {
+  it.each(continuation.rows.filter((row, index, rows) => rows.findIndex(other => other.api === row.api) === index))(
+    'retains the typed HTTP 413 size refusal through $api without replay or public output', async row => {
+      const provider = candidate(row.model), messages = history('user', row.model);
+      const transport = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+        expect(String(url)).toBe(`https://api.individual.githubcopilot.com${row.seed.path}`);
+        expect(new Headers(init?.headers).get('authorization')).toBe('Bearer disposable-copilot-routing-reference');
+        return Response.json({ message: 'failed to parse request', code: '' }, { status: 413 });
+      });
+      await expect(provider.chat(messages)).rejects.toBeInstanceOf(ProviderContextOverflowError);
+      const chunk = vi.fn(), complete = vi.fn();
+      await expect(provider.streamChat(messages, chunk, complete)).rejects.toEqual(new ProviderContextOverflowError());
+      expect(chunk).not.toHaveBeenCalled(); expect(complete).not.toHaveBeenCalled();
+      expect(transport).toHaveBeenCalledTimes(2);
+    });
+
   it.each(continuation.rows)('captures and replays owned $api/$model/$lane without leaking foreign private content', async row => {
     const provider = candidate(row.model), transport = vi.spyOn(globalThis, 'fetch');
     const options: GitHubCopilotChatOptions = { systemPrompt: 'Copilot continuation system', tools: continuation.tools, maxTokens: 4096, cacheRetention: 'none' };

@@ -61,6 +61,25 @@ describe('JsonlSessionStore', () => {
     await cleanup(tempDir);
   });
 
+  it('anchors an explicitly selected file without creating its parent or resurrecting it on write', async () => {
+    const archive = new JsonlSessionStore(path.join(tempDir, 'archive'));
+    const primary = path.join(tempDir, 'new-journals');
+    const original = await new SessionManager({ store: archive }).create({ id: 'outside', title: 'Original' });
+    const file = archive.getSessionFilePath(original.id)!;
+    const scoped = new JsonlSessionStore(primary, true, file);
+    expect(await scoped.listSessionIds()).toEqual([]);
+    expect(await scoped.loadSession(original.id)).toMatchObject({ title: 'Original' });
+    await expect(fs.lstat(primary)).rejects.toMatchObject({ code: 'ENOENT' });
+    await fs.rm(file);
+    await expect(scoped.saveSession(original)).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(scoped.appendMessage(original.id, 'user', 'not persisted')).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(scoped.saveSession(original, [], { requireAbsent: true })).rejects.toThrow('Selected session ID is reserved.');
+    await expect(fs.lstat(file)).rejects.toMatchObject({ code: 'ENOENT' });
+    await fs.rm(path.dirname(file), { recursive: true });
+    await expect(scoped.appendMessage(original.id, 'user', 'not persisted')).rejects.toThrow('Session directory is unavailable.');
+    await expect(fs.lstat(path.dirname(file))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
   describe('ensureDir()', () => {
     it('should create the sessions directory if it does not exist', async () => {
       const nonExistentPath = path.join(tempDir, 'non-existent');

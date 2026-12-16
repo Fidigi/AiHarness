@@ -17,12 +17,17 @@ describe('emitted CLI native Bedrock stream', () => {
     const cwd = path.join(root, 'project'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
     const calls: Array<{ url?: string; authorization?: string; authHeaders: string[]; body: Record<string, unknown> }> = [];
     let fixtureError: unknown;
+    const throttle = mode === 'json' && auth === 'bearer';
     const upstream = createServer(async (request, response) => {
       try {
         let text = ''; for await (const chunk of request) { text += chunk; expect(text.length).toBeLessThan(2_000_000); }
         calls.push({ url: request.url, authorization: request.headers.authorization, authHeaders: Object.keys(request.headers).filter(name => name.startsWith('x-amz-')), body: JSON.parse(text) });
         response.writeHead(200, { 'content-type': 'application/vnd.amazon.eventstream' });
-        if (calls.length === 1) response.end(Buffer.concat([
+        if (throttle && calls.length === 1) {
+          response.end(frame('throttlingException', { message: 'Too many tokens, please wait before trying again. private-bedrock-throttle' }, 'exception'));
+          return;
+        }
+        if (calls.length === (throttle ? 2 : 1)) response.end(Buffer.concat([
           frame('messageStart', { role: 'assistant' }),
           frame('contentBlockStart', { contentBlockIndex: 0, start: { toolUse: { toolUseId: 'read-file', name: 'read' } } }),
           frame('contentBlockDelta', { contentBlockIndex: 0, delta: { toolUse: { input: '{"path":"fixture.txt"}' } } }),
@@ -30,7 +35,7 @@ describe('emitted CLI native Bedrock stream', () => {
           frame('metadata', { usage: { inputTokens: 3, outputTokens: 1, totalTokens: 4 } }),
         ]));
         else {
-          expect(JSON.stringify(calls[1].body.messages)).toContain('tool-roundtrip-ok');
+          expect(JSON.stringify(calls.at(-1)?.body.messages)).toContain('tool-roundtrip-ok');
           response.end(bedrockText('native-bedrock-cli-ok', 'end_turn', { inputTokens: 7, outputTokens: 2, cacheReadInputTokens: 3, totalTokens: 12 }));
         }
       } catch (error) { fixtureError = error; response.writeHead(500); response.end('Invalid Bedrock fixture'); }
@@ -39,7 +44,7 @@ describe('emitted CLI native Bedrock stream', () => {
     try {
       await mkdir(cwd); await writeFile(path.join(cwd, 'fixture.txt'), 'tool-roundtrip-ok');
       await mkdir(path.join(agent, 'extensions'), { recursive: true });
-      await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ cacheWarming: 'off' }));
+      await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ cacheWarming: 'off', ...(throttle ? { retry: { enabled: true, maxRetries: 1, baseDelayMs: 20 } } : {}) }));
       await writeFile(path.join(agent, 'extensions/bedrock.mjs'), `import { BedrockProvider } from ${JSON.stringify(core)};
         export default api => api.registerProvider('operator-bedrock', { defaultConfig: { model: 'fixture:0' },
           create(config) { return new BedrockProvider({ ...config, accessKeyId: 'DISPOSABLECLI', secretAccessKey: 'disposableclisecret',
@@ -61,7 +66,12 @@ describe('emitted CLI native Bedrock stream', () => {
       const assistant = records.find(record => record.type === 'message_end' && JSON.stringify(record.message?.content).includes('native-bedrock-cli-ok'));
       expect(assistant?.message).toMatchObject({ content: [{ type: 'text', text: 'native-bedrock-cli-ok' }], api: 'bedrock-converse-stream' });
       if (mode === 'rpc') expect(records.find(record => record.id === 'state')?.data.model.api).toBe('bedrock-converse-stream');
-      expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(2);
+      expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(throttle ? 3 : 2);
+      if (throttle) {
+        expect(calls[1].body).toEqual(calls[0].body);
+        expect(records.filter(record => record.type === 'auto_retry_start')).toHaveLength(1);
+        expect(records.filter(record => record.type === 'auto_retry_end')).toEqual([expect.objectContaining({ success: true })]);
+      }
       expect(calls[0]).toMatchObject({ url: '/proxy/model/fixture%3A0/converse-stream', authorization: auth === 'sigv4' ? expect.stringContaining('Credential=DISPOSABLECLI/') : 'Bearer disposable:cli:bearer', body: { messages: expect.any(Array) } });
       if (auth === 'bearer') for (const call of calls) { expect(call.authorization).toBe('Bearer disposable:cli:bearer'); expect(call.authHeaders).toEqual([]); }
       const entries = (await Promise.all((await readdir(sessions)).filter(name => name.endsWith('.jsonl')).map(name => readFile(path.join(sessions, name), 'utf8'))))
@@ -69,7 +79,8 @@ describe('emitted CLI native Bedrock stream', () => {
       expect(entries).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', api: 'bedrock-converse-stream',
         usage: expect.objectContaining({ inputTokens: 7, cacheReadTokens: 3, outputTokens: 2, totalTokens: 12 }) }));
       expect(JSON.stringify(entries) + result.stdout + result.stderr).not.toContain('disposableclisecret');
-      expect(JSON.stringify(entries) + result.stdout + result.stderr).not.toContain('disposable:cli:bearer');
+      expect(JSON.stringify(entries) + result.stdout + result.stderr).not.toMatch(/disposable:cli:bearer|private-bedrock-throttle/);
+      if (throttle) expect(entries.filter(entry => entry.type === 'compaction')).toEqual([]);
     } finally {
       upstream.closeAllConnections(); await new Promise<void>(resolve => upstream.close(() => resolve())); await rm(root, { recursive: true, force: true });
     }

@@ -89,13 +89,31 @@ describe('original Azure scoped declarations and physical policies', () => {
       const provider = ProviderFactory.create({ ...config(profile.id), apiKey: undefined });
       expect(provider.getModelApi?.(profile.id)).toBe(profile.api);
       const rows = getProviderPublishedModels(provider)!;
-      expect(rows).toHaveLength(45);
       expect(rows.find(row => row.id === profile.id)).toMatchObject({ name: profile.name, api: profile.api,
         contextWindow: profile.contextWindow, maxOutputTokens: profile.maxTokens, capabilities: { reasoning: profile.reasoning },
         pricing: { inputPerMillion: profile.cost.input, outputPerMillion: profile.cost.output,
           cacheReadPerMillion: profile.cost.cacheRead, cacheWritePerMillion: profile.cost.cacheWrite } });
     }
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each(['native', 'responses'] as const)('keeps Azure %s withdrawals out of passive listings but retains explicit deployments', async azureApi => {
+    const model = 'o3-mini';
+    const ordinary = ProviderFactory.create({ ...config('gpt-4o'), azureApi });
+    expect(await ordinary.getAvailableModels()).toEqual([]);
+    expect(getProviderPublishedModels(ordinary)).toHaveLength(azureApi === 'native' ? 35 : 34);
+    expect(ordinary.getPublishedModels?.()?.some(row => row.id === model)).toBe(false);
+    const configured = ProviderFactory.create({ ...config('gpt-4o'), azureApi, azureDeploymentMap: { [model]: 'explicit-deployment' } });
+    expect(configured.getPublishedModels?.()).toContainEqual(expect.objectContaining({ id: model, contextWindow: 200000, api: 'azure-openai-responses' }));
+    const fetch = vi.fn(async (_url: string, _init: RequestInit) => completed()); vi.stubGlobal('fetch', fetch);
+    const answer = await configured.chat(messages, { model });
+    expect(answer).toMatchObject({ model, api: 'azure-openai-responses' });
+    expect(answer.usage?.costUsd).toBeCloseTo((7 * 1.1 + 3 * 0.55 + 2 * 4.4) / 1e6, 12);
+    expect(fetch).toHaveBeenCalledOnce();
+    const [url, request] = fetch.mock.calls[0]!;
+    expect(new URL(url).pathname).toBe('/openai/v1/responses');
+    expect(JSON.parse(String(request.body)).model).toBe('explicit-deployment');
+    expect(new Headers(request.headers).get('api-key')).toBe(config(model).apiKey);
   });
 
   it('dispatches native v1 per turn while retaining explicit selectors and legacy endpoints', async () => {

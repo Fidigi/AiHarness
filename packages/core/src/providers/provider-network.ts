@@ -9,7 +9,7 @@ import type { AgentProviderNetworkSettings } from '../config/agent-settings.js';
 import { AgentAbortError } from '../agent/agent-errors.js';
 import { interceptProviderHeaders, hasExtensionProviderTransport, observeProviderResponse, bindProviderResponseSignal, ExtensionProviderTransportError } from '../extensions/provider-transport-hooks.js';
 
-const RETRYABLE_STATUSES = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
+const RETRYABLE_STATUSES = new Set([408, 409, 425, 429, 500, 502, 503, 504, 520, 524, 525]);
 const nonRetryableSignals = new WeakSet<AbortSignal>();
 /** Internal paid-refresh authority; never changes the provider's foreground policy. */
 export function disableProviderNetworkRetries(signal: AbortSignal): void { nonRetryableSignals.add(signal); }

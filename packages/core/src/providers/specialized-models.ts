@@ -9,7 +9,10 @@ export interface SpecializedModel { id: string; type: SpecializedModelType; prov
   name?: string; api?: string; contextWindow?: number; pricing?: ModelPricing }
 export interface ClassificationRequest { model: string; input: string; labels: string[]; images?: GeneratedImage[] }
 export interface ClassificationResult { label: string; usage?: TokenUsage }
-export interface ImageGenerationRequest { model: string; prompt: string; count?: number; size?: '256x256' | '512x512' | '1024x1024' }
+export interface ImageGenerationRequest {
+  model: string; prompt: string; count?: number; size?: '256x256' | '512x512' | '1024x1024';
+  aspectRatio?: string; resolution?: '1K' | '2K' | '4K'; images?: GeneratedImage[];
+}
 export interface GeneratedImage { mediaType: 'image/png' | 'image/jpeg' | 'image/webp'; data: string }
 export interface ImageGenerationResult { images: GeneratedImage[]; usage?: TokenUsage }
 /** The host SDK may bind an operation's physical API independently of its model ID. */
@@ -52,13 +55,19 @@ function copyClassificationRequest(request: ClassificationRequest): Classificati
   return { model: request.model, input: request.input, labels: [...request.labels],
     ...(request.images === undefined ? {} : { images: validateGeneratedImages(request.images, SPECIALIZED_MODEL_LIMITS.images) }) };
 }
+export function validImageGeometry(value: Record<string, unknown>): value is Record<string, unknown> & Pick<ImageGenerationRequest, 'aspectRatio' | 'resolution'> {
+  return (value.aspectRatio === undefined || (typeof value.aspectRatio === 'string'
+    && /^[1-9]\d?:[1-9]\d?(?![\s\S])/u.test(value.aspectRatio)))
+    && (value.resolution === undefined || value.resolution === '1K' || value.resolution === '2K' || value.resolution === '4K');
+}
 export function validateImageGenerationRequest(value: unknown): asserts value is ImageGenerationRequest {
-  if (!object(value) || Object.keys(value).some(key => !['model', 'prompt', 'count', 'size'].includes(key))
-    || !text(value.model, 500) || !text(value.prompt, SPECIALIZED_MODEL_LIMITS.inputBytes)
+  if (!object(value) || Object.keys(value).some(key => !['model', 'prompt', 'count', 'size', 'aspectRatio', 'resolution', 'images'].includes(key))
+    || !text(value.model, 500) || !text(value.prompt, SPECIALIZED_MODEL_LIMITS.inputBytes) || !validImageGeometry(value)
     || (value.count !== undefined && (!Number.isSafeInteger(value.count) || Number(value.count) < 1 || Number(value.count) > SPECIALIZED_MODEL_LIMITS.images))
     || (value.size !== undefined && !['256x256', '512x512', '1024x1024'].includes(String(value.size)))) {
     throw new Error('Invalid image generation request.');
   }
+  if (value.images !== undefined) validateGeneratedImages(value.images, SPECIALIZED_MODEL_LIMITS.images);
 }
 function safeUsage(value: unknown): TokenUsage | undefined {
   if (!object(value)) return undefined;
@@ -66,6 +75,10 @@ function safeUsage(value: unknown): TokenUsage | undefined {
   for (const key of ['inputTokens', 'outputTokens', 'cacheReadTokens', 'cacheWriteTokens', 'totalTokens', 'costUsd'] as const) {
     const item = value[key];
     if (typeof item === 'number' && Number.isFinite(item) && item >= 0 && item <= Number.MAX_SAFE_INTEGER) usage[key] = item;
+  }
+  for (const key of ['reasoningTokens', 'imageOutputTokens'] as const) {
+    const item = value[key];
+    if (typeof item === 'number' && Number.isSafeInteger(item) && item >= 0 && usage.outputTokens !== undefined && item <= usage.outputTokens) usage[key] = item;
   }
   return Object.keys(usage).length ? usage : undefined;
 }
@@ -208,13 +221,16 @@ export class SpecializedModels {
   }
   async generateImages(request: ImageGenerationRequest, options: SpecializedModelOptions = {}): Promise<ImageGenerationResult> {
     validateImageGenerationRequest(request);
-    this.resolve('image', request.model);
+    const initial = this.resolve('image', request.model);
+    if (request.images && !initial.model.imageInput) throw new Error('Image model does not support reference images.');
+    request = { ...request, ...(request.images ? { images: validateGeneratedImages(request.images) } : {}) };
     return this.bounded(options.signal, async signal => {
       const transformed = this.before ? await this.before('image', request, signal) : request;
       validateImageGenerationRequest(transformed);
       if (signal.aborted) throw new Error('Cancelled.');
       request = transformed;
       const selected = this.resolve('image', request.model), model = selected.model;
+      if (request.images && !model.imageInput) throw new Error('Image model does not support reference images.');
       const result = await selected.provider.generateImages({ ...request, model: model.model }, { signal });
       this.assertCurrent('image', request.model, selected, result.usage);
       return { images: validateGeneratedImages(result.images, request.count ?? 1), usage: safeUsage(result.usage) };

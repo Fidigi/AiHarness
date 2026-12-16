@@ -142,18 +142,22 @@ describe('explicit native Ant Ling C SDK', () => {
     expect(calls[0].body.max_tokens).toBe(64); expect(calls[0].body).not.toHaveProperty('reasoning');
   });
 
-  it('publishes three immutable text-only profiles and defensive metadata without factory or discovery', async () => {
+  it('publishes the new immutable default and the three earlier text-only profiles without discovery', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.AntLingProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl });
-    expect(providers.ANT_LING_MODELS.map(profile => profile.id)).toEqual(ids); expect(Object.isFrozen(providers.ANT_LING_MODELS)).toBe(true);
+    const model = 'Ling-3.1-flash', catalogue = [...ids, model];
+    expect(providers.ANT_LING_MODELS.map(profile => profile.id)).toEqual(catalogue); expect(Object.isFrozen(providers.ANT_LING_MODELS)).toBe(true);
     expect(providers.ANT_LING_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput))).toBe(true);
-    expect(await provider.getAvailableModels()).toEqual(ids); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(ids[0]); expect(providers.ProviderFactory.has('ant-ling')).toBe(false);
+    expect(await provider.getAvailableModels()).toEqual(catalogue); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(model); expect(providers.ProviderFactory.has('ant-ling')).toBe(false);
+    expect(getProviderPublishedModel('anthropic', model, provider)).toMatchObject({ contextWindow: 1_000_000, maxOutputTokens: 32_768,
+      pricing: { inputPerMillion: 0.3, outputPerMillion: 0.9, cacheReadPerMillion: 0.06, cacheWritePerMillion: 0 } });
+    expect(getSupportedThinkingLevels('anthropic', model, undefined, provider)).toEqual(['off', 'high']);
     const row = getProviderPublishedModel('anthropic', ids[2], provider)!;
     expect(row).toMatchObject({ name: 'Ring 2.6 1T', api: 'openai-completions', contextWindow: 262144, maxOutputTokens: 65536, capabilities: { reasoning: true, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 0.06, outputPerMillion: 0.25, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } });
     row.contextWindow = 1; row.pricing!.inputPerMillion = 99; row.thinkingLevelMap!.high = 'foreign';
     expect(getProviderPublishedModel('anthropic', ids[2], provider)).toMatchObject({ contextWindow: 262144, thinkingLevelMap: { high: 'high', xhigh: 'xhigh' } });
     expect(getProviderPublishedModel('anthropic', 'claude-sonnet-4-6', provider)).toBeUndefined(); expect(getSupportedThinkingLevels('anthropic', ids[2], undefined, provider)).toEqual(['high', 'xhigh']);
     expect(getSupportedThinkingLevels('anthropic', ids[0], undefined, provider)).toEqual(['off']); expect(getSupportedThinkingLevels('anthropic', 'gpt-4o', undefined, provider)).toEqual(['off']);
-    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(ids); expect(calls).toEqual([]);
+    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(catalogue); expect(calls).toEqual([]);
   });
 
   it('owns system roles, nested Ring effort, supported non-strict tools and explicit output independently of aliases', async () => {
@@ -163,7 +167,9 @@ describe('explicit native Ant Ling C SDK', () => {
       expect(await provider.chat([message], { thinking: 'off', maxTokens: 64, systemPrompt: 'System', sessionId: 'not-cache-authority', cacheRetention: 'long', tools: [{ name: 'read', description: 'Read', parameters: { type: 'object' } }] })).toMatchObject({ provider: type, model: ids[2], api: 'openai-completions', content: 'Ready', usage: { promptTokens: 5, completionTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12, costUsd: (5 * 0.06 + 2 * 0.25) / 1e6 } });
     }
     for (const call of calls) { expect(call.url).toBe('/owned%2Fant-ling/v1/chat/completions'); expect(call.headers.authorization).toBe('Bearer disposable-ant-ling'); expect(call.headers['api-key']).toBeUndefined(); expect(call.body).toMatchObject({ max_tokens: 64, reasoning: { effort: 'high' }, messages: [{ role: 'system' }, { role: 'user' }], tools: [{ function: { strict: false } }] }); for (const key of ['max_completion_tokens', 'reasoning_effort', 'store', 'prompt_cache_key', 'prompt_cache_retention', 'thinking', 'tool_stream']) expect(call.body).not.toHaveProperty(key); }
-    await new providers.AntLingProvider({ type: 'operator', apiKey: 'disposable', baseUrl }).chat([message]); expect(calls.at(-1)!.body).not.toHaveProperty('max_tokens'); expect(calls.at(-1)!.body).not.toHaveProperty('reasoning');
+    await new providers.AntLingProvider({ type: 'operator', apiKey: 'disposable', baseUrl }).chat([message]);
+    expect(calls.at(-1)!.body).toMatchObject({ model: 'Ling-3.1-flash', thinking: { type: 'disabled' } });
+    expect(calls.at(-1)!.body).not.toHaveProperty('max_tokens'); expect(calls.at(-1)!.body).not.toHaveProperty('reasoning');
   });
 
   it('clamps Ring high/xhigh, keeps Ling nonreasoning and refuses unsupported models/images/caps before I/O', async () => {

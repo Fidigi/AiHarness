@@ -47,10 +47,10 @@ The first prompt concatenates trimmed stdin, Core's file text/labels and the fir
 | `--list-models [search]` | Configured-provider metadata and bounded optional discovery, not account entitlement |
 | `-c`, `--continue` | Newest session in the current workspace |
 | `-r`, `--resume` | Interactive selector; rejected in RPC |
-| `--session <path-or-id>` | Native file/exact/unambiguous-prefix lookup, without foreign file conversion |
+| `--session <path-or-id>` | Open one exact native file in place, or find an ID/prefix in normal storage. Opening a file does not change where new journals are written. No foreign file conversion. |
 | `--session-id <id>` | Exact ID open/create; bounded identifier grammar; conflicts with continue/resume/session |
 | `--fork <path-or-id>` | Related startup copy; incompatible with session/continue/resume/no-session; optional new exact ID |
-| `--session-dir <dir>` | Lookup/storage override; an explicitly selected file keeps its parent directory |
+| `--session-dir <dir>` | Normal lookup and new-journal storage override, even when `--session <path>` opens a file from another directory. |
 | `--agent-dir <dir>` | Agent startup profile instead of `AI_HARNESS_AGENT_DIR`, subject to the same pre-trust and path checks; belongs before extension-contributed options. Standalone commands still use the environment selector. |
 | `--no-session` | Process-local memory journal; incompatible with persisted source selectors/fork |
 | `-n`, `--name <name>` | Nonempty startup display name |

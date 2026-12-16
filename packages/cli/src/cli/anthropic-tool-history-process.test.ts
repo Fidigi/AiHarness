@@ -11,16 +11,20 @@ it('keeps native initial declarations and loadout deltas across CLI restart/offl
   const setupStarted = performance.now(), deadline = setupStarted + 25_000; // Three launches share one budget below the30s parent.
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-tool-history-cli-')), cwd = path.join(root, 'work'), home = path.join(root, 'home'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions'), extension = path.join(root, 'tools.mjs'), effects = path.join(root, 'effects.txt');
   await mkdir(cwd); await mkdir(home); await mkdir(agent); await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ cacheWarming: 'off' }));
-  const parameters = { type: 'object', properties: { value: { type: 'string' } }, required: ['value'] }, initial = [{ name: 'history_lookup', description: 'Original lookup', parameters }, { name: 'history_retired', description: 'Retired implementation', parameters }], latest = [{ name: 'history_lookup', description: 'Replacement lookup', parameters }, { name: 'history_added', description: 'New implementation', parameters }];
+  const parameters = { $schema: 'http://json-schema.org/draft-07/schema#', type: 'object', properties: { value: { type: 'string' },
+    pair: { type: 'array', items: [{ type: 'string' }, { type: 'string' }], minItems: 2, maxItems: 2 } }, required: ['value'] };
+  const initial = [{ name: 'history_lookup', description: 'Original lookup', parameters }, { name: 'history_retired', description: 'Retired implementation', parameters }], latest = [{ name: 'history_lookup', description: 'Replacement lookup', parameters }, { name: 'history_added', description: 'New implementation', parameters }];
   const bodies: Array<Record<string, any>> = []; let failure: unknown;
   const server = createServer(await createLocalTLSFixture(root), async (request, response) => {
     try {
       expect(request.url).toBe('/native/v1/messages'); expect(request.headers['x-api-key']).toBe('synthetic-tool-history-cli-key'); expect(request.headers.authorization).toBeUndefined(); expect(request.headers['anthropic-beta']).toContain('inline-tools-2026-09-15');
       let text = ''; for await (const chunk of request) { text += chunk; expect(Buffer.byteLength(text)).toBeLessThan(2000000); } const body = JSON.parse(text); bodies.push(body); const count = bodies.length; expect(body.model).toBe(model);
       expect(body.tools.map((tool: { name: string }) => tool.name)).toEqual(['history_lookup', 'history_retired', '__aih_deferred_placeholder__']); expect(body.tools).toEqual(bodies[0].tools); expect(body.tools[2]).toMatchObject({ defer_loading: true });
+      expect(body.tools.slice(0, 2).map((tool: Record<string, unknown>) => tool.input_schema)).toEqual([parameters, parameters]);
       const updates = body.messages.filter((row: Record<string, any>) => Array.isArray(row.content) && row.content.some((block: Record<string, any>) => ['tool_addition', 'tool_removal'].includes(block.type)));
       if (count < 3) expect(updates).toHaveLength(0);
       else { expect(updates).toHaveLength(1); expect(updates[0].content[0]).toEqual({ type: 'tool_removal', tool: { type: 'tool_reference', name: 'history_retired' } }); expect(updates[0].content.slice(1).map((block: Record<string, any>) => [block.type, block.tool.definition.name, block.tool.definition.description])).toEqual(latest.map(tool => ['tool_addition', tool.name, tool.description])); if (count === 3) expect(updates[0].content.at(-1).cache_control).toEqual({ type: 'ephemeral' }); }
+      if (count >= 3) expect(updates[0].content.slice(1).map((block: Record<string, any>) => block.tool.definition.input_schema)).toEqual([parameters, parameters]);
       const results = body.messages.flatMap((row: Record<string, any>) => row.content ?? []).filter((block: Record<string, any>) => block.type === 'tool_result');
       if (count >= 4) { const denied = results.find((block: Record<string, any>) => block.tool_use_id === 'retired-call'); expect(denied).toMatchObject({ is_error: true }); expect(JSON.stringify(denied.content)).toContain('history_retired'); expect(await readFile(effects, 'utf8')).not.toContain('history_retired'); }
       if (count >= 5) expect(JSON.stringify(results.find((block: Record<string, any>) => block.tool_use_id === 'added-call')?.content)).toContain('version-2-result');

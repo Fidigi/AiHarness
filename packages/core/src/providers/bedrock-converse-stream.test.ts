@@ -52,6 +52,30 @@ const signedReference = JSON.parse(signedReferenceBytes.toString()) as {
 };
 
 describe('native Bedrock ConverseStream', () => {
+  it.each([false, true])('treats a Bedrock throttle as an ordinary retry only before output (visible=%s)', async visible => {
+    const throttle = frame('throttlingException', { message: 'Too many tokens, please wait before trying again. private-bedrock-throttle' }, 'exception');
+    const failed = visible ? Buffer.concat([frame('messageStart', { role: 'assistant' }),
+      frame('contentBlockDelta', { contentBlockIndex: 0, delta: { text: 'Visible prefix' } }), throttle]) : throttle;
+    const fetch = vi.fn().mockImplementationOnce(async () => response(failed))
+      .mockImplementationOnce(async () => response(bedrockText('Replayed once', 'end_turn', { inputTokens: 2, outputTokens: 1, totalTokens: 3 })));
+    vi.stubGlobal('fetch', fetch);
+    const onTextDelta = vi.fn(), onRetryStart = vi.fn();
+    const pending = streamProviderTurn({ provider: create(), providerName: 'bedrock', messages, tools: [],
+      extensionRegistry: new ExtensionRegistry(), cacheWarming: 'off', maxRetries: 1, retryDelayMs: 1, onTextDelta, onRetryStart });
+    if (visible) {
+      await expect(pending).rejects.toEqual(new Error('Bedrock streaming error.'));
+      expect(onTextDelta).toHaveBeenCalledExactlyOnceWith('Visible prefix');
+      expect(onRetryStart).not.toHaveBeenCalled();
+      expect(fetch).toHaveBeenCalledTimes(1);
+    } else {
+      await expect(pending).resolves.toMatchObject({ content: 'Replayed once', usage: { totalTokens: 3 } });
+      expect(onTextDelta).toHaveBeenCalledExactlyOnceWith('Replayed once');
+      expect(onRetryStart).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ error: new Error('Bedrock streaming error.') }));
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(fetch.mock.calls[0][1].body).toBe(fetch.mock.calls[1][1].body);
+    }
+  });
+
   it.each(signedReference.rows)('captures and replays the E13 Opus4.6 signed carrier ($case)', async row => {
     expect(createHash('sha256').update(signedReferenceBytes).digest('hex')).toBe('47cd20ee440e6a5aa334e8dc1367f2ea83b81ec3d23185f1f8a530721237366d');
     expect(signedReference.pinnedCommit).toBe('06a466935536f8c9bcacb2d5efc0fc021be1bdff');

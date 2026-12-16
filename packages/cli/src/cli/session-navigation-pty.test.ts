@@ -12,6 +12,52 @@ import { JsonlSessionStore, SessionManager } from '@ai-harness/core';
 
 const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 
+it.each(['default', 'explicit'] as const)('reopens an exact journal without changing the %s destination for new sessions', async placement => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-external-journal-'));
+  const cwd = path.join(root, 'work'), home = path.join(root, 'home'), agent = path.join(root, 'agent');
+  const archive = new JsonlSessionStore(path.join(root, 'archives'));
+  const destination = placement === 'default' ? path.join(home, '.ai-harness', 'sessions') : path.join(root, 'custom');
+  const normal = new JsonlSessionStore(destination);
+  let terminal: ReturnType<typeof spawnPty> | undefined;
+  let exited: { exitCode: number; signal?: number } | undefined;
+  let output = '';
+  const wait = (text: string) => vi.waitFor(() => expect(stripVTControlCharacters(output), JSON.stringify(exited)).toContain(text), { timeout: 2_000 });
+  const send = (line: string) => { output = ''; terminal!.write(`${line}\r`); };
+  try {
+    await mkdir(cwd); await mkdir(agent);
+    const source = new SessionManager({ store: archive });
+    const session = await source.create({ id: 'outside', title: 'Archived source', cwd });
+    await source.addMessage(session.id, { role: 'user', content: 'Archived prompt' });
+    await source.create({ id: 'unselected', title: 'Unselected archive', cwd });
+    const file = archive.getSessionFilePath(session.id)!;
+    const collision = placement === 'explicit' ? await new SessionManager({ store: normal }).create({ id: session.id, title: 'Normal collision', cwd }) : undefined;
+    terminal = spawnPty(process.execPath, [cli, '--offline', '--no-approve', '--no-extensions', '--no-context-files',
+      '--model', 'mock/mock-model', '--verbose', '--tui-mode', 'regular', '--theme', 'dark',
+      '--session', file, '--name', 'Resumed archive', ...(placement === 'explicit' ? ['--session-dir', destination] : [])], {
+      cwd, cols: 200, rows: 40, env: { PATH: process.env.PATH, HOME: home, AI_HARNESS_AGENT_DIR: agent, TERM: 'xterm-256color', NO_COLOR: '1' },
+    });
+    terminal.onData(text => { output += text; }); terminal.onExit(value => { exited = value; });
+    await wait('editor ready · Enter send');
+    expect((await archive.loadSession(session.id))?.title).toBe('Resumed archive');
+    if (!collision) await expect(readFile(path.join(destination, 'outside.jsonl'))).rejects.toMatchObject({ code: 'ENOENT' });
+    send('/list'); await wait('Resumed archive');
+    expect(stripVTControlCharacters(output)).not.toMatch(/Unselected archive|Normal collision/);
+    send('/fork outside 0 Forked from archive'); await wait('Forked session'); await wait('editor ready · Enter send');
+    send('/clone outside Cloned from archive'); await wait('Cloned session'); await wait('editor ready · Enter send');
+    send('/new New from archive'); await wait('Created:'); await wait('editor ready · Enter send');
+    send('/quit'); await vi.waitFor(() => expect(exited).toMatchObject({ exitCode: 0 }), { timeout: 2_000 });
+    const loaded = new SessionManager({ store: normal }); await loaded.loadAllSessions();
+    expect(loaded.list().map(row => row.title).sort()).toEqual([
+      'Cloned from archive', 'Forked from archive', 'New from archive', ...(collision ? ['Normal collision'] : []),
+    ]);
+    expect(loaded.list().find(row => row.title === 'Cloned from archive')?.messages.map(message => message.content)).toEqual(['Archived prompt']);
+    expect((await archive.listSessionIds()).sort()).toEqual(['outside', 'unselected']);
+  } finally {
+    if (terminal && !exited) terminal.kill();
+    await rm(root, { recursive: true, force: true });
+  }
+}, 15_000);
+
 describe.each(['regular', 'fullscreen'] as const)('real %s terminal session selector', mode => {
   it.each(['tree', 'fork', 'none'] as const)('owns /tree and double Escape (%s)', async action => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-selector-pty-'));

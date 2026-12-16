@@ -70,6 +70,29 @@ freeze(models);
 export const GITHUB_COPILOT_MODELS: readonly GitHubCopilotModel[] = models;
 const byId = new Map(models.map(model => [model.id, model]));
 
+// Pi 1.8.0 estimates, not Copilot subscription tariffs. These are never chat profiles.
+export const GITHUB_COPILOT_CLASSIFIERS = Object.freeze([
+  Object.freeze({ id: 'gpt-6-luna-decisions', name: 'GPT-6 Luna Decisions', type: 'classifier' as const, api: 'openai-decisions',
+    contextWindow: 872_000, imageInput: true,
+    pricing: Object.freeze({ inputPerMillion: 0.1, outputPerMillion: 0, cacheReadPerMillion: 0.1, cacheWritePerMillion: 0.1 }),
+    pricingTiers: Object.freeze([Object.freeze({ inputTokensAbove: 272_000, inputPerMillion: 0.2, outputPerMillion: 0, cacheReadPerMillion: 0.2, cacheWritePerMillion: 0.2 })]) }),
+  Object.freeze({ id: 'microsoft-decision-1', name: 'Microsoft-Decision-1', type: 'classifier' as const, api: 'typesafe-system-one',
+    contextWindow: 32_768, imageInput: false,
+    pricing: Object.freeze({ inputPerMillion: 0.042, outputPerMillion: 0, cacheReadPerMillion: 0, cacheWritePerMillion: 0 }) }),
+]);
+
+export function githubCopilotClassifierAccount(credential: ProviderOAuthCredential | undefined, now = Date.now()) {
+  const subscription = credential?.subscription;
+  if (credential?.version !== 1 || credential.type !== 'oauth' || subscription?.provider !== 'github-copilot'
+    || typeof credential.refreshToken !== 'string' || !credential.refreshToken
+    || !Number.isSafeInteger(credential.expiresAt) || credential.expiresAt! <= now
+    || !Array.isArray(subscription.availableClassifierModelIds)) return undefined;
+  return { origin: getGitHubCopilotBaseUrl(credential.accessToken, subscription.enterpriseDomain),
+    accessToken: credential.accessToken, grant: credential.refreshToken, enterpriseDomain: subscription.enterpriseDomain,
+    ids: new Set(GITHUB_COPILOT_CLASSIFIERS.filter(model => subscription.availableClassifierModelIds!.includes(model.id)).map(model => model.id)),
+    headers: models[0].headers };
+}
+
 export function githubCopilotModel(id: string): GitHubCopilotModel {
   const model = byId.get(id);
   if (!model) throw new Error('GitHub Copilot model is not supported.');

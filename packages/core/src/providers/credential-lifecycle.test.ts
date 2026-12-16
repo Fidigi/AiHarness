@@ -107,11 +107,11 @@ for (const persistent of [false, true]) {
       fetcher: (async (url, init) => {
         calls.push({ url: String(url), method: init?.method, authorization: new Headers(init?.headers).get('authorization') });
         return new Response(JSON.stringify(calls.length === 1 ? { token: copilotAccess, expires_at: 2000 }
-          : { data: [{ id: 'new-model', model_picker_enabled: true }] }));
+          : { data: [{ id: 'new-model', model_picker_enabled: true }, { id: 'microsoft-decision-1', capabilities: { type: 'decisions' } }] }));
       }) as typeof fetch,
     });
     const expected = { version: 1, type: 'oauth', accessToken: copilotAccess, refreshToken: original.refreshToken,
-      expiresAt: 1_700_000, subscription: { provider: 'github-copilot', availableModelIds: ['new-model'] } };
+      expiresAt: 1_700_000, subscription: { provider: 'github-copilot', availableModelIds: ['new-model'], availableClassifierModelIds: ['microsoft-decision-1'] } };
     expect(result?.credential).toEqual(expected);
     expect(calls).toEqual([
       { url: 'https://api.github.com/copilot_internal/v2/token', method: 'GET', authorization: `Bearer ${original.refreshToken}` },

@@ -16,10 +16,10 @@ describe('explicit mixed OpenRouter SDK', () => {
     expect(provider.canDiscoverModels()).toBe(false);
     expect(provider.getModelApi(a)).toBe('anthropic-messages'); expect(provider.getModelApi(overlap)).toBe('openai-completions');
     expect(provider.getModelApi(t)).toBe('typesafe-system-one');
-    expect(provider.getModelApi('black-forest-labs/flux-3-image')).toBe('openrouter-images');
+    expect(provider.getModelApi('black-forest-labs/flux-3-image')).toBe('openrouter-image-endpoint');
     expect(provider.getModelApi('future/private')).toBeUndefined();
     const models = new SpecializedModels(provider);
-    expect(models.getModelsOfType('image')).toHaveLength(61);
+    expect(models.getModelsOfType('image')).toHaveLength(76);
     expect(models.getModelsOfType('classifier')).toHaveLength(22);
     expect(models.getModelsOfType('image').find(profile => profile.id === overlap)?.api).toBe('openrouter-images');
     expect(models.getModelsOfType('classifier').find(profile => profile.id === `${overlap}:classifier`)).toMatchObject({ api: 'openai-completions', virtual: true });

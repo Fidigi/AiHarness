@@ -12,7 +12,7 @@ it('compacts and replays only the admitted Anthropic HTTP context overflow, with
   const cwd = path.join(root, 'work'), model = 'claude-sonnet-4-6';
   const overflow = { type: 'error', error: { type: 'invalid_request_error', message: 'prompt is too long: 250000 tokens > 200000 maximum; private fixture diagnostic' } };
   const received: { body: { model: string; stream?: boolean; messages: unknown[]; system?: unknown; tools?: unknown[] }; key: unknown; url?: string }[] = [];
-  let scenario: 'success' | 'repeat' | 'disabled' | 'visible', streams = 0;
+  let scenario: 'success' | 'repeat' | 'disabled' | 'visible' | 'size' | 'plugin', streams = 0;
   const upstream = createServer(async (request, response) => {
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(Buffer.from(chunk));
@@ -23,7 +23,9 @@ it('compacts and replays only the admitted Anthropic HTTP context overflow, with
       response.end(JSON.stringify({ id: 'summary', type: 'message', role: 'assistant', model,
         content: [{ type: 'text', text: 'Earlier facts retained' }], stop_reason: 'end_turn', usage: { input_tokens: 9, output_tokens: 3 } }));
     } else if ((++streams === 1 && scenario !== 'visible') || scenario === 'repeat') {
-      response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify(overflow));
+      const failure = scenario === 'size' ? { message: 'failed to parse request: private fixture diagnostic', code: '' }
+        : scenario === 'plugin' ? { error: { code: 'plugin_request_too_large', message: 'private fixture diagnostic' } } : overflow;
+      response.writeHead(scenario === 'size' ? 413 : 400, { 'Content-Type': 'application/json' }).end(JSON.stringify(failure));
     } else {
       const events = [
         { type: 'message_start', message: { id: 'foreground', type: 'message', role: 'assistant', model, content: [], usage: { input_tokens: 4 } } },
@@ -58,7 +60,7 @@ it('compacts and replays only the admitted Anthropic HTTP context overflow, with
     await services.trustManager.trust(cwd);
     const manager = services.sessionManager;
     manager.setCompactionSettings({ enabled: true, keepRecentTokens: 12 });
-    for (const mode of ['success', 'repeat', 'disabled', 'visible'] as const) {
+    for (const mode of ['success', 'repeat', 'disabled', 'visible', 'size', 'plugin'] as const) {
       scenario = mode;
       received.length = 0; streams = 0;
       const session = await manager.create({ cwd, model, autoCompaction: mode !== 'disabled' });
@@ -70,16 +72,18 @@ it('compacts and replays only the admitted Anthropic HTTP context overflow, with
       }
       const input = `Current prompt: ${mode}`;
       const response = await fetch(`${base}/api/agent/runs`, { method: 'POST', headers, body: JSON.stringify({
-        sessionId: session.id, cwd, provider: 'anthropic', model, toolPreset: 'chat-only', input, maxRetries: 2,
+        // Isolate overflow admission for an ordinary 400; generic retries are a separate policy.
+        sessionId: session.id, cwd, provider: 'anthropic', model, toolPreset: 'chat-only', input, maxRetries: mode === 'plugin' ? 0 : 2,
       }) });
       expect(response.status, mode).toBe(202);
       const { run } = await response.json();
       const final = await services.agentRuntime.wait(run.id);
+      const succeeded = mode === 'success' || mode === 'size';
       expect(final?.phase, JSON.stringify({ mode, error: final?.error,
         requests: received.map(({ body, url }) => ({ stream: body.stream, model: body.model, url })),
         compaction: services.agentRuntime.journal.replay(session.id).events.filter(event => event.type.startsWith('compaction.')),
-      })).toBe(mode === 'success' ? 'completed' : 'failed');
-      const recovered = mode === 'success' || mode === 'repeat';
+      })).toBe(succeeded ? 'completed' : 'failed');
+      const recovered = succeeded || mode === 'repeat';
       expect(received.map(row => row.body.stream === true), mode).toEqual(recovered ? [true, false, true] : [true]);
       expect(received.every(row => row.body.model === model && row.key === 'synthetic-overflow-key' && row.url === '/v1/messages')).toBe(true);
       if (recovered) {
@@ -94,10 +98,10 @@ it('compacts and replays only the admitted Anthropic HTTP context overflow, with
       expect(entries.filter(entry => entry.type === 'compaction')).toHaveLength(recovered ? 1 : 0);
       expect(entries.filter(entry => entry.type === 'message' && entry.role === 'user' && entry.content === input)).toHaveLength(1);
       expect(entries.filter(entry => entry.type === 'message' && entry.role === 'user' && entry.content.startsWith('old-'))).toHaveLength(3);
-      expect(entries.filter(entry => entry.type === 'message' && entry.content === 'Recovered answer')).toHaveLength(mode === 'success' ? 1 : 0);
+      expect(entries.filter(entry => entry.type === 'message' && entry.content === 'Recovered answer')).toHaveLength(succeeded ? 1 : 0);
       expect(entries.filter(entry => entry.type === 'message' && entry.content === 'Visible partial')).toHaveLength(mode === 'visible' ? 1 : 0);
       const usage = getSessionAccounting(entries, session.activeLeafId).active.usage;
-      if (recovered) expect(usage.totalTokens).toBe(mode === 'success' ? 18 : 12);
+      if (recovered) expect(usage.totalTokens).toBe(succeeded ? 18 : 12);
       const events = services.agentRuntime.journal.replay(session.id).events;
       expect(events.filter(event => event.type === 'retry.scheduled')).toEqual([]);
       expect(events.filter(event => event.type === 'run.completed' || event.type === 'run.failed')).toHaveLength(1);

@@ -126,10 +126,13 @@ describe('ModelCatalogService', () => {
     const overrides: CustomModelDefinition[] = [];
     const catalog = new ModelCatalogService(proxy, () => overrides);
     const models = (await catalog.getCatalog()).find(provider => provider.provider === 'mistral')!.models;
-    expect(models).toHaveLength(44); expect(models.every(model => model.api === 'openai-responses')).toBe(true);
+    expect(models).toHaveLength(34); expect(models.every(model => model.api === 'openai-responses')).toBe(true);
     expect(models.find(model => model.id === 'gpt-6-luna')).toMatchObject({ name: 'GPT-6 Luna', contextWindow: 272000, maxOutputTokens: 128000 });
     expect(catalog.getCapabilities('mistral', 'gpt-6-luna')).toEqual({ reasoning: true, imageInput: true, toolCalls: true });
     expect(catalog.getPricing('mistral', 'gpt-6-luna')).toEqual({ inputPerMillion: 0.1, outputPerMillion: 0.5, cacheReadPerMillion: 0.01, cacheWritePerMillion: 0.125 });
+    expect(models.some(model => model.id === 'o3-mini')).toBe(false);
+    expect(catalog.getCapabilities('mistral', 'o3-mini')).toEqual({ reasoning: true, imageInput: false, toolCalls: true });
+    expect(catalog.getPricing('mistral', 'o3-mini')).toEqual({ inputPerMillion: 1.1, outputPerMillion: 4.4, cacheReadPerMillion: 0.55, cacheWritePerMillion: 0 });
     overrides.push({ key: 'mistral:gpt-6-luna', provider: 'mistral', id: 'gpt-6-luna', name: 'Operator Luna', contextWindow: 777,
       capabilities: { reasoning: false, imageInput: false, toolCalls: false }, pricing: { inputPerMillion: 999 }, createdAt: new Date(0).toISOString(), updatedAt: new Date(0).toISOString() });
     expect((await catalog.getCatalog()).find(provider => provider.provider === 'mistral')?.models.find(model => model.id === 'gpt-6-luna')).toMatchObject({ name: 'Operator Luna', contextWindow: 777, pricing: { inputPerMillion: 999 } });

@@ -13,15 +13,21 @@ export interface AntLingProfile {
   readonly declaredInput: readonly 'text'[];
   readonly pricing: Readonly<Required<ModelPricing>>;
   readonly thinkingLevelMap?: Readonly<Record<PublishedThinkingLevel, string | null>>;
+  readonly thinkingFormat?: 'deepseek';
 }
+export const ANT_LING_DEFAULT_MODEL = 'Ling-3.1-flash';
 export const ANT_LING_MODELS: readonly AntLingProfile[] = Object.freeze([
   { id: 'Ling-2.6-1T', name: 'Ling 2.6 1T', reasoning: false, input: 0.06, output: 0.25 },
   { id: 'Ling-2.6-flash', name: 'Ling 2.6 Flash', reasoning: false, input: 0.01, output: 0.02 },
   { id: 'Ring-2.6-1T', name: 'Ring 2.6 1T', reasoning: true, input: 0.06, output: 0.25 },
+  { id: ANT_LING_DEFAULT_MODEL, name: 'Ling 3.1 Flash', reasoning: true, input: 0.3, output: 0.9, cacheRead: 0.06,
+    contextWindow: 1_000_000, maxOutputTokens: 32_768, thinkingFormat: 'deepseek' as const },
 ].map(row => Object.freeze({ id: row.id, name: row.name, reasoning: row.reasoning, api: 'openai-completions' as const,
-  contextWindow: 262144, maxOutputTokens: 65536, declaredInput: Object.freeze(['text'] as const),
-  pricing: Object.freeze({ inputPerMillion: row.input, outputPerMillion: row.output, cacheReadPerMillion: 0, cacheWritePerMillion: 0 }),
-  ...(row.reasoning ? { thinkingLevelMap: Object.freeze({ off: null, minimal: null, low: null, medium: null, high: 'high', xhigh: 'xhigh', max: null }) } : {}),
+  contextWindow: row.contextWindow ?? 262144, maxOutputTokens: row.maxOutputTokens ?? 65536, declaredInput: Object.freeze(['text'] as const),
+  pricing: Object.freeze({ inputPerMillion: row.input, outputPerMillion: row.output, cacheReadPerMillion: row.cacheRead ?? 0, cacheWritePerMillion: 0 }),
+  ...(row.thinkingFormat ? { thinkingFormat: row.thinkingFormat } : {}),
+  ...(row.reasoning ? { thinkingLevelMap: Object.freeze({ off: row.thinkingFormat ? 'off' : null, minimal: null, low: null, medium: null,
+    high: 'high', xhigh: row.thinkingFormat ? null : 'xhigh', max: null }) } : {}),
 })));
 const profiles = new Map(ANT_LING_MODELS.map(profile => [profile.id, profile]));
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -31,7 +37,11 @@ export function prepareAntLingChat(body: Record<string, unknown>, options?: Chat
   if (!PUBLISHED_THINKING_LEVELS.includes(requested)) throw new Error('Invalid Ant Ling thinking level.');
   delete body.reasoning_effort; delete body.reasoning; delete body.store; delete body.max_completion_tokens;
   delete body.prompt_cache_key; delete body.prompt_cache_retention;
-  if (profile.thinkingLevelMap) { const map = profile.thinkingLevelMap, selected = clampPublishedThinkingLevel(requested, PUBLISHED_THINKING_LEVELS.filter(level => map[level] !== null)); body.reasoning = { effort: map[selected] }; }
+  if (profile.thinkingLevelMap) {
+    const map = profile.thinkingLevelMap, selected = clampPublishedThinkingLevel(requested, PUBLISHED_THINKING_LEVELS.filter(level => map[level] !== null));
+    if (profile.thinkingFormat === 'deepseek') body.thinking = { type: selected === 'off' ? 'disabled' : 'enabled' };
+    else body.reasoning = { effort: map[selected] };
+  }
   if (options?.maxTokens !== undefined) { if (!Number.isSafeInteger(options.maxTokens) || options.maxTokens < 1 || options.maxTokens > profile.maxOutputTokens) throw new Error('Invalid Ant Ling output limit.'); body.max_tokens = options.maxTokens; }
   else delete body.max_tokens;
   if (body.stream) body.stream_options = { include_usage: true };

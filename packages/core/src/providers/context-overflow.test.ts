@@ -6,6 +6,22 @@ it.each(['context_length_exceeded', 'context_window_exceeded', 'prompt_too_long'
   await expect(result).rejects.toBeInstanceOf(ProviderContextOverflowError);
   await expect(result).rejects.toThrow('The provider context window was exceeded.');
 });
+it('treats the actual HTTP 413 as a size refusal without waiting for or exposing its body', async () => {
+  const pull = vi.fn((controller: ReadableStreamDefaultController<Uint8Array>) => {
+    controller.enqueue(new TextEncoder().encode('<p>private gateway detail</p>')); controller.close();
+  });
+  const cancel = vi.fn();
+  const body = new ReadableStream<Uint8Array>({ pull, cancel }, { highWaterMark: 0 });
+  await expect(rejectProviderHttpResponse(new Response(body, { status: 413 }), 'Safe refusal')).rejects.toBeInstanceOf(ProviderContextOverflowError);
+  expect(pull).not.toHaveBeenCalled(); expect(cancel).toHaveBeenCalledOnce();
+});
+it('accepts a structured request_too_large identifier but not a plugin suffix or quoted status', async () => {
+  const refused = (error: object) => rejectProviderHttpResponse(Response.json({ error }, { status: 400 }), 'Safe refusal');
+  await expect(refused({ type: 'request_too_large' })).rejects.toBeInstanceOf(ProviderContextOverflowError);
+  for (const error of [{ type: 'plugin_request_too_large' }, { code: 'plugin_request_too_large', message: '413: request too large' }]) {
+    await expect(refused(error)).rejects.toEqual(new Error('Safe refusal'));
+  }
+});
 it('recognizes only the bounded Anthropic invalid-request prefix, not arbitrary overflow prose', async () => {
   await expect(rejectProviderHttpResponse(new Response(JSON.stringify({ error: { type: 'invalid_request_error', message: 'prompt is too long: private-body' } }), { status: 413 }), 'Safe refusal'))
     .rejects.toBeInstanceOf(ProviderContextOverflowError);

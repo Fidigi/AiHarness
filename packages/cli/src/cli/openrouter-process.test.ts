@@ -18,13 +18,35 @@ describe('emitted CLI explicit OpenRouter composition', () => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-router-cli-'));
     const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
     const key = 'disposable-cli-router-key';
+    const malformedFirst = mode === 'json' && api === 'openai-completions';
+    const imageRun = native && mode === 'rpc' && api === 'openai-completions';
+    const imageModel = 'black-forest-labs/flux-3-image';
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
+    const code = `const result = await models.generateImages({model:${JSON.stringify(imageModel)},prompt:'One pixel',resolution:'2K'}); await image(result.images[0]); store('generated',true);`;
     const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, unknown> }> = [];
     let fixtureError: unknown;
     const wire = createServer(async (request, response) => {
       try {
         let text = ''; for await (const chunk of request) { text += chunk; expect(text.length).toBeLessThan(2_000_000); }
-        calls.push({ url: request.url, headers: request.headers, body: JSON.parse(text) });
+        const body = JSON.parse(text); calls.push({ url: request.url, headers: request.headers, body });
+        if (imageRun && request.url === '/proxy/api/v1/images') {
+          expect(body).toEqual({ model: imageModel, prompt: 'One pixel', response_format: 'b64_json', resolution: '2K' });
+          expect(request.headers['x-session-id']).toBeUndefined();
+          response.writeHead(200, { 'content-type': 'application/json' });
+          response.end(JSON.stringify({ data: [{ b64_json: png, media_type: 'image/png' }], usage: { prompt_tokens: 4, completion_tokens: 7, cost: 0.042 } }));
+          return;
+        }
         response.writeHead(200, { 'content-type': 'text/event-stream' });
+        if (imageRun && calls.length === 1) {
+          expect(body.tools).toContainEqual(expect.objectContaining({ function: expect.objectContaining({ name: 'codemode' }) }));
+          const tool = { index: 0, id: 'native-image', type: 'function', function: { name: 'codemode', arguments: JSON.stringify({ code }) } };
+          response.end(`data: ${JSON.stringify({ model, choices: [{ index: 0, delta: { tool_calls: [tool] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`);
+          return;
+        }
+        if (malformedFirst && calls.length === 1) {
+          response.end(`data: ${JSON.stringify({ choices: [{ finish_reason: 'stop', native_finish_reason: 'MALFORMED_RESPONSE', delta: {} }] })}\n\ndata: [DONE]\n\n`);
+          return;
+        }
         const events = api === 'anthropic-messages' ? [
           { type: 'message_start', message: { model, usage: { input_tokens: 5, output_tokens: 2, cache_read_input_tokens: 4, cache_creation_input_tokens: 1, cache_creation: { ephemeral_1h_input_tokens: 1 } } } },
           { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
@@ -38,12 +60,12 @@ describe('emitted CLI explicit OpenRouter composition', () => {
     await new Promise<void>(resolve => wire.listen(0, '127.0.0.1', resolve));
     try {
       await mkdir(cwd); await mkdir(path.join(agent, 'extensions'), { recursive: true });
-      await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ cacheWarming: 'off' }));
+      await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ cacheWarming: 'off', ...(imageRun ? { codemode: {} } : {}) }));
       if (!native) await writeFile(path.join(agent, 'extensions/router.mjs'), `import { OpenRouterProvider } from ${JSON.stringify(core)};
         export default api => api.registerProvider('router-native', { defaultConfig: { model:'openai/gpt-4o',baseUrl:'http://127.0.0.1:${(wire.address() as { port: number }).port}/proxy/api' }, create(config) { return new OpenRouterProvider(config); } });`);
       const result = await new Promise<{ code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((resolve, reject) => {
         const child = spawn(process.execPath, [cli, '--approve', '--offline', '--session-dir', sessions, ...(native ? ['--no-extensions'] : ['--api-key', key]),
-          '--model', `${provider}/${model}`, '--thinking', 'off', ...(mode === 'print' ? ['--print'] : ['--mode', mode]), ...(mode === 'rpc' ? [] : ['hello'])], {
+          ...(imageRun ? ['-e', 'builtin:codemode', '--no-context-files', '--tools', 'codemode'] : []), '--model', `${provider}/${model}`, '--thinking', 'off', ...(mode === 'print' ? ['--print'] : ['--mode', mode]), ...(mode === 'rpc' ? [] : ['hello'])], {
           cwd, env: { PATH: process.env.PATH, HOME: path.join(root, 'home'), TMPDIR: root, NO_COLOR: '1', AI_HARNESS_AGENT_DIR: agent,
             ...(native ? { OPENROUTER_API_KEY: key, OPENROUTER_BASE_URL: `http://127.0.0.1:${(wire.address() as { port: number }).port}/proxy/api` } : {}) }, stdio: ['pipe', 'pipe', 'pipe'],
         });
@@ -60,6 +82,10 @@ describe('emitted CLI explicit OpenRouter composition', () => {
       if (mode !== 'print') {
         const records = result.stdout.trim().split('\n').map(line => JSON.parse(line));
         expect(records.find(record => record.type === 'message_end' && record.message?.role === 'assistant')?.message.api).toBe(api);
+        if (malformedFirst) {
+          expect(records.filter(record => record.type === 'auto_retry_start')).toHaveLength(1);
+          expect(records.filter(record => record.type === 'auto_retry_end')).toEqual([expect.objectContaining({ success: true })]);
+        }
         if (mode === 'rpc') {
           const profile = api === 'anthropic-messages'
             ? { id: model, api, name: 'Anthropic: Claude Sonnet 4.6', reasoning: true, input: ['text', 'image'], contextWindow: 1000000, maxTokens: 128000,
@@ -72,7 +98,8 @@ describe('emitted CLI explicit OpenRouter composition', () => {
           expect(models).toContainEqual(expect.objectContaining({ provider, ...profile }));
         }
       }
-      expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(1);
+      expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(imageRun ? 3 : malformedFirst ? 2 : 1);
+      if (malformedFirst) expect(calls[1]).toMatchObject({ url: calls[0]?.url, body: calls[0]?.body, headers: { authorization: `Bearer ${key}` } });
       expect(calls[0]).toMatchObject({ url: `/proxy/api/v1/${api === 'anthropic-messages' ? 'messages' : 'chat/completions'}`, body: { model, stream: true } });
       if (api === 'anthropic-messages') { expect(calls[0]?.headers['x-api-key']).toBe(key); expect(calls[0]?.headers.authorization).toBeUndefined(); }
       else { expect(calls[0]?.headers.authorization).toBe(`Bearer ${key}`); expect(calls[0]?.headers['x-api-key']).toBeUndefined(); }
@@ -80,6 +107,13 @@ describe('emitted CLI explicit OpenRouter composition', () => {
         .flatMap(text => text.trim().split('\n').map(line => JSON.parse(line)));
       expect(entries).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider, model, api,
         usage: expect.objectContaining({ inputTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, outputTokens: 2, totalTokens: 12 }) }));
+      if (imageRun) {
+        expect(calls.map(call => call.url)).toEqual(['/proxy/api/v1/chat/completions', '/proxy/api/v1/images', '/proxy/api/v1/chat/completions']);
+        expect(calls.every(call => call.headers.authorization === `Bearer ${key}`)).toBe(true);
+        const tool = entries.find(entry => entry.type === 'message' && entry.role === 'tool');
+        expect(tool?.metadata?.codemode).toMatchObject({ store: { generated: true }, costComplete: true, usage: { totalTokens: 11, costUsd: 0.042 },
+          nestedCalls: [{ kind: 'image', state: 'completed', usage: { totalTokens: 11, costUsd: 0.042 } }] });
+      }
       expect(JSON.stringify(entries)).not.toContain(key);
     } finally { wire.closeAllConnections(); await new Promise<void>(resolve => wire.close(() => resolve())); await rm(root, { recursive: true, force: true }); }
   }, 30_000);

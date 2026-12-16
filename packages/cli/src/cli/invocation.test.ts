@@ -906,6 +906,27 @@ describe('CLI invocation contract', () => {
     expect(await readdir(sessionDir)).toEqual(['rpc-stable.jsonl']);
   });
 
+  it('reports the explicitly opened journal in both actual RPC projections, not the configured destination', async () => {
+    const cwd = await mkdtemp(path.join(os.tmpdir(), 'aih-rpc-external-session-'));
+    temporaryDirectories.push(cwd);
+    const archive = path.join(cwd, 'archives'), destination = path.join(cwd, 'future');
+    const file = path.join(archive, 'external.jsonl');
+    const entry = [fileURLToPath(new URL('../../dist/index.js', import.meta.url))];
+    const flags = ['--offline', '--no-approve', '--no-extensions', '--no-context-files', '--model', 'mock/mock-model'];
+    const env = { AI_HARNESS_AGENT_DIR: path.join(cwd, 'agent'), AI_HARNESS_SESSIONS_DIR: destination };
+    const seeded = await invoke([...flags, '--print', '--session-dir', archive, '--session-id', 'external', 'Archived input'], undefined, env, cwd, entry);
+    expect(seeded, seeded.stderr).toMatchObject({ code: 0, stdout: '[Mock AI Response]\n' });
+    const requests = ['get_state', 'get_session_stats'].map(type => JSON.stringify({ type, id: type })).join('\n') + '\n';
+    const opened = await invoke([...flags, '--mode', 'rpc', '--session', file, '--name', 'Opened via RPC'], requests, env, cwd, entry);
+    expect(opened, opened.stderr).toMatchObject({ code: 0, stderr: '' });
+    const responses = opened.stdout.trimEnd().split('\n').map(line => JSON.parse(line));
+    for (const id of ['get_state', 'get_session_stats']) expect(responses.find(row => row.id === id)).toMatchObject({
+      success: true, data: { sessionId: 'external', sessionFile: file },
+    });
+    expect(await readFile(file, 'utf8')).toContain('Opened via RPC');
+    await expect(readdir(destination)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
   it.each(['json', 'print', 'rpc'])('executes model/nested QuickJS bridges in %s outside the installation with authenticated accounting', async mode => {
     const cwd = await mkdtemp(path.join(os.tmpdir(), 'aih-cli-codemode-'));
     temporaryDirectories.push(cwd);

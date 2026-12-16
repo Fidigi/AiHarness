@@ -159,6 +159,7 @@ import { runMcpCommand } from './cli/mcp-command.js';
 import {
   resolveStartupSession,
   resolveStartupSessionDirectory,
+  resolveStartupSessionFile,
   StartupSessionSelectionCancelledError,
 } from './sessions/startup-session.js';
 
@@ -542,7 +543,9 @@ async function main(): Promise<void> {
     undefined,
     settingsResolution.settings.sessionDir,
   );
-  const store = new JsonlSessionStore(sessionDirectory, !cliArguments.noSession);
+  const explicitSessionDirectory = cliArguments.sessionDir || process.env.AI_HARNESS_SESSIONS_DIR ? sessionDirectory : undefined;
+  const sourceSessionFile = cliArguments.fork ? undefined : resolveStartupSessionFile(cliArguments.session, workspaceCwd);
+  const store = new JsonlSessionStore(sessionDirectory, !cliArguments.noSession, sourceSessionFile);
   const sessionManager = new SessionManager({
     redactText: value => outputCredentialRedactor.redact(value),
     redactJson: value => outputCredentialRedactor.redactJson(value),
@@ -1398,6 +1401,7 @@ async function main(): Promise<void> {
     let regular = false;
     try { regular = lstatSync(file).isFile(); } catch { /* Missing journal: do not advertise a replacement. */ }
     const argv = ['ai-harness', '--agent-dir', settingsResolution.agentDir, '--session', file, ...resumeFlags];
+    if (explicitSessionDirectory) argv.push('--session-dir', explicitSessionDirectory);
     if (sessionProjectTrust === false && cliArguments.projectTrust === undefined) argv.push('--no-approve');
     if (!regular || [workspaceCwd, ...argv].some(argument => redactOutput(argument) !== argument)) programResume.clear();
     else programResume.update(argv, workspaceCwd);
@@ -1418,7 +1422,7 @@ async function main(): Promise<void> {
     const provider = ctx.provider;
     const snapshot = await createTerminalStatus({
       sessionManager, sessionId, cwd: workspaceCwd,
-      sessionFile: cliArguments.noSession ? undefined : path.join(path.resolve(sessionDirectory || path.join(process.env.HOME || '.', '.ai-harness', 'sessions')), `${sessionId}.jsonl`),
+      sessionFile: store.getSessionFilePath(sessionId),
       provider: effectiveStatusModel?.provider ?? provider?.getProviderType(),
       providerInstance: effectiveStatusModel ? ctx.providers.get(effectiveStatusModel.provider) : provider,
       model: effectiveStatusModel?.model ?? provider?.getConfiguredModel(),
@@ -1789,9 +1793,10 @@ async function main(): Promise<void> {
     shellController.abort();
     streamWriter?.cancel();
     if (fullscreenTerminal) {
-      const file = store.getSessionFilePath(id), directory = file && path.dirname(file);
-      const resume = !cliArguments.noSession && file && directory && !/[\x00-\x1f\x7f-\x9f]/u.test(directory) && existsSync(file)
-        ? `ai-harness --session-dir '${directory.replace(/'/gu, "'\\''")}' --session-id ${id}` : undefined;
+      const file = store.getSessionFilePath(id);
+      const quote = (argument: string) => `'${argument.replace(/'/gu, "'\\''")}'`;
+      const resume = file && [file, explicitSessionDirectory ?? ''].every(value => !/[\x00-\x1f\x7f-\x9f]/u.test(value)) && existsSync(file)
+        ? `ai-harness --session ${quote(file)}${explicitSessionDirectory ? ` --session-dir ${quote(explicitSessionDirectory)}` : ''}` : undefined;
       fullscreenTerminal.exitMessage(message, settingsResolution.settings.fullscreenExitOutput, resume);
     } else terminal.exitMessage(message);
     // A TTY exit owns the same durable barrier as headless execution. In

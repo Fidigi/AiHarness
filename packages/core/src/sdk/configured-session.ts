@@ -11,7 +11,7 @@ import { CredentialRedactor, ProviderCredentialService, providerCredentialEnviro
 import { azureEnvironmentConfig } from '../providers/azure-config.js';
 import { configuredNativeAdapters } from '../providers/configured-native.js';
 import { resolveBedrockCredentialsEnvironment } from '../providers/bedrock-config.js';
-import { bedrockCredentialConfig, ProviderFactory, type AiProvider } from '../providers/index.js';
+import { bedrockCredentialConfig, LocalProvider, ProviderFactory, type AiProvider } from '../providers/index.js';
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from '../providers/provider-network.js';
 import { resolveVertexAdcEnvironment, vertexEnvironmentConfig } from '../providers/vertex-config.js';
 import { EncryptedCredentialStore } from '../security/credential-store.js';
@@ -174,7 +174,8 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
             : env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY ? { accessKeyId: env.AWS_ACCESS_KEY_ID,
               secretAccessKey: env.AWS_SECRET_ACCESS_KEY, sessionToken: env.AWS_SESSION_TOKEN }
               : !loaded.has(name) && !override ? await resolveBedrockCredentialsEnvironment(env, lifetime.signal, !offline) : undefined) }
-        : name === 'local' ? { ...(local ? { baseUrl: local } : {}), model: env.LOCAL_MODEL || env.LLAMA_MODEL }
+        : name === 'local' ? { ...(local ? { baseUrl: local } : {}), model: env.LOCAL_MODEL || env.LLAMA_MODEL,
+          llamaCppRouter: !env.LOCAL_BASE_URL && Boolean(env.LLAMA_BASE_URL) }
         : name === 'anthropic' && env.ANTHROPIC_API_KEY === undefined && (env.ANTHROPIC_AUTH_TOKEN || env.ANTHROPIC_OAUTH_TOKEN)
           ? { anthropicAuthMode: 'oauth' as const }
         : name === 'google' && env.GEMINI_MODEL ? { model: env.GEMINI_MODEL }
@@ -203,6 +204,11 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
     registry.addVirtualProviders(providers);
     const preferred = settings.defaultProvider;
     const fallbackName = preferred && providers.has(preferred) ? preferred : providers.keys().next().value ?? 'unconfigured';
+    const fallbackAdapter = providers.get(fallbackName);
+    if (!offline && fallbackAdapter instanceof LocalProvider) {
+      await fallbackAdapter.refreshLlamaCppModels(lifetime.signal).catch(() => undefined);
+      await check();
+    }
     const fallbackId = settings.defaultModel && (preferred === fallbackName || !preferred) ? settings.defaultModel
       : providers.get(fallbackName)?.getConfiguredModel() ?? (ProviderFactory.isBuiltin(fallbackName)
         ? ProviderFactory.getDefaultModel(fallbackName as ProviderType) : undefined);

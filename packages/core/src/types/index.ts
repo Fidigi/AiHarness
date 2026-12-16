@@ -23,6 +23,9 @@ export interface TokenUsage {
   outputTokens?: number;
   cacheReadTokens?: number;
   cacheWriteTokens?: number;
+  /** Optional subsets of outputTokens; never added again to totalTokens. */
+  reasoningTokens?: number;
+  imageOutputTokens?: number;
   totalTokens?: number;
   costUsd?: number;
 }
@@ -122,6 +125,8 @@ export interface ProviderConfig {
   /** Explicit Azure protocol or native per-model v1 dispatch; absence preserves legacy endpoints and recognizes /openai/v1. */
   azureApi?: 'completions' | 'responses' | 'native';
   azureDeploymentMap?: Readonly<Record<string, string>>;
+  /** Read the llama.cpp inference catalogue on an explicit, direct loopback LocalProvider. */
+  llamaCppRouter?: boolean;
   /** Shared network settings resolved from agent settings. */
   transport?: 'auto' | 'sse' | 'websocket' | 'websocket-cached';
   httpProxy?: string;
