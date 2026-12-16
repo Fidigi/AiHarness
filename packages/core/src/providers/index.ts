@@ -101,6 +101,7 @@ import { OPENROUTER_MESSAGE_MODELS } from './openrouter-messages-metadata.js';
 export { OPENROUTER_MESSAGE_MODELS } from './openrouter-messages-metadata.js';
 import { openRouterMessageProfile, openRouterMessagesEndpoint, prepareOpenRouterMessage, openRouterMessageBetas, openRouterMessageUsage, validateOpenRouterMessage, openRouterMessageText, mergeOpenRouterMessageUsage } from './openrouter-messages.js';
 import { OPENROUTER_CLASSIFIER_MODELS } from './openrouter-classifiers-metadata.js';
+import { openRouterReportedCost } from './openrouter-usage.js';
 export { OPENROUTER_CLASSIFIER_MODELS } from './openrouter-classifiers-metadata.js';
 import { OPENROUTER_IMAGE_MODELS, OPENROUTER_CHAT_IMAGE_API, OPENROUTER_DEDICATED_IMAGE_API,
   openRouterImagePricing, openRouterImageProfile, type OpenRouterImageApi } from './openrouter-images-metadata.js';
@@ -2504,7 +2505,10 @@ class NativeClassifierProvider extends AiProvider {
       const questions = Object.fromEntries(Object.entries(request.questions).map(([id, question]) => [id,
         question.type === 'bool' ? { ...question, type: 'noul' } : question]));
       phase = 'dispatch';
+      const key = this.config.apiKey;
       const body = await this.classifyNative(request.model, request.state, questions, options.signal, images);
+      if (this.service === 'OpenRouter classifiers' && typeof body.id === 'string'
+        && /^[A-Za-z0-9][A-Za-z0-9._-]{0,255}(?![\s\S])/u.test(body.id) && (!key || !body.id.includes(key))) result.responseId = body.id;
       const usage = this.usage(body.usage, request.model);
       if (usage) result.usage = usage;
       phase = 'answers';
@@ -2589,27 +2593,32 @@ class NativeClassifierProvider extends AiProvider {
     const inputTokens = token(value.input_tokens), outputTokens = token(value.output_tokens);
     if (inputTokens === undefined && outputTokens === undefined) return undefined;
     const directDecisions = this.service === 'OpenAI Decisions' && model === OPENAI_DECISIONS_MODEL.id ? OPENAI_DECISIONS_MODEL : undefined;
+    const router = this.service === 'OpenRouter classifiers';
+    const reported = router ? openRouterReportedCost(value) : undefined;
     const details = this.record(value.input_tokens_details) ? value.input_tokens_details : {};
     const read = token(details.cached_tokens), write = token(details.cache_write_tokens);
-    if (this.bound || (directDecisions && inputTokens !== undefined && (read !== undefined || write !== undefined))) {
+    const basePricing = this.profiles().find(profile => profile.id === model)?.pricing;
+    if (this.bound || ((directDecisions || router) && inputTokens !== undefined && (read !== undefined || write !== undefined))) {
       const profile = this.bound?.profiles.find(row => row.id === model) ?? directDecisions;
       const gross = inputTokens ?? 0, output = outputTokens ?? 0;
       const cacheRead = Math.min(read ?? 0, gross);
       const cacheWrite = Math.min(write ?? 0, gross - cacheRead);
       const input = gross - cacheRead - cacheWrite;
       const tier = profile?.pricingTiers?.[0];
-      const pricing = tier && gross > tier.inputTokensAbove ? tier : profile?.pricing;
+      const pricing = tier && gross > tier.inputTokensAbove ? tier : basePricing;
       return { inputTokens: input, ...((this.bound || read !== undefined) ? { cacheReadTokens: cacheRead } : {}),
         ...((this.bound || write !== undefined) ? { cacheWriteTokens: cacheWrite } : {}),
         ...((this.bound || outputTokens !== undefined) ? { outputTokens: output, totalTokens: Math.min(Number.MAX_SAFE_INTEGER, gross + output),
           ...(pricing ? { costUsd: (input * pricing.inputPerMillion + output * pricing.outputPerMillion
-            + cacheRead * pricing.cacheReadPerMillion + cacheWrite * pricing.cacheWritePerMillion) / 1_000_000 } : {}) } : {}) };
+            + cacheRead * (pricing.cacheReadPerMillion ?? 0) + cacheWrite * (pricing.cacheWritePerMillion ?? 0)) / 1_000_000 } : {}) } : {}),
+        ...(reported === undefined ? {} : { costUsd: reported }) };
     }
     const tier = directDecisions?.pricingTiers[0];
-    const pricing = tier && inputTokens !== undefined && inputTokens > tier.inputTokensAbove ? tier : this.profiles().find(profile => profile.id === model)?.pricing;
+    const pricing = tier && inputTokens !== undefined && inputTokens > tier.inputTokensAbove ? tier : basePricing;
     return { ...(inputTokens === undefined ? {} : { inputTokens }), ...(outputTokens === undefined ? {} : { outputTokens }),
       ...(inputTokens === undefined || outputTokens === undefined ? {} : { totalTokens: Math.min(Number.MAX_SAFE_INTEGER, inputTokens + outputTokens),
-        ...(pricing ? { costUsd: (inputTokens * pricing.inputPerMillion + outputTokens * pricing.outputPerMillion) / 1_000_000 } : {}) }) };
+        ...(pricing ? { costUsd: (inputTokens * pricing.inputPerMillion + outputTokens * pricing.outputPerMillion) / 1_000_000 } : {}) }),
+      ...(reported === undefined ? {} : { costUsd: reported }) };
   }
   override async classify(request: ClassificationRequest, options: SpecializedModelOptions = {}): Promise<ClassificationResult> {
     validateClassificationRequest(request);

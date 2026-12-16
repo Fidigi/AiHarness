@@ -65,6 +65,37 @@ describe('native OpenRouter System One classifiers', () => {
     expect(decisions.getModelApi()).toBe('openai-decisions');
   });
 
+  it('prefers complete OpenRouter charges and retains bounded direct generation IDs on answered or failed requests', async () => {
+    const baseUsage = { input_tokens: 10, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } };
+    let body: Record<string, unknown> = {};
+    const { provider, calls, baseUrl } = await fixture(response => response.end(JSON.stringify(body)));
+    const estimate = 5 * 0.042 / 1e6;
+    for (const [charge, cost] of [
+      [{ cost: 0.004, is_byok: false }, 0.004],
+      [{ cost: 0, is_byok: false }, 0],
+      [{ cost: 0.004, is_byok: true, cost_details: { upstream_inference_cost: 0.006 } }, 0.01],
+      [{ cost: 0.004, is_byok: true, cost_details: { upstream_inference_cost: null, upstream_inference_prompt_cost: 0.001, upstream_inference_completions_cost: 0.002 } }, 0.007],
+      [{ cost: 0.004, is_byok: true, cost_details: { upstream_inference_cost: -1 } }, estimate],
+      [{ cost: 0.004 }, estimate],
+    ] as const) {
+      body = { ...output(), id: 'gen-disposable-123', usage: { ...baseUsage, ...charge } };
+      expect(await provider.classifyNativeQuestions(request)).toMatchObject({ stopReason: 'stop', responseId: 'gen-disposable-123',
+        usage: { inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12, costUsd: cost } });
+    }
+    body = { id: 'gen-disposable-123', answers: {}, usage: { ...baseUsage, cost: 0.004, is_byok: false } };
+    expect(await provider.classifyNativeQuestions(request)).toMatchObject({ stopReason: 'error', answers: {}, responseId: 'gen-disposable-123', usage: { costUsd: 0.004 } });
+    for (const id of ['gen-disposable-router', 'gen-with\nnewline', 'g'.repeat(257)]) {
+      body.id = id;
+      expect(await provider.classifyNativeQuestions(request)).not.toHaveProperty('responseId');
+    }
+    const typesafe = new TypesafeProvider({ type: 'openrouter', apiKey: 'disposable-router', baseUrl, model });
+    body.id = 'gen-disposable-123';
+    const foreign = await typesafe.classifyNativeQuestions(request);
+    expect(foreign).not.toHaveProperty('responseId');
+    expect(foreign.usage).toEqual({ inputTokens: 10, outputTokens: 2, totalTokens: 12 });
+    expect(calls).toHaveLength(11);
+  });
+
   it('refuses every image before I/O even for the six declared image-input projections', async () => {
     const { provider, calls } = await fixture();
     const images = [{ mediaType: 'image/png' as const, data: 'iVBORw0KGgo=' }];
@@ -77,10 +108,10 @@ describe('native OpenRouter System One classifiers', () => {
 
   it('preserves decoded failure accounting through finite labels, questions and failed guest settlement', async () => {
     let malformed = false;
-    const { provider, calls } = await fixture(response => response.end(JSON.stringify({ answers: malformed ? {} : {
+    const cost = 0.004;
+    const { provider, calls } = await fixture(response => response.end(JSON.stringify({ id: 'gen-private-router-guest', answers: malformed ? {} : {
       label: { type: 'choice', choice: 'safe', confidence: 0.75, probabilities: { safe: 0.75, review: 0.25 } },
-    }, usage: { input_tokens: 10, output_tokens: 2 } })));
-    const cost = 10 * 0.042 / 1_000_000;
+    }, usage: { input_tokens: 10, output_tokens: 2, cost, is_byok: false } })));
     expect(await new SpecializedModels(provider).classify({ model, input: 'Reviewed', labels: ['safe', 'review'] })).toMatchObject({ label: 'safe', usage: { totalTokens: 12, costUsd: cost } });
     malformed = true;
     const finite = { model, state: 7, questions: { approved: { type: 'boolean' as const, prompt: 'Approved?' } } };
@@ -93,6 +124,7 @@ describe('native OpenRouter System One classifiers', () => {
     expect(result.details).toMatchObject({ usage: { totalTokens: 12, costUsd: cost }, costComplete: true,
       nestedCalls: [{ state: 'failed', usage: { totalTokens: 12 } }] });
     expect(result.details?.nestedCalls).toHaveLength(1); expect(calls).toHaveLength(3);
+    expect(JSON.stringify(result)).not.toContain('gen-private-router-guest');
   });
 
   it('requires explicit safe endpoints and representable keys/headers without ambient authentication', async () => {

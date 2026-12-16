@@ -2,7 +2,7 @@ import type { TokenUsage } from '../types/index.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import { SPECIALIZED_MODEL_LIMITS, validImageGeometry, validateGeneratedImages, type GeneratedImage, type ImageGenerationRequest } from './specialized-models.js';
 import { OPENROUTER_DEDICATED_IMAGE_API, openRouterImageProfile, type OpenRouterImageApi } from './openrouter-images-metadata.js';
-import { openRouterUsage } from './openrouter-usage.js';
+import { openRouterReportedCost, openRouterUsage } from './openrouter-usage.js';
 
 export type NativeImageContent = { type: 'text'; text: string } | ({ type: 'image' } & GeneratedImage);
 export interface NativeImageRequest extends Pick<ImageGenerationRequest, 'aspectRatio' | 'resolution'> { model: string; input: NativeImageContent[] }
@@ -92,9 +92,6 @@ export function openRouterImagesOutput(body: unknown, api: OpenRouterImageApi): 
   if (body.id !== undefined && (typeof body.id !== 'string' || !body.id.length || Buffer.byteLength(body.id) > 500)) invalid();
   return { output, ...(typeof body.id === 'string' ? { responseId: body.id } : {}) };
 }
-function validCost(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
-}
 export function openRouterImagesUsage(value: unknown, model: string, api: OpenRouterImageApi): TokenUsage | undefined {
   if (!record(value)) return undefined;
   const profile = openRouterImageProfile(model), rates = profile?.pricing, imageRate = profile?.imageOutputPerMillion;
@@ -114,13 +111,7 @@ export function openRouterImagesUsage(value: unknown, model: string, api: OpenRo
       + imageTokens * imageRate + (usage.cacheReadTokens ?? 0) * rates.cacheReadPerMillion
       + (usage.cacheWriteTokens ?? 0) * rates.cacheWritePerMillion) / 1_000_000;
   }
-  if (validCost(value.cost)) {
-    if (value.is_byok === false || (value.is_byok === undefined && api === OPENROUTER_DEDICATED_IMAGE_API)) usage.costUsd = value.cost;
-    else if (value.is_byok === true && record(value.cost_details)) {
-      const { upstream_inference_cost: total, upstream_inference_prompt_cost: prompt, upstream_inference_completions_cost: completion } = value.cost_details;
-      const upstream = total === null && validCost(prompt) && validCost(completion) ? prompt + completion : total;
-      if (validCost(upstream) && validCost(value.cost + upstream)) usage.costUsd = value.cost + upstream;
-    }
-  }
+  const reportedCost = openRouterReportedCost(value, api === OPENROUTER_DEDICATED_IMAGE_API);
+  if (reportedCost !== undefined) usage.costUsd = reportedCost;
   return Object.keys(usage).length ? usage : undefined;
 }

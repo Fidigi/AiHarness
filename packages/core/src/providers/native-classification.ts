@@ -22,6 +22,8 @@ export interface NativeClassifierResult {
   provider: string;
   model: string;
   answers: Record<string, NativeClassifierAnswer>;
+  /** Bounded provider generation identifier when available on the direct OpenRouter SDK. */
+  responseId?: string;
   usage?: TokenUsage;
   stopReason: 'stop' | 'error' | 'aborted';
   errorMessage?: string;

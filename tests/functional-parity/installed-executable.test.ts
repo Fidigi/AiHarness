@@ -3674,7 +3674,7 @@ it('dispatches native OpenRouter classifiers through installed declarations, nat
       // @ts-expect-error SDK prices are readonly too
       OPENROUTER_CLASSIFIER_MODELS[0].pricing.inputPerMillion = 999;
     }
-    void result; void bridge;
+    void result.then(value => { const id: string | undefined = value.responseId; void id; }); void bridge;
   `);
   const types = await succeed(process.execPath, [compiler, '--noEmit', '--strict', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--types', 'node', 'router-classifiers-public.ts'], consumer, environment);
   expect(types.stdout).toBe(''); expect(types.stderr).toBe('');
@@ -3689,9 +3689,11 @@ it('dispatches native OpenRouter classifiers through installed declarations, nat
       let text = ''; for await (const chunk of request) text += chunk;
       const body = JSON.parse(text); calls.push({ url: request.url, authorization: request.headers.authorization, body });
       response.setHeader('content-type', 'application/json'); response.end(JSON.stringify({
+        id: 'gen-installed-usage',
         answers: malformed ? {} : Object.fromEntries(Object.entries(body.questions).map(([id, question]) => [id,
           question.type === 'score' ? { type: 'score', score: 1.25, confidence: 0.75 } : { type: 'noul', noul: 0.8 }])),
-        usage: { input_tokens: 10, output_tokens: 2 } }));
+        usage: { input_tokens: 10, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 },
+          ...(body.model === '~typesafe/jev-latest' ? { cost: 0.004, is_byok: false } : {}) } }));
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
@@ -3702,7 +3704,8 @@ it('dispatches native OpenRouter classifiers through installed declarations, nat
       const result = await provider.classifyNativeQuestions(request);
       assert.equal(result.stopReason, 'stop'); assert.equal(result.api, 'typesafe-system-one');
       assert.deepEqual(result.answers.severity, { type: 'score', score: 1.25, confidence: 0.75 });
-      assert.equal(result.usage.totalTokens, 12); assert.equal(result.usage.costUsd, 10 * 0.042 / 1_000_000);
+      assert.equal(result.responseId, 'gen-installed-usage');
+      assert.deepEqual(result.usage, { inputTokens: 5, outputTokens: 2, totalTokens: 12, cacheReadTokens: 4, cacheWriteTokens: 1, costUsd: 0.004 });
       const finite = { model: request.model, state: {}, questions: { approved: { type: 'boolean', prompt: 'Approved?' } } };
       assert.equal((await new SpecializedModels(provider).classifyQuestions(finite)).answers.approved.value, true);
       malformed = true;
@@ -3713,7 +3716,8 @@ it('dispatches native OpenRouter classifiers through installed declarations, nat
         context: { provider }, tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });
       assert.equal(failed.isError, true); assert.equal(failed.details.store, undefined); assert.equal(failed.details.nestedCalls.length, 1);
       assert.equal(failed.details.nestedCalls[0].state, 'failed'); assert.equal(failed.details.usage.totalTokens, 12);
-      assert.equal(failed.details.usage.costUsd, 10 * 0.042 / 1_000_000); assert.equal(failed.details.costComplete, true);
+      assert.equal(failed.details.usage.costUsd, 0.004); assert.equal(failed.details.costComplete, true);
+      assert(!JSON.stringify(failed).includes('gen-installed-usage'));
       malformed = false;
       const unpriced = { ...finite, model: 'respan/span-01-lite' };
       assert.equal((await new SpecializedModels(provider).classifyQuestions(unpriced)).usage.costUsd, undefined);

@@ -22,13 +22,24 @@ describe('emitted CLI explicit OpenRouter composition', () => {
     const imageRun = native && mode === 'rpc' && api === 'openai-completions';
     const imageModel = 'black-forest-labs/flux-3-image';
     const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
-    const code = `const result = await models.generateImages({model:${JSON.stringify(imageModel)},prompt:'One pixel',resolution:'2K'}); await image(result.images[0]); store('generated',true);`;
+    const decision = '~typesafe/jev-latest';
+    const code = `const label = await models.classify({model:${JSON.stringify(decision)},input:'Approved',labels:['safe','review']}); store('label',label.label);
+      const result = await models.generateImages({model:${JSON.stringify(imageModel)},prompt:'One pixel',resolution:'2K'}); await image(result.images[0]); store('generated',true);`;
     const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, unknown> }> = [];
     let fixtureError: unknown;
     const wire = createServer(async (request, response) => {
       try {
         let text = ''; for await (const chunk of request) { text += chunk; expect(text.length).toBeLessThan(2_000_000); }
         const body = JSON.parse(text); calls.push({ url: request.url, headers: request.headers, body });
+        if (imageRun && request.url === '/proxy/api/v1/systemone') {
+          expect(body).toMatchObject({ model: decision });
+          response.writeHead(200, { 'content-type': 'application/json' });
+          response.end(JSON.stringify({ id: 'gen-private-cli-classifier', answers: { label: { type: 'choice', choice: 'safe', confidence: 1,
+            probabilities: { safe: 1, review: 0 } } }, usage: { input_tokens: 10, output_tokens: 2,
+            input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 }, cost: 0.004, is_byok: true,
+            cost_details: { upstream_inference_cost: 0.006 } } }));
+          return;
+        }
         if (imageRun && request.url === '/proxy/api/v1/images') {
           expect(body).toEqual({ model: imageModel, prompt: 'One pixel', response_format: 'b64_json', resolution: '2K' });
           expect(request.headers['x-session-id']).toBeUndefined();
@@ -98,7 +109,7 @@ describe('emitted CLI explicit OpenRouter composition', () => {
           expect(models).toContainEqual(expect.objectContaining({ provider, ...profile }));
         }
       }
-      expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(imageRun ? 3 : malformedFirst ? 2 : 1);
+      expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(imageRun ? 4 : malformedFirst ? 2 : 1);
       if (malformedFirst) expect(calls[1]).toMatchObject({ url: calls[0]?.url, body: calls[0]?.body, headers: { authorization: `Bearer ${key}` } });
       expect(calls[0]).toMatchObject({ url: `/proxy/api/v1/${api === 'anthropic-messages' ? 'messages' : 'chat/completions'}`, body: { model, stream: true } });
       if (api === 'anthropic-messages') { expect(calls[0]?.headers['x-api-key']).toBe(key); expect(calls[0]?.headers.authorization).toBeUndefined(); }
@@ -108,11 +119,15 @@ describe('emitted CLI explicit OpenRouter composition', () => {
       expect(entries).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider, model, api,
         usage: expect.objectContaining({ inputTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, outputTokens: 2, totalTokens: 12 }) }));
       if (imageRun) {
-        expect(calls.map(call => call.url)).toEqual(['/proxy/api/v1/chat/completions', '/proxy/api/v1/images', '/proxy/api/v1/chat/completions']);
+        expect(calls.map(call => call.url)).toEqual(['/proxy/api/v1/chat/completions', '/proxy/api/v1/systemone', '/proxy/api/v1/images', '/proxy/api/v1/chat/completions']);
         expect(calls.every(call => call.headers.authorization === `Bearer ${key}`)).toBe(true);
         const tool = entries.find(entry => entry.type === 'message' && entry.role === 'tool');
-        expect(tool?.metadata?.codemode).toMatchObject({ store: { generated: true }, costComplete: true, usage: { totalTokens: 11, costUsd: 0.042 },
-          nestedCalls: [{ kind: 'image', state: 'completed', usage: { totalTokens: 11, costUsd: 0.042 } }] });
+        expect(tool?.metadata?.codemode).toMatchObject({ store: { generated: true, label: 'safe' }, costComplete: true, usage: { totalTokens: 23, costUsd: 0.01 + 0.042 },
+          nestedCalls: [
+            { kind: 'classifier', state: 'completed', usage: { totalTokens: 12, inputTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, costUsd: 0.01 } },
+            { kind: 'image', state: 'completed', usage: { totalTokens: 11, costUsd: 0.042 } },
+          ] });
+        expect(result.stdout + JSON.stringify(entries)).not.toContain('gen-private-cli-classifier');
       }
       expect(JSON.stringify(entries)).not.toContain(key);
     } finally { wire.closeAllConnections(); await new Promise<void>(resolve => wire.close(() => resolve())); await rm(root, { recursive: true, force: true }); }

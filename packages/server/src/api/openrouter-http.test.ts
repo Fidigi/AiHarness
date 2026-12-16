@@ -21,7 +21,10 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
       const body = JSON.parse(text); calls.push({ url: request.url, headers: request.headers, body });
       if (request.url?.endsWith('/systemone')) {
         response.setHeader('content-type', 'application/json');
-        response.end(JSON.stringify({ answers: { approved: { type: 'noul', noul: 0.8 } }, usage: { input_tokens: 10, output_tokens: 2 } })); return;
+        response.end(JSON.stringify({ id: 'gen-private-http-classifier', answers: { approved: { type: 'noul', noul: 0.8 } }, usage: {
+          input_tokens: 10, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 }, cost: 0.003,
+          ...(request.headers.authorization === `Bearer ${keys[1]}` ? { is_byok: true, cost_details: { upstream_inference_cost: 0.002 } } : { is_byok: false }),
+        } })); return;
       }
       const usage = { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } };
       if (request.url === '/proxy/api/v1/images') {
@@ -112,6 +115,10 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
         expect(tool.isError).not.toBe(true); expect(tool.usage.totalTokens).toBe(24);
         expect(tool.metadata.codemode.store).toEqual({ approved: true });
         expect(tool.metadata.codemode.nestedCalls.map((call: { kind: string }) => call.kind)).toEqual(['classifier', 'image']);
+        expect(tool.metadata.codemode.nestedCalls[0]).toMatchObject({ state: 'completed', usage: {
+          totalTokens: 12, inputTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, costUsd: index ? 0.005 : 0.003,
+        } });
+        expect(JSON.stringify(state)).not.toContain('gen-private-http-classifier');
         expect(state.session.usage.totalTokens).toBe(48);
         if (model === c) {
           expect(calls.slice(attemptStart).map(call => call.url)).toEqual([
@@ -122,6 +129,7 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
           expect(tool.metadata.codemode.nestedCalls[1]).toMatchObject({ state: 'completed', usage: { totalTokens: 12, costUsd: 0.042 } });
         }
         const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
+        expect(journal).not.toContain('gen-private-http-classifier');
         expect(journal.trim().split('\n').map(line => JSON.parse(line))).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'router-native', model,
           api: model === a ? 'anthropic-messages' : 'openai-completions', content: 'native-router-http-ok', usage: expect.objectContaining({ inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 }) }));
         for (const secret of keys) { expect(JSON.stringify(state)).not.toContain(secret); expect(journal).not.toContain(secret); }
