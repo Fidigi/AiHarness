@@ -165,7 +165,7 @@ describe('explicit mixed OpenAI Responses/Decisions SDK', () => {
     expect(await provider.getAvailableModels()).toHaveLength(34); expect(provider.canDiscoverModels()).toBe(false);
     expect(provider.getModelApi(model)).toBe('openai-responses'); expect(provider.getModelApi('future')).toBeUndefined();
     expect(new SpecializedModels(provider).getModelsOfType('classifier')).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: model, model, api: 'openai-decisions', contextWindow: 922000, pricing: { inputPerMillion: 0.1, outputPerMillion: 0, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } }),
+      expect.objectContaining({ id: model, model, api: 'openai-decisions', contextWindow: 922000, pricing: { inputPerMillion: 0.1, outputPerMillion: 0, cacheReadPerMillion: 0.1, cacheWritePerMillion: 0.1 } }),
       expect.objectContaining({ id: `${model}:classifier`, model, virtual: true, api: 'openai-responses', contextWindow: 272000, pricing: { inputPerMillion: 0.1, outputPerMillion: 0.5, cacheReadPerMillion: 0.01, cacheWritePerMillion: 0.125 } }),
     ]));
     expect(provider.getSpecializedModels()).toHaveLength(2); expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]);

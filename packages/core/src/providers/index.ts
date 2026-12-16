@@ -2588,23 +2588,25 @@ class NativeClassifierProvider extends AiProvider {
     const token = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
     const inputTokens = token(value.input_tokens), outputTokens = token(value.output_tokens);
     if (inputTokens === undefined && outputTokens === undefined) return undefined;
-    if (this.bound) {
-      const profile = this.bound.profiles.find(row => row.id === model);
-      const details = this.record(value.input_tokens_details) ? value.input_tokens_details : {};
+    const directDecisions = this.service === 'OpenAI Decisions' && model === OPENAI_DECISIONS_MODEL.id ? OPENAI_DECISIONS_MODEL : undefined;
+    const details = this.record(value.input_tokens_details) ? value.input_tokens_details : {};
+    const read = token(details.cached_tokens), write = token(details.cache_write_tokens);
+    if (this.bound || (directDecisions && inputTokens !== undefined && (read !== undefined || write !== undefined))) {
+      const profile = this.bound?.profiles.find(row => row.id === model) ?? directDecisions;
       const gross = inputTokens ?? 0, output = outputTokens ?? 0;
-      const cacheRead = Math.min(token(details.cached_tokens) ?? 0, gross);
-      const cacheWrite = Math.min(token(details.cache_write_tokens) ?? 0, gross - cacheRead);
+      const cacheRead = Math.min(read ?? 0, gross);
+      const cacheWrite = Math.min(write ?? 0, gross - cacheRead);
       const input = gross - cacheRead - cacheWrite;
       const tier = profile?.pricingTiers?.[0];
       const pricing = tier && gross > tier.inputTokensAbove ? tier : profile?.pricing;
-      return { inputTokens: input, outputTokens: output, cacheReadTokens: cacheRead, cacheWriteTokens: cacheWrite,
-        totalTokens: Math.min(Number.MAX_SAFE_INTEGER, gross + output),
-        ...(pricing ? { costUsd: (input * pricing.inputPerMillion + output * pricing.outputPerMillion
-          + cacheRead * pricing.cacheReadPerMillion + cacheWrite * pricing.cacheWritePerMillion) / 1_000_000 } : {}) };
+      return { inputTokens: input, ...((this.bound || read !== undefined) ? { cacheReadTokens: cacheRead } : {}),
+        ...((this.bound || write !== undefined) ? { cacheWriteTokens: cacheWrite } : {}),
+        ...((this.bound || outputTokens !== undefined) ? { outputTokens: output, totalTokens: Math.min(Number.MAX_SAFE_INTEGER, gross + output),
+          ...(pricing ? { costUsd: (input * pricing.inputPerMillion + output * pricing.outputPerMillion
+            + cacheRead * pricing.cacheReadPerMillion + cacheWrite * pricing.cacheWritePerMillion) / 1_000_000 } : {}) } : {}) };
     }
-    let pricing: { inputPerMillion: number; outputPerMillion: number } | undefined = this.profiles().find(profile => profile.id === model)?.pricing;
-    if (this.service === 'OpenAI Decisions' && model === OPENAI_DECISIONS_MODEL.id && inputTokens !== undefined
-      && inputTokens > OPENAI_DECISIONS_MODEL.pricingTiers[0].inputTokensAbove) pricing = OPENAI_DECISIONS_MODEL.pricingTiers[0];
+    const tier = directDecisions?.pricingTiers[0];
+    const pricing = tier && inputTokens !== undefined && inputTokens > tier.inputTokensAbove ? tier : this.profiles().find(profile => profile.id === model)?.pricing;
     return { ...(inputTokens === undefined ? {} : { inputTokens }), ...(outputTokens === undefined ? {} : { outputTokens }),
       ...(inputTokens === undefined || outputTokens === undefined ? {} : { totalTokens: Math.min(Number.MAX_SAFE_INTEGER, inputTokens + outputTokens),
         ...(pricing ? { costUsd: (inputTokens * pricing.inputPerMillion + outputTokens * pricing.outputPerMillion) / 1_000_000 } : {}) }) };

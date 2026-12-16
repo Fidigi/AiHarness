@@ -3324,7 +3324,7 @@ it('dispatches native OpenAI Decisions through installed declarations, images an
       }
       const answers = malformed ? [] : body.questions.map(question => question.type === 'predicate'
         ? { name: question.name, type: 'predicate', probability: 0.8 } : { name: question.name, type: 'score', score: 1.25, confidence: 0.75 });
-      response.end(JSON.stringify({ answers, usage: { input_tokens: 272001, output_tokens: 2 } }));
+      response.end(JSON.stringify({ answers, usage: { input_tokens: 272001, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } }));
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
@@ -3336,14 +3336,15 @@ it('dispatches native OpenAI Decisions through installed declarations, images an
       const result = await provider.classifyNativeQuestions(request);
       assert.equal(result.stopReason, 'stop'); assert.equal(result.api, 'openai-decisions');
       assert.deepEqual(result.answers.severity, { type: 'score', score: 1.25, confidence: 0.75 });
-      assert.equal(result.usage.totalTokens, 272003); assert.equal(result.usage.costUsd, 272001 * 0.2 / 1e6);
+      const accounted = { inputTokens: 271996, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 272003, costUsd: 272001 * 0.2 / 1e6 };
+      assert.deepEqual(result.usage, accounted);
       assert.deepEqual(calls[0].body.input[0].content, [{ type: 'input_text', text: '{}' }, { type: 'input_image', image_url: 'data:image/png;base64,' + png.data }]);
       const finite = { model: request.model, state: false, questions: { approved: { type: 'boolean', prompt: 'Approved?' } } };
       assert.equal((await new SpecializedModels(provider).classifyQuestions(finite)).answers.approved.value, true);
       assert.equal(calls[1].body.input, 'false'); assert.equal(calls[1].body.questions[0].type, 'predicate');
       malformed = true;
       await assert.rejects(new SpecializedModels(provider).classifyQuestions(finite), error => {
-        assert.ok(error instanceof SpecializedModelError); assert.equal(error.usage.totalTokens, 272003); return true;
+        assert.ok(error instanceof SpecializedModelError); assert.deepEqual(error.usage, accounted); return true;
       });
       const failed = await runCodemode({ code: 'store("bad",true); await models.classifyQuestions(' + JSON.stringify(finite) + ')',
         context: { provider }, tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });

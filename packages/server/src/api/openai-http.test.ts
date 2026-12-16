@@ -22,7 +22,8 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
         const answers = body.questions.map((question: { name: string; type: string }) => question.type === 'predicate'
           ? { name: question.name, type: 'predicate', probability: 0.8 }
           : { name: question.name, type: 'choice', choice: 'safe', confidence: 0.8, probabilities: [{ value: 'safe', probability: 0.8 }, { value: 'review', probability: 0.2 }] });
-        response.setHeader('content-type', 'application/json'); response.end(JSON.stringify({ answers, usage: { input_tokens: 10, output_tokens: 2 } })); return;
+        response.setHeader('content-type', 'application/json'); response.end(JSON.stringify({ answers, usage: { input_tokens: 10, output_tokens: 2,
+          input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } })); return;
       }
       expect(request.url).toBe('/proxy%2Fowned/v1/responses'); expect(body.stream).toBe(true);
       const systemRole = body.model === 'gpt-6-luna' ? 'developer' : 'system';
@@ -90,9 +91,14 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
       await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(result => result.json())).toMatchObject({ phase: 'completed' }));
       const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(result => result.json());
       const tool = state.session.messages.find((message: { role: string }) => message.role === 'tool');
-      expect(tool.isError).not.toBe(true); expect(tool.usage.totalTokens).toBe(48); expect(tool.metadata.codemode.store).toEqual({ approved: true, label: 'safe', rApproved: true, rLabel: 'safe' });
+      expect(tool.isError).not.toBe(true);
+      expect(tool.usage).toMatchObject({ inputTokens: 20, outputTokens: 8, cacheReadTokens: 16, cacheWriteTokens: 4, totalTokens: 48 });
+      expect(tool.metadata.codemode.store).toEqual({ approved: true, label: 'safe', rApproved: true, rLabel: 'safe' });
       expect(tool.metadata.codemode.nestedCalls.map((call: { kind: string }) => call.kind)).toEqual(['classifier', 'classifier', 'classifier', 'classifier']);
       expect(tool.metadata.codemode.nestedCalls.map((call: { usage: { costUsd: number } }) => call.usage.costUsd)).toEqual([0.000001, 0.000001, ...(index ? [0.00027, 0.00027] : [0.000001665, 0.000001665])]);
+      for (const call of tool.metadata.codemode.nestedCalls.slice(0, 2)) {
+        expect(call.usage).toMatchObject({ inputTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 });
+      }
       expect(state.session.usage.totalTokens).toBe(72);
       const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
       expect(journal.trim().split('\n').map(line => JSON.parse(line))).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'oa-native', model, api: 'openai-responses', content: 'native-oa-http-ok', usage: expect.objectContaining({ inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 }) }));

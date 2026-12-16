@@ -31,7 +31,7 @@ it.each(['print', 'json', 'rpc'] as const)('uses explicit native OpenAI through 
       if (request.url === '/native%2Fowner/v1/decisions') {
         expect(body).toMatchObject({ model, input: JSON.stringify({ input: 'reviewed' }), questions: [{ name: 'label', type: 'choice', choices: [{ value: 'safe', description: 'safe' }, { value: 'review', description: 'review' }] }] });
         response.writeHead(200, { 'content-type': 'application/json' });
-        response.end(JSON.stringify({ answers: [{ name: 'label', type: 'choice', choice: 'safe', confidence: 0.8, probabilities: [{ value: 'safe', probability: 0.8 }, { value: 'review', probability: 0.2 }] }], usage: { input_tokens: 10, output_tokens: 2 } })); return;
+        response.end(JSON.stringify({ answers: [{ name: 'label', type: 'choice', choice: 'safe', confidence: 0.8, probabilities: [{ value: 'safe', probability: 0.8 }, { value: 'review', probability: 0.2 }] }], usage: { input_tokens: 10, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } })); return;
       }
       expect(request.url).toBe('/native%2Fowner/v1/responses'); expect(body).toMatchObject({ model, stream: true, store: false });
       expect(body).not.toHaveProperty('messages');
@@ -89,8 +89,10 @@ it.each(['print', 'json', 'rpc'] as const)('uses explicit native OpenAI through 
     expect(entries).toContainEqual(expect.objectContaining({ role: 'assistant', provider: 'openai-native', model, api: 'openai-responses', content: 'native-openai-cli-ok', usage: expect.objectContaining({ totalTokens: 8 }) }));
     if (mode === 'rpc') {
       const tool = entries.find(entry => entry.type === 'message' && entry.role === 'tool');
-      expect(tool?.metadata?.codemode).toMatchObject({ store: { label: 'safe' }, costComplete: true, usage: { totalTokens: 12, costUsd: 0.000001 },
-        nestedCalls: [{ kind: 'classifier', state: 'completed', usage: { totalTokens: 12, costUsd: 0.000001 } }] });
+      const accounted = { inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12, costUsd: 0.000001 };
+      expect(tool?.usage).toMatchObject(accounted);
+      expect(tool?.metadata?.codemode).toMatchObject({ store: { label: 'safe' }, costComplete: true, usage: accounted,
+        nestedCalls: [{ kind: 'classifier', state: 'completed', usage: accounted }] });
       expect(calls.map(call => call.url)).toEqual(['/native%2Fowner/v1/responses', '/native%2Fowner/v1/decisions', '/native%2Fowner/v1/responses']);
     }
     expect(JSON.stringify(entries)).not.toContain(key);

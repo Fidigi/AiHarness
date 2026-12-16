@@ -243,6 +243,20 @@ The [offline released-SDK comparison](./managed-system-one-projection.mjs) uses 
 | v2 type gates | Retain the combined workspace attempt: Core/CLI/Server complete, Web compiler terminates with `SIGABRT`, and parity is not reached. Separate Web workspace and parity commands pass on the same frozen image. |
 | Frozen catalogue and architecture | Three existing catalogue census tests pass without editing the 1,620-row reference. The architecture checker reports one unused internal export, `packages/core/src/sessions/external-usage.ts:externalUsageCounters`; the same diagnostic is reproduced on the preceding Copilot image, not repaired or counted as passing. The first predecessor command timed out at the outer tool boundary before returning a report. |
 
+## OpenAI Decisions cache accounting
+
+The direct OpenAI `gpt-6-luna` classifier keeps its 922,000 context and `/v1/decisions` route. Pi 1.8 prices cache reads and writes at the same rate as uncached input ($0.10 per million; $0.20 strictly above 272,000 gross input tokens) and splits reported cached tokens out of gross input. Native accounting now reflects those counters without double-counting or increasing the estimate. Unreported cache fields stay absent in the existing result contract; incomplete primary counters do not create an estimate. Failed answers can retain observed usage without publishing an answer or committing untrusted guest state. No change to chat Responses, Copilot Decisions, OpenCode, unknown configured model pricing, auth, request bodies, or retry policy.
+
+The [offline released-SDK comparison](./openai-decisions-usage-projection.mjs) uses released `openai.json` (`5f10dc275b50b6bcefa065281620ffc1134c2cc12388f68e7620530b7bbad021` in 1.6.0; `5fbb255436eb683ecc97005159571820734c4048cbb00b4bcc5a91b34adb8475` in 1.8.0) and the emitted pinned 1.8 transport. Four pairs, eight intercepted requests, compare decoded or invalid answers on both sides of the tariff threshold, complete bodies, usage buckets and total estimates. The older `openai-decisions-reference.json` capture is unchanged.
+
+| Attempt | Actual disposition |
+|---|---|
+| Predecessor Core overlay | One expected failure, seven unselected. The previous native result treated all input as uncached. |
+| `new10-openai-decisions-cache-v1` and `-v2` | Each has 307 passes and one failure: a mixed R/D descriptor assertion still expected zero cache tariffs. The emitted CLI/RPC and authenticated HTTP classifier accounting pass separately within both runs. |
+| v2 installed attempt | Exits 139 before an available test report. `UNIT_REPORT_UNAVAILABLE`: do not infer passing or executed cases. |
+| `new10-openai-decisions-cache-v3` | The combined runner exits 139 without a report; do not infer a campaign pass. On the exact v3 image, the separate Core selection passes 304 in five files and the emitted CLI/authenticated HTTP selection passes four in two files. All seven code/test byte inputs match image `sha256:bcbf1a8c8cf1432d751a12e0b65e9093211369375ddd173577f0b8f23d0bce34`; all 1,781 emitted paths match v2. Workspace/parity types and unchanged Web budget pass. The three diagnostics in an expanded strict test-root check match the same check on the preceding System One image, apart from line offsets; this is not a strict-root pass. |
+| `new10-openai-decisions-cache-v3-installed` | One passed, 461 unselected. The locally packed SDK preserves the older 15-request sequence and verifies cached counters on direct and failed finite answers. |
+
 ## Qualification gate
 
 Use the pinned sources/tests as wire and behavior references. Run the new owner regressions and affected neighbors in Docker, then actual emitted CLI and authenticated native HTTP for every host-visible effect where that boundary exists. Verify requested and persisted identity, bounded recovery and unchanged authority. Record failed, unavailable and non-applicable cases separately. Report unmapped behavior explicitly; do not mark NEW-10 `DONE` or count QA-01 credit from this inventory or from one isolated passing regression.
