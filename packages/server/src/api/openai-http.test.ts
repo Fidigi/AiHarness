@@ -33,6 +33,8 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
       expect(request.url).toBe('/proxy%2Fowned/v1/responses'); expect(body.stream).toBe(true);
       if (body.model === 'gpt-6.2-sol') {
         expect(index).toBe(1); expect(body.tools).toBeUndefined();
+        expect(body.reasoning).toEqual({ effort: 'medium', summary: 'auto' });
+        expect(body.input.at(-1)).toEqual({ type: 'configuration_update', reasoning: { effort: 'xhigh' } });
         expect(body.input[0]).toEqual(expect.objectContaining({ type: 'additional_tools', role: 'developer',
           tools: [expect.objectContaining({ name: 'codemode', type: 'function', strict: false })] }));
         response.setHeader('content-type', 'text/event-stream');
@@ -121,13 +123,14 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
       expect(journal.trim().split('\n').map(line => JSON.parse(line))).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'oa-native', model, api: 'openai-responses', content: 'native-oa-http-ok', usage: expect.objectContaining({ inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 }) }));
       for (const secret of keys) { expect(JSON.stringify(state)).not.toContain(secret); expect(journal).not.toContain(secret); }
       if (index) {
-        const inline = await post('/api/agent/runs', { cwd, provider: 'oa-native', model: 'gpt-6.2-sol', input: 'Inline tool declarations', autoCompaction: false });
+        const inline = await post('/api/agent/runs', { cwd, provider: 'oa-native', model: 'gpt-6.2-sol', input: 'Inline tool declarations', thinking: 'xhigh', autoCompaction: false });
         expect(inline.status).toBe(202);
         const { run } = await inline.json() as { run: { id: string; sessionId: string } };
         await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(result => result.json())).toMatchObject({ phase: 'completed' }));
         const entries = (await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
         expect(entries).toContainEqual(expect.objectContaining({ role: 'assistant', provider: 'oa-native', model: 'gpt-6.2-sol', api: 'openai-responses',
-          content: 'native-inline-tools-http-ok', usage: expect.objectContaining({ totalTokens: 12 }) }));
+          content: 'native-inline-tools-http-ok', metadata: expect.objectContaining({ providerThinkingLevel: 'xhigh' }),
+          usage: expect.objectContaining({ totalTokens: 12 }) }));
       }
       await stop();
     }

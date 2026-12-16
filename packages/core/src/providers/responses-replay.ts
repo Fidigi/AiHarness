@@ -1,10 +1,13 @@
 import type { Message, MessageContentBlock, ToolCall } from '../types/index.js';
 import { projectAssistantReplay } from './message-replay.js';
-import { responseItemHash } from './openai-responses.js';
+import { isResponsesEffort, responseItemHash, type ResponsesEffort } from './openai-responses.js';
 
 export type ResponsesReplayOwner = { provider: string; api: string; model: string };
 type Item = Record<string, unknown>;
 const inputAnchors = new WeakMap<object, ReadonlyMap<string, Item | undefined>>();
+const effortAnchors = new WeakMap<object, Map<Item, ResponsesEffort>>();
+const requestEfforts = new WeakMap<object, ResponsesEffort>();
+export function responsesRequestEffort(body: object): ResponsesEffort | undefined { return requestEfforts.get(body); }
 export function responsesInputAnchor(body: object, messageId: string): Item | undefined { return inputAnchors.get(body)?.get(messageId); }
 const record = (value: unknown): value is Item => value !== null && typeof value === 'object' && !Array.isArray(value);
 const invalid = (): never => { throw new Error('Invalid native Responses continuation.'); };
@@ -124,9 +127,33 @@ export function applyResponsesSplitIdHistory(body: Record<string, unknown>, mess
   }
 }
 
+function historicalEffort(message: Message, owner: ResponsesReplayOwner): ResponsesEffort | undefined {
+  if (message.role !== 'assistant' || message.provider !== owner.provider || message.model !== owner.model
+    || message.api !== owner.api || message.metadata?.outputError) return undefined;
+  const effort = message.metadata?.providerThinkingLevel;
+  return isResponsesEffort(effort) ? effort : undefined;
+}
+const effortItem = (effort: ResponsesEffort) => ({ type: 'configuration_update', reasoning: { effort } });
+/** Conservative canonical estimate; only the wire projection decides which historical slots survive. */
+export function responsesEffortFraming(messages: Message[], owner: ResponsesReplayOwner, effort: ResponsesEffort): string {
+  return JSON.stringify([...messages.flatMap(message => {
+    const previous = historicalEffort(message, owner);
+    return previous ? [effortItem(previous)] : [];
+  }), effortItem(effort)]);
+}
+export function applyResponsesEffort(body: { input: Item[]; reasoning?: unknown }, effort: ResponsesEffort): void {
+  const anchors = effortAnchors.get(body);
+  body.input = [...body.input.flatMap(item => {
+    const previous = anchors?.get(item);
+    return previous ? [effortItem(previous), item] : [item];
+  }), effortItem(effort)];
+  body.reasoning = { effort: 'medium', summary: 'auto' };
+  requestEfforts.set(body, effort);
+}
+
 /** Replace only native rich assistant slots; all existing user/tool/image preparation remains owning code. */
-export function applyResponsesReplay(body: { input: Item[] }, messages: Message[], owner: ResponsesReplayOwner): void {
-  const input: Item[] = [], starts = new Map<string, number>();
+export function applyResponsesReplay(body: { input: Item[] }, messages: Message[], owner: ResponsesReplayOwner, captureEffort = false): void {
+  const input: Item[] = [], starts = new Map<string, number>(), controls = new Map<Item, ResponsesEffort>();
   let cursor = 0;
   for (const [index, original] of messages.entries()) {
     starts.set(original.id, input.length);
@@ -136,7 +163,12 @@ export function applyResponsesReplay(body: { input: Item[] }, messages: Message[
     if (original.role !== 'assistant') { input.push(...legacy); continue; }
     if (original.metadata?.outputError) continue;
     const message = projectAssistantReplay(original, owner.provider, owner.model, owner.api);
-    if (!message.blocks || message.blocks.some(block => block.type === 'image')) { input.push(...legacy); continue; }
+    const effort = captureEffort ? historicalEffort(original, owner) : undefined;
+    if (!message.blocks || message.blocks.some(block => block.type === 'image')) {
+      if (effort && legacy[0] && (message.content || message.toolCalls?.length)) controls.set(legacy[0], effort);
+      input.push(...legacy); continue;
+    }
+    const start = input.length;
     let textIndex = 0;
     const text = (value: string, signature?: string) => {
       let id: string | undefined, phase: unknown;
@@ -170,7 +202,9 @@ export function applyResponsesReplay(body: { input: Item[] }, messages: Message[
     }
     if (!message.blocks.some(block => block.type === 'text') && message.content) text(message.content);
     for (const value of message.toolCalls ?? []) if (!seen.has(value.id)) call(value);
+    if (effort && input[start]) controls.set(input[start], effort);
   }
   body.input = input;
   inputAnchors.set(body, new Map([...starts].map(([id, index]) => [id, input[index]])));
+  if (controls.size) effortAnchors.set(body, controls);
 }

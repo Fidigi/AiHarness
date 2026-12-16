@@ -58,6 +58,43 @@ it('places only converted current SDK declarations inline on the three exact nat
   }
 });
 
+it('anchors managed effort only to matching, surviving assistant items and to the current reply', async () => {
+  const selected = 'gpt-6.2-sol', api = 'openai-responses', provider = new OpenAiMixedProvider(config(selected));
+  const assistant = (id: string, extra?: Partial<Message>): Message => ({ id, role: 'assistant', content: id, timestamp: new Date(0),
+    provider: owner, api, model: selected, metadata: { providerThinkingLevel: 'low' }, ...extra });
+  const input: Message[] = [
+    { id: 'initial', role: 'user', content: 'initial', timestamp: new Date(0) },
+    assistant('owned', { blocks: [{ type: 'text', text: 'owned' }], toolCalls: [{ id: 'call|fc_echo', name: 'echo', input: { x: 1 } }] }),
+    { id: 'result', role: 'tool', content: 'shown', toolCallId: 'call|fc_echo', timestamp: new Date(0) },
+    assistant('foreign-provider', { provider: 'unrelated' }), assistant('foreign-api', { api: 'azure-openai-responses' }),
+    assistant('foreign-model', { model: 'gpt-6.2-astra' }), assistant('invalid-metadata', { metadata: { providerThinkingLevel: 'bogus' } }),
+    assistant('failed', { metadata: { providerThinkingLevel: 'max', outputError: true } }), assistant('empty', { content: '', blocks: [] }),
+    { id: 'next', role: 'user', content: 'next', timestamp: new Date(0) },
+  ];
+  const before = structuredClone(input), bodies: Array<Record<string, any>> = [];
+  vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return reply(bodies.length); });
+  const control = (effort: string) => ({ type: 'configuration_update', reasoning: { effort } });
+  const response = await provider.chat(input, { thinking: 'xhigh', tools: [echo] });
+  expect(response).toMatchObject({ provider: owner, model: selected, api, providerThinkingLevel: 'xhigh', usage: { totalTokens: 10 } });
+  const body = bodies[0];
+  expect(body.reasoning).toEqual({ effort: 'medium', summary: 'auto' });
+  expect(body.input[0].type).toBe('additional_tools');
+  const marker = body.input.findIndex((item: Record<string, unknown>) => item.type === 'configuration_update');
+  expect(body.input.slice(marker, marker + 4)).toMatchObject([control('low'), { type: 'message', role: 'assistant' },
+    { type: 'function_call', call_id: 'call' }, { type: 'function_call_output', call_id: 'call' }]);
+  expect(body.input.filter((item: Record<string, unknown>) => item.type === 'configuration_update')).toEqual([control('low'), control('xhigh')]);
+  expect(body.input.at(-1)).toEqual(control('xhigh'));
+  expect(input).toEqual(before);
+  class Derived extends OpenAiMixedProvider {}
+  for (const [source, options] of [[provider, {}], [new Derived(config(selected)), { thinking: 'high' }],
+    [new AzureProvider(config(selected)), { thinking: 'high' }], [new OpenAiResponsesProvider(config(selected)), { thinking: 'high' }],
+    [new OpenAiMixedProvider(config('gpt-6.2-sol-healthcare')), { thinking: 'high' }],
+  ] as const) {
+    expect((await source.chat(input, options)).providerThinkingLevel).toBeUndefined();
+    expect(bodies.at(-1)?.input.some((item: Record<string, unknown>) => item.type === 'configuration_update')).toBe(false);
+  }
+});
+
 it('counts additive framing without double-counting schemas already present in current tools', async () => {
   const manager = new SessionManager(), session = await manager.create(), provider = new OpenAiMixedProvider(config()), large = { ...echo, description: 'x'.repeat(8000) }, fetch = vi.fn(async () => reply(1)); vi.stubGlobal('fetch', fetch);
   await manager.addMessage(session.id, { role: 'user', content: 'first' }); await append(manager, session.id, await turn(manager, session.id, provider, [large])); await manager.addMessage(session.id, { role: 'user', content: 'next' }); const current = [large, added], bare = estimateCanonicalProviderRequest(messages(manager, session.id), { systemPrompt: 'guard', tools: current }).estimatedTokens;
@@ -73,6 +110,20 @@ it.each([undefined, 'direct'] as const)('counts the initial inline frame exactly
     { model: selected, routeReason, contextBudget: { contextWindow, reserveTokens: 10 } });
   await expect(needsFraming(bare + 64)).rejects.toThrow('owned context budget');
   await expect(needsFraming(bare + 164)).resolves.toMatchObject({ usage: { totalTokens: 10 } });
+  expect(fetch).toHaveBeenCalledOnce();
+});
+
+it('accounts for effort and tools together at the canonical boundary', async () => {
+  const selected = 'gpt-6.1-terra', manager = new SessionManager(), session = await manager.create();
+  const provider = new OpenAiMixedProvider(config(selected)), fetch = vi.fn(async () => reply(1)); vi.stubGlobal('fetch', fetch);
+  await manager.addMessage(session.id, { role: 'user', content: 'probe' });
+  const toolsOnly = estimateCanonicalProviderRequest([...messages(manager, session.id), { id: 'tool-frame', role: 'system', timestamp: new Date(0),
+    content: JSON.stringify([{ type: 'additional_tools', role: 'developer', tools: [] }]),
+  }], { systemPrompt: 'guard', tools: [echo] }).estimatedTokens;
+  const run = (thinking: 'off' | 'high') => turn(manager, session.id, provider, [echo], undefined,
+    { model: selected, thinking, contextBudget: { contextWindow: toolsOnly + 64, reserveTokens: 10 } });
+  await expect(run('off')).resolves.toMatchObject({ usage: { totalTokens: 10 } });
+  await expect(run('high')).rejects.toThrow('owned context budget');
   expect(fetch).toHaveBeenCalledOnce();
 });
 

@@ -74,7 +74,11 @@ describe('explicit mixed OpenAI Responses/Decisions SDK', () => {
       const body = calls.at(-1)!.body;
       expect(body.input[0]).toEqual({ role: physical.systemRole, content: 'guard' });
       expect(body.model).toBe(profile.model); expect(body.stream).toBe(true);
-      expect(body.reasoning).toEqual(example.fields.reasoning); expect(body.include).toEqual(example.fields.include);
+      const managed = ['gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol'].includes(profile.model) && example.fields.include !== undefined;
+      expect(body.reasoning).toEqual(managed ? { effort: 'medium', summary: 'auto' } : example.fields.reasoning);
+      if (managed) expect(body.input.at(-1)).toEqual({ type: 'configuration_update', reasoning: { effort: result?.providerThinkingLevel } });
+      if (managed) expect(example.fields.reasoning).toMatchObject({ effort: result?.providerThinkingLevel });
+      expect(body.include).toEqual(example.fields.include);
       // This increment does not replace the existing raw-transport omitted-output surface with streamSimple's context allocation.
       expect(body.max_output_tokens).toBeUndefined();
     }
@@ -137,7 +141,8 @@ describe('explicit mixed OpenAI Responses/Decisions SDK', () => {
     expect(calls[0].body.reasoning).toBeUndefined(); expect(calls[0].headers.session_id).toBe('explicit-session'); expect(calls[0].headers['session-id']).toBeUndefined();
     const sessionId = '🙂'.repeat(70);
     await provider.chat([message], { model, thinking: 'max', sessionId, cacheRetention: 'long' });
-    expect(calls[1].body).toMatchObject({ reasoning: { effort: 'max', summary: 'auto' }, prompt_cache_key: '🙂'.repeat(64), prompt_cache_options: { ttl: '30m' } });
+    expect(calls[1].body.input.at(-1)).toEqual({ type: 'configuration_update', reasoning: { effort: 'max' } });
+    expect(calls[1].body).toMatchObject({ reasoning: { effort: 'medium', summary: 'auto' }, prompt_cache_key: '🙂'.repeat(64), prompt_cache_options: { ttl: '30m' } });
     expect(calls[1].body.prompt_cache_retention).toBeUndefined();
     await provider.chat([message], { model, sessionId: 'explicit-session', cacheRetention: 'none' });
     expect(calls[2].body.prompt_cache_options).toEqual({ mode: 'explicit' }); expect(calls[2].body.prompt_cache_key).toBeUndefined();

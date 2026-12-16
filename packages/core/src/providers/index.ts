@@ -24,9 +24,10 @@ import { OPENAI_DECISIONS_MODEL, decisionsBody, decisionsAnswers, type NativeWir
 export { OPENAI_DECISIONS_MODEL } from './openai-decisions.js';
 import { OPENAI_RESPONSE_MODELS } from './openai-responses-metadata.js';
 export { OPENAI_RESPONSE_MODELS } from './openai-responses-metadata.js';
-import { applyNativeResponsesToolHistory, prepareNativeResponses, nativeResponsesToolId, nativeResponsesGrammarProperty, openAiMixedBase, openAiResponseProfile, prepareOpenAiResponse, openAiResponseUsage } from './openai-responses.js';
-import { registerResponsesToolHistory, copyResponsesToolHistory, projectResponsesToolHistory } from './responses-tool-history.js';
-import { applyResponsesReplay, applyResponsesWholeIdHistory, applyResponsesSplitIdHistory, createResponsesReplayCapture, type ResponsesReplayOwner } from './responses-replay.js';
+import { applyNativeResponsesToolHistory, prepareNativeResponses, nativeResponsesToolId, nativeResponsesGrammarProperty, openAiMixedBase, openAiResponseProfile, openAiManagedResponsesEffort, prepareOpenAiResponse, openAiResponseUsage } from './openai-responses.js';
+import { registerResponsesToolHistory, copyResponsesToolHistory, projectResponsesToolHistory, supportsResponsesToolHistory } from './responses-tool-history.js';
+import { applyResponsesReplay, applyResponsesWholeIdHistory, applyResponsesSplitIdHistory, createResponsesReplayCapture,
+  applyResponsesEffort, responsesRequestEffort, type ResponsesReplayOwner } from './responses-replay.js';
 import { CLOUDFLARE_CHAT_MODELS, CLOUDFLARE_DEFAULT_CHAT_MODEL } from './cloudflare-completions-metadata.js';
 export { CLOUDFLARE_CHAT_MODELS } from './cloudflare-completions-metadata.js';
 import { cloudflareAiBase, cloudflareChatEndpoint, cloudflareChatProfile, cloudflareMixedBases, prepareCloudflareChat, cloudflareChatUsage, validateCloudflareChat, cloudflareNativeReasoning, cloudflareStreamValidator } from './cloudflare-completions.js';
@@ -3653,7 +3654,10 @@ export class OpenAiResponsesProvider extends AiProvider {
       }
       response ??= await this.streamSse(body, onChunk, options);
       const owner = nativeResponsesOwners.get(body);
-      if (owner) response = { ...response, ...owner };
+      if (owner) {
+        const effort = responsesRequestEffort(body);
+        response = { ...response, ...owner, ...(effort ? { providerThinkingLevel: effort } : {}) };
+      }
       for (const call of response.toolCalls ?? []) await onChunk('', { type: 'tool_call', data: call });
       if (nativeResponsesOwners.has(body)) await onComplete?.(response);
       else onComplete?.(response);
@@ -4615,9 +4619,11 @@ class ReviewedOpenAiResponsesProvider extends OpenAiResponsesProvider {
   protected override requestBody(messages: Message[], options?: ChatOptions): ResponsesRequest {
     const body = super.requestBody(messages, options, true);
     const owner = { provider: this.getProviderType(), api: 'openai-responses', model: body.model };
-    nativeResponsesOwners.set(body, owner); applyResponsesReplay(body, messages, owner);
+    const effort = supportsResponsesToolHistory(this, body.model) ? openAiManagedResponsesEffort(body.model, options?.thinking) : undefined;
+    nativeResponsesOwners.set(body, owner); applyResponsesReplay(body, messages, owner, effort !== undefined);
     prepareOpenAiResponse(body, options);
     projectResponsesToolHistory(this, body, options);
+    if (effort) applyResponsesEffort(body, effort);
     applyNativeResponsesToolHistory(body, messages, 'openai', body.model, owner.api, owner.provider); return body;
   }
   protected override responseToolId(item: ProviderResponseRecord, body: ResponsesRequest): string { return nativeResponsesToolId(item) ?? super.responseToolId(item, body); }
