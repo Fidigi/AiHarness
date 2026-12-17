@@ -10,6 +10,8 @@ export interface SessionLoadout {
   systemPrompt: string;
   tools: ChatToolDefinition[];
   thinking: string | null;
+  /** Optional session-scoped witness for OAuth tool replay, never a credential or execution grant. */
+  toolReplayWitness?: string | null;
 }
 export interface SessionContextEdit { targetEntryId: string; replacement?: string }
 export interface SessionFileOperations { read: string[]; written: string[]; edited: string[]; truncated: boolean }
@@ -35,9 +37,10 @@ export function copyContextEdit(value: SessionContextEdit): SessionContextEdit {
 
 export function copyLoadout(value: SessionLoadout): SessionLoadout {
   const copy = copySessionCustomValue(value) as SessionLoadout;
-  if (!copy || Object.keys(copy).some(key => !['provider', 'model', 'systemPrompt', 'tools', 'thinking'].includes(key))
+  if (!copy || Object.keys(copy).some(key => !['provider', 'model', 'systemPrompt', 'tools', 'thinking', 'toolReplayWitness'].includes(key))
     || !bounded(copy.provider, 128) || !copy.provider || (copy.model !== null && !bounded(copy.model, 500))
     || !bounded(copy.systemPrompt, 512 * 1024) || (copy.thinking !== null && !bounded(copy.thinking, 32))
+    || (copy.toolReplayWitness != null && (typeof copy.toolReplayWitness !== 'string' || !/^[a-f0-9]{64}$/u.test(copy.toolReplayWitness)))
     || !Array.isArray(copy.tools) || copy.tools.length > 1024) return fail();
   const names = new Set<string>();
   for (const tool of copy.tools) {
@@ -67,6 +70,7 @@ export function loadoutChanges(previous: SessionLoadout | undefined, next: Sessi
   for (const key of ['provider', 'model', 'systemPrompt', 'tools', 'thinking'] as const) {
     if (!previous || !isDeepStrictEqual(previous[key], next[key])) Object.assign(changes, { [key]: next[key] });
   }
+  if ((previous?.toolReplayWitness ?? null) !== (next.toolReplayWitness ?? null)) changes.toolReplayWitness = next.toolReplayWitness ?? null;
   return changes;
 }
 

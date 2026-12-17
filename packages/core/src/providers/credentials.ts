@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import { refreshXaiToken, validXaiOAuthIdentity, type XaiOAuthIdentity } from './xai-oauth.js';
 import { refreshMetaApiKey, validMetaOAuthIdentity, type MetaOAuthIdentity } from './meta-oauth.js';
@@ -244,8 +244,40 @@ function validateCredential(value: unknown): ProviderCredential {
   return credential;
 }
 
+const subscriptionToolGrants = new WeakMap<ProviderCredential, { grant: string; identity: string }>();
+function subscriptionToolIdentity(credential: ProviderCredential): string | undefined {
+  if (credential.type !== 'oauth') return undefined;
+  const subscription = credential.subscription;
+  if (subscription?.provider !== 'openai-codex' && subscription?.provider !== 'github-copilot') return undefined;
+  return createHash('sha256').update(JSON.stringify([subscription.provider,
+    subscription.provider === 'openai-codex' ? subscription.accountId : subscription.enterpriseDomain,
+    credential.accessToken, credential.refreshToken])).digest('hex');
+}
+function bindSubscriptionToolGrant(credential: ProviderCredential, grant: string | undefined): ProviderCredential {
+  if (!grant) return credential;
+  const identity = subscriptionToolIdentity(credential);
+  if (identity) subscriptionToolGrants.set(credential, { grant, identity });
+  return credential;
+}
+function subscriptionToolGrant(credential: ProviderCredential): string | undefined {
+  const record = subscriptionToolGrants.get(credential);
+  return record && record.identity === subscriptionToolIdentity(credential) ? record.grant : undefined;
+}
+/** An internal, session-scoped witness, not a credential or public account identifier. */
+export function subscriptionToolWitness(credential: ProviderCredential | undefined, sessionId: string): string | undefined {
+  const grant = credential && subscriptionToolGrant(credential);
+  if (!grant || !sessionId || Buffer.byteLength(sessionId) > 256 || sessionId.includes('\0')) return undefined;
+  return createHmac('sha256', grant).update('ai-harness/oauth-tool-witness/v1\0').update(sessionId).digest('hex');
+}
+function storedCredentialValue(credential: ProviderCredential): string {
+  return JSON.stringify({ ...credential, toolReplayGrant: subscriptionToolGrant(credential), revision: randomUUID() });
+}
 function parseStoredCredential(value: string): ProviderCredential {
-  try { return validateCredential(JSON.parse(value)); }
+  try {
+    const payload = JSON.parse(value), credential = validateCredential(payload);
+    const grant = payload.toolReplayGrant;
+    return bindSubscriptionToolGrant(credential, typeof grant === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/u.test(grant) ? grant : undefined);
+  }
   catch (error) {
     if (error instanceof ProviderCredentialError) throw error;
     throw new ProviderCredentialError('invalid-credential', 'The provider credential is invalid.');
@@ -852,7 +884,7 @@ export class ProviderCredentialService {
 
   async setOAuth(provider: string, value: Omit<ProviderOAuthCredential, 'version' | 'type'>, persist = true): Promise<ProviderCredentialDescriptor> {
     const id = providerId(provider);
-    const credential = validateCredential({ version: 1, type: 'oauth', ...value });
+    const credential = bindSubscriptionToolGrant(validateCredential({ version: 1, type: 'oauth', ...value }), randomUUID());
     await this.save(id, credential, persist);
     return descriptor(id, credential, persist && this.options.store ? 'encrypted-store' : 'memory');
   }
@@ -889,12 +921,12 @@ export class ProviderCredentialService {
     }
     let consumed = false;
     return async value => {
-      const credential = validateCredential(value);
+      const credential = bindSubscriptionToolGrant(validateCredential(value), randomUUID());
       this.rememberCredential(credential);
       if (consumed) throw new ProviderCredentialError('credential-changed', 'The provider credential changed during resolution.');
       consumed = true;
       this.assertCurrent(id, generation, signal);
-      const serialized = JSON.stringify({ ...credential, revision: randomUUID() });
+      const serialized = storedCredentialValue(credential);
       const published = await store.compareAndSet(name, expected, serialized, revision);
       if (!published) throw new ProviderCredentialError('credential-changed', 'The provider credential changed during resolution.');
       try {
@@ -1052,11 +1084,11 @@ export class ProviderCredentialService {
     const generation = (this.generations.get(provider) ?? 0) + 1;
     this.generations.set(provider, generation);
     if (persist && this.options.store) {
-      await this.options.store.set(this.storageName(provider), JSON.stringify({ ...credential, revision: randomUUID() }));
+      await this.options.store.set(this.storageName(provider), storedCredentialValue(credential));
       this.assertCurrent(provider, generation);
       this.volatile.delete(provider);
     } else {
-      this.volatile.set(provider, structuredClone(credential));
+      this.volatile.set(provider, bindSubscriptionToolGrant(structuredClone(credential), subscriptionToolGrant(credential)));
     }
   }
 
@@ -1090,7 +1122,7 @@ export class ProviderCredentialService {
       && getKimiCodingOAuthConfig(options.kimiOAuthHost).tokenUrl !== getKimiCodingOAuthConfig(credential.subscription.oauthHost).tokenUrl) return undefined;
     const now = options.now ?? Date.now();
     if (credential.type !== 'oauth' || credential.expiresAt === undefined || credential.expiresAt > now + 60_000) {
-      return { credential: structuredClone(credential), descriptor: descriptor(provider, credential, source) };
+      return { credential: bindSubscriptionToolGrant(structuredClone(credential), subscriptionToolGrant(credential)), descriptor: descriptor(provider, credential, source) };
     }
     if (options.allowRefresh === false) return undefined;
     if (!credential.refreshToken || !options.oauth && !options.oauthRefresh && !credential.subscription) {
@@ -1099,11 +1131,12 @@ export class ProviderCredentialService {
     if (options.authorizeRefresh && !await options.authorizeRefresh()) return undefined;
     this.assertCurrent(provider, generation, options.signal);
     const refreshed = await this.refresh(credential, options.oauth, options);
+    bindSubscriptionToolGrant(refreshed, subscriptionToolGrant(credential));
     this.rememberCredential(refreshed);
     if (options.authorizeRefresh && !await options.authorizeRefresh()) return undefined;
     this.assertCurrent(provider, generation, options.signal);
     if (source === 'encrypted-store') {
-      const serialized = JSON.stringify({ ...refreshed, revision: randomUUID() });
+      const serialized = storedCredentialValue(refreshed);
       const published = await this.options.store!.compareAndSet(this.storageName(provider), expected, serialized);
       if (!published) throw new ProviderCredentialError('credential-changed', 'The provider credential changed during resolution.');
       try {
@@ -1115,7 +1148,7 @@ export class ProviderCredentialService {
       }
     } else {
       this.generations.set(provider, generation + 1);
-      this.volatile.set(provider, structuredClone(refreshed));
+      this.volatile.set(provider, bindSubscriptionToolGrant(structuredClone(refreshed), subscriptionToolGrant(refreshed)));
     }
     return { credential: refreshed, descriptor: descriptor(provider, refreshed, source) };
   }

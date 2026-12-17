@@ -7,7 +7,12 @@ import type { ChatToolDefinition } from './index.js';
 export interface ToolHistoryUpdate { before?: string; removed: string[]; added: ChatToolDefinition[] }
 export interface ProviderToolHistory { current: ChatToolDefinition[]; initial: ChatToolDefinition[]; updates: ToolHistoryUpdate[] }
 /** Owned active ancestry only; this data never grants tool execution or provider policy. */
-export function buildProviderToolHistory(provider: string, model: string, messages: readonly Message[], path: readonly SessionEntry[], currentTools: readonly ChatToolDefinition[], api?: string): ProviderToolHistory {
+export function buildProviderToolHistory(provider: string, model: string, messages: readonly Message[], path: readonly SessionEntry[],
+  currentTools: readonly ChatToolDefinition[], api?: string, subscription?: { witness: string | undefined }): ProviderToolHistory {
+  const current = structuredClone([...currentTools]);
+  if (subscription && !subscription.witness) return { initial: current, current, updates: [] };
+  const matchesScope = (state: Partial<SessionLoadout>) => state.provider === provider && state.model === model
+    && (state.toolReplayWitness ?? null) === (subscription?.witness ?? null);
   const visible = new Map(messages.filter(message => message.role === 'assistant' && !message.metadata?.outputError
     && (message.content.trim() || message.toolCalls?.length || message.blocks?.length)).map(message => [message.id, message]));
   const witnessed = (id: string | undefined) => {
@@ -22,7 +27,7 @@ export function buildProviderToolHistory(provider: string, model: string, messag
     const entry = path[compaction]; start = compaction + 1;
     if (entry.type === 'compaction' && entry.checkpoint?.loadout) state = entry.checkpoint.loadout;
     const before = messages.find(message => visible.has(message.id))?.id;
-    if (state.provider === provider && state.model === model && witnessed(before)) frames.push({ before, tools: structuredClone(copyLoadout(state as SessionLoadout).tools) });
+    if (matchesScope(state) && witnessed(before)) frames.push({ before, tools: structuredClone(copyLoadout(state as SessionLoadout).tools) });
   }
   const next = new Map<number, string>(); let following: string | undefined;
   for (let index = path.length - 1; index >= start; index--) {
@@ -32,7 +37,7 @@ export function buildProviderToolHistory(provider: string, model: string, messag
   for (let index = start; index < path.length; index++) {
     const entry = path[index]; if (entry.type !== 'loadout') continue;
     state = { ...state, ...entry.changes };
-    if (state.provider !== provider || state.model !== model) { frames.length = 0; continue; }
+    if (!matchesScope(state)) { frames.length = 0; continue; }
     if (!witnessed(next.get(index))) continue; // outgoing authority is the current tools, not an unwitnessed loadout
     const tools = structuredClone(copyLoadout(state as SessionLoadout).tools);
     if (!frames.length || !isDeepStrictEqual(frames.at(-1)!.tools, tools)) {
@@ -42,7 +47,6 @@ export function buildProviderToolHistory(provider: string, model: string, messag
       else frames.push(frame);
     }
   }
-  const current = structuredClone([...currentTools]);
   if (!frames.length) frames.push({ tools: current });
   else if (!isDeepStrictEqual(frames.at(-1)!.tools, current)) {
     if (frames.at(-1)!.before === undefined) frames[frames.length - 1] = { tools: current };
