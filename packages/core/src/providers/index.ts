@@ -16,7 +16,7 @@ import { azureDeployments, normalizeAzureResponsesBaseUrl, usesAzureResponses } 
 import { azureCompletionReasoning, azureCompletionStreamValidator, azureProfileApi, azureProfileUsage, azurePublishedProfile, azurePublishedProfiles, prepareAzureCompletion, prepareAzureResponses, validateAzureCompletion } from './azure-profiles.js';
 import { isRetiredResponsesModel } from './responses-catalogue.js';
 import { LLAMA_CPP_CATALOGUE_BYTES, llamaCppRouterOrigin, readLlamaCppRows, llamaCppAutoloadEnabled, llamaCppChatProfiles } from './llama-cpp-catalogue.js';
-import { parseProviderToolArguments } from './tool-arguments.js';
+import { MAX_PROVIDER_STREAM_TOOL_CALLS, parseProviderToolArguments } from './tool-arguments.js';
 import { consumeBedrockStream } from './bedrock-converse-stream.js';
 import { bedrockRedactedBytes, bedrockReplayBlocks } from './bedrock-replay.js';
 import { applyBedrockProfileSimplePolicy, applyBedrockProfilePromptCache, prepareBedrockOutputBudget, bedrockProfileUsage, bedrockPublishedProfiles, hasBedrockProfile, omitsBedrockReasoningReplay } from './bedrock-profiles.js';
@@ -228,7 +228,6 @@ const MAX_PROVIDER_JSON_BYTES = 16 * 1024 * 1024;
 const MAX_PROVIDER_STREAM_EVENT_BYTES = 1024 * 1024;
 const MAX_PROVIDER_STREAM_OUTPUT_BYTES = 16 * 1024 * 1024;
 const MAX_PROVIDER_STREAM_TRANSPORT_BYTES = 64 * 1024 * 1024;
-const MAX_PROVIDER_STREAM_TOOL_CALLS = 1_024;
 const MAX_PROVIDER_STREAM_EVENTS = 100_000;
 const MAX_PROVIDER_SHIM_WAIT_MS = 60_000;
 const MAX_PROVIDER_MODELS = 10_000;

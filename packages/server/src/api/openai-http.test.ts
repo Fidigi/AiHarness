@@ -37,9 +37,15 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
         expect(body.input.at(-1)).toEqual({ type: 'configuration_update', reasoning: { effort: 'xhigh' } });
         expect(body.input[0]).toEqual(expect.objectContaining({ type: 'additional_tools', role: 'developer',
           tools: [expect.objectContaining({ name: 'codemode', type: 'function', strict: false })] }));
+        const withdrawn = body.input.some((item: { content?: string }) => item.content === 'The following tools are no longer available. Do not call them:\n- codemode');
+        const result = body.input.find((item: { call_id?: string; type?: string }) => item.type === 'function_call_output' && item.call_id === 'withdrawn-http');
+        if (result) expect(result.output).toContain('Tool is not enabled for this run: codemode');
+        const pending = withdrawn && !result;
         response.setHeader('content-type', 'text/event-stream');
-        response.end([{ type: 'response.output_text.delta', delta: 'native-inline-tools-http-ok' },
-          { type: 'response.completed', response: { id: 'native-inline-response', model: 'not-logical', usage: { input_tokens: 10, output_tokens: 2, total_tokens: 12 } } }]
+        response.end([...(pending ? [] : [{ type: 'response.output_text.delta', delta: 'native-inline-tools-http-ok' }]),
+          { type: 'response.completed', response: { id: 'native-inline-response', model: 'not-logical',
+            output: pending ? [{ type: 'function_call', id: 'fc_removed_http', call_id: 'withdrawn-http', name: 'codemode', arguments: JSON.stringify({ code: 'return "must not run";' }), status: 'completed' }] : [],
+            usage: { input_tokens: 10, output_tokens: 2, total_tokens: 12 } } }]
           .map(event => `data: ${JSON.stringify(event)}\n\n`).join('')); return;
       }
       const systemRole = body.model === 'gpt-4' ? 'system' : 'developer';
@@ -131,17 +137,28 @@ it('reloads encrypted native OpenAI hosts with operation-owned R/D guests and no
         expect(entries).toContainEqual(expect.objectContaining({ role: 'assistant', provider: 'oa-native', model: 'gpt-6.2-sol', api: 'openai-responses',
           content: 'native-inline-tools-http-ok', metadata: expect.objectContaining({ providerThinkingLevel: 'xhigh' }),
           usage: expect.objectContaining({ totalTokens: 12 }) }));
+        expect((await fetch(`${base}/api/tools`, { method: 'PATCH', headers, body: JSON.stringify({ enabledTools: [], toolPreset: 'default', powershellEnabled: false, codemodeEnabled: false, codemodeMode: 'only' }) })).status).toBe(200);
+        const again = await post('/api/agent/runs', { cwd, sessionId: run.sessionId, provider: 'oa-native', model: 'gpt-6.2-sol', input: 'Continue without codemode', thinking: 'xhigh', autoCompaction: false });
+        expect(again.status).toBe(202);
+        const follow = (await again.json() as { run: { id: string; sessionId: string } }).run;
+        expect(follow.sessionId).toBe(run.sessionId);
+        await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${follow.id}`, { headers }).then(result => result.json())).toMatchObject({ phase: 'completed' }));
+        const resumed = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(result => result.json());
+        expect(resumed.session.messages.filter((message: { role: string }) => message.role === 'tool')).toEqual([
+          expect.objectContaining({ name: 'codemode', isError: true, content: expect.stringContaining('Tool is not enabled for this run: codemode') }),
+        ]);
+        expect(resumed.session.usage.totalTokens).toBe(36);
       }
       await stop();
     }
-    expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(13);
-    expect(calls[12]).toMatchObject({ headers: { authorization: `Bearer ${keys[1]}` }, body: { model: 'gpt-6.2-sol' } });
+    expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(15);
+    for (const call of calls.slice(12)) expect(call).toMatchObject({ headers: { authorization: `Bearer ${keys[1]}` }, body: { model: 'gpt-6.2-sol' } });
     expect(calls.filter(call => call.url?.endsWith('/decisions'))).toHaveLength(4);
     for (const [index, key] of keys.entries()) for (const call of calls.slice(index * 6, (index + 1) * 6)) {
       expect(call.headers.authorization).toBe(`Bearer ${key}`); for (const name of ['x-api-key', 'api-key', 'anthropic-version', 'cf-aig-authorization']) expect(call.headers[name]).toBeUndefined();
     }
     for (const file of ['providers.json', 'provider-secrets.enc']) for (const key of keys) expect(await readFile(path.join(dataDir, file), 'utf8')).not.toContain(key);
   } finally {
-    await stop(); wire.closeAllConnections(); await new Promise<void>(resolve => wire.close(resolve)); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true });
+    await stop(); wire.closeAllConnections(); await new Promise<void>(resolve => wire.close(() => resolve())); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true });
   }
 }, 30_000);

@@ -2351,7 +2351,21 @@ it('binds original OpenAI/Azure unsigned response IDs, paired tools, schema/choi
   await writeFile(path.join(consumer, 'responses-tools-public.mjs'), `
     import assert from 'node:assert/strict';
     import { createServer } from 'node:http';
-    import { OpenAiMixedProvider, AzureProvider } from '@ai-harness/core';
+    import { OpenAiMixedProvider, AzureProvider, SessionManager, ExtensionRegistry, streamProviderTurn, getProviderPublishedModel } from '@ai-harness/core';
+    const inline = (scope, model, tools) => scope === 'openai' && tools?.length && ['gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol'].includes(model);
+    function compareToolFields(body, vector) {
+      const { tools, ...other } = vector.fields;
+      const fields = Object.fromEntries(['tools', 'tool_choice'].filter(key => body[key] !== undefined).map(key => [key, body[key]]));
+      const frames = body.input.filter(item => item.type === 'additional_tools');
+      if (inline(vector.scope, vector.model, tools)) {
+        assert.deepEqual(fields, other);
+        assert.deepEqual(frames, [{ type: 'additional_tools', role: 'developer', tools }]);
+        assert.deepEqual(body.input[0], frames[0]);
+      } else {
+        assert.deepEqual(fields, vector.fields);
+        assert.deepEqual(frames, []);
+      }
+    }
     const vectors = ${JSON.stringify(vectors)}, policyVectors = ${JSON.stringify(policyVectors)}, scalarVectors = ${JSON.stringify(scalarVectors)},
       grammarVectors = ${JSON.stringify(grammarVectors)}, grammarReplays = ${JSON.stringify(grammarReplays)}, imageVectors = ${JSON.stringify(imageVectors)},
       outputVectors = ${JSON.stringify(outputVectors)}, calls = []; let replyItems, lateEncryption = false;
@@ -2421,7 +2435,7 @@ it('binds original OpenAI/Azure unsigned response IDs, paired tools, schema/choi
           if (failure) throw failure;
           assert.equal(result.content, 'ok'); assert.equal(result.model, vector.model); assert.equal(result.api, vector.api);
           assert.equal(calls.length, count + 1); const call = calls.at(-1);
-          assert.deepEqual(Object.fromEntries(['tools', 'tool_choice'].filter(key => call.body[key] !== undefined).map(key => [key, call.body[key]])), vector.fields);
+          compareToolFields(call.body, vector);
           assert.equal(call.body.model, vector.scope === 'azure' ? 'owned-deployment' : vector.model);
           assert.equal(call.headers[vector.scope === 'azure' ? 'api-key' : 'authorization'], vector.scope === 'azure' ? key : 'Bearer ' + key);
         }
@@ -2453,7 +2467,7 @@ it('binds original OpenAI/Azure unsigned response IDs, paired tools, schema/choi
         const call = calls.at(-1); assert.equal(call.body.model, vector.scope === 'azure' ? 'owned-deployment' : vector.model);
         assert.equal(call.headers[vector.scope === 'azure' ? 'api-key' : 'authorization'], vector.scope === 'azure' ? key : 'Bearer ' + key);
         assert.equal(call.headers[vector.scope === 'azure' ? 'authorization' : 'api-key'], undefined);
-        assert.deepEqual(Object.fromEntries(['tools', 'tool_choice'].filter(key => call.body[key] !== undefined).map(key => [key, call.body[key]])), vector.fields);
+        compareToolFields(call.body, vector);
         assert.equal(JSON.stringify({ messages, options }), before); return { result, chunks, call };
       };
       for (const vector of grammarVectors) for (const stream of [false, true]) {
@@ -2486,7 +2500,7 @@ it('binds original OpenAI/Azure unsigned response IDs, paired tools, schema/choi
         assert.equal(first.result.content, ''); assert.deepEqual(first.result.toolCalls, vector.calls); if (stream) assert.deepEqual(first.chunks, vector.calls);
         replyItems = undefined;
         const second = await performGrammar(vector, stream, structuredClone(vector.messages).map(message => ({ ...message, timestamp: new Date(0) })), options);
-        assert.equal(second.result.content, 'ok'); assert.deepEqual(second.call.body.input.slice(2), vector.items);
+        assert.equal(second.result.content, 'ok'); assert.deepEqual(second.call.body.input.slice(inline(vector.scope, vector.model, options.tools) ? 3 : 2), vector.items);
       }
       assert.equal(imageVectors.length, 704); assert.equal(calls.length, 12600); assert.equal(refusals, 696);
       for (const vector of outputVectors) for (const stream of [false, true]) {
@@ -2508,7 +2522,8 @@ it('binds original OpenAI/Azure unsigned response IDs, paired tools, schema/choi
       assert.equal(outputVectors.length, 616); assert.equal(calls.length, 13832);
       // Core-only invalid-output refusals, separate from the616 valid raw SDK requests.
       for (const vector of outputVectors.filter(row => row.case === 'raw-maximum')) {
-        const provider = providers[vector.scope], exposed = provider.getPublishedModels().find(row => row.id === vector.model);
+        const provider = providers[vector.scope];
+        const exposed = getProviderPublishedModel(provider.getProviderType(), vector.model, provider);
         assert.equal(exposed.maxOutputTokens, vector.maxOutputTokens); exposed.maxOutputTokens = Number.MAX_SAFE_INTEGER;
         for (const maxTokens of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, vector.maxOutputTokens + 1]) for (const stream of [false, true]) {
           const count = calls.length, chunks = [], options = { model: vector.model, maxTokens }; let failure, completions = 0;
@@ -2546,6 +2561,21 @@ it('binds original OpenAI/Azure unsigned response IDs, paired tools, schema/choi
         assert.equal(JSON.stringify(history), before);
       }
       assert.equal(calls.length, 13840);
+      const provider = providers.openai, providerName = 'operator-openai', model = 'gpt-6.2-sol';
+      const tool = { name: 'echo', description: 'First definition', parameters: { type: 'object' } };
+      const manager = new SessionManager(), extensionRegistry = new ExtensionRegistry(), { id } = await manager.create();
+      for (const tools of [[tool], [], [{ ...tool, description: 'Restored definition' }]]) {
+        await manager.addMessage(id, { role: 'user', content: 'SDK transition' });
+        const messages = manager.getEffectiveContext(id).filter(entry => entry.type === 'message').map(entry => ({ ...entry, timestamp: new Date(entry.timestamp) }));
+        const value = await streamProviderTurn({ provider, providerName, model, tools, messages, sessionManager: manager, sessionId: id, extensionRegistry, cacheWarming: 'off' });
+        assert.equal(value.content, 'ok');
+        await manager.addMessage(id, { role: 'assistant', content: value.content, blocks: value.blocks, provider: value.provider, api: value.api, model: value.model });
+        assert.equal(calls.at(-1).body.tools, undefined);
+      }
+      const body = calls.at(-1).body;
+      assert.deepEqual(body.input.filter(item => item.type === 'additional_tools').map(item => item.tools[0].description), ['First definition', 'Restored definition']);
+      assert.equal(body.input.filter(item => item.content === 'The following tools are no longer available. Do not call them:\\n- echo').length, 1);
+      assert.equal(calls.length, 13843);
       console.log('installed original Responses unsigned/schema/scalar/grammar/tool images/output boundaries OK');
     } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
   `);

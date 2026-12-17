@@ -215,6 +215,12 @@ describe('original Responses encrypted continuation', () => {
             .toEqual(['probe', 'continue'].map(text => [{ type: 'input_text', text }]));
           const expected = projection.expected.map(item => item.role === 'user'
             ? { ...item, content: (item.content as Array<{ text: string }>)[0]!.text } : item);
+          if (sdkToolCarrierOffset(scope, model, options.tools)) {
+            expect(body.tools).toBeUndefined();
+            expected.unshift({ type: 'additional_tools', role: 'developer', tools: options.tools.map(tool => ({
+              type: 'function', name: tool.name, description: tool.description, parameters: tool.parameters, strict: false,
+            })) });
+          }
           expect(body.input, `${stream}/${projection.case}`).toEqual(expected);
           expect(body.model).toBe(scope === 'azure' ? 'owned-deployment' : vector.model);
           expect({ messages, options }).toEqual(before);
@@ -441,8 +447,8 @@ describe('original OpenAI/Azure Responses unsigned call/item IDs and paired tool
         expect(second).toMatchObject({ content: 'ok', model, api: vector.api });
         const body = JSON.parse(f.fetch.mock.calls.at(-1)![1]!.body as string);
         expect(toolItems(body)).toEqual(vector.items); expect(body.model).toBe(scope === 'azure' ? 'owned-deployment' : model);
-        if (vector.case.startsWith('image')) expect(body.input.slice(2)).toEqual(vector.items);
-        if ('fields' in vector) expect(toolFields(body)).toEqual(vector.fields);
+        if ('fields' in vector) expectSdkToolFields(body, vector.fields, scope, model);
+        if (vector.case.startsWith('image')) expect(body.input.slice(2 + sdkToolCarrierOffset(scope, model, options.tools))).toEqual(vector.items);
         expect(messages).toEqual(before); expect(options.tools).toEqual(vector.tools);
       }
     });
@@ -486,6 +492,21 @@ describe('original OpenAI/Azure Responses unsigned call/item IDs and paired tool
 });
 
 const toolFields = (body: Record<string, unknown>) => Object.fromEntries(['tools', 'tool_choice'].filter(key => body[key] !== undefined).map(key => [key, body[key]]));
+const inlineSdkModels = new Set(['gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol']);
+const sdkToolCarrierOffset = (scope: string, model: string, tools: readonly unknown[] | undefined) =>
+  scope === 'openai' && inlineSdkModels.has(model) && tools?.length ? 1 : 0;
+function expectSdkToolFields(body: { input: Array<Record<string, unknown>> }, fields: unknown, scope: string, model: string) {
+  if (!fields || typeof fields !== 'object') throw new Error('Missing archived tool fields.');
+  const { tools, ...other } = fields as Record<string, unknown>;
+  if (sdkToolCarrierOffset(scope, model, Array.isArray(tools) ? tools : undefined)) {
+    expect(toolFields(body)).toEqual(other);
+    expect(body.input.filter(item => item.type === 'additional_tools')).toEqual([{ type: 'additional_tools', role: 'developer', tools }]);
+    expect(body.input[0]).toEqual({ type: 'additional_tools', role: 'developer', tools });
+  } else {
+    expect(toolFields(body)).toEqual(fields);
+    expect(body.input.some(item => item.type === 'additional_tools')).toBe(false);
+  }
+}
 describe('original Responses scoped JSON-schema and tool-choice construction', () => {
   for (const scope of ['openai', 'azure'] as const) {
     const models = [...new Set(policy.rows.filter(row => row.scope === scope).map(row => row.model))];
@@ -500,7 +521,7 @@ describe('original Responses scoped JSON-schema and tool-choice construction', (
         expect(response).toMatchObject({ content: 'ok', model: vector.model, api: vector.api });
         expect(f.fetch.mock.calls).toHaveLength(requests + 1);
         const body = JSON.parse(f.fetch.mock.calls.at(-1)![1]!.body as string);
-        expect(toolFields(body)).toEqual(vector.fields);
+        expectSdkToolFields(body, vector.fields, scope, vector.model);
         expect(body.model).toBe(scope === 'azure' ? 'owned-deployment' : vector.model);
       }
       expect(options).toEqual(before);
@@ -584,7 +605,7 @@ describe('original Responses grammar declarations and supplied custom/function t
       expect(await f.call(stream, user, options)).toMatchObject({ content: 'ok', model: vector.model, api: vector.api });
       expect(f.fetch.mock.calls).toHaveLength(count + 1);
       const body = JSON.parse(f.fetch.mock.calls.at(-1)![1]!.body as string);
-      expect(toolFields(body)).toEqual(vector.fields); expect(body.model).toBe(vector.scope === 'azure' ? 'owned-deployment' : vector.model);
+      expectSdkToolFields(body, vector.fields, vector.scope, vector.model); expect(body.model).toBe(vector.scope === 'azure' ? 'owned-deployment' : vector.model);
     }
     expect(options).toEqual(before);
   };
@@ -619,15 +640,15 @@ describe('original Responses grammar declarations and supplied custom/function t
         expect(first).toMatchObject({ content: '', model, api: vector.api }); expect(first.toolCalls).toEqual(vector.calls);
         if (stream) expect(f.chunks.slice(chunks)).toEqual(vector.calls);
         expect(f.fetch.mock.calls).toHaveLength(count + 1);
-        expect(toolFields(JSON.parse(f.fetch.mock.calls.at(-1)![1]!.body as string))).toEqual(vector.fields);
+        expectSdkToolFields(JSON.parse(f.fetch.mock.calls.at(-1)![1]!.body as string), vector.fields, scope, model);
         f.items();
         const messages: Message[] = structuredClone(vector.messages).map(message => ({ ...message, timestamp: new Date(0) })), before = structuredClone(messages);
         expect(await f.call(stream, messages, options)).toMatchObject({ content: 'ok', model, api: vector.api });
         expect(f.fetch.mock.calls).toHaveLength(count + 2);
         const body = JSON.parse(f.fetch.mock.calls.at(-1)![1]!.body as string);
         expect(body.input.filter((item: Record<string, unknown>) => ['function_call', 'function_call_output', 'custom_tool_call', 'custom_tool_call_output'].includes(String(item.type)))).toEqual(vector.items);
-        expect(toolFields(body)).toEqual(vector.fields); expect(body.model).toBe(scope === 'azure' ? 'owned-deployment' : model);
-        if (vector.case.startsWith('image')) expect(body.input.slice(2)).toEqual(vector.items);
+        expectSdkToolFields(body, vector.fields, scope, model); expect(body.model).toBe(scope === 'azure' ? 'owned-deployment' : model);
+        if (vector.case.startsWith('image')) expect(body.input.slice(2 + sdkToolCarrierOffset(scope, model, options.tools))).toEqual(vector.items);
         expect(messages).toEqual(before); expect(options).toEqual(originalOptions);
       }
     });

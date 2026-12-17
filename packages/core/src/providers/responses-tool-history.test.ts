@@ -24,19 +24,88 @@ it.each([[false, model], [true, model], [true, 'gpt-6.2-sol']] as const)(
   await manager.addMessage(session.id, { role: 'user', content: 'next' }); const registry = new ExtensionRegistry(); await registry.load('added-tools', api => api.before('before:provider', data => ({ ...data, options: { ...data.options, tools: current } })));
   let result: ChatResponse; try { result = await turn(manager, session.id, provider, initial, registry, scoped); } finally { await registry.unloadAll(); }
   expect(bodies[1].tools).toEqual(initial.length && !inline ? [functionDeclaration] : undefined); expect(bodies[1].input.at(-1)).toEqual({ type: 'additional_tools', role: 'developer', tools: [grammarDeclaration] }); expect(JSON.stringify(bodies[1].input)).toContain('private-history-opaque-1');
+  if (inline) expect(bodies[1].input.at(-2)).toEqual({ role: 'developer', content: incremental });
   expect(result.toolCalls).toEqual([{ id: 'call_added|ctc_added', name: 'added', input: { value: 'xyz' } }]); await append(manager, session.id, result); await manager.addMessage(session.id, { role: 'tool', content: 'grammar-result', toolCallId: 'call_added|ctc_added', name: 'added' }); await manager.addMessage(session.id, { role: 'user', content: 'third' }); await turn(manager, session.id, provider, current, undefined, scoped);
   if (inline) for (const body of bodies) { expect(body.tools).toBeUndefined(); expect(body.input[0]).toEqual({ type: 'additional_tools', role: 'developer', tools: [functionDeclaration] }); }
   const items = bodies[2].input, index = items.findIndex((item: Record<string, unknown>, index: number) => (!inline || index > 0) && item.type === 'additional_tools'); expect(items[index]).toEqual(bodies[1].input.at(-1)); expect(items[index + 1]).toMatchObject({ type: 'custom_tool_call', name: 'added', input: 'xyz', call_id: 'call_added', id: 'ctc_added' }); expect(items[index + 2]).toMatchObject({ type: 'custom_tool_call_output', call_id: 'call_added', output: 'grammar-result' });
   expect(items.filter((item: Record<string, unknown>) => item.type === 'additional_tools')).toHaveLength(inline ? 2 : 1); expect(manager.getSessionLoadout(session.id)?.tools).toEqual(current); expect(current).toEqual(before); expect(JSON.stringify(items)).not.toContain('tool_search_');
 });
-it.each([['remove', model], ['redefine', model], ['remove', 'gpt-6.2-sol'], ['redefine', 'gpt-6.2-sol']] as const)(
+const incremental = 'This is an incremental tools update. Previously declared tools remain available unless explicitly marked unavailable. A tool declared again here is available again, and its latest definition replaces the earlier one.';
+it.each([['remove', model], ['redefine', model]] as const)(
   'uses current flat declarations for any non-additive history (%s, %s)', async (mode, selected) => {
   const manager = new SessionManager(), session = await manager.create(), scoped = { model: selected }, provider = new OpenAiMixedProvider(config(selected)), bodies: Array<Record<string, any>> = []; vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return reply(bodies.length); });
   await manager.addMessage(session.id, { role: 'user', content: 'first' }); await append(manager, session.id, await turn(manager, session.id, provider, [echo], undefined, scoped)); await manager.addMessage(session.id, { role: 'user', content: 'next' }); const current = mode === 'remove' ? [] : [{ ...echo, description: 'Changed definition' }, added]; await append(manager, session.id, await turn(manager, session.id, provider, current, undefined, scoped));
   expect(bodies[1].tools).toEqual(mode === 'remove' ? undefined : [{ ...functionDeclaration, description: 'Changed definition' }, grammarDeclaration]); expect(bodies[1].input.some((item: Record<string, unknown>) => item.type === 'additional_tools')).toBe(false);
   await manager.addMessage(session.id, { role: 'user', content: 'later' }); await turn(manager, session.id, provider, [...current, { name: 'later', description: 'Later', parameters: { type: 'object' } }], undefined, scoped); expect(bodies[2].input.some((item: Record<string, unknown>) => item.type === 'additional_tools')).toBe(false);
 });
-it('places only converted current SDK declarations inline on the three exact native profiles', async () => {
+it.each(['gpt-5.6-luna', 'gpt-6.2-sol'])('replays owned removals, additions, and inline same-name replacements on %s', async selected => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-r-transition-')); roots.push(root);
+  const store = new JsonlSessionStore(root), scoped = { model: selected }, provider = new OpenAiMixedProvider(config(selected));
+  const bodies: Record<string, any>[] = [], restored = { ...echo, description: 'Restored tool' };
+  const changed: typeof added = { ...added, description: 'Replacement grammar', constrainedSampling: { type: 'grammar', variants: { openai_regex: '[0-9]+' } } };
+  vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return reply(bodies.length); });
+  let manager = new SessionManager({ store }); const { id } = await manager.create();
+  for (const [index, tools] of [[echo], [], [added], [restored, changed]].entries()) {
+    if (index === 2) { manager = new SessionManager({ store }); await manager.loadFromStore(id); }
+    await manager.addMessage(id, { role: 'user', content: `user-${index}` });
+    await append(manager, id, await turn(manager, id, provider, tools, undefined, scoped));
+  }
+  const decl = (...tools: unknown[]) => ({ type: 'additional_tools', role: 'developer', tools });
+  const notice = (content: string) => ({ role: 'developer', content });
+  const removed = notice('The following tools are no longer available. Do not call them:\n- echo');
+  const first = decl(functionDeclaration), replacement = decl({ ...functionDeclaration, description: restored.description },
+    { ...grammarDeclaration, description: changed.description, format: { ...grammarDeclaration.format, definition: '[0-9]+' } });
+  for (const body of bodies) { expect(body.tools).toBeUndefined(); expect(body.input[0]).toEqual(first); }
+  const input = bodies[3].input;
+  expect(input.filter((item: any) => item.type === 'additional_tools' || item.role === 'developer')).toEqual([
+    first, notice('guard'), removed, notice(`${incremental}\nStill unavailable: echo.`), decl(grammarDeclaration), notice(incremental), replacement,
+  ]);
+  for (const [update, id] of [[removed, 'rs_2'], [decl(grammarDeclaration), 'rs_3']] as const) {
+    expect(input[input.findIndex((item: unknown) => JSON.stringify(item) === JSON.stringify(update)) + 1]).toMatchObject({ id });
+  }
+  expect(input.at(-1)).toEqual(replacement);
+  expect(manager.getSessionLoadout(id)?.tools).toEqual([restored, changed]);
+});
+
+it.each(['foreign-api', 'foreign-owner', 'foreign-model', 'failed'])('does not disclose an old declaration witnessed only by a %s assistant', async mode => {
+  const selected = 'gpt-6.2-sol', manager = new SessionManager(), session = await manager.create();
+  const provider = new OpenAiMixedProvider(config(selected)), bodies: Record<string, any>[] = [];
+  vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return reply(bodies.length); });
+  await manager.addMessage(session.id, { role: 'user', content: 'first' });
+  await turn(manager, session.id, provider, [echo], undefined, { model: selected });
+  await manager.addMessage(session.id, { role: 'assistant', content: 'Witness', provider: mode === 'foreign-owner' ? 'foreign' : owner,
+    api: mode === 'foreign-api' ? 'openai-completions' : 'openai-responses', model: mode === 'foreign-model' ? model : selected,
+    ...(mode === 'failed' ? { metadata: { outputError: true } } : {}) });
+  await manager.addMessage(session.id, { role: 'user', content: 'next' });
+  await turn(manager, session.id, provider, [], undefined, { model: selected });
+  expect(bodies[1].input.some((item: any) => item.type === 'additional_tools' || item.content?.startsWith?.('The following tools'))).toBe(false);
+});
+
+it('charges a removed schema before dispatch under the existing context allowance', async () => {
+  const selected = 'gpt-6.2-sol', manager = new SessionManager(), session = await manager.create();
+  const provider = new OpenAiMixedProvider(config(selected)), fetch = vi.fn(async () => reply(1)); vi.stubGlobal('fetch', fetch);
+  await manager.addMessage(session.id, { role: 'user', content: 'first' });
+  await append(manager, session.id, await turn(manager, session.id, provider, [{ ...echo, description: 'x'.repeat(8000) }], undefined, { model: selected }));
+  await manager.addMessage(session.id, { role: 'user', content: 'next' });
+  const run = (contextWindow: number) => turn(manager, session.id, provider, [], undefined, { model: selected, contextBudget: { contextWindow, reserveTokens: 10 } });
+  await expect(run(1024)).rejects.toThrow('owned context budget'); expect(fetch).toHaveBeenCalledOnce();
+  await expect(run(4096)).resolves.toMatchObject({ usage: { totalTokens: 10 } }); expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+it('refuses a replay that exceeds the existing aggregate declaration limit before dispatch', async () => {
+  const selected = 'gpt-6.2-sol', manager = new SessionManager(), session = await manager.create();
+  const provider = new OpenAiMixedProvider(config(selected)), fetch = vi.fn(async () => reply(1)); vi.stubGlobal('fetch', fetch);
+  const tools = (start: number, count: number) => Array.from({ length: count }, (_, index) => ({ ...echo, name: `echo_${start + index}` }));
+  await manager.addMessage(session.id, { role: 'user', content: 'first' });
+  await append(manager, session.id, await turn(manager, session.id, provider, tools(0, 512), undefined, { model: selected }));
+  await manager.addMessage(session.id, { role: 'user', content: 'next' });
+  await expect(turn(manager, session.id, provider, tools(512, 513), undefined, { model: selected })).rejects.toThrow('tool-call limit');
+  expect(fetch).toHaveBeenCalledOnce();
+  await expect(turn(manager, session.id, provider, tools(512, 512), undefined, { model: selected })).resolves.toMatchObject({ usage: { totalTokens: 10 } });
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+it('places only converted current SDK declarations inline on admitted exact native profiles', async () => {
   class Derived extends OpenAiMixedProvider {}
   const selected = ['gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol'];
   const bodies: Array<Record<string, any>> = [];
