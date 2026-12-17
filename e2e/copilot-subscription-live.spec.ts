@@ -17,7 +17,7 @@ function deferred<T>() {
   const promise = new Promise<T>(done => { resolve = done; });
   return { promise, resolve };
 }
-async function fixture(toolHistory: boolean) {
+async function fixture(toolHistory: boolean, newerProfile: boolean) {
   const previous = Object.fromEntries(['AI_HARNESS_MASTER_KEY', 'AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN'].map(key => [key, process.env[key]]));
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-browser-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), file = path.join(dataDir, 'credentials.enc');
@@ -31,8 +31,9 @@ async function fixture(toolHistory: boolean) {
   const routing = JSON.parse(await readFile(new URL('../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8')) as {
     rows: Array<{ model: string; case: string; responseEvents: Item[] }>;
   };
-  const models = [toolHistory ? 'gpt-6.1-sol' : 'gpt-5-mini', 'claude-fable-5.1', 'gemini-3.5-flash'];
-  const rows = models.map(model => reference.rows.find(row => row.model === model && (row.api !== 'openai-completions' || row.lane === 'details'))!);
+  const models = [newerProfile ? 'gpt-6.2-sol' : toolHistory ? 'gpt-6.1-sol' : 'gpt-5-mini', 'claude-fable-5.1', 'gemini-3.5-flash'];
+  const fixtureModel = (model: string) => model === 'gpt-6.2-sol' ? 'gpt-6.1-sol' : model;
+  const rows = models.map(model => ({ ...reference.rows.find(row => row.model === fixtureModel(model) && (row.api !== 'openai-completions' || row.lane === 'details'))!, model }));
   const catalogue = { data: [...models.map(id => ({ id, model_picker_enabled: true })), { id: 'claude-fable-5', model_picker_enabled: true, policy: { state: 'disabled' } }] };
   const payload = <T>(value: T, secret: string): T => JSON.parse(JSON.stringify(value)
     .replace(/opaque-copilot-(redacted|c-sensitive-one|sensitive-tail)/gu, (_match, suffix: string) => `opaque-${secret}-copilot-${suffix}`));
@@ -113,7 +114,7 @@ async function fixture(toolHistory: boolean) {
     expect(new URL(target).pathname).toBe(selected.api === 'anthropic-messages' ? '/v1/messages' : selected.api === 'openai-completions' ? '/chat/completions' : '/responses');
     const turn = (turns.get(selected.model) ?? 0) + 1; turns.set(selected.model, turn);
     const events = turn === 1 ? payload(selected.seed.events, token) : turn === 2 ? payload(selected.finalEvents, token)
-      : routing.rows.find(row => row.model === selected.model && row.case === 'user')!.responseEvents;
+      : routing.rows.find(row => row.model === fixtureModel(selected.model) && row.case === 'user')!.responseEvents;
     return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + (events[0].type ? '' : 'data: [DONE]\n\n'), { headers: { 'content-type': 'text/event-stream' } });
   };
   process.env.AI_HARNESS_MASTER_KEY = master;
@@ -166,9 +167,9 @@ async function fixture(toolHistory: boolean) {
 
 // Keep each physical API's complete login/restart/replay/withdrawal lifetime
 // within the unchanged 30s test deadline, rather than sharing it across three.
-for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messages', 'openai-completions', 'openai-responses', 'tool-lineage'] as const) test(`native Copilot Settings ${locale}/${lane}: encrypted login, private restart/replay, cancellation and logout`, async ({ page }) => {
-  const toolHistory = lane === 'tool-lineage';
-  const f = await fixture(toolHistory);
+for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messages', 'openai-completions', 'openai-responses', 'tool-lineage', 'gpt62'] as const) test(`native Copilot Settings ${locale}/${lane}: encrypted login, private restart/replay, cancellation and logout`, async ({ page }) => {
+  const toolHistory = lane === 'tool-lineage' || lane === 'gpt62';
+  const f = await fixture(toolHistory, lane === 'gpt62');
   const cases = f.cases.filter(row => row.api === (toolHistory ? 'openai-responses' : lane));
   const copy = locale === 'fr'
     ? { connect: 'Connecter', reconnect: 'Reconnecter', disconnect: 'Déconnecter', cancel: 'Annuler', connected: 'Fournisseur connecté.', select: 'Sélectionner le Provider IA', model: 'Sélectionner le modèle', newChat: 'Nouvelle conversation', compose: 'Zone de rédaction', send: 'Envoyer' }

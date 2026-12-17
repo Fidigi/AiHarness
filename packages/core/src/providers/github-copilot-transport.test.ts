@@ -363,7 +363,7 @@ describe('Copilot A/C/R transport', () => {
     await expect(provider.chat([])).rejects.toThrow();
   });
 
-  it.each(models)('posts whole independently captured bodies and awaits both facades for $id', async model => {
+  it.each(models.filter(model => fixture.rows.some(row => row.model === model.id)))('posts whole archived bodies and awaits both facades for $id', async model => {
     const provider = candidate(model.id);
     const transport = vi.spyOn(globalThis, 'fetch');
     let calls = 0;

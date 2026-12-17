@@ -11,8 +11,11 @@ const fixture = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/gith
   models: GitHubCopilotModel[];
   rows: { model: string; api: string; case: string; expectedPath: string; expectedHeaders: Record<string, string> }[];
 };
+const imageUrl = 'data:image/png;base64,cHJvYmU=';
 const message = (role: Message['role'], image = false): Message => ({ id: 'probe', role, content: 'probe', timestamp: new Date(0),
-  ...(image ? { blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,cHJvYmU=' }] } : {}) });
+  ...(image ? { blocks: [{ type: 'image', mediaType: 'image/png', url: imageUrl }] } : {}) });
+const archived = new Set(fixture.models.map(model => model.id));
+const added = [['gpt-6.1-terra', 'none'], ['gpt-6.2-astra', null], ['gpt-6.2-sol', null]] as const;
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -25,11 +28,11 @@ describe('GitHub Copilot catalogue and request intent', () => {
       ...(model.reasoning ? model.thinkingLevelMap ? { thinkingLevelMap: model.thinkingLevelMap } : {} : { thinkingLevelMap: null }),
     }));
     const actual = getProviderPublishedModels(provider);
-    expect(actual).toEqual(expected);
+    expect(actual!.filter(model => archived.has(model.id))).toEqual(expected);
     actual![0].capabilities.imageInput = false;
     actual![0].contextWindow = 1;
     if (actual![0].thinkingLevelMap) actual![0].thinkingLevelMap.off = 'forged';
-    expect(getProviderPublishedModels(provider)).toEqual(expected);
+    expect(getProviderPublishedModels(provider)!.filter(model => archived.has(model.id))).toEqual(expected);
     expect(actual!.every(model => model.pricing === undefined && model.promptCache === undefined)).toBe(true);
   });
 
@@ -40,7 +43,7 @@ describe('GitHub Copilot catalogue and request intent', () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network'));
     const collect = async (discover: boolean) => flattenModelCatalog(await collectProviderModelCatalog(new Map([['operator-alias', provider]]), { discover }));
     const offline = await collect(false);
-    expect(offline).toHaveLength(35);
+    expect(offline).toHaveLength(38);
     expect(offline.every(model => !model.available)).toBe(true);
     expect(source).not.toHaveBeenCalled();
     expect((await collect(true)).filter(model => model.available).map(model => model.id)).toEqual(['gpt-5-mini']);
@@ -54,6 +57,36 @@ describe('GitHub Copilot catalogue and request intent', () => {
     expect(JSON.stringify(failed)).not.toMatch(/private-credential-failure|disposable-copilot/u);
     expect(fetch).not.toHaveBeenCalled();
   });
+
+  it.each(added)(
+    'publishes %s without asserting account entitlement or subscription prices', async (model, off) => {
+      let availableModelIds = ['gpt-5-mini'];
+      const provider = new GitHubCopilotProvider({ type: 'github-copilot', model }, async () => ({ version: 1, type: 'oauth',
+        accessToken: 'disposable-copilot-profile', expiresAt: Date.now() + 3_600_000, subscription: { provider: 'github-copilot', availableModelIds } }));
+      const catalogue = (discover: boolean) => collectProviderModelCatalog(new Map([['github-copilot', provider]]), { discover }).then(flattenModelCatalog);
+      const passive = (await catalogue(false)).find(row => row.id === model);
+      expect(passive).toMatchObject({ api: 'openai-responses', contextWindow: 1_050_000, maxOutputTokens: 128_000,
+        available: false, capabilities: { reasoning: true, imageInput: true, toolCalls: true } });
+      const published = provider.getPublishedModels().find(row => row.id === model);
+      expect(published?.thinkingLevelMap).toEqual({ off, minimal: null, low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' });
+      expect(published?.pricing).toBeUndefined();
+      const peer = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected request'));
+      expect((await catalogue(true)).find(row => row.id === model)?.available).toBe(false);
+      const messages = [message('user', true)];
+      await expect(provider.chat(messages)).rejects.toThrow('GitHub Copilot request failed.');
+      expect(peer).not.toHaveBeenCalled();
+      availableModelIds = [model];
+      expect((await catalogue(true)).filter(row => row.available).map(row => row.id)).toEqual([model]);
+      peer.mockResolvedValueOnce(new Response('data: {"type":"response.completed","response":{"status":"completed","output":[{"type":"message","id":"msg_profile","role":"assistant","content":[{"type":"output_text","text":"ok"}]}]}}\n\n',
+        { headers: { 'content-type': 'text/event-stream' } }));
+      expect(await provider.chat(messages, { thinking: 'xhigh', maxTokens: 128_000 })).toMatchObject({ model, api: 'openai-responses', providerThinkingLevel: 'xhigh' });
+      const [url, init] = peer.mock.calls[0]!;
+      expect(url).toBe('https://api.individual.githubcopilot.com/responses');
+      expect(JSON.parse(String(init?.body))).toMatchObject({ model, max_output_tokens: 128_000, reasoning: { effort: 'medium', summary: 'auto' }, input: [
+        { role: 'user', content: [{ type: 'input_text', text: 'probe' }, { type: 'input_image', image_url: imageUrl }] },
+        { type: 'configuration_update', reasoning: { effort: 'xhigh' } },
+      ] });
+    });
 
   it('does not expose expired subscription models as available even if the credential source returns a stale value', async () => {
     const provider = new GitHubCopilotProvider({ type: 'github-copilot', model: 'gpt-5-mini' }, async () => ({
@@ -73,8 +106,8 @@ describe('GitHub Copilot catalogue and request intent', () => {
     expect(flattenModelCatalog(buildProviderModelCatalog([ordinary], custom)).every(model => model.available)).toBe(true);
   });
   it('binds all 35 declarations and their A/C/R identities to the independently executed Copilot SDK', () => {
-    expect(GITHUB_COPILOT_MODELS).toEqual(fixture.models);
-    expect(GITHUB_COPILOT_MODELS).toHaveLength(35);
+    expect(GITHUB_COPILOT_MODELS.filter(model => archived.has(model.id))).toEqual(fixture.models);
+    expect(GITHUB_COPILOT_MODELS.filter(model => !archived.has(model.id)).map(model => model.id)).toEqual(added.map(([id]) => id));
     expect(fixture.rows).toHaveLength(210);
     for (const row of fixture.rows) expect(githubCopilotModel(row.model).api).toBe(row.api);
     expect(() => githubCopilotModel('gpt-4o')).toThrow('GitHub Copilot model is not supported.');
@@ -87,7 +120,7 @@ describe('GitHub Copilot catalogue and request intent', () => {
     expect(result.map(model => [model.id, model.api])).toEqual([
       ['claude-fable-5', 'anthropic-messages'], ['gpt-5-mini', 'openai-responses'],
     ]);
-    expect(GITHUB_COPILOT_MODELS).toHaveLength(35);
+    expect(GITHUB_COPILOT_MODELS).toHaveLength(38);
   });
 
   it('routes every admitted account model to its captured protocol on the credential-selected Copilot tier', () => {

@@ -9,19 +9,22 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as pause } from 'node:timers/promises';
 import { EncryptedCredentialStore, ProviderCredentialService } from '@ai-harness/core';
 const { spawn } = await import(process.env.AIH_TEST_PTY_MODULE ?? 'node-pty');
-const requestedMode = process.argv[2], toolHistory = requestedMode === 'private-r-history-rpc';
+const requestedMode = process.argv[2], newerProfile = requestedMode === 'private-r-gpt62-rpc';
+const toolHistory = requestedMode === 'private-r-history-rpc' || newerProfile;
 const privateMode = /^private-([acr])-(print|json|rpc)$/u.exec(toolHistory ? 'private-r-rpc' : requestedMode);
 const decisions = requestedMode === 'decisions-json';
 const mode = decisions ? 'json' : privateMode ? privateMode[2] : requestedMode; assert(['regular', 'fullscreen', 'print', 'json', 'rpc'].includes(mode));
-const model = toolHistory ? 'gpt-6.1-sol' : privateMode?.[1] === 'a' ? 'claude-fable-5.1' : privateMode?.[1] === 'c' ? 'gemini-3.5-flash' : 'gpt-5-mini';
+const model = newerProfile ? 'gpt-6.2-sol' : toolHistory ? 'gpt-6.1-sol' : privateMode?.[1] === 'a' ? 'claude-fable-5.1' : privateMode?.[1] === 'c' ? 'gemini-3.5-flash' : 'gpt-5-mini';
+// Reuse the archived protocol event sequence, not its selected model identity.
+const fixtureModel = newerProfile ? 'gpt-6.1-sol' : model;
 const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-terminal-'));
 const cwd = root + '/work', agent = root + '/agent', sessions = root + '/sessions', trace = root + '/transport.jsonl';
 const master = 'disposable-copilot-terminal-master', grant = 'private-terminal-github-grant', token = 'private-terminal-inference';
 const rotatedToken = 'tid=private-terminal-rotation;proxy-ep=proxy.business.githubcopilot.com';
 const reference = JSON.parse(await readFile(process.env.AIH_COPILOT_RESPONSE_FILE ?? new URL('../../../../../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8'));
-const events = Array.isArray(reference) ? reference : reference.rows.find(row => row.model === model && row.case === 'user').responseEvents;
+const events = Array.isArray(reference) ? reference : reference.rows.find(row => row.model === fixtureModel && row.case === 'user').responseEvents;
 const continuation = privateMode ? JSON.parse(await readFile(process.env.AIH_COPILOT_CONTINUATION_FILE ?? new URL('../../../../../tests/fixtures/github-copilot-continuation-reference.json', import.meta.url), 'utf8')) : undefined;
-const row = continuation?.rows.find(row => row.model === model && (row.api !== 'openai-completions' || row.lane === 'details'));
+const row = continuation?.rows.find(row => row.model === fixtureModel && (row.api !== 'openai-completions' || row.lane === 'details'));
 const decisionFixture = decisions ? JSON.parse(await readFile(process.env.AIH_COPILOT_DECISIONS_FILE ?? new URL('../../../../../tests/fixtures/github-copilot-decisions.json', import.meta.url), 'utf8')) : undefined;
 const classifierIds = ['gpt-6-luna-decisions', 'microsoft-decision-1'];
 const payload = (value, secret) => JSON.parse(JSON.stringify(value).replace(/opaque-copilot-(redacted|c-sensitive-one|sensitive-tail)/gu,
