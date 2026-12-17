@@ -101,7 +101,9 @@ try {
       assert.equal(JSON.parse(body).model, model); assert.equal(JSON.parse(body).store, false);
       const selected = !privateReplay ? events : ++privateTurns === 1 ? replay.events : privateTurns === 2 ? privateFinal : replay.finalEvents;
       const frames = JSON.parse(JSON.stringify(selected).replaceAll('opaque-sensitive-tail', 'opaque-' + inferenceToken + '-tail'));
-      response.writeHead(200, { 'content-type': 'text/event-stream' }); response.end(frames.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''));
+      response.writeHead(200, { 'content-type': 'text/event-stream' });
+      response.end(requestedMode === 'private-rpc' ? frames.map(event => JSON.stringify(event, null, 2).split('\n').map(line => `data: ${line}`).join('\r\n')).join('\r\n\r\n')
+        : frames.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''));
     } catch (error) { fixtureError = error; response.writeHead(500).end(); }
   });
   await new Promise(resolve => wire.listen(0, '127.0.0.1', resolve));

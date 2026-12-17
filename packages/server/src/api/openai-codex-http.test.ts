@@ -103,7 +103,10 @@ it('owns native Codex HTTP login, encrypted restart/refresh, CX private replay a
     expect(target.href).toBe('https://chatgpt.com/backend-api/codex/responses'); expect(JSON.parse(body)).toMatchObject({ model, stream: true, store: false });
     const selected = !privateActive ? events : privateTurns++ === 0 ? replay.events : privateTurns === 2 ? finalEvents : replay.finalEvents;
     const frames = JSON.stringify(selected).replaceAll('opaque-sensitive-tail', 'opaque-' + access + '-tail');
-    return new Response((JSON.parse(frames) as unknown[]).map(event => `data: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
+    const replayStream = (JSON.parse(frames) as unknown[]).map(event => privateActive
+      ? JSON.stringify(event, null, 2).split('\n').map(line => `data: ${line}`).join('\r')
+      : `data: ${JSON.stringify(event)}`);
+    return new Response(replayStream.join(privateActive ? '\r\r' : '\n\n'), { headers: { 'content-type': 'text/event-stream' } });
   });
   try {
     await mkdir(cwd); await mkdir(dataDir);

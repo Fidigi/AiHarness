@@ -12,7 +12,10 @@ globalThis.fetch = async (url, init) => {
   if (String(url) === 'https://chatgpt.com/backend-api/codex/models?client_version=0.167.2') return Response.json({ models: OPENAI_CODEX_MODELS.map(model => ({ slug: model.id, visibility: 'list' })) });
   assert.equal(String(url), 'https://chatgpt.com/backend-api/codex/responses');
   request = JSON.parse(String(init.body)); posts++;
-  return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
+  const framed = request.model === 'gpt-6.1-sol'
+    ? events.map(event => JSON.stringify(event, null, 2).split('\n').map(line => `data: ${line}`).join('\r')).join('\r\r')
+    : events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('');
+  return new Response(framed, { headers: { 'content-type': 'text/event-stream' } });
 };
 const user = { id: 'u', role: 'user', content: 'probe', timestamp: new Date(1) };
 for (const row of reference.rows) {

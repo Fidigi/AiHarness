@@ -70,6 +70,47 @@ it.each(reference.rows)('matches the independently normalized SDK body for $mode
   expect(JSON.stringify({ user, options })).toBe(before);
 });
 
+it.each(['\r\n', '\r'])('decodes native Codex SSE frames using %j, including split UTF-8 and an EOF event', async separator => {
+  const f = fixture();
+  const content = 'Réponse 🧭';
+  const bytes = Buffer.from(reference.responseEvents.map(event => [': peer comment', `event: ${event.type}`,
+    ...JSON.stringify(event, null, 2).replaceAll('"ok"', JSON.stringify(content)).split('\n').map(line => `data: ${line}`),
+  ].join(separator)).join(separator + separator));
+  f.fetcher.mockResolvedValueOnce(catalogue()).mockResolvedValueOnce(new Response(new ReadableStream<Uint8Array>({
+    start(controller) { for (const byte of bytes) controller.enqueue(Uint8Array.of(byte)); controller.close(); },
+  }), { headers: { 'content-type': 'text/event-stream' } }));
+  const complete = vi.fn(), error = vi.fn(), chunks: string[] = [];
+  await f.provider.streamChat([user], text => { chunks.push(text); }, complete, error);
+  expect(error).not.toHaveBeenCalled();
+  expect(complete).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ content, usage: expect.objectContaining({ totalTokens: 12 }) }));
+  expect(chunks.join('')).toBe(content);
+});
+
+it.each(['malformed', 'oversized'] as const)('rejects a %s Codex SSE frame without publishing completion', async failure => {
+  const f = fixture(), error = vi.fn(), complete = vi.fn(), cancelled = vi.fn();
+  const chunks = [Buffer.from(reference.responseEvents.slice(0, 3).map(event => `data: ${JSON.stringify(event)}\r\n\r\n`).join('')),
+    ...(failure === 'malformed' ? [Buffer.from('data: {\r\ndata: PRIVATE_INVALID_PAYLOAD\r\n\r\n')]
+      : Array.from({ length: 9 }, () => Buffer.from(`:${'x'.repeat(128 * 1024)}\r\n`))),
+  ];
+  f.fetcher.mockResolvedValueOnce(catalogue()).mockResolvedValueOnce(new Response(new ReadableStream<Uint8Array>({
+    start(controller) { for (const chunk of chunks) controller.enqueue(chunk); }, cancel: cancelled,
+  }), { headers: { 'content-type': 'text/event-stream' } }));
+  const visible: string[] = [];
+  await f.provider.streamChat([user], text => { visible.push(text); }, complete, error);
+  expect(visible.join('')).toBe('ok'); expect(complete).not.toHaveBeenCalled();
+  expect(error).toHaveBeenCalledExactlyOnceWith(new Error('OpenAI Codex request failed.'));
+  expect(cancelled).toHaveBeenCalledOnce();
+});
+
+it('keeps the existing linewise SSE dialect for a derived Codex facade', async () => {
+  const f = fixture();
+  class Derived extends OpenAICodexProvider {}
+  f.fetcher.mockResolvedValueOnce(catalogue()).mockResolvedValueOnce(new Response(
+    reference.responseEvents.map(event => `data: ${JSON.stringify(event)}`).join('\n')));
+  const derived = new Derived({ type: 'openai-codex', model: OPENAI_CODEX_MODELS[0].id }, f.source);
+  await expect(derived.chat([user])).resolves.toMatchObject({ content: 'ok' });
+});
+
 it('bounds explicit native Codex output without changing omission or granting derived transports a cap', async () => {
   const f = fixture();
   await f.provider.chat([user], { maxTokens: 1 });

@@ -70,7 +70,7 @@ import { createMistralCapture, mistralReplayMessages } from './mistral-replay.js
 import { MISTRAL_DEFAULT_MODEL } from './mistral-metadata.js';
 import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassifierAccount, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, type GitHubCopilotChatOptions } from './github-copilot.js';
 import type { ProviderOAuthCredential } from './credentials.js';
-import { OPENAI_CODEX_MODELS, OPENAI_CODEX_MODELS_URL, OPENAI_CODEX_RESPONSES_URL, openAICodexModel, openAICodexCredential, openAICodexHeaders, openAICodexBody, openAICodexAccountModels, openAICodexManagedEffort, type OpenAICodexChatOptions } from './openai-codex.js';
+import { OPENAI_CODEX_MODELS, OPENAI_CODEX_MODELS_URL, OPENAI_CODEX_RESPONSES_URL, openAICodexModel, openAICodexCredential, openAICodexHeaders, openAICodexBody, openAICodexAccountModels, openAICodexManagedEffort, codexSseFrames, type OpenAICodexChatOptions } from './openai-codex.js';
 import { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, OPENCODE_DEFAULT_MODEL, opencodeProfile, opencodeBase, opencodeHeaders, prepareOpenCodeMessage, prepareOpenCodeChat, prepareOpenCodeResponse, prepareOpenCodeOutputBudget, opencodeUsage, mergeOpenCodeUsage, opencodeReasoning, validateOpenCodeMessage, validateOpenCodeChat, opencodeMessageText, opencodeStreamValidator, opencodeFailure, opencodeGoogleBody } from './opencode.js';
 export { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS } from './opencode.js';
 import { BASETEN_CLASSIFIER_MODELS, OPENCODE_GO_CLASSIFIER_MODELS, type BoundClassifierProfile } from './managed-system-one.js';
@@ -3864,43 +3864,44 @@ export class OpenAiResponsesProvider extends AiProvider {
     const decoder = new TextDecoder('utf-8', { fatal: true });
     let buffer = '';
     let transportBytes = 0;
+    const oversized = (): never => { throw new ResponsesProtocolError('sse_event_too_large'); };
+    const framed = nativeResponsesOwners.get(body)?.api === 'openai-codex-responses' ? codexSseFrames(RESPONSES_MAX_EVENT_BYTES, oversized) : undefined;
+    const consume = async (data: string) => {
+      const payload = data.trim();
+      if (!payload || payload === '[DONE]') return;
+      let event: ProviderResponseRecord;
+      try { event = JSON.parse(payload) as ProviderResponseRecord; }
+      catch { throw new ResponsesProtocolError('invalid_sse_json'); }
+      await observeProviderStreamEvent(event, { api: 'openai-responses', transport: 'http', response });
+      await applyResponsesEvent(event, state, onChunk, (value, tier) => this.responseUsage(value, body.model, body, tier),
+        item => this.responseToolId(item, body), name => this.responseGrammarProperty(name, body));
+    };
     try {
       while (true) {
         const item = await reader.read();
         if (item.done) break;
         transportBytes += item.value.byteLength;
-        if (item.value.byteLength > RESPONSES_MAX_EVENT_BYTES
-          || transportBytes > MAX_PROVIDER_STREAM_TRANSPORT_BYTES) {
-          throw new ResponsesProtocolError('sse_event_too_large');
+        if (item.value.byteLength > RESPONSES_MAX_EVENT_BYTES || transportBytes > MAX_PROVIDER_STREAM_TRANSPORT_BYTES) oversized();
+        const text = decoder.decode(item.value, { stream: true });
+        if (framed) {
+          for (const payload of framed(text)) await consume(payload);
+          continue;
         }
-        buffer += decoder.decode(item.value, { stream: true });
-        if (Buffer.byteLength(buffer) > RESPONSES_MAX_EVENT_BYTES) throw new ResponsesProtocolError('sse_event_too_large');
+        buffer += text;
+        if (Buffer.byteLength(buffer) > RESPONSES_MAX_EVENT_BYTES) oversized();
         const lines = buffer.split(/\r?\n/);
         buffer = lines.pop() ?? '';
         for (const line of lines) {
           const trimmed = line.trim();
-          if (!trimmed.startsWith('data:')) continue;
-          const payload = trimmed.slice(5).trim();
-          if (!payload || payload === '[DONE]') continue;
-          let event: ProviderResponseRecord;
-          try { event = JSON.parse(payload) as ProviderResponseRecord; }
-          catch { throw new ResponsesProtocolError('invalid_sse_json'); }
-          await observeProviderStreamEvent(event, { api: 'openai-responses', transport: 'http', response });
-          await applyResponsesEvent(event, state, onChunk, (value, tier) => this.responseUsage(value, body.model, body, tier),
-            item => this.responseToolId(item, body), name => this.responseGrammarProperty(name, body));
+          if (trimmed.startsWith('data:')) await consume(trimmed.slice(5));
         }
       }
-      buffer += decoder.decode();
-      if (buffer.trim().startsWith('data:')) {
-        const payload = buffer.trim().slice(5).trim();
-        if (payload && payload !== '[DONE]') {
-          let event: ProviderResponseRecord;
-          try { event = JSON.parse(payload) as ProviderResponseRecord; }
-          catch { throw new ResponsesProtocolError('invalid_sse_json'); }
-          await observeProviderStreamEvent(event, { api: 'openai-responses', transport: 'http', response });
-          await applyResponsesEvent(event, state, onChunk, (value, tier) => this.responseUsage(value, body.model, body, tier),
-            item => this.responseToolId(item, body), name => this.responseGrammarProperty(name, body));
-        }
+      const tail = decoder.decode();
+      if (framed) {
+        for (const payload of framed(tail, true)) await consume(payload);
+      } else {
+        buffer += tail;
+        if (buffer.trim().startsWith('data:')) await consume(buffer.trim().slice(5));
       }
     } finally {
       void reader.cancel('provider-stream-finished').catch(() => undefined);
