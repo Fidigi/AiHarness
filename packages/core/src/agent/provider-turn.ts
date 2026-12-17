@@ -650,6 +650,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
         completionTokens: normalizedUsage.outputTokens ?? 0,
         cacheReadTokens: normalizedUsage.cacheReadTokens,
         cacheWriteTokens: normalizedUsage.cacheWriteTokens,
+        ...(normalizedUsage.reasoningTokens === undefined ? {} : { reasoningTokens: normalizedUsage.reasoningTokens }),
         totalTokens: normalizedUsage.totalTokens ?? 0,
         costUsd: normalizedUsage.costUsd,
       },

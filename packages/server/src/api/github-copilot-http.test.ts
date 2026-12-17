@@ -78,7 +78,8 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
     const body = JSON.parse(String(init?.body)), headers = new Headers(init?.headers);
     calls.push({ url: String(url), authorization: headers.get('authorization'), apiKey: headers.get('x-api-key'), body });
     const row = fixture.rows.find(row => row.model === fixtureModel(body.model) && row.case === 'user')!;
-    let events: Array<{ type?: unknown }> = row.responseEvents;
+    let events: Item[] = row.responseEvents;
+    if (body.model === newGemini) events = events.map(event => event.usage ? { ...event, usage: { ...(event.usage as Item), reasoning_tokens: 1 } } : event);
     if (privateActive) {
       const selected = rows.find(row => row.model === body.model)!;
       const turn = (turns.get(selected.model) ?? 0) + 1; turns.set(selected.model, turn);
@@ -124,7 +125,12 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(result => result.json()))
           .toMatchObject({ phase: 'completed' }));
         const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(result => result.json());
-        return state.session.messages.at(-1)?.content;
+        const last = state.session.messages.at(-1);
+        if (model === newGemini) {
+          expect(last.usage).toMatchObject({ outputTokens: 2, reasoningTokens: 1, totalTokens: 12 });
+          expect(state.session.usage.totalTokens).toBe(12);
+        }
+        return last?.content;
       };
       if (generation === 0) {
         const authBefore = await fetch(base + '/api/provider-registry/auth', { headers }).then(response => response.json());
@@ -255,6 +261,8 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
           }
           expect(messages.filter(message => message.role === 'assistant').map(message => message.blocks).slice(0, 2)).toEqual([blocks, finalBlocks]);
           expect(messages.filter(message => message.role === 'assistant')).toHaveLength(generation === 1 ? 2 : 3);
+          if (row.api === 'openai-completions') expect(messages.filter(message => message.role === 'assistant').map(message => message.usage?.reasoningTokens))
+            .toEqual(generation === 1 ? [1, 1] : [1, 1, undefined]);
           if (generation === 2) expect(messages.filter(message => message.role === 'assistant').at(-1)).toMatchObject({
             content: 'ok', provider: 'github-copilot', api: row.api, model: row.model,
           });

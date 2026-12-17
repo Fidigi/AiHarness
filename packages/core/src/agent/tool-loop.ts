@@ -91,6 +91,7 @@ function normalizeUsage(usage: ChatResponse['usage']): TokenUsage | undefined {
     outputTokens: usage.completionTokens,
     cacheReadTokens: usage.cacheReadTokens,
     cacheWriteTokens: usage.cacheWriteTokens,
+    ...(usage.reasoningTokens === undefined ? {} : { reasoningTokens: usage.reasoningTokens }),
     totalTokens: usage.totalTokens,
     costUsd: usage.costUsd,
   };

@@ -6,6 +6,7 @@
 
 import type { Message, MessageContentBlock, ProviderConfig, ToolCall, TokenUsage } from '../types/index.js';
 import { ProviderType } from '../types/index.js';
+import { outputTokenSubset } from '../utils/token-usage.js';
 import { calculateModelCost, calculatePublishedModelCost, clampPublishedThinkingLevel, getPublishedModelMetadata, getPublishedModels, getSupportedThinkingLevels, type PublishedModelMetadata } from './model-metadata.js';
 import { getProviderPublishedModel, updatePublishedProviderModel } from './provider-model-metadata.js';
 import { registerPublishedModelReader } from './published-model-reader.js';
@@ -370,6 +371,8 @@ export interface ChatResponse {
     completionTokens: number;
     cacheReadTokens?: number;
     cacheWriteTokens?: number;
+    /** Observed subset of completionTokens, never an additional charge. */
+    reasoningTokens?: number;
     totalTokens: number;
     costUsd?: number;
   };
@@ -395,7 +398,9 @@ export function normalizeProviderUsage(usage: ChatResponse['usage']): TokenUsage
       ? Math.min(Number.MAX_SAFE_INTEGER, value) : 0
   );
   const inputTokens = token(ownValue('promptTokens'));
-  const outputTokens = token(ownValue('completionTokens'));
+  const completionTokens = ownValue('completionTokens');
+  const outputTokens = token(completionTokens);
+  const reasoningTokens = outputTokenSubset(ownValue('reasoningTokens'), completionTokens);
   const cacheReadTokens = token(ownValue('cacheReadTokens'));
   const cacheWriteTokens = token(ownValue('cacheWriteTokens'));
   const componentTotal = Math.min(Number.MAX_SAFE_INTEGER,
@@ -411,6 +416,7 @@ export function normalizeProviderUsage(usage: ChatResponse['usage']): TokenUsage
     cacheReadTokens,
     cacheWriteTokens,
     totalTokens: Math.max(componentTotal, reportedTotal),
+    ...(reasoningTokens === undefined ? {} : { reasoningTokens }),
     ...(costUsd === undefined ? {} : { costUsd }),
   };
 }
@@ -1330,6 +1336,8 @@ interface OpenAiStreamChunk {
     completion_tokens?: number;
     total_tokens?: number;
     prompt_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number };
+    completion_tokens_details?: { reasoning_tokens?: unknown };
+    reasoning_tokens?: unknown;
   };
 }
 
@@ -6254,6 +6262,14 @@ class GitHubCopilotCompletionsDelegate extends OpenAiProvider {
     return body;
   }
   protected override createStreamValidator(): (value?: unknown) => void { return githubCopilotCompletionsValidator(nativeGitHubCopilotReplay.has(this)); }
+  protected override responseUsage(value: NonNullable<OpenAiStreamChunk['usage']>, model: string): ChatResponse['usage'] {
+    const usage = super.responseUsage(value, model);
+    if (!usage || !nativeGitHubCopilotReplay.has(this)) return usage;
+    const nested = outputTokenSubset(value.completion_tokens_details?.reasoning_tokens, value.completion_tokens);
+    const flat = outputTokenSubset(value.reasoning_tokens, value.completion_tokens);
+    const reasoningTokens = (nested || flat) ?? nested;
+    return reasoningTokens === undefined ? usage : { ...usage, reasoningTokens };
+  }
   protected override async request(url: string | URL, init?: RequestInit): Promise<Response> {
     const response = await super.request(url, init);
     if (response.ok && !response.headers.get('content-type')?.toLowerCase().includes('text/event-stream')) {

@@ -113,8 +113,9 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
     const body = calls.at(-1)!.body!, selected = cases.find(row => row.model === body.model)!;
     expect(new URL(target).pathname).toBe(selected.api === 'anthropic-messages' ? '/v1/messages' : selected.api === 'openai-completions' ? '/chat/completions' : '/responses');
     const turn = (turns.get(selected.model) ?? 0) + 1; turns.set(selected.model, turn);
-    const events = turn === 1 ? payload(selected.seed.events, token) : turn === 2 ? payload(selected.finalEvents, token)
+    let events = turn === 1 ? payload(selected.seed.events, token) : turn === 2 ? payload(selected.finalEvents, token)
       : routing.rows.find(row => row.model === fixtureModel(selected.model) && row.case === 'user')!.responseEvents;
+    if (selected.model === 'gemini-4-carbon' && turn === 3) events = events.map(event => event.usage ? { ...event, usage: { ...(event.usage as Item), reasoning_tokens: 2 } } : event);
     return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + (events[0].type ? '' : 'data: [DONE]\n\n'), { headers: { 'content-type': 'text/event-stream' } });
   };
   process.env.AI_HARNESS_MASTER_KEY = master;
@@ -308,7 +309,9 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
     for (const row of cases) {
       const id = sessions.get(row.model)!;
       const loaded = await page.request.get(f.base + '/api/sessions/' + id).then(response => response.json()) as Session;
-      expect(loaded.messages.filter(message => message.role === 'assistant').map(message => message.blocks)).toEqual([row.blocks, row.blocks.filter(block => block.type !== 'tool_call')]);
+      const restored = loaded.messages.filter(message => message.role === 'assistant');
+      expect(restored.map(message => message.blocks)).toEqual([row.blocks, row.blocks.filter(block => block.type !== 'tool_call')]);
+      if (gemini4) expect(restored.map(message => [message.usage?.reasoningTokens, message.usage?.outputTokens, message.usage?.totalTokens])).toEqual([[1, 2, 12], [1, 2, 12]]);
       await page.goto(f.base + '/settings#provider-lifecycle');
       await selectModelSettings(page, 'providers');
       await page.getByLabel(copy.select, { exact: true }).selectOption('github-copilot');
@@ -343,6 +346,7 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
       expect(f.history(sent[2]!, row.api)).toEqual(expected);
       const saved = await assistants(id); expect(saved.slice(0, 2).map(message => message.blocks)).toEqual([row.blocks, row.blocks.filter(block => block.type !== 'tool_call')]);
       expect(saved).toHaveLength(3); expect(saved.at(-1)).toMatchObject({ content: 'ok', provider: 'github-copilot', api: row.api, model: row.model });
+      if (gemini4) expect(saved.at(-1).usage).toMatchObject({ reasoningTokens: 2, outputTokens: 2, totalTokens: 12 });
       expect(JSON.stringify(saved)).not.toContain(f.token); expect(JSON.stringify(saved)).not.toContain(f.rotatedToken);
     }
     expect(f.exchanges).toBe(3);

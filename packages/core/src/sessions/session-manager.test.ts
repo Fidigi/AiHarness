@@ -708,6 +708,23 @@ describe('SessionManager with JSONL Persistence', () => {
       expect((await store.loadSession(session.id))?.usage?.costUsd).toBeUndefined();
     });
 
+    it('keeps bounded reasoning usage per message and drops an invalid optional journal counter without dropping the reply', async () => {
+      const session = await manager.create();
+      const usage = { inputTokens: 10, outputTokens: 2, reasoningTokens: 1, totalTokens: 12 };
+      await manager.addMessage(session.id, { role: 'assistant', content: 'Answer', usage });
+      const file = store.getSessionFilePath(session.id)!;
+      const bytes = await fs.readFile(file, 'utf8');
+      expect((await store.loadSession(session.id))?.messages[0]?.usage).toEqual(usage);
+      expect(session.usage?.totalTokens).toBe(12);
+      const malformed = bytes.replace('"reasoningTokens":1', '"reasoningTokens":3');
+      expect(malformed).not.toBe(bytes);
+      await fs.writeFile(file, malformed);
+      const restored = (await store.loadSession(session.id))?.messages[0];
+      expect(restored).toMatchObject({ content: 'Answer', usage: { outputTokens: 2, totalTokens: 12 } });
+      expect(restored?.usage?.reasoningTokens).toBeUndefined();
+      expect(await fs.readFile(file, 'utf8')).toBe(malformed);
+    });
+
     it('rejects malformed usage before appending and saturates valid counters', async () => {
       const session = await manager.create();
       await expect(manager.addMessage(session.id, {

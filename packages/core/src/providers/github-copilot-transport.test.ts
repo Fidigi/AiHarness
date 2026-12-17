@@ -199,6 +199,28 @@ it.each([
   expect(bodies.map(body => body.reasoning_effort)).toEqual([effort, undefined, undefined, undefined]);
 });
 
+it.each([
+  ['nested before flat', { completion_tokens_details: { reasoning_tokens: 3 }, reasoning_tokens: 2 }, 3],
+  ['zero nested falls back', { completion_tokens_details: { reasoning_tokens: 0 }, reasoning_tokens: 2 }, 2],
+  ['valid flat survives invalid nested', { completion_tokens_details: { reasoning_tokens: 30 }, reasoning_tokens: 2 }, 2],
+  ['measured zero', { reasoning_tokens: 0 }, 0],
+  ['invalid bounds ignored', { completion_tokens_details: { reasoning_tokens: -1 }, reasoning_tokens: 5.5 }, undefined],
+  ['unreported stays absent', {}, undefined],
+] as const)('reports a bounded Copilot Completions reasoning subset: %s', async (_label, fields, reasoningTokens) => {
+  const model = 'gemini-4-neon', messages = history('user', model);
+  const events = [{ choices: [{ index: 0, delta: { content: 'ok' }, finish_reason: 'stop' }] },
+    { choices: [], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15, prompt_tokens_details: { cached_tokens: 4 }, ...fields } }];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () => response(events));
+  const provider = candidate(model);
+  const expected = { promptTokens: 6, completionTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 0, totalTokens: 15 };
+  const actual = await provider.chat(messages);
+  expect(actual).toMatchObject({ model, api: 'openai-completions', content: 'ok' });
+  expect(actual.usage).toEqual({ ...expected, ...(reasoningTokens === undefined ? {} : { reasoningTokens }) });
+  class Derived extends providers.GitHubCopilotProvider {}
+  const derived = new Derived({ type: 'github-copilot', model }, async () => credential());
+  expect((await derived.chat(messages)).usage).toEqual(expected);
+});
+
 describe('Copilot Decisions', () => {
   const system = 'microsoft-decision-1', luna = 'gpt-6-luna-decisions';
   const subscription = (ids?: string[]): ProviderOAuthCredential => ({ ...credential(),

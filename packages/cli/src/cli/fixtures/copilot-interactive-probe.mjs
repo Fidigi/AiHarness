@@ -95,6 +95,7 @@ try {
         assert.equal(request.url, !row || row.api === 'openai-responses' ? '/responses' : row.api === 'openai-completions' ? '/chat/completions' : '/v1/messages?beta=true');
         let selected = decisions ? JSON.parse(body).input.some(item => item.type === 'function_call_output') ? events : decisionFixture.first
           : !row ? events : ++privateTurns === 1 ? payload(row.seed.events, token) : privateTurns === 2 ? payload(privateFinal, token) : events;
+        if (gemini4 && privateTurns === 3) selected = selected.map(event => event.usage ? { ...event, usage: { ...event.usage, reasoning_tokens: 2 } } : event);
         if (toolHistory && privateTurns === 3) {
           const call = row.seed.blocks.find(block => block.type === 'tool_call').id.split('|');
           selected = JSON.parse(JSON.stringify(payload(row.seed.events, currentToken)).replaceAll(call[0], 'call_removed').replaceAll(call[1], 'fc_removed'));
@@ -173,7 +174,8 @@ try {
         '--provider', 'github-copilot', '--model', model, '--thinking', gemini4 ? 'xhigh' : toolHistory ? resume ? 'xhigh' : 'low' : 'off', '--session-dir', sessions,
         ...(resume ? ['--session', journalFile] : ['--session-id', 'copilot-terminal']),
         ...(mode === 'print' ? ['--print', prompt] : ['--mode', mode, ...(mode === 'rpc' ? [] : [prompt])])];
-      const input = prompt => mode === 'rpc' ? JSON.stringify({ type: 'prompt', id: 'copilot', message: prompt }) + '\n' : '';
+      const input = prompt => mode === 'rpc' ? (gemini4 && prompt === 'continue' ? '{"type":"get_messages","id":"cold-usage"}\n' : '')
+        + JSON.stringify({ type: 'prompt', id: 'copilot', message: prompt }) + '\n' : '';
       const history = body => {
         const items = body[row.api === 'openai-responses' ? 'input' : 'messages'];
         if (row.api === 'anthropic-messages') return items;
@@ -257,12 +259,23 @@ try {
       const restarted = await readFile(journalFile, 'utf8'), assistants = restarted.trim().split('\n').map(line => JSON.parse(line)).filter(record => record.type === 'message' && record.role === 'assistant');
       assert.equal(assistants.length, turnCount); assert.deepEqual(assistants.slice(0, 2).map(record => record.blocks), [blocks, finalBlocks]);
       if (toolHistory) assert.deepEqual(assistants.map(record => record.metadata?.providerThinkingLevel), ['low', 'low', 'xhigh', 'xhigh']);
+      if (gemini4) assert.deepEqual(assistants.map(record => [record.usage?.reasoningTokens, record.usage?.outputTokens, record.usage?.totalTokens]),
+        [[1, 2, 12], [1, 2, 12], [2, 2, 12]]);
       const last = assistants.at(-1);
       assert.equal(last.content, 'ok'); assert.equal(last.provider, 'github-copilot'); assert.equal(last.api, row.api); assert.equal(last.model, model);
       if (mode === 'print') assert.equal(resumed.stdout, 'ok\n');
       else {
-        const completed = resumed.stdout.trim().split('\n').map(line => JSON.parse(line)).filter(record => record.type === 'message_end' && record.message?.role === 'assistant');
+        const events = resumed.stdout.trim().split('\n').map(line => JSON.parse(line));
+        const completed = events.filter(record => record.type === 'message_end' && record.message?.role === 'assistant');
         assert.equal(completed.length, toolHistory ? 2 : 1); assert.equal(completed.at(-1).message.api, row.api); assert.deepEqual(completed.at(-1).message.content, [{ type: 'text', text: 'ok' }]);
+        if (gemini4) {
+          const cold = events.find(record => record.type === 'response' && record.id === 'cold-usage');
+          assert.equal(cold?.success, true);
+          assert.deepEqual(cold.data.messages.filter(message => message.role === 'assistant').map(message =>
+            [message.usage.reasoning, message.usage.output, message.usage.totalTokens]), [[1, 2, 12], [1, 2, 12]]);
+          const { reasoning, output, totalTokens } = completed[0].message.usage;
+          assert.deepEqual([reasoning, output, totalTokens], [2, 2, 12]);
+        }
       }
       const encrypted = await readFile(agent + '/credentials.enc', 'utf8'); assert.equal((await stat(agent + '/credentials.enc')).mode & 0o777, 0o600);
       const logout = await run(['auth', 'logout', 'github-copilot']); assert.equal(logout.code, 0); await absent();

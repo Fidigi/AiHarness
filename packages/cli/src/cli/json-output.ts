@@ -25,6 +25,7 @@ export interface JsonUsage {
   output: number;
   cacheRead: number;
   cacheWrite: number;
+  reasoning?: number;
   totalTokens: number;
   cost?: {
     input?: number;
@@ -94,6 +95,7 @@ function usageOf(
   return pricedUsage({
     input: usage.promptTokens,
     output: usage.completionTokens,
+    ...(usage.reasoningTokens === undefined ? {} : { reasoning: usage.reasoningTokens }),
     cacheRead: usage.cacheReadTokens ?? 0,
     cacheWrite: usage.cacheWriteTokens ?? 0,
     totalTokens: usage.totalTokens,
@@ -161,6 +163,7 @@ export function toJsonProtocolUsage(
   return pricedUsage({
     input: usage.inputTokens ?? 0,
     output: usage.outputTokens ?? 0,
+    ...(usage.reasoningTokens === undefined ? {} : { reasoning: usage.reasoningTokens }),
     cacheRead: usage.cacheReadTokens ?? 0,
     cacheWrite: usage.cacheWriteTokens ?? 0,
     totalTokens: usage.totalTokens ?? (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0)

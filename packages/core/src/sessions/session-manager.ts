@@ -35,6 +35,7 @@ import { completeRecoveryGraph } from './session-recovery.js';
 import { copySessionCustomValue } from './session-custom-data.js';
 import { copyExternalUsageReceipt, EXTERNAL_USAGE_TYPE, readExternalUsageReceipt, type ExternalUsageReceipt } from './external-usage.js';
 import { getSessionAccounting } from './session-accounting.js';
+import { outputTokenSubset } from '../utils/token-usage.js';
 import { ownMessageBlocks, type InputMessageBlock } from './message-blocks.js';
 import { collectFileOperations, copyContextEdit, copyLoadout, loadoutChanges, reconstructLoadout, validContextStateEntry } from './session-context-state.js';
 import type { SessionContextEdit, SessionLoadout, SessionCompactionCheckpoint } from './session-context-state.js';
@@ -197,12 +198,21 @@ const committedSessionEntries = new WeakMap<Session, SessionEntry[]>();
 // persistent journal. Only the concrete built-in disabled store is memory-only.
 const sessionStoreKinds = new WeakMap<JsonlSessionStore, 'native' | 'memory'>();
 
+function readSessionEntry(line: string): SessionEntry | undefined {
+  const entry: unknown = JSON.parse(line);
+  if (!isSessionEntry(entry)) return undefined;
+  if (entry.type === 'message' && entry.usage && outputTokenSubset(entry.usage.reasoningTokens, entry.usage.outputTokens) === undefined) {
+    delete entry.usage.reasoningTokens;
+  }
+  return entry;
+}
+
 function parseSessionEntries(content: string): SessionEntry[] {
   return content.split('\n').flatMap(line => {
     if (!line.trim()) return [];
     try {
-      const entry: unknown = JSON.parse(line);
-      return isSessionEntry(entry) ? [entry] : [];
+      const entry = readSessionEntry(line);
+      return entry ? [entry] : [];
     } catch { return []; }
   });
 }
@@ -431,6 +441,8 @@ function normalizedSessionUsage(value: Message['usage']): Message['usage'] {
     }
     normalized[field] = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(candidate));
   }
+  const reasoningTokens = outputTokenSubset(value.reasoningTokens, value.outputTokens);
+  if (reasoningTokens !== undefined) normalized.reasoningTokens = reasoningTokens;
   if (value.costUsd !== undefined) {
     if (typeof value.costUsd !== 'number' || !Number.isFinite(value.costUsd) || value.costUsd < 0) {
       throw new Error('Session usage is invalid.');
@@ -944,8 +956,8 @@ export class JsonlSessionStore {
     const entries: SessionEntry[] = [];
     for (const line of content.split('\n').filter(l => l.trim())) {
       try {
-        const entry: unknown = JSON.parse(line);
-        if (isSessionEntry(entry) && (!strict || entry.version === SESSION_SCHEMA_VERSION)) entries.push(entry);
+        const entry = readSessionEntry(line);
+        if (entry && (!strict || entry.version === SESSION_SCHEMA_VERSION)) entries.push(entry);
         else if (strict) throw new Error('Invalid entry');
       } catch {
         if (strict) throw new Error('Native session journal is invalid.');
@@ -1397,8 +1409,8 @@ export class JsonlSessionStore {
 
       for (const line of content.split('\n').filter(l => l.trim())) {
         try {
-          const entry: unknown = JSON.parse(line);
-          if (isSessionEntry(entry)) entries.push(entry);
+          const entry = readSessionEntry(line);
+          if (entry) entries.push(entry);
         } catch {
           // Skip malformed lines
         }
