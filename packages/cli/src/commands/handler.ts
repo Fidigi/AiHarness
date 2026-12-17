@@ -346,6 +346,7 @@ interface CommandSessionAdmission {
   commit(): void;
   target(session: Session): Promise<void>;
   canRestoreDraft?(text:string):boolean;
+  acceptSelectedDraft?(text: string): boolean;
   restoreDraft?(text:string):void;
 }
 async function createCommandSession(ctx: CommandContext, title: string, admission?: CommandSessionAdmission): Promise<Session> {
@@ -459,9 +460,14 @@ export async function applyCommandSessionAction(ctx: CommandContext, action: Ext
     const summary=summarize?createProviderBranchSummarizer(ctx.provider!,undefined,commandChat(ctx,ctx.provider!),session.id):undefined;
     const result = await ctx.sessionManager.navigateTree(session.id,action.entryId,{summarize,...summary,signal:admission.signal,
       ...(summarize?{reserveTokens:ctx.agentSettings?.().branchSummary?.reserveTokens}:{}),customInstructions:action.instructions},{
-      authorize:async()=>{await admission.target(session);return true;},commit:admission.commit,
+      authorize:async()=>{await admission.target(session);return true;},commit:admission.commit, acceptSelectedDraft: admission.acceptSelectedDraft,
     });
-    return result.status === 'navigated' ? session.id : undefined;
+    if (result.status !== 'navigated') return undefined;
+    if (result.draftText !== undefined) {
+      admission.restoreDraft?.(result.draftText);
+      return { sessionId: session.id, text: result.draftText };
+    }
+    return session.id;
   }
   return action.kind === 'new' ? (await createCommandSession(ctx, `Conversation ${ctx.sessionManager.list().length + 1}`,admission)).id
     : (await switchCommandSession(ctx,action.sessionId,admission))?.session.id;

@@ -1631,9 +1631,11 @@ await sdk.newSession();`);
       await wait('[user] Installed user draft');
       expect(stripVTControlCharacters(output)).not.toContain('[assistant] Installed assistant leaf');
       output = ''; terminal.write('\r');
-      await wait(mode === 'regular' ? `Navigated to ${target}.` : 'Forked to new session.');
+      await wait(mode === 'regular' ? 'Message recalled as draft.' : 'Forked to new session.');
       if (mode === 'fullscreen') await wait('Installed user draft');
-      await wait('editor ready · Enter send'); terminal.write('\u0015/quit\r');
+      await wait('editor ready · Enter send');
+      if (mode === 'regular') { output = ''; terminal.write('\x1b[DX'); await wait('Installed user drafXt'); }
+      terminal.write(mode === 'regular' ? '\u0005\u0015/quit\r' : '\u0015/quit\r');
       await vi.waitFor(() => expect(exited).toMatchObject({ exitCode: 0 }), { timeout: 5_000 });
       if (mode === 'fullscreen') {
         expect(output).toContain('\x1b[<1u');
@@ -1643,6 +1645,14 @@ await sdk.newSession();`);
       }
       if (mode === 'regular') {
         expect(output).not.toContain('\x1b[?1006h');
+        const lines = (await readFile(path.join(sessions, `${id}.jsonl`), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+        const metadata = lines.filter(entry => entry.type === 'metadata').at(-1);
+        expect(metadata).toMatchObject({ metadata: { activeLeafReset: true } });
+        expect(metadata).not.toHaveProperty('activeLeafId');
+        expect(lines.filter(entry => entry.type === 'message')).toEqual([
+          expect.objectContaining({ id: target, content: 'Installed user draft' }),
+          expect.objectContaining({ role: 'assistant' }),
+        ]);
         const print = await run('ai-harness', [...base, '--no-session', '--print', '/tree'], cwd, env);
         expect(print).toEqual({ code: 0, stdout: '[Mock AI Response]\n', stderr: '' });
         const json = await run('ai-harness', [...base, '--no-session', '--mode', 'json', '/tree'], cwd, env);

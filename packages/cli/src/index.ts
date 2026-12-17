@@ -2959,13 +2959,15 @@ async function main(): Promise<void> {
       check();
       if (!entries.length) { reportOutput('No entries in session.'); return; }
       const selector = new SessionSelector(kind, entries, leaf, settingsResolution.settings.treeFilterMode ?? 'default', redactOutput);
-      let entryId: string | undefined, summarize = false, instructions: string | undefined;
+      let entryId: string | undefined, summarize = false, recall = false, instructions: string | undefined;
       while (current()) {
         entryId = await dialogs.selectSession(selector, signal);
         if (!entryId) return;
         check();
         if (kind === 'fork') break;
-        if (entryId === leaf) { reportOutput('Already at this point.'); return; }
+        const selected = entries.find(row => row.entry.id === entryId)?.entry;
+        recall = selected?.type === 'message' && selected.role === 'user' || selected?.type === 'custom_message' && selected.display === true;
+        if (entryId === leaf && !recall) { reportOutput('Already at this point.'); return; }
         if (settingsResolution.settings.branchSummary?.skipPrompt === true) break;
         const reply = await dialogs.request({ kind: 'select', title: 'Summarize branch?', signal, options: [
           { label: 'No summary', value: 'no' }, { label: 'Summarize', value: 'yes' },
@@ -2983,12 +2985,21 @@ async function main(): Promise<void> {
       check();
       if (!entryId) return;
       const draftRevision = driver.getRevision?.();
-      const canRestoreDraft = (text: string) => current() && draftRevision === driver.getRevision?.()
-        && Buffer.byteLength(text) <= 65_536 && terminalText(redactOutput(text)) === text;
+      const ownsEditor = () => driver === inputDriver && draftRevision === driver.getRevision?.();
+      const safeDraft = (text: string) => Buffer.byteLength(text) <= 65_536 && terminalText(redactOutput(text)) === text;
+      const canRestoreDraft = (text: string) => current() && ownsEditor() && safeDraft(text);
+      const acceptSelectedDraft = (text: string) => draftRevision !== undefined && canRestoreDraft(text) && driver.getValue() === '';
+      let restored = false;
       const result = await applyCommandSessionAction(commandContext, kind === 'tree' ? { kind: 'navigate', entryId, summarize, instructions }
         : { kind: 'fork', entryId }, {
-        signal, check, commit: check, canRestoreDraft,
-        restoreDraft: text => { if (draftRevision === driver.getRevision?.()) driver.replaceValue(text, text.length); },
+        signal, check, commit: check, canRestoreDraft, acceptSelectedDraft: recall ? acceptSelectedDraft : undefined,
+        restoreDraft: text => {
+          if (ownsEditor() && (!recall || !signal.aborted && currentSessionId === id && ctx.currentSessionId === id
+            && driver.getValue() === '' && safeDraft(text))) {
+            driver.replaceValue(text, text.length);
+            restored = true;
+          }
+        },
         target: async target => {
           check();
           if (target.cwd !== cwd || target.workspaceId !== workspaceId || sessionManager.get(target.id) !== target
@@ -3006,7 +3017,9 @@ async function main(): Promise<void> {
         retireHostControls(true);
         await observeSessionActivation(destination, { reason: 'fork', previousSessionId: id }, source);
       } else retireHostControls(true);
-      reportOutput(kind === 'tree' ? `Navigated to ${entryId}.` : 'Forked to new session.');
+      reportOutput(kind === 'fork' ? 'Forked to new session.' : recall
+        ? restored ? 'Message recalled as draft.' : 'Navigated, but the draft editor changed.'
+        : `Navigated to ${entryId}.`);
     } catch (error) {
       if (!signal.aborted && !shuttingDown) reportError(error instanceof AgentAbortError ? 'Session navigation withdrawn.' : error instanceof Error ? error.message : String(error));
     } finally {

@@ -164,7 +164,7 @@ describe.each(['regular', 'fullscreen'] as const)('real %s terminal session sele
 });
 
 describe('real terminal optional branch navigation', () => {
-  for (const mode of ['regular', 'fullscreen'] as const) for (const scenario of ['choice', 'summary', 'abort'] as const) {
+  for (const mode of ['regular', 'fullscreen'] as const) for (const scenario of ['choice', 'summary', 'abort', 'recall'] as const) {
     it(`${mode}/${scenario}: preserves foreground ownership and the durable branch`, async () => {
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-navigation-pty-'));
       const sockets = new Set<Socket>();
@@ -193,10 +193,14 @@ describe('real terminal optional branch navigation', () => {
         await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ quietStartup: true, enabledModels: ['local/*'] }));
         const manager = new SessionManager({ store: new JsonlSessionStore(sessions) });
         const session = await manager.create({ title: 'PTY navigation', cwd });
-        await manager.addMessage(session.id, { role: 'user', content: 'Common root' });
-        await manager.appendCustomMessage(session.id, 'notice', 'Useful custom context', { display: false });
+        const rootRecall = scenario === 'recall' && mode === 'fullscreen';
+        const draft = rootRecall ? '!never-execute-root' : '/new Never submit recalled text';
+        await manager.addMessage(session.id, { role: 'user', content: rootRecall ? draft : 'Common root' });
+        const parent = session.activeLeafId!;
+        if (!rootRecall) await manager.appendCustomMessage(session.id, 'notice', scenario === 'recall' ? draft : 'Useful custom context',
+          scenario === 'recall' ? { display: true, details: { marker: 'PRIVATE_CUSTOM_DETAILS' } } : { display: false });
         const target = session.activeLeafId!;
-        await manager.addMessage(session.id, { role: 'assistant', content: 'Abandoned result' });
+        if (scenario !== 'recall') await manager.addMessage(session.id, { role: 'assistant', content: 'Abandoned result' });
         const source = session.activeLeafId!;
         terminal = spawnPty(process.execPath, [cli, '--offline', '--no-approve', '--no-extensions', '--no-context-files',
           '--model', 'local/fixture-model', '--session-dir', sessions, '--session-id', session.id,
@@ -210,7 +214,17 @@ describe('real terminal optional branch navigation', () => {
         const ready = () => vi.waitFor(() => expect(visible(), `PTY readiness observation: ${JSON.stringify({ exited, outputBytes: Buffer.byteLength(output) })}`).toContain('editor ready · Enter send'), { timeout: 2_000 });
         await ready();
         output = '';
-        terminal.write(`/navigate ${target}${scenario === 'choice' ? '' : ' --summarize'}\r`);
+        const wait = (message: string) => vi.waitFor(() => expect(visible(), JSON.stringify(exited)).toContain(message), { timeout: 2_000 });
+        if (scenario === 'recall') {
+          terminal.write('/tree\r'); await wait('Session tree [default]');
+          expect(visible()).toContain(`> ● ${rootRecall ? '[user]' : '  [custom_message]'}`);
+          output = ''; terminal.write('\r'); await wait('Summarize branch?');
+          output = ''; terminal.write(rootRecall ? '\r' : '\x1b[B\r');
+          await wait('Message recalled as draft.'); await ready();
+          output = ''; terminal.write('\x1b[DX');
+          await wait(`${draft.slice(0, -1)}X${draft.at(-1)}`);
+          terminal.write(mode === 'regular' ? '\u0005\u0015' : '\u0015');
+        } else terminal.write(`/navigate ${target}${scenario === 'choice' ? '' : ' --summarize'}\r`);
         if (scenario === 'abort') {
           await vi.waitFor(() => expect(requests).toHaveLength(1), { timeout: 2_000 });
           terminal.write('/new MustNotRun\r');
@@ -218,11 +232,11 @@ describe('real terminal optional branch navigation', () => {
           terminal.write('\x1b\x1b');
           await vi.waitFor(() => expect(visible()).toContain('Navigation cancelled.'), { timeout: 2_000 });
           expect(visible()).not.toContain('Session tree [');
-        } else {
+        } else if (scenario !== 'recall') {
           await vi.waitFor(() => expect(visible()).toContain(scenario === 'choice'
             ? 'Repeat with --summarize or --no-summary' : 'Branch summary saved.'), { timeout: 2_000 });
         }
-        await ready();
+        if (scenario !== 'recall') await ready();
         // Rejected concurrent input remains a draft. Readline Ctrl-U erases to
         // the caret, unlike fullscreen's clear-all: move to its end first.
         if (scenario === 'abort') terminal.write(mode === 'regular' ? '\u0005\u0015' : '\u0015');
@@ -231,9 +245,21 @@ describe('real terminal optional branch navigation', () => {
         const reloaded = new SessionManager({ store: new JsonlSessionStore(sessions) });
         await reloaded.loadAllSessions();
         expect(reloaded.list()).toHaveLength(1);
-        expect(requests).toHaveLength(scenario === 'choice' ? 0 : 1);
+        expect(requests).toHaveLength(scenario === 'choice' || rootRecall ? 0 : 1);
         expect((await reloaded.getRawEntries(session.id)).some(entry => entry.id === source)).toBe(true);
-        if (scenario === 'summary') {
+        if (scenario === 'recall') {
+          const summaries = await reloaded.getBranchSummaries(session.id);
+          if (rootRecall) {
+            expect(reloaded.get(session.id)?.activeLeafId).toBeUndefined();
+            expect(reloaded.getEffectiveContext(session.id)).toEqual([]);
+            expect(summaries).toEqual([]);
+          } else {
+            expect(summaries).toMatchObject([{ parentEntryId: parent, fromEntryId: source, usage: { inputTokens: 12 } }]);
+            expect(reloaded.get(session.id)?.activeLeafId).toBe(summaries[0].id);
+            expect(JSON.stringify(requests[0])).toContain(draft);
+            expect(JSON.stringify(requests[0])).not.toMatch(/Common root|PRIVATE_CUSTOM_DETAILS/);
+          }
+        } else if (scenario === 'summary') {
           expect(await reloaded.getBranchSummaries(session.id)).toMatchObject([
             { parentEntryId: target, fromEntryId: source, usage: { inputTokens: 12 } },
           ]);

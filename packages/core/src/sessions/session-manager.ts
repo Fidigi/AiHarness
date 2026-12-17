@@ -184,6 +184,11 @@ export interface SessionMetadataEntry extends SessionEntryBase {
 export type SessionEntry = MessageEntry | CommandEntry | CompactionEntry | BranchSummaryEntry
   | CustomSessionEntry | CustomMessageEntry | ContextEditEntry | LoadoutEntry | SessionMetadataEntry;
 type RestorableSessionEntry = BranchSummaryEntry | CompactionEntry | CustomSessionEntry | CustomMessageEntry | ContextEditEntry | LoadoutEntry;
+type TreeNavigationAdmission = {
+  authorize(): boolean | Promise<boolean>;
+  commit(): void;
+  acceptSelectedDraft?(text: string): boolean;
+};
 
 // Associate an exact, admitted load/write with its owned journal without reopening
 // a path after commit, changing public store return types or persisting a cache.
@@ -3209,13 +3214,14 @@ export class SessionManager {
   }
 
   /**
-   * Select an exact durable entry. Summary generation is opt-in and occurs outside
-   * the mutation queue. Signal, identity and the complete source snapshot are
+   * Select an exact durable entry unless the physical host requests draft recall.
+   * Summary generation is opt-in and occurs outside the mutation queue.
+   * Signal, identity and the complete source snapshot are
    * revalidated before a single durable publication; admitted writes are not rollback.
    */
   async navigateTree(sessionId: string, entryId: string,
-    options: BranchNavigationOptions = {}, admission?: { authorize(): boolean | Promise<boolean>; commit(): void }): Promise<BranchNavigationResult> {
-    const host = admission ? {authorize:admission.authorize,commit:admission.commit} : undefined;
+    options: BranchNavigationOptions = {}, admission?: TreeNavigationAdmission): Promise<BranchNavigationResult> {
+    const host = admission ? { authorize: admission.authorize, commit: admission.commit, acceptSelectedDraft: admission.acceptSelectedDraft } : undefined;
     const source = this.sessions.get(sessionId);
     const settings = copyBranchNavigationOptions(options, [...this.branchSummaryHooks.values()].some(entry => !entry.source || entry.source === source));
     if (settings.signal?.aborted) return { status: 'cancelled' };
@@ -3231,7 +3237,7 @@ export class SessionManager {
   }
 
   private async navigateTreeWithAdmission(sessionId: string, entryId: string, settings: BranchNavigationOptions,
-    ticket: SessionBranchTicket, callerSignal?: AbortSignal, host?: { authorize(): boolean | Promise<boolean>; commit(): void }): Promise<BranchNavigationResult> {
+    ticket: SessionBranchTicket, callerSignal?: AbortSignal, host?: TreeNavigationAdmission): Promise<BranchNavigationResult> {
     const stamp = (session: Session, entries: readonly SessionEntry[]): string => createHash('sha256')
       .update(JSON.stringify(session)).update('\n').update(JSON.stringify(entries)).digest('hex');
     const snapshot = await ticket.waitFor(this.withSessionMutation(sessionId, async () => {
@@ -3249,26 +3255,33 @@ export class SessionManager {
       const target = new Map(raw.filter(entry => entry.type !== 'metadata').map(entry => [entry.id, entry])).get(entryId);
       if (!target) return null;
       if (!sessionEntryPath(raw, entryId).complete) throw new Error('Session ancestry is incomplete.');
+      const draftText = host?.acceptSelectedDraft && (target.type === 'message' && target.role === 'user'
+        || target.type === 'custom_message' && target.display === true) ? target.content : undefined;
+      if (host?.acceptSelectedDraft && draftText === undefined) return null;
+      const destination = host?.acceptSelectedDraft ? sessionEntryParent(target) : entryId;
       const legacyPrefix = captureLegacyCompactionPrefix(current, original);
       return { current, cwd:current.cwd, workspaceId:current.workspaceId, raw: structuredClone(raw), from: current.activeLeafId, legacyBoundary, legacyPrefix,
-        stamp: stamp(current, original) };
+        stamp: stamp(current, original), destination, draftText };
     }));
     if (settings.signal?.aborted) return { status: 'cancelled' };
     if (!snapshot) return { status: 'not-found' };
     const currentSource=()=>this.sessions.get(sessionId)===snapshot.current&&snapshot.current.cwd===snapshot.cwd
       &&snapshot.current.workspaceId===snapshot.workspaceId&&snapshot.current.activeLeafId===snapshot.from;
+    const ownsDraft = () => snapshot.draftText === undefined || host?.acceptSelectedDraft?.(snapshot.draftText) === true;
+    const authorize = async () => (!host || await host.authorize() === true) && ownsDraft();
     if (!currentSource()) return {status:'stale'};
-    if (host && await ticket.waitFor(Promise.resolve().then(host.authorize)) !== true) return {status:'cancelled'};
+    if (host && !await ticket.waitFor(authorize())) return {status:'cancelled'};
     if (!currentSource()) return {status:'stale'};
-    const navigation = await this.branchAdmissions.run(ticket,{operation:'navigate',entryId,position:'at',externalSource:false});
+    const navigation = await this.branchAdmissions.run(ticket,{operation:'navigate',entryId,
+      position: snapshot.draftText === undefined ? 'at' : 'before', externalSource:false});
     if (!currentSource()) return {status:'stale'};
-    const abandoned = collectAbandonedEntries(snapshot.raw, snapshot.from, entryId);
+    const abandoned = collectAbandonedEntries(snapshot.raw, snapshot.from, snapshot.destination);
     let request = settings.summarize && snapshot.from && abandoned.length
       ? prepareBranchSummary(abandoned, snapshot.from, entryId, { ...settings, signal: callerSignal }) : undefined;
     let generated: { summary: string } & BranchSummaryAccounting | undefined;
     let authorizeSummary: (() => Promise<boolean>) | undefined;
     if (request) {
-      if (host && await ticket.waitFor(Promise.resolve().then(host.authorize)) !== true) return {status:'cancelled'};
+      if (host && !await ticket.waitFor(authorize())) return {status:'cancelled'};
       if (!currentSource()) return {status:'stale'};
       const maxOutputBytes = Math.min(1024 * 1024, settings.reserveTokens ?? 16_384, request.maxOutputTokens * 4);
       const supplied = await this.runBranchSummaryHooks({ sourceSessionId: sessionId,
@@ -3306,11 +3319,11 @@ export class SessionManager {
       const raw = await this.getRawEntries(sessionId);
       if (settings.signal?.aborted) return { status: 'cancelled' };
       if (stamp(current, raw) !== snapshot.stamp) return { status: 'stale' };
-      if (host && await ticket.waitFor(Promise.resolve().then(() => host.authorize())) !== true) return { status: 'cancelled' };
+      if (host && !await ticket.waitFor(authorize())) return { status: 'cancelled' };
       ticket.check();
       if (this.sessions.get(sessionId) !== current || stamp(current, raw) !== snapshot.stamp) return { status: 'stale' };
-      const path = sessionEntryPath(legacyContextEntries(raw, snapshot.legacyBoundary), entryId).entries;
-      const metadata: Record<string, unknown> = { ...current.metadata, hasBranchedHistory: true, activeLeafReset: false,
+      const path = sessionEntryPath(legacyContextEntries(raw, snapshot.legacyBoundary), snapshot.destination).entries;
+      const metadata: Record<string, unknown> = { ...current.metadata, hasBranchedHistory: true,
         ...(snapshot.legacyBoundary ? { legacyRootBoundaryId: snapshot.legacyBoundary } : {}),
         ...(snapshot.legacyPrefix ? { aiHarnessLegacyCompactionPrefix: snapshot.legacyPrefix } : {}) };
       delete metadata.lastCompacted;
@@ -3334,7 +3347,7 @@ export class SessionManager {
       const commands = path.flatMap(entry => entry.type === 'command' ? [{ ...entry, timestamp: new Date(entry.timestamp) }] : []);
       const summary: BranchSummaryEntry | undefined = generated ? {
         id: `branch-summary-${crypto.randomUUID()}`, type: 'branch_summary', version: SESSION_SCHEMA_VERSION,
-        parentEntryId: entryId, fromEntryId: snapshot.from, branchName: current.title || current.id,
+        parentEntryId: snapshot.destination, fromEntryId: snapshot.from, branchName: current.title || current.id,
         timestamp: Date.now(), ...generated,
       } : undefined;
       if (summary) {
@@ -3342,9 +3355,10 @@ export class SessionManager {
         if (previous.length >= 10_000) throw new Error('Session branch summary limit reached.');
         Object.assign(metadata, { branchSummaries: [...previous, summary] });
       }
-      const resultEntryId = summary?.id ?? entryId;
-      const label = navigation && copyNavigationLabel({ label: this.redactText(navigation.label) }).label;
-      if (label) {
+      const resultEntryId = summary?.id ?? snapshot.destination;
+      metadata.activeLeafReset = resultEntryId === undefined;
+      const label = resultEntryId && navigation && copyNavigationLabel({ label: this.redactText(navigation.label) }).label;
+      if (label && resultEntryId) {
         const labels = readNavigationLabels(current).filter(row => row.entryId !== resultEntryId);
         if (labels.length >= 128) throw new Error('Session navigation label limit reached.');
         metadata.aiHarnessNavigationLabels = [...labels, { entryId: resultEntryId, label }];
@@ -3354,7 +3368,7 @@ export class SessionManager {
       boundedSessionJson(next, MAX_SESSION_FILE_BYTES, 'Session file exceeds its size limit.');
       await this.persistSession(next, summary ? [summary] : [], {}, () => {
         ticket.check();
-        if (!currentSource()) throw new SessionBranchCancelledError();
+        if (!currentSource() || !ownsDraft()) throw new SessionBranchCancelledError();
         host?.commit(); ticket.admit();
       }, (authorizeSummary || navigation?.authorize) ? async () => {
         for (const authorize of [authorizeSummary, navigation?.authorize]) {
@@ -3364,10 +3378,11 @@ export class SessionManager {
       } : undefined);
       Object.assign(current, next);
       if (!this.usesSessionStore() && summary) this.volatileEntries.get(sessionId)?.push(summary);
-      return { status: 'navigated', entryId: next.activeLeafId, ...(label ? { label } : {}), ...(summary ? { summary: structuredClone(summary) } : {}) };
+      return { status: 'navigated', entryId: next.activeLeafId, ...(label ? { label } : {}),
+        ...(summary ? { summary: structuredClone(summary) } : {}), ...(snapshot.draftText === undefined ? {} : { draftText: snapshot.draftText }) };
     }));
+    if (result.status === 'navigated') this.onSessionUpdate?.(sessionId);
     if (result.status === 'navigated' && result.entryId) {
-      this.onSessionUpdate?.(sessionId);
       const entryId=result.entryId, source=this.lifecycleSource(snapshot.current);
       const current=()=>source.current()&&snapshot.current.cwd===snapshot.cwd
         &&snapshot.current.workspaceId===snapshot.workspaceId&&snapshot.current.activeLeafId===entryId;
