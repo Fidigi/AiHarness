@@ -5443,7 +5443,16 @@ it('dispatches native DeepSeek through installed public declarations and capture
         privateReply={row,raw:true};const raw=await invoke([probe]);assert.deepEqual(raw.blocks,row.rawSeed.expectedBlocks);assert.deepEqual(raw.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));for(const field of['normalizeReasoningMarker','invalidResponse'])assert.equal(raw[field],undefined);
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed DeepSeek C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
-      assert.equal(calls.length,82); for (const call of calls.slice(2)) { assert.equal(call.url, '/owned%2Fdeepseek/chat/completions'); assert.equal(call.authorization, 'Bearer ' + key); }
+      assert.equal(calls.length,82);
+      privateReply = undefined;
+      for (const id of [model, 'deepseek-v4-pro']) {
+        await provider.chat([{ id: 'u', role: 'user', content: 'hello', timestamp: new Date(0) },
+          { id: 's', role: 'system', content: 'Late installed instruction', timestamp: new Date(1) }], { model: id, systemPrompt: 'Guard' });
+        assert.deepEqual(calls.at(-1).body.messages, id === model
+          ? [{ role: 'system', content: 'Guard' }, { role: 'user', content: 'hello' }, { role: 'system', content: 'Late installed instruction' }]
+          : [{ role: 'system', content: 'Guard\\n\\nLate installed instruction' }, { role: 'user', content: 'hello' }]);
+      }
+      assert.equal(calls.length,84); for (const call of calls.slice(2)) { assert.equal(call.url, '/owned%2Fdeepseek/chat/completions'); assert.equal(call.authorization, 'Bearer ' + key); }
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed DeepSeek OK');
   `);

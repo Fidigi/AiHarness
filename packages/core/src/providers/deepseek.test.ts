@@ -44,6 +44,32 @@ async function fixture(events?: unknown[] | { C?: unknown[] }, reply?: Record<st
 }
 
 describe('explicit native DeepSeek C SDK', () => {
+  it.each([flash, pro])('projects late system text without splitting the tool pair on %s', async model => {
+    const { baseUrl, calls } = await fixture(), config = { type: 'operator', model, apiKey: 'disposable-deepseek-systems', baseUrl };
+    class Derived extends providers.DeepSeekProvider {}
+    const line = (id: string, role: Message['role'], content: string): Message => ({ id, role, content, timestamp: new Date(0) });
+    const history: Message[] = [line('first', 'system', 'Initial'), line('before', 'user', 'Before'),
+      { ...line('called', 'assistant', 'Calling'), provider: config.type, api: 'openai-completions', model,
+        toolCalls: [{ id: 'tool', name: 'echo', input: { value: 'sample' } }] },
+      { ...line('result', 'tool', 'Tool result'), name: 'echo', toolCallId: 'tool' }, line('empty', 'system', ''),
+      line('late', 'system', 'Update'), line('end', 'user', 'Continue')];
+    const original = structuredClone(history), toolOptions = { systemPrompt: 'Guard' };
+    for (const Provider of [providers.DeepSeekProvider, Derived]) for (const stream of [false, true]) {
+      const provider = new Provider(config);
+      if (stream) await provider.streamChat(history, () => {}, undefined, undefined, toolOptions); else await provider.chat(history, toolOptions);
+      const items = calls.at(-1)!.body.messages as Array<Record<string, unknown>>;
+      const collapsed = Provider === providers.DeepSeekProvider && model === pro;
+      const native = Provider === providers.DeepSeekProvider;
+      expect(items.filter(item => item.role === 'system' && item.content !== '').map(item => item.content)).toEqual(collapsed
+        ? ['Guard\n\nInitial\n\nUpdate'] : native ? ['Guard\n\nInitial', 'Update'] : ['Guard', 'Initial', 'Update']);
+      if (native) expect(items.map(item => item.role)).toEqual(collapsed ? ['system', 'user', 'assistant', 'tool', 'user']
+        : ['system', 'user', 'assistant', 'tool', 'system', 'user']);
+      const index = items.findIndex(item => item.role === 'assistant');
+      expect(items.slice(index, index + 2)).toMatchObject([{ role: 'assistant', content: 'Calling', tool_calls: [{ id: 'tool', function: { name: 'echo' } }] },
+        { role: 'tool', tool_call_id: 'tool', content: 'Tool result' }]);
+      expect(history).toEqual(original);
+    }
+  });
   it.each(completionModels)('compares independently bound whole private DeepSeek C bodies and typed carriers for %s', async model => {
     const reference = completions.rows.find((row: { model: string }) => row.model === model), events = { C: reference.seedResponseEvents }, replies = { C: reference.syntheticJsonResponse };
     const { calls, baseUrl } = await fixture(events, replies);
