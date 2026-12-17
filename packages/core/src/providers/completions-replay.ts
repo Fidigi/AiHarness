@@ -83,7 +83,7 @@ export function applyCompletionHistory(body: Item, messages: Message[], provider
 }
 
 /** Pinned C streaming coalesces one text and one thinking block, unlike contiguous Google blocks. */
-export function createCompletionCapture(normalizeReasoningMarker: boolean, invalidResponse: string) {
+export function createCompletionCapture(normalizeReasoningMarker: boolean, invalidResponse: string, indexedStream = false) {
   const slots: Array<MessageContentBlock | number> = [], toolIndexes = new Set<number>();
   let text: Extract<MessageContentBlock, { type: 'text' }> | undefined, thought: Extract<MessageContentBlock, { type: 'reasoning' }> | undefined;
   let details: Item[] | undefined;
@@ -102,9 +102,11 @@ export function createCompletionCapture(normalizeReasoningMarker: boolean, inval
         const incoming = complete ? (detail(raw) ? raw : undefined) : streamedDetail(raw);
         if (!incoming) continue;
         thinking(''); details ??= []; const last = details.at(-1);
-        if (last && (incoming.type === 'reasoning.text' || incoming.type === 'reasoning.summary') && last.type === incoming.type) {
+        const indexed = indexedStream && !complete;
+        const separate = indexed && incoming.index !== undefined && last?.index !== undefined && incoming.index !== last.index;
+        if (last && !separate && (incoming.type === 'reasoning.text' || incoming.type === 'reasoning.summary') && last.type === incoming.type) {
           const field = incoming.type === 'reasoning.text' ? 'text' : 'summary'; last[field] = String(last[field]) + String(incoming[field]);
-          if (incoming.type === 'reasoning.text') last.signature ||= incoming.signature;
+          if (incoming.type === 'reasoning.text' && (!indexed || incoming.signature)) last.signature ||= incoming.signature;
           last.id ??= incoming.id; last.format ||= incoming.format; last.index ??= incoming.index;
         } else details.push({ ...incoming });
       }

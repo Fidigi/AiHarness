@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 const core = fileURLToPath(new URL('../../../core/dist/index.js', import.meta.url));
+const indexed = JSON.parse(await readFile(new URL('../../../../tests/fixtures/openrouter-indexed-reasoning.json', import.meta.url), 'utf8'));
 
 describe('emitted CLI explicit OpenRouter composition', () => {
   it.each((['print', 'json', 'rpc'] as const).flatMap(mode => (mode === 'rpc' ? [false, true] : [false]).flatMap(native => [
@@ -54,6 +55,7 @@ describe('emitted CLI explicit OpenRouter composition', () => {
         if (imageRun && calls.length === 1) {
           expect(body.tools).toContainEqual(expect.objectContaining({ function: expect.objectContaining({ name: 'codemode' }) }));
           const tool = { index: 0, id: 'native-image', type: 'function', function: { name: 'codemode', arguments: JSON.stringify({ code }) } };
+          for (const reasoning_details of indexed.deltas) response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { reasoning_details } }] })}\n\n`);
           response.end(`data: ${JSON.stringify({ model, choices: [{ index: 0, delta: { tool_calls: [tool] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`);
           return;
         }
@@ -124,6 +126,11 @@ describe('emitted CLI explicit OpenRouter composition', () => {
       if (imageRun) {
         expect(calls.map(call => call.url)).toEqual(['/proxy/api/v1/chat/completions', '/proxy/api/v1/systemone', '/proxy/api/v1/images', '/proxy/api/v1/chat/completions']);
         expect(calls.every(call => call.headers.authorization === `Bearer ${key}`)).toBe(true);
+        const messages = calls[3].body.messages as Array<Record<string, unknown>>;
+        expect(messages.find(message => message.role === 'assistant')?.reasoning_details).toEqual(indexed.stream);
+        const captured = entries.find(entry => entry.type === 'message' && entry.role === 'assistant' && entry.toolCalls?.length);
+        expect(JSON.parse(captured.blocks.find((block: { type: string }) => block.type === 'reasoning').thinkingSignature)).toEqual(indexed.stream);
+        expect(result.stdout + result.stderr).not.toMatch(/synthetic-indexed|Indexed internal text/);
         const tool = entries.find(entry => entry.type === 'message' && entry.role === 'tool');
         expect(tool?.metadata?.codemode).toMatchObject({ store: { generated: true, label: 'safe' }, costComplete: true, usage: { totalTokens: 23, costUsd: 0.01 + 0.042 },
           nestedCalls: [

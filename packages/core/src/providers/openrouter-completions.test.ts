@@ -18,6 +18,12 @@ import * as providers from './index.js';
 
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/openrouter-continuation-reference-completions.json', import.meta.url), 'utf8'));
 const completionModels: string[] = completions.rows.map((row: { model: string }) => row.model);
+const indexed = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/openrouter-indexed-reasoning.json', import.meta.url), 'utf8'));
+// Keep archived JSON capture and replay arrays intact. Overlay only the new streamed carrier.
+const indexedBlocks = (blocks: providers.ChatResponse['blocks'], facade: string) => facade !== 'stream' ? blocks : blocks?.map(block =>
+  block.type === 'reasoning' && block.thinkingSignature?.startsWith('[') ? { ...block, thinkingSignature: JSON.stringify(indexed.archiveStream) } : block);
+const indexedReplay = (messages: Array<Record<string, unknown>>, facade: string) => facade !== 'stream' ? messages : messages.map(item =>
+  item.role === 'assistant' && item.reasoning_details !== undefined ? { ...item, reasoning_details: indexed.archiveStream } : item);
 const first = '~anthropic/claude-fable-latest', second = 'openrouter/auto';
 const message: Message = { id: 'input', role: 'user', content: 'Hello', timestamp: new Date(0) };
 const model = '~anthropic/claude-fable-latest';
@@ -51,22 +57,20 @@ async function fixture(reply?: ((body: Record<string, unknown>, response: import
 }
 
 describe('native OpenRouter Chat Completions', () => {
-  it.each([undefined, null])('replays a reasoning signature delivered with %s text after a cold session load', async text => {
-    const detail = { type: 'reasoning.text', index: 0, text: 'Checking the calendar.', signature: 'synthetic-signature', format: 'anthropic-claude-v1' };
+  it.each([providers.OpenRouterCompletionsProvider, providers.OpenRouterProvider])('replays distinct indexed signatures after a cold session load (%s)', async Ctor => {
     const { calls, baseUrl } = await fixture({ C: [
-      { choices: [{ delta: { reasoning_details: [{ ...detail, signature: undefined }] } }] },
-      { choices: [{ delta: { reasoning_details: [{ ...detail, text }] } }] },
+      ...indexed.deltas.map((reasoning_details: unknown) => ({ choices: [{ delta: { reasoning_details } }] })),
       { choices: [{ delta: { content: 'Ready' }, finish_reason: 'stop' }] },
     ] });
-    const provider = new providers.OpenRouterCompletionsProvider({ type: 'openrouter', model, apiKey: 'disposable-openrouter-indexed', baseUrl });
+    const provider = new Ctor({ type: 'openrouter', model, apiKey: 'disposable-openrouter-indexed', baseUrl });
     let completed: providers.ChatResponse | undefined;
     await provider.streamChat([message], (text, event) => {
-      expect(text + JSON.stringify(event ?? {})).not.toMatch(/synthetic-signature|Checking the calendar/);
+      expect(text + JSON.stringify(event ?? {})).not.toMatch(/synthetic-indexed|Indexed internal text/);
     }, value => { completed = value; }, error => { throw error; });
     expect(completed?.content).toBe('Ready');
     const reasoning = completed?.blocks?.find(block => block.type === 'reasoning');
     expect(reasoning?.text).toBe('');
-    expect(JSON.parse(reasoning?.thinkingSignature ?? 'null')).toEqual([detail]);
+    expect(JSON.parse(reasoning?.thinkingSignature ?? 'null')).toEqual(indexed.stream);
 
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-openrouter-indexed-'));
     roots.push(root);
@@ -76,11 +80,14 @@ describe('native OpenRouter Chat Completions', () => {
     await manager.addMessage(session.id, { role: 'assistant', ...completed!, content: 'Ready' });
     const loaded = await new SessionManager({ store }).loadFromStore(session.id);
     expect(loaded?.messages).toHaveLength(2);
-    expect(JSON.stringify(serializeSessionForExport(loaded!))).not.toMatch(/synthetic-signature|Checking the calendar/);
-    await provider.chat([...loaded!.messages, { ...message, id: 'next', content: 'Continue' }]);
+    expect(JSON.stringify(serializeSessionForExport(loaded!))).not.toMatch(/synthetic-indexed|Indexed internal text/);
+    const history = [...loaded!.messages, { ...message, id: 'next', content: 'Continue' }];
+    await provider.chat(history);
     expect(calls.at(-1)?.body.messages.find((item: { role: string }) => item.role === 'assistant')).toEqual({
-      role: 'assistant', content: 'Ready', reasoning_details: [detail],
+      role: 'assistant', content: 'Ready', reasoning_details: indexed.stream,
     });
+    await provider.chat(history, { model: second });
+    expect(JSON.stringify(calls.at(-1)?.body.messages)).not.toMatch(/reasoning_details|synthetic-indexed|Indexed internal text/);
   });
 
   it.each([providers.OpenRouterCompletionsProvider, providers.OpenRouterProvider])('handles malformed empty stops without replaying visible output (%s)', async Ctor => {
@@ -127,7 +134,7 @@ describe('native OpenRouter Chat Completions', () => {
         await provider.streamChat(messages, (text, event) => { expect(text + JSON.stringify(event ?? {})).not.toMatch(/opaque-openrouter-c-|private summary|IGNORED_PRIVATE/); }, value => { complete = value; }, error => { throw error; }, selected); expect(complete).toBeDefined(); return complete!;
       };
       events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
-      const firstResult = await invoke([user]); expect(firstResult).toMatchObject({ provider: 'openrouter', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(firstResult.blocks).toEqual(reference.expectedBlocks); expect(firstResult.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
+      const firstResult = await invoke([user]); expect(firstResult).toMatchObject({ provider: 'openrouter', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(firstResult.blocks).toEqual(indexedBlocks(reference.expectedBlocks, facade)); expect(firstResult.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       events.C = reference.rawSeed.responseEvents; replies.C = reference.rawSeed.syntheticJsonResponse;
       const raw = await invoke([user]); expect(raw.blocks).toEqual(reference.rawSeed.expectedBlocks); expect(raw.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       for (const projection of reference.cases) {
@@ -142,7 +149,7 @@ describe('native OpenRouter Chat Completions', () => {
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-openrouter-c-replay-')), credential = 'sensitive', redactor = new CredentialRedactor([credential, 'disposable-openrouter-c']);
       roots.push(root);
       const redactText = (value: string) => redactor.redact(value), redactJson = <T>(value: T): T => redactor.redactJson(value);
-      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'OpenRouter C private replay' }), registry = new ExtensionRegistry(), same = reference.cases[0].expectedBody.messages;
+      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'OpenRouter C private replay' }), registry = new ExtensionRegistry(), same = indexedReplay(reference.cases[0].expectedBody.messages, facade);
       const finalBlocks = [{ type: 'text', text: 'ok' }], finalItem = { role: 'assistant', content: 'ok', ...(reference.published.compat.requiresReasoningContentOnAssistantMessages ? { reasoning_content: '' } : {}) }, native = () => calls.at(-1)!.body.messages; let effects = 0;
       await registry.load('echo', api => api.registerTool({ name: 'echo', description: 'Echo', execute: () => { effects++; events.C = reference.cases[0].responseEvents; replies.C = reference.cases[0].syntheticJsonResponse; return { content: 'result' }; } })); events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
       try {
@@ -150,11 +157,11 @@ describe('native OpenRouter Chat Completions', () => {
         await runToolLoop({ sessionManager: manager, sessionId: session.id, extensionRegistry: registry, provider: 'openrouter', tools: completions.tools, toolContext: { sessionManager: manager, notify: () => {} }, redactText,
           streamTurn: messages => facade === 'chat' ? provider.chat(messages, options) : streamProviderTurn({ provider, providerName: 'openrouter', model, messages, tools: completions.tools, systemPrompt: options.systemPrompt, extensionRegistry: registry, maxRetries: 0, maxTokens: 64, thinking: options.thinking, cacheRetention: 'none', redactText, redactJson, createTextRedactor: () => redactor.createStream() }) });
         expect(effects).toBe(1); expect(native()).toEqual(redactJson(same.slice(0, -1)));
-        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(reference.expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-openrouter-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
+        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(indexedBlocks(reference.expectedBlocks, facade)), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-openrouter-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
         const restarted = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), loaded = (await restarted.loadFromStore(session.id))!; expect(loaded.messages.filter(item => item.role === 'assistant').map(item => item.blocks)).toEqual(history.map(item => item.blocks));
         const ordinary = serializeSessionForExport(loaded), complete = serializeSessionForExport(loaded, { includeOpaqueContinuations: true }); expect(ordinary.warning).toContain('Native continuation'); expect(JSON.stringify(ordinary.session)).not.toContain('opaque-openrouter-c-'); expect(JSON.stringify(complete.session)).toContain('[REDACTED]'); expect(JSON.stringify(complete.session)).not.toContain(credential);
         await invoke(loaded.messages); expect(native()).toEqual([...redactJson(same.slice(0, -1)), finalItem]); expect(await readFile(file, 'utf8')).toBe(bytes);
-        await restarted.appendContextEdit(session.id, { targetEntryId: history[0].id, replacement: 'edited answer' }); const clone = (await restarted.cloneSession(session.id))!; expect(clone).toBeTruthy(); await invoke(getCompactionModelMessages(restarted, clone.id)); const edited = { ...same[2], content: 'edited answer' }; delete edited.reasoning_details;
+        await restarted.appendContextEdit(session.id, { targetEntryId: history[0].id, replacement: 'edited answer' }); const clone = (await restarted.cloneSession(session.id))!; expect(clone).toBeTruthy(); await invoke(getCompactionModelMessages(restarted, clone.id)); const edited: Record<string, unknown> = { ...same[2], content: 'edited answer' }; delete edited.reasoning_details;
         expect(native()).toEqual([...same.slice(0, 2), edited, same[3], finalItem]); const target = getCompactionModelMessages(restarted, clone.id).find(item => item.content === 'edited answer')!; expect(target).toMatchObject({ provider: 'openrouter', api: 'openai-completions', model }); expect(target.metadata).toBeUndefined(); expect(target.blocks?.some(block => block.type === 'reasoning')).toBe(false);
         for (const id of [session.id, clone.id]) { const entries = (await restarted.getRawEntries(id)).filter(entry => entry.type === 'message').filter(entry => entry.role === 'assistant'); expect(entries).toHaveLength(2); expect(entries.map(entry => entry.blocks)).toEqual(expect.arrayContaining(history.map(item => item.blocks))); } expect(clone.messages.filter(item => item.role === 'assistant').map(item => item.blocks)).toEqual(history.map(item => item.blocks));
         const canonical = getCompactionModelMessages(restarted, clone.id), beforeSummary = structuredClone(canonical); expect(JSON.stringify(getSummaryModelMessages(canonical))).not.toMatch(/Signature|opaque-openrouter-c-/); expect(canonical).toEqual(beforeSummary);
@@ -178,10 +185,11 @@ describe('native OpenRouter Chat Completions', () => {
       const provider = new Ctor({ type: 'openrouter', apiKey: 'disposable-openrouter-c', model, baseUrl }); provider.getProviderType = () => 'forged-openrouter-c-provider'; provider.getModelApi = () => 'forged-openrouter-c-api'; let captured: providers.ChatResponse | undefined;
       const base: providers.ChatOptions = { ...reference.options, tools: completions.tools, systemPrompt: 'owned OpenRouter C reference system', sessionId: 'openrouter-c-bound' }, options = { ...base, get model() { return model; } };
       if (facade === 'chat') captured = await provider.chat([user], options); else await provider.streamChat([user], async text => { if (text) { await Promise.resolve(); provider.setConfiguredModel(model === first ? second : first); } }, value => { captured = value; }, error => { throw error; }, options);
-      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'openrouter', api: 'openai-completions', model, blocks: reference.expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
+      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'openrouter', api: 'openai-completions', model, blocks: indexedBlocks(reference.expectedBlocks, facade) }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
       const rates = providers.OPENROUTER_COMPLETION_MODELS.find(profile => profile.id === model)!.pricing; if (rates) expect(captured!.usage?.costUsd).toBeCloseTo((5 * rates.inputPerMillion + 2 * rates.outputPerMillion + 4 * rates.cacheReadPerMillion + rates.cacheWritePerMillion) / 1e6, 12); else expect(captured!.usage?.costUsd).toBeUndefined();
       const history: Message[] = [user, { id: 'c-getter-a', role: 'assistant', content: captured!.content, timestamp: new Date(0), provider: captured!.provider, api: captured!.api, model: captured!.model, blocks: captured!.blocks, toolCalls: captured!.toolCalls }, { id: 'c-getter-r', role: 'tool', name: 'echo', toolCallId: captured!.toolCalls![0].id, content: 'result', timestamp: new Date(0) }, { ...user, id: 'c-next', content: 'continue' }], before = structuredClone(history);
-      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(reference.cases[0].expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === first ? second : first)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
+      await provider.chat(history, { ...base, model }); const same = reference.cases[0].expectedBody;
+      expect(calls.at(-1)!.body).toEqual(expected({ ...same, messages: indexedReplay(same.messages, facade) }, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === first ? second : first)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
       await provider.chat(history, { ...base, model: other.model }); expect(calls.at(-1)!.body).toEqual(expected(other.cases.find((projection: { case: string }) => projection.case === 'model').expectedBody, false)); expect(history).toEqual(before);
     }
     expect(calls).toHaveLength(12); for (const call of calls) for (const field of ['session_id', 'x-client-request-id', 'x-session-affinity']) expect(call.headers[field]).toBeUndefined();
@@ -191,7 +199,7 @@ describe('native OpenRouter Chat Completions', () => {
       expect(options.model).toBe(logical); events.C = selected.seedResponseEvents; replies.C = selected.syntheticJsonResponse;
       const provider = new Ctor({ type: 'openrouter', model: logical, apiKey: 'disposable-openrouter-c', baseUrl }); provider.getProviderType = () => 'forged-changing-provider'; provider.getModelApi = () => 'forged-changing-api';
       if (facade === 'chat') captured = await provider.chat([user], options); else await provider.streamChat([user], () => {}, value => { captured = value; }, error => { throw error; }, options);
-      expect(reads).toBeGreaterThan(1); expect(calls.at(-1)!.body).toEqual(expected(selected.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'openrouter', api: 'openai-completions', model: physical, blocks: selected.expectedBlocks });
+      expect(reads).toBeGreaterThan(1); expect(calls.at(-1)!.body).toEqual(expected(selected.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'openrouter', api: 'openai-completions', model: physical, blocks: indexedBlocks(selected.expectedBlocks, facade) });
       const rates = providers.OPENROUTER_COMPLETION_MODELS.find(profile => profile.id === physical)!.pricing; if (rates) expect(captured!.usage?.costUsd).toBeCloseTo((5 * rates.inputPerMillion + 2 * rates.outputPerMillion + 4 * rates.cacheReadPerMillion + rates.cacheWritePerMillion) / 1e6, 12); else expect(captured!.usage?.costUsd).toBeUndefined();
     }
     expect(calls).toHaveLength(14);

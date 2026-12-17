@@ -1,0 +1,24 @@
+{
+  "piCommit": "0cee95fcf33fa33e59f953e04e23d61ae31ce455",
+  "archiveSeedSha256": "85da303be6326ed609028047dea3b7c4b449ac76767bb314479de4c62db7b644",
+  "archiveStream": [
+    { "type": "reasoning.text", "text": "private-left", "signature": "opaque-openrouter-c-first-signature", "id": null, "format": "owned-c", "index": 0 },
+    { "type": "reasoning.text", "text": "-right", "signature": "ignored-openrouter-c-later-signature", "id": "detail_text", "format": "ignored-format", "index": 1 },
+    { "type": "reasoning.summary", "summary": "private summary joined", "id": "detail_summary", "index": 2 },
+    { "type": "reasoning.encrypted", "id": "encrypted_one", "data": "opaque-openrouter-c-sensitive-one", "format": "owned-c", "index": 3 },
+    { "type": "reasoning.encrypted", "id": "encrypted_two", "data": "opaque-openrouter-c-sensitive-two", "format": "owned-c", "index": 4 },
+    { "type": "reasoning.text", "text": "tail-joined!", "signature": "opaque-openrouter-c-tail-first", "id": "detail_tail", "index": 5 }
+  ],
+  "deltas": [
+    [{ "type": "reasoning.text", "index": 0, "text": null, "signature": "synthetic-indexed-zero" }],
+    [{ "type": "reasoning.text", "index": 1, "text": "Indexed internal text", "signature": null }],
+    [{ "type": "reasoning.text", "index": 1, "signature": "synthetic-indexed-one" }],
+    [{ "type": "reasoning.text", "index": 2, "text": "", "signature": "synthetic-indexed-two" },
+      { "type": "reasoning.text", "index": "2", "text": null, "signature": "synthetic-indexed-invalid" }]
+  ],
+  "stream": [
+    { "type": "reasoning.text", "index": 0, "text": "", "signature": "synthetic-indexed-zero" },
+    { "type": "reasoning.text", "index": 1, "text": "Indexed internal text", "signature": "synthetic-indexed-one" },
+    { "type": "reasoning.text", "index": 2, "text": "", "signature": "synthetic-indexed-two" }
+  ]
+}

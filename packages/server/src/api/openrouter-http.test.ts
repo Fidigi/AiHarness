@@ -10,6 +10,7 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
   const a = 'anthropic/claude-sonnet-4.6', c = 'google/gemini-3-pro-image', t = '~typesafe/jev-latest', i = 'black-forest-labs/flux-3-image';
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
   const keys = ['disposable-router-http-one', 'disposable-router-http-two'];
+  const indexed = JSON.parse(await readFile(new URL('../../../../tests/fixtures/openrouter-indexed-reasoning.json', import.meta.url), 'utf8'));
   const code = (imageModel: string) => `const q=await models.classifyQuestions({model:${JSON.stringify(t)},state:{context:"probe"},questions:{approved:{type:"boolean",prompt:"Approved?"}},images:[{mediaType:"image/png",data:${JSON.stringify(png)}}]}); const result=await models.generateImages({model:${JSON.stringify(imageModel)},prompt:"Generate",aspectRatio:"1:1",resolution:"1K"}); text("routed native T/I"); await image(result.images[0]); store("approved",q.answers.approved.value); return q.answers.approved.value;`;
   const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, any> }> = [];
   let fixtureError: unknown;
@@ -57,10 +58,13 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
           { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify({ code: code(c) }) } });
         events.push({ type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: finished ? 'end_turn' : 'tool_use' }, usage: { output_tokens: 2 } }, { type: 'message_stop' });
         response.end(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''));
-      } else response.end([{ model: body.model, choices: [{ index: 0, delta: finished ? { content: 'native-router-http-ok' }
-        : { tool_calls: [{ index: 0, id: 'script-1', type: 'function', function: { name: 'codemode', arguments: JSON.stringify({ code: code(i) }) } }] } }] },
-        { choices: [{ index: 0, delta: {}, finish_reason: finished ? 'stop' : 'tool_calls' }], usage },
-      ].map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n');
+      } else {
+        if (!finished) for (const reasoning_details of indexed.deltas) response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { reasoning_details } }] })}\n\n`);
+        response.end([{ model: body.model, choices: [{ index: 0, delta: finished ? { content: 'native-router-http-ok' }
+          : { tool_calls: [{ index: 0, id: 'script-1', type: 'function', function: { name: 'codemode', arguments: JSON.stringify({ code: code(i) }) } }] } }] },
+          { choices: [{ index: 0, delta: {}, finish_reason: finished ? 'stop' : 'tool_calls' }], usage },
+        ].map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n');
+      }
     } catch (error) { fixtureError = error; response.statusCode = 500; response.end('Invalid OpenRouter fixture'); }
   });
   await new Promise<void>(resolve => wire.listen(0, '127.0.0.1', resolve));
@@ -130,6 +134,11 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
             '/proxy/api/v1/images', '/proxy/api/v1/chat/completions',
           ]);
           expect(calls[attemptStart + 1]?.body).toEqual(calls[attemptStart]?.body);
+          expect(calls[attemptStart + 4]?.body.messages.find((message: { role: string }) => message.role === 'assistant')?.reasoning_details).toEqual(indexed.stream);
+          const captured = state.session.messages.find((message: { role: string; toolCalls?: unknown[] }) => message.role === 'assistant' && message.toolCalls?.length);
+          expect(JSON.parse(captured.blocks.find((block: { type: string }) => block.type === 'reasoning').thinkingSignature)).toEqual(indexed.stream);
+          const exported = await fetch(`${base}/api/sessions/${run.sessionId}/export?format=json`, { headers });
+          expect(exported.status).toBe(200); expect(await exported.text()).not.toMatch(/synthetic-indexed|Indexed internal text/);
           expect(tool.metadata.codemode.nestedCalls[1]).toMatchObject({ state: 'completed', usage: { totalTokens: 12, costUsd: 0.042 } });
         }
         const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');

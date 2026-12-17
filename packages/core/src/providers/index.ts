@@ -787,7 +787,7 @@ function normalizeOpenAiUsage(
   };
 }
 
-const nativeCompletionsOwners = new WeakMap<Record<string, unknown>, { provider: string; api: string; model: string; normalizeReasoningMarker: boolean; invalidResponse: string }>();
+const nativeCompletionsOwners = new WeakMap<Record<string, unknown>, { provider: string; api: string; model: string; normalizeReasoningMarker: boolean; invalidResponse: string; indexedReasoning?: true }>();
 
 export class OpenAiProvider extends AiProvider {
   override getModelApi(): string { return 'openai-completions'; }
@@ -1014,7 +1014,7 @@ export class OpenAiProvider extends AiProvider {
 
     try {
       const prepared = this.prepareChatBody(body, options, messages), owner = nativeCompletionsOwners.get(prepared);
-      const capture = owner ? createCompletionCapture(owner.normalizeReasoningMarker, owner.invalidResponse) : undefined;
+      const capture = owner ? createCompletionCapture(owner.normalizeReasoningMarker, owner.invalidResponse, owner.indexedReasoning) : undefined;
       const active = () => { if (owner && options?.signal?.aborted) throw new Error('The provider request was cancelled.'); };
       const serializedBody = await serializeProviderRequest(prepared);
       const response = await this.request(this.getChatUrl(), {
@@ -2345,7 +2345,8 @@ export class OpenRouterCompletionsProvider extends OpenAiProvider {
   }
   protected override prepareChatBody(body: Record<string, unknown>, options?: ChatOptions, messages: Message[] = []): Record<string, unknown> {
     if (!nativeOpenRouterCompletions.has(this)) return prepareOpenRouterCompletion(body, options, messages);
-    const profile = openRouterCompletionProfile(String(body.model)), owner = { provider: this.config.type, api: profile.api, model: profile.id, normalizeReasoningMarker: false, invalidResponse: 'Invalid OpenRouter chat response.' };
+    const profile = openRouterCompletionProfile(String(body.model)), owner = { provider: this.config.type, api: profile.api, model: profile.id,
+      normalizeReasoningMarker: false, invalidResponse: 'Invalid OpenRouter chat response.', indexedReasoning: true as const };
     applyCompletionHistory(body, messages, owner.provider, profile.compat?.requiresReasoningContentOnAssistantMessages === true, false);
     const prepared = prepareOpenRouterCompletion(body, options, messages, true, openRouterUserModel(this, String(body.model))); nativeCompletionsOwners.set(prepared, owner); return prepared;
   }
