@@ -10,8 +10,10 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
   const master = 'disposable-copilot-http-master-key', initialToken = 'disposable-copilot-http-token';
   let token = initialToken, endpoint = 'https://api.individual.githubcopilot.com', exchanges = 0, disableResponses = false;
   const toolHistoryModel = 'gpt-6.1-sol', addedModel = 'gpt-6.2-sol';
-  const models = ['claude-fable-5', 'gemini-3.5-flash', 'gpt-5-mini', toolHistoryModel, addedModel];
-  const fixtureModel = (model: string) => model === addedModel ? toolHistoryModel : model;
+  const maiModels = ['mai-code-2', 'mai-code-2-flash'];
+  const baselineModels = ['claude-fable-5', 'gemini-3.5-flash', 'gpt-5-mini', toolHistoryModel, addedModel];
+  const models = [...baselineModels, ...maiModels];
+  const fixtureModel = (model: string) => model === addedModel ? toolHistoryModel : maiModels.includes(model) ? 'gpt-5-mini' : model;
   const fixture = JSON.parse(await readFile(new URL('../../../../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8')) as {
     rows: Array<{ model: string; api: string; case: string; expectedPath: string; responseEvents: Array<{ type?: string }> }>;
   };
@@ -20,7 +22,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
   const continuation = JSON.parse(await readFile(new URL('../../../../tests/fixtures/github-copilot-continuation-reference.json', import.meta.url), 'utf8')) as {
     tools: Item[]; rows: PrivateRow[];
   };
-  const rows = models.map(model => ({ ...continuation.rows.find(row => row.model === fixtureModel(model) && (row.api !== 'openai-completions' || row.lane === 'details'))!, model }));
+  const rows = baselineModels.map(model => ({ ...continuation.rows.find(row => row.model === fixtureModel(model) && (row.api !== 'openai-completions' || row.lane === 'details'))!, model }));
   const credentialPayload = <T>(value: T, secret: string): T => JSON.parse(JSON.stringify(value)
     .replace(/opaque-copilot-(redacted|c-sensitive-one|sensitive-tail)/gu, (_match, suffix: string) => `opaque-${secret}-copilot-${suffix}`));
   const redacted = <T>(value: T): T => credentialPayload(value, '[REDACTED]');
@@ -68,7 +70,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       expect(target).toBe(endpoint + '/models');
       expect(init?.method).toBe('GET');
       expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${token}`);
-      return Response.json({ data: models.map(id => ({ id, model_picker_enabled: true, ...(disableResponses && (id === 'gpt-5-mini' || id === toolHistoryModel || id === addedModel) ? { policy: { state: 'disabled' } } : {}) })) });
+      return Response.json({ data: models.map(id => ({ id, model_picker_enabled: true, ...(disableResponses && !baselineModels.slice(0, 2).includes(id) ? { policy: { state: 'disabled' } } : {}) })) });
     }
     if (!['api.individual.githubcopilot.com', 'api.business.githubcopilot.com'].includes(new URL(target).hostname)) return originalFetch(url, init);
     expect(new URL(target).origin).toBe(endpoint);
@@ -92,6 +94,9 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         await appendFile(${JSON.stringify(marker)}, 'effect\\n'); return { content: 'result' };
       } });`);
     const file = path.join(dataDir, 'credentials.enc');
+    await writeFile(path.join(extensions, 'late-system.mjs'), `export default api => api.before('before:provider', data =>
+      data.messages.at(-1)?.content === 'MAI chronology' ? {...data, options:{...data.options,systemPrompt:'Initial instruction'}, messages:[...data.messages,
+      {id:'empty-system',role:'system',content:'',timestamp:new Date(0)}, {id:'late-system',role:'system',content:'Late HTTP instruction',timestamp:new Date(0)}]} : data);`);
     const store = new EncryptedCredentialStore(file, master), credentials = new ProviderCredentialService({ store });
     await credentials.load();
     const expire = async () => {
@@ -110,8 +115,8 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       if (generation === 2) expect(exchanges).toBe(1); // Credential initialization belongs to authorized HTTP admission.
       const base = `http://127.0.0.1:${server.port}`, headers = { 'content-type': 'application/json', authorization: 'Bearer copilot-admin' };
       const post = (route: string, body: unknown) => fetch(base + route, { method: 'POST', headers, body: JSON.stringify(body) });
-      const chat = async (model: string) => {
-        const response = await post('/api/agent/runs', { cwd, provider: 'github-copilot', model, input: 'probe',
+      const chat = async (model: string, input = 'probe') => {
+        const response = await post('/api/agent/runs', { cwd, provider: 'github-copilot', model, input,
           toolPreset: 'chat-only', autoCompaction: false });
         expect(response.status).toBe(202);
         const { run } = await response.json() as { run: { id: string; sessionId: string } };
@@ -159,7 +164,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         baseUrl: 'https://unrelated.example', apiKey: 'disposable-forbidden-api-key' })).status).toBe(400);
       expect((await fetch(base + '/api/provider-registry/auth/github-copilot', { method: 'DELETE', headers: { ...headers, authorization: 'Bearer copilot-user' } })).status).toBe(403);
       expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
-      if (generation < 2) for (const model of models) {
+      if (generation < 2) for (const model of baselineModels) {
         expect(await chat(model)).toContain('ok');
         expect(calls.at(-1)).toMatchObject({ url: 'https://api.individual.githubcopilot.com' + fixture.rows.find(row => row.model === fixtureModel(model))!.expectedPath,
           authorization: `Bearer ${token}`, apiKey: null, body: { model, stream: true } });
@@ -174,7 +179,16 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         expect(journal).not.toContain(token);
       }
       if (generation > 0) {
-        if (generation === 1) expect((await post('/api/plugins/reload', { cwd })).status).toBe(200);
+        if (generation === 1) {
+          expect((await post('/api/plugins/reload', { cwd })).status).toBe(200);
+          for (const model of maiModels) {
+            expect(await chat(model, 'MAI chronology')).toBe('ok');
+            expect(calls.at(-1)).toMatchObject({ url: `${endpoint}/responses`, authorization: `Bearer ${token}`, body: { model, input: [
+              { role: 'developer', content: 'Initial instruction' }, { role: 'user', content: [{ type: 'input_text', text: 'MAI chronology' }] },
+              { role: 'developer', content: 'Late HTTP instruction' },
+            ] } });
+          }
+        }
         privateActive = true;
         for (const row of rows) {
           const blocks = redacted(row.seed.blocks), finalBlocks = blocks.filter(block => block.type !== 'tool_call');
@@ -298,7 +312,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       }
       await stop();
     }
-    expect(calls).toHaveLength(27);
+    expect(calls).toHaveLength(29);
     expect(oauthRequests).toEqual(['https://github.com/login/device/code', 'https://github.com/login/oauth/access_token',
       'https://api.github.com/copilot_internal/v2/token', 'https://api.individual.githubcopilot.com/models',
       ...Array(2).fill(['https://api.github.com/copilot_internal/v2/token', 'https://api.business.githubcopilot.com/models']).flat()]);

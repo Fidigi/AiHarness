@@ -155,6 +155,24 @@ it('charges the fixed-baseline Copilot control before transport admission', asyn
   expect(peer).not.toHaveBeenCalled();
 });
 
+it.each(['gpt-5.3-codex', 'mai-code-1.1-flash', 'mai-code-2', 'mai-code-2-flash', 'gpt-5-mini'])(
+  'keeps native %s late developer text in place and preserves the tool pair', async model => {
+    const provider = candidate(model), messages = history('agent', model);
+    messages.push({ id: 'empty', role: 'system', content: '', timestamp: new Date(4) },
+      { id: 'late', role: 'system', content: 'Late instruction', timestamp: new Date(5) });
+    const before = structuredClone(messages);
+    const peer = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => response(fixture.rows.find(row => row.model === 'gpt-5-mini' && row.case === 'user')!.responseEvents));
+    expect(await provider.chat(messages, { systemPrompt: 'Initial instruction', tools })).toMatchObject({ model, api: 'openai-responses' });
+    const input = JSON.parse(String(peer.mock.calls[0]?.[1]?.body)).input;
+    expect(input).toEqual([
+      { role: 'developer', content: 'Initial instruction' }, { role: 'user', content: [{ type: 'input_text', text: 'probe' }] },
+      { type: 'function_call', name: 'echo', call_id: 'call_1', arguments: '{"x":1}' },
+      { type: 'function_call_output', call_id: 'call_1', output: 'result' },
+      ...(model === 'gpt-5-mini' ? [{ role: 'developer', content: '' }] : []), { role: 'developer', content: 'Late instruction' },
+    ]);
+    expect(messages).toEqual(before);
+  });
+
 describe('Copilot Decisions', () => {
   const system = 'microsoft-decision-1', luna = 'gpt-6-luna-decisions';
   const subscription = (ids?: string[]): ProviderOAuthCredential => ({ ...credential(),

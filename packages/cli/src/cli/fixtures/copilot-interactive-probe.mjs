@@ -12,11 +12,11 @@ const { spawn } = await import(process.env.AIH_TEST_PTY_MODULE ?? 'node-pty');
 const requestedMode = process.argv[2], newerProfile = requestedMode === 'private-r-gpt62-rpc';
 const toolHistory = requestedMode === 'private-r-history-rpc' || newerProfile;
 const privateMode = /^private-([acr])-(print|json|rpc)$/u.exec(toolHistory ? 'private-r-rpc' : requestedMode);
-const decisions = requestedMode === 'decisions-json';
-const mode = decisions ? 'json' : privateMode ? privateMode[2] : requestedMode; assert(['regular', 'fullscreen', 'print', 'json', 'rpc'].includes(mode));
-const model = newerProfile ? 'gpt-6.2-sol' : toolHistory ? 'gpt-6.1-sol' : privateMode?.[1] === 'a' ? 'claude-fable-5.1' : privateMode?.[1] === 'c' ? 'gemini-3.5-flash' : 'gpt-5-mini';
+const decisions = requestedMode === 'decisions-json', lateSystems = requestedMode === 'systems-rpc';
+const mode = decisions ? 'json' : lateSystems ? 'rpc' : privateMode ? privateMode[2] : requestedMode; assert(['regular', 'fullscreen', 'print', 'json', 'rpc'].includes(mode));
+const model = lateSystems ? 'mai-code-2' : newerProfile ? 'gpt-6.2-sol' : toolHistory ? 'gpt-6.1-sol' : privateMode?.[1] === 'a' ? 'claude-fable-5.1' : privateMode?.[1] === 'c' ? 'gemini-3.5-flash' : 'gpt-5-mini';
 // Reuse the archived protocol event sequence, not its selected model identity.
-const fixtureModel = newerProfile ? 'gpt-6.1-sol' : model;
+const fixtureModel = lateSystems ? 'gpt-5-mini' : newerProfile ? 'gpt-6.1-sol' : model;
 const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-terminal-'));
 const cwd = root + '/work', agent = root + '/agent', sessions = root + '/sessions', trace = root + '/transport.jsonl';
 const master = 'disposable-copilot-terminal-master', grant = 'private-terminal-github-grant', token = 'private-terminal-inference';
@@ -276,7 +276,11 @@ try {
         'https://api.github.com/copilot_internal/v2/token', 'https://api.business.githubcopilot.com/models',
         ...Array(turnCount - 2).fill('https://api.business.githubcopilot.com' + inferencePath)]);
     } else {
-    const args = ['--approve', '--no-extensions', '--no-context-files', '--no-tools', '--provider', 'github-copilot', '--model', 'gpt-5-mini',
+    const extension = cwd + '/systems.mjs';
+    if (lateSystems) await writeFile(extension, `export default api => api.before('before:provider', data => ({...data,
+      options:{...data.options,systemPrompt:'Initial instruction'}, messages:[...data.messages,
+      {id:'empty-system',role:'system',content:'',timestamp:new Date(0)}, {id:'late-system',role:'system',content:'Late CLI instruction',timestamp:new Date(0)}]}));`);
+    const args = ['--approve', '--no-extensions', '--no-context-files', '--no-tools', ...(lateSystems ? ['-e', extension] : []), '--provider', 'github-copilot', '--model', model,
       '--thinking', 'off', '--session-dir', sessions, '--session-id', 'copilot-terminal', ...(mode === 'print' ? ['--print'] : ['--mode', mode]), ...(mode === 'rpc' ? [] : ['probe'])];
     const input = mode === 'rpc' ? JSON.stringify({ type: 'prompt', id: 'copilot', message: 'probe' }) + '\n' : '';
     const turn = await run(args, input);
@@ -286,7 +290,9 @@ try {
       && record.message?.role === 'assistant' && record.message.provider === 'github-copilot' && record.message.api === 'openai-responses'));
     const journal = await readFile(sessions + '/copilot-terminal.jsonl', 'utf8');
     assert(journal.trim().split('\n').map(line => JSON.parse(line)).some(record => record.type === 'message' && record.role === 'assistant'
-      && record.provider === 'github-copilot' && record.model === 'gpt-5-mini' && record.api === 'openai-responses'));
+      && record.provider === 'github-copilot' && record.model === model && record.api === 'openai-responses'));
+    if (lateSystems) assert.deepEqual(JSON.parse(calls.at(-1).body).input, [{ role: 'developer', content: 'Initial instruction' },
+      { role: 'user', content: [{ type: 'input_text', text: 'probe' }] }, { role: 'developer', content: 'Late CLI instruction' }]);
     assert.equal((await stat(agent + '/credentials.enc')).mode & 0o777, 0o600);
     const encrypted = await readFile(agent + '/credentials.enc', 'utf8');
     const logout = await run(['auth', 'logout', 'github-copilot']); assert.equal(logout.code, 0, JSON.stringify(logout));

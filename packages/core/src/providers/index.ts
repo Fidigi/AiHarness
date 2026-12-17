@@ -6263,6 +6263,8 @@ class GitHubCopilotCompletionsDelegate extends OpenAiProvider {
   }
 }
 
+// Released Copilot profiles whose late plain developer messages are independently bound.
+const copilotLateSystems = new Set(['gpt-5.3-codex', 'mai-code-1.1-flash', 'mai-code-2', 'mai-code-2-flash']);
 class GitHubCopilotResponsesDelegate extends OpenAiResponsesProvider {
   constructor(config: ProviderConfig, private readonly route: ReturnType<typeof githubCopilotRoute>, private readonly requestHeaders: Record<string, string>) { super(config); }
   protected override responseUrl(): string { return this.route.url; }
@@ -6271,7 +6273,8 @@ class GitHubCopilotResponsesDelegate extends OpenAiResponsesProvider {
   protected override headers(): Record<string, string> { return this.requestHeaders; }
   protected override requestBody(messages: Message[], options?: GitHubCopilotChatOptions): ResponsesRequest {
     if (!nativeGitHubCopilotReplay.has(this)) return githubCopilotResponsesBody(this.route.model, messages, options);
-    const history: Message[] = options?.systemPrompt ? [{ id: 'copilot-system', role: 'system', content: options.systemPrompt, timestamp: new Date(0) }, ...messages] : messages;
+    let history: Message[] = options?.systemPrompt ? [{ id: 'copilot-system', role: 'system', content: options.systemPrompt, timestamp: new Date(0) }, ...messages] : messages;
+    if (copilotLateSystems.has(this.route.model.id)) history = history.filter(message => message.role !== 'system' || message.content !== '');
     const body = githubCopilotResponsesBody(this.route.model, history, { ...options, systemPrompt: undefined }, true);
     const owner = { provider: 'github-copilot', api: this.route.model.api, model: body.model };
     const effort = githubCopilotManagedResponsesEffort(body.model, options?.thinking);
