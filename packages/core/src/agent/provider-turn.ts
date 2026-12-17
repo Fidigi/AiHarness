@@ -35,7 +35,7 @@ import { hasBedrockProfile } from '../providers/bedrock-profiles.js';
 import { blockMessageImages } from '../media/message-images.js';
 import { supportsAnthropicToolHistory, attachAnthropicToolHistory } from '../providers/anthropic-tool-history.js';
 import { supportsResponsesToolHistory, attachResponsesToolHistory, responsesInitialToolFraming,
-  supportsCodexToolHistory, stageCodexToolHistory } from '../providers/responses-tool-history.js';
+  supportsSubscriptionToolHistory, stageSubscriptionToolHistory } from '../providers/responses-tool-history.js';
 import { openAiManagedResponsesEffort } from '../providers/openai-responses.js';
 import { responsesEffortFraming } from '../providers/responses-replay.js';
 
@@ -468,19 +468,19 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
           if (!sourceSession || sessionManager.get(sessionId) !== sourceSession) throw new Error('Request session changed.');
           const loadout = { provider: prepared.data.provider, model: requestOptions.model ?? null,
             systemPrompt: requestOptions.systemPrompt ?? '', tools: requestOptions.tools ?? [], thinking: requestOptions.thinking ?? null };
-          const captureCodex = loadout.provider === 'openai-codex' && supportsCodexToolHistory(provider, model);
-          if (!captureCodex) await sessionManager.recordSessionLoadout(sessionId, loadout, { signal });
+          const captureSubscription = supportsSubscriptionToolHistory(provider, loadout.provider, model);
+          if (!captureSubscription) await sessionManager.recordSessionLoadout(sessionId, loadout, { signal });
           current();
           if (sessionManager.get(sessionId) !== sourceSession) throw new Error('Request session changed.');
           const captureHistory = supportsAnthropicToolHistory(provider, requestOptions.model ?? '') ? attachAnthropicToolHistory
             : supportsResponsesToolHistory(provider, requestOptions.model ?? '') ? attachResponsesToolHistory : undefined;
-          if (captureHistory || captureCodex) {
+          if (captureHistory || captureSubscription) {
             historyLeaf = sourceSession.activeLeafId;
             const check = () => {
               current();
-              if (captureCodex) providerLease();
+              if (captureSubscription) providerLease();
               if (sessionManager.get(sessionId) !== sourceSession || sourceSession.activeLeafId !== historyLeaf
-                || captureCodex && (sourceSession.cwd !== sourceCwd || sourceSession.workspaceId !== sourceWorkspace)) throw new ProviderRequestContextError('stale');
+                || captureSubscription && (sourceSession.cwd !== sourceCwd || sourceSession.workspaceId !== sourceWorkspace)) throw new ProviderRequestContextError('stale');
             };
             const read = () => sessionManager.getActiveBranchEntries(sessionId);
             const path = await (signal ? awaitAgentAdmission(read, signal) : read()).catch(error => { check(); throw error; });
@@ -489,7 +489,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
               if (historical && contextBudget) assertProviderRequestBudget([...budgetMessages, { id: 'native-tool-budget', role: 'system', content: historical, timestamp: new Date(0) }], requestOptions, contextBudget,
                 Math.max(prepared.requestedMaxTokens ?? 0, nativeOutput?.maxTokens ?? 0));
             };
-            if (captureCodex) stageCodexToolHistory(requestOptions, { owner: provider, sessionId, model, messages: requestMessages, path, check,
+            if (captureSubscription) stageSubscriptionToolHistory(requestOptions, { owner: provider, sessionId, model, messages: requestMessages, path, check,
               async prepare(witness, historical) {
                 check(); chargeHistory(historical);
                 const recorded = await sessionManager.recordSessionLoadout(sessionId, { ...loadout, toolReplayWitness: witness }, { signal }, check);

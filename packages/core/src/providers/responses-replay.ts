@@ -82,22 +82,32 @@ export function createResponsesReplayCapture() {
 }
 
 /** Independently bound Meta/xAI policy: exact IDs split,foreign IDs normalize as one string. This grants no replay authority. */
-export function applyResponsesWholeIdHistory(body: Record<string, unknown>, messages: Message[], owner: ResponsesReplayOwner): void {
+export function applyResponsesWholeIdHistory(body: Record<string, unknown>, messages: Message[], owner: ResponsesReplayOwner,
+  grammarProperty?: (name: string) => string | undefined): void {
   if (!Array.isArray(body.input)) return;
-  const ids = new Map<string, { callId: string; itemId?: string }>();
+  const ids = new Map<string, { callId: string; itemId?: string; customInput?: string }>();
   for (const message of messages) if (message.role === 'assistant') for (const call of [
     ...(message.toolCalls ?? []), ...(message.blocks?.flatMap(block => block.type === 'tool_call' ? [block] : []) ?? []),
   ]) {
     const same = message.provider === owner.provider && message.api === owner.api && message.model === owner.model;
     const [callId, itemId] = same ? call.id.split('|') : [call.id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64).replace(/_+$/, '')];
-    ids.set(call.id, { callId, ...(itemId?.startsWith('fc_') ? { itemId } : {}) });
+    const property = same && itemId?.startsWith('ctc_') ? grammarProperty?.(call.name) : undefined;
+    const customInput = property !== undefined && record(call.input) ? call.input[property] : undefined;
+    if (property !== undefined && typeof customInput !== 'string') invalid();
+    ids.set(call.id, { callId, ...(itemId?.startsWith('fc_') || customInput !== undefined ? { itemId } : {}),
+      ...(typeof customInput === 'string' ? { customInput } : {}) });
   }
   for (const item of body.input) {
     if (!record(item) || typeof item.call_id !== 'string' || !['function_call', 'function_call_output'].includes(String(item.type))) continue;
     const id = ids.get(item.call_id); if (!id) continue;
     item.call_id = id.callId;
-    if (item.type === 'function_call') { if (id.itemId) item.id = id.itemId; else delete item.id; }
-    else if (item.output === '') item.output = '(no tool output)';
+    if (item.type === 'function_call') {
+      if (id.itemId) item.id = id.itemId; else delete item.id;
+      if (id.customInput !== undefined) { item.type = 'custom_tool_call'; item.input = id.customInput; delete item.arguments; }
+    } else {
+      if (id.customInput !== undefined) item.type = 'custom_tool_call_output';
+      if (item.output === '') item.output = '(no tool output)';
+    }
   }
 }
 

@@ -9,7 +9,8 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-http-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
   const master = 'disposable-copilot-http-master-key', initialToken = 'disposable-copilot-http-token';
   let token = initialToken, endpoint = 'https://api.individual.githubcopilot.com', exchanges = 0, disableResponses = false;
-  const models = ['claude-fable-5', 'gemini-3.5-flash', 'gpt-5-mini'];
+  const toolHistoryModel = 'gpt-6.1-sol';
+  const models = ['claude-fable-5', 'gemini-3.5-flash', 'gpt-5-mini', toolHistoryModel];
   const fixture = JSON.parse(await readFile(new URL('../../../../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8')) as {
     rows: Array<{ model: string; api: string; case: string; expectedPath: string; responseEvents: Array<{ type?: string }> }>;
   };
@@ -26,8 +27,9 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
     const items = body[api === 'openai-responses' ? 'input' : 'messages'] as Item[];
     if (api === 'anthropic-messages') return items;
     // Bind the whole conversational array, not the independently generated host instructions.
-    expect(items[0]).toMatchObject({ role: api === 'openai-responses' ? 'developer' : 'system', content: expect.any(String) });
-    return items.slice(1);
+    const offset = items[0]?.type === 'additional_tools' ? 1 : 0;
+    expect(items[offset]).toMatchObject({ role: api === 'openai-responses' ? 'developer' : 'system', content: expect.any(String) });
+    return items.slice(offset + 1);
   };
   const finalEvents = (row: PrivateRow): Item[] => row.seed.events
     .filter(event => row.api === 'anthropic-messages' ? event.index !== row.seed.blocks.findIndex(block => block.type === 'tool_call')
@@ -65,7 +67,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       expect(target).toBe(endpoint + '/models');
       expect(init?.method).toBe('GET');
       expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${token}`);
-      return Response.json({ data: models.map(id => ({ id, model_picker_enabled: true, ...(disableResponses && id === 'gpt-5-mini' ? { policy: { state: 'disabled' } } : {}) })) });
+      return Response.json({ data: models.map(id => ({ id, model_picker_enabled: true, ...(disableResponses && (id === 'gpt-5-mini' || id === toolHistoryModel) ? { policy: { state: 'disabled' } } : {}) })) });
     }
     if (!['api.individual.githubcopilot.com', 'api.business.githubcopilot.com'].includes(new URL(target).hostname)) return originalFetch(url, init);
     expect(new URL(target).origin).toBe(endpoint);
@@ -89,14 +91,17 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         await appendFile(${JSON.stringify(marker)}, 'effect\\n'); return { content: 'result' };
       } });`);
     const file = path.join(dataDir, 'credentials.enc');
-    const credentials = new ProviderCredentialService({ store: new EncryptedCredentialStore(file, master) });
+    const store = new EncryptedCredentialStore(file, master), credentials = new ProviderCredentialService({ store });
     await credentials.load();
     const expire = async () => {
-      const current = await credentials.resolve('github-copilot', { env: {}, subscriptionProvider: 'github-copilot', now: 0 });
-      if (current?.credential.type !== 'oauth') throw new Error('Missing fixture OAuth credential.');
-      expect(current.credential.refreshToken).toBe('disposable-github-grant');
-      await credentials.setOAuth('github-copilot', { ...current.credential, expiresAt: 1 });
+      // Alter the lifetime of the test record without replacing its grant.
+      await store.load();
+      const slot = 'provider:github-copilot', current = JSON.parse(store.get(slot)!);
+      expect(current.refreshToken).toBe('disposable-github-grant');
+      await store.set(slot, JSON.stringify({ ...current, expiresAt: 1 }));
     };
+    type ToolDeclaration = { type: 'additional_tools'; role: 'developer'; tools: Array<{ name: string }> };
+    let declaration: ToolDeclaration | undefined;
     for (const generation of [0, 1, 2]) {
       privateActive = false;
       if (generation === 2) await expire();
@@ -172,14 +177,14 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         privateActive = true;
         for (const row of rows) {
           const blocks = redacted(row.seed.blocks), finalBlocks = blocks.filter(block => block.type !== 'tool_call');
-          const sessionId = sessions.get(row.model);
+          const sessionId = sessions.get(row.model), toolHistory = row.model === toolHistoryModel;
           if (generation === 2) {
             const loaded = await fetch(base + '/api/sessions/' + sessionId, { headers }).then(response => response.json()) as Session;
             expect(loaded.messages.filter(message => message.role === 'assistant').map(message => message.blocks)).toEqual([blocks, finalBlocks]);
           }
           const before = calls.length;
           const response = await post('/api/agent/runs', { cwd, provider: 'github-copilot', model: row.model,
-            input: generation === 1 ? 'probe' : 'continue', ...(sessionId ? { sessionId } : {}), autoCompaction: false, thinking: 'off' });
+            input: generation === 1 ? 'probe' : 'continue', ...(sessionId ? { sessionId, ...(toolHistory ? { toolPreset: 'chat-only' } : {}) } : {}), autoCompaction: false, thinking: 'off' });
           expect(response.status).toBe(202);
           const { run } = await response.json() as { run: { id: string; sessionId: string } }; sessions.set(row.model, run.sessionId);
           await vi.waitFor(async () => expect(await fetch(base + '/api/agent/runs/' + run.id, { headers }).then(response => response.json())).toMatchObject({ phase: 'completed' }));
@@ -197,11 +202,21 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
             if (typeof last.content === 'string') last.content = [{ type: 'text', text: last.content }];
             (last.content as Item[]).at(-1)!.cache_control = { type: 'ephemeral' };
           }
+          if (toolHistory) {
+            if (generation === 1) {
+              declaration = (calls[before]!.body.input as ToolDeclaration[])[0];
+              expect(declaration).toMatchObject({ type: 'additional_tools', role: 'developer', tools: expect.arrayContaining([expect.objectContaining({ type: 'function', name: 'echo', strict: false })]) });
+            } else expectedHistory.push({ role: 'developer', content: `The following tools are no longer available. Do not call them:\n${declaration!.tools.map(tool => `- ${tool.name}`).join('\n')}` });
+            for (const { body } of calls.slice(before)) { expect(body).not.toHaveProperty('tools'); expect((body.input as Item[])[0]).toEqual(declaration); }
+          }
           expect(history(calls.at(-1)!.body, row.api)).toEqual(expectedHistory);
           for (const call of calls.slice(before)) expect(call).toMatchObject({ authorization: `Bearer ${token}`, apiKey: null,
             url: endpoint + fixture.rows.find(item => item.model === row.model)!.expectedPath });
           const sessionFile = path.join(dataDir, 'sessions', run.sessionId + '.jsonl'), journal = await readFile(sessionFile, 'utf8');
-          const messages = journal.trim().split('\n').map(line => JSON.parse(line)).filter(entry => entry.type === 'message');
+          const entries = journal.trim().split('\n').map(line => JSON.parse(line));
+          const messages = entries.filter(entry => entry.type === 'message');
+          const witness = entries.find(entry => entry.type === 'loadout' && entry.changes.toolReplayWitness)?.changes.toolReplayWitness;
+          if (toolHistory) { expect(witness).toMatch(/^[a-f0-9]{64}$/u); expect(JSON.stringify(calls)).not.toContain(witness); }
           expect(messages.filter(message => message.role === 'assistant').map(message => message.blocks).slice(0, 2)).toEqual([blocks, finalBlocks]);
           expect(messages.filter(message => message.role === 'assistant')).toHaveLength(generation === 1 ? 2 : 3);
           if (generation === 2) expect(messages.filter(message => message.role === 'assistant').at(-1)).toMatchObject({
@@ -215,10 +230,11 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
             expect(exported.status).toBe(200); expect(exported.headers.get('cache-control')).toBe('no-store');
             expect(Boolean(exported.headers.get('x-aiharness-export-warning'))).toBe(!complete);
             const text = await exported.text(); expect(text).not.toContain(token); expect(text.includes('opaque-')).toBe(complete);
+            if (toolHistory) expect(text).not.toContain(witness);
             expect(await readFile(sessionFile, 'utf8')).toBe(journal);
           }
         }
-        expect(await readFile(marker, 'utf8')).toBe('effect\neffect\neffect\n');
+        expect(await readFile(marker, 'utf8')).toBe('effect\n'.repeat(rows.length));
       }
       if (generation === 2) {
         // Refresh changes account availability, without buying/enabling a model or deleting the grant.
@@ -240,7 +256,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         expect(calls).toHaveLength(beforeRemote);
         expect(await chat('gemini-3.5-flash')).toContain('ok'); expect(calls).toHaveLength(beforeRemote + 1);
         expect(calls.at(-1)).toMatchObject({ url: endpoint + '/chat/completions', authorization: `Bearer ${token}` });
-        expect(await readFile(marker, 'utf8')).toBe('effect\neffect\neffect\n');
+        expect(await readFile(marker, 'utf8')).toBe('effect\n'.repeat(rows.length));
         // A different store writer withdraws access; a cached successful catalogue is not authority.
         await credentials.delete('github-copilot');
         const withdrawn = await fetch(base + '/api/models', { headers }).then(response => response.json()) as ModelCatalog;
@@ -258,7 +274,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
           const journal = await readFile(path.join(dataDir, 'sessions', sessions.get(row.model)! + '.jsonl'), 'utf8');
           expect(journal.trim().split('\n').map(line => JSON.parse(line)).filter(entry => entry.type === 'message' && entry.role === 'assistant')).toHaveLength(3);
         }
-        expect(calls).toHaveLength(before); expect(await readFile(marker, 'utf8')).toBe('effect\neffect\neffect\n');
+        expect(calls).toHaveLength(before); expect(await readFile(marker, 'utf8')).toBe('effect\n'.repeat(rows.length));
         const disconnected = await fetch(base + '/api/provider-registry/auth/github-copilot', { method: 'DELETE', headers });
         expect(disconnected.status).toBe(200);
         const status = await fetch(base + '/api/provider-registry/auth', { headers }).then(response => response.json());
@@ -266,7 +282,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       }
       await stop();
     }
-    expect(calls).toHaveLength(17);
+    expect(calls).toHaveLength(22);
     expect(oauthRequests).toEqual(['https://github.com/login/device/code', 'https://github.com/login/oauth/access_token',
       'https://api.github.com/copilot_internal/v2/token', 'https://api.individual.githubcopilot.com/models',
       ...Array(2).fill(['https://api.github.com/copilot_internal/v2/token', 'https://api.business.githubcopilot.com/models']).flat()]);

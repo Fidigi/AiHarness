@@ -9,10 +9,11 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as pause } from 'node:timers/promises';
 import { EncryptedCredentialStore, ProviderCredentialService } from '@ai-harness/core';
 const { spawn } = await import(process.env.AIH_TEST_PTY_MODULE ?? 'node-pty');
-const requestedMode = process.argv[2], privateMode = /^private-([acr])-(print|json|rpc)$/u.exec(requestedMode);
+const requestedMode = process.argv[2], toolHistory = requestedMode === 'private-r-history-rpc';
+const privateMode = /^private-([acr])-(print|json|rpc)$/u.exec(toolHistory ? 'private-r-rpc' : requestedMode);
 const decisions = requestedMode === 'decisions-json';
 const mode = decisions ? 'json' : privateMode ? privateMode[2] : requestedMode; assert(['regular', 'fullscreen', 'print', 'json', 'rpc'].includes(mode));
-const model = privateMode?.[1] === 'a' ? 'claude-fable-5.1' : privateMode?.[1] === 'c' ? 'gemini-3.5-flash' : 'gpt-5-mini';
+const model = toolHistory ? 'gpt-6.1-sol' : privateMode?.[1] === 'a' ? 'claude-fable-5.1' : privateMode?.[1] === 'c' ? 'gemini-3.5-flash' : 'gpt-5-mini';
 const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-terminal-'));
 const cwd = root + '/work', agent = root + '/agent', sessions = root + '/sessions', trace = root + '/transport.jsonl';
 const master = 'disposable-copilot-terminal-master', grant = 'private-terminal-github-grant', token = 'private-terminal-inference';
@@ -89,8 +90,12 @@ try {
       if (['/responses', '/chat/completions', '/v1/messages?beta=true'].includes(request.url)) {
         assert.equal(JSON.parse(body).model, model);
         assert.equal(request.url, !row || row.api === 'openai-responses' ? '/responses' : row.api === 'openai-completions' ? '/chat/completions' : '/v1/messages?beta=true');
-        const selected = decisions ? JSON.parse(body).input.some(item => item.type === 'function_call_output') ? events : decisionFixture.first
+        let selected = decisions ? JSON.parse(body).input.some(item => item.type === 'function_call_output') ? events : decisionFixture.first
           : !row ? events : ++privateTurns === 1 ? payload(row.seed.events, token) : privateTurns === 2 ? payload(privateFinal, token) : events;
+        if (toolHistory && privateTurns === 3) {
+          const call = row.seed.blocks.find(block => block.type === 'tool_call').id.split('|');
+          selected = JSON.parse(JSON.stringify(payload(row.seed.events, currentToken)).replaceAll(call[0], 'call_removed').replaceAll(call[1], 'fc_removed'));
+        }
         response.writeHead(200, { 'content-type': 'text/event-stream' });
         response.end(selected.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + (selected[0].type ? '' : 'data: [DONE]\n\n')); return;
       }
@@ -161,7 +166,7 @@ try {
           if (input.x !== 1) throw new Error('Invalid fixture input.');
           await appendFile(${JSON.stringify(effects)}, 'effect\\n'); return { content: 'result' };
         } });`);
-      const args = (resume, prompt) => ['--approve', '--no-extensions', '--no-context-files', '-e', extension, '--tools', 'echo',
+      const args = (resume, prompt) => ['--approve', '--no-extensions', '--no-context-files', '-e', extension, ...(resume && toolHistory ? ['--no-tools'] : ['--tools', 'echo']),
         '--provider', 'github-copilot', '--model', model, '--thinking', 'off', '--session-dir', sessions,
         ...(resume ? ['--session', journalFile] : ['--session-id', 'copilot-terminal']),
         ...(mode === 'print' ? ['--print', prompt] : ['--mode', mode, ...(mode === 'rpc' ? [] : [prompt])])];
@@ -169,8 +174,9 @@ try {
       const history = body => {
         const items = body[row.api === 'openai-responses' ? 'input' : 'messages'];
         if (row.api === 'anthropic-messages') return items;
-        assert.equal(items[0].role, row.api === 'openai-responses' ? 'developer' : 'system'); assert.equal(typeof items[0].content, 'string');
-        return items.slice(1);
+        const offset = toolHistory && items[0].type === 'additional_tools' ? 1 : 0;
+        assert.equal(items[offset].role, row.api === 'openai-responses' ? 'developer' : 'system'); assert.equal(typeof items[offset].content, 'string');
+        return items.slice(offset + 1);
       };
       const exact = redact(history(row.cases.find(item => item.name === 'same').body));
       const assistant = structuredClone(exact.find(item => item.role === 'assistant') ?? {});
@@ -191,7 +197,11 @@ try {
       if (mode === 'print') assert.equal(first.stdout, blocks.filter(block => block.type === 'text').map(block => block.text).join('') + '\n');
       else assert.equal(first.stdout.trim().split('\n').map(line => JSON.parse(line)).filter(record => record.type === 'message_end' && record.message?.role === 'assistant' && record.message.api === row.api).length, 2);
       assert.equal(bodies().length, 2); assert.deepEqual(history(bodies()[1]), expected(false)); assert.equal(await readFile(effects, 'utf8'), 'effect\n');
+      const declaration = { type: 'additional_tools', role: 'developer', tools: continuation.tools.map(tool => ({ type: 'function', ...tool, strict: false })) };
+      if (toolHistory) for (const body of bodies()) { assert.equal(body.tools, undefined); assert.deepEqual(body.input[0], declaration); }
       const journal = await readFile(journalFile, 'utf8'), records = journal.trim().split('\n').map(line => JSON.parse(line));
+      const witness = records.find(record => record.type === 'loadout' && record.changes.toolReplayWitness)?.changes.toolReplayWitness;
+      if (toolHistory) assert.match(witness, /^[a-f0-9]{64}$/u);
       assert.deepEqual(records.filter(record => record.type === 'message' && record.role === 'assistant').map(record => record.blocks), [blocks, finalBlocks]);
       assert(records.some(record => record.type === 'message' && record.role === 'tool' && record.toolCallId === blocks.find(block => block.type === 'tool_call').id && record.content === 'result'));
       assert.equal((await stat(journalFile)).mode & 0o777, 0o600); assert(journal.includes('opaque-[REDACTED]-copilot'));
@@ -208,34 +218,51 @@ try {
       const current = await credentials.resolve('github-copilot', { env: {}, subscriptionProvider: 'github-copilot', now: 0 });
       assert.equal(current?.credential.type, 'oauth'); assert.equal(current.credential.accessToken, token); assert.equal(current.credential.refreshToken, grant);
       assert.equal(exchanges, 1); assert.equal(calls.length, 6);
-      await credentials.setOAuth('github-copilot', { ...current.credential, expiresAt: 1 });
+      if (toolHistory) {
+        const store = new EncryptedCredentialStore(agent + '/credentials.enc', master); await store.load();
+        const slot = 'provider:github-copilot', raw = JSON.parse(store.get(slot));
+        await store.set(slot, JSON.stringify({ ...raw, expiresAt: Date.now() - 1000 }));
+      } else await credentials.setOAuth('github-copilot', { ...current.credential, expiresAt: 1 });
       const resumed = await run(args(true, 'continue'), input('continue')); assert.equal(resumed.code, 0, JSON.stringify(resumed)); assert.equal(resumed.signal, null);
       assert.equal(exchanges, 2);
       const refreshed = reader(); await refreshed.load();
       const durable = await refreshed.resolve('github-copilot', { env: {}, subscriptionProvider: 'github-copilot', now: 0 });
       assert.equal(durable?.credential.type, 'oauth'); assert.equal(durable.credential.accessToken, rotatedToken); assert.equal(durable.credential.refreshToken, grant);
       assert(durable.credential.expiresAt > Date.now()); assert.deepEqual(durable.credential.subscription, { provider: 'github-copilot', availableModelIds: [model], availableClassifierModelIds: [] });
-      assert.equal(bodies().length, 3); assert.deepEqual(history(bodies()[2]), expected(true)); assert.equal(await readFile(effects, 'utf8'), 'effect\n');
+      const turnCount = toolHistory ? 4 : 3;
+      assert.equal(bodies().length, turnCount);
+      if (toolHistory) {
+        const removal = { role: 'developer', content: 'The following tools are no longer available. Do not call them:\n- echo' };
+        assert.deepEqual(bodies()[2].input[0], declaration); assert.deepEqual(history(bodies()[2]), [...expected(true), removal]);
+        assert.deepEqual(bodies()[3].input[0], declaration); assert(bodies()[3].input.some(item => item.content === removal.content));
+        assert(bodies()[3].input.some(item => item.type === 'function_call_output' && item.call_id === 'call_removed'
+          && item.output.includes('Tool is not enabled for this run: echo')));
+        assert(!JSON.stringify(bodies()).includes(witness)); assert(!exports.join('\n').includes(witness));
+      } else assert.deepEqual(history(bodies()[2]), expected(true));
+      assert.equal(await readFile(effects, 'utf8'), 'effect\n');
       const restarted = await readFile(journalFile, 'utf8'), assistants = restarted.trim().split('\n').map(line => JSON.parse(line)).filter(record => record.type === 'message' && record.role === 'assistant');
-      assert.equal(assistants.length, 3); assert.deepEqual(assistants.slice(0, 2).map(record => record.blocks), [blocks, finalBlocks]);
-      assert.equal(assistants[2].content, 'ok'); assert.equal(assistants[2].provider, 'github-copilot'); assert.equal(assistants[2].api, row.api); assert.equal(assistants[2].model, model);
+      assert.equal(assistants.length, turnCount); assert.deepEqual(assistants.slice(0, 2).map(record => record.blocks), [blocks, finalBlocks]);
+      const last = assistants.at(-1);
+      assert.equal(last.content, 'ok'); assert.equal(last.provider, 'github-copilot'); assert.equal(last.api, row.api); assert.equal(last.model, model);
       if (mode === 'print') assert.equal(resumed.stdout, 'ok\n');
       else {
         const completed = resumed.stdout.trim().split('\n').map(line => JSON.parse(line)).filter(record => record.type === 'message_end' && record.message?.role === 'assistant');
-        assert.equal(completed.length, 1); assert.equal(completed[0].message.api, row.api); assert.deepEqual(completed[0].message.content, [{ type: 'text', text: 'ok' }]);
+        assert.equal(completed.length, toolHistory ? 2 : 1); assert.equal(completed.at(-1).message.api, row.api); assert.deepEqual(completed.at(-1).message.content, [{ type: 'text', text: 'ok' }]);
       }
       const encrypted = await readFile(agent + '/credentials.enc', 'utf8'); assert.equal((await stat(agent + '/credentials.enc')).mode & 0o777, 0o600);
       const logout = await run(['auth', 'logout', 'github-copilot']); assert.equal(logout.code, 0); await absent();
       const count = calls.length, withdrawn = await run(args(true, 'withdrawn'), input('withdrawn')); assert.notEqual(withdrawn.code, 0); assert.equal(withdrawn.signal, null);
-      assert.equal(calls.length, count); assert.equal(privateTurns, 3); assert.equal(await readFile(effects, 'utf8'), 'effect\n');
+      assert.equal(calls.length, count); assert.equal(privateTurns, turnCount); assert.equal(await readFile(effects, 'utf8'), 'effect\n');
       const publicOutput = JSON.stringify([login, first, resumed, logout, withdrawn]); assert(!publicOutput.includes('opaque-')); assert(!publicOutput.includes('thinkingSignature')); assert(!publicOutput.includes('textSignature'));
+      if (toolHistory) assert(!publicOutput.includes(witness));
       for (const secret of secrets) assert(!(publicOutput + journal + restarted + encrypted + exports.join('\n')).includes(secret));
-      assert.equal(fixtureError, undefined); assert.equal(calls.length, 9); assert.equal(exchanges, 2);
+      assert.equal(fixtureError, undefined); assert.equal(calls.length, 6 + turnCount); assert.equal(exchanges, 2);
       const inferencePath = row.api === 'anthropic-messages' ? '/v1/messages?beta=true' : row.api === 'openai-completions' ? '/chat/completions' : '/responses';
       assert.deepEqual(calls.map(call => call.url), ['https://github.com/login/device/code', 'https://github.com/login/oauth/access_token',
         'https://api.github.com/copilot_internal/v2/token', 'https://api.individual.githubcopilot.com/models',
         ...Array(2).fill('https://api.individual.githubcopilot.com' + inferencePath),
-        'https://api.github.com/copilot_internal/v2/token', 'https://api.business.githubcopilot.com/models', 'https://api.business.githubcopilot.com' + inferencePath]);
+        'https://api.github.com/copilot_internal/v2/token', 'https://api.business.githubcopilot.com/models',
+        ...Array(turnCount - 2).fill('https://api.business.githubcopilot.com' + inferencePath)]);
     } else {
     const args = ['--approve', '--no-extensions', '--no-context-files', '--no-tools', '--provider', 'github-copilot', '--model', 'gpt-5-mini',
       '--thinking', 'off', '--session-dir', sessions, '--session-id', 'copilot-terminal', ...(mode === 'print' ? ['--print'] : ['--mode', mode]), ...(mode === 'rpc' ? [] : ['probe'])];

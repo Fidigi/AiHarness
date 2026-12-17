@@ -25,9 +25,9 @@ import { OPENAI_DECISIONS_MODEL, decisionsBody, decisionsAnswers, type NativeWir
 export { OPENAI_DECISIONS_MODEL } from './openai-decisions.js';
 import { OPENAI_RESPONSE_MODELS } from './openai-responses-metadata.js';
 export { OPENAI_RESPONSE_MODELS } from './openai-responses-metadata.js';
-import { applyNativeResponsesToolHistory, prepareNativeResponses, nativeResponsesToolId, nativeResponsesGrammarProperty, openAiMixedBase, openAiResponseProfile, openAiManagedResponsesEffort, prepareOpenAiResponse, openAiResponseUsage } from './openai-responses.js';
+import { applyNativeResponsesToolHistory, applyNativeResponsesToolPolicy, prepareNativeResponses, nativeResponsesToolId, nativeResponsesGrammarProperty, openAiMixedBase, openAiResponseProfile, openAiManagedResponsesEffort, prepareOpenAiResponse, openAiResponseUsage } from './openai-responses.js';
 import { registerResponsesToolHistory, copyResponsesToolHistory, projectResponsesToolHistory, supportsResponsesToolHistory,
-  registerCodexToolHistory, prepareCodexToolHistory, responsesToolHistoryAdmission } from './responses-tool-history.js';
+  registerSubscriptionToolHistory, prepareSubscriptionToolHistory, hasSubscriptionToolStage, responsesToolHistoryAdmission } from './responses-tool-history.js';
 import { applyResponsesReplay, applyResponsesWholeIdHistory, applyResponsesSplitIdHistory, createResponsesReplayCapture,
   applyResponsesEffort, responsesRequestEffort, type ResponsesReplayOwner } from './responses-replay.js';
 import { CLOUDFLARE_CHAT_MODELS, CLOUDFLARE_DEFAULT_CHAT_MODEL } from './cloudflare-completions-metadata.js';
@@ -4037,7 +4037,7 @@ export class OpenAICodexProvider extends AiProvider {
     openAICodexModel(config.model);
     super({ ...config, type: 'openai-codex', apiKey: undefined, baseUrl: undefined, headers: undefined,
       transport: config.transport === 'websocket' || config.transport === 'websocket-cached' ? config.transport : 'sse' });
-    if (new.target === OpenAICodexProvider) { nativeCodexResponses.add(this); registerCodexToolHistory(this); }
+    if (new.target === OpenAICodexProvider) { nativeCodexResponses.add(this); registerSubscriptionToolHistory(this, 'openai-codex'); }
   }
   override validateConfig(): boolean { return typeof this.credentialSource === 'function'; }
   override getModelApi(): string { return 'openai-codex-responses'; }
@@ -4095,7 +4095,7 @@ export class OpenAICodexProvider extends AiProvider {
       const dispatchOptions = { ...options, model: model.id };
       if (nativeCodexResponses.has(this)) {
         nativeCodexResponses.add(delegate);
-        const confirm = await prepareCodexToolHistory(this, options, delegate, dispatchOptions, supplied!);
+        const confirm = await prepareSubscriptionToolHistory(this, options, delegate, dispatchOptions, supplied!);
         if (confirm) {
           const latest = await this.credentialSource(options?.signal);
           active();
@@ -6271,12 +6271,18 @@ class GitHubCopilotResponsesDelegate extends OpenAiResponsesProvider {
     const history: Message[] = options?.systemPrompt ? [{ id: 'copilot-system', role: 'system', content: options.systemPrompt, timestamp: new Date(0) }, ...messages] : messages;
     const body = githubCopilotResponsesBody(this.route.model, history, { ...options, systemPrompt: undefined }, true);
     const owner = { provider: 'github-copilot', api: this.route.model.api, model: body.model };
-    nativeResponsesOwners.set(body, owner); applyResponsesReplay(body, history, owner); applyResponsesWholeIdHistory(body, history, owner);
+    nativeResponsesOwners.set(body, owner); applyResponsesReplay(body, history, owner);
+    if (responsesToolHistoryAdmission(options)) {
+      applyNativeResponsesToolPolicy(body, options, true);
+      projectResponsesToolHistory(this, body, options);
+    }
+    applyResponsesWholeIdHistory(body, history, owner, name => nativeResponsesGrammarProperty(body, name));
     return body;
   }
   protected override responseToolId(item: ProviderResponseRecord, body: ResponsesRequest): string {
     return (nativeResponsesOwners.has(body) ? nativeResponsesToolId(item) : undefined) ?? super.responseToolId(item, body);
   }
+  protected override responseGrammarProperty(name: string, body: ResponsesRequest): string | undefined { return nativeResponsesGrammarProperty(body, name); }
 }
 
 class GitHubCopilotMessagesDelegate extends AnthropicProvider {
@@ -6307,7 +6313,9 @@ export class GitHubCopilotProvider extends AiProvider {
     if (typeof credentialSource !== 'function' || typeof config.model !== 'string') throw new Error('GitHub Copilot subscription and model are required.');
     githubCopilotModel(config.model);
     super({ ...config, type: 'github-copilot', apiKey: undefined, baseUrl: undefined });
-    if (new.target === GitHubCopilotProvider) nativeGitHubCopilotReplay.add(this);
+    if (new.target === GitHubCopilotProvider) {
+      nativeGitHubCopilotReplay.add(this); registerSubscriptionToolHistory(this, 'github-copilot');
+    }
   }
   override validateConfig(): boolean { return typeof this.credentialSource === 'function'; }
   override canDiscoverModels(): boolean { return true; }
@@ -6401,18 +6409,33 @@ export class GitHubCopilotProvider extends AiProvider {
         : route.model.api === 'openai-responses' ? new GitHubCopilotResponsesDelegate(config, route, headers)
           : new GitHubCopilotMessagesDelegate(config, route, headers);
       nativeSubscriptionStreamConsumers.add(delegate);
-      if (nativeGitHubCopilotReplay.has(this)) nativeGitHubCopilotReplay.add(delegate);
+      const dispatchOptions = { ...options, model: route.model.id };
+      if (nativeGitHubCopilotReplay.has(this)) {
+        nativeGitHubCopilotReplay.add(delegate);
+        if (route.model.api === 'openai-responses') {
+          const confirm = await prepareSubscriptionToolHistory(this, options, delegate, dispatchOptions, credential);
+          if (confirm) {
+            const latest = await this.credentialSource(options?.signal);
+            active();
+            if (!latest || latest.accessToken !== credential.accessToken || githubCopilotRoute(latest, route.model.id).url !== route.url) {
+              throw new Error('GitHub Copilot credential changed during tool replay preparation.');
+            }
+            confirm(latest);
+          }
+        }
+      }
       let result: ChatResponse | undefined;
       await delegate.streamChat(messages, async (text, event) => {
         const visible = event?.type === 'text_delta' ? { type: 'text_delta' as const, data: text }
           : event && ['message_start', 'message_end', 'done'].includes(event.type) ? { type: event.type } : event;
         active(); await onChunk(text, visible); active();
-      }, response => { result = response; }, error => { throw error; }, { ...options, model: route.model.id });
+      }, response => { result = response; }, error => { throw error; }, dispatchOptions);
       active(); if (!result) throw new Error('GitHub Copilot response is incomplete.');
       if (!result.content.trim() && !result.reasoning?.trim() && !result.toolCalls?.length) throw new Error('GitHub Copilot response has no visible output.');
       await onComplete?.({ ...result, provider: 'github-copilot', api: route.model.api, model: route.model.id }); active();
     } catch (error) {
-      const failure = error instanceof ProviderContextOverflowError ? error
+      const failure = error instanceof ProviderContextOverflowError || hasSubscriptionToolStage(this, options)
+        && (error instanceof ProviderRequestContextError || error instanceof AgentAbortError) ? error
         : new Error(options?.signal?.aborted || lifetime?.aborted ? 'GitHub Copilot request cancelled.' : 'GitHub Copilot request failed.');
       if (onError) await onError(failure); else throw failure;
     }

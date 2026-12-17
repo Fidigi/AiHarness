@@ -1,8 +1,15 @@
 import { readFileSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as providers from './index.js';
 import type { Message, MessageContentBlock, ProviderConfig } from '../types/index.js';
-import type { ProviderOAuthCredential } from './credentials.js';
+import { ProviderCredentialService, type ProviderOAuthCredential } from './credentials.js';
+import { EncryptedCredentialStore } from '../security/credential-store.js';
+import { JsonlSessionStore, SessionManager } from '../sessions/session-manager.js';
+import { ExtensionRegistry } from '../extensions/extension-registry.js';
+import { streamProviderTurn } from '../agent/provider-turn.js';
 import { GITHUB_COPILOT_MODELS, type GitHubCopilotChatOptions } from './github-copilot.js';
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from './provider-network.js';
 import { ProviderContextOverflowError } from './context-overflow.js';
@@ -42,6 +49,74 @@ function response(events: unknown[]): Response {
   return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + (responses ? '' : 'data: [DONE]\n\n'), { headers: { 'content-type': 'text/event-stream' } });
 }
 afterEach(() => vi.restoreAllMocks());
+
+it('replays a removed Copilot Responses declaration only within its witnessed local grant', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'aih-copilot-tools-'));
+  const providerName = 'github-copilot', model = 'gpt-6.1-sol', api = 'openai-responses';
+  const grant = { ...credential(), expiresAt: Date.now() + 3_600_000 };
+  const open = () => new ProviderCredentialService({ store: new EncryptedCredentialStore(join(root, 'credentials.enc'), 'synthetic-copilot-tool-master') });
+  const manager = () => new SessionManager({ store: new JsonlSessionStore(join(root, 'sessions')) });
+  let credentials = open(), sessions = manager();
+  const extensionRegistry = new ExtensionRegistry();
+  const bodies: Record<string, unknown>[] = [];
+  const events = fixture.rows.find(row => row.model === model && row.case === 'user')!.responseEvents;
+  let responseEvents = events;
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    expect(url).toBe('https://api.individual.githubcopilot.com/responses');
+    expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${grant.accessToken}`);
+    bodies.push(JSON.parse(String(init?.body)));
+    return response(responseEvents);
+  });
+  try {
+    await credentials.load(); await credentials.setOAuth(providerName, grant);
+    const { id } = await sessions.create({ cwd: root });
+    const provider = new providers.GitHubCopilotProvider({ type: providerName, model }, async signal => {
+      const resolved = (await credentials.resolve(providerName, { env: {}, subscriptionProvider: providerName, signal }))?.credential;
+      return resolved?.type === 'oauth' ? resolved : undefined;
+    });
+    const send = async (content: string, active: NonNullable<GitHubCopilotChatOptions['tools']>) => {
+      await sessions.addMessage(id, { role: 'user', content });
+      const messages = sessions.getEffectiveContext(id).flatMap((entry): Message[] => entry.type === 'message'
+        ? [{ ...entry, timestamp: new Date(entry.timestamp) }] : []);
+      const reply = await streamProviderTurn({ provider, providerName, model, sessionId: id, sessionManager: sessions, messages, tools: active,
+        extensionRegistry, maxRetries: 0, cacheWarming: 'off' });
+      await sessions.addMessage(id, { role: 'assistant', content: reply.content, blocks: reply.blocks, provider: reply.provider, api: reply.api, model: reply.model });
+      expect(reply).toMatchObject({ provider: providerName, api, model });
+      return reply;
+    };
+    await send('First declaration', tools);
+    const witness = sessions.getSessionLoadout(id)?.toolReplayWitness;
+    expect(witness).toMatch(/^[a-f0-9]{64}$/u);
+    sessions = manager(); await sessions.loadFromStore(id); credentials = open(); await credentials.load();
+    await send('Continue without tool', []);
+    const initial = { type: 'additional_tools', role: 'developer', tools: tools.map(tool => ({ type: 'function', ...tool, strict: false })) };
+    const removed = { role: 'developer', content: 'The following tools are no longer available. Do not call them:\n- echo' };
+    expect(bodies[0]).not.toHaveProperty('tools');
+    expect((bodies[0].input as unknown[])[0]).toEqual(initial);
+    expect((bodies[1].input as unknown[])[0]).toEqual(initial);
+    expect((bodies[1].input as unknown[]).at(-1)).toEqual(removed);
+    expect(JSON.stringify(bodies)).not.toContain(witness!);
+    await credentials.setOAuth(providerName, grant); // deliberately identical token and GitHub grant bytes
+    await send('Reconnected account', []);
+    expect(bodies).toHaveLength(3);
+    expect(bodies[2].input).not.toContainEqual(initial);
+    expect(bodies[2].input).not.toContainEqual(removed);
+    expect(sessions.getSessionLoadout(id)?.toolReplayWitness).not.toBe(witness);
+
+    const grammar = { name: 'format_token', description: 'Grammar', parameters: { type: 'object', properties: { value: { type: 'string' } }, required: ['value'] },
+      constrainedSampling: { type: 'grammar' as const, variants: { openai_regex: '[a-z]+' } } };
+    const customCall = { type: 'custom_tool_call', id: 'ctc_fixture', call_id: 'call_fixture', name: grammar.name, input: 'abc' };
+    responseEvents = [{ type: 'response.completed', response: { status: 'completed', output: [customCall] } }];
+    const reply = await send('Call the current grammar tool', [grammar]);
+    expect(reply.toolCalls).toEqual([{ id: 'call_fixture|ctc_fixture', name: grammar.name, input: { value: 'abc' } }]);
+    await sessions.addMessage(id, { role: 'tool', content: 'result', toolCallId: reply.toolCalls![0]!.id, name: grammar.name });
+    responseEvents = events;
+    await send('Read the result', [grammar]);
+    const replay = bodies.at(-1)!.input as Record<string, unknown>[], at = replay.findIndex(item => item.type === 'custom_tool_call');
+    expect(at).toBeGreaterThan(-1);
+    expect(replay.slice(at, at + 2)).toEqual([expect.objectContaining(customCall), { type: 'custom_tool_call_output', call_id: 'call_fixture', output: 'result' }]);
+  } finally { await extensionRegistry.unloadAll(); await rm(root, { force: true, recursive: true }); }
+});
 
 describe('Copilot Decisions', () => {
   const system = 'microsoft-decision-1', luna = 'gpt-6-luna-decisions';

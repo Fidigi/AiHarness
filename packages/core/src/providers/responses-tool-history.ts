@@ -35,38 +35,49 @@ export function copyResponsesToolHistory(owner: object, options: ChatOptions | u
   const value = options && requests.get(options);
   if (value?.owner === owner) requests.set(options!, { ...value, owner: delegate });
 }
-// Released CX intersection of inline systems and additional_tools, independent of the API-key grant.
-const codexModels = new Set(['gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol',
-  'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol']);
-const codexOwners = new WeakSet<object>();
-interface CodexToolStage {
+// Released per-owner intersection of inline systems and additional_tools, independent of the API-key grant.
+const subscriptionModels = {
+  'openai-codex': new Set(['gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol',
+    'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol']),
+  'github-copilot': new Set(['gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol']),
+};
+type SubscriptionOwner = keyof typeof subscriptionModels;
+const subscriptionOwners = new WeakMap<object, SubscriptionOwner>();
+interface SubscriptionToolStage {
   owner: object; sessionId: string; model: string; messages: readonly Message[]; path: readonly SessionEntry[];
   prepare(witness: string | undefined, budget: string | undefined): Promise<void>;
   check(): void;
 }
-const codexStages = new WeakMap<ChatOptions, CodexToolStage>();
-export function registerCodexToolHistory(owner: object): void { codexOwners.add(owner); }
-export function supportsCodexToolHistory(owner: object, model: string): boolean { return codexOwners.has(owner) && codexModels.has(model); }
-export function stageCodexToolHistory(options: ChatOptions, stage: CodexToolStage): void {
-  if (supportsCodexToolHistory(stage.owner, stage.model)) codexStages.set(options, stage);
+const subscriptionStages = new WeakMap<ChatOptions, SubscriptionToolStage>();
+export function registerSubscriptionToolHistory(owner: object, provider: SubscriptionOwner): void { subscriptionOwners.set(owner, provider); }
+export function supportsSubscriptionToolHistory(owner: object, provider: string, model: string): boolean {
+  const registered = subscriptionOwners.get(owner);
+  return registered !== undefined && registered === provider && subscriptionModels[registered].has(model);
 }
-/** Only a native CX invocation can bind this owned stage to its current validated OAuth grant. */
-export async function prepareCodexToolHistory(owner: object, options: ChatOptions | undefined, delegate: object,
+export function stageSubscriptionToolHistory(options: ChatOptions, stage: SubscriptionToolStage): void {
+  subscriptionStages.set(options, stage);
+}
+export function hasSubscriptionToolStage(owner: object, options?: ChatOptions): boolean {
+  return options !== undefined && subscriptionStages.get(options)?.owner === owner;
+}
+/** Only the exact native Responses facade can bind a stage to the validated OAuth grant used to dispatch. */
+export async function prepareSubscriptionToolHistory(owner: object, options: ChatOptions | undefined, delegate: object,
   target: ChatOptions, credential: ProviderOAuthCredential): Promise<((latest: ProviderOAuthCredential) => void) | undefined> {
-  const stage = options && codexStages.get(options);
-  if (!stage || stage.owner !== owner || stage.model !== target.model || !supportsCodexToolHistory(owner, stage.model)) return undefined;
+  const stage = options && subscriptionStages.get(options), account = credential.subscription;
+  if (!stage || stage.owner !== owner || stage.model !== target.model || !account
+    || !supportsSubscriptionToolHistory(owner, account.provider, stage.model)) return undefined;
   stage.check();
-  const account = credential.subscription;
-  if (account?.provider !== 'openai-codex') return undefined;
-  const accessToken = credential.accessToken, accountId = account.accountId;
+  const codex = account.provider === 'openai-codex';
+  const accessToken = credential.accessToken, accountId = codex ? account.accountId : undefined;
   const witness = subscriptionToolWitness(credential, stage.sessionId);
-  const history = buildProviderToolHistory('openai-codex', stage.model, stage.messages, stage.path, target.tools ?? [], 'openai-codex-responses', { witness });
-  const { inline, budget } = inlineToolHistory(history, null);
+  const history = buildProviderToolHistory(account.provider, stage.model, stage.messages, stage.path, target.tools ?? [],
+    codex ? 'openai-codex-responses' : 'openai-responses', { witness });
+  const { inline, budget } = inlineToolHistory(history, codex ? null : false);
   await stage.prepare(witness, budget);
   return latest => {
     stage.check();
     if (latest.accessToken !== accessToken || subscriptionToolWitness(latest, stage.sessionId) !== witness) {
-      throw new Error('OpenAI Codex credential changed during tool replay preparation.');
+      throw new Error('Subscription credential changed during tool replay preparation.');
     }
     const check = () => {
       stage.check();
@@ -79,7 +90,7 @@ export async function prepareCodexToolHistory(owner: object, options: ChatOption
         check();
         if (!witness) return;
         const headers = new Headers(value);
-        if (headers.get('authorization') !== `Bearer ${accessToken}` || headers.get('chatgpt-account-id') !== accountId) throw new AgentAbortError();
+        if (headers.get('authorization') !== `Bearer ${accessToken}` || codex && headers.get('chatgpt-account-id') !== accountId) throw new AgentAbortError();
       },
     } });
   };
