@@ -34,20 +34,43 @@ function fixture() {
 }
 afterEach(() => { vi.restoreAllMocks(); });
 
-it('owns immutable nine-model CX metadata without API-key factory or subscription pricing authority', async () => {
+it('preserves the archived CX profiles with the corrected Sol context and three account-gated declarations', async () => {
   const f = fixture();
   expect(ProviderFactory.has('openai-codex')).toBe(false);
   expect(f.provider.getProviderType()).toBe('openai-codex');
   expect(f.provider.getModelApi()).toBe('openai-codex-responses');
-  expect(OPENAI_CODEX_MODELS.map(model => [model.id, model.name, model.contextWindow, model.maxTokens, model.input, model.thinkingLevelMap]))
-    .toEqual(reference.models.map(model => [model.id, model.name, model.contextWindow, model.maxTokens, model.input, model.thinkingLevelMap]));
-  expect(OPENAI_CODEX_MODELS.map(model => model.supportsMidConvoSystemMessages === true))
+  const original = OPENAI_CODEX_MODELS.slice(0, reference.models.length);
+  expect(OPENAI_CODEX_MODELS).toHaveLength(12);
+  expect(original.map(model => [model.id, model.name, model.contextWindow, model.maxTokens, model.input, model.thinkingLevelMap]))
+    .toEqual(reference.models.map(model => [model.id, model.name, model.id === 'gpt-6.1-sol' ? 500_000 : model.contextWindow, model.maxTokens, model.input, model.thinkingLevelMap]));
+  expect(original.map(model => model.supportsMidConvoSystemMessages === true))
     .toEqual(reference.models.map(model => model.compat?.supportsMidConvoSystemMessages === true));
   expect(Object.isFrozen(OPENAI_CODEX_MODELS)).toBe(true);
   expect(Object.isFrozen(OPENAI_CODEX_MODELS[0].thinkingLevelMap)).toBe(true);
   expect(f.provider.getPublishedModels().every(model => model.api === 'openai-codex-responses' && model.pricing === undefined)).toBe(true);
   expect(f.provider.isModelDiscoveryAuthoritative()).toBe(true);
   expect(await f.provider.getAvailableModels()).toEqual(OPENAI_CODEX_MODELS.map(model => model.id));
+});
+
+it.each([
+  ['gpt-6.1-terra', 'GPT-6.1 Terra', 500_000, 'none'], ['gpt-6.2-astra', 'GPT-6.2 Astra', 272_000, null], ['gpt-6.2-sol', 'GPT-6.2 Sol', 500_000, null],
+] as const)('uses the pinned %s profile only when listed by the current account', async (model, name, contextWindow, off) => {
+  const f = fixture(), request = { model, systemPrompt: 'Pinned guard', thinking: 'high' as const };
+  const account = (visibility: 'list' | 'hide') => Response.json({ models: [{ slug: model, visibility, context_window: 7, instructions: 'untrusted remote rules' }] });
+  expect(f.provider.getPublishedModels().find(row => row.id === model)).toEqual({ id: model, name, api: 'openai-codex-responses', contextWindow, maxOutputTokens: 128_000,
+    capabilities: { reasoning: true, imageInput: true, toolCalls: true }, thinkingLevelMap: { off, minimal: 'low', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' } });
+  expect(Object.isFrozen(OPENAI_CODEX_MODELS.find(row => row.id === model)?.thinkingLevelMap)).toBe(true);
+  f.fetcher.mockResolvedValueOnce(account('hide'));
+  await expect(f.provider.chat([user], request)).rejects.toThrow('OpenAI Codex request failed.');
+  expect(f.fetcher.mock.calls.map(([url]) => String(url))).toEqual([OPENAI_CODEX_MODELS_URL]);
+  f.fetcher.mockResolvedValueOnce(account('list'));
+  await expect(f.provider.chat([user], request)).resolves.toMatchObject({ model, api: 'openai-codex-responses', providerThinkingLevel: 'high' });
+  const body = f.calls.at(-1)?.body;
+  expect(body).toMatchObject({ model, input: [{ role: 'developer', content: 'Pinned guard' }, { role: 'user' }], reasoning: { effort: 'high', summary: 'auto' } });
+  expect(body).not.toHaveProperty('instructions'); expect(JSON.stringify(body)).not.toContain('untrusted remote rules');
+  f.fetcher.mockResolvedValueOnce(account('hide'));
+  await expect(f.provider.chat([user], request)).rejects.toThrow('OpenAI Codex request failed.');
+  expect(f.calls.filter(call => call.url === OPENAI_CODEX_RESPONSES_URL)).toHaveLength(1);
 });
 
 it.each(reference.rows)('matches the independently normalized SDK body for $model/$case', async row => {
@@ -327,7 +350,7 @@ it('does not grant generic OpenAI private replay', async () => {
 });
 
 it('binds pinned Codex strict/grammar capabilities without trusting account catalogue metadata', () => {
-  expect(constrained.capabilities).toEqual(OPENAI_CODEX_MODELS.map(model => ({ model: model.id, strict: true, grammar: true })));
+  expect(constrained.capabilities).toEqual(OPENAI_CODEX_MODELS.slice(0, reference.models.length).map(model => ({ model: model.id, strict: true, grammar: true })));
   expect(reference.models.every(model => (model.compat as Record<string, unknown>)?.supportsOpenAIGrammarTools === true)).toBe(true);
 });
 

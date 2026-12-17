@@ -8,7 +8,7 @@ import { AiProxyServer } from './proxy.js';
 
 it('routes detached HTTP chat through explicit Codex WebSocket and refuses traffic after Disconnect', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-codex-http-ws-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
-  const master = 'disposable-http-ws-master', accountId = 'fixture-codex-account', model = 'gpt-6.1-sol';
+  const master = 'disposable-http-ws-master', accountId = 'fixture-codex-account', model = 'gpt-6.1-terra';
   const accessToken = 'e30.' + Buffer.from(JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: accountId } })).toString('base64url') + '.fixture';
   const events = JSON.parse(await readFile(new URL('../../../../tests/fixtures/codex-continuation-reference.json', import.meta.url), 'utf8')).finalEvents as Array<Record<string, unknown>>;
   const sent: Array<Record<string, unknown>> = [], sockets: Array<Socket> = [], originalFetch = globalThis.fetch;
@@ -34,7 +34,10 @@ it('routes detached HTTP chat through explicit Codex WebSocket and refuses traff
     await credentials.setOAuth('openai-codex', { accessToken, refreshToken: 'disposable-http-ws-refresh', expiresAt: Date.now() + 3600000, subscription: { provider: 'openai-codex', accountId } });
     const proxy = new AiProxyServer({ enableMockProvider: true }), server = await start({ proxy, port: 0, host: '127.0.0.1', dataDir, allowedRoots: [cwd], defaultCwd: cwd });
     const base = `http://127.0.0.1:${server.port}`, headers = { authorization: 'Bearer disposable-http-ws-admin', 'content-type': 'application/json' };
-    expect((await fetch(base + '/api/models', { headers })).status).toBe(200);
+    const list = await fetch(base + '/api/models', { headers }); expect(list.status).toBe(200);
+    const declared = (await list.json() as ModelCatalog).providers.find(row => row.provider === 'openai-codex')!.models;
+    expect(declared.filter(row => row.available)).toEqual([expect.objectContaining({ id: model, name: 'GPT-6.1 Terra', api: 'openai-codex-responses', contextWindow: 500000, maxOutputTokens: 128000 })]);
+    expect(declared).toContainEqual(expect.objectContaining({ id: 'gpt-6.2-sol', contextWindow: 500000, available: false }));
     const provider = proxy.getAgentProvider('openai-codex'); expect(provider).toBeDefined();
     // Fixture-only transport injection after native credential composition; no account or endpoint override.
     Object.assign((provider as unknown as { config: ProviderConfig }).config, { webSocketFactory: (url: string, init: { headers: Record<string, string> }) => {
@@ -52,6 +55,8 @@ it('routes detached HTTP chat through explicit Codex WebSocket and refuses traff
     const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(result => result.json());
     expect(state.session.messages.at(-1)).toMatchObject({ role: 'assistant', content: 'ok' });
     expect(sent).toHaveLength(1); expect(sent[0]).toMatchObject({ type: 'response.create', model, store: false }); expect(sockets).toHaveLength(1);
+    expect(sent[0]).not.toHaveProperty('instructions');
+    expect((sent[0].input as unknown[])[0]).toMatchObject({ role: 'developer', content: expect.stringMatching(/\S/) });
     expect((await fetch(base + '/api/provider-registry/auth/openai-codex', { method: 'DELETE', headers })).status).toBe(200);
     const calls = vendor.mock.calls.length, denied = await chat();
     expect(denied.status).toBe(500); expect(await denied.json()).toEqual({ error: 'Internal server error' });

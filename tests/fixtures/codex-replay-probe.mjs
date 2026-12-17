@@ -60,4 +60,15 @@ for (const row of reference.rows) {
   await assert.rejects(provider.chat([user])); assert.equal(posts, count); available = true;
 }
 assert.equal(posts, 72);
+for (const [model, contextWindow] of [['gpt-6.1-terra', 500000], ['gpt-6.2-astra', 272000], ['gpt-6.2-sol', 500000]]) {
+  const provider = new OpenAICodexProvider({ type: 'not-api-key', model }, async () => credential);
+  assert.equal(provider.getPublishedModels().find(row => row.id === model).contextWindow, contextWindow);
+  assert.equal(provider.getPublishedModels().find(row => row.id === 'gpt-6.1-sol').contextWindow, 500000);
+  assert((await provider.getAvailableModels()).includes(model));
+  const result = await provider.chat([user], { thinking: 'high', systemPrompt: 'Pinned guard' });
+  assert.equal(result.model, model); assert.equal(result.providerThinkingLevel, 'high');
+  assert.equal(request.instructions, undefined);
+  assert.deepEqual(request.input, [{ role: 'developer', content: 'Pinned guard' }, { role: 'user', content: [{ type: 'input_text', text: 'probe' }] }]);
+}
+assert.equal(posts, 75);
 console.log('CODEX_REPLAY_PUBLIC_OK ' + posts);

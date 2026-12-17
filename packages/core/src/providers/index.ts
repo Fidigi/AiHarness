@@ -3996,8 +3996,10 @@ class OpenAICodexResponsesDelegate extends OpenAiResponsesProvider {
   }
   protected override responseContinuationInput(response: ChatResponse, body: ResponsesRequest, options?: OpenAICodexChatOptions): ResponsesInput | undefined {
     if (!nativeCodexResponses.has(this)) return super.responseContinuationInput(response, body, options);
-    return this.requestBody([{ ...response, provider: 'openai-codex', api: 'openai-codex-responses', model: body.model,
-      id: randomUUID(), role: 'assistant', timestamp: new Date() }], { ...options, model: body.model, thinking: undefined }).input;
+    const { input } = this.requestBody([{ ...response, provider: 'openai-codex', api: 'openai-codex-responses', model: body.model,
+      id: randomUUID(), role: 'assistant', timestamp: new Date() }], { ...options, model: body.model, thinking: undefined });
+    // The full request already contains the leading system prompt. Cache only the assistant's reply.
+    return input[0]?.role === 'developer' ? input.slice(1) : input;
   }
   protected override responseUrl(): string { return OPENAI_CODEX_RESPONSES_URL; }
   protected override requiresCompleteSseResponse(): boolean { return true; }

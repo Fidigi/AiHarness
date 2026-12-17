@@ -32,7 +32,7 @@ The reviewed account fixtures already use disposable values and simulated vendor
 
 | File | Responsibility |
 |---|---|
-| `packages/core/src/providers/openai-codex.ts`, `providers/index.ts` | Immutable nine-model CX declarations, account-listed discovery and explicit subscription SSE facade/delegate |
+| `packages/core/src/providers/openai-codex.ts`, `providers/index.ts` | Twelve immutable CX declarations (ten released and two historical), account-listed discovery and explicit subscription SSE facade/delegate |
 | `packages/core/src/providers/openai-codex-oauth.ts` | Frozen ChatGPT public client, JSON device authorization, one-shot completion, account claim extraction and account-bound refresh; not a transport |
 | `packages/core/src/providers/github-copilot-oauth.ts` | Explicit public-client configuration, durable GitHub grant exchange, restricted inference endpoint and account catalogue |
 | `packages/core/src/providers/github-copilot.ts` | Immutable 35-model chat and two classifier declarations, account intersection, A/C/R headers and request lowering |

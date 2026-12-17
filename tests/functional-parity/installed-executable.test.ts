@@ -809,7 +809,7 @@ await sdk.newSession();`);
     await cp(path.join(checkout, 'tests/fixtures/codex-replay-probe.mjs'), probe);
     await cp(path.join(checkout, 'tests/fixtures/codex-continuation-reference.json'), reference);
     expect(await run(process.execPath, [probe, reference], consumer, environment))
-      .toEqual({ code: 0, stdout: 'CODEX_REPLAY_PUBLIC_OK 72\n', stderr: '' });
+      .toEqual({ code: 0, stdout: 'CODEX_REPLAY_PUBLIC_OK 75\n', stderr: '' });
   });
 
   it.each(['regular', 'fullscreen'])('joins an admitted append before installed TTY shutdown (%s)', async mode => {
