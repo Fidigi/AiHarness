@@ -2,6 +2,7 @@ import {
   normalizeProviderUsage,
   AnthropicProvider,
   nativeCodexEffortForBudget,
+  nativeCopilotEffortForBudget,
   type AiProvider,
   type ChatResponse,
   type ChatToolDefinition,
@@ -452,9 +453,10 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
         const ownedHistory = options.routeReason !== 'direct' && sessionManager && sessionId;
         const model = requestOptions.model ?? '';
         const codexEffort = contextBudget ? nativeCodexEffortForBudget(provider, model, requestOptions.thinking) : undefined;
-        const managedEffort = codexEffort ?? (contextBudget && supportsResponsesToolHistory(provider, model)
+        const copilotEffort = contextBudget ? nativeCopilotEffortForBudget(provider, model, requestOptions.thinking) : undefined;
+        const managedEffort = codexEffort ?? copilotEffort ?? (contextBudget && supportsResponsesToolHistory(provider, model)
           ? openAiManagedResponsesEffort(model, requestOptions.thinking) : undefined);
-        const effortFraming = managedEffort && responsesEffortFraming(requestMessages, { provider: codexEffort ? 'openai-codex' : prepared.data.provider,
+        const effortFraming = managedEffort && responsesEffortFraming(requestMessages, { provider: codexEffort ? 'openai-codex' : copilotEffort ? 'github-copilot' : prepared.data.provider,
           api: codexEffort ? 'openai-codex-responses' : 'openai-responses', model }, managedEffort);
         const budgetMessages = effortFraming ? [...requestMessages, { id: 'native-effort-budget', role: 'system' as const,
           timestamp: new Date(0), content: effortFraming }] : requestMessages;

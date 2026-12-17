@@ -70,7 +70,7 @@ export { OPENCODE_GO_MODELS } from './opencode-go.js';
 import { applyCompletionHistory, createCompletionCapture } from './completions-replay.js';
 import { createMistralCapture, mistralReplayMessages } from './mistral-replay.js';
 import { MISTRAL_DEFAULT_MODEL } from './mistral-metadata.js';
-import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassifierAccount, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, type GitHubCopilotChatOptions } from './github-copilot.js';
+import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassifierAccount, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotManagedResponsesEffort, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, type GitHubCopilotChatOptions } from './github-copilot.js';
 import { subscriptionToolWitness, type ProviderOAuthCredential } from './credentials.js';
 import { OPENAI_CODEX_MODELS, OPENAI_CODEX_MODELS_URL, OPENAI_CODEX_RESPONSES_URL, openAICodexModel, openAICodexCredential, openAICodexHeaders, openAICodexBody, openAICodexAccountModels, openAICodexManagedEffort, codexSseFrames, type OpenAICodexChatOptions } from './openai-codex.js';
 import { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, OPENCODE_DEFAULT_MODEL, opencodeProfile, opencodeBase, opencodeHeaders, prepareOpenCodeMessage, prepareOpenCodeChat, prepareOpenCodeResponse, prepareOpenCodeOutputBudget, opencodeUsage, mergeOpenCodeUsage, opencodeReasoning, validateOpenCodeMessage, validateOpenCodeChat, opencodeMessageText, opencodeStreamValidator, opencodeFailure, opencodeGoogleBody } from './opencode.js';
@@ -5502,6 +5502,9 @@ function applyAnthropicPromptCache(body: Record<string, unknown>, retention: Cha
 
 const nativeMiniMaxReplay = new WeakSet<AnthropicProvider>();
 const nativeGitHubCopilotReplay = new WeakSet<AiProvider>();
+export function nativeCopilotEffortForBudget(provider: AiProvider, model: string, thinking: ThinkingLevel | undefined) {
+  return nativeGitHubCopilotReplay.has(provider) ? githubCopilotManagedResponsesEffort(model, thinking) : undefined;
+}
 const nativeFireworksMessages = new WeakSet<AnthropicProvider>();
 const nativeFireworksCompletions = new WeakSet<AiProvider>();
 const nativeOpenRouterReplay = new WeakSet<AiProvider>();
@@ -6271,11 +6274,13 @@ class GitHubCopilotResponsesDelegate extends OpenAiResponsesProvider {
     const history: Message[] = options?.systemPrompt ? [{ id: 'copilot-system', role: 'system', content: options.systemPrompt, timestamp: new Date(0) }, ...messages] : messages;
     const body = githubCopilotResponsesBody(this.route.model, history, { ...options, systemPrompt: undefined }, true);
     const owner = { provider: 'github-copilot', api: this.route.model.api, model: body.model };
-    nativeResponsesOwners.set(body, owner); applyResponsesReplay(body, history, owner);
+    const effort = githubCopilotManagedResponsesEffort(body.model, options?.thinking);
+    nativeResponsesOwners.set(body, owner); applyResponsesReplay(body, history, owner, effort !== undefined);
     if (responsesToolHistoryAdmission(options)) {
       applyNativeResponsesToolPolicy(body, options, true);
       projectResponsesToolHistory(this, body, options);
     }
+    if (effort) applyResponsesEffort(body, effort);
     applyResponsesWholeIdHistory(body, history, owner, name => nativeResponsesGrammarProperty(body, name));
     return body;
   }

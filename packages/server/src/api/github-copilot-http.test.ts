@@ -184,7 +184,8 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
           }
           const before = calls.length;
           const response = await post('/api/agent/runs', { cwd, provider: 'github-copilot', model: row.model,
-            input: generation === 1 ? 'probe' : 'continue', ...(sessionId ? { sessionId, ...(toolHistory ? { toolPreset: 'chat-only' } : {}) } : {}), autoCompaction: false, thinking: 'off' });
+            input: generation === 1 ? 'probe' : 'continue', ...(sessionId ? { sessionId, ...(toolHistory ? { toolPreset: 'chat-only' } : {}) } : {}),
+            autoCompaction: false, thinking: toolHistory ? generation === 1 ? 'low' : 'xhigh' : 'off' });
           expect(response.status).toBe(202);
           const { run } = await response.json() as { run: { id: string; sessionId: string } }; sessions.set(row.model, run.sessionId);
           await vi.waitFor(async () => expect(await fetch(base + '/api/agent/runs/' + run.id, { headers }).then(response => response.json())).toMatchObject({ phase: 'completed' }));
@@ -203,11 +204,18 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
             (last.content as Item[]).at(-1)!.cache_control = { type: 'ephemeral' };
           }
           if (toolHistory) {
+            const effort = (value: string) => ({ type: 'configuration_update', reasoning: { effort: value } });
+            if (generation === 2) expectedHistory.splice(expected.length, 0, effort('low'));
+            expectedHistory.splice(1, 0, effort('low'));
             if (generation === 1) {
               declaration = (calls[before]!.body.input as ToolDeclaration[])[0];
               expect(declaration).toMatchObject({ type: 'additional_tools', role: 'developer', tools: expect.arrayContaining([expect.objectContaining({ type: 'function', name: 'echo', strict: false })]) });
             } else expectedHistory.push({ role: 'developer', content: `The following tools are no longer available. Do not call them:\n${declaration!.tools.map(tool => `- ${tool.name}`).join('\n')}` });
-            for (const { body } of calls.slice(before)) { expect(body).not.toHaveProperty('tools'); expect((body.input as Item[])[0]).toEqual(declaration); }
+            expectedHistory.push(effort(generation === 1 ? 'low' : 'xhigh'));
+            for (const { body } of calls.slice(before)) {
+              expect(body).not.toHaveProperty('tools'); expect((body.input as Item[])[0]).toEqual(declaration);
+              expect(body.reasoning).toEqual({ effort: 'medium', summary: 'auto' });
+            }
           }
           expect(history(calls.at(-1)!.body, row.api)).toEqual(expectedHistory);
           for (const call of calls.slice(before)) expect(call).toMatchObject({ authorization: `Bearer ${token}`, apiKey: null,
@@ -216,7 +224,11 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
           const entries = journal.trim().split('\n').map(line => JSON.parse(line));
           const messages = entries.filter(entry => entry.type === 'message');
           const witness = entries.find(entry => entry.type === 'loadout' && entry.changes.toolReplayWitness)?.changes.toolReplayWitness;
-          if (toolHistory) { expect(witness).toMatch(/^[a-f0-9]{64}$/u); expect(JSON.stringify(calls)).not.toContain(witness); }
+          if (toolHistory) {
+            expect(witness).toMatch(/^[a-f0-9]{64}$/u); expect(JSON.stringify(calls)).not.toContain(witness);
+            expect(messages.filter(message => message.role === 'assistant').map(message => message.metadata?.providerThinkingLevel))
+              .toEqual(generation === 1 ? ['low', 'low'] : ['low', 'low', 'xhigh']);
+          }
           expect(messages.filter(message => message.role === 'assistant').map(message => message.blocks).slice(0, 2)).toEqual([blocks, finalBlocks]);
           expect(messages.filter(message => message.role === 'assistant')).toHaveLength(generation === 1 ? 2 : 3);
           if (generation === 2) expect(messages.filter(message => message.role === 'assistant').at(-1)).toMatchObject({

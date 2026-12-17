@@ -8,6 +8,7 @@ import { start, stop } from '../packages/server/dist/index.js';
 import { EncryptedCredentialStore, ProviderCredentialService, type MessageContentBlock, type Session } from '../packages/core/dist/index.js';
 
 type Item = Record<string, unknown>;
+const effort = (value: string) => ({ type: 'configuration_update', reasoning: { effort: value } });
 
 // Real emitted Server/static Web and encrypted storage; only outbound vendor
 // responses are synthetic. No real subscription or GitHub authorization claim.
@@ -52,6 +53,11 @@ async function fixture(toolHistory: boolean) {
     const user = { ...toolInput[0], content: row.api === 'openai-responses' ? [{ type: 'input_text', text: 'continue' }] : 'continue' };
     const expected = (resume: boolean): Item[] => {
       const items = structuredClone(resume ? [...toolInput, ...finalInput, user] : toolInput);
+      if (toolHistory && row.api === 'openai-responses') {
+        if (resume) items.splice(toolInput.length, 0, effort('low'));
+        items.splice(1, 0, effort('low'));
+        if (!resume) items.push(effort('low'));
+      }
       if (row.api === 'anthropic-messages') {
         const last = items.at(-1)!;
         if (typeof last.content === 'string') last.content = [{ type: 'text', text: last.content }];
@@ -245,7 +251,7 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
     for (const row of cases) {
       // Explicit fixture-owner defaults initialize new drafts only after the no-selection login check.
       expect((await page.request.patch(f.base + '/api/configuration/scope', { data: { scope: 'global', values: {
-        provider: 'github-copilot', model: row.model, thinking: 'off', toolPreset: 'default', autoCompaction: false,
+        provider: 'github-copilot', model: row.model, thinking: toolHistory ? 'low' : 'off', toolPreset: 'default', autoCompaction: false,
       } } })).status()).toBe(200);
       await page.goto(f.base + '/settings#provider-lifecycle'); await page.reload();
       await selectModelSettings(page, 'providers');
@@ -259,6 +265,7 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
       expect(bodies(row.model)).toHaveLength(2); expect(f.history(bodies(row.model)[1]!, row.api)).toEqual(row.expected(false));
       if (toolHistory) for (const body of bodies(row.model)) {
         expect(body).not.toHaveProperty('tools');
+        expect(body.reasoning).toEqual({ effort: 'medium', summary: 'auto' });
         expect((body.input as Item[])[0]).toMatchObject({ type: 'additional_tools', role: 'developer', tools: expect.arrayContaining([expect.objectContaining({ type: 'function', name: 'echo', strict: false })]) });
       }
       expect((await assistants(id)).map(message => message.blocks)).toEqual([row.blocks, row.blocks.filter(block => block.type !== 'tool_call')]);
@@ -309,6 +316,8 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
       if (toolHistory) {
         await page.getByLabel(locale === 'fr' ? 'Préréglage des outils' : 'Tool preset', { exact: true }).selectOption('chat-only');
         await expect.poll(async () => (await page.request.get(f.base + '/api/sessions/' + id).then(response => response.json()) as Session).toolPreset).toBe('chat-only');
+        await page.getByLabel(locale === 'fr' ? 'Niveau de réflexion' : 'Thinking level', { exact: true }).selectOption('xhigh');
+        await expect.poll(async () => (await page.request.get(f.base + '/api/sessions/' + id).then(response => response.json()) as Session).thinking).toBe('xhigh');
       }
       expect(await send('continue')).toBe(id);
       await expect(page.locator('.message.assistant .message-output').last()).toHaveText('ok');
@@ -317,7 +326,8 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
       if (toolHistory) {
         const initial = (sent[0]!.input as Item[])[0]!;
         expect((sent[2]!.input as Item[])[0]).toEqual(initial);
-        expected.push({ role: 'developer', content: `The following tools are no longer available. Do not call them:\n${(initial.tools as Item[]).map(tool => `- ${tool.name}`).join('\n')}` });
+        expect(sent[2]!.reasoning).toEqual({ effort: 'medium', summary: 'auto' });
+        expected.push({ role: 'developer', content: `The following tools are no longer available. Do not call them:\n${(initial.tools as Item[]).map(tool => `- ${tool.name}`).join('\n')}` }, effort('xhigh'));
       }
       expect(f.history(sent[2]!, row.api)).toEqual(expected);
       const saved = await assistants(id); expect(saved.slice(0, 2).map(message => message.blocks)).toEqual([row.blocks, row.blocks.filter(block => block.type !== 'tool_call')]);

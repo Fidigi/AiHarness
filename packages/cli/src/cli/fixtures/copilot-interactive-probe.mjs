@@ -167,7 +167,7 @@ try {
           await appendFile(${JSON.stringify(effects)}, 'effect\\n'); return { content: 'result' };
         } });`);
       const args = (resume, prompt) => ['--approve', '--no-extensions', '--no-context-files', '-e', extension, ...(resume && toolHistory ? ['--no-tools'] : ['--tools', 'echo']),
-        '--provider', 'github-copilot', '--model', model, '--thinking', 'off', '--session-dir', sessions,
+        '--provider', 'github-copilot', '--model', model, '--thinking', toolHistory ? resume ? 'xhigh' : 'low' : 'off', '--session-dir', sessions,
         ...(resume ? ['--session', journalFile] : ['--session-id', 'copilot-terminal']),
         ...(mode === 'print' ? ['--print', prompt] : ['--mode', mode, ...(mode === 'rpc' ? [] : [prompt])])];
       const input = prompt => mode === 'rpc' ? JSON.stringify({ type: 'prompt', id: 'copilot', message: prompt }) + '\n' : '';
@@ -183,8 +183,14 @@ try {
       if (row.api === 'anthropic-messages') assistant.content = assistant.content.filter(item => item.type !== 'tool_use'); else delete assistant.tool_calls;
       const final = row.api === 'openai-responses' ? exact.slice(1, -1).filter(item => item.type !== 'function_call') : [assistant];
       const user = { ...exact[0], content: row.api === 'openai-responses' ? [{ type: 'input_text', text: 'continue' }] : 'continue' };
+      const effort = value => ({ type: 'configuration_update', reasoning: { effort: value } });
       const expected = resume => {
         const items = structuredClone(resume ? [...exact, ...final, user] : exact);
+        if (toolHistory) {
+          if (resume) items.splice(exact.length, 0, effort('low'));
+          items.splice(1, 0, effort('low'));
+          if (!resume) items.push(effort('low'));
+        }
         if (row.api === 'anthropic-messages') {
           const last = items.at(-1); if (typeof last.content === 'string') last.content = [{ type: 'text', text: last.content }];
           last.content.at(-1).cache_control = { type: 'ephemeral' };
@@ -233,7 +239,9 @@ try {
       assert.equal(bodies().length, turnCount);
       if (toolHistory) {
         const removal = { role: 'developer', content: 'The following tools are no longer available. Do not call them:\n- echo' };
-        assert.deepEqual(bodies()[2].input[0], declaration); assert.deepEqual(history(bodies()[2]), [...expected(true), removal]);
+        assert.deepEqual(bodies()[2].input[0], declaration); assert.deepEqual(history(bodies()[2]), [...expected(true), removal, effort('xhigh')]);
+        assert.deepEqual(bodies().map(body => body.reasoning), Array(4).fill({ effort: 'medium', summary: 'auto' }));
+        assert.deepEqual(history(bodies()[3]).filter(item => item.type === 'configuration_update'), ['low', 'low', 'xhigh', 'xhigh'].map(effort));
         assert.deepEqual(bodies()[3].input[0], declaration); assert(bodies()[3].input.some(item => item.content === removal.content));
         assert(bodies()[3].input.some(item => item.type === 'function_call_output' && item.call_id === 'call_removed'
           && item.output.includes('Tool is not enabled for this run: echo')));
@@ -242,6 +250,7 @@ try {
       assert.equal(await readFile(effects, 'utf8'), 'effect\n');
       const restarted = await readFile(journalFile, 'utf8'), assistants = restarted.trim().split('\n').map(line => JSON.parse(line)).filter(record => record.type === 'message' && record.role === 'assistant');
       assert.equal(assistants.length, turnCount); assert.deepEqual(assistants.slice(0, 2).map(record => record.blocks), [blocks, finalBlocks]);
+      if (toolHistory) assert.deepEqual(assistants.map(record => record.metadata?.providerThinkingLevel), ['low', 'low', 'xhigh', 'xhigh']);
       const last = assistants.at(-1);
       assert.equal(last.content, 'ok'); assert.equal(last.provider, 'github-copilot'); assert.equal(last.api, row.api); assert.equal(last.model, model);
       if (mode === 'print') assert.equal(resumed.stdout, 'ok\n');

@@ -4,6 +4,7 @@ import { resolveThinkingBudget } from './thinking-budgets.js';
 import { clampPublishedThinkingLevel, PUBLISHED_THINKING_LEVELS } from './model-metadata.js';
 import type { ProviderOAuthCredential } from './credentials.js';
 import { getGitHubCopilotBaseUrl } from './github-copilot-oauth.js';
+import { isResponsesEffort } from './openai-responses.js';
 
 export interface GitHubCopilotChatOptions extends ChatOptions {
   toolChoice?: 'auto' | 'none' | 'required' | { type: 'function'; name: string };
@@ -129,6 +130,16 @@ function copilotRequestOptions(model: GitHubCopilotModel, options: GitHubCopilot
   const available = PUBLISHED_THINKING_LEVELS.filter(level => model.thinkingLevelMap?.[level] !== null
     && (!['xhigh', 'max'].includes(level) || model.thinkingLevelMap?.[level] !== undefined));
   return { ...options, thinking: clampPublishedThinkingLevel(requested, available) };
+}
+
+// Released Copilot managed-effort profiles already admitted by the native catalogue.
+const managedResponsesEffort = new Set(['gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol']);
+export function githubCopilotManagedResponsesEffort(model: string, thinking: ChatOptions['thinking']) {
+  const profile = byId.get(model);
+  if (!profile || !managedResponsesEffort.has(model) || !thinking || thinking === 'off' || !PUBLISHED_THINKING_LEVELS.includes(thinking)) return undefined;
+  const selected = copilotRequestOptions(profile, { thinking }).thinking!;
+  const effort = profile.thinkingLevelMap?.[selected] ?? selected;
+  return isResponsesEffort(effort) ? effort : undefined;
 }
 
 /** Copilot C lowering is independent of the original-vendor and OpenCode dialects. */

@@ -10,6 +10,7 @@ import { EncryptedCredentialStore } from '../security/credential-store.js';
 import { JsonlSessionStore, SessionManager } from '../sessions/session-manager.js';
 import { ExtensionRegistry } from '../extensions/extension-registry.js';
 import { streamProviderTurn } from '../agent/provider-turn.js';
+import { estimateCanonicalProviderRequest } from '../agent/provider-request-estimate.js';
 import { GITHUB_COPILOT_MODELS, type GitHubCopilotChatOptions } from './github-copilot.js';
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from './provider-network.js';
 import { ProviderContextOverflowError } from './context-overflow.js';
@@ -116,6 +117,42 @@ it('replays a removed Copilot Responses declaration only within its witnessed lo
     expect(at).toBeGreaterThan(-1);
     expect(replay.slice(at, at + 2)).toEqual([expect.objectContaining(customCall), { type: 'custom_tool_call_output', call_id: 'call_fixture', output: 'result' }]);
   } finally { await extensionRegistry.unloadAll(); await rm(root, { force: true, recursive: true }); }
+});
+
+it.each(['gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol'])('uses owned managed Responses effort controls for %s', async model => {
+  const events = fixture.rows.find(row => row.model === model && row.case === 'user')!.responseEvents;
+  const peer = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => response(events));
+  const provider = candidate(model), owner = 'github-copilot', api = 'openai-responses';
+  const earlier = (id: string, extra?: Partial<Message>): Message => ({ id, role: 'assistant', timestamp: new Date(1), content: id,
+    blocks: [{ type: 'text', text: id }], provider: owner, api, model, metadata: { providerThinkingLevel: 'low' }, ...extra });
+  const messages = [history('user', model)[0]!, earlier('owned'), earlier('foreign', { provider: 'openai' }),
+    earlier('failed', { metadata: { outputError: true, providerThinkingLevel: 'max' } }),
+    earlier('invalid', { metadata: { providerThinkingLevel: 'none' } })];
+  const control = (effort: string) => ({ type: 'configuration_update', reasoning: { effort } });
+  const body = () => JSON.parse(String(peer.mock.calls.at(-1)![1]?.body));
+  expect(await provider.chat(messages, { thinking: 'xhigh' })).toMatchObject({ providerThinkingLevel: 'xhigh' });
+  expect(body()).toMatchObject({ reasoning: { effort: 'medium', summary: 'auto' }, include: ['reasoning.encrypted_content'], input: [
+    expect.objectContaining({ role: 'user' }), control('low'), expect.objectContaining({ role: 'assistant' }),
+    expect.objectContaining({ role: 'assistant' }), expect.objectContaining({ role: 'assistant' }), control('xhigh'),
+  ] });
+  for (const thinking of ['off', undefined] as const) {
+    expect((await provider.chat(messages, { thinking })).providerThinkingLevel).toBeUndefined();
+    expect(body().reasoning).toBeUndefined();
+    expect(body().input.filter((item: { type?: string }) => item.type === 'configuration_update')).toEqual([]);
+  }
+  class Derived extends providers.GitHubCopilotProvider {}
+  const derived = new Derived({ type: owner, model }, async () => credential());
+  expect((await derived.chat(messages, { thinking: 'high' })).providerThinkingLevel).toBeUndefined();
+  expect(body().reasoning).toEqual({ effort: 'high', summary: 'auto' });
+});
+
+it('charges the fixed-baseline Copilot control before transport admission', async () => {
+  const model = 'gpt-6.1-sol', messages = history('user', model), peer = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected request'));
+  await expect(streamProviderTurn({ provider: candidate(model), providerName: 'github-copilot', model, messages, tools: [],
+    thinking: 'high', extensionRegistry: new ExtensionRegistry(), maxRetries: 0,
+    contextBudget: { contextWindow: estimateCanonicalProviderRequest(messages).estimatedTokens + 1, reserveTokens: 0 },
+  })).rejects.toMatchObject({ name: 'ProviderRequestContextError', kind: 'overflow' });
+  expect(peer).not.toHaveBeenCalled();
 });
 
 describe('Copilot Decisions', () => {
@@ -339,7 +376,12 @@ describe('Copilot A/C/R transport', () => {
         calls++;
         expect(String(url)).toBe('https://api.individual.githubcopilot.com' + row.expectedPath);
         expect(init?.method).toBe('POST');
-        expect(JSON.parse(String(init?.body))).toEqual(row.expectedBody);
+        const expected = structuredClone(row.expectedBody);
+        if (row.case === 'thinking' && ['gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol'].includes(model.id)) {
+          expected.reasoning = { effort: 'medium', summary: 'auto' };
+          (expected.input as unknown[]).push({ type: 'configuration_update', reasoning: { effort: 'high' } });
+        }
+        expect(JSON.parse(String(init?.body))).toEqual(expected);
         const headers = new Headers(init?.headers);
         for (const [key, value] of Object.entries(row.expectedHeaders)) expect(headers.get(key)).toBe(value);
         expect(headers.get('x-api-key')).toBeNull();
@@ -402,7 +444,8 @@ describe('Copilot A/C/R transport', () => {
         const options: GitHubCopilotChatOptions = { thinking, maxTokens: 4096 };
         if (streaming) await provider.streamChat([], () => {}, undefined, undefined, options); else await provider.chat([], options);
         const body = JSON.parse(String(transport.mock.calls.at(-1)?.[1]?.body));
-        expect(model.api === 'anthropic-messages' ? body.output_config.effort : body.reasoning.effort).toBe(effort);
+        expect(model.api === 'anthropic-messages' ? body.output_config.effort : body.reasoning.effort).toBe(id === 'gpt-6-astra' ? 'medium' : effort);
+        if (id === 'gpt-6-astra') expect(body.input).toEqual([{ type: 'configuration_update', reasoning: { effort } }]);
         expect(options.thinking).toBe(thinking);
       }
       for (const thinking of [undefined, 'off'] as const) {
