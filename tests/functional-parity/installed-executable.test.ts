@@ -4000,6 +4000,14 @@ it('dispatches native Cloudflare C through installed public declarations, reason
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed Cloudflare C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
       assert.equal(calls.length,724);for(const c of calls.slice(4)){assert.equal(c.path,'/owned/ai/v1/chat/completions');assert.equal(c.headers.authorization,'Bearer '+key);for(const name of['session_id','x-client-request-id','x-session-affinity','cf-aig-authorization','nvcf-poll-seconds'])assert.equal(c.headers[name],undefined);}
+      privateReply = undefined; mode = 'normal';
+      await provider.chat([message, { ...message, id: 'tool-call', role: 'assistant', content: '',
+        provider: 'azure', api: 'openai-completions', model: '@cf/openai/gpt-oss-20b', toolCalls: [{ id: 'call', name: 'echo', input: {} }] },
+        { ...message, role: 'tool', id: 'tool-result', toolCallId: 'call', content: 'result' }], { model: '@cf/openai/gpt-oss-20b' });
+      assert.deepEqual(calls.at(-1).body.messages, [{ role: 'user', content: 'Hello' },
+        { role: 'assistant', content: '', tool_calls: [{ id: 'call', type: 'function', function: { name: 'echo', arguments: '{}' } }] },
+        { role: 'tool', content: 'result', tool_call_id: 'call' }]);
+      assert.equal(calls.length, 725);
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed Cloudflare C OK');
   `);

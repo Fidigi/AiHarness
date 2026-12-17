@@ -2430,7 +2430,9 @@ export class CloudflareWorkersAiChatProvider extends OpenAiProvider {
     const prepared = prepareCloudflareChat(body, options, messages, nativeCloudflareReplay.has(this));
     if (nativeCloudflareReplay.has(this)) {
       const profile = cloudflareChatProfile(String(prepared.model)), owner = { provider: this.config.type, api: profile.api, model: profile.id, normalizeReasoningMarker: false, invalidResponse: 'Invalid Cloudflare chat response.' };
-      applyCompletionHistory(prepared, messages, owner.provider, profile.compat.requiresReasoningContentOnAssistantMessages === true, false); nativeCompletionsOwners.set(prepared, owner);
+      applyCompletionHistory(prepared, messages, owner.provider, profile.compat.requiresReasoningContentOnAssistantMessages === true,
+        false, profile.compat.requiresNonNullAssistantContent);
+      nativeCompletionsOwners.set(prepared, owner);
     }
     return prepared;
   }

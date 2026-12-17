@@ -7,7 +7,7 @@ import { start, stop } from '../index.js';
 
 it('reloads encrypted explicit Cloudflare hosts and executes native C with S guests without static connection claims', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-cf-http-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'private');
-  const chats = ['@cf/deepseek-ai/deepseek-v4-flash-0731', '@cf/google/gemma-4-26b-a4b-it'];
+  const chats = ['@cf/openai/gpt-oss-120b', '@cf/google/gemma-4-26b-a4b-it'];
   const native = '@cf/cloudflare/clef', flash = '@cf/cloudflare/clef-flash';
   const keys = ['disposable-cf-http-one', 'disposable-cf-http-two'];
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=';
@@ -102,6 +102,11 @@ it('reloads encrypted explicit Cloudflare hosts and executes native C with S gue
       ]);
       expect(tool.usage.costUsd).toBeCloseTo(0.00000278, 14);
       expect(state.session.usage.totalTokens).toBe(48);
+      const continuation = calls.at(-1)?.body.messages as Array<Record<string, unknown>>;
+      expect(continuation.filter(message => message.role === 'assistant')).toEqual([
+        expect.objectContaining({ content: index ? null : '', tool_calls: [expect.objectContaining({ id: 'script-1' })] }),
+      ]);
+      expect(continuation.at(-1)).toMatchObject({ role: 'tool', tool_call_id: 'script-1' });
       const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
       expect(journal.trim().split('\n').map(line => JSON.parse(line))).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'cf-native', model,
         api: 'openai-completions', content: 'native-cf-http-ok', usage: expect.objectContaining({ inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 }) }));

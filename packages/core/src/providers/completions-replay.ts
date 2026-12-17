@@ -32,7 +32,8 @@ function legacyDetail(signature: string | undefined): Item | undefined {
 }
 
 /** Independently admitted C mechanics; the caller owns the actual body and marker policy. */
-export function applyCompletionHistory(body: Item, messages: Message[], provider: string, requiresReasoning: boolean, normalizeReasoningMarker: boolean): void {
+export function applyCompletionHistory(body: Item, messages: Message[], provider: string, requiresReasoning: boolean,
+  normalizeReasoningMarker: boolean, requiresNonNullAssistantContent = false): void {
   const model = String(body.model), assistants = messages.filter(message => message.role === 'assistant'), tools = messages.filter(message => message.role === 'tool');
   const ids = new Map<string, string>(); let assistantIndex = 0, toolIndex = 0;
   if (Array.isArray(body.messages)) body.messages = body.messages.flatMap((value): Item[] => {
@@ -47,7 +48,8 @@ export function applyCompletionHistory(body: Item, messages: Message[], provider
       const thinking = blocks.filter(block => block.type === 'reasoning');
       const signed = thinking.map(block => signedDetails(block.thinkingSignature)).find(value => value !== undefined);
       const legacy = calls.map(call => legacyDetail(call.thoughtSignature)).filter((value): value is Item => value !== undefined);
-      const preserved = signed ?? (legacy.length ? legacy : undefined), result: Item = { role: 'assistant', content: text || null };
+      const preserved = signed ?? (legacy.length ? legacy : undefined);
+      const result: Item = { role: 'assistant', content: text || (requiresNonNullAssistantContent ? '' : null) };
       if (calls.length) result.tool_calls = calls.map(call => {
         let id = call.id;
         if (!same && id.includes('|')) {

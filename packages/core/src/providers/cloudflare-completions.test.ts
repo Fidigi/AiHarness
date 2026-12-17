@@ -42,6 +42,34 @@ async function fixture(reply?: ((body: Record<string, unknown>) => Record<string
 }
 
 describe('explicit Cloudflare Workers AI C SDK', () => {
+  it.each([
+    ['@cf/ibm-granite/granite-4.0-h-micro', ''], ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', ''],
+    ['@cf/openai/gpt-oss-120b', ''], ['@cf/openai/gpt-oss-20b', ''], ['@cf/zai-org/glm-5.3', null],
+  ] as const)('%s uses %j textless replay without splitting the tool pair', async (model, content) => {
+    const { calls, baseUrl } = await fixture();
+    const assistant = (id: string, text: string): Message => ({ id, role: 'assistant', content: text, timestamp: new Date(1),
+      provider: 'cloudflare-workers-ai', api: 'openai-completions', model, toolCalls: [{ id, name: 'echo', input: { x: 1 } }] });
+    const output = (id: string): Message => ({ id: `${id}-result`, role: 'tool', content: 'result', toolCallId: id, timestamp: new Date(2) });
+    const input = [message, assistant('textless', ''), output('textless'), { ...message, id: 'later' }, assistant('visible', 'Keep text'), output('visible')];
+    const before = structuredClone(input);
+    const declaration = (id: string) => [{ id, type: 'function', function: { name: 'echo', arguments: '{"x":1}' } }];
+    const expected = [{ role: 'user', content: 'Hello' }, { role: 'assistant', content, tool_calls: declaration('textless') },
+      { role: 'tool', content: 'result', tool_call_id: 'textless' }, { role: 'user', content: 'Hello' },
+      { role: 'assistant', content: 'Keep text', tool_calls: declaration('visible') }, { role: 'tool', content: 'result', tool_call_id: 'visible' }];
+    const config = { type: 'cloudflare-workers-ai', model, baseUrl, apiKey: 'disposable-workers-textless' };
+    for (const Owner of [CloudflareWorkersAiChatProvider, providers.CloudflareWorkersAiMixedProvider]) {
+      const provider = new Owner(config);
+      await provider.chat(input);
+      expect(calls.at(-1)?.body.messages).toEqual(expected);
+      await provider.streamChat(input, () => {});
+      expect(calls.at(-1)?.body.messages).toEqual(expected);
+    }
+    class Derived extends CloudflareWorkersAiChatProvider {}
+    await new Derived(config).chat(input);
+    expect(calls.at(-1)?.body.messages.find((item: { role: string }) => item.role === 'assistant')?.content).toBeNull();
+    expect(input).toEqual(before);
+  });
+
   it.each(completionModels)('compares independently bound whole private Cloudflare Workers AI C bodies and typed carriers for %s', async model => {
     const reference = completions.rows.find((row: { model: string }) => row.model === model), events = { C: reference.seedResponseEvents }, replies = { C: reference.syntheticJsonResponse };
     const { calls, baseUrl } = await fixture(events, replies);
