@@ -17,13 +17,19 @@ const message = (role: Message['role'], image = false): Message => ({ id: 'probe
 const archived = new Set(fixture.models.map(model => model.id));
 const added = [['gpt-6.1-terra', 'none'], ['gpt-6.2-astra', null], ['gpt-6.2-sol', null]] as const;
 const maiCode = ['mai-code-2', 'mai-code-2-flash'] as const;
+const gemini4 = ['gemini-4-argon', 'gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon'] as const;
+const archivedModels = fixture.models.map(model => model.id === 'gemini-3.8-flash' || model.id === 'kimi-k3' ? { ...model,
+  compat: { ...model.compat, supportsReasoningEffort: true },
+  thinkingLevelMap: { off: null, minimal: null, low: 'low', medium: model.id === 'kimi-k3' ? null : 'medium', high: 'high', xhigh: null,
+    max: model.id === 'kimi-k3' ? 'max' : null },
+} : model);
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('GitHub Copilot catalogue and request intent', () => {
   it('publishes owned context/capability metadata without interpreting API list prices as subscription billing', () => {
     const provider = new GitHubCopilotProvider({ type: 'operator-alias', model: 'gpt-5-mini' }, async () => undefined);
-    const expected = fixture.models.map(model => ({ id: model.id, name: model.name, api: model.api,
+    const expected = archivedModels.map(model => ({ id: model.id, name: model.name, api: model.api,
       contextWindow: model.contextWindow, maxOutputTokens: model.maxTokens,
       capabilities: { reasoning: model.reasoning, imageInput: model.input.includes('image'), toolCalls: true },
       ...(model.reasoning ? model.thinkingLevelMap ? { thinkingLevelMap: model.thinkingLevelMap } : {} : { thinkingLevelMap: null }),
@@ -44,7 +50,7 @@ describe('GitHub Copilot catalogue and request intent', () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network'));
     const collect = async (discover: boolean) => flattenModelCatalog(await collectProviderModelCatalog(new Map([['operator-alias', provider]]), { discover }));
     const offline = await collect(false);
-    expect(offline).toHaveLength(40);
+    expect(offline).toHaveLength(44);
     expect(offline.every(model => !model.available)).toBe(true);
     expect(source).not.toHaveBeenCalled();
     expect((await collect(true)).filter(model => model.available).map(model => model.id)).toEqual(['gpt-5-mini']);
@@ -100,6 +106,15 @@ describe('GitHub Copilot catalogue and request intent', () => {
     expect(selected.model.compat).not.toHaveProperty('supportsAdditionalTools');
   });
 
+  it.each(gemini4)('admits %s only on an account-listed Completions route', model => {
+    const base: ProviderOAuthCredential = { version: 1, type: 'oauth', accessToken: 'disposable-gemini-token', expiresAt: 1_000,
+      subscription: { provider: 'github-copilot', availableModelIds: ['gemini-3.8-flash'] } };
+    expect(() => githubCopilotRoute(base, model, 0)).toThrow('GitHub Copilot subscription or model is unavailable.');
+    const selected = githubCopilotRoute({ ...base, subscription: { provider: 'github-copilot', availableModelIds: [model] } }, model, 0);
+    expect(selected).toMatchObject({ url: 'https://api.individual.githubcopilot.com/chat/completions', model: { id: model,
+      contextWindow: 1_048_576, maxTokens: 65_536, input: ['text', 'image'], compat: { supportsReasoningEffort: true } } });
+  });
+
   it('does not expose expired subscription models as available even if the credential source returns a stale value', async () => {
     const provider = new GitHubCopilotProvider({ type: 'github-copilot', model: 'gpt-5-mini' }, async () => ({
       version: 1, type: 'oauth', accessToken: 'disposable-expired', expiresAt: Date.now() - 1,
@@ -118,8 +133,8 @@ describe('GitHub Copilot catalogue and request intent', () => {
     expect(flattenModelCatalog(buildProviderModelCatalog([ordinary], custom)).every(model => model.available)).toBe(true);
   });
   it('binds all 35 declarations and their A/C/R identities to the independently executed Copilot SDK', () => {
-    expect(GITHUB_COPILOT_MODELS.filter(model => archived.has(model.id))).toEqual(fixture.models);
-    expect(GITHUB_COPILOT_MODELS.filter(model => !archived.has(model.id)).map(model => model.id)).toEqual([...added.map(([id]) => id), ...maiCode]);
+    expect(GITHUB_COPILOT_MODELS.filter(model => archived.has(model.id))).toEqual(archivedModels);
+    expect(GITHUB_COPILOT_MODELS.filter(model => !archived.has(model.id)).map(model => model.id)).toEqual([...gemini4, ...added.map(([id]) => id), ...maiCode]);
     expect(fixture.rows).toHaveLength(210);
     for (const row of fixture.rows) expect(githubCopilotModel(row.model).api).toBe(row.api);
     expect(() => githubCopilotModel('gpt-4o')).toThrow('GitHub Copilot model is not supported.');
@@ -132,7 +147,7 @@ describe('GitHub Copilot catalogue and request intent', () => {
     expect(result.map(model => [model.id, model.api])).toEqual([
       ['claude-fable-5', 'anthropic-messages'], ['gpt-5-mini', 'openai-responses'],
     ]);
-    expect(GITHUB_COPILOT_MODELS).toHaveLength(40);
+    expect(GITHUB_COPILOT_MODELS).toHaveLength(44);
   });
 
   it('routes every admitted account model to its captured protocol on the credential-selected Copilot tier', () => {

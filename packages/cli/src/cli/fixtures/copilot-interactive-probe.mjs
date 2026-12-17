@@ -9,14 +9,14 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as pause } from 'node:timers/promises';
 import { EncryptedCredentialStore, ProviderCredentialService } from '@ai-harness/core';
 const { spawn } = await import(process.env.AIH_TEST_PTY_MODULE ?? 'node-pty');
-const requestedMode = process.argv[2], newerProfile = requestedMode === 'private-r-gpt62-rpc';
+const requestedMode = process.argv[2], newerProfile = requestedMode === 'private-r-gpt62-rpc', gemini4 = requestedMode === 'private-c-gemini4-rpc';
 const toolHistory = requestedMode === 'private-r-history-rpc' || newerProfile;
-const privateMode = /^private-([acr])-(print|json|rpc)$/u.exec(toolHistory ? 'private-r-rpc' : requestedMode);
+const privateMode = /^private-([acr])-(print|json|rpc)$/u.exec(toolHistory ? 'private-r-rpc' : gemini4 ? 'private-c-rpc' : requestedMode);
 const decisions = requestedMode === 'decisions-json', lateSystems = requestedMode === 'systems-rpc';
 const mode = decisions ? 'json' : lateSystems ? 'rpc' : privateMode ? privateMode[2] : requestedMode; assert(['regular', 'fullscreen', 'print', 'json', 'rpc'].includes(mode));
-const model = lateSystems ? 'mai-code-2' : newerProfile ? 'gpt-6.2-sol' : toolHistory ? 'gpt-6.1-sol' : privateMode?.[1] === 'a' ? 'claude-fable-5.1' : privateMode?.[1] === 'c' ? 'gemini-3.5-flash' : 'gpt-5-mini';
+const model = gemini4 ? 'gemini-4-hydrogen' : lateSystems ? 'mai-code-2' : newerProfile ? 'gpt-6.2-sol' : toolHistory ? 'gpt-6.1-sol' : privateMode?.[1] === 'a' ? 'claude-fable-5.1' : privateMode?.[1] === 'c' ? 'gemini-3.5-flash' : 'gpt-5-mini';
 // Reuse the archived protocol event sequence, not its selected model identity.
-const fixtureModel = lateSystems ? 'gpt-5-mini' : newerProfile ? 'gpt-6.1-sol' : model;
+const fixtureModel = gemini4 ? 'gemini-3.5-flash' : lateSystems ? 'gpt-5-mini' : newerProfile ? 'gpt-6.1-sol' : model;
 const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-terminal-'));
 const cwd = root + '/work', agent = root + '/agent', sessions = root + '/sessions', trace = root + '/transport.jsonl';
 const master = 'disposable-copilot-terminal-master', grant = 'private-terminal-github-grant', token = 'private-terminal-inference';
@@ -170,7 +170,7 @@ try {
           await appendFile(${JSON.stringify(effects)}, 'effect\\n'); return { content: 'result' };
         } });`);
       const args = (resume, prompt) => ['--approve', '--no-extensions', '--no-context-files', '-e', extension, ...(resume && toolHistory ? ['--no-tools'] : ['--tools', 'echo']),
-        '--provider', 'github-copilot', '--model', model, '--thinking', toolHistory ? resume ? 'xhigh' : 'low' : 'off', '--session-dir', sessions,
+        '--provider', 'github-copilot', '--model', model, '--thinking', gemini4 ? 'xhigh' : toolHistory ? resume ? 'xhigh' : 'low' : 'off', '--session-dir', sessions,
         ...(resume ? ['--session', journalFile] : ['--session-id', 'copilot-terminal']),
         ...(mode === 'print' ? ['--print', prompt] : ['--mode', mode, ...(mode === 'rpc' ? [] : [prompt])])];
       const input = prompt => mode === 'rpc' ? JSON.stringify({ type: 'prompt', id: 'copilot', message: prompt }) + '\n' : '';
@@ -240,6 +240,9 @@ try {
       assert(durable.credential.expiresAt > Date.now()); assert.deepEqual(durable.credential.subscription, { provider: 'github-copilot', availableModelIds: [model], availableClassifierModelIds: [] });
       const turnCount = toolHistory ? 4 : 3;
       assert.equal(bodies().length, turnCount);
+      if (gemini4) for (const body of bodies()) {
+        assert.equal(body.model, model); assert.equal(body.reasoning_effort, 'xhigh'); assert.equal(body.store, undefined);
+      }
       if (toolHistory) {
         const removal = { role: 'developer', content: 'The following tools are no longer available. Do not call them:\n- echo' };
         assert.deepEqual(bodies()[2].input[0], declaration); assert.deepEqual(history(bodies()[2]), [...expected(true), removal, effort('xhigh')]);

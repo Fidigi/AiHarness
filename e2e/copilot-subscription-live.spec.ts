@@ -17,7 +17,7 @@ function deferred<T>() {
   const promise = new Promise<T>(done => { resolve = done; });
   return { promise, resolve };
 }
-async function fixture(responsesModel: string, toolHistory: boolean) {
+async function fixture(responsesModel: string, toolHistory: boolean, completionsModel = 'gemini-3.5-flash') {
   const previous = Object.fromEntries(['AI_HARNESS_MASTER_KEY', 'AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN'].map(key => [key, process.env[key]]));
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-browser-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), file = path.join(dataDir, 'credentials.enc');
@@ -31,8 +31,8 @@ async function fixture(responsesModel: string, toolHistory: boolean) {
   const routing = JSON.parse(await readFile(new URL('../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8')) as {
     rows: Array<{ model: string; case: string; responseEvents: Item[] }>;
   };
-  const models = [responsesModel, 'claude-fable-5.1', 'gemini-3.5-flash'];
-  const fixtureModel = (model: string) => model === 'gpt-6.2-sol' ? 'gpt-6.1-sol' : model === 'mai-code-2-flash' ? 'gpt-5-mini' : model;
+  const models = [responsesModel, 'claude-fable-5.1', completionsModel];
+  const fixtureModel = (model: string) => model === 'gemini-4-carbon' ? 'gemini-3.5-flash' : model === 'gpt-6.2-sol' ? 'gpt-6.1-sol' : model === 'mai-code-2-flash' ? 'gpt-5-mini' : model;
   const rows = models.map(model => ({ ...reference.rows.find(row => row.model === fixtureModel(model) && (row.api !== 'openai-completions' || row.lane === 'details'))!, model }));
   const catalogue = { data: [...models.map(id => ({ id, model_picker_enabled: true })), { id: 'claude-fable-5', model_picker_enabled: true, policy: { state: 'disabled' } }] };
   const payload = <T>(value: T, secret: string): T => JSON.parse(JSON.stringify(value)
@@ -170,10 +170,11 @@ async function fixture(responsesModel: string, toolHistory: boolean) {
 
 // Keep each physical API's complete login/restart/replay/withdrawal lifetime
 // within the unchanged 30s test deadline, rather than sharing it across three.
-for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messages', 'openai-completions', 'openai-responses', 'tool-lineage', 'gpt62', 'mai-systems'] as const) test(`native Copilot Settings ${locale}/${lane}: encrypted login, private restart/replay, cancellation and logout`, async ({ page }) => {
-  const toolHistory = lane === 'tool-lineage' || lane === 'gpt62', lateSystems = lane === 'mai-systems';
-  const f = await fixture(lateSystems ? 'mai-code-2-flash' : lane === 'gpt62' ? 'gpt-6.2-sol' : toolHistory ? 'gpt-6.1-sol' : 'gpt-5-mini', toolHistory);
-  const cases = f.cases.filter(row => row.api === (toolHistory || lateSystems ? 'openai-responses' : lane));
+for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messages', 'openai-completions', 'openai-responses', 'tool-lineage', 'gpt62', 'mai-systems', 'gemini4'] as const) test(`native Copilot Settings ${locale}/${lane}: encrypted login, private restart/replay, cancellation and logout`, async ({ page }) => {
+  const toolHistory = lane === 'tool-lineage' || lane === 'gpt62', lateSystems = lane === 'mai-systems', gemini4 = lane === 'gemini4';
+  const f = await fixture(lateSystems ? 'mai-code-2-flash' : lane === 'gpt62' ? 'gpt-6.2-sol' : toolHistory ? 'gpt-6.1-sol' : 'gpt-5-mini', toolHistory,
+    gemini4 ? 'gemini-4-carbon' : undefined);
+  const cases = f.cases.filter(row => row.api === (toolHistory || lateSystems ? 'openai-responses' : gemini4 ? 'openai-completions' : lane));
   const copy = locale === 'fr'
     ? { connect: 'Connecter', reconnect: 'Reconnecter', disconnect: 'Déconnecter', cancel: 'Annuler', connected: 'Fournisseur connecté.', select: 'Sélectionner le Provider IA', model: 'Sélectionner le modèle', newChat: 'Nouvelle conversation', compose: 'Zone de rédaction', send: 'Envoyer' }
     : { connect: 'Connect', reconnect: 'Reconnect', disconnect: 'Disconnect', cancel: 'Cancel', connected: 'Provider connected.', select: 'Select the AI Provider', model: 'Select the model', newChat: 'New chat', compose: 'Message composer', send: 'Send' };
@@ -255,7 +256,7 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
     for (const row of cases) {
       // Explicit fixture-owner defaults initialize new drafts only after the no-selection login check.
       expect((await page.request.patch(f.base + '/api/configuration/scope', { data: { scope: 'global', values: {
-        provider: 'github-copilot', model: row.model, thinking: toolHistory ? 'low' : 'off', toolPreset: 'default', autoCompaction: false,
+        provider: 'github-copilot', model: row.model, thinking: toolHistory || gemini4 ? 'low' : 'off', toolPreset: 'default', autoCompaction: false,
       } } })).status()).toBe(200);
       await page.goto(f.base + '/settings#provider-lifecycle'); await page.reload();
       await selectModelSettings(page, 'providers');
@@ -267,6 +268,7 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
       const id = await send('probe'); sessions.set(row.model, id);
       await expect(page.locator('.message.assistant .message-output').last()).toHaveText(row.blocks.filter(block => block.type === 'text').map(block => block.text).join(''));
       expect(bodies(row.model)).toHaveLength(2); expect(f.history(bodies(row.model)[1]!, row.api)).toEqual(row.expected(false));
+      if (gemini4) expect(bodies(row.model).map(body => body.reasoning_effort)).toEqual(['low', 'low']);
       if (toolHistory) for (const body of bodies(row.model)) {
         expect(body).not.toHaveProperty('tools');
         expect(body.reasoning).toEqual({ effort: 'medium', summary: 'auto' });
@@ -320,8 +322,11 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
       if (toolHistory) {
         await page.getByLabel(locale === 'fr' ? 'Préréglage des outils' : 'Tool preset', { exact: true }).selectOption('chat-only');
         await expect.poll(async () => (await page.request.get(f.base + '/api/sessions/' + id).then(response => response.json()) as Session).toolPreset).toBe('chat-only');
-        await page.getByLabel(locale === 'fr' ? 'Niveau de réflexion' : 'Thinking level', { exact: true }).selectOption('xhigh');
-        await expect.poll(async () => (await page.request.get(f.base + '/api/sessions/' + id).then(response => response.json()) as Session).thinking).toBe('xhigh');
+      }
+      if (toolHistory || gemini4) {
+        const level = gemini4 ? 'high' : 'xhigh';
+        await page.getByLabel(locale === 'fr' ? 'Niveau de réflexion' : 'Thinking level', { exact: true }).selectOption(level);
+        await expect.poll(async () => (await page.request.get(f.base + '/api/sessions/' + id).then(response => response.json()) as Session).thinking).toBe(level);
       }
       expect(await send('continue')).toBe(id);
       await expect(page.locator('.message.assistant .message-output').last()).toHaveText('ok');
@@ -334,6 +339,7 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
         expected.push({ role: 'developer', content: `The following tools are no longer available. Do not call them:\n${(initial.tools as Item[]).map(tool => `- ${tool.name}`).join('\n')}` }, effort('xhigh'));
       }
       if (lateSystems) expected.push({ role: 'developer', content: 'Late browser instruction' });
+      if (gemini4) expect(sent[2]!.reasoning_effort).toBe('high');
       expect(f.history(sent[2]!, row.api)).toEqual(expected);
       const saved = await assistants(id); expect(saved.slice(0, 2).map(message => message.blocks)).toEqual([row.blocks, row.blocks.filter(block => block.type !== 'tool_call')]);
       expect(saved).toHaveLength(3); expect(saved.at(-1)).toMatchObject({ content: 'ok', provider: 'github-copilot', api: row.api, model: row.model });

@@ -173,6 +173,32 @@ it.each(['gpt-5.3-codex', 'mai-code-1.1-flash', 'mai-code-2', 'mai-code-2-flash'
     expect(messages).toEqual(before);
   });
 
+it.each([
+  ['gemini-3.8-flash', 'max', 'high'], ['kimi-k3', 'xhigh', 'max'],
+  ['gemini-4-argon', 'xhigh', 'high'], ['gemini-4-carbon', 'max', 'high'],
+  ['gemini-4-hydrogen', 'xhigh', 'xhigh'], ['gemini-4-neon', 'xhigh', 'xhigh'], ['gemini-3.7-flash', 'high', undefined],
+] as const)('maps Copilot Completions %s effort %s without sending an off value or granting derived policy', async (model, thinking, effort) => {
+  const provider = candidate(model), messages = history('user-image', model);
+  const events = fixture.rows.find(row => row.model === 'gemini-3.8-flash' && row.case === 'user')!.responseEvents;
+  const peer = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => response(events));
+  class Derived extends providers.GitHubCopilotProvider {}
+  const derived = new Derived({ type: 'github-copilot', model }, async () => credential());
+  await provider.streamChat(messages, () => {}, undefined, undefined, { thinking, maxTokens: 4096 });
+  await provider.chat(messages, { thinking: 'off' });
+  await provider.chat(messages);
+  await derived.chat(messages, { thinking });
+  expect(peer).toHaveBeenCalledTimes(4);
+  const bodies = peer.mock.calls.map(([url, init]) => {
+    expect(url).toBe('https://api.individual.githubcopilot.com/chat/completions');
+    const body = JSON.parse(String(init?.body));
+    expect(body).toMatchObject({ model, messages: [{ role: 'user', content: [{ type: 'text', text: 'probe' }, { type: 'image_url', image_url: { url: image.url } }] }] });
+    expect(body).not.toHaveProperty('store');
+    return body;
+  });
+  expect(bodies[0].max_completion_tokens).toBe(4096);
+  expect(bodies.map(body => body.reasoning_effort)).toEqual([effort, undefined, undefined, undefined]);
+});
+
 describe('Copilot Decisions', () => {
   const system = 'microsoft-decision-1', luna = 'gpt-6-luna-decisions';
   const subscription = (ids?: string[]): ProviderOAuthCredential => ({ ...credential(),
@@ -395,6 +421,7 @@ describe('Copilot A/C/R transport', () => {
         expect(String(url)).toBe('https://api.individual.githubcopilot.com' + row.expectedPath);
         expect(init?.method).toBe('POST');
         const expected = structuredClone(row.expectedBody);
+        if (row.case === 'thinking' && ['gemini-3.8-flash', 'kimi-k3'].includes(model.id)) expected.reasoning_effort = 'high';
         if (row.case === 'thinking' && ['gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol'].includes(model.id)) {
           expected.reasoning = { effort: 'medium', summary: 'auto' };
           (expected.input as unknown[]).push({ type: 'configuration_update', reasoning: { effort: 'high' } });
