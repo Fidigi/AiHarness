@@ -81,6 +81,12 @@ The released Codex contexts for GPT-6.1 Sol, GPT-6.1 Terra and GPT-6.2 Sol are 5
 
 For exact native requests on GPT-6.1 Terra and GPT-6.2 Astra/Sol, put nonempty initial instructions in a leading `developer` input item instead of top-level `instructions`. Later system updates stay at their position. SDK calls without a system prompt do not fabricate one on these profiles. Cached continuation keeps the leading item in the full prefix, not the cached assistant reply. Changing the prompt sends full context again. Other profiles and derived paths keep their historical placement in this slice. See the [catalogue and prompt qualification](../../../audit/pi-functional-differences/evidence/2026-12-16-new10-inventory/README.md#codex-catalogue-and-leading-instructions).
 
+## Codex Tool Transitions in a Native Session
+
+On the ten released Codex profiles, an owned session turn places declarations in developer `additional_tools` items. Replacements and additions appear at the corresponding assistant boundary; a developer notice marks withdrawals and keeps them marked unavailable until reintroduced. The old schema can remain in the request only for a matching private grant witness. A restart or refresh may preserve that witness; re-login, unverified credentials and old journals use only the current declarations. Direct SDK calls without a host-owned native session retain their current-only compatibility path in this slice.
+
+The native writer checks the active branch and budgets before recording the witnessed loadout. After the write, it rechecks the credential. At inference dispatch it verifies the branch and captured local slot, and refuses a header hook that replaces Bearer or account identity on a witnessed request. A replaced grant also starts a fresh cached transport identity, even with identical tokens. No witness is sent to Codex or shown in the session/export. Tool execution still uses the host's current allowlist, not the historical schema. See the [tool-lineage receipt](../../../audit/pi-functional-differences/evidence/2026-12-16-new10-inventory/README.md#codex-owned-session-tool-transitions).
+
 ## Common Changes
 
 - Change a contract here only after inspecting its named implementation and colocated tests; use the [overview](./subscription-providers.md) for shared entry points.

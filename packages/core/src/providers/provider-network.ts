@@ -75,6 +75,8 @@ export interface ProviderFetchOptions {
   scope?: ProviderNetworkScope;
   /** Native routes may exclude specific HTTP failures without disabling other retries. */
   noRetryStatuses?: readonly number[];
+  /** Optional owner fence after header hooks and before any outbound attempt. */
+  checkHeaders?: (headers: RequestInit['headers']) => void;
   sleep?: (milliseconds: number, signal?: AbortSignal) => Promise<void>;
   now?: () => number;
 }
@@ -100,6 +102,7 @@ export type ProviderWebSocketFactory = (
 export interface AcquireProviderWebSocketOptions {
   /** Omit to create an ephemeral, one-request socket. */
   cacheKey?: string;
+  checkHeaders?: (headers: RequestInit['headers']) => void;
   scope?: ProviderNetworkScope;
   signal?: AbortSignal;
   factory?: ProviderWebSocketFactory;
@@ -311,6 +314,7 @@ export async function acquireProviderWebSocket(
     if (intercepted.changed && requestedKey && requestedKey.length <= 1000) requestedKey = createHash('sha256').update(requestedKey).update('\0')
       .update(JSON.stringify(Object.entries(headers).sort(([a],[b]) => a.localeCompare(b)))).digest('hex');
   }
+  options.checkHeaders?.(headers);
   if (!requestedKey || requestedKey.length > 1_000) {
     const socket = await connectProviderWebSocket(url, headers, policy, { ...options, scope }, admit);
     let released = false;
@@ -543,6 +547,7 @@ export async function fetchProviderResponse(
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const timeout = withTimeout(requestSignal, policy.requestTimeoutMs);
     const intercepted = await interceptProviderHeaders(init.headers, 'http', timeout.signal ?? requestSignal);
+    options.checkHeaders?.(intercepted.headers ?? init.headers);
     try {
       const requestInit = {
         ...init,

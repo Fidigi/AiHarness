@@ -3,6 +3,7 @@ import type { ChatOptions, ResponsesChatOptions } from './index.js';
 import type { ProviderOAuthCredential } from './credentials.js';
 import { openAICodexAccountId } from './openai-codex-oauth.js';
 import { applyResponsesEffort, applyResponsesReplay } from './responses-replay.js';
+import { projectResponsesToolHistory } from './responses-tool-history.js';
 import { applyNativeResponsesToolPolicy, applyNativeResponsesToolHistory, isResponsesEffort, type ResponsesEffort } from './openai-responses.js';
 
 export const OPENAI_CODEX_RESPONSES_URL = 'https://chatgpt.com/backend-api/codex/responses';
@@ -111,7 +112,8 @@ export function openAICodexManagedEffort(id: string, requested: ChatOptions['thi
 }
 
 /** CX request policy. Native caller limits are explicit and bounded by the selected CX profile. */
-export function openAICodexBody(model: OpenAICodexModel, messages: readonly Message[], options: OpenAICodexChatOptions = {}, nativeReplay = false) {
+export function openAICodexBody(model: OpenAICodexModel, messages: readonly Message[], options: OpenAICodexChatOptions = {},
+  nativeReplay = false, toolHistoryOwner?: object) {
   const levels = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
   if (options.thinking !== undefined && (!levels.includes(options.thinking)
     || model.thinkingLevelMap[options.thinking] === null || ['xhigh', 'max'].includes(options.thinking) && model.thinkingLevelMap[options.thinking] === undefined)) {
@@ -181,6 +183,7 @@ export function openAICodexBody(model: OpenAICodexModel, messages: readonly Mess
   // All admitted CX profiles support strict schema and OpenAI grammar tools.
   applyNativeResponsesToolPolicy(body, { ...options, toolChoice: options.toolChoice ?? 'auto' }, true, null);
   if (nativeReplay) {
+    if (toolHistoryOwner) projectResponsesToolHistory(toolHistoryOwner, body, options);
     if (managed) applyResponsesEffort(body, managed, 'initial', model.thinkingLevelMap.off === 'none');
     applyNativeResponsesToolHistory(body, replayHistory, 'openai-codex', model.id, 'openai-codex-responses');
     for (const item of body.input) if (item.type === 'function_call' || item.type === 'custom_tool_call') item.status = 'completed';

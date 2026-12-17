@@ -7,10 +7,16 @@ import { buildProviderToolHistory, type ProviderToolHistory } from './provider-t
 import { OPENAI_RESPONSE_MODELS } from './openai-responses-metadata.js';
 import { applyNativeResponsesToolPolicy } from './openai-responses.js';
 import { responsesInputAnchor } from './responses-replay.js';
+import { isCurrentSubscriptionToolCredential, subscriptionToolWitness, type ProviderOAuthCredential } from './credentials.js';
+import { AgentAbortError } from '../agent/agent-errors.js';
 
 type Item = Record<string, unknown>;
 interface Insertion { before?: string; leading?: true; items: Item[] }
-interface History extends ProviderToolHistory { owner: object; model: string; additive?: boolean; inline?: Insertion[] }
+interface History extends ProviderToolHistory {
+  owner: object; model: string; additive?: boolean; inline?: Insertion[];
+  admission?: { check(): void; headers(headers: RequestInit['headers']): void };
+}
+export function responsesToolHistoryAdmission(options?: ChatOptions) { return options && requests.get(options)?.admission; }
 const models = new Set(OPENAI_RESPONSE_MODELS.filter(row => row.compat.supportsAdditionalTools).map(row => row.id));
 // Released OpenAI 1.8 intersection of mid-conversation systems and additional tools.
 const inlineModels = new Set(['gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol',
@@ -29,7 +35,56 @@ export function copyResponsesToolHistory(owner: object, options: ChatOptions | u
   const value = options && requests.get(options);
   if (value?.owner === owner) requests.set(options!, { ...value, owner: delegate });
 }
-function inlineToolHistory(history: ProviderToolHistory): { inline: Insertion[]; budget: string | undefined } {
+// Released CX intersection of inline systems and additional_tools, independent of the API-key grant.
+const codexModels = new Set(['gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol',
+  'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol']);
+const codexOwners = new WeakSet<object>();
+interface CodexToolStage {
+  owner: object; sessionId: string; model: string; messages: readonly Message[]; path: readonly SessionEntry[];
+  prepare(witness: string | undefined, budget: string | undefined): Promise<void>;
+  check(): void;
+}
+const codexStages = new WeakMap<ChatOptions, CodexToolStage>();
+export function registerCodexToolHistory(owner: object): void { codexOwners.add(owner); }
+export function supportsCodexToolHistory(owner: object, model: string): boolean { return codexOwners.has(owner) && codexModels.has(model); }
+export function stageCodexToolHistory(options: ChatOptions, stage: CodexToolStage): void {
+  if (supportsCodexToolHistory(stage.owner, stage.model)) codexStages.set(options, stage);
+}
+/** Only a native CX invocation can bind this owned stage to its current validated OAuth grant. */
+export async function prepareCodexToolHistory(owner: object, options: ChatOptions | undefined, delegate: object,
+  target: ChatOptions, credential: ProviderOAuthCredential): Promise<((latest: ProviderOAuthCredential) => void) | undefined> {
+  const stage = options && codexStages.get(options);
+  if (!stage || stage.owner !== owner || stage.model !== target.model || !supportsCodexToolHistory(owner, stage.model)) return undefined;
+  stage.check();
+  const account = credential.subscription;
+  if (account?.provider !== 'openai-codex') return undefined;
+  const accessToken = credential.accessToken, accountId = account.accountId;
+  const witness = subscriptionToolWitness(credential, stage.sessionId);
+  const history = buildProviderToolHistory('openai-codex', stage.model, stage.messages, stage.path, target.tools ?? [], 'openai-codex-responses', { witness });
+  const { inline, budget } = inlineToolHistory(history, null);
+  await stage.prepare(witness, budget);
+  return latest => {
+    stage.check();
+    if (latest.accessToken !== accessToken || subscriptionToolWitness(latest, stage.sessionId) !== witness) {
+      throw new Error('OpenAI Codex credential changed during tool replay preparation.');
+    }
+    const check = () => {
+      stage.check();
+      if (witness && !isCurrentSubscriptionToolCredential(latest, stage.sessionId, witness)) throw new AgentAbortError();
+    };
+    check();
+    requests.set(target, { ...history, owner: delegate, model: stage.model, inline, admission: {
+      check,
+      headers(value) {
+        check();
+        if (!witness) return;
+        const headers = new Headers(value);
+        if (headers.get('authorization') !== `Bearer ${accessToken}` || headers.get('chatgpt-account-id') !== accountId) throw new AgentAbortError();
+      },
+    } });
+  };
+}
+function inlineToolHistory(history: ProviderToolHistory, strict: false | null = false): { inline: Insertion[]; budget: string | undefined } {
   if (history.updates.reduce((count, update) => count + update.added.length, history.initial.length) > MAX_PROVIDER_STREAM_TOOL_CALLS) {
     throw new Error('The provider request exceeded the tool-call limit.');
   }
@@ -46,7 +101,7 @@ function inlineToolHistory(history: ProviderToolHistory): { inline: Insertion[];
       const wire = { tools: tools.map(({ name, description, parameters }) => ({ type: 'function', name, description, parameters })) };
       // All admitted inline profiles support grammar. Convert in a separate body so only
       // current caller tools can supply response grammar mappings and tool choice.
-      applyNativeResponsesToolPolicy(wire, { tools }, true);
+      applyNativeResponsesToolPolicy(wire, { tools }, true, strict);
       items.push({ ...frame, tools: wire.tools });
       counted.push({ ...frame, tools: wire.tools.filter((_, index) => {
         const tool = tools[index];
@@ -88,9 +143,9 @@ export function attachResponsesToolHistory(owner: object, options: ChatOptions, 
 }
 /** Current-tool conversion keeps grammar/strict mappings for all declared names. */
 export function projectResponsesToolHistory(owner: object, body: Record<string, unknown>, options?: ChatOptions): void {
-  if (!owners.has(owner) || !Array.isArray(body.input)) return;
-  const inlineInitial = inlineModels.has(String(body.model));
   const history = options && requests.get(options);
+  if ((!owners.has(owner) && history?.owner !== owner) || !Array.isArray(body.input)) return;
+  const inlineInitial = inlineModels.has(String(body.model));
   const current = Array.isArray(body.tools) ? body.tools : [];
   if (!history) {
     if (inlineInitial && current.length) {

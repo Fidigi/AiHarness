@@ -11,6 +11,7 @@ import { getProviderPublishedModel, updatePublishedProviderModel } from './provi
 import { registerPublishedModelReader } from './published-model-reader.js';
 import { ExtensionProviderTransportError, observeProviderStreamEvent, interceptProviderRequest, hasExtensionProviderRequest } from '../extensions/provider-transport-hooks.js';
 import { AgentAbortError } from '../agent/agent-errors.js';
+import { ProviderRequestContextError } from '../agent/provider-request-estimate.js';
 import { resolveProviderDiscoveryEndpoint } from './provider-endpoints.js';
 import { azureDeployments, normalizeAzureResponsesBaseUrl, usesAzureResponses } from './azure-config.js';
 import { azureCompletionReasoning, azureCompletionStreamValidator, azureProfileApi, azureProfileUsage, azurePublishedProfile, azurePublishedProfiles, prepareAzureCompletion, prepareAzureResponses, validateAzureCompletion } from './azure-profiles.js';
@@ -25,7 +26,8 @@ export { OPENAI_DECISIONS_MODEL } from './openai-decisions.js';
 import { OPENAI_RESPONSE_MODELS } from './openai-responses-metadata.js';
 export { OPENAI_RESPONSE_MODELS } from './openai-responses-metadata.js';
 import { applyNativeResponsesToolHistory, prepareNativeResponses, nativeResponsesToolId, nativeResponsesGrammarProperty, openAiMixedBase, openAiResponseProfile, openAiManagedResponsesEffort, prepareOpenAiResponse, openAiResponseUsage } from './openai-responses.js';
-import { registerResponsesToolHistory, copyResponsesToolHistory, projectResponsesToolHistory, supportsResponsesToolHistory } from './responses-tool-history.js';
+import { registerResponsesToolHistory, copyResponsesToolHistory, projectResponsesToolHistory, supportsResponsesToolHistory,
+  registerCodexToolHistory, prepareCodexToolHistory, responsesToolHistoryAdmission } from './responses-tool-history.js';
 import { applyResponsesReplay, applyResponsesWholeIdHistory, applyResponsesSplitIdHistory, createResponsesReplayCapture,
   applyResponsesEffort, responsesRequestEffort, type ResponsesReplayOwner } from './responses-replay.js';
 import { CLOUDFLARE_CHAT_MODELS, CLOUDFLARE_DEFAULT_CHAT_MODEL } from './cloudflare-completions-metadata.js';
@@ -69,7 +71,7 @@ import { applyCompletionHistory, createCompletionCapture } from './completions-r
 import { createMistralCapture, mistralReplayMessages } from './mistral-replay.js';
 import { MISTRAL_DEFAULT_MODEL } from './mistral-metadata.js';
 import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassifierAccount, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, type GitHubCopilotChatOptions } from './github-copilot.js';
-import type { ProviderOAuthCredential } from './credentials.js';
+import { subscriptionToolWitness, type ProviderOAuthCredential } from './credentials.js';
 import { OPENAI_CODEX_MODELS, OPENAI_CODEX_MODELS_URL, OPENAI_CODEX_RESPONSES_URL, openAICodexModel, openAICodexCredential, openAICodexHeaders, openAICodexBody, openAICodexAccountModels, openAICodexManagedEffort, codexSseFrames, type OpenAICodexChatOptions } from './openai-codex.js';
 import { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, OPENCODE_DEFAULT_MODEL, opencodeProfile, opencodeBase, opencodeHeaders, prepareOpenCodeMessage, prepareOpenCodeChat, prepareOpenCodeResponse, prepareOpenCodeOutputBudget, opencodeUsage, mergeOpenCodeUsage, opencodeReasoning, validateOpenCodeMessage, validateOpenCodeChat, opencodeMessageText, opencodeStreamValidator, opencodeFailure, opencodeGoogleBody } from './opencode.js';
 export { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS } from './opencode.js';
@@ -485,11 +487,12 @@ export abstract class AiProvider {
   }
 
   /** Shared request path for proxy, timeout, idle and provider-level retry policy. */
-  protected request(url: string | URL, init: RequestInit = {}, noRetryStatuses?: readonly number[]): Promise<Response> {
+  protected request(url: string | URL, init: RequestInit = {}, noRetryStatuses?: readonly number[],
+    checkHeaders?: (headers: RequestInit['headers']) => void): Promise<Response> {
     const scopeSignal = nativeSubscriptionStreamConsumers.has(this) ? providerNetworkScopeSignal(providerNetworkScope(this.config)) : undefined;
     const lifetime = scopeSignal && init.signal ? AbortSignal.any([init.signal, scopeSignal]) : scopeSignal;
     const response = fetchProviderResponse(url, init, providerNetworkSettings(this.config), {
-      scope: providerNetworkScope(this.config), noRetryStatuses,
+      scope: providerNetworkScope(this.config), noRetryStatuses, checkHeaders,
     });
     return lifetime ? response.then(value => ownedSubscriptionResponse(value, lifetime)) : response;
   }
@@ -3763,6 +3766,7 @@ export class OpenAiResponsesProvider extends AiProvider {
     );
     let retriedContinuation = false;
     let retriedConnectionLimit = false;
+    const admission = responsesToolHistoryAdmission(options);
     while (true) {
       if (stats) stats.websocketAttempts++;
       let lease: ProviderWebSocketLease;
@@ -3773,6 +3777,7 @@ export class OpenAiResponsesProvider extends AiProvider {
           network,
           {
             cacheKey: cache ? identity : undefined,
+            checkHeaders: admission?.headers,
             scope: providerNetworkScope(this.config),
             signal,
             ...(typeof this.config.webSocketFactory === 'function'
@@ -3799,6 +3804,7 @@ export class OpenAiResponsesProvider extends AiProvider {
       };
       let keep = false;
       try {
+        admission?.check();
         lease.socket.send(serializeProviderBody({ type: 'response.create', ...body }));
         for await (const event of responsesWebSocketEvents(lease.socket, signal, network.httpIdleTimeoutMs)) {
           await observeProviderStreamEvent(event, { api: 'openai-responses', transport: 'websocket', signal });
@@ -3845,7 +3851,7 @@ export class OpenAiResponsesProvider extends AiProvider {
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...this.headers(false, options?.sessionId) },
       body: serializeProviderBody(body),
       signal: options?.signal,
-    });
+    }, undefined, responsesToolHistoryAdmission(options)?.headers);
     if (!response.ok) await rejectProviderHttpResponse(response, `OpenAI Responses API error (${response.status}).`, openCodeGoHttpAdapters.has(this));
     if (!response.body) throw new Error('OpenAI Responses streaming response has no body.');
     const state: ResponsesAccumulator = {
@@ -4009,7 +4015,7 @@ class OpenAICodexResponsesDelegate extends OpenAiResponsesProvider {
     return headers;
   }
   protected override requestBody(messages: Message[], options?: OpenAICodexChatOptions): ResponsesRequest {
-    const body = openAICodexBody(openAICodexModel(options?.model ?? this.config.model!), toolImageMessages(messages), options, nativeCodexResponses.has(this));
+    const body = openAICodexBody(openAICodexModel(options?.model ?? this.config.model!), toolImageMessages(messages), options, nativeCodexResponses.has(this), this);
     if (nativeCodexResponses.has(this)) nativeResponsesOwners.set(body, { provider: 'openai-codex', api: 'openai-codex-responses', model: body.model });
     return body;
   }
@@ -4031,7 +4037,7 @@ export class OpenAICodexProvider extends AiProvider {
     openAICodexModel(config.model);
     super({ ...config, type: 'openai-codex', apiKey: undefined, baseUrl: undefined, headers: undefined,
       transport: config.transport === 'websocket' || config.transport === 'websocket-cached' ? config.transport : 'sse' });
-    if (new.target === OpenAICodexProvider) nativeCodexResponses.add(this);
+    if (new.target === OpenAICodexProvider) { nativeCodexResponses.add(this); registerCodexToolHistory(this); }
   }
   override validateConfig(): boolean { return typeof this.credentialSource === 'function'; }
   override getModelApi(): string { return 'openai-codex-responses'; }
@@ -4074,31 +4080,44 @@ export class OpenAICodexProvider extends AiProvider {
     try {
       lifetime = providerNetworkScopeSignal(providerNetworkScope(this.config));
       active();
-      const credential = openAICodexCredential(await this.credentialSource(options?.signal));
+      const supplied = await this.credentialSource(options?.signal);
+      const credential = openAICodexCredential(supplied);
       active();
       const model = openAICodexModel(options?.model ?? this.config.model!);
       if (!(await this.accountModels(credential, options?.signal)).includes(model.id)) throw new Error('OpenAI Codex account model is unavailable.');
       active();
       for (const message of messages) for (const image of messageImages(message)) if (!parseDataImage(image.url)) throw new Error('Invalid OpenAI Codex image input.');
-      const credentialIdentity = createHash('sha256').update(`${credential.subscription.accountId}\0${credential.accessToken}`).digest('hex');
+      const localGrant = subscriptionToolWitness(supplied, 'openai-codex-transport');
+      const credentialIdentity = createHash('sha256').update(`${credential.subscription.accountId}\0${credential.accessToken}\0${localGrant ?? ''}`).digest('hex');
       if (credentialIdentity !== this.transportCredential) { this.transportCredential = credentialIdentity; this.transportGeneration = randomUUID(); }
       const delegate = new OpenAICodexResponsesDelegate({ ...this.config, model: model.id, baseUrl: 'https://chatgpt.com/backend-api/codex' }, credential, this.transportGeneration);
       nativeSubscriptionStreamConsumers.add(delegate);
-      if (nativeCodexResponses.has(this)) nativeCodexResponses.add(delegate);
+      const dispatchOptions = { ...options, model: model.id };
+      if (nativeCodexResponses.has(this)) {
+        nativeCodexResponses.add(delegate);
+        const confirm = await prepareCodexToolHistory(this, options, delegate, dispatchOptions, supplied!);
+        if (confirm) {
+          const latest = await this.credentialSource(options?.signal);
+          active();
+          if (openAICodexCredential(latest).accessToken !== credential.accessToken) throw new Error('OpenAI Codex credential changed during tool replay preparation.');
+          confirm(latest!);
+        }
+      }
       let result: ChatResponse | undefined;
       await delegate.streamChat(messages, async (text, event) => {
         active();
         const visible = event?.type === 'text_delta' ? { type: 'text_delta' as const, data: text }
           : event && ['message_start', 'message_end', 'done'].includes(event.type) ? { type: event.type } : event;
         await onChunk(text, visible); active();
-      }, response => { result = response; }, error => { throw error; }, { ...options, model: model.id });
+      }, response => { result = response; }, error => { throw error; }, dispatchOptions);
       active();
       if (!result || !result.content.trim() && !result.reasoning?.trim() && !result.toolCalls?.length) throw new Error('OpenAI Codex response has no visible output.');
       await onComplete?.({ ...result, provider: 'openai-codex', api: 'openai-codex-responses', model: model.id }); active();
     } catch (error) {
       // Failed/withdrawn publication cannot revive this facade's old cached continuation.
       this.transportCredential = undefined; this.transportGeneration = randomUUID();
-      const failure = error instanceof ProviderContextOverflowError ? error : new Error(options?.signal?.aborted || lifetime?.aborted ? 'OpenAI Codex request cancelled.' : 'OpenAI Codex request failed.');
+      const failure = error instanceof ProviderContextOverflowError || error instanceof ProviderRequestContextError || error instanceof AgentAbortError
+        ? error : new Error(options?.signal?.aborted || lifetime?.aborted ? 'OpenAI Codex request cancelled.' : 'OpenAI Codex request failed.');
       if (onError) await onError(failure); else throw failure;
     }
   }

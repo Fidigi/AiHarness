@@ -4,7 +4,8 @@ import path from 'node:path';
 import { estimateCanonicalProviderRequest } from '../agent/provider-request-estimate.js';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CredentialRedactor, ExtensionRegistry, JsonlSessionStore, OPENAI_CODEX_MODELS, OpenAICodexProvider, SessionManager,
-  runToolLoop, serializeSessionForExport, streamProviderTurn, type ChatResponse, type Message, type ProviderOAuthCredential } from '../index.js';
+  runToolLoop, serializeSessionForExport, streamProviderTurn, EncryptedCredentialStore, ProviderCredentialService,
+  type ChatResponse, type Message, type ProviderOAuthCredential } from '../index.js';
 const reference = JSON.parse(await readFile(new URL('../../../../tests/fixtures/codex-continuation-reference.json', import.meta.url), 'utf8')) as {
   events: Array<Record<string, unknown>>; finalEvents: Array<Record<string, unknown>>; items: Array<Record<string, unknown>>;
   tools: Array<{ name: string; description: string; parameters: Record<string, unknown> }>;
@@ -17,10 +18,10 @@ const grant: ProviderOAuthCredential = { version: 1, type: 'oauth', accessToken:
 const user: Message = { id: 'user', role: 'user', content: 'probe', timestamp: new Date(1) };
 const roots: string[] = [];
 afterEach(async () => { vi.restoreAllMocks(); await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
-function fixture(model = OPENAI_CODEX_MODELS[0]!.id, derived = false) {
+function fixture(model = OPENAI_CODEX_MODELS[0]!.id, derived = false, credentialSource?: (signal?: AbortSignal) => Promise<ProviderOAuthCredential | undefined>) {
   class Derived extends OpenAICodexProvider {}
   let credential: ProviderOAuthCredential | undefined = structuredClone(grant), events = reference.events;
-  const provider = new (derived ? Derived : OpenAICodexProvider)({ type: 'mutable-label', model, providerMaxRetries: 0 }, async () => credential);
+  const provider = new (derived ? Derived : OpenAICodexProvider)({ type: 'mutable-label', model, providerMaxRetries: 0 }, credentialSource ?? (async () => credential));
   const calls: Array<Record<string, unknown>> = [];
   const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
     if (String(url).includes('/models?')) return Response.json({ models: OPENAI_CODEX_MODELS.map(model => ({ slug: model.id, visibility: 'list' })) });
@@ -186,6 +187,99 @@ function finalNativeEvents() {
   return reference.events.filter(event => !String(event.type).includes('function_call_arguments') && (event.item as { type?: string } | undefined)?.type !== 'function_call')
     .map(event => event.type === 'response.completed' ? { ...event, response: { ...(event.response as object), output: reference.items.filter(item => item.type !== 'function_call') } } : event);
 }
+it('replays a removed tool after same-grant Codex restart without executing it or replaying it after re-login', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-cx-loadout-')); roots.push(root);
+  const open = () => new ProviderCredentialService({ store: new EncryptedCredentialStore(path.join(root, 'credentials.enc'), 'synthetic-cx-loadout-master') });
+  let credentials = open(); await credentials.load(); await credentials.setOAuth('openai-codex', grant);
+  const source = async (signal?: AbortSignal) => {
+    const resolved = (await credentials.resolve('openai-codex', { env: {}, subscriptionProvider: 'openai-codex', signal }))?.credential;
+    return resolved?.type === 'oauth' ? resolved : undefined;
+  };
+  const model = 'gpt-6.2-sol', f = fixture(model, false, source), store = new JsonlSessionStore(path.join(root, 'sessions'));
+  let manager = new SessionManager({ store }); const { id } = await manager.create({ cwd: root });
+  const registry = new ExtensionRegistry(); let effects = 0;
+  await registry.load('echo', api => api.registerTool({ ...reference.tools[0], execute: () => { effects++; return { content: 'must not run' }; } }));
+  const run = async (content: string, tools: typeof reference.tools, requestRemoved = false) => {
+    await manager.addMessage(id, { role: 'user', content });
+    let next = requestRemoved;
+    await runToolLoop({ sessionManager: manager, sessionId: id, extensionRegistry: registry, provider: 'openai-codex', tools,
+      toolContext: { sessionManager: manager, notify() {} }, streamTurn: messages => {
+        f.respond(next ? reference.events : finalNativeEvents()); next = false;
+        return streamProviderTurn({ provider: f.provider, providerName: 'openai-codex', sessionManager: manager, sessionId: id,
+          model, messages, tools, extensionRegistry: registry, maxRetries: 0, cacheWarming: 'off' });
+      } });
+  };
+  const historicalTools = reference.tools.map(tool => ({ ...tool, description: `${tool.description} ${'x'.repeat(8000)}` }));
+  await run('First', historicalTools);
+  const witness = manager.getSessionLoadout(id)?.toolReplayWitness;
+  expect(witness).toMatch(/^[a-f0-9]{64}$/u);
+  manager = new SessionManager({ store }); await manager.loadFromStore(id); credentials = open(); await credentials.load();
+  const messages = () => manager.getEffectiveContext(id).flatMap((entry): Message[] => entry.type === 'message'
+    ? [{ ...entry, timestamp: new Date(entry.timestamp) }] : []);
+  await manager.addMessage(id, { role: 'user', content: 'Budget check' });
+  await expect(streamProviderTurn({ provider: f.provider, providerName: 'openai-codex', sessionManager: manager, sessionId: id,
+    model, messages: messages(), tools: [], extensionRegistry: registry, maxRetries: 0, cacheWarming: 'off',
+    contextBudget: { contextWindow: estimateCanonicalProviderRequest(messages()).estimatedTokens + 512, reserveTokens: 0 },
+  })).rejects.toThrow('owned context budget');
+  expect(f.calls).toHaveLength(1);
+  await run('Remove', [], true);
+  expect(f.calls).toHaveLength(3);
+  const declaration = { type: 'additional_tools', role: 'developer', tools: historicalTools.map(tool => ({ ...tool, type: 'function', strict: null })) };
+  const notice = { role: 'developer', content: 'The following tools are no longer available. Do not call them:\n- echo' };
+  for (const body of f.calls) {
+    expect(body).not.toHaveProperty('tools');
+    expect((body.input as unknown[])[0]).toEqual(declaration);
+    expect(JSON.stringify(body)).not.toContain(witness!);
+  }
+  expect((f.calls[1].input as unknown[]).at(-1)).toEqual(notice);
+  expect(f.calls[2].input).toEqual(expect.arrayContaining([notice, expect.objectContaining({ type: 'function_call_output',
+    call_id: 'call_native', output: expect.stringContaining('Tool is not enabled for this run: echo') })]));
+  expect(effects).toBe(0);
+  expect(manager.getSessionLoadout(id)?.toolReplayWitness).toBe(witness);
+  expect(JSON.stringify(serializeSessionForExport(manager.get(id)!, { includeOpaqueContinuations: true }))).not.toContain(witness!);
+  await credentials.delete('openai-codex'); await credentials.setOAuth('openai-codex', grant);
+  await run('After re-login', []);
+  expect((f.calls.at(-1)?.input as Record<string, unknown>[]).some(item => item.type === 'additional_tools' || item.content === notice.content)).toBe(false);
+  expect(manager.getSessionLoadout(id)?.toolReplayWitness).not.toBe(witness);
+  expect(effects).toBe(0);
+  const record = manager.recordSessionLoadout.bind(manager), count = f.calls.length;
+  const spy = vi.spyOn(manager, 'recordSessionLoadout').mockImplementationOnce(async (...args) => {
+    const entry = await record(...args);
+    await credentials.setOAuth('openai-codex', grant); // identical tokens are not the same local authorization
+    return entry;
+  });
+  await expect(run('Replaced before inference', [])).rejects.toThrow('OpenAI Codex request failed');
+  expect(f.calls).toHaveLength(count);
+  spy.mockImplementationOnce(async (...args) => {
+    await manager.navigateTree(id, manager.get(id)!.messages[0].id);
+    return record(...args);
+  });
+  await expect(run('Switched branch before inference', [])).rejects.toMatchObject({ name: 'ProviderRequestContextError', kind: 'stale' });
+  expect(f.calls).toHaveLength(count);
+  let headerAttempts = 0;
+  let change: 'header' | 'credential' | 'branch' = 'header';
+  await registry.load('late-fence', api => api.before('before:provider:headers', async event => {
+    if (event.headers.accept !== 'text/event-stream') return;
+    headerAttempts++;
+    if (change === 'header') return { headers: { ...event.headers, authorization: 'Bearer disposable-different-account' } };
+    if (change === 'credential') await credentials.setOAuth('openai-codex', grant);
+    else await manager.navigateTree(id, manager.get(id)!.messages[0].id);
+  }));
+  const withWireHook = async () => {
+    await manager.addMessage(id, { role: 'user', content: 'Wire hook admission' });
+    return streamProviderTurn({ provider: f.provider, providerName: 'openai-codex', sessionManager: manager, sessionId: id,
+      model, messages: messages(), tools: [], extensionRegistry: registry, maxRetries: 0, cacheWarming: 'off',
+      signal: new AbortController().signal, authorizeProviderTransport: () => true });
+  };
+  await expect(withWireHook()).rejects.toMatchObject({ name: 'AbortError' });
+  change = 'credential';
+  await expect(withWireHook()).rejects.toMatchObject({ name: 'AbortError' });
+  change = 'branch';
+  await expect(withWireHook()).rejects.toMatchObject({ name: 'ProviderRequestContextError', kind: 'stale' });
+  expect(headerAttempts).toBe(3);
+  expect(f.calls).toHaveLength(count);
+});
+
 it.each([false, true])('retains native CX tool/final carriers through journal/export/edit/clone and withdrawal (stream=%s)', async stream => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-codex-replay-')); roots.push(root);
   const f = fixture(), model = OPENAI_CODEX_MODELS[0]!.id, redactor = new CredentialRedactor(['sensitive']);

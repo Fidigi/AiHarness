@@ -244,7 +244,7 @@ function validateCredential(value: unknown): ProviderCredential {
   return credential;
 }
 
-const subscriptionToolGrants = new WeakMap<ProviderCredential, { grant: string; identity: string }>();
+const subscriptionToolGrants = new WeakMap<ProviderCredential, { grant: string; identity: string; current?: () => boolean }>();
 function subscriptionToolIdentity(credential: ProviderCredential): string | undefined {
   if (credential.type !== 'oauth') return undefined;
   const subscription = credential.subscription;
@@ -268,6 +268,10 @@ export function subscriptionToolWitness(credential: ProviderCredential | undefin
   const grant = credential && subscriptionToolGrant(credential);
   if (!grant || !sessionId || Buffer.byteLength(sessionId) > 256 || sessionId.includes('\0')) return undefined;
   return createHmac('sha256', grant).update('ai-harness/oauth-tool-witness/v1\0').update(sessionId).digest('hex');
+}
+/** Check the captured local slot without refreshing or accepting another resolved object. */
+export function isCurrentSubscriptionToolCredential(credential: ProviderCredential, sessionId: string, witness: string): boolean {
+  return subscriptionToolGrants.get(credential)?.current?.() === true && subscriptionToolWitness(credential, sessionId) === witness;
 }
 function storedCredentialValue(credential: ProviderCredential): string {
   return JSON.stringify({ ...credential, toolReplayGrant: subscriptionToolGrant(credential), revision: randomUUID() });
@@ -1108,6 +1112,16 @@ export class ProviderCredentialService {
     this.redactor.add(credential.refreshToken);
   }
 
+  private bindResolvedToolSlot(provider: string, credential: ProviderCredential, generation: number, stored?: string): ProviderCredential {
+    const record = subscriptionToolGrants.get(credential);
+    if (record) {
+      const memory = this.volatile.get(provider);
+      record.current = () => (this.generations.get(provider) ?? 0) === generation && this.volatile.get(provider) === memory
+        && (stored === undefined || this.options.store?.get(this.storageName(provider)) === stored);
+    }
+    return credential;
+  }
+
   private async resolveStored(
     provider: string,
     credential: ProviderCredential,
@@ -1122,7 +1136,8 @@ export class ProviderCredentialService {
       && getKimiCodingOAuthConfig(options.kimiOAuthHost).tokenUrl !== getKimiCodingOAuthConfig(credential.subscription.oauthHost).tokenUrl) return undefined;
     const now = options.now ?? Date.now();
     if (credential.type !== 'oauth' || credential.expiresAt === undefined || credential.expiresAt > now + 60_000) {
-      return { credential: bindSubscriptionToolGrant(structuredClone(credential), subscriptionToolGrant(credential)), descriptor: descriptor(provider, credential, source) };
+      const copy = bindSubscriptionToolGrant(structuredClone(credential), subscriptionToolGrant(credential));
+      return { credential: this.bindResolvedToolSlot(provider, copy, generation, expected), descriptor: descriptor(provider, credential, source) };
     }
     if (options.allowRefresh === false) return undefined;
     if (!credential.refreshToken || !options.oauth && !options.oauthRefresh && !credential.subscription) {
@@ -1135,8 +1150,9 @@ export class ProviderCredentialService {
     this.rememberCredential(refreshed);
     if (options.authorizeRefresh && !await options.authorizeRefresh()) return undefined;
     this.assertCurrent(provider, generation, options.signal);
+    let serialized: string | undefined;
     if (source === 'encrypted-store') {
-      const serialized = storedCredentialValue(refreshed);
+      serialized = storedCredentialValue(refreshed);
       const published = await this.options.store!.compareAndSet(this.storageName(provider), expected, serialized);
       if (!published) throw new ProviderCredentialError('credential-changed', 'The provider credential changed during resolution.');
       try {
@@ -1150,7 +1166,8 @@ export class ProviderCredentialService {
       this.generations.set(provider, generation + 1);
       this.volatile.set(provider, bindSubscriptionToolGrant(structuredClone(refreshed), subscriptionToolGrant(refreshed)));
     }
-    return { credential: refreshed, descriptor: descriptor(provider, refreshed, source) };
+    return { credential: this.bindResolvedToolSlot(provider, refreshed, serialized === undefined ? generation + 1 : generation, serialized),
+      descriptor: descriptor(provider, refreshed, source) };
   }
 
   private async refresh(

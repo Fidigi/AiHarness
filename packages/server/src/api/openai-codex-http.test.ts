@@ -87,6 +87,7 @@ it('owns native Codex HTTP login, encrypted restart/refresh, CX private replay a
   const finalEvents = replay.events.filter(event => !String(event.type).includes('function_call_arguments') && (event.item as { type?: string } | undefined)?.type !== 'function_call')
     .map(event => event.type === 'response.completed' ? { ...event, response: { ...(event.response as object), output: replay.items.filter(item => item.type !== 'function_call') } } : event);
   let privateActive = false, privateTurns = 0, sessionId: string | undefined;
+  let firstTools: { type: 'additional_tools'; role: 'developer'; tools: Array<{ name: string }> } | undefined;
   const marker = path.join(cwd, 'echo-effects');
   const calls: Array<{ url: string; method: string; body: string; authorization: string | null; account: string | null; apiKey: string | null }> = [];
   const responses = () => calls.filter(call => call.url.endsWith('/responses'));
@@ -188,21 +189,29 @@ it('owns native Codex HTTP login, encrypted restart/refresh, CX private replay a
         }
         privateActive = true; const before = responses().length;
         const response = await post('/api/agent/runs', { cwd, provider: 'openai-codex', model, input: generation === 1 ? 'probe' : 'continue',
-          ...(sessionId ? { sessionId } : {}), thinking: generation === 1 ? 'high' : 'xhigh', autoCompaction: false });
+          ...(sessionId ? { sessionId, toolPreset: 'chat-only' } : {}), thinking: generation === 1 ? 'high' : 'xhigh', autoCompaction: false });
         expect(response.status).toBe(202); const { run } = await response.json() as { run: { id: string; sessionId: string } }; sessionId = run.sessionId;
         await vi.waitFor(async () => expect(await fetch(base + '/api/agent/runs/' + run.id, { headers }).then(response => response.json())).toMatchObject({ phase: 'completed' }));
         expect(await readFile(marker, 'utf8')).toBe('effect\n');
         expect(responses()).toHaveLength(before + (generation === 1 ? 2 : 1));
         if (generation === 1) {
-          expect(JSON.parse(responses()[before]!.body).tools).toContainEqual(expect.objectContaining({ type: 'function', name: 'echo' }));
-          expect(JSON.parse(responses().at(-1)!.body).input).toEqual(toolInput);
+          const initial = JSON.parse(responses()[before]!.body);
+          expect(initial).not.toHaveProperty('tools'); firstTools = initial.input[0];
+          expect(firstTools).toMatchObject({ type: 'additional_tools', role: 'developer', tools: expect.arrayContaining([expect.objectContaining({ type: 'function', name: 'echo', strict: null })]) });
+          expect(JSON.parse(responses().at(-1)!.body).input).toEqual([firstTools, ...toolInput]);
         } else {
           expect(JSON.parse(responses().at(-1)!.body)).toMatchObject({ reasoning: { effort: 'high', summary: 'auto' },
-            input: [...toolInput, ...finalInput, exact.at(-1), { type: 'configuration_update', reasoning: { effort: 'xhigh' } }],
+            input: [firstTools, ...toolInput, ...finalInput, exact.at(-1),
+              { role: 'developer', content: `The following tools are no longer available. Do not call them:\n${firstTools!.tools.map(tool => `- ${tool.name}`).join('\n')}` },
+              { type: 'configuration_update', reasoning: { effort: 'xhigh' } }],
           });
         }
         const sessionFile = path.join(dataDir, 'sessions', run.sessionId + '.jsonl'), journal = await readFile(sessionFile, 'utf8');
-        const messages = journal.trim().split('\n').map(line => JSON.parse(line)).filter(entry => entry.type === 'message');
+        const entries = journal.trim().split('\n').map(line => JSON.parse(line));
+        const witnesses = entries.filter(entry => entry.type === 'loadout').flatMap(entry => entry.changes.toolReplayWitness ? [entry.changes.toolReplayWitness] : []);
+        expect(witnesses).toEqual([expect.stringMatching(/^[a-f0-9]{64}$/u)]);
+        expect(responses().some(call => call.body.includes(witnesses[0]))).toBe(false);
+        const messages = entries.filter(entry => entry.type === 'message');
         expect(messages).toContainEqual(expect.objectContaining({ role: 'assistant', provider: 'openai-codex', api: 'openai-codex-responses', model, blocks }));
         expect(messages).toContainEqual(expect.objectContaining({ role: 'tool', toolCallId: 'call_native|fc_native', content: 'result' }));
         expect(messages.filter(message => message.role === 'assistant').map(message => message.metadata?.providerThinkingLevel))
@@ -213,7 +222,7 @@ it('owns native Codex HTTP login, encrypted restart/refresh, CX private replay a
           const exported = await fetch(base + '/api/sessions/' + sessionId + '/export?format=json' + (complete ? '&includeOpaqueContinuations=true' : ''), { headers });
           expect(exported.status).toBe(200); expect(exported.headers.get('cache-control')).toBe('no-store');
           expect(Boolean(exported.headers.get('x-aiharness-export-warning'))).toBe(!complete);
-          const text = await exported.text(); expect(text).not.toContain(access); expect(text.includes('opaque-')).toBe(complete);
+          const text = await exported.text(); expect(text).not.toContain(access); expect(text).not.toContain(witnesses[0]); expect(text.includes('opaque-')).toBe(complete);
           expect(text.includes('textSignature')).toBe(complete); expect(text).toContain('visible thought');
           expect(await readFile(sessionFile, 'utf8')).toBe(journal);
         }

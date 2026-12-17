@@ -3165,14 +3165,15 @@ export class SessionManager {
     }, options);
   }
 
-  async recordSessionLoadout(sessionId: string, loadout: SessionLoadout, options: SessionBranchOptions = {}): Promise<LoadoutEntry | null> {
+  async recordSessionLoadout(sessionId: string, loadout: SessionLoadout, options: SessionBranchOptions = {}, checkSource?: () => void): Promise<LoadoutEntry | null> {
     const copied = copyLoadout(this.redactJson(copyLoadout(loadout)));
     const value: LoadoutEntry = { id: `loadout-${crypto.randomUUID()}`, type: 'loadout', version: SESSION_SCHEMA_VERSION,
       timestamp: Date.now(), changes: copied };
     return this.appendCustomSessionEntry(sessionId, value, () => {
+      checkSource?.();
       value.changes = loadoutChanges(this.getSessionLoadout(sessionId), copied);
       return Object.keys(value.changes).length ? undefined : false;
-    }, options);
+    }, options, checkSource ? { check: checkSource, authorize: async () => checkSource() } : undefined);
   }
 
   private async appendCustomSessionEntry<T extends CustomSessionEntry | CustomMessageEntry | ContextEditEntry | LoadoutEntry>(
