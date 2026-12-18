@@ -263,9 +263,13 @@ export function githubCopilotMessagesEffortFraming(model: string, messages: read
   return JSON.stringify({ ...messagesEffortPolicy, messages: [...markers, messagesEffortMarker(effort)] });
 }
 
-// Released Copilot Messages declarations with strict current schemas; no grant for retained older IDs or tool history.
-const copilotStrictMessages = new Set(['claude-fable-5', 'claude-fable-5.1', 'claude-fable-5.2', 'claude-haiku-4.5', 'claude-haiku-5.5',
+// Pinned released Messages profiles, excluding retained historical IDs.
+const releasedMessages = new Set(['claude-fable-5', 'claude-fable-5.1', 'claude-fable-5.2', 'claude-haiku-4.5', 'claude-haiku-5.5',
   'claude-opus-4.8', 'claude-opus-5.5', 'claude-sonnet-4.6', 'claude-sonnet-5', 'claude-sonnet-5.5']);
+
+export function githubCopilotPromptCache(model: GitHubCopilotModel): { short: number; long: number } | undefined {
+  return model.api === 'anthropic-messages' && releasedMessages.has(model.id) ? { short: 300, long: 3600 } : undefined;
+}
 
 export function githubCopilotMessagesBody(model: GitHubCopilotModel, messages: readonly Message[], options: GitHubCopilotChatOptions = {}, nativeAssistantContent?: unknown[]): Record<string, unknown> {
   if (model.api !== 'anthropic-messages') throw new Error('GitHub Copilot model protocol is unavailable.');
@@ -301,7 +305,7 @@ export function githubCopilotMessagesBody(model: GitHubCopilotModel, messages: r
       }
     } else rows.push({ role: 'user', content: images.length ? [...(message.content ? [{ type: 'text', text: message.content }] : []), ...images] : message.content });
   }
-  const currentSchemas = nativeAssistantContent !== undefined && copilotStrictMessages.has(model.id);
+  const currentSchemas = nativeAssistantContent !== undefined && releasedMessages.has(model.id);
   const tools: Array<Record<string, unknown>> = (options.tools ?? []).map(tool => {
     const strict = nativeAssistantContent !== undefined ? anthropicStrictToolSchema(tool.parameters, tool.constrainedSampling, currentSchemas) : undefined;
     const schema = strict ?? tool.parameters;

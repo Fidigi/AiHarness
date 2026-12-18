@@ -72,7 +72,7 @@ import { applyCompletionHistory, createCompletionCapture } from './completions-r
 import { copilotOpaqueOwners, copilotOpaqueStages, prepareCopilotOpaque } from './copilot-opaque-replay.js';
 import { createMistralCapture, mistralReplayMessages } from './mistral-replay.js';
 import { MISTRAL_DEFAULT_MODEL } from './mistral-metadata.js';
-import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassifierAccount, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotManagedResponsesEffort, githubCopilotMessagesEffortFraming, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, type GitHubCopilotChatOptions } from './github-copilot.js';
+import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassifierAccount, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotManagedResponsesEffort, githubCopilotMessagesEffortFraming, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, githubCopilotPromptCache, type GitHubCopilotChatOptions } from './github-copilot.js';
 import { subscriptionToolWitness, type ProviderOAuthCredential } from './credentials.js';
 import { OPENAI_CODEX_MODELS, OPENAI_CODEX_MODELS_URL, OPENAI_CODEX_RESPONSES_URL, openAICodexModel, openAICodexCredential, openAICodexHeaders, openAICodexBody, openAICodexAccountModels, openAICodexManagedEffort, codexSseFrames, type OpenAICodexChatOptions } from './openai-codex.js';
 import { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, OPENCODE_DEFAULT_MODEL, opencodeProfile, opencodeBase, opencodeHeaders, prepareOpenCodeMessage, prepareOpenCodeChat, prepareOpenCodeResponse, prepareOpenCodeOutputBudget, opencodeUsage, mergeOpenCodeUsage, opencodeReasoning, validateOpenCodeMessage, validateOpenCodeChat, opencodeMessageText, opencodeStreamValidator, opencodeFailure, opencodeGoogleBody } from './opencode.js';
@@ -6376,11 +6376,15 @@ export class GitHubCopilotProvider extends AiProvider {
   override canDiscoverModels(): boolean { return true; }
   override isModelDiscoveryAuthoritative(): boolean { return true; }
   override getPublishedModels(): readonly PublishedModelMetadata[] {
-    return GITHUB_COPILOT_MODELS.map(model => ({ id: model.id, name: model.name, api: model.api,
-      contextWindow: model.contextWindow, maxOutputTokens: model.maxTokens,
-      capabilities: { reasoning: model.reasoning, imageInput: model.input.includes('image'), toolCalls: true },
-      ...(model.reasoning ? model.thinkingLevelMap ? { thinkingLevelMap: { ...model.thinkingLevelMap } } : {} : { thinkingLevelMap: null }),
-    }));
+    const owned = nativeGitHubCopilotReplay.has(this);
+    return GITHUB_COPILOT_MODELS.map(model => {
+      const promptCache = owned ? githubCopilotPromptCache(model) : undefined;
+      return { id: model.id, name: model.name, api: model.api, contextWindow: model.contextWindow, maxOutputTokens: model.maxTokens,
+        capabilities: { reasoning: model.reasoning, imageInput: model.input.includes('image'), toolCalls: true },
+        ...(promptCache ? { promptCache } : {}),
+        ...(model.reasoning ? model.thinkingLevelMap ? { thinkingLevelMap: { ...model.thinkingLevelMap } } : {} : { thinkingLevelMap: null }),
+      };
+    });
   }
   override getModelApi(model = this.config.model!): string { return githubCopilotModel(model).api; }
   override setConfiguredModel(model: string): void { githubCopilotModel(model); super.setConfiguredModel(model); }

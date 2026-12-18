@@ -13,6 +13,7 @@ import { streamProviderTurn } from '../agent/provider-turn.js';
 import { AgentAbortError, runToolLoop } from '../agent/tool-loop.js';
 import { serializeSessionForExport } from '../sessions/serialization.js';
 import { estimateCanonicalProviderRequest } from '../agent/provider-request-estimate.js';
+import { getSessionCacheWarmingStatus } from './cache-warmer.js';
 import { GITHUB_COPILOT_MODELS, type GitHubCopilotChatOptions } from './github-copilot.js';
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from './provider-network.js';
 import { ProviderContextOverflowError } from './context-overflow.js';
@@ -446,6 +447,27 @@ it('attributes Copilot Messages effort to the admitted wire marker after a reque
     expect((await send()).providerThinkingLevel).toBeUndefined();
     expect(JSON.parse(String(peer.mock.calls[1]?.[1]?.body)).messages.some((row: { role: string }) => row.role === 'system')).toBe(false);
   } finally { await registry.unloadAll(); }
+});
+
+it('keeps foreground Copilot cache annotations without scheduling unpriced warming', async () => {
+  const model = 'claude-haiku-5.5', providerName = 'github-copilot', provider = candidate(model);
+  const manager = new SessionManager(), extensionRegistry = new ExtensionRegistry(), { id } = await manager.create();
+  const seed = fixture.rows.find(row => row.model === 'claude-fable-5.1' && row.case === 'user')!.responseEvents;
+  const peer = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => response(seed));
+  try {
+    for (const retention of ['short', 'long'] as const) {
+      await manager.addMessage(id, { role: 'user', content: `Ordinary ${retention} turn` });
+      const answer = await streamProviderTurn({ provider, providerName, model, sessionId: id, sessionManager: manager, routeReason: 'user',
+        messages: manager.get(id)!.messages, tools: [], extensionRegistry, cacheRetention: retention, cacheWarming: 'idle', thinking: 'off', maxRetries: 0 });
+      expect(answer.content).toBe('ok');
+      const body = JSON.parse(String(peer.mock.calls.at(-1)?.[1]?.body));
+      expect(body.messages.findLast((row: { role: string }) => row.role === 'user').content.at(-1).cache_control)
+        .toEqual({ type: 'ephemeral', ...(retention === 'long' ? { ttl: '1h' } : {}) });
+      expect(body.thinking).toEqual({ type: 'disabled' });
+      expect(getSessionCacheWarmingStatus(manager, id)).toEqual({ state: 'inactive', reason: 'cache lifetime unavailable or unsafe replay' });
+    }
+    expect(peer).toHaveBeenCalledTimes(2);
+  } finally { await extensionRegistry.unloadAll(); }
 });
 
 it('charges managed Copilot Messages effort before dispatch', async () => {

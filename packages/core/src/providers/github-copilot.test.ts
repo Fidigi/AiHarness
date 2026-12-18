@@ -24,6 +24,9 @@ const archivedModels = fixture.models.map(model => model.id === 'gemini-3.8-flas
     max: model.id === 'kimi-k3' ? 'max' : null },
 } : model.id === 'claude-sonnet-5.5' ? { ...model, thinkingLevelMap: { ...model.thinkingLevelMap, off: null } } : model);
 
+const releasedMessages = ['claude-fable-5', 'claude-fable-5.1', 'claude-fable-5.2', 'claude-haiku-4.5', 'claude-haiku-5.5',
+  'claude-opus-4.8', 'claude-opus-5.5', 'claude-sonnet-4.6', 'claude-sonnet-5', 'claude-sonnet-5.5'];
+
 afterEach(() => vi.restoreAllMocks());
 
 describe('GitHub Copilot catalogue and request intent', () => {
@@ -32,6 +35,7 @@ describe('GitHub Copilot catalogue and request intent', () => {
     const expected = archivedModels.map(model => ({ id: model.id, name: model.name, api: model.api,
       contextWindow: model.contextWindow, maxOutputTokens: model.maxTokens,
       capabilities: { reasoning: model.reasoning, imageInput: model.input.includes('image'), toolCalls: true },
+      ...(releasedMessages.includes(model.id) ? { promptCache: { short: 300, long: 3600 } } : {}),
       ...(model.reasoning ? model.thinkingLevelMap ? { thinkingLevelMap: model.thinkingLevelMap } : {} : { thinkingLevelMap: null }),
     }));
     const actual = getProviderPublishedModels(provider);
@@ -40,7 +44,16 @@ describe('GitHub Copilot catalogue and request intent', () => {
     actual![0].contextWindow = 1;
     if (actual![0].thinkingLevelMap) actual![0].thinkingLevelMap.off = 'forged';
     expect(getProviderPublishedModels(provider)!.filter(model => archived.has(model.id))).toEqual(expected);
-    expect(actual!.every(model => model.pricing === undefined && model.promptCache === undefined)).toBe(true);
+    expect(actual!.every(model => model.pricing === undefined)).toBe(true);
+    expect(actual!.filter(model => model.promptCache).map(model => model.id)).toEqual(releasedMessages);
+    expect(actual!.filter(model => model.promptCache).every(model => model.promptCache!.short === 300 && model.promptCache!.long === 3600)).toBe(true);
+    const raw = provider.getPublishedModels();
+    const cache = raw.find(model => model.id === 'claude-fable-5.2')!.promptCache;
+    if (cache) cache.short = 10;
+    expect(provider.getPublishedModels().find(model => model.id === 'claude-fable-5.2')?.promptCache).toEqual({ short: 300, long: 3600 });
+    class Derived extends GitHubCopilotProvider {}
+    expect(new Derived({ type: 'github-copilot', model: 'claude-fable-5.2' }, async () => undefined).getPublishedModels()
+      .every(model => model.promptCache === undefined)).toBe(true);
   });
 
   it('requires fresh account discovery for availability and fails closed offline, after logout, or on discovery failure', async () => {
@@ -113,7 +126,7 @@ describe('GitHub Copilot catalogue and request intent', () => {
     const provider = new GitHubCopilotProvider({ type: 'github-copilot', model }, async () => credential);
     expect(provider.getPublishedModels().find(row => row.id === model)).toEqual({ id: model, name: 'Claude Fable 5.2', api: 'anthropic-messages',
       contextWindow: 1_000_000, maxOutputTokens: 128_000, capabilities: { reasoning: true, imageInput: true, toolCalls: true },
-      thinkingLevelMap: { off: null, xhigh: 'xhigh', max: 'max' } });
+      thinkingLevelMap: { off: null, xhigh: 'xhigh', max: 'max' }, promptCache: { short: 300, long: 3600 } });
     const peer = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected request'));
     expect(await provider.getAvailableModels()).toEqual(['claude-fable-5.1']);
     await expect(provider.chat([message('user')])).rejects.toThrow('GitHub Copilot request failed.');

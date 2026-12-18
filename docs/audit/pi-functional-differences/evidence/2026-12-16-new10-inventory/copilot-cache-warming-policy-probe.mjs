@@ -5,6 +5,7 @@ import { getPromptCacheTtlMs, getCacheWarmingDelayMs, isCacheWarmingReplayable, 
 import { GitHubCopilotProvider, SessionManager, ExtensionRegistry, streamProviderTurn, getSessionCacheWarmingStatus,
   closeProviderNetworkDispatchers } from '/app/packages/core/dist/index.js';
 
+const passive = process.argv.includes('--passive-ttl');
 const owner = 'github-copilot', api = 'anthropic-messages', model = 'claude-fable-5.2', key = 'disposable-cache-policy-probe';
 const catalogue = version => JSON.parse(readFileSync(`/catalogues/${version}/github-copilot.json`))[api];
 const old = catalogue('old'), released = catalogue('new'), rows = Object.values(released);
@@ -19,11 +20,18 @@ assert.equal(getCacheWarmingDelayMs(getPromptCacheTtlMs(profile, { cacheRetentio
 const decision = evaluateCacheWarming(profile, 300_000, 'idle');
 assert.equal(decision.economicsAvailable, true);
 assert.equal(decision.action, 'warm'); // Catalogue economics only, not a quoted Copilot subscription tariff.
-const provider = new GitHubCopilotProvider({ type: owner, model }, async () => ({ version: 1, type: 'oauth', accessToken: key,
-  expiresAt: Date.now() + 60_000, subscription: { provider: owner, availableModelIds: [model] } }));
-const metadata = provider.getPublishedModels().find(row => row.id === model);
-assert.equal(metadata.pricing, undefined);
-assert.equal(metadata.promptCache, undefined);
+const foreground = passive ? 'claude-haiku-5.5' : model;
+const provider = new GitHubCopilotProvider({ type: owner, model: foreground }, async () => ({ version: 1, type: 'oauth', accessToken: key,
+  expiresAt: Date.now() + 60_000, subscription: { provider: owner, availableModelIds: [foreground] } }));
+const metadata = provider.getPublishedModels();
+assert.ok(metadata.every(row => row.pricing === undefined));
+const nativeTtls = metadata.filter(row => row.promptCache);
+assert.equal(nativeTtls.length, passive ? rows.length : 0);
+for (const row of nativeTtls) {
+  const pin = released[`chat:${row.id}`];
+  assert.equal(row.api, api);
+  for (const tier of ['short', 'long']) assert.equal(row.promptCache[tier] * 1000, getPromptCacheTtlMs(pin, { cacheRetention: tier }));
+}
 const { rows: archive } = JSON.parse(readFileSync('/app/tests/fixtures/github-copilot-routing-reference.json'));
 const events = archive.find(row => row.model === 'claude-fable-5.1' && row.case === 'user').responseEvents;
 const posted = [];
@@ -39,8 +47,9 @@ try {
   const statuses = [];
   for (const retention of ['short', 'long']) {
     await manager.addMessage(id, { role: 'user', content: `Ordinary ${retention} request` });
-    const reply = await streamProviderTurn({ provider, providerName: owner, model, routeReason: 'user', sessionManager: manager, sessionId: id,
-      messages: manager.get(id).messages, tools: [], extensionRegistry: registry, cacheWarming: 'idle', cacheRetention: retention, thinking: 'low', maxRetries: 0 });
+    const reply = await streamProviderTurn({ provider, providerName: owner, model: foreground, routeReason: 'user', sessionManager: manager, sessionId: id,
+      messages: manager.get(id).messages, tools: [], extensionRegistry: registry, cacheWarming: 'idle', cacheRetention: retention,
+      thinking: passive ? 'off' : 'low', maxRetries: 0 });
     assert.equal(reply.content, 'ok');
     const row = posted.at(-1).messages.findLast(item => item.role === 'user');
     assert.deepEqual(row.content.at(-1).cache_control, { type: 'ephemeral', ...(retention === 'long' ? { ttl: '1h' } : {}) });
@@ -48,6 +57,7 @@ try {
   }
   assert.deepEqual(statuses, Array(2).fill({ state: 'inactive', reason: 'cache lifetime unavailable or unsafe replay' }));
   assert.equal(posted.length, 2);
+  if (passive) assert.ok(posted.every(body => body.model === foreground && body.thinking?.type === 'disabled'));
   console.log(JSON.stringify({ releasedProfilesWith5MinuteAnd1HourTtl: rows.length, syntheticPromptTokensForDecision: 300_000,
-    pinnedCatalogueDecision: decision.action, nativeOrdinaryRequests: posted.length, nativeWarmingScheduled: 0 }));
+    pinnedCatalogueDecision: decision.action, nativeProfilesWithTtl: nativeTtls.length, nativeOrdinaryRequests: posted.length, nativeWarmingScheduled: 0 }));
 } finally { await registry.unloadAll(); await closeProviderNetworkDispatchers(); }
