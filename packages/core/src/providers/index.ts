@@ -6293,6 +6293,10 @@ class GitHubCopilotCompletionsDelegate extends OpenAiProvider {
   }
 }
 
+// Released Copilot Responses profiles admit current tool schemas independently of the session-tool witness.
+const copilotCurrentResponseTools = new Set(['gpt-5.3-codex', 'gpt-5.4-nano', 'gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-6-astra', 'gpt-6-luna',
+  'gpt-6-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'grok-4.5', 'grok-4.6', 'grok-4.7',
+  'mai-code-1.1-flash', 'mai-code-2', 'mai-code-2-flash']);
 // Released Copilot profiles whose late plain developer messages are independently bound.
 const copilotLateSystems = new Set(['gpt-5.3-codex', 'mai-code-1.1-flash', 'mai-code-2', 'mai-code-2-flash']);
 class GitHubCopilotResponsesDelegate extends OpenAiResponsesProvider {
@@ -6309,10 +6313,8 @@ class GitHubCopilotResponsesDelegate extends OpenAiResponsesProvider {
     const owner = { provider: 'github-copilot', api: this.route.model.api, model: body.model };
     const effort = githubCopilotManagedResponsesEffort(body.model, options?.thinking);
     nativeResponsesOwners.set(body, owner); applyResponsesReplay(body, history, owner, effort !== undefined);
-    if (responsesToolHistoryAdmission(options)) {
-      applyNativeResponsesToolPolicy(body, options, true);
-      projectResponsesToolHistory(this, body, options);
-    }
+    if (copilotCurrentResponseTools.has(body.model)) applyNativeResponsesToolPolicy(body, options, this.route.model.compat?.supportsOpenAIGrammarTools === true);
+    if (responsesToolHistoryAdmission(options)) projectResponsesToolHistory(this, body, options);
     if (effort) applyResponsesEffort(body, effort);
     applyResponsesWholeIdHistory(body, history, owner, name => nativeResponsesGrammarProperty(body, name));
     return body;

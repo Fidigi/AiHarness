@@ -320,10 +320,15 @@ try {
         ...Array(turnCount - 2).fill(`https://api.${rotatedTier}.githubcopilot.com` + inferencePath)]);
     } else {
     const extension = cwd + '/systems.mjs';
-    if (lateSystems) await writeFile(extension, `export default api => api.before('before:provider', data => ({...data,
-      options:{...data.options,systemPrompt:'Initial instruction'}, messages:[...data.messages,
-      {id:'empty-system',role:'system',content:'',timestamp:new Date(0)}, {id:'late-system',role:'system',content:'Late CLI instruction',timestamp:new Date(0)}]}));`);
-    const args = ['--approve', '--no-extensions', '--no-context-files', '--no-tools', ...(lateSystems ? ['-e', extension] : []), '--provider', 'github-copilot', '--model', model,
+    const current = [{ name: 'echo', description: 'Optional current argument', parameters: { type: 'object', properties: { value: { type: 'string' } } } },
+      { name: 'strict_echo', description: 'Strict current argument', parameters: { type: 'object', properties: { value: { type: 'string' } } } }];
+    if (lateSystems) await writeFile(extension, `export default api => {
+      for(const tool of ${JSON.stringify(current)}) api.registerTool({...tool,execute(){throw new Error('No tool call expected.');}});
+      api.before('before:provider', data => ({...data, options:{...data.options,systemPrompt:'Initial instruction',tools:data.options.tools.map(tool => tool.name === 'strict_echo'
+        ? {...tool,constrainedSampling:{type:'json_schema',strict:'require'}} : tool)}, messages:[...data.messages,
+        {id:'empty-system',role:'system',content:'',timestamp:new Date(0)}, {id:'late-system',role:'system',content:'Late CLI instruction',timestamp:new Date(0)}]}));
+    };`);
+    const args = ['--approve', '--no-extensions', '--no-context-files', ...(lateSystems ? ['-e', extension, '--tools', 'echo,strict_echo'] : ['--no-tools']), '--provider', 'github-copilot', '--model', model,
       '--thinking', 'off', '--session-dir', sessions, '--session-id', 'copilot-terminal', ...(mode === 'print' ? ['--print'] : ['--mode', mode]), ...(mode === 'rpc' ? [] : ['probe'])];
     const input = mode === 'rpc' ? JSON.stringify({ type: 'prompt', id: 'copilot', message: 'probe' }) + '\n' : '';
     const turn = await run(args, input);
@@ -334,8 +339,14 @@ try {
     const journal = await readFile(sessions + '/copilot-terminal.jsonl', 'utf8');
     assert(journal.trim().split('\n').map(line => JSON.parse(line)).some(record => record.type === 'message' && record.role === 'assistant'
       && record.provider === 'github-copilot' && record.model === model && record.api === 'openai-responses'));
-    if (lateSystems) assert.deepEqual(JSON.parse(calls.at(-1).body).input, [{ role: 'developer', content: 'Initial instruction' },
-      { role: 'user', content: [{ type: 'input_text', text: 'probe' }] }, { role: 'developer', content: 'Late CLI instruction' }]);
+    if (lateSystems) {
+      const body = JSON.parse(calls.at(-1).body);
+      assert.deepEqual(body.input, [{ role: 'developer', content: 'Initial instruction' }, { role: 'user', content: [{ type: 'input_text', text: 'probe' }] },
+        { role: 'developer', content: 'Late CLI instruction' }]);
+      assert.deepEqual(body.tools, [{ type: 'function', ...current[0], strict: false }, { type: 'function', ...current[1], strict: true,
+        parameters: { type: 'object', properties: { value: { anyOf: [{ type: 'string' }, { type: 'null' }] } }, required: ['value'], additionalProperties: false } }]);
+      assert.equal(body.tool_choice, undefined);
+    }
     assert.equal((await stat(agent + '/credentials.enc')).mode & 0o777, 0o600);
     const encrypted = await readFile(agent + '/credentials.enc', 'utf8');
     const logout = await run(['auth', 'logout', 'github-copilot']); assert.equal(logout.code, 0, JSON.stringify(logout));

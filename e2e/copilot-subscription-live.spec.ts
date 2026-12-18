@@ -360,7 +360,10 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
         expect(sent[2]!.reasoning).toEqual({ effort: 'medium', summary: 'auto' });
         expected.push({ role: 'developer', content: `The following tools are no longer available. Do not call them:\n${(initial.tools as Item[]).map(tool => `- ${tool.name}`).join('\n')}` }, effort('xhigh'));
       }
-      if (lateSystems) expected.push({ role: 'developer', content: 'Late browser instruction' });
+      if (lateSystems) {
+        expected.push({ role: 'developer', content: 'Late browser instruction' });
+        for (const body of sent) expect(body.tools).toContainEqual(expect.objectContaining({ type: 'function', name: 'echo', strict: false }));
+      }
       if (gemini4) expect(sent[2]!.reasoning_effort).toBe('high');
       if (fable52) for (const body of sent) expect(body.tools).toContainEqual(expect.objectContaining({ name: 'echo', strict: true,
         input_schema: { type: 'object', properties: { x: { type: 'number' } }, required: ['x'], additionalProperties: false } }));

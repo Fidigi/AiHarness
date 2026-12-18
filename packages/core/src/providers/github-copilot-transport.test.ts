@@ -55,6 +55,12 @@ function expectedCurrentMessagesSchemas(body: Record<string, unknown>, model: st
     if (schema && Object.hasOwn(schema, 'additionalProperties')) item.input_schema.additionalProperties = schema.additionalProperties;
   }
 }
+const currentArchivedResponses = new Set(['gpt-5.3-codex', 'gpt-5.4-nano', 'gpt-5.6-luna', 'gpt-5.6-sol',
+  'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol', 'grok-4.5', 'grok-4.6', 'grok-4.7', 'mai-code-1.1-flash']);
+function expectedCurrentResponsesSchemas(body: Record<string, unknown>, model: string) {
+  // The checked-in capture predates explicit non-strict Responses declarations. Compare every other field unchanged.
+  if (currentArchivedResponses.has(model) && Array.isArray(body.tools)) for (const tool of body.tools) tool.strict = false;
+}
 function response(events: unknown[]): Response {
   const responses = typeof (events[0] as { type?: string } | undefined)?.type === 'string';
   return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + (responses ? '' : 'data: [DONE]\n\n'), { headers: { 'content-type': 'text/event-stream' } });
@@ -100,6 +106,65 @@ it.each(['claude-fable-5.2', 'claude-haiku-4.5', 'claude-sonnet-5.5'])('lowers o
     expect(JSON.parse(String(peer.mock.calls[2]?.[1]?.body)).output_config).toEqual({ effort: 'low' });
   }
 });
+
+it.each([['gpt-5.3-codex', true], ['gpt-6.1-sol', true], ['mai-code-2', false], ['grok-4.7', false]] as const)(
+  'lowers only caller-owned current Responses tools for %s (grammar: %s)', async (model, supportsGrammar) => {
+    const seed = fixture.rows.find(row => row.model === 'gpt-5-mini' && row.case === 'user')!.responseEvents;
+    const output = [{ type: 'message', id: 'msg_reply', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text: 'ok', annotations: [] }] },
+      { type: 'custom_tool_call', id: 'ctc_probe', call_id: 'call_probe', name: 'spell_word', input: 'abc' }];
+    const complete = [{ type: 'response.completed', response: { status: 'completed', output } }];
+    const peer = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => response(supportsGrammar ? complete : seed));
+    const provider = candidate(model), messages = history('user', model);
+    const loose = tools[0]!;
+    const strict = { name: 'strict_echo', description: 'Echo a string', parameters: { type: 'object', properties: { value: { type: 'string' } } },
+      constrainedSampling: { type: 'json_schema' as const, strict: 'require' as const } };
+    const preferred = { name: 'prefer_echo', description: 'A schema outside the strict subset', parameters: { type: 'object',
+      properties: { value: { $ref: '#/$defs/value' } }, $defs: { value: { type: 'number' } } },
+      constrainedSampling: { type: 'json_schema' as const, strict: 'prefer' as const } };
+    const grammar = { name: 'spell_word', description: 'Spell a word', parameters: { type: 'object', properties: { value: { type: 'string' } }, required: ['value'] },
+      constrainedSampling: { type: 'grammar' as const, variants: { openai_regex: '[a-z]+' } } };
+    const declarations = [loose, strict, preferred, grammar], before = structuredClone(declarations);
+    const wire = () => JSON.parse(String(peer.mock.calls.at(-1)?.[1]?.body));
+    const rows = () => wire().input as Record<string, unknown>[];
+    const asFunction = ({ name, description, parameters }: providers.ChatToolDefinition, strict = false) => ({ type: 'function', name, description, parameters, strict });
+    const result = await provider.chat(messages, { tools: declarations });
+    expect(result).toMatchObject({ provider: 'github-copilot', api: 'openai-responses', model, content: 'ok' });
+    expect(declarations).toEqual(before);
+    expect(wire().tools).toEqual([asFunction(loose), asFunction({ ...strict, parameters: { type: 'object',
+      properties: { value: { anyOf: [{ type: 'string' }, { type: 'null' }] } }, required: ['value'], additionalProperties: false } }, true), asFunction(preferred),
+      supportsGrammar ? { type: 'custom', name: grammar.name, description: grammar.description, format: { type: 'grammar', syntax: 'regex', definition: '[a-z]+' } }
+        : asFunction(grammar)]);
+    expect(peer.mock.calls[0]?.[0]).toBe('https://api.individual.githubcopilot.com/responses');
+    expect(rows().some(row => row.type === 'additional_tools')).toBe(false);
+    expect(wire()).not.toHaveProperty('tool_choice');
+    if (supportsGrammar) {
+      expect(result.toolCalls).toEqual([{ name: grammar.name, id: 'call_probe|ctc_probe', input: { value: 'abc' } }]);
+      const continuation: Message[] = [...messages, { role: 'assistant', id: 'reply', timestamp: new Date(2), content: result.content,
+        blocks: result.blocks, toolCalls: result.toolCalls, provider: result.provider, api: result.api, model: result.model },
+        { role: 'tool', id: 'result', toolCallId: 'call_probe|ctc_probe', content: 'result', timestamp: new Date(3) }];
+      await provider.chat(continuation, { tools: [grammar] });
+      const index = rows().findIndex(row => row.type === 'custom_tool_call');
+      expect(index).toBeGreaterThan(-1);
+      expect(rows().slice(index, index + 2)).toEqual([
+        { type: 'custom_tool_call', id: 'ctc_probe', call_id: 'call_probe', name: grammar.name, input: 'abc' },
+        { type: 'custom_tool_call_output', call_id: 'call_probe', output: 'result' },
+      ]);
+      peer.mockResolvedValueOnce(response(seed));
+      expect((await provider.chat(continuation, { tools: [loose] })).toolCalls).toBeUndefined();
+      expect(rows().some(row => row.type === 'additional_tools' || row.type === 'custom_tool_call' || row.type === 'custom_tool_call_output')).toBe(false);
+      expect(wire().tools).toEqual([asFunction(loose)]);
+    } else expect(result.toolCalls).toBeUndefined();
+    peer.mockResolvedValueOnce(response(complete));
+    await expect(provider.chat(messages, { tools: [loose] })).rejects.toThrow('GitHub Copilot request failed.');
+    const count = peer.mock.calls.length;
+    const unsupported = { ...preferred, constrainedSampling: strict.constrainedSampling };
+    await expect(provider.chat(messages, { tools: [unsupported] })).rejects.toThrow('GitHub Copilot request failed.');
+    expect(peer).toHaveBeenCalledTimes(count);
+    class Derived extends providers.GitHubCopilotProvider {}
+    peer.mockImplementation(async () => response(seed));
+    await new Derived({ type: 'github-copilot', model }, async () => credential()).chat(messages, { tools: declarations });
+    expect(wire().tools).toEqual(declarations.map(({ name, description, parameters }) => ({ type: 'function', name, description, parameters })));
+  });
 
 it('replays a removed Copilot Responses declaration only within its witnessed local grant', async () => {
   const root = await mkdtemp(join(tmpdir(), 'aih-copilot-tools-'));
@@ -515,6 +580,7 @@ describe('Copilot A/C/R transport', () => {
         expect(posted?.url).toBe('https://api.individual.githubcopilot.com' + request.path);
         const expected = structuredClone(request.body);
         expectedCurrentMessagesSchemas(expected, row.model, row.api, continuation.tools);
+        expectedCurrentResponsesSchemas(expected, row.model);
         if (row.api === 'anthropic-messages' && 'name' in request && request.name === 'expurgated') {
           // Deliberate privacy divergence: the SDK emits a redacted block with no data after expurgation.
           // Never repair/replay that missing opaque payload. Preserve the unmodified capture in the fixture.
@@ -605,6 +671,7 @@ describe('Copilot A/C/R transport', () => {
         expect(init?.method).toBe('POST');
         const expected = structuredClone(row.expectedBody);
         expectedCurrentMessagesSchemas(expected, model.id, model.api, tools);
+        expectedCurrentResponsesSchemas(expected, model.id);
         if (row.case === 'thinking' && ['gemini-3.8-flash', 'kimi-k3'].includes(model.id)) expected.reasoning_effort = 'high';
         if (row.case === 'thinking' && ['gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol'].includes(model.id)) {
           expected.reasoning = { effort: 'medium', summary: 'auto' };

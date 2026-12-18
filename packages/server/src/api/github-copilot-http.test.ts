@@ -105,8 +105,10 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
     await writeFile(path.join(extensions, 'late-system.mjs'), `export default api => api.before('before:provider', data => {
       if (data.model === '${newFable}') return {...data, options:{...data.options,tools:data.options.tools.map(tool => tool.name === 'echo'
         ? {...tool,constrainedSampling:{type:'json_schema',strict:'require'}} : tool)}};
-      return data.messages.at(-1)?.content === 'MAI chronology' ? {...data, options:{...data.options,systemPrompt:'Initial instruction'}, messages:[...data.messages,
-      {id:'empty-system',role:'system',content:'',timestamp:new Date(0)}, {id:'late-system',role:'system',content:'Late HTTP instruction',timestamp:new Date(0)}]} : data;
+      return data.messages.at(-1)?.content === 'MAI chronology' ? {...data, options:{...data.options,systemPrompt:'Initial instruction',
+        tools:data.options.tools.map(tool => data.model === 'mai-code-2' && tool.name === 'echo'
+          ? {...tool,constrainedSampling:{type:'json_schema',strict:'require'}} : tool)}, messages:[...data.messages,
+        {id:'empty-system',role:'system',content:'',timestamp:new Date(0)}, {id:'late-system',role:'system',content:'Late HTTP instruction',timestamp:new Date(0)}]} : data;
     });`);
     const store = new EncryptedCredentialStore(file, master), credentials = new ProviderCredentialService({ store });
     await credentials.load();
@@ -128,7 +130,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       const post = (route: string, body: unknown) => fetch(base + route, { method: 'POST', headers, body: JSON.stringify(body) });
       const chat = async (model: string, input = 'probe', thinking?: 'low' | 'xhigh', sessionId?: string) => {
         const response = await post('/api/agent/runs', { cwd, provider: 'github-copilot', model, input, thinking, sessionId,
-          toolPreset: 'chat-only', autoCompaction: false });
+          toolPreset: input === 'MAI chronology' ? 'default' : 'chat-only', autoCompaction: false });
         expect(response.status).toBe(202);
         const { run } = await response.json() as { run: { id: string; sessionId: string } };
         await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(result => result.json()))
@@ -214,7 +216,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
             expect(calls.at(-1)).toMatchObject({ url: `${endpoint}/responses`, authorization: `Bearer ${token}`, body: { model, input: [
               { role: 'developer', content: 'Initial instruction' }, { role: 'user', content: [{ type: 'input_text', text: 'MAI chronology' }] },
               { role: 'developer', content: 'Late HTTP instruction' },
-            ] } });
+            ], tools: expect.arrayContaining([{ type: 'function', ...continuation.tools[0], strict: model === 'mai-code-2' }]) } });
           }
         }
         const geminiEffort = generation === 1 ? 'low' : 'xhigh';
