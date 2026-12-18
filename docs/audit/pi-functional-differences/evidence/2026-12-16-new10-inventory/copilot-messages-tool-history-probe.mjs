@@ -10,7 +10,8 @@ import { normalizeContext as newContext } from '/reference/node_modules/@earendi
 import { GitHubCopilotProvider, SessionManager, JsonlSessionStore, ExtensionRegistry, streamProviderTurn, closeProviderNetworkDispatchers,
   EncryptedCredentialStore, ProviderCredentialService } from '/app/packages/core/dist/index.js';
 
-const api = 'anthropic-messages', provider = 'github-copilot', apiKey = 'disposable-copilot-messages-tools', model = 'claude-fable-5.2';
+const api = 'anthropic-messages', provider = 'github-copilot', apiKey = 'disposable-copilot-messages-tools';
+const owned = process.argv.includes('--owned');
 const catalogue = version => JSON.parse(readFileSync(`/catalogues/${version}/github-copilot.json`))[api];
 const before = catalogue('old'), released = Object.values(catalogue('new')).filter(row => row.compat.supportsMidConvoToolChanges);
 assert.equal(released.length, 7);
@@ -27,6 +28,7 @@ const posted = [], peer = async (target, init) => {
   return new Response(events.map(event => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
 };
 const root = await mkdtemp(join(tmpdir(), 'aih-owned-messages-history-')), extensionRegistry = new ExtensionRegistry();
+const oracle = new Map();
 try {
   for (const profile of released) {
     const transcript = [ { role: 'system', content: '', toolsAdded: [oldTool], timestamp: 0 }, user('Initial'),
@@ -46,29 +48,42 @@ try {
     assert.deepEqual(updates.map(item => item.type), ['tool_removal', 'tool_addition']);
     assert.equal(updates[0].tool.name, oldTool.name);
     assert.equal(updates[1].tool.definition.name, newTool.name);
+    oracle.set(profile.id, { initial: pinned.body.tools, updates });
   }
   globalThis.fetch = peer;
   const open = () => new ProviderCredentialService({ store: new EncryptedCredentialStore(join(root, 'credentials.enc'), 'synthetic-messages-history-master') });
+  const nativeModels = owned ? released.map(row => row.id) : ['claude-fable-5.2'];
   let credentials = open(); await credentials.load(); await credentials.setOAuth(provider, { accessToken: apiKey, refreshToken: 'disposable-messages-history-grant',
-    expiresAt: Date.now() + 60 * 60_000, subscription: { provider, availableModelIds: [model] } });
-  const native = new GitHubCopilotProvider({ type: provider, model }, async signal => (await credentials.resolve(provider, { env: {}, subscriptionProvider: provider, signal }))?.credential);
-  const manager = () => new SessionManager({ store: new JsonlSessionStore(join(root, 'sessions')) });
-  let sessionManager = manager(); const { id } = await sessionManager.create({ cwd: root, model });
-  const send = async (content, tool) => {
-    await sessionManager.addMessage(id, { role: 'user', content });
-    const reply = await streamProviderTurn({ provider: native, providerName: provider, model, routeReason: 'user', sessionManager, sessionId: id,
-      messages: sessionManager.get(id).messages, tools: [tool], extensionRegistry, cacheWarming: 'off', cacheRetention: 'none', maxRetries: 0 });
-    assert.equal(reply.content, 'ok');
-    await sessionManager.addMessage(id, { role: 'assistant', content: reply.content, provider, model, api });
-  };
-  await send('Initial', oldTool);
-  sessionManager = manager(); await sessionManager.loadFromStore(id); credentials = open(); await credentials.load();
-  await send('Next', newTool);
-  const [first, cold] = posted.slice(-2).map(row => row.body);
-  assert.deepEqual(first.tools.map(tool => tool.name), [oldTool.name]);
-  assert.deepEqual(cold.tools.map(tool => tool.name), [newTool.name]);
-  assert(!JSON.stringify(cold).includes(oldTool.description));
-  assert(!JSON.stringify(cold).includes('tool_addition'));
-  assert(!JSON.stringify(cold).includes('tool_removal'));
-  console.log(JSON.stringify({ pinnedModelPairs: released.length, nativeRequests: 2, totalIntercepted: posted.length, nativeColdReplaysOfRetiredSchema: 0 }));
+    expiresAt: Date.now() + 60 * 60_000, subscription: { provider, availableModelIds: nativeModels } });
+  for (const model of nativeModels) {
+    const native = new GitHubCopilotProvider({ type: provider, model }, async signal => (await credentials.resolve(provider, { env: {}, subscriptionProvider: provider, signal }))?.credential);
+    const manager = () => new SessionManager({ store: new JsonlSessionStore(join(root, 'sessions')) });
+    let sessionManager = manager(); const { id } = await sessionManager.create({ cwd: root, model });
+    const send = async (content, tool) => {
+      await sessionManager.addMessage(id, { role: 'user', content });
+      const reply = await streamProviderTurn({ provider: native, providerName: provider, model, routeReason: 'user', sessionManager, sessionId: id,
+        messages: sessionManager.get(id).messages, tools: [tool], extensionRegistry, cacheWarming: 'off', cacheRetention: 'none', maxRetries: 0 });
+      assert.equal(reply.content, 'ok');
+      await sessionManager.addMessage(id, { role: 'assistant', content: reply.content, blocks: reply.blocks, provider, model, api });
+    };
+    await send('Initial', oldTool);
+    sessionManager = manager(); await sessionManager.loadFromStore(id); credentials = open(); await credentials.load();
+    await send('Next', newTool);
+    const [first, cold] = posted.slice(-2);
+    assert.deepEqual(first.body.tools.map(tool => tool.name), [oldTool.name]);
+    if (!owned) {
+      assert.deepEqual(cold.body.tools.map(tool => tool.name), [newTool.name]);
+      assert(!JSON.stringify(cold.body).includes(oldTool.description));
+      assert(!JSON.stringify(cold.body).includes('tool_addition'));
+      assert(!JSON.stringify(cold.body).includes('tool_removal'));
+      continue;
+    }
+    const pinned = oracle.get(model), updates = cold.body.messages.filter(item => item.role === 'system').flatMap(item => item.content);
+    assert(cold.beta.split(',').includes('inline-tools-2026-09-15'));
+    assert.deepEqual(cold.body.tools, [pinned.initial[0], { ...pinned.initial[1], name: '__aih_deferred_placeholder__' }]);
+    assert.deepEqual(updates, pinned.updates);
+    assert.match(sessionManager.getSessionLoadout(id).toolReplayWitness, /^[a-f0-9]{64}$/u);
+  }
+  console.log(JSON.stringify({ pinnedModelPairs: released.length, nativeRequests: nativeModels.length * 2, totalIntercepted: posted.length,
+    nativeColdReplaysOfRetiredSchema: owned ? nativeModels.length : 0 }));
 } finally { await extensionRegistry.unloadAll(); await closeProviderNetworkDispatchers(); await rm(root, { force: true, recursive: true }); }

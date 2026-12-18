@@ -58,6 +58,10 @@ export function supportsSubscriptionToolHistory(owner: object, provider: string,
 export function stageSubscriptionToolHistory(options: ChatOptions, stage: SubscriptionToolStage): void {
   subscriptionStages.set(options, stage);
 }
+export function readSubscriptionToolStage(owner: object, options: ChatOptions | undefined, model: string) {
+  const stage = options && subscriptionStages.get(options);
+  return stage?.owner === owner && stage.model === model ? stage : undefined;
+}
 export function hasSubscriptionToolStage(owner: object, options?: ChatOptions): boolean {
   return options !== undefined && subscriptionStages.get(options)?.owner === owner;
 }

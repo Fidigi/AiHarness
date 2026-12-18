@@ -71,6 +71,7 @@ export { OPENCODE_GO_MODELS } from './opencode-go.js';
 import { applyCompletionHistory, createCompletionCapture } from './completions-replay.js';
 import { copilotOpaqueOwners, copilotOpaqueStages, prepareCopilotOpaque } from './copilot-opaque-replay.js';
 import { copilotCacheWarmAttempt, stageCopilotCacheWarm, type CopilotCacheWarmPlan } from './copilot-cache-warming.js';
+import { isCopilotMessagesToolHistoryModel, prepareCopilotMessagesHistory, type CopilotMessagesToolHistory } from './copilot-messages-tool-history.js';
 import { createMistralCapture, mistralReplayMessages } from './mistral-replay.js';
 import { MISTRAL_DEFAULT_MODEL } from './mistral-metadata.js';
 import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassifierAccount, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotManagedResponsesEffort, githubCopilotMessagesEffortFraming, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, githubCopilotPromptCache, type GitHubCopilotChatOptions } from './github-copilot.js';
@@ -5530,6 +5531,10 @@ export function nativeCopilotEffortForBudget(provider: AiProvider, model: string
 export function nativeCopilotMessagesEffortForBudget(provider: AiProvider, model: string, messages: readonly Message[], thinking: ThinkingLevel | undefined) {
   return nativeGitHubCopilotReplay.has(provider) ? githubCopilotMessagesEffortFraming(model, messages, thinking) : undefined;
 }
+export function supportsNativeCopilotMessagesToolHistory(provider: AiProvider, owner: string, model: string): boolean {
+  return owner === 'github-copilot' && nativeGitHubCopilotReplay.has(provider)
+    && GITHUB_COPILOT_MODELS.some(row => row.id === model && isCopilotMessagesToolHistoryModel(row));
+}
 export function prepareNativeCopilotCacheWarm(provider: AiProvider, sessionId: string, model: string, options: ChatOptions,
   current: () => boolean, start: (plan: CopilotCacheWarmPlan) => void): void {
   if (nativeGitHubCopilotReplay.has(provider)) stageCopilotCacheWarm(provider, sessionId, githubCopilotModel(model), options, current, start);
@@ -6336,17 +6341,24 @@ class GitHubCopilotResponsesDelegate extends OpenAiResponsesProvider {
 
 class GitHubCopilotMessagesDelegate extends AnthropicProvider {
   #managedBody?: Record<string, unknown>;
+  #expectedToolRequest?: string;
+  #historicalBody?: string;
   constructor(config: ProviderConfig, private readonly route: ReturnType<typeof githubCopilotRoute>, private readonly requestHeaders: Record<string, string>,
-    private readonly warming: ReturnType<typeof copilotCacheWarmAttempt>) { super(config); }
+    private readonly warming: ReturnType<typeof copilotCacheWarmAttempt>, private readonly history: CopilotMessagesToolHistory | undefined,
+    private readonly toolHeaders: ((headers: RequestInit['headers']) => void) | undefined) { super(config); }
   protected override getMessagesUrl(): string { return this.route.url; }
   protected override messageHeaders(options?: GitHubCopilotChatOptions): Record<string, string> {
-    return githubCopilotMessageHeaders(this.route.model, this.requestHeaders, options, nativeGitHubCopilotReplay.has(this));
+    return githubCopilotMessageHeaders(this.route.model, this.requestHeaders, options, nativeGitHubCopilotReplay.has(this), !!this.history);
   }
   protected override applyMessageThinking(): void {}
   protected override prepareMessageBody(body: Record<string, unknown>, options?: GitHubCopilotChatOptions, messages: Message[] = []): Record<string, unknown> {
     const native = nativeGitHubCopilotReplay.has(this);
     const assistants = native ? (body.messages as Array<{ role: string; content: unknown }>).filter(message => message.role === 'assistant').map(message => message.content) : undefined;
     const prepared = githubCopilotMessagesBody(this.route.model, messages, options, assistants);
+    if (this.history) {
+      this.#expectedToolRequest = serializeProviderBody(prepared);
+      this.#historicalBody = serializeProviderBody(githubCopilotMessagesBody(this.route.model, messages, options, assistants, this.history));
+    } else if (this.toolHeaders) this.#expectedToolRequest = serializeProviderBody([prepared.model, prepared.tools, prepared.tool_choice]);
     if (native && providerResponseRecord(prepared.thinking)?.block_binding) this.#managedBody = prepared;
     return prepared;
   }
@@ -6362,8 +6374,20 @@ class GitHubCopilotMessagesDelegate extends AnthropicProvider {
     return value => { if (value === undefined) validator.finish(); else validator.validate(value); };
   }
   protected override async request(url: string | URL, init?: RequestInit): Promise<Response> {
-    const warming = this.warming;
-    const response = await super.request(url, init, undefined, warming && (headers => warming.check(init, headers)));
+    const warming = this.warming, expected = this.#expectedToolRequest;
+    if (expected !== undefined) {
+      if (typeof init?.body !== 'string') throw new AgentAbortError();
+      if (this.#historicalBody) {
+        if (init.body !== expected) throw new AgentAbortError();
+        init = { ...init, body: this.#historicalBody }; // Historical declarations are not sent through the mutable request hook.
+      } else {
+        const body = JSON.parse(init.body);
+        if (serializeProviderBody([body.model, body.tools, body.tool_choice]) !== expected) throw new AgentAbortError();
+      }
+    }
+    const response = await super.request(url, init, undefined, warming || this.toolHeaders ? headers => {
+      this.toolHeaders?.(headers); warming?.check(init, headers);
+    } : undefined);
     if (response.ok && !response.headers.get('content-type')?.toLowerCase().includes('text/event-stream')) rejectProviderResponse(response, 'Invalid GitHub Copilot response transport.');
     return response;
   }
@@ -6474,24 +6498,29 @@ export class GitHubCopilotProvider extends AiProvider {
       const headers = githubCopilotHeaders(credential.accessToken, messages);
       const opaque = route.model.api === 'openai-completions' && copilotOpaqueOwners.has(this)
         ? prepareCopilotOpaque(this, options, credential, route.url, route.model.id) : undefined;
-      const warming = route.model.api === 'anthropic-messages' ? copilotCacheWarmAttempt(this, options, credential, route.url, route.model.id) : undefined;
+      const dispatchOptions = { ...options, model: route.model.id };
+      const confirmCurrent = async () => {
+        const latest = await this.credentialSource(options?.signal);
+        active();
+        if (!latest || latest.accessToken !== credential.accessToken || githubCopilotRoute(latest, route.model.id).url !== route.url) {
+          throw new Error('GitHub Copilot credential changed during tool replay preparation.');
+        }
+        return latest;
+      };
+      const messagesHistory = supportsNativeCopilotMessagesToolHistory(this, 'github-copilot', route.model.id)
+        ? await prepareCopilotMessagesHistory(this, options, dispatchOptions, credential, route.model, route.url) : undefined;
+      const messagesHeaders = messagesHistory?.confirm(await confirmCurrent());
+      const warming = route.model.api === 'anthropic-messages' && !messagesHistory?.history
+        ? copilotCacheWarmAttempt(this, options, credential, route.url, route.model.id) : undefined;
       const delegate: AiProvider = route.model.api === 'openai-completions' ? new GitHubCopilotCompletionsDelegate(config, route, headers, opaque)
         : route.model.api === 'openai-responses' ? new GitHubCopilotResponsesDelegate(config, route, headers)
-          : new GitHubCopilotMessagesDelegate(config, route, headers, warming);
+          : new GitHubCopilotMessagesDelegate(config, route, headers, warming, messagesHistory?.history, messagesHeaders);
       nativeSubscriptionStreamConsumers.add(delegate);
-      const dispatchOptions = { ...options, model: route.model.id };
       if (nativeGitHubCopilotReplay.has(this)) {
         nativeGitHubCopilotReplay.add(delegate);
         if (route.model.api === 'openai-responses') {
           const confirm = await prepareSubscriptionToolHistory(this, options, delegate, dispatchOptions, credential);
-          if (confirm) {
-            const latest = await this.credentialSource(options?.signal);
-            active();
-            if (!latest || latest.accessToken !== credential.accessToken || githubCopilotRoute(latest, route.model.id).url !== route.url) {
-              throw new Error('GitHub Copilot credential changed during tool replay preparation.');
-            }
-            confirm(latest);
-          }
+          if (confirm) confirm(await confirmCurrent());
         }
       }
       let result: ChatResponse | undefined;

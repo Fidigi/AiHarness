@@ -5,6 +5,7 @@ import {
   nativeCopilotEffortForBudget,
   nativeCopilotMessagesEffortForBudget,
   prepareNativeCopilotCacheWarm,
+  supportsNativeCopilotMessagesToolHistory,
   type AiProvider,
   type ChatResponse,
   type ChatToolDefinition,
@@ -476,7 +477,9 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
           if (!sourceSession || sessionManager.get(sessionId) !== sourceSession) throw new Error('Request session changed.');
           const loadout = { provider: prepared.data.provider, model: requestOptions.model ?? null,
             systemPrompt: requestOptions.systemPrompt ?? '', tools: requestOptions.tools ?? [], thinking: requestOptions.thinking ?? null };
-          const captureSubscription = supportsSubscriptionToolHistory(provider, loadout.provider, model);
+          const captureSubscription = supportsSubscriptionToolHistory(provider, loadout.provider, model)
+            || !options.prepareDispatch && options.providerName === loadout.provider && options.model === model
+              && supportsNativeCopilotMessagesToolHistory(provider, loadout.provider, model);
           if (!captureSubscription) await sessionManager.recordSessionLoadout(sessionId, loadout, { signal });
           current();
           if (sessionManager.get(sessionId) !== sourceSession) throw new Error('Request session changed.');
@@ -510,7 +513,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
             if (captureSubscription) stageSubscriptionToolHistory(requestOptions, { owner: provider, sessionId, model, messages: requestMessages, path, check,
               async prepare(witness, historical) {
                 check(); chargeHistory(historical);
-                const recorded = await sessionManager.recordSessionLoadout(sessionId, { ...loadout, toolReplayWitness: witness }, { signal }, check);
+                const recorded = await sessionManager.recordSessionLoadout(sessionId, { ...loadout, toolReplayWitness: witness ?? null }, { signal }, check);
                 if (recorded) historyLeaf = recorded.id;
                 check();
               },

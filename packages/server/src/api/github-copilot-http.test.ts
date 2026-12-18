@@ -217,6 +217,13 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
           fableSessionId = run.sessionId;
           expect(state.session.messages.at(-1)).toMatchObject({ role: 'assistant', content: 'ok', model: newFable, api: 'anthropic-messages', metadata: { providerThinkingLevel: 'low' } });
           expect((calls.at(-1)!.body.messages as Item[]).at(-1)).toEqual(effortMarker('low'));
+          expect(await chat(newFable, 'Remove Fable tools on the same route', 'low', fableSessionId)).toBe('ok');
+          expect(calls.at(-1)!.body.tools).toEqual(expect.arrayContaining([
+            expect.objectContaining({ name: 'echo', strict: true }), expect.objectContaining({ name: '__aih_deferred_placeholder__', defer_loading: true }),
+          ]));
+          expect((calls.at(-1)!.body.messages as Item[]).at(-2)).toMatchObject({ role: 'system', content: expect.arrayContaining([
+            { type: 'tool_removal', tool: { type: 'tool_reference', name: 'echo' } },
+          ]) });
           for (const model of maiModels) {
             expect(await chat(model, 'MAI chronology')).toBe('ok');
             expect(calls.at(-1)).toMatchObject({ url: `${endpoint}/responses`, authorization: `Bearer ${token}`, body: { model, input: [
@@ -234,15 +241,17 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
           } });
           expect(outbound.body.messages).toEqual([
             expect.objectContaining({ role: 'user' }), effortMarker('low'), expect.objectContaining({ role: 'assistant' }),
+            { role: 'user', content: 'Remove Fable tools on the same route' }, effortMarker('low'), expect.objectContaining({ role: 'assistant' }),
             { role: 'user', content: 'Cold Fable effort' },
             { role: 'system', content: [{ type: 'text', text: 'Late HTTP Messages instruction', cache_control: { type: 'ephemeral' } }] },
             effortMarker('xhigh'),
           ]);
+          expect(outbound.body).not.toHaveProperty('tools'); // Same grant, different account route must not replay old schemas.
           expect(JSON.stringify(outbound.body.system)).not.toContain('Late HTTP Messages instruction');
           const state = await fetch(`${base}/api/agent/sessions/${fableSessionId}/state`, { headers }).then(value => value.json());
           expect(JSON.stringify(state.session.messages)).not.toContain('Late HTTP Messages instruction');
           expect(state.session.messages.filter((row: { role: string }) => row.role === 'assistant').map((row: { metadata?: Item }) => row.metadata?.providerThinkingLevel))
-            .toEqual(['low', 'xhigh']);
+            .toEqual(['low', 'low', 'xhigh']);
         }
         const geminiEffort = generation === 1 ? 'low' : 'xhigh';
         expect(await chat(newGemini, 'Gemini effort', geminiEffort)).toBe('ok');
@@ -392,7 +401,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       }
       await stop();
     }
-    expect(calls).toHaveLength(36);
+    expect(calls).toHaveLength(37);
     expect(oauthRequests).toEqual(['https://github.com/login/device/code', 'https://github.com/login/oauth/access_token',
       'https://api.github.com/copilot_internal/v2/token', 'https://api.individual.githubcopilot.com/models',
       ...Array(2).fill(['https://api.github.com/copilot_internal/v2/token', 'https://api.business.githubcopilot.com/models']).flat()]);

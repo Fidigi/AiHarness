@@ -10,7 +10,8 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { EncryptedCredentialStore, ProviderCredentialService } from '@ai-harness/core';
 const { spawn } = await import(process.env.AIH_TEST_PTY_MODULE ?? 'node-pty');
 const requestedMode = process.argv[2], newerProfile = requestedMode === 'private-r-gpt62-rpc', gemini4 = requestedMode === 'private-c-gemini4-rpc';
-const toolHistory = requestedMode === 'private-r-history-rpc' || newerProfile, fable52 = requestedMode === 'private-a-fable52-rpc';
+const toolHistory = requestedMode === 'private-r-history-rpc' || newerProfile, messagesHistory = requestedMode === 'private-a-history-rpc';
+const fable52 = requestedMode === 'private-a-fable52-rpc' || messagesHistory;
 const privateMode = /^private-([acr])-(print|json|rpc)$/u.exec(toolHistory ? 'private-r-rpc' : gemini4 ? 'private-c-rpc' : fable52 ? 'private-a-rpc' : requestedMode);
 const decisions = requestedMode === 'decisions-json', lateSystems = requestedMode === 'systems-rpc', warming = requestedMode === 'cache-warm-rpc';
 const mode = decisions ? 'json' : lateSystems || warming ? 'rpc' : privateMode ? privateMode[2] : requestedMode; assert(['regular', 'fullscreen', 'print', 'json', 'rpc'].includes(mode));
@@ -20,7 +21,7 @@ const fixtureModel = fable52 || warming ? 'claude-fable-5.1' : gemini4 ? 'gemini
 const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-terminal-'));
 const cwd = root + '/work', agent = root + '/agent', sessions = root + '/sessions', trace = root + '/transport.jsonl';
 const master = 'disposable-copilot-terminal-master', grant = 'private-terminal-github-grant', token = 'private-terminal-inference';
-const rotatedTier = gemini4 ? 'individual' : 'business';
+const rotatedTier = gemini4 || messagesHistory ? 'individual' : 'business';
 const rotatedToken = `tid=private-terminal-rotation;proxy-ep=proxy.${rotatedTier}.githubcopilot.com`;
 const opaque = 'private-terminal-copilot-state';
 const reference = JSON.parse(await readFile(process.env.AIH_COPILOT_RESPONSE_FILE ?? new URL('../../../../../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8'));
@@ -111,6 +112,8 @@ try {
           selected = [{ choices: [{ index: 0, delta: { reasoning_opaque: opaque }, finish_reason: null }] }, ...selected];
         }
         if (gemini4 && privateTurns === 3) selected = selected.map(event => event.usage ? { ...event, usage: { ...event.usage, reasoning_tokens: 2 } } : event);
+        if (messagesHistory && privateTurns === 3) selected = JSON.parse(JSON.stringify(payload(row.seed.events, currentToken))
+          .replaceAll(row.seed.blocks.find(block => block.type === 'tool_call').id, 'toolu_removed_echo'));
         if (toolHistory && privateTurns === 3) {
           const call = row.seed.blocks.find(block => block.type === 'tool_call').id.split('|');
           selected = JSON.parse(JSON.stringify(payload(row.seed.events, currentToken)).replaceAll(call[0], 'call_removed').replaceAll(call[1], 'fc_removed'));
@@ -234,7 +237,7 @@ try {
             messages: data.messages.at(-1)?.content === 'continue' ? [...data.messages.slice(0, -1),
               {id:'late-messages',role:'system',content:'Late CLI Messages instruction',timestamp:new Date(0)}, data.messages.at(-1)] : data.messages }));` : ''}
         };`);
-      const args = (resume, prompt) => ['--approve', '--no-extensions', '--no-context-files', '-e', extension, ...(resume && toolHistory ? ['--no-tools'] : ['--tools', 'echo']),
+      const args = (resume, prompt) => ['--approve', '--no-extensions', '--no-context-files', '-e', extension, ...(resume && (toolHistory || messagesHistory) ? ['--no-tools'] : ['--tools', 'echo']),
         '--provider', 'github-copilot', '--model', model, '--thinking', gemini4 ? 'xhigh' : toolHistory || fable52 ? resume ? 'xhigh' : 'low' : 'off', '--session-dir', sessions,
         ...(resume ? ['--session', journalFile] : ['--session-id', 'copilot-terminal']),
         ...(mode === 'print' ? ['--print', prompt] : ['--mode', mode, ...(mode === 'rpc' ? [] : [prompt])])];
@@ -283,7 +286,7 @@ try {
       if (toolHistory) for (const body of bodies()) { assert.equal(body.tools, undefined); assert.deepEqual(body.input[0], declaration); }
       const journal = await readFile(journalFile, 'utf8'), records = journal.trim().split('\n').map(line => JSON.parse(line));
       const witness = records.find(record => record.type === 'loadout' && record.changes.toolReplayWitness)?.changes.toolReplayWitness;
-      if (toolHistory) assert.match(witness, /^[a-f0-9]{64}$/u);
+      if (toolHistory || messagesHistory) assert.match(witness, /^[a-f0-9]{64}$/u);
       const firstAssistants = records.filter(record => record.type === 'message' && record.role === 'assistant');
       const capsule = firstAssistants[1].copilotOpaqueReplay;
       if (gemini4) {
@@ -306,7 +309,7 @@ try {
       const current = await credentials.resolve('github-copilot', { env: {}, subscriptionProvider: 'github-copilot', now: 0 });
       assert.equal(current?.credential.type, 'oauth'); assert.equal(current.credential.accessToken, token); assert.equal(current.credential.refreshToken, grant);
       assert.equal(exchanges, 1); assert.equal(calls.length, 6);
-      if (toolHistory || gemini4) {
+      if (toolHistory || gemini4 || messagesHistory) {
         const store = new EncryptedCredentialStore(agent + '/credentials.enc', master); await store.load();
         const slot = 'provider:github-copilot', raw = JSON.parse(store.get(slot));
         await store.set(slot, JSON.stringify({ ...raw, expiresAt: Date.now() - 1000 }));
@@ -317,17 +320,19 @@ try {
       const durable = await refreshed.resolve('github-copilot', { env: {}, subscriptionProvider: 'github-copilot', now: 0 });
       assert.equal(durable?.credential.type, 'oauth'); assert.equal(durable.credential.accessToken, rotatedToken); assert.equal(durable.credential.refreshToken, grant);
       assert(durable.credential.expiresAt > Date.now()); assert.deepEqual(durable.credential.subscription, { provider: 'github-copilot', availableModelIds: [model], availableClassifierModelIds: [] });
-      const turnCount = toolHistory ? 4 : 3;
+      const turnCount = toolHistory || messagesHistory ? 4 : 3;
       assert.equal(bodies().length, turnCount);
       if (gemini4) for (const body of bodies()) {
         assert.equal(body.model, model); assert.equal(body.reasoning_effort, 'xhigh'); assert.equal(body.store, undefined);
       }
-      if (fable52) for (const body of bodies()) {
+      if (fable52) for (const [index, body] of bodies().entries()) {
         assert.equal(body.model, model);
         assert.deepEqual(body.output_config, { effort: 'low' });
         assert.deepEqual(body.thinking, { type: 'adaptive', display: 'summarized', block_binding: { prefix_mismatch_behavior: 'drop_block' } });
         assert.deepEqual(body.tools, [{ name: echo.name, description: echo.description, eager_input_streaming: true, strict: true,
-          input_schema: { ...echo.parameters, additionalProperties: false }, cache_control: { type: 'ephemeral' } }]);
+          input_schema: { ...echo.parameters, additionalProperties: false }, cache_control: { type: 'ephemeral' } },
+        ...(messagesHistory && index >= 2 ? [{ name: '__aih_deferred_placeholder__', description: 'Reserved placeholder. Never available. Never call this.',
+          input_schema: { type: 'object', properties: {}, required: [] }, defer_loading: true }] : [])]);
       }
       if (toolHistory) {
         const removal = { role: 'developer', content: 'The following tools are no longer available. Do not call them:\n- echo' };
@@ -338,13 +343,26 @@ try {
         assert(bodies()[3].input.some(item => item.type === 'function_call_output' && item.call_id === 'call_removed'
           && item.output.includes('Tool is not enabled for this run: echo')));
         assert(!JSON.stringify(bodies()).includes(witness)); assert(!exports.join('\n').includes(witness));
+      } else if (messagesHistory) {
+        const removal = { role: 'system', content: [{ type: 'tool_removal', tool: { type: 'tool_reference', name: 'echo' } }] };
+        const requested = expected(true);
+        delete requested.at(-2).content[0].cache_control;
+        requested.splice(-1, 0, removal);
+        assert.deepEqual(bodies()[2].messages, requested);
+        const reply = bodies()[3].messages;
+        assert(reply.some(item => JSON.stringify(item) === JSON.stringify(removal)));
+        const denied = reply.findIndex(item => JSON.stringify(item).includes('Tool is not enabled for this run: echo'));
+        assert(denied > 0);
+        assert(reply[denied - 1].content.some(part => part.type === 'tool_use' && part.name === 'echo'));
+        assert(!JSON.stringify(bodies()).includes(witness)); assert(!exports.join('\n').includes(witness));
       } else assert.deepEqual(history(bodies()[2]), expected(true));
       assert.equal(await readFile(effects, 'utf8'), 'effect\n');
       const restarted = await readFile(journalFile, 'utf8'), assistants = restarted.trim().split('\n').map(line => JSON.parse(line)).filter(record => record.type === 'message' && record.role === 'assistant');
       assert.equal(assistants.length, turnCount); assert.deepEqual(assistants.slice(0, 2).map(record => record.blocks), [blocks, finalBlocks]);
       if (fable52) assert(!restarted.includes('Late CLI Messages instruction'));
       if (toolHistory) assert.deepEqual(assistants.map(record => record.metadata?.providerThinkingLevel), ['low', 'low', 'xhigh', 'xhigh']);
-      if (privateMode[1] === 'a') assert.deepEqual(assistants.map(record => record.metadata?.providerThinkingLevel), ['low', 'low', fable52 ? 'xhigh' : 'low']);
+      if (privateMode[1] === 'a') assert.deepEqual(assistants.map(record => record.metadata?.providerThinkingLevel),
+        ['low', 'low', fable52 ? 'xhigh' : 'low', ...(messagesHistory ? ['xhigh'] : [])]);
       if (gemini4) assert.deepEqual(assistants.map(record => [record.usage?.reasoningTokens, record.usage?.outputTokens, record.usage?.totalTokens]),
         [[1, 2, 12], [1, 2, 12], [2, 2, 12]]);
       const last = assistants.at(-1);
@@ -353,7 +371,7 @@ try {
       else {
         const events = resumed.stdout.trim().split('\n').map(line => JSON.parse(line));
         const completed = events.filter(record => record.type === 'message_end' && record.message?.role === 'assistant');
-        assert.equal(completed.length, toolHistory ? 2 : 1); assert.equal(completed.at(-1).message.api, row.api); assert.deepEqual(completed.at(-1).message.content, [{ type: 'text', text: 'ok' }]);
+        assert.equal(completed.length, toolHistory || messagesHistory ? 2 : 1); assert.equal(completed.at(-1).message.api, row.api); assert.deepEqual(completed.at(-1).message.content, [{ type: 'text', text: 'ok' }]);
         if (gemini4) {
           const cold = events.find(record => record.type === 'response' && record.id === 'cold-usage');
           assert.equal(cold?.success, true);
@@ -368,7 +386,7 @@ try {
       const count = calls.length, withdrawn = await run(args(true, 'withdrawn'), input('withdrawn')); assert.notEqual(withdrawn.code, 0); assert.equal(withdrawn.signal, null);
       assert.equal(calls.length, count); assert.equal(privateTurns, turnCount); assert.equal(await readFile(effects, 'utf8'), 'effect\n');
       const publicOutput = JSON.stringify([login, first, resumed, logout, withdrawn]); assert(!publicOutput.includes('opaque-')); assert(!publicOutput.includes('thinkingSignature')); assert(!publicOutput.includes('textSignature'));
-      if (toolHistory) assert(!publicOutput.includes(witness));
+      if (toolHistory || messagesHistory) assert(!publicOutput.includes(witness));
       if (gemini4) for (const hidden of [opaque, capsule, 'copilotOpaqueReplay', 'reasoning_opaque']) assert(!(publicOutput + exports.join('\n')).includes(hidden));
       for (const secret of secrets) assert(!(publicOutput + journal + restarted + encrypted + exports.join('\n')).includes(secret));
       assert.equal(fixtureError, undefined); assert.equal(calls.length, 6 + turnCount); assert.equal(exchanges, 2);

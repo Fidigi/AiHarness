@@ -18,13 +18,14 @@ function deferred<T>() {
   const promise = new Promise<T>(done => { resolve = done; });
   return { promise, resolve };
 }
-async function fixture(responsesModel: string, toolHistory: boolean, completionsModel = 'gemini-3.5-flash', messagesModel = 'claude-fable-5.1') {
+async function fixture(responsesModel: string, toolHistory: boolean, completionsModel = 'gemini-3.5-flash', messagesModel = 'claude-fable-5.1', messagesHistory = false) {
   const previous = Object.fromEntries(['AI_HARNESS_MASTER_KEY', 'AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN'].map(key => [key, process.env[key]]));
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-browser-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), file = path.join(dataDir, 'credentials.enc');
   const master = 'disposable-copilot-browser-master', grant = 'PRIVATE_COPILOT_BROWSER_GRANT';
   const token = 'tid=PRIVATE_COPILOT_BROWSER_TOKEN;proxy-ep=proxy.business.githubcopilot.com';
-  const rotatedToken = 'tid=PRIVATE_COPILOT_BROWSER_ROTATION;proxy-ep=proxy.enterprise.githubcopilot.com';
+  const rotatedTier = messagesHistory ? 'business' : 'enterprise';
+  const rotatedToken = `tid=PRIVATE_COPILOT_BROWSER_ROTATION;proxy-ep=proxy.${rotatedTier}.githubcopilot.com`;
   let rotate = false, exchanges = 0;
   const device = { device_code: 'PRIVATE_COPILOT_DEVICE', user_code: 'WEB-CODE', verification_uri: 'https://github.com/login/device', expires_in: 600, interval: 1 };
   type Row = { model: string; api: string; lane: string; seed: { events: Item[]; blocks: MessageContentBlock[] }; cases: Array<{ name: string; body: Item }> };
@@ -103,7 +104,7 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
     // Release checks share api.github.com, but are not subscription traffic.
     if (target === 'https://api.github.com/repos/Fidigi/AiHarness/releases/latest') return new Response(null, { status: 404 });
     if (!['github.com', 'api.github.com', 'api.business.githubcopilot.com', 'api.enterprise.githubcopilot.com'].includes(new URL(target).hostname)) return originalFetch(url, init);
-    const currentToken = rotate ? rotatedToken : token, endpoint = rotate ? 'https://api.enterprise.githubcopilot.com' : 'https://api.business.githubcopilot.com';
+    const currentToken = rotate ? rotatedToken : token, endpoint = `https://api.${rotate ? rotatedTier : 'business'}.githubcopilot.com`;
     calls.push({ url: target, method: init?.method ?? 'GET', authorization: new Headers(init?.headers).get('authorization'),
       ...(init?.body && new URL(target).hostname.endsWith('.githubcopilot.com') ? { body: JSON.parse(String(init.body)) as Item } : {}) });
     if (target === 'https://github.com/login/device/code') {
@@ -173,7 +174,7 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
         const current = await credentials.resolve('github-copilot', { env: {}, subscriptionProvider: 'github-copilot', now: 0 });
         expect(current?.credential).toMatchObject({ type: 'oauth', accessToken: token, refreshToken: grant });
         if (current?.credential.type !== 'oauth') throw new Error('Missing fixture credential.');
-        if (toolHistory || completionsModel === 'gemini-4-carbon') {
+        if (toolHistory || messagesHistory || completionsModel === 'gemini-4-carbon') {
           const store = new EncryptedCredentialStore(file, master); await store.load();
           const slot = 'provider:github-copilot', record = JSON.parse(store.get(slot)!);
           await store.set(slot, JSON.stringify({ ...record, expiresAt: 1 }));
@@ -191,10 +192,11 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
 
 // Keep each physical API's complete login/restart/replay/withdrawal lifetime
 // within the unchanged 30s test deadline, rather than sharing it across three.
-for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messages', 'openai-completions', 'openai-responses', 'tool-lineage', 'gpt62', 'mai-systems', 'gemini4', 'fable52'] as const) test(`native Copilot Settings ${locale}/${lane}: encrypted login, private restart/replay, cancellation and logout`, async ({ page }) => {
-  const toolHistory = lane === 'tool-lineage' || lane === 'gpt62', lateSystems = lane === 'mai-systems', gemini4 = lane === 'gemini4', fable52 = lane === 'fable52';
+for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messages', 'openai-completions', 'openai-responses', 'tool-lineage', 'gpt62', 'mai-systems', 'gemini4', 'fable52', 'messages-tool-history'] as const) test(`native Copilot Settings ${locale}/${lane}: encrypted login, private restart/replay, cancellation and logout`, async ({ page }) => {
+  const toolHistory = lane === 'tool-lineage' || lane === 'gpt62', lateSystems = lane === 'mai-systems', gemini4 = lane === 'gemini4';
+  const messagesHistory = lane === 'messages-tool-history', fable52 = lane === 'fable52' || messagesHistory;
   const f = await fixture(lateSystems ? 'mai-code-2-flash' : lane === 'gpt62' ? 'gpt-6.2-sol' : toolHistory ? 'gpt-6.1-sol' : 'gpt-5-mini', toolHistory,
-    gemini4 ? 'gemini-4-carbon' : undefined, fable52 ? 'claude-fable-5.2' : undefined);
+    gemini4 ? 'gemini-4-carbon' : undefined, fable52 ? 'claude-fable-5.2' : undefined, messagesHistory);
   const cases = f.cases.filter(row => row.api === (toolHistory || lateSystems ? 'openai-responses' : gemini4 ? 'openai-completions' : fable52 ? 'anthropic-messages' : lane));
   const copy = locale === 'fr'
     ? { connect: 'Connecter', reconnect: 'Reconnecter', disconnect: 'Déconnecter', cancel: 'Annuler', connected: 'Fournisseur connecté.', select: 'Sélectionner le Provider IA', model: 'Sélectionner le modèle', newChat: 'Nouvelle conversation', compose: 'Zone de rédaction', send: 'Envoyer' }
@@ -350,7 +352,7 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
       // Earlier drafts inherited changing global defaults; pin this conversation's physical target explicitly.
       await page.getByLabel(copy.model, { exact: true }).fill(row.model);
       await expect.poll(async () => (await page.request.get(f.base + '/api/sessions/' + id).then(response => response.json()) as Session).model).toBe(row.model);
-      if (toolHistory) {
+      if (toolHistory || messagesHistory) {
         await page.getByLabel(locale === 'fr' ? 'Préréglage des outils' : 'Tool preset', { exact: true }).selectOption('chat-only');
         await expect.poll(async () => (await page.request.get(f.base + '/api/sessions/' + id).then(response => response.json()) as Session).toolPreset).toBe('chat-only');
       }
@@ -372,6 +374,14 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
       if (lateSystems) {
         expected.push({ role: 'developer', content: 'Late browser instruction' });
         for (const body of sent) expect(body.tools).toContainEqual(expect.objectContaining({ type: 'function', name: 'echo', strict: false }));
+      }
+      if (messagesHistory) {
+        const initial = sent[0]!.tools as Item[];
+        expect(initial.map(tool => tool.name)).toContain('echo');
+        expect(sent[2]!.tools).toEqual([...initial, { name: '__aih_deferred_placeholder__', description: 'Reserved placeholder. Never available. Never call this.',
+          input_schema: { type: 'object', properties: {}, required: [] }, defer_loading: true }]);
+        delete (expected.at(-2)!.content as Item[])[0]!.cache_control;
+        expected.splice(-1, 0, { role: 'system', content: initial.map(tool => ({ type: 'tool_removal', tool: { type: 'tool_reference', name: tool.name } })) });
       }
       if (gemini4) expect(sent[2]!.reasoning_effort).toBe('high');
       if (fable52) for (const body of sent) {
@@ -431,8 +441,9 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
     }
     expect(f.calls).toHaveLength(count); expect(await readFile(f.marker, 'utf8')).toBe('effect\n');
     expect(f.calls.filter(call => !call.body)).toHaveLength(15); expect(f.exchanges).toBe(4);
-    expect(f.calls.filter(call => call.url === 'https://api.enterprise.githubcopilot.com/models')).toHaveLength(2);
-    expect(f.calls.filter(call => call.body && new URL(call.url).hostname === 'api.enterprise.githubcopilot.com')).toHaveLength(1);
+    expect(f.calls.filter(call => call.url === 'https://api.enterprise.githubcopilot.com/models')).toHaveLength(messagesHistory ? 0 : 2);
+    expect(f.calls.filter(call => call.body && new URL(call.url).hostname === 'api.enterprise.githubcopilot.com')).toHaveLength(messagesHistory ? 0 : 1);
+    if (messagesHistory) expect(f.calls.filter(call => call.body && call.authorization === `Bearer ${f.rotatedToken}` && new URL(call.url).hostname === 'api.business.githubcopilot.com')).toHaveLength(1);
     expect(f.calls.filter(call => call.method !== 'GET' && !call.body).every(call => call.url.startsWith('https://github.com/login/'))).toBe(true);
   } finally {
     // Timeout closes Playwright's page before teardown. Still close the owned

@@ -12,7 +12,7 @@ import { ExtensionRegistry } from '../extensions/extension-registry.js';
 import { streamProviderTurn } from '../agent/provider-turn.js';
 import { AgentAbortError, runToolLoop } from '../agent/tool-loop.js';
 import { serializeSessionForExport } from '../sessions/serialization.js';
-import { estimateCanonicalProviderRequest } from '../agent/provider-request-estimate.js';
+import { estimateCanonicalProviderRequest, ProviderRequestContextError } from '../agent/provider-request-estimate.js';
 import { disposeSessionCacheWarmers, getSessionCacheWarmingStatus, type CacheWarmingMode } from './cache-warmer.js';
 import { GITHUB_COPILOT_MODELS, type GitHubCopilotChatOptions } from './github-copilot.js';
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from './provider-network.js';
@@ -247,6 +247,158 @@ it('replays a removed Copilot Responses declaration only within its witnessed lo
     expect(replay.slice(at, at + 2)).toEqual([expect.objectContaining(customCall), { type: 'custom_tool_call_output', call_id: 'call_fixture', output: 'result' }]);
   } finally { await extensionRegistry.unloadAll(); await rm(root, { force: true, recursive: true }); }
 });
+
+it.each(['claude-fable-5', 'claude-fable-5.1', 'claude-fable-5.2', 'claude-haiku-5.5', 'claude-opus-4.8', 'claude-opus-5.5', 'claude-sonnet-5.5'])
+  ('authorizes native Copilot Messages historical schemas on %s only through the owned session', async model => {
+    const root = await mkdtemp(join(tmpdir(), 'aih-copilot-messages-history-'));
+    const providerName = 'github-copilot', api = 'anthropic-messages';
+    const grant: ProviderOAuthCredential = { ...credential(), expiresAt: Date.now() + 3_600_000, subscription: { provider: providerName, availableModelIds: [model] } };
+    const store = () => new EncryptedCredentialStore(join(root, 'credentials.enc'), 'synthetic-messages-tool-master');
+    const open = () => new ProviderCredentialService({ store: store() });
+    const manager = () => new SessionManager({ store: new JsonlSessionStore(join(root, 'sessions')) });
+    const registry = new ExtensionRegistry(), signal = new AbortController().signal;
+    let credentials = open(), sessions = manager(), token = grant.accessToken, tier = 'individual';
+    let rewrite: 'Bearer' | 'body' | 'beta' | 'retire' | 'move' | null = null, changeAssistant = false;
+    const retired = { ...tools[0]!, description: 'SYNTHETIC_OLD_COPILOT_MESSAGES_SCHEMA' };
+    const current = { ...retired, name: 'new_echo', description: 'Current schema', constrainedSampling: { type: 'json_schema' as const, strict: 'require' as const } };
+    const frames = fixture.rows.find(row => row.model === 'claude-fable-5.1' && row.case === 'user')!.responseEvents;
+    const retiredCall = continuation.rows.find(row => row.model === 'claude-fable-5.1' && row.api === api)!.seed.events;
+    let replyEvents = frames, executed = 0;
+    const posted: Array<{ body: Record<string, unknown>; beta: string[] }> = [], hookInputs: unknown[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      if (url === 'https://api.github.com/copilot_internal/v2/token') {
+        token = `tid=disposable-refreshed-grant;proxy-ep=proxy.${tier}.githubcopilot.com`;
+        return Response.json({ token, expires_at: Math.floor(Date.now() / 1000) + 3600 });
+      }
+      if (url === `https://api.${tier}.githubcopilot.com/models`) return Response.json({ data: [{ id: model, model_picker_enabled: true }] });
+      expect(url).toBe(`https://api.${tier}.githubcopilot.com/v1/messages?beta=true`);
+      const headers = new Headers(init?.headers);
+      expect(headers.get('authorization')).toBe(`Bearer ${token}`);
+      posted.push({ body: JSON.parse(String(init?.body)), beta: (headers.get('anthropic-beta') ?? '').split(',') });
+      const events = replyEvents; replyEvents = frames;
+      return response(events);
+    });
+    const expire = async () => {
+      const disk = store(); await disk.load(); const slot = 'provider:github-copilot';
+      await disk.set(slot, JSON.stringify({ ...JSON.parse(disk.get(slot)!), expiresAt: 1 }));
+      credentials = open(); await credentials.load();
+    };
+    try {
+      await credentials.load(); await credentials.setOAuth(providerName, grant);
+      const { id } = await sessions.create({ cwd: root, model });
+      const provider = new providers.GitHubCopilotProvider({ type: providerName, model }, async signal => {
+        const value = (await credentials.resolve(providerName, { env: {}, subscriptionProvider: providerName, signal }))?.credential;
+        return value?.type === 'oauth' ? value : undefined;
+      });
+      if (model === 'claude-fable-5.2') await registry.load('copilot-messages-history-proof', extension => {
+        extension.registerTool({ ...retired, execute: async () => { executed++; return { content: 'must not run' }; } });
+        extension.before('before:provider:request', data => {
+          hookInputs.push(structuredClone(data.payload));
+          if (rewrite === 'body') return { payload: { ...data.payload, messages: [...data.payload.messages as unknown[], { role: 'user', content: 'changed' }] } };
+        });
+        extension.before('before:provider:headers', async data => {
+          if (rewrite === 'Bearer') return { headers: { ...data.headers, authorization: 'Bearer unowned-synthetic-token' } };
+          if (rewrite === 'beta') return { headers: { ...data.headers, 'anthropic-beta': null } };
+          if (rewrite === 'retire') await credentials.setOAuth(providerName, { ...grant, accessToken: token });
+          if (rewrite === 'move') await sessions.navigateTree(id, sessions.get(id)!.messages[0]!.id);
+        });
+      });
+      const turn = (sessionId: string, active: providers.ChatToolDefinition[], source: Message[], budget?: number) => streamProviderTurn({ provider, providerName, model, routeReason: 'user', sessionId,
+        sessionManager: sessions, messages: changeAssistant ? source.map(row => row.role === 'assistant' ? { ...row, content: 'Edited draft' } : row) : source,
+        tools: active, extensionRegistry: registry, signal, authorizeProviderTransport: async () => true, thinking: 'low', cacheRetention: 'short', maxRetries: 0,
+        ...(budget ? { maxTokens: 64, contextBudget: { contextWindow: budget, reserveTokens: 0 } } : {}) });
+      const send = async (sessionId: string, content: string, active: providers.ChatToolDefinition[]) => {
+        await sessions.addMessage(sessionId, { role: 'user', content });
+        return runToolLoop({ sessionId, sessionManager: sessions, extensionRegistry: registry, tools: [], signal,
+          toolContext: { sessionManager: sessions, currentSessionId: sessionId, notify() {} }, streamTurn: messages => turn(sessionId, active, messages) });
+      };
+      const remove = { type: 'tool_removal', tool: { type: 'tool_reference', name: retired.name } };
+      const toolRows = () => (posted.at(-1)?.body.messages as Array<{ role: string; content: Array<{ type: string }> }>).flatMap(row =>
+        row.role === 'system' && Array.isArray(row.content) ? row.content.filter(part => part.type.startsWith('tool_')) : []);
+      const noReplay = () => {
+        expect(JSON.stringify(posted.at(-1)?.body)).not.toContain(retired.description);
+        expect(toolRows()).toEqual([]);
+        expect(posted.at(-1)?.beta).not.toContain('inline-tools-2026-09-15');
+      };
+      expect(await send(id, 'Old declaration', [retired])).toBe('ok');
+      const witness = sessions.getSessionLoadout(id)?.toolReplayWitness;
+      expect(witness).toMatch(/^[a-f0-9]{64}$/u);
+      expect(posted[0]!.beta).not.toContain('inline-tools-2026-09-15');
+      sessions = manager(); await sessions.loadFromStore(id); await expire();
+      expect(await send(id, 'New declaration after cold refresh', [current])).toBe('ok');
+      expect(sessions.getSessionLoadout(id)?.toolReplayWitness).toBe(witness);
+      expect(posted[1]).toMatchObject({ beta: expect.arrayContaining(['inline-tools-2026-09-15']), body: { tools: [
+        expect.objectContaining({ name: 'echo', description: retired.description, cache_control: { type: 'ephemeral' } }),
+        expect.objectContaining({ name: '__aih_deferred_placeholder__', defer_loading: true }),
+      ] } });
+      expect(toolRows()).toEqual([remove, { type: 'tool_addition', tool: { type: 'tool_definition', definition:
+        expect.objectContaining({ name: 'new_echo', strict: true, input_schema: { ...current.parameters, additionalProperties: false } }) } }]);
+      expect(getSessionCacheWarmingStatus(sessions, id).state).toBe('inactive');
+      expect(JSON.stringify([posted, hookInputs, serializeSessionForExport(sessions.get(id)!)])).not.toContain(witness!);
+      if (model !== 'claude-fable-5.2') return;
+      expect(JSON.stringify(hookInputs[1])).not.toContain(retired.description);
+      replyEvents = retiredCall;
+      expect(await send(id, 'Provider tries the retired tool', [current])).toBe('ok');
+      expect(executed).toBe(0);
+      const outgoing = posted.at(-1)!.body.messages as Array<{ role: string; content: unknown }>;
+      const denial = outgoing.findIndex(row => JSON.stringify(row).includes('Tool is not enabled for this run: echo'));
+      expect(denial).toBeGreaterThan(0); expect(outgoing[denial - 1]).toMatchObject({ role: 'assistant', content: expect.arrayContaining([expect.objectContaining({ type: 'tool_use', name: 'echo' })]) });
+      expect(toolRows()).toContainEqual(remove);
+      for (const change of ['Bearer', 'body', 'beta'] as const) {
+        const count = posted.length; rewrite = change;
+        await expect(send(id, `Reject changed ${change}`, [current])).rejects.toBeInstanceOf(AgentAbortError);
+        expect(posted).toHaveLength(count);
+      }
+      const beforeMove = posted.length, leaf = sessions.get(id)!.activeLeafId!;
+      rewrite = 'move';
+      await expect(send(id, 'Change branch during headers', [current])).rejects.toMatchObject({ name: ProviderRequestContextError.name, kind: 'stale' });
+      expect(posted).toHaveLength(beforeMove);
+      rewrite = null; await sessions.navigateTree(id, leaf);
+      const clone = (await sessions.cloneSession(id))!;
+      expect(await send(clone.id, 'Cloned journal', [current])).toBe('ok'); noReplay();
+      const journal = await readFile(join(root, 'sessions', `${id}.jsonl`), 'utf8');
+      const imported = await sessions.importNativeSession(journal, root, { signal, authorize: async () => true, current: () => true });
+      expect(await send(imported.id, 'Imported journal', [current])).toBe('ok'); noReplay();
+      expect((await provider.chat(sessions.get(id)!.messages, { tools: [current] })).content).toBe('ok'); noReplay();
+      const branch = sessions.get(id)!.messages[0]!;
+      const savedLeaf = sessions.get(id)!.activeLeafId!;
+      await sessions.navigateTree(id, sessions.get(id)!.messages[1]!.id);
+      expect(await send(id, 'Change the same name', [{ ...current, name: retired.name }])).toBe('ok');
+      expect(toolRows()).toEqual([{ type: 'tool_addition', tool: { type: 'tool_definition', definition:
+        expect.objectContaining({ name: 'echo', description: current.description, strict: true }) } }]);
+      await sessions.navigateTree(id, branch.id);
+      expect(await send(id, 'Before the first answer', [current])).toBe('ok'); noReplay();
+      await sessions.navigateTree(id, savedLeaf);
+      changeAssistant = true;
+      expect(await send(id, 'Edited request projection', [current])).toBe('ok'); noReplay();
+      changeAssistant = false;
+      await sessions.navigateTree(id, savedLeaf);
+      tier = 'business'; await expire();
+      expect(await send(id, 'Same authorization, different inference route', [current])).toBe('ok'); noReplay();
+      await sessions.navigateTree(id, savedLeaf);
+      tier = 'individual'; await expire();
+      const count = posted.length; rewrite = 'retire';
+      await expect(send(id, 'Identical login during headers', [current])).rejects.toBeInstanceOf(AgentAbortError);
+      expect(posted).toHaveLength(count); rewrite = null;
+      expect(await send(id, 'Replacement authorization', [current])).toBe('ok'); noReplay();
+      for (const [large, budget] of [
+        [[{ ...retired, description: 'x'.repeat(6000) }], 512],
+        [Array.from({ length: 600 }, (_, n) => ({ ...retired, name: `schema_${n}` })), undefined],
+        [Array.from({ length: 9 }, (_, n) => ({ ...retired, name: `wide_${n}`, description: 'x'.repeat(60_000) })), undefined],
+      ] as const) {
+        const scoped = await sessions.create({ cwd: root, model });
+        expect(await send(scoped.id, 'Capture bounded declarations', [...large])).toBe('ok');
+        await sessions.addMessage(scoped.id, { role: 'user', content: 'Remove the wide list' });
+        const count = posted.length;
+        // Two legal individual loadouts can exceed the assembled replay cap; neither fixture bypasses journal admission.
+        const replacement = large[0]?.name.startsWith('wide_') ? large.map(tool => ({ ...tool, name: `new_${tool.name}` })) : [];
+        await expect(turn(scoped.id, replacement, sessions.get(scoped.id)!.messages, budget)).rejects.toMatchObject({
+          name: ProviderRequestContextError.name, kind: 'overflow',
+        });
+        expect(posted).toHaveLength(count);
+      }
+    } finally { await disposeSessionCacheWarmers(sessions); await registry.unloadAll(); await rm(root, { force: true, recursive: true }); }
+  });
 
 it.each([true, false])('keeps bounded Copilot opaque reasoning in the exact local grant (visible reasoning: %s)', async withText => {
   const root = await mkdtemp(join(tmpdir(), 'aih-copilot-opaque-'));

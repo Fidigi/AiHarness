@@ -6,6 +6,7 @@ import type { ProviderOAuthCredential } from './credentials.js';
 import { getGitHubCopilotBaseUrl } from './github-copilot-oauth.js';
 import { isResponsesEffort } from './openai-responses.js';
 import { anthropicStrictToolSchema } from './anthropic-profiles.js';
+import type { CopilotMessagesToolHistory } from './copilot-messages-tool-history.js';
 
 export interface GitHubCopilotChatOptions extends ChatOptions {
   tools?: ResponsesChatOptions['tools'];
@@ -271,16 +272,45 @@ export function githubCopilotPromptCache(model: GitHubCopilotModel): { short: nu
   return model.api === 'anthropic-messages' && releasedMessages.has(model.id) ? { short: 300, long: 3600 } : undefined;
 }
 
-export function githubCopilotMessagesBody(model: GitHubCopilotModel, messages: readonly Message[], options: GitHubCopilotChatOptions = {}, nativeAssistantContent?: unknown[]): Record<string, unknown> {
+export function githubCopilotInlineSystems(model: GitHubCopilotModel): boolean {
+  return model.api === 'anthropic-messages' && releasedMessages.has(model.id) && model.compat?.supportsMidConvoSystemMessages === true;
+}
+
+export const COPILOT_INLINE_TOOLS_BETA = 'inline-tools-2026-09-15';
+export const COPILOT_DEFERRED_TOOL = { name: '__aih_deferred_placeholder__', description: 'Reserved placeholder. Never available. Never call this.',
+  input_schema: { type: 'object', properties: {}, required: [] }, defer_loading: true };
+
+export function githubCopilotMessagesTool(model: GitHubCopilotModel, tool: NonNullable<GitHubCopilotChatOptions['tools']>[number], native: boolean,
+  currentSchemas: boolean): Record<string, unknown> {
+  const strict = native ? anthropicStrictToolSchema(tool.parameters, tool.constrainedSampling, currentSchemas) : undefined;
+  const schema = strict ?? tool.parameters;
+  const inputSchema: Record<string, unknown> = { ...strict, type: 'object', properties: schema.properties ?? {}, required: schema.required ?? [] };
+  if (currentSchemas && !strict) {
+    for (const key of ['additionalProperties', '$defs', 'definitions']) if (Object.hasOwn(schema, key)) inputSchema[key] = schema[key];
+    const dialect = schema.$schema;
+    if (dialect === 'http://json-schema.org/draft-07/schema#' || dialect === 'https://json-schema.org/draft-07/schema#') inputSchema.$schema = dialect;
+  }
+  return { name: tool.name, description: tool.description,
+    ...(model.compat?.supportsEagerToolInputStreaming === false ? {} : { eager_input_streaming: true }),
+    ...(strict ? { strict: true } : {}), input_schema: structuredClone(inputSchema) };
+}
+
+export function githubCopilotMessagesBody(model: GitHubCopilotModel, messages: readonly Message[], options: GitHubCopilotChatOptions = {},
+  nativeAssistantContent?: unknown[], history?: CopilotMessagesToolHistory): Record<string, unknown> {
   if (model.api !== 'anthropic-messages') throw new Error('GitHub Copilot model protocol is unavailable.');
   options = copilotRequestOptions(model, options);
   const effort = nativeAssistantContent !== undefined ? messagesEffort(model, options.thinking) : undefined;
   const currentSchemas = nativeAssistantContent !== undefined && releasedMessages.has(model.id);
-  const inlineSystems = currentSchemas && model.compat?.supportsMidConvoSystemMessages === true;
+  const inlineSystems = nativeAssistantContent !== undefined && githubCopilotInlineSystems(model);
+  const updates = history && new Map(history.updates.map(update => [update.before, update.content]));
   const rows: Array<{ role: string; content: string | Array<Record<string, unknown>> }> = [];
   const pending: typeof rows = [], systems = options.systemPrompt ? [options.systemPrompt] : [];
   // Emit plain updates at assistant boundaries, never between tool_use and tool_result.
   const flushSystems = () => { for (const row of pending) rows.push(row); pending.length = 0; };
+  const queueToolUpdate = (before: string | undefined) => {
+    const content = updates?.get(before);
+    if (content) { pending.push({ role: 'system', content }); updates!.delete(before); }
+  };
   let assistantIndex = 0;
   for (const message of messages) {
     if (message.role === 'system') {
@@ -309,6 +339,7 @@ export function githubCopilotMessagesBody(model: GitHubCopilotModel, messages: r
       }
       const ownedContent = nativeAssistantContent?.[assistantIndex++];
       if (ownedContent !== undefined || content.length) {
+        queueToolUpdate(message.id);
         flushSystems();
         const level = effort && historicalMessagesEffort(message, model.id);
         if (level && (typeof ownedContent === 'string' || Array.isArray(ownedContent) ? ownedContent.length : content.length)) rows.push(messagesEffortMarker(level));
@@ -316,25 +347,16 @@ export function githubCopilotMessagesBody(model: GitHubCopilotModel, messages: r
       }
     } else rows.push({ role: 'user', content: images.length ? [...(message.content ? [{ type: 'text', text: message.content }] : []), ...images] : message.content });
   }
+  queueToolUpdate(undefined);
+  if (updates?.size) throw new Error('Invalid Copilot Messages tool-history anchor.');
   // The base Messages adapter cannot see queued system rows. Move its final conversation breakpoint, do not duplicate it.
   const tail = rows.at(-1);
   if (pending.length && tail?.role === 'assistant' && Array.isArray(tail.content)) {
     tail.content = tail.content.map(({ cache_control: _cache, ...block }) => block);
   }
   flushSystems();
-  const tools: Array<Record<string, unknown>> = (options.tools ?? []).map(tool => {
-    const strict = nativeAssistantContent !== undefined ? anthropicStrictToolSchema(tool.parameters, tool.constrainedSampling, currentSchemas) : undefined;
-    const schema = strict ?? tool.parameters;
-    const inputSchema: Record<string, unknown> = { ...strict, type: 'object', properties: schema.properties ?? {}, required: schema.required ?? [] };
-    if (currentSchemas && !strict) {
-      for (const key of ['additionalProperties', '$defs', 'definitions']) if (Object.hasOwn(schema, key)) inputSchema[key] = schema[key];
-      const dialect = schema.$schema;
-      if (dialect === 'http://json-schema.org/draft-07/schema#' || dialect === 'https://json-schema.org/draft-07/schema#') inputSchema.$schema = dialect;
-    }
-    return { name: tool.name, description: tool.description,
-      ...(model.compat?.supportsEagerToolInputStreaming === false ? {} : { eager_input_streaming: true }),
-      ...(strict ? { strict: true } : {}), input_schema: structuredClone(inputSchema) };
-  });
+  const tools = history ? history.initial.map(tool => ({ ...tool }))
+    : (options.tools ?? []).map(tool => githubCopilotMessagesTool(model, tool, nativeAssistantContent !== undefined, currentSchemas));
   const system: Array<Record<string, unknown>> = systems.filter(Boolean).map(text => ({ type: 'text', text }));
   if (options.cacheRetention !== 'none') {
     const cache = { type: 'ephemeral', ...(options.cacheRetention === 'long' ? { ttl: '1h' } : {}) };
@@ -343,9 +365,11 @@ export function githubCopilotMessagesBody(model: GitHubCopilotModel, messages: r
     const last = rows.at(-1);
     if (last) {
       if (typeof last.content === 'string') last.content = [{ type: 'text', text: last.content }];
-      const block = last.content.at(-1); if (block) block.cache_control = cache;
+      const block = last.content.at(-1);
+      if (block && block.type !== 'tool_addition' && block.type !== 'tool_removal') block.cache_control = cache;
     }
   }
+  if (history) tools.push(COPILOT_DEFERRED_TOOL);
   const thinking = options.thinking && options.thinking !== 'off';
   const body: Record<string, unknown> = { model: model.id, messages: rows, max_tokens: options.maxTokens ?? model.maxTokens, stream: true,
     ...(system.length ? { system } : {}), ...(tools.length ? { tools } : {}),
@@ -368,10 +392,12 @@ export function githubCopilotMessagesBody(model: GitHubCopilotModel, messages: r
   return body;
 }
 
-export function githubCopilotMessageHeaders(model: GitHubCopilotModel, headers: Record<string, string>, options?: GitHubCopilotChatOptions, native = false): Record<string, string> {
+export function githubCopilotMessageHeaders(model: GitHubCopilotModel, headers: Record<string, string>, options?: GitHubCopilotChatOptions,
+  native = false, inlineTools = false): Record<string, string> {
   const betas = model.compat?.supportsEagerToolInputStreaming === false ? ['fine-grained-tool-streaming-2025-05-14'] : [];
   if (native && managedMessagesEffort.has(model.id)) betas.push('mid-conversation-output-config-2026-07-01', 'thinking-binding-controls-2026-08-01');
   if (!model.compat?.forceAdaptiveThinking && options?.thinking && options.thinking !== 'off') betas.push('interleaved-thinking-2025-05-14');
+  if (inlineTools) betas.push(COPILOT_INLINE_TOOLS_BETA);
   return { ...headers, 'anthropic-version': '2023-06-01', ...(betas.length ? { 'anthropic-beta': betas.join(',') } : {}) };
 }
 
