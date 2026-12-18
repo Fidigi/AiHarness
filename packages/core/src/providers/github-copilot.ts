@@ -275,11 +275,21 @@ export function githubCopilotMessagesBody(model: GitHubCopilotModel, messages: r
   if (model.api !== 'anthropic-messages') throw new Error('GitHub Copilot model protocol is unavailable.');
   options = copilotRequestOptions(model, options);
   const effort = nativeAssistantContent !== undefined ? messagesEffort(model, options.thinking) : undefined;
+  const currentSchemas = nativeAssistantContent !== undefined && releasedMessages.has(model.id);
+  const inlineSystems = currentSchemas && model.compat?.supportsMidConvoSystemMessages === true;
   const rows: Array<{ role: string; content: string | Array<Record<string, unknown>> }> = [];
-  const systems = options.systemPrompt ? [options.systemPrompt] : [];
+  const pending: typeof rows = [], systems = options.systemPrompt ? [options.systemPrompt] : [];
+  // Emit plain updates at assistant boundaries, never between tool_use and tool_result.
+  const flushSystems = () => { for (const row of pending) rows.push(row); pending.length = 0; };
   let assistantIndex = 0;
   for (const message of messages) {
-    if (message.role === 'system') { systems.push(message.content); continue; }
+    if (message.role === 'system') {
+      if (message.content) {
+        if (inlineSystems && rows.length) pending.push({ role: 'system', content: [{ type: 'text', text: message.content }] });
+        else systems.push(message.content);
+      }
+      continue;
+    }
     const images = (message.blocks ?? []).flatMap(block => {
       if (block.type !== 'image') return [];
       const data = /^data:([^;,]+);base64,(.+)$/su.exec(block.url);
@@ -299,13 +309,19 @@ export function githubCopilotMessagesBody(model: GitHubCopilotModel, messages: r
       }
       const ownedContent = nativeAssistantContent?.[assistantIndex++];
       if (ownedContent !== undefined || content.length) {
+        flushSystems();
         const level = effort && historicalMessagesEffort(message, model.id);
         if (level && (typeof ownedContent === 'string' || Array.isArray(ownedContent) ? ownedContent.length : content.length)) rows.push(messagesEffortMarker(level));
         rows.push({ role: 'assistant', content: (ownedContent as string | Array<Record<string, unknown>> | undefined) ?? content });
       }
     } else rows.push({ role: 'user', content: images.length ? [...(message.content ? [{ type: 'text', text: message.content }] : []), ...images] : message.content });
   }
-  const currentSchemas = nativeAssistantContent !== undefined && releasedMessages.has(model.id);
+  // The base Messages adapter cannot see queued system rows. Move its final conversation breakpoint, do not duplicate it.
+  const tail = rows.at(-1);
+  if (pending.length && tail?.role === 'assistant' && Array.isArray(tail.content)) {
+    tail.content = tail.content.map(({ cache_control: _cache, ...block }) => block);
+  }
+  flushSystems();
   const tools: Array<Record<string, unknown>> = (options.tools ?? []).map(tool => {
     const strict = nativeAssistantContent !== undefined ? anthropicStrictToolSchema(tool.parameters, tool.constrainedSampling, currentSchemas) : undefined;
     const schema = strict ?? tool.parameters;

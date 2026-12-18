@@ -230,7 +230,9 @@ try {
             await appendFile(${JSON.stringify(effects)}, 'effect\\n'); return { content: 'result' };
           } });
           ${fable52 ? `api.before('before:provider', data => ({ ...data, options: { ...data.options, tools: data.options.tools.map(tool => tool.name === 'echo'
-            ? { ...tool, constrainedSampling: { type: 'json_schema', strict: 'require' } } : tool) } }));` : ''}
+            ? { ...tool, constrainedSampling: { type: 'json_schema', strict: 'require' } } : tool) },
+            messages: data.messages.at(-1)?.content === 'continue' ? [...data.messages.slice(0, -1),
+              {id:'late-messages',role:'system',content:'Late CLI Messages instruction',timestamp:new Date(0)}, data.messages.at(-1)] : data.messages }));` : ''}
         };`);
       const args = (resume, prompt) => ['--approve', '--no-extensions', '--no-context-files', '-e', extension, ...(resume && toolHistory ? ['--no-tools'] : ['--tools', 'echo']),
         '--provider', 'github-copilot', '--model', model, '--thinking', gemini4 ? 'xhigh' : toolHistory || fable52 ? resume ? 'xhigh' : 'low' : 'off', '--session-dir', sessions,
@@ -260,6 +262,7 @@ try {
           if (!resume) items.push(effort('low'));
         }
         if (row.api === 'anthropic-messages') {
+          if (resume && fable52) items.push({ role: 'system', content: [{ type: 'text', text: 'Late CLI Messages instruction' }] });
           const last = items.at(-1); if (typeof last.content === 'string') last.content = [{ type: 'text', text: last.content }];
           last.content.at(-1).cache_control = { type: 'ephemeral' };
         }
@@ -339,6 +342,7 @@ try {
       assert.equal(await readFile(effects, 'utf8'), 'effect\n');
       const restarted = await readFile(journalFile, 'utf8'), assistants = restarted.trim().split('\n').map(line => JSON.parse(line)).filter(record => record.type === 'message' && record.role === 'assistant');
       assert.equal(assistants.length, turnCount); assert.deepEqual(assistants.slice(0, 2).map(record => record.blocks), [blocks, finalBlocks]);
+      if (fable52) assert(!restarted.includes('Late CLI Messages instruction'));
       if (toolHistory) assert.deepEqual(assistants.map(record => record.metadata?.providerThinkingLevel), ['low', 'low', 'xhigh', 'xhigh']);
       if (privateMode[1] === 'a') assert.deepEqual(assistants.map(record => record.metadata?.providerThinkingLevel), ['low', 'low', fable52 ? 'xhigh' : 'low']);
       if (gemini4) assert.deepEqual(assistants.map(record => [record.usage?.reasoningTokens, record.usage?.outputTokens, record.usage?.totalTokens]),

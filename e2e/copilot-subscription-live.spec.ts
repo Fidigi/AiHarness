@@ -64,6 +64,7 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
         if (!resume) items.push(effort('low'));
       }
       if (row.api === 'anthropic-messages') {
+        if (resume && row.model === 'claude-fable-5.2') items.push({ role: 'system', content: [{ type: 'text', text: 'Late browser Messages instruction' }] });
         const last = items.at(-1)!;
         if (typeof last.content === 'string') last.content = [{ type: 'text', text: last.content }];
         (last.content as Item[]).at(-1)!.cache_control = { type: 'ephemeral' };
@@ -154,7 +155,9 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
           await appendFile(${JSON.stringify(marker)}, 'effect\\n'); return { content: 'result' };
         } });
         ${messagesModel === 'claude-fable-5.2' ? `api.before('before:provider', data => ({ ...data, options: { ...data.options, tools: data.options.tools.map(tool => tool.name === 'echo'
-          ? { ...tool, constrainedSampling: { type: 'json_schema', strict: 'require' } } : tool) } }));` : ''}
+          ? { ...tool, constrainedSampling: { type: 'json_schema', strict: 'require' } } : tool) },
+          messages: data.messages.at(-1)?.content === 'continue' ? [...data.messages.slice(0, -1),
+            {id:'late-messages',role:'system',content:'Late browser Messages instruction',timestamp:new Date(0)},data.messages.at(-1)] : data.messages }));` : ''}
       };`);
     if (responsesModel === 'mai-code-2-flash') await writeFile(path.join(extensions, 'late-system.mjs'), `export default api => api.before('before:provider', data =>
       data.messages.at(-1)?.content === 'continue' ? {...data, messages:[...data.messages,
@@ -380,7 +383,11 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
       const saved = await assistants(id); expect(saved.slice(0, 2).map(message => message.blocks)).toEqual([row.blocks, row.finalBlocks]);
       expect(saved).toHaveLength(3); expect(saved.at(-1)).toMatchObject({ content: 'ok', provider: 'github-copilot', api: row.api, model: row.model });
       if (gemini4) expect(saved.at(-1).usage).toMatchObject({ reasoningTokens: 2, outputTokens: 2, totalTokens: 12 });
-      if (fable52) expect(saved.map(message => message.metadata?.providerThinkingLevel)).toEqual(['low', 'low', 'xhigh']);
+      if (fable52) {
+        expect(saved.map(message => message.metadata?.providerThinkingLevel)).toEqual(['low', 'low', 'xhigh']);
+        expect(JSON.stringify(sent[2]!.system)).not.toContain('Late browser Messages instruction');
+        await expect(page.getByText('Late browser Messages instruction', { exact: true })).toHaveCount(0);
+      }
       expect(JSON.stringify(saved)).not.toContain(f.token); expect(JSON.stringify(saved)).not.toContain(f.rotatedToken);
     }
     expect(f.exchanges).toBe(3);

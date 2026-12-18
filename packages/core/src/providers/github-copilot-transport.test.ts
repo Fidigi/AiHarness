@@ -449,6 +449,47 @@ it('attributes Copilot Messages effort to the admitted wire marker after a reque
   } finally { await registry.unloadAll(); }
 });
 
+it.each(['claude-fable-5', 'claude-fable-5.1', 'claude-fable-5.2', 'claude-haiku-5.5', 'claude-opus-4.8', 'claude-opus-5.5', 'claude-sonnet-5.5'])
+  ('queues late native Copilot Messages instructions at assistant boundaries on %s', async model => {
+    const seed = fixture.rows.find(row => row.model === 'claude-fable-5.1' && row.case === 'user')!.responseEvents;
+    const peer = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => response(seed));
+    const [user, call, result] = history('agent', model);
+    const system = (id: string, content: string): Message => ({ id, role: 'system', content, timestamp: new Date(4) });
+    const assistant: Message = { ...call, id: 'completed', content: 'Assistant after result', toolCalls: [], metadata: { providerThinkingLevel: 'low' } };
+    const messages = [system('head', 'Leading instruction'), user, call, system('between', 'Update after tool'), result, system('empty', ''),
+      { ...assistant, id: 'discarded', content: '', metadata: { outputError: 'discarded' } }, { ...user, id: 'next', content: 'next user' },
+      assistant, system('end', 'Final instruction')];
+    const before = structuredClone(messages);
+    const opts = { systemPrompt: 'Initial instruction', cacheRetention: 'long', thinking: 'high', tools } as const;
+    expect(await candidate(model).chat(messages, opts)).toMatchObject({ model, api: 'anthropic-messages', content: 'ok' });
+    const body = JSON.parse(String(peer.mock.calls.at(-1)?.[1]?.body));
+    const text = (value: string) => ({ type: 'text', text: value });
+    const managed = managedMessages.includes(model);
+    expect(body.system).toEqual([text('Initial instruction'), { ...text('Leading instruction'), cache_control: { type: 'ephemeral', ttl: '1h' } }]);
+    expect(body.messages).toEqual([
+      { role: 'user', content: 'probe' }, { role: 'assistant', content: [{ type: 'tool_use', id: 'call_1', name: 'echo', input: { x: 1 } }] },
+      { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'call_1', is_error: false, content: 'result' }] },
+      { role: 'user', content: 'next user' }, { role: 'system', content: [text('Update after tool')] },
+      ...(managed ? [messagesEffortMarker('low')] : []), { role: 'assistant', content: [text('Assistant after result')] },
+      { role: 'system', content: [{ ...text('Final instruction'), cache_control: { type: 'ephemeral', ttl: '1h' } }] },
+      ...(managed ? [messagesEffortMarker('high')] : []),
+    ]);
+    expect(body.tools).toHaveLength(1);
+    expect(messages).toEqual(before);
+  });
+
+it.each(['claude-haiku-4.5', 'claude-opus-5', 'derived'])('keeps the existing folded Copilot Messages instructions on %s', async id => {
+  const model = id === 'derived' ? 'claude-fable-5.2' : id;
+  class Derived extends providers.GitHubCopilotProvider {}
+  const provider = id === 'derived' ? new Derived({ type: 'github-copilot', model }, async () => credential()) : candidate(model);
+  const peer = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => response(fixture.rows.find(row => row.model === 'claude-fable-5.1' && row.case === 'user')!.responseEvents));
+  await provider.chat([...history('user', model), { id: 'late', role: 'system', content: 'Late text', timestamp: new Date(2) }],
+    { systemPrompt: 'Base text', cacheRetention: 'none' });
+  const body = JSON.parse(String(peer.mock.calls.at(-1)?.[1]?.body));
+  expect(body.system).toEqual([{ type: 'text', text: 'Base text' }, { type: 'text', text: 'Late text' }]);
+  expect(body.messages).toEqual([{ role: 'user', content: 'probe' }]);
+});
+
 it('keeps foreground Copilot cache annotations without scheduling unpriced warming', async () => {
   const model = 'claude-haiku-5.5', providerName = 'github-copilot', provider = candidate(model);
   const manager = new SessionManager(), extensionRegistry = new ExtensionRegistry(), { id } = await manager.create();

@@ -106,7 +106,9 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
     const file = path.join(dataDir, 'credentials.enc');
     await writeFile(path.join(extensions, 'late-system.mjs'), `export default api => api.before('before:provider', data => {
       if (data.model === '${newFable}') return {...data, options:{...data.options,tools:data.options.tools.map(tool => tool.name === 'echo'
-        ? {...tool,constrainedSampling:{type:'json_schema',strict:'require'}} : tool)}};
+        ? {...tool,constrainedSampling:{type:'json_schema',strict:'require'}} : tool)},
+        messages:data.messages.at(-1)?.content === 'Cold Fable effort' ? [...data.messages.slice(0,-1),
+          {id:'late-messages',role:'system',content:'Late HTTP Messages instruction',timestamp:new Date(0)},data.messages.at(-1)] : data.messages};
       return data.messages.at(-1)?.content === 'MAI chronology' ? {...data, options:{...data.options,systemPrompt:'Initial instruction',
         tools:data.options.tools.map(tool => data.model === 'mai-code-2' && tool.name === 'echo'
           ? {...tool,constrainedSampling:{type:'json_schema',strict:'require'}} : tool)}, messages:[...data.messages,
@@ -230,8 +232,15 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
           expect(outbound).toMatchObject({ url: `${endpoint}/v1/messages?beta=true`, authorization: `Bearer ${token}`, body: {
             model: newFable, output_config: { effort: 'low' }, thinking: { type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } },
           } });
-          expect((outbound.body.messages as Item[]).filter(row => row.role === 'system')).toEqual([effortMarker('low'), effortMarker('xhigh')]);
+          expect(outbound.body.messages).toEqual([
+            expect.objectContaining({ role: 'user' }), effortMarker('low'), expect.objectContaining({ role: 'assistant' }),
+            { role: 'user', content: 'Cold Fable effort' },
+            { role: 'system', content: [{ type: 'text', text: 'Late HTTP Messages instruction', cache_control: { type: 'ephemeral' } }] },
+            effortMarker('xhigh'),
+          ]);
+          expect(JSON.stringify(outbound.body.system)).not.toContain('Late HTTP Messages instruction');
           const state = await fetch(`${base}/api/agent/sessions/${fableSessionId}/state`, { headers }).then(value => value.json());
+          expect(JSON.stringify(state.session.messages)).not.toContain('Late HTTP Messages instruction');
           expect(state.session.messages.filter((row: { role: string }) => row.role === 'assistant').map((row: { metadata?: Item }) => row.metadata?.providerThinkingLevel))
             .toEqual(['low', 'xhigh']);
         }
