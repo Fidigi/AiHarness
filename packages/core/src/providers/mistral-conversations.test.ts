@@ -30,7 +30,7 @@ describe('native Mistral Conversations dialect', () => {
     expect(providers.ProviderFactory.has('MISTRAL-CONVERSATIONS')).toBe(true);
     expect(() => providers.ProviderFactory.register('MISTRAL-CONVERSATIONS', () => provider)).toThrow('reserved provider type');
     const rows = getProviderPublishedModels(provider)!;
-    expect(rows).toHaveLength(40);
+    expect(rows).toHaveLength(42);
     expect(getProviderPublishedModel('mistral', provider.getConfiguredModel()!, provider)).toMatchObject({
       api: 'mistral-conversations', contextWindow: 262144, maxOutputTokens: 262144,
     });
@@ -48,26 +48,26 @@ describe('native Mistral Conversations dialect', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('declares forty owned profiles across aliases without discovery or borrowing foreign metadata', async () => {
+  it('declares 42 owned profiles across aliases without discovery or borrowing foreign metadata', async () => {
     const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
     for (const alias of ['operator-mistral', 'mistral', 'anthropic', 'openai', 'azure']) {
       const provider = create({ type: alias, model: 'magistral-medium-latest' });
       const rows = getProviderPublishedModels(provider)!;
-      expect(rows).toHaveLength(40);
+      expect(rows).toHaveLength(42);
       expect(rows.every(row => row.api === 'mistral-conversations')).toBe(true);
-      expect(rows.filter(row => row.capabilities.imageInput)).toHaveLength(21);
-      expect(rows.filter(row => row.capabilities.reasoning)).toHaveLength(11);
+      expect(rows.filter(row => row.capabilities.imageInput)).toHaveLength(22);
+      expect(rows.filter(row => row.capabilities.reasoning)).toHaveLength(12);
       const model = rows.find(row => row.id === 'magistral-medium-latest')!;
-      expect(model).toMatchObject({ name: 'Magistral Medium (latest)', contextWindow: 262144, maxOutputTokens: 16384,
-        pricing: { inputPerMillion: 2, outputPerMillion: 5, cacheReadPerMillion: 0.2, cacheWritePerMillion: 0 } });
+      expect(model).toMatchObject({ name: 'Magistral Medium (latest)', contextWindow: 262144, maxOutputTokens: 262144,
+        pricing: { inputPerMillion: 1.5, outputPerMillion: 7.5, cacheReadPerMillion: 0.15, cacheWritePerMillion: 0 } });
       model.capabilities.reasoning = false; model.contextWindow = 1; model.pricing!.inputPerMillion = 99; model.thinkingLevelMap!.high = null;
       expect(resolveAgentCompactionContextWindow(alias, model.id, provider)).toBe(262144);
       expect(getSupportedThinkingLevels(alias, model.id, undefined, provider)).toEqual(['off', 'high']);
       const catalogue = await collectProviderModelCatalog(new Map([[alias, provider]]), { discover: false });
-      expect(catalogue[0]!.models).toHaveLength(40);
+      expect(catalogue[0]!.models).toHaveLength(42);
       expect(catalogue[0]!.models.find(row => row.id === model.id)).toMatchObject({ name: 'Magistral Medium (latest)',
-        contextWindow: 262144, pricing: { inputPerMillion: 2 }, capabilities: { reasoning: true, imageInput: true } });
-      expect(provider.getPublishedModels()).toHaveLength(40);
+        contextWindow: 262144, pricing: { inputPerMillion: 1.5 }, capabilities: { reasoning: true, imageInput: true } });
+      expect(provider.getPublishedModels()).toHaveLength(42);
       provider.setConfiguredModel('claude-sonnet-4-6');
       expect(provider.getConfiguredModel()).toBe('claude-sonnet-4-6');
       expect(getProviderPublishedModel('anthropic', 'claude-sonnet-4-6', provider)).toBeUndefined();
@@ -85,7 +85,7 @@ describe('native Mistral Conversations dialect', () => {
     const provider = create({ model: 'magistral-medium-latest', customHeaders: { Authorization: 'wrong', 'x-extra': 'allowed' } });
     const answer = await provider.chat(messages, { thinking: 'low', sessionId: 'session', maxTokens: 100, temperature: 0.2, systemPrompt: 'system' });
     expect(answer).toMatchObject({ content: 'answer', reasoning: 'consider', provider: 'mistral', model: 'magistral-medium-latest',
-      usage: { promptTokens: 7, cacheReadTokens: 3, completionTokens: 2, totalTokens: 12, costUsd: (7 * 2 + 3 * 0.2 + 2 * 5) / 1e6 } });
+      usage: { promptTokens: 7, cacheReadTokens: 3, completionTokens: 2, totalTokens: 12, costUsd: (7 * 1.5 + 3 * 0.15 + 2 * 7.5) / 1e6 } });
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(String(url)).toBe('https://api.mistral.ai/v1/chat/completions');
     expect(new Headers(init.headers).get('authorization')).toBe('Bearer disposable-mistral-key');
@@ -98,7 +98,7 @@ describe('native Mistral Conversations dialect', () => {
     expect(String(init.body)).not.toContain('disposable-mistral-key');
   });
 
-  it.each([['magistral-medium-latest', (7 * 2 + 3 * 0.2 + 2 * 5) / 1e6], ['operator-private-model', undefined]] as const)(
+  it.each([['magistral-medium-latest', (7 * 1.5 + 3 * 0.15 + 2 * 7.5) / 1e6], ['operator-private-model', undefined]] as const)(
     'prices only the captured physical Mistral model: %s', async (model, expectedCost) => {
       vi.stubGlobal('fetch', vi.fn(async () => sse([
         event({ content: 'answer' }), event({}, 'stop', { prompt_tokens: 10, completion_tokens: 2, num_cached_tokens: 3 }),
@@ -113,6 +113,27 @@ describe('native Mistral Conversations dialect', () => {
       if (expectedCost === undefined) expect(answer!.usage).not.toHaveProperty('costUsd');
       else expect(answer!.usage!.costUsd).toBeCloseTo(expectedCost, 12);
     });
+
+  it.each([
+    ['ministral-14b-latest', 'high', undefined, true, (7 * 0.2 + 3 * 0.02 + 2 * 0.2) / 1e6],
+    ['zai-glm-5-4', 'max', 'max', false, (7 * 1.4 + 3 * 0.14 + 2 * 4.4) / 1e6],
+    ['zai-glm-5-4', 'off', 'low', false, (7 * 1.4 + 3 * 0.14 + 2 * 4.4) / 1e6],
+    ['zai-glm-5-4', undefined, undefined, false, (7 * 1.4 + 3 * 0.14 + 2 * 4.4) / 1e6],
+  ] as const)('uses the new native Mistral profile %s for effort %s', async (model, thinking, effort, vision, costUsd) => {
+    const requests: Record<string, unknown>[] = [];
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      requests.push(JSON.parse(String(init.body)));
+      return sse([event({ content: 'answer' }), event({}, 'stop', { prompt_tokens: 10, completion_tokens: 2, num_cached_tokens: 3 })]);
+    });
+    const image = 'data:image/png;base64,aGVsbG8=';
+    const answer = await create({ model }).chat([{ ...messages[0], blocks: [{ type: 'image', mediaType: 'image/png', url: image }] }], { thinking });
+    expect(answer).toMatchObject({ model, api: 'mistral-conversations', usage: { promptTokens: 7, cacheReadTokens: 3, completionTokens: 2, totalTokens: 12 } });
+    expect(answer.usage?.costUsd).toBeCloseTo(costUsd, 12);
+    expect(requests).toEqual([{ model, stream: true, messages: [{ role: 'user', content: vision
+      ? [{ type: 'text', text: 'hello' }, { type: 'image_url', image_url: image }]
+      : [{ type: 'text', text: 'hello' }, { type: 'text', text: '(image omitted: model does not support images)' }] }],
+      ...(effort ? { reasoning_effort: effort } : {}) }]);
+  });
 
   it('projects unowned thinking as text with images and collision-safe nine-character tool IDs', async () => {
     const fetch = vi.fn(async () => sse([event({}, 'stop')])); vi.stubGlobal('fetch', fetch);

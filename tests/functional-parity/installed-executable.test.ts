@@ -5670,7 +5670,9 @@ it('dispatches native Mistral through installed public declarations and runtime'
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
       const provider = new MistralProvider({ type: 'my-mistral', apiKey: 'disposable-installed-key', baseUrl: 'http://127.0.0.1:' + server.address().port, model: 'magistral-medium-latest' });
-      assert.equal(getProviderPublishedModels(provider).length, 40);
+      assert.equal(getProviderPublishedModels(provider).length, 42);
+      assert.equal(getProviderPublishedModel('my-mistral', 'magistral-medium-latest', provider).maxOutputTokens, 262144);
+      assert.equal(getProviderPublishedModel('my-mistral', 'ministral-14b-latest', provider).capabilities.imageInput, true);
       assert.equal(provider.getSpecializedModels().length, 1);
       assert.equal(resolveAgentCompactionContextWindow('my-mistral', 'magistral-medium-latest', provider), 262144);
       assert.deepEqual(getSupportedThinkingLevels('my-mistral', 'magistral-medium-latest', undefined, provider), ['off', 'high']);
@@ -5726,6 +5728,11 @@ it('dispatches native Mistral through installed public declarations and runtime'
         assert.equal(call.authorization, 'Bearer disposable-native-cli-key'); assert.equal(call.body.reasoning_effort, 'high');
       }
       assert.equal(calls.length, 5);
+      const glm = await native.chat([{ id: 'glm', role: 'user', content: 'new exact model', timestamp: new Date() }],
+        { model: 'zai-glm-5-4', thinking: 'max' });
+      assert.equal(glm.model, 'zai-glm-5-4'); assert.equal(glm.api, 'mistral-conversations');
+      assert.equal(calls.at(-1).body.reasoning_effort, 'max');
+      assert.ok(Math.abs(glm.usage.costUsd - (3 * 1.4 + 0.14 + 4.4) / 1e6) < 1e-12);
       const continuation = JSON.parse(await readFile(new URL('./mistral-continuation-reference.json', import.meta.url), 'utf8'));
       for (const row of continuation.rows) for (const facade of ['chat', 'stream']) {
         const provider = new MistralProvider({ type: 'mistral', model: row.model, apiKey: 'disposable-mistral-continuation', baseUrl: 'http://127.0.0.1:' + server.address().port });
@@ -5742,7 +5749,7 @@ it('dispatches native Mistral through installed public declarations and runtime'
           assert.equal(calls.at(-1).authorization, 'Bearer disposable-mistral-continuation'); assert.equal(calls.at(-1).url, '/v1/chat/completions');
         }
       }
-      assert.equal(calls.length, 1685);
+      assert.equal(calls.length, 1686);
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed Mistral OK');
   `);

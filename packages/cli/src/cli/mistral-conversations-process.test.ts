@@ -68,12 +68,14 @@ describe('emitted CLI Mistral composition', () => {
         expect(assistant?.message.api).toBe('mistral-conversations');
         if (mode === 'rpc') {
           expect(records.find(record => record.id === 'mistral-state')?.data).toMatchObject({ thinkingLevel: 'high',
-            model: { provider: alias, api: 'mistral-conversations', contextWindow: 262144, maxTokens: 16384 } });
+            model: { provider: alias, api: 'mistral-conversations', contextWindow: 262144, maxTokens: 262144 } });
           expect(records.find(record => record.id === 'mistral-levels')?.data.levels).toEqual(['off', 'high']);
           const available = records.find(record => record.id === 'mistral-models')?.data.models;
-          expect(available.filter((model: { provider: string }) => model.provider === alias)).toHaveLength(40);
-          expect(available.filter((model: { provider: string }) => model.provider === alias)
-            .every((model: { api: string }) => model.api === 'mistral-conversations')).toBe(true);
+          const owned = available.filter((model: { provider: string }) => model.provider === alias);
+          expect(owned).toHaveLength(42);
+          expect(owned.every((model: { api: string }) => model.api === 'mistral-conversations')).toBe(true);
+          expect(owned).toContainEqual(expect.objectContaining({ id: 'zai-glm-5-4', contextWindow: 1048576, maxTokens: 128000 }));
+          expect(owned).toContainEqual(expect.objectContaining({ id: 'ministral-14b-latest', contextWindow: 262144, maxTokens: 262144 }));
         }
       }
       expect(fixtureError).toBeUndefined();
@@ -82,7 +84,8 @@ describe('emitted CLI Mistral composition', () => {
       const entries = (await Promise.all((await readdir(sessions)).filter(name => name.endsWith('.jsonl')).map(name => readFile(path.join(sessions, name), 'utf8'))))
         .flatMap(text => text.trim().split('\n').map(line => JSON.parse(line)));
       expect(entries).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: alias, model: 'magistral-medium-latest', api: 'mistral-conversations',
-        usage: expect.objectContaining({ inputTokens: 7, cacheReadTokens: 3, outputTokens: 2, totalTokens: 12 }) }));
+        usage: expect.objectContaining({ inputTokens: 7, cacheReadTokens: 3, outputTokens: 2, totalTokens: 12,
+          costUsd: expect.closeTo((7 * 1.5 + 3 * 0.15 + 2 * 7.5) / 1e6, 12) }) }));
       expect(JSON.stringify(entries)).toContain('native thought'); expect(JSON.stringify(entries)).not.toContain('disposable-cli-mistral-key');
     } finally {
       upstream.closeAllConnections(); await new Promise<void>(resolve => upstream.close(() => resolve()));

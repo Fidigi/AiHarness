@@ -8,7 +8,7 @@ import { closeSettings } from './fixtures/settings-navigation';
 
 test('native Mistral custom dialect is configured in Settings and reaches actual HTTP streaming after reload', async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-mistral-web-'));
-  const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), model = 'magistral-medium-latest';
+  const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), model = 'zai-glm-5-4';
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
   const previous = names.map(name => process.env[name]);
   process.env.AI_HARNESS_AUTH_TOKEN = 'mistral-user'; process.env.AI_HARNESS_ADMIN_TOKEN = 'mistral-admin';
@@ -55,7 +55,7 @@ test('native Mistral custom dialect is configured in Settings and reaches actual
     await expect(form.getByRole('combobox', { name: 'API dialect', exact: true })).toHaveValue('mistral-conversations');
     await expect(form.getByLabel('API key', { exact: true })).toHaveValue('');
     expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global',
-      values: { provider: 'mistral', model, thinking: 'high', toolPreset: 'chat-only' } } })).status()).toBe(200);
+      values: { provider: 'mistral', model, thinking: 'max', toolPreset: 'chat-only' } } })).status()).toBe(200);
     await page.reload();
     await closeSettings(page);
     await page.getByRole('button', { name: 'New chat', exact: true }).click();
@@ -63,7 +63,7 @@ test('native Mistral custom dialect is configured in Settings and reaches actual
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.locator('.message.assistant')).toContainText('Mistral native wire received.');
     expect(calls).toEqual([expect.objectContaining({ url: '/v1/chat/completions', authorization: 'Bearer disposable-mistral-web-key',
-      body: expect.objectContaining({ model, stream: true, reasoning_effort: 'high' }) })]);
+      body: expect.objectContaining({ model, stream: true, reasoning_effort: 'max' }) })]);
     await page.reload(); await expect(page.locator('.message.assistant')).toHaveCount(1);
     await expect(page.locator('.message.assistant')).toContainText('Mistral native wire received.'); expect(calls).toHaveLength(1);
     for (const file of ['providers.json', 'provider-secrets.enc']) expect(await readFile(path.join(dataDir, file), 'utf8')).not.toContain('disposable-mistral-web-key');

@@ -2911,7 +2911,8 @@ export class MistralProvider extends AiProvider {
       }
     }
     let effort: string | undefined;
-    if (metadata?.capabilities.reasoning) {
+    // GLM-5.4 distinguishes an omitted preference from an explicitly clamped off.
+    if (metadata?.capabilities.reasoning && (model !== 'zai-glm-5-4' || options?.thinking !== undefined)) {
       const level = clampPublishedThinkingLevel(options?.thinking ?? 'off', getSupportedThinkingLevels('mistral', model));
       effort = metadata.thinkingLevelMap?.[level] ?? undefined;
     }
