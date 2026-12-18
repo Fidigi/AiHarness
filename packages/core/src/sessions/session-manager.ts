@@ -36,6 +36,8 @@ import { copySessionCustomValue } from './session-custom-data.js';
 import { copyExternalUsageReceipt, EXTERNAL_USAGE_TYPE, readExternalUsageReceipt, type ExternalUsageReceipt } from './external-usage.js';
 import { getSessionAccounting } from './session-accounting.js';
 import { outputTokenSubset } from '../utils/token-usage.js';
+import { copilotOpaqueCapsules, copilotOpaqueJournal, copilotOpaquePublication,
+  readCopilotOpaqueRow, writeCopilotOpaqueRow } from '../providers/copilot-opaque-replay.js';
 import { ownMessageBlocks, type InputMessageBlock } from './message-blocks.js';
 import { collectFileOperations, copyContextEdit, copyLoadout, loadoutChanges, reconstructLoadout, validContextStateEntry } from './session-context-state.js';
 import type { SessionContextEdit, SessionLoadout, SessionCompactionCheckpoint } from './session-context-state.js';
@@ -201,8 +203,9 @@ const sessionStoreKinds = new WeakMap<JsonlSessionStore, 'native' | 'memory'>();
 function readSessionEntry(line: string): SessionEntry | undefined {
   const entry: unknown = JSON.parse(line);
   if (!isSessionEntry(entry)) return undefined;
-  if (entry.type === 'message' && entry.usage && outputTokenSubset(entry.usage.reasoningTokens, entry.usage.outputTokens) === undefined) {
-    delete entry.usage.reasoningTokens;
+  if (entry.type === 'message') {
+    readCopilotOpaqueRow(entry);
+    if (entry.usage && outputTokenSubset(entry.usage.reasoningTokens, entry.usage.outputTokens) === undefined) delete entry.usage.reasoningTokens;
   }
   return entry;
 }
@@ -339,7 +342,7 @@ function orderContextEntries(entries: SessionEntry[]): SessionEntry[] {
 }
 
 function messageToEntry(message: Message): MessageEntry {
-  return {
+  const entry: MessageEntry = {
     id: message.id,
     type: 'message',
     version: SESSION_SCHEMA_VERSION,
@@ -360,6 +363,9 @@ function messageToEntry(message: Message): MessageEntry {
     ...(message.agentId ? { agentId: message.agentId } : {}),
     ...(message.metadata ? { metadata: message.metadata } : {}),
   };
+  const capsule = copilotOpaqueCapsules.get(message);
+  if (capsule) copilotOpaqueCapsules.set(entry, capsule);
+  return entry;
 }
 
 // ===================================================================
@@ -1247,12 +1253,12 @@ export class JsonlSessionStore {
       const existingIds = new Set<string>();
       const durableLines = existingLines.flatMap(line => {
         try {
-          const entry = JSON.parse(line) as { id?: unknown; type?: unknown };
+          const entry = JSON.parse(line) as Record<string, unknown>;
           if (entry.type === 'metadata') return [];
           if (typeof entry.id !== 'string') return [line];
           existingIds.add(entry.id);
           const current = currentById.get(entry.id);
-          return [current ? JSON.stringify(current) : line];
+          return [current?.type === 'message' ? writeCopilotOpaqueRow(current, MAX_SESSION_MESSAGE_BYTES, entry) : current ? JSON.stringify(current) : line];
         } catch {
           return [line];
         }
@@ -1260,7 +1266,7 @@ export class JsonlSessionStore {
       const newEntries = currentEntries
         .filter(entry => !existingIds.has(entry.id))
         .sort((left, right) => left.timestamp - right.timestamp)
-        .map(entry => JSON.stringify(entry));
+        .map(entry => entry.type === 'message' ? writeCopilotOpaqueRow(entry, MAX_SESSION_MESSAGE_BYTES) : JSON.stringify(entry));
         const lines = [JSON.stringify(metadataEntry), ...durableLines, ...newEntries];
 
         const snapshot = await this.rewriteSessionFile(anchoredPath, `${lines.join('\n')}\n`, directoryHandle, false, create);
@@ -2284,6 +2290,7 @@ export class SessionManager {
 
   private async appendMessage(sessionId:string,message:Omit<Message,'id'|'timestamp'>,
     options:{signal?:AbortSignal;skipAutoCompaction?:boolean}):Promise<{session:Session;id:string}|null> {
+    const publishOpaque = copilotOpaquePublication.get(message);
     message = this.redactJson(message);
     if (!message || typeof message !== 'object'
       || !['user', 'assistant', 'system', 'tool'].includes(message.role)
@@ -2331,6 +2338,8 @@ export class SessionManager {
         delete metadata.activeLeafReset;
         next.metadata = metadata;
       }
+      const capsule = parentMessageId === current.activeLeafId && publishOpaque?.(sessionId, fullMessage);
+      if (capsule) copilotOpaqueCapsules.set(fullMessage, capsule);
       if (message.usage) next.usage = cumulativeSessionUsage(current.usage, message.usage);
       if (!current.title && message.role === 'user') {
         next.title = generatedSessionTitle(message.content);
@@ -2572,6 +2581,17 @@ export class SessionManager {
     if (!session) return 0;
 
     return TokenEstimator.totalMessages(this.getEffectiveContext(sessionId));
+  }
+
+  /** Exact active native rows, intersected with surviving model context. No public capsule field. */
+  [copilotOpaqueJournal](sessionId: string): MessageEntry[] {
+    const session = this.sessions.get(sessionId);
+    const journal = (this.usesSessionStore() ? this.committedEntries : this.volatileEntries).get(sessionId);
+    if (!session || !journal) return [];
+    const active = sessionEntryPath(journal, session.activeLeafId);
+    if (!active.complete) return [];
+    const effective = new Set(this.getEffectiveContext(sessionId).map(row => row.id));
+    return active.entries.filter((row): row is MessageEntry => row.type === 'message' && effective.has(row.id) && copilotOpaqueCapsules.has(row));
   }
 
   /** Get the effective context for a session (after applying any compactions) */

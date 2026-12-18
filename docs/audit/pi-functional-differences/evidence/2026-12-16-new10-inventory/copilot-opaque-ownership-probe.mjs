@@ -7,8 +7,10 @@ import { stream as oldStream } from '/old/node_modules/@earendil-works/pi-ai/dis
 import { normalizeContext as oldContext } from '/old/node_modules/@earendil-works/pi-ai/dist/utils/transcript.js';
 import { stream as newStream } from '/reference/node_modules/@earendil-works/pi-ai/dist/api/openai-completions.js';
 import { normalizeContext as newContext } from '/reference/node_modules/@earendil-works/pi-ai/dist/utils/transcript.js';
-import { EncryptedCredentialStore, GitHubCopilotProvider, JsonlSessionStore, ProviderCredentialService, SessionManager,
-  closeProviderNetworkDispatchers } from '/app/packages/core/dist/index.js';
+import { EncryptedCredentialStore, ExtensionRegistry, GitHubCopilotProvider, JsonlSessionStore, ProviderCredentialService, SessionManager,
+  closeProviderNetworkDispatchers, serializeSessionForExport } from '/app/packages/core/dist/index.js';
+import { streamProviderTurn } from '/app/packages/core/dist/agent/provider-turn.js';
+import { runToolLoop } from '/app/packages/core/dist/agent/tool-loop.js';
 import { projectAssistantReplay } from '/app/packages/core/dist/providers/message-replay.js';
 
 const provider = 'github-copilot', api = 'openai-completions', model = 'gemini-4-neon';
@@ -18,7 +20,8 @@ const profiles = pin => JSON.parse(readFileSync(`/catalogues/${pin}/github-copil
 const root = await mkdtemp(join(tmpdir(), 'aih-copilot-opaque-probe-'));
 const before = 'synthetic-opaque-first', latest = 'synthetic-opaque-latest';
 const user = text => ({ role: 'user', content: text, timestamp: 0 });
-let calls = 0;
+const owned = process.argv.includes('--owned');
+let calls = 0, ownedMatches = 0;
 try {
   for (const withText of [false, true]) {
     const requests = [];
@@ -87,6 +90,35 @@ try {
       assert.equal(request.messages.find(item => item.role === 'assistant').reasoning_text, withText ? 'Visible thought' : undefined);
     }
     assert.equal(requests.length, 8);
+    if (!owned) continue;
+
+    const registry = new ExtensionRegistry();
+    const { id: ownedId } = await cold.create();
+    const dispatch = async (manager, content) => {
+      await manager.addMessage(ownedId, { role: 'user', content });
+      assert.equal(await runToolLoop({ sessionId: ownedId, sessionManager: manager, extensionRegistry: registry, tools: [],
+        toolContext: { sessionManager: manager, currentSessionId: ownedId, notify() {} },
+        streamTurn: messages => streamProviderTurn({ provider: native, providerName: provider, model, routeReason: 'user',
+          sessionId: ownedId, sessionManager: manager, messages, tools: [], extensionRegistry: registry, maxRetries: 0, cacheWarming: 'off' }) }), 'ok');
+    };
+    await publish('a');
+    await dispatch(cold, initial.content);
+    const saved = await readFile(store.getSessionFilePath(ownedId), 'utf8');
+    const capsule = saved.trim().split('\n').map(line => JSON.parse(line)).find(item => item.role === 'assistant').copilotOpaqueReplay;
+    assert.match(capsule, /^[A-Za-z0-9_-]+$/u);
+    assert(!saved.includes(latest));
+    const reopened = new SessionManager({ store }); await reopened.loadFromStore(ownedId); credentials = open(); await credentials.load();
+    await dispatch(reopened, continuation.content);
+    const pi = requests[3].request.messages.find(item => item.role === 'assistant');
+    const actual = requests.at(-1).request.messages.find(item => item.role === 'assistant');
+    assert.deepEqual(actual, pi); ownedMatches++;
+    const portable = serializeSessionForExport(reopened.get(ownedId), { includeOpaqueContinuations: true });
+    assert(!JSON.stringify(portable).includes(latest)); assert(!JSON.stringify(portable).includes(capsule));
+    await publish('b');
+    await dispatch(reopened, continuation.content);
+    assert.equal(requests.at(-1).token, `Bearer ${peerToken('b')}`);
+    assert(requests.at(-1).request.messages.every(item => !Object.hasOwn(item, 'reasoning_opaque')));
+    assert.equal(requests.length, 11);
   }
   // Same-provider projection does not authenticate a local grant. This synthetic
   // marker is never journaled or sent; it is not Pi's signature format.
@@ -94,7 +126,9 @@ try {
     blocks: [{ type: 'reasoning', text: '', thinkingSignature: 'synthetic-private-marker' }] };
   assert.equal(projectAssistantReplay(localCandidate, provider, model, api), localCandidate);
   assert(!JSON.stringify(projectAssistantReplay(localCandidate, 'unrelated', model, api)).includes('synthetic-private-marker'));
-  assert.equal(calls, 16);
+  assert.equal(calls, owned ? 22 : 16);
+  assert.equal(ownedMatches, owned ? 2 : 0);
   console.log(JSON.stringify({ cases: 2, syntheticRequests: calls, Pi16OpaqueReplays: 0, Pi18SameCredentialReplays: 2,
-    Pi18ReplacementCredentialReplays: 2, nativeOpaqueReplaysAfterColdJournalReload: 0, nativeDisclosures: 0 }));
+    Pi18ReplacementCredentialReplays: 2, nativeDirectOpaqueReplaysAfterColdJournalReload: 0,
+    ...(owned ? { nativeOwnedColdWireMatches: ownedMatches, nativeOwnedReplacementReplays: 0 } : {}), nativeDisclosures: 0 }));
 } finally { await closeProviderNetworkDispatchers(); await rm(root, { force: true, recursive: true }); }

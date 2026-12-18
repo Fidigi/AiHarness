@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,8 @@ import { EncryptedCredentialStore } from '../security/credential-store.js';
 import { JsonlSessionStore, SessionManager } from '../sessions/session-manager.js';
 import { ExtensionRegistry } from '../extensions/extension-registry.js';
 import { streamProviderTurn } from '../agent/provider-turn.js';
+import { AgentAbortError, runToolLoop } from '../agent/tool-loop.js';
+import { serializeSessionForExport } from '../sessions/serialization.js';
 import { estimateCanonicalProviderRequest } from '../agent/provider-request-estimate.js';
 import { GITHUB_COPILOT_MODELS, type GitHubCopilotChatOptions } from './github-copilot.js';
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from './provider-network.js';
@@ -117,6 +119,116 @@ it('replays a removed Copilot Responses declaration only within its witnessed lo
     expect(at).toBeGreaterThan(-1);
     expect(replay.slice(at, at + 2)).toEqual([expect.objectContaining(customCall), { type: 'custom_tool_call_output', call_id: 'call_fixture', output: 'result' }]);
   } finally { await extensionRegistry.unloadAll(); await rm(root, { force: true, recursive: true }); }
+});
+
+it.each([true, false])('keeps bounded Copilot opaque reasoning in the exact local grant (visible reasoning: %s)', async withText => {
+  const root = await mkdtemp(join(tmpdir(), 'aih-copilot-opaque-'));
+  const model = 'gemini-4-neon', providerName = 'github-copilot';
+  const initialGrant: ProviderOAuthCredential = { ...credential(), subscription: { provider: providerName, availableModelIds: [model] } };
+  const store = () => new EncryptedCredentialStore(join(root, 'credentials.enc'), 'synthetic-opaque-copilot-master');
+  const open = () => new ProviderCredentialService({ store: store() });
+  const manager = () => new SessionManager({ store: new JsonlSessionStore(join(root, 'sessions')) });
+  let credentials = open(), sessions = manager();
+  const source = async (signal?: AbortSignal) => {
+    const value = (await credentials.resolve(providerName, { env: {}, subscriptionProvider: providerName, signal }))?.credential;
+    return value?.type === 'oauth' ? value : undefined;
+  };
+  const provider = new providers.GitHubCopilotProvider({ type: providerName, model }, source);
+  const registry = new ExtensionRegistry(), signal = new AbortController().signal;
+  const marker = 'synthetic-copilot-private-latest';
+  const delta = (item: Record<string, unknown>, finish_reason: string | null = null) => ({ choices: [{ index: 0, delta: item, finish_reason }] });
+  const final = [delta({ content: 'ok' }, 'stop')];
+  const seed = [delta({ reasoning_opaque: 'synthetic-copilot-private-first', ...(withText ? { reasoning_text: 'Visible ' } : {}) }),
+    delta({ reasoning_opaque: marker, ...(withText ? { reasoning_text: 'thought' } : {}) }), ...final];
+  let events = seed, token = initialGrant.accessToken, rewrite = '', retire = false, changeBody = false;
+  const posted: Array<{ messages: Record<string, unknown>[] }> = [], observed: unknown[] = [];
+  let frameCount = 0;
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    if (url === 'https://api.github.com/copilot_internal/v2/token') {
+      token = 'disposable-current-copilot-token';
+      return Response.json({ token, expires_at: Math.floor(Date.now() / 1000) + 3600 });
+    }
+    expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${token}`);
+    if (url === 'https://api.individual.githubcopilot.com/models') return Response.json({ data: [{ id: model, model_picker_enabled: true }] });
+    expect(url).toBe('https://api.individual.githubcopilot.com/chat/completions');
+    posted.push(JSON.parse(String(init?.body)));
+    return response(events);
+  });
+  try {
+    await credentials.load(); await credentials.setOAuth(providerName, initialGrant);
+    const { id } = await sessions.create({ cwd: root });
+    await registry.load('copilot-opaque-hooks', api => {
+      api.before('before:provider:headers', async event => {
+        if (retire) await credentials.setOAuth(providerName, { ...initialGrant, accessToken: token });
+        if (rewrite) return { headers: { ...event.headers, authorization: `Bearer ${rewrite}` } };
+      });
+      api.before('before:provider:request', event => {
+        observed.push(event.payload);
+        if (changeBody) {
+          const messages = event.payload.messages as Record<string, unknown>[];
+          return { payload: { ...event.payload, messages: messages.map(row => row.role === 'assistant' ? { ...row, content: 'edited by hook' } : row) } };
+        }
+      });
+      api.on('provider:transport:event', event => { frameCount++; observed.push(event); });
+    });
+    const send = async (sessionId: string, content: string, selected: providers.AiProvider = provider) => {
+      await sessions.addMessage(sessionId, { role: 'user', content });
+      return runToolLoop({ sessionId, sessionManager: sessions, extensionRegistry: registry, tools: [], signal,
+        toolContext: { sessionManager: sessions, currentSessionId: sessionId, notify() {} }, onAssistantResponse: reply => { observed.push(reply); },
+        streamTurn: messages => streamProviderTurn({ provider: selected, providerName, model, routeReason: 'user', sessionId, sessionManager: sessions,
+          messages, tools: [], signal, extensionRegistry: registry, authorizeProviderTransport: async () => true,
+          onProviderEvent: event => { observed.push(event); }, maxRetries: 0, cacheWarming: 'off' }) });
+    };
+    expect(await send(id, 'Capture')).toBe('ok');
+    expect(frameCount).toBe(seed.length);
+    const file = join(root, 'sessions', `${id}.jsonl`), journal = await readFile(file, 'utf8');
+    const capsule = journal.trim().split('\n').map(line => JSON.parse(line)).find(row => row.role === 'assistant').copilotOpaqueReplay;
+    expect(capsule).toMatch(/^[a-zA-Z0-9_-]+$/u);
+    expect(journal).not.toContain(marker);
+    expect(journal).not.toContain(initialGrant.accessToken);
+    events = final;
+    const disk = store(); await disk.load(); const slot = 'provider:github-copilot';
+    await disk.set(slot, JSON.stringify({ ...JSON.parse(disk.get(slot)!), expiresAt: 1 }));
+    sessions = manager(); await sessions.loadFromStore(id); credentials = open(); await credentials.load();
+    expect(await send(id, 'Cold same authorization after refresh')).toBe('ok');
+    expect(posted.at(-1)?.messages.find(row => row.role === 'assistant')).toEqual({ role: 'assistant', content: 'ok',
+      ...(withText ? { reasoning_text: 'Visible thought' } : {}), reasoning_opaque: marker });
+    const publicRows = [...await sessions.getRawEntries(id), ...await sessions.getActiveBranchEntries(id), ...sessions.getEffectiveContext(id)];
+    const serialized = JSON.stringify([publicRows, sessions.get(id), ...[false, true].map(includeOpaqueContinuations =>
+      serializeSessionForExport(sessions.get(id)!, { includeOpaqueContinuations })), observed]);
+    for (const hidden of [marker, capsule, 'copilotOpaqueReplay', 'reasoning_opaque']) expect(serialized).not.toContain(hidden);
+    expect(await readFile(file, 'utf8')).toContain(capsule);
+
+    const noOpaque = () => expect(posted.at(-1)?.messages.every(row => !Object.hasOwn(row, 'reasoning_opaque'))).toBe(true);
+    changeBody = true; expect(await send(id, 'Do not attach to changed wire rows')).toBe('ok'); noOpaque(); changeBody = false;
+    const clone = (await sessions.cloneSession(id))!;
+    expect(clone.id).not.toBe(id); expect(await send(clone.id, 'Independent copy')).toBe('ok'); noOpaque();
+    expect(await readFile(join(root, 'sessions', `${clone.id}.jsonl`), 'utf8')).not.toContain('copilotOpaqueReplay');
+    const imported = await sessions.importNativeSession(journal, root, { signal, authorize: async () => true, current: () => true });
+    expect(await send(imported.id, 'Independent native import')).toBe('ok'); noOpaque();
+    expect(await readFile(join(root, 'sessions', `${imported.id}.jsonl`), 'utf8')).not.toContain('copilotOpaqueReplay');
+    const first = sessions.get(id)!.messages[0]!;
+    await sessions.navigateTree(id, first.id);
+    expect(await send(id, 'Sibling branch')).toBe('ok'); noOpaque();
+    const assistant = JSON.parse(journal.trim().split('\n').find(line => JSON.parse(line).role === 'assistant')!);
+    await sessions.navigateTree(id, assistant.id);
+    expect(await send(id, 'Restore exact ancestry')).toBe('ok');
+    expect(posted.at(-1)?.messages.some(row => row.reasoning_opaque === marker)).toBe(true);
+    const networkCount = posted.length;
+    rewrite = 'disposable-unowned-bearer';
+    await expect(send(id, 'Changed wire authorization')).rejects.toBeInstanceOf(AgentAbortError);
+    rewrite = ''; expect(posted).toHaveLength(networkCount);
+    retire = true;
+    await expect(send(id, 'Retired during transport hook')).rejects.toBeInstanceOf(AgentAbortError);
+    retire = false; expect(posted).toHaveLength(networkCount);
+    expect(await send(id, 'Identical-token relogin')).toBe('ok'); noOpaque();
+    class Derived extends providers.GitHubCopilotProvider {}
+    events = seed;
+    expect(await send(clone.id, 'Derived', new Derived({ type: providerName, model }, source))).toBe('ok'); noOpaque();
+    events = [seed[0]!, delta({ reasoning_opaque: 'x'.repeat(65_537) }), ...final];
+    expect(await send(clone.id, 'Over bound discards obsolete value')).toBe('ok'); noOpaque();
+    expect(await readFile(join(root, 'sessions', `${clone.id}.jsonl`), 'utf8')).not.toContain('copilotOpaqueReplay');
+  } finally { await registry.unloadAll(); await rm(root, { force: true, recursive: true }); }
 });
 
 it.each(['gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol'])('uses owned managed Responses effort controls for %s', async model => {

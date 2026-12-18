@@ -45,11 +45,14 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
     expect(items[offset]).toMatchObject({ role: api === 'openai-responses' ? 'developer' : 'system', content: expect.any(String) });
     return items.slice(offset + 1);
   };
+  const opaque = 'private-browser-copilot-state';
   const cases = rows.map(row => {
+    const gemini4 = row.model === 'gemini-4-carbon';
     const toolInput = redact(history(row.cases.find(item => item.name === 'same')!.body, row.api));
     const assistant = structuredClone(toolInput.find(item => item.role === 'assistant') ?? {});
     if (row.api === 'anthropic-messages') assistant.content = (assistant.content as Item[]).filter(item => item.type !== 'tool_use');
     else delete assistant.tool_calls;
+    if (gemini4) delete assistant.reasoning_details; // New carrier is not forwarded after the fixture's change of tier.
     const finalInput = row.api === 'openai-responses' ? toolInput.slice(1, -1).filter(item => item.type !== 'function_call') : [assistant];
     const user = { ...toolInput[0], content: row.api === 'openai-responses' ? [{ type: 'input_text', text: 'continue' }] : 'continue' };
     const expected = (resume: boolean): Item[] => {
@@ -73,13 +76,16 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
         if (event.type === 'message_delta') return { ...event, delta: { ...(event.delta as Item), stop_reason: 'end_turn' } };
         if (Array.isArray(event.choices)) return { ...event, choices: (event.choices as Item[]).map(choice => {
           const delta = { ...(choice.delta as Item) }; delete delta.tool_calls;
+          if (gemini4) for (const key of ['reasoning', 'reasoning_content', 'reasoning_text', 'reasoning_details']) delete delta[key];
           return { ...choice, delta, finish_reason: choice.finish_reason === 'tool_calls' ? 'stop' : choice.finish_reason };
         }) };
         if (event.type === 'response.completed') return { ...event, response: { ...(event.response as Item),
           output: ((event.response as Item).output as Item[]).filter(item => item.type !== 'function_call') } };
         return event;
       });
-    return { ...row, blocks: redact(row.seed.blocks), finalEvents, expected };
+    const blocks = redact(row.seed.blocks);
+    const finalBlocks = blocks.filter(block => block.type !== 'tool_call' && (!gemini4 || block.type !== 'reasoning'));
+    return { ...row, blocks, finalBlocks, finalEvents, expected };
   });
   const turns = new Map<string, number>(), marker = path.join(cwd, 'echo-effects');
   const calls: Array<{ url: string; method: string; authorization: string | null; body?: Item }> = [];
@@ -115,6 +121,7 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
     const turn = (turns.get(selected.model) ?? 0) + 1; turns.set(selected.model, turn);
     let events = turn === 1 ? payload(selected.seed.events, token) : turn === 2 ? payload(selected.finalEvents, token)
       : routing.rows.find(row => row.model === fixtureModel(selected.model) && row.case === 'user')!.responseEvents;
+    if (selected.model === 'gemini-4-carbon' && turn === 2) events = [{ choices: [{ index: 0, delta: { reasoning_opaque: opaque }, finish_reason: null }] }, ...events];
     if (selected.model === 'gemini-4-carbon' && turn === 3) events = events.map(event => event.usage ? { ...event, usage: { ...(event.usage as Item), reasoning_tokens: 2 } } : event);
     return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + (events[0].type ? '' : 'data: [DONE]\n\n'), { headers: { 'content-type': 'text/event-stream' } });
   };
@@ -145,7 +152,7 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
     const options = { host: '127.0.0.1', port: 0, dataDir, defaultCwd: cwd, allowedRoots: [root],
       webRoot: fileURLToPath(new URL('../packages/web/dist/', import.meta.url)), enableMockProvider: true };
     const server = await start(options);
-    return { base: `http://localhost:${server.port}`, file, token, rotatedToken, grant, calls, reader, close, models, cases, history, marker, cwd, dataDir,
+    return { base: `http://localhost:${server.port}`, file, token, rotatedToken, grant, calls, reader, close, models, cases, history, marker, cwd, dataDir, opaque,
       get exchanges() { return exchanges; },
       async restart() {
         await stop();
@@ -153,7 +160,7 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
         const current = await credentials.resolve('github-copilot', { env: {}, subscriptionProvider: 'github-copilot', now: 0 });
         expect(current?.credential).toMatchObject({ type: 'oauth', accessToken: token, refreshToken: grant });
         if (current?.credential.type !== 'oauth') throw new Error('Missing fixture credential.');
-        if (toolHistory) {
+        if (toolHistory || completionsModel === 'gemini-4-carbon') {
           const store = new EncryptedCredentialStore(file, master); await store.load();
           const slot = 'provider:github-copilot', record = JSON.parse(store.get(slot)!);
           await store.set(slot, JSON.stringify({ ...record, expiresAt: 1 }));
@@ -275,7 +282,13 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
         expect(body.reasoning).toEqual({ effort: 'medium', summary: 'auto' });
         expect((body.input as Item[])[0]).toMatchObject({ type: 'additional_tools', role: 'developer', tools: expect.arrayContaining([expect.objectContaining({ type: 'function', name: 'echo', strict: false })]) });
       }
-      expect((await assistants(id)).map(message => message.blocks)).toEqual([row.blocks, row.blocks.filter(block => block.type !== 'tool_call')]);
+      const durableRows = await assistants(id);
+      expect(durableRows.map(message => message.blocks)).toEqual([row.blocks, row.finalBlocks]);
+      const capsule = durableRows[1].copilotOpaqueReplay;
+      if (gemini4) {
+        expect(capsule).toMatch(/^[a-zA-Z0-9_-]+$/u);
+        await expect(page.locator('body')).not.toContainText(f.opaque);
+      }
       const sessionFile = path.join(f.dataDir, 'sessions', id + '.jsonl'), journal = await readFile(sessionFile, 'utf8');
       expect(journal).not.toContain(f.token); expect(journal).toContain('opaque-[REDACTED]-copilot'); expect((await stat(sessionFile)).mode & 0o777).toBe(0o600);
       const witness = journal.trim().split('\n').map(line => JSON.parse(line)).find(entry => entry.type === 'loadout' && entry.changes.toolReplayWitness)?.changes.toolReplayWitness;
@@ -285,6 +298,7 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
         expect(exported.status()).toBe(200); expect(exported.headers()['cache-control']).toBe('no-store'); expect(Boolean(exported.headers()['x-aiharness-export-warning'])).toBe(!complete);
         const text = await exported.text(); expect(text).not.toContain(f.token); expect(text.includes('opaque-')).toBe(complete);
         if (toolHistory) expect(text).not.toContain(witness);
+        if (gemini4) for (const hidden of [f.opaque, capsule, 'copilotOpaqueReplay']) expect(text).not.toContain(hidden);
         expect(text.includes('thinkingSignature')).toBe(complete); if (row.api === 'openai-responses') expect(text.includes('textSignature')).toBe(complete);
         expect(await readFile(sessionFile, 'utf8')).toBe(journal);
       }
@@ -310,7 +324,8 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
       const id = sessions.get(row.model)!;
       const loaded = await page.request.get(f.base + '/api/sessions/' + id).then(response => response.json()) as Session;
       const restored = loaded.messages.filter(message => message.role === 'assistant');
-      expect(restored.map(message => message.blocks)).toEqual([row.blocks, row.blocks.filter(block => block.type !== 'tool_call')]);
+      expect(restored.map(message => message.blocks)).toEqual([row.blocks, row.finalBlocks]);
+      if (gemini4) expect(JSON.stringify(loaded)).not.toContain('copilotOpaqueReplay');
       if (gemini4) expect(restored.map(message => [message.usage?.reasoningTokens, message.usage?.outputTokens, message.usage?.totalTokens])).toEqual([[1, 2, 12], [1, 2, 12]]);
       await page.goto(f.base + '/settings#provider-lifecycle');
       await selectModelSettings(page, 'providers');
@@ -344,7 +359,7 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
       if (lateSystems) expected.push({ role: 'developer', content: 'Late browser instruction' });
       if (gemini4) expect(sent[2]!.reasoning_effort).toBe('high');
       expect(f.history(sent[2]!, row.api)).toEqual(expected);
-      const saved = await assistants(id); expect(saved.slice(0, 2).map(message => message.blocks)).toEqual([row.blocks, row.blocks.filter(block => block.type !== 'tool_call')]);
+      const saved = await assistants(id); expect(saved.slice(0, 2).map(message => message.blocks)).toEqual([row.blocks, row.finalBlocks]);
       expect(saved).toHaveLength(3); expect(saved.at(-1)).toMatchObject({ content: 'ok', provider: 'github-copilot', api: row.api, model: row.model });
       if (gemini4) expect(saved.at(-1).usage).toMatchObject({ reasoningTokens: 2, outputTokens: 2, totalTokens: 12 });
       expect(JSON.stringify(saved)).not.toContain(f.token); expect(JSON.stringify(saved)).not.toContain(f.rotatedToken);

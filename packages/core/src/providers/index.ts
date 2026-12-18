@@ -69,6 +69,7 @@ export { MINIMAX_MODELS, MINIMAX_MODELS as MINIMAX_CN_MODELS } from './minimax.j
 import { OPENCODE_GO_MODELS, opencodeGoProfile, opencodeGoBase, opencodeGoHeaders, prepareOpenCodeGoMessage, prepareOpenCodeGoChat, prepareOpenCodeGoResponse, prepareOpenCodeGoOutputBudget, opencodeGoUsage, mergeOpenCodeGoUsage, opencodeGoReasoning, validateOpenCodeGoMessage, validateOpenCodeGoChat, opencodeGoMessageText, opencodeGoStreamValidator, opencodeGoFailure } from './opencode-go.js';
 export { OPENCODE_GO_MODELS } from './opencode-go.js';
 import { applyCompletionHistory, createCompletionCapture } from './completions-replay.js';
+import { copilotOpaqueOwners, copilotOpaqueStages, prepareCopilotOpaque } from './copilot-opaque-replay.js';
 import { createMistralCapture, mistralReplayMessages } from './mistral-replay.js';
 import { MISTRAL_DEFAULT_MODEL } from './mistral-metadata.js';
 import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassifierAccount, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotManagedResponsesEffort, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, type GitHubCopilotChatOptions } from './github-copilot.js';
@@ -1024,7 +1025,11 @@ export class OpenAiProvider extends AiProvider {
       const prepared = this.prepareChatBody(body, options, messages), owner = nativeCompletionsOwners.get(prepared);
       const capture = owner ? createCompletionCapture(owner.normalizeReasoningMarker, owner.invalidResponse, owner.indexedReasoning) : undefined;
       const active = () => { if (owner && options?.signal?.aborted) throw new Error('The provider request was cancelled.'); };
-      const serializedBody = await serializeProviderRequest(prepared);
+      const copilot = this instanceof GitHubCopilotCompletionsDelegate;
+      const opaque = copilot ? this.opaque : undefined;
+      const serializedBody = opaque
+        ? serializeProviderBody(opaque.body({ ...prepared }, await applyProviderRequest(prepared)))
+        : await serializeProviderRequest(prepared);
       const response = await this.request(this.getChatUrl(), {
         method: 'POST',
         headers: this.getHeaders(options),
@@ -1096,13 +1101,21 @@ export class OpenAiProvider extends AiProvider {
           let data: OpenAiStreamChunk;
           try { data = JSON.parse(dataStr) as OpenAiStreamChunk; }
           catch { throw new Error('The provider streaming response was invalid.'); }
-          await observeProviderStreamEvent(data, { api: 'openai-completions', transport: 'http', response }); active();
+          // Copilot's opaque continuation is never a host hook payload, even without replay admission.
+          const observed = copilot && Array.isArray(data?.choices) ? { ...data, choices: data.choices.map(choice => {
+            const delta = choice?.delta;
+            if (!delta || !Object.hasOwn(delta, 'reasoning_opaque')) return choice;
+            const { reasoning_opaque: _opaque, ...visible } = delta as typeof delta & { reasoning_opaque?: unknown };
+            return { ...choice, delta: visible };
+          }) } : data;
+          await observeProviderStreamEvent(observed, { api: 'openai-completions', transport: 'http', response }); active();
           if (data && Object.hasOwn(data, 'error') && data.error) {
             throw new Error('The provider reported a streaming error.');
           }
           validateStream(data);
           stopReason = lengthStop(data.choices?.[0]?.finish_reason).stopReason ?? stopReason;
           const delta = data.choices?.[0]?.delta;
+          opaque?.accept((delta as Record<string, unknown> | undefined)?.reasoning_opaque);
           if (capture) { capture.accept(delta); const details = (delta as Record<string, unknown> | undefined)?.reasoning_details; if (details !== undefined) addOutput(serializeProviderBody(details)); }
           const reasoning = this.responseReasoning(delta, true, prepared);
           if (reasoning) {
@@ -6248,13 +6261,14 @@ export class FireworksProvider extends AiProvider {
 
 /** Private A/C/R delegates; only the explicit routed adapter publishes OpenCode Go profiles. */
 class GitHubCopilotCompletionsDelegate extends OpenAiProvider {
-  constructor(config: ProviderConfig, private readonly route: ReturnType<typeof githubCopilotRoute>, private readonly requestHeaders: Record<string, string>) { super(config); }
+  constructor(config: ProviderConfig, private readonly route: ReturnType<typeof githubCopilotRoute>, private readonly requestHeaders: Record<string, string>,
+    readonly opaque?: ReturnType<typeof prepareCopilotOpaque>) { super(config); }
   protected override getChatUrl(): string { return this.route.url; }
   protected override getHeaders(): Record<string, string> { return this.requestHeaders; }
   protected override prepareChatBody(_body: Record<string, unknown>, options?: GitHubCopilotChatOptions, messages: Message[] = []): Record<string, unknown> {
     const native = nativeGitHubCopilotReplay.has(this), body = githubCopilotCompletionsBody(this.route.model, messages, options, native);
     if (native) {
-      applyCompletionHistory(body, messages, 'github-copilot', false, false);
+      applyCompletionHistory(body, messages, 'github-copilot', false, false, false, this.opaque?.forward);
       if (options?.toolChoice === 'auto') body.tool_choice = 'auto';
       nativeCompletionsOwners.set(body, { provider: 'github-copilot', api: this.route.model.api, model: this.route.model.id,
         normalizeReasoningMarker: false, invalidResponse: 'Invalid GitHub Copilot completion stream.' });
@@ -6271,7 +6285,7 @@ class GitHubCopilotCompletionsDelegate extends OpenAiProvider {
     return reasoningTokens === undefined ? usage : { ...usage, reasoningTokens };
   }
   protected override async request(url: string | URL, init?: RequestInit): Promise<Response> {
-    const response = await super.request(url, init);
+    const response = await super.request(url, init, undefined, this.opaque?.headers);
     if (response.ok && !response.headers.get('content-type')?.toLowerCase().includes('text/event-stream')) {
       rejectProviderResponse(response, 'Invalid GitHub Copilot response transport.');
     }
@@ -6338,7 +6352,7 @@ export class GitHubCopilotProvider extends AiProvider {
     githubCopilotModel(config.model);
     super({ ...config, type: 'github-copilot', apiKey: undefined, baseUrl: undefined });
     if (new.target === GitHubCopilotProvider) {
-      nativeGitHubCopilotReplay.add(this); registerSubscriptionToolHistory(this, 'github-copilot');
+      nativeGitHubCopilotReplay.add(this); registerSubscriptionToolHistory(this, 'github-copilot'); copilotOpaqueOwners.add(this);
     }
   }
   override validateConfig(): boolean { return typeof this.credentialSource === 'function'; }
@@ -6429,7 +6443,9 @@ export class GitHubCopilotProvider extends AiProvider {
       }
       const config = { ...this.config, model: route.model.id, apiKey: credential.accessToken, baseUrl: new URL(route.url).origin };
       const headers = githubCopilotHeaders(credential.accessToken, messages);
-      const delegate: AiProvider = route.model.api === 'openai-completions' ? new GitHubCopilotCompletionsDelegate(config, route, headers)
+      const opaque = route.model.api === 'openai-completions' && copilotOpaqueOwners.has(this)
+        ? prepareCopilotOpaque(this, options, credential, route.url, route.model.id) : undefined;
+      const delegate: AiProvider = route.model.api === 'openai-completions' ? new GitHubCopilotCompletionsDelegate(config, route, headers, opaque)
         : route.model.api === 'openai-responses' ? new GitHubCopilotResponsesDelegate(config, route, headers)
           : new GitHubCopilotMessagesDelegate(config, route, headers);
       nativeSubscriptionStreamConsumers.add(delegate);
@@ -6456,9 +6472,11 @@ export class GitHubCopilotProvider extends AiProvider {
       }, response => { result = response; }, error => { throw error; }, dispatchOptions);
       active(); if (!result) throw new Error('GitHub Copilot response is incomplete.');
       if (!result.content.trim() && !result.reasoning?.trim() && !result.toolCalls?.length) throw new Error('GitHub Copilot response has no visible output.');
-      await onComplete?.({ ...result, provider: 'github-copilot', api: route.model.api, model: route.model.id }); active();
+      const reply = { ...result, provider: 'github-copilot', api: route.model.api, model: route.model.id };
+      opaque?.publish(reply);
+      await onComplete?.(reply); active();
     } catch (error) {
-      const failure = error instanceof ProviderContextOverflowError || hasSubscriptionToolStage(this, options)
+      const failure = error instanceof ProviderContextOverflowError || (hasSubscriptionToolStage(this, options) || options && copilotOpaqueStages.get(options)?.owner === this)
         && (error instanceof ProviderRequestContextError || error instanceof AgentAbortError) ? error
         : new Error(options?.signal?.aborted || lifetime?.aborted ? 'GitHub Copilot request cancelled.' : 'GitHub Copilot request failed.');
       if (onError) await onError(failure); else throw failure;

@@ -273,6 +273,13 @@ export function subscriptionToolWitness(credential: ProviderCredential | undefin
 export function isCurrentSubscriptionToolCredential(credential: ProviderCredential, sessionId: string, witness: string): boolean {
   return subscriptionToolGrants.get(credential)?.current?.() === true && subscriptionToolWitness(credential, sessionId) === witness;
 }
+/** Domain-separated key for Copilot's private journal capsule, only while the local slot is current. */
+export function copilotOpaqueReplayKey(credential: ProviderOAuthCredential, sessionId: string): Buffer | undefined {
+  const grant = subscriptionToolGrant(credential);
+  if (!grant || credential.subscription?.provider !== 'github-copilot' || subscriptionToolGrants.get(credential)?.current?.() !== true
+    || !sessionId || Buffer.byteLength(sessionId) > 256 || sessionId.includes('\0')) return undefined;
+  return createHmac('sha256', grant).update('ai-harness/copilot-opaque-replay/v1\0').update(sessionId).digest();
+}
 function storedCredentialValue(credential: ProviderCredential): string {
   return JSON.stringify({ ...credential, toolReplayGrant: subscriptionToolGrant(credential), revision: randomUUID() });
 }

@@ -13,6 +13,8 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
   const maiModels = ['mai-code-2', 'mai-code-2-flash'];
   const baselineModels = ['claude-fable-5', 'gemini-3.5-flash', 'gpt-5-mini', toolHistoryModel, addedModel];
   const newGemini = 'gemini-4-neon', surviving = [...baselineModels.slice(0, 2), newGemini];
+  const opaque = 'private-http-copilot-state', opaqueSeed = 'Capture private Copilot reasoning';
+  let opaqueSessionId: string | undefined, opaqueCapsule: string | undefined;
   const models = [...surviving, ...baselineModels.slice(2), ...maiModels];
   const fixtureModel = (model: string) => model === newGemini ? 'gemini-3.5-flash' : model === addedModel ? toolHistoryModel : maiModels.includes(model) ? 'gpt-5-mini' : model;
   const fixture = JSON.parse(await readFile(new URL('../../../../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8')) as {
@@ -79,7 +81,10 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
     calls.push({ url: String(url), authorization: headers.get('authorization'), apiKey: headers.get('x-api-key'), body });
     const row = fixture.rows.find(row => row.model === fixtureModel(body.model) && row.case === 'user')!;
     let events: Item[] = row.responseEvents;
-    if (body.model === newGemini) events = events.map(event => event.usage ? { ...event, usage: { ...(event.usage as Item), reasoning_tokens: 1 } } : event);
+    if (body.model === newGemini) {
+      events = events.map(event => event.usage ? { ...event, usage: { ...(event.usage as Item), reasoning_tokens: 1 } } : event);
+      if ((body.messages as Item[]).at(-1)?.content === opaqueSeed) events = [{ choices: [{ index: 0, delta: { reasoning_opaque: opaque }, finish_reason: null }] }, ...events];
+    }
     if (privateActive) {
       const selected = rows.find(row => row.model === body.model)!;
       const turn = (turns.get(selected.model) ?? 0) + 1; turns.set(selected.model, turn);
@@ -117,8 +122,8 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       if (generation === 2) expect(exchanges).toBe(1); // Credential initialization belongs to authorized HTTP admission.
       const base = `http://127.0.0.1:${server.port}`, headers = { 'content-type': 'application/json', authorization: 'Bearer copilot-admin' };
       const post = (route: string, body: unknown) => fetch(base + route, { method: 'POST', headers, body: JSON.stringify(body) });
-      const chat = async (model: string, input = 'probe', thinking?: 'low' | 'xhigh') => {
-        const response = await post('/api/agent/runs', { cwd, provider: 'github-copilot', model, input, thinking,
+      const chat = async (model: string, input = 'probe', thinking?: 'low' | 'xhigh', sessionId?: string) => {
+        const response = await post('/api/agent/runs', { cwd, provider: 'github-copilot', model, input, thinking, sessionId,
           toolPreset: 'chat-only', autoCompaction: false });
         expect(response.status).toBe(202);
         const { run } = await response.json() as { run: { id: string; sessionId: string } };
@@ -128,7 +133,9 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         const last = state.session.messages.at(-1);
         if (model === newGemini) {
           expect(last.usage).toMatchObject({ outputTokens: 2, reasoningTokens: 1, totalTokens: 12 });
-          expect(state.session.usage.totalTokens).toBe(12);
+          expect(state.session.usage.totalTokens).toBe(12 * state.session.messages.filter((row: { role: string }) => row.role === 'assistant').length);
+          expect(JSON.stringify(state)).not.toContain('copilotOpaqueReplay'); expect(JSON.stringify(state)).not.toContain(opaque);
+          if (input === opaqueSeed) opaqueSessionId = run.sessionId;
         }
         return last?.content;
       };
@@ -201,6 +208,24 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         expect(calls.at(-1)).toMatchObject({ url: `${endpoint}/chat/completions`, authorization: `Bearer ${token}`,
           body: { model: newGemini, reasoning_effort: geminiEffort, messages: expect.arrayContaining([{ role: 'user', content: 'Gemini effort' }]) } });
         expect(calls.at(-1)!.body).not.toHaveProperty('store');
+        if (generation === 1) {
+          expect(await chat(newGemini, opaqueSeed, geminiEffort)).toBe('ok');
+          expect(opaqueSessionId).toBeDefined();
+          const bytes = await readFile(path.join(dataDir, 'sessions', `${opaqueSessionId}.jsonl`), 'utf8');
+          opaqueCapsule = bytes.trim().split('\n').map(line => JSON.parse(line)).find(row => row.role === 'assistant').copilotOpaqueReplay;
+          expect(opaqueCapsule).toMatch(/^[a-zA-Z0-9_-]+$/u); expect(bytes).not.toContain(opaque);
+          expect(await chat(newGemini, 'Same authorization and route', geminiEffort, opaqueSessionId)).toBe('ok');
+          expect(calls.at(-1)!.body.messages).toContainEqual({ role: 'assistant', content: 'ok', reasoning_opaque: opaque });
+        } else {
+          expect(await chat(newGemini, 'Cold resume after tier rotation', geminiEffort, opaqueSessionId)).toBe('ok');
+          expect(JSON.stringify(calls.at(-1))).not.toContain('reasoning_opaque');
+        }
+        for (const complete of [false, true]) {
+          const exported = await fetch(`${base}/api/sessions/${opaqueSessionId}/export?format=json&includeOpaqueContinuations=${complete}`, { headers });
+          expect(exported.status).toBe(200);
+          const text = await exported.text();
+          for (const hidden of [opaque, opaqueCapsule!, 'copilotOpaqueReplay']) expect(text).not.toContain(hidden);
+        }
         privateActive = true;
         for (const row of rows) {
           const blocks = redacted(row.seed.blocks), finalBlocks = blocks.filter(block => block.type !== 'tool_call');
@@ -326,7 +351,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       }
       await stop();
     }
-    expect(calls).toHaveLength(31);
+    expect(calls).toHaveLength(34);
     expect(oauthRequests).toEqual(['https://github.com/login/device/code', 'https://github.com/login/oauth/access_token',
       'https://api.github.com/copilot_internal/v2/token', 'https://api.individual.githubcopilot.com/models',
       ...Array(2).fill(['https://api.github.com/copilot_internal/v2/token', 'https://api.business.githubcopilot.com/models']).flat()]);

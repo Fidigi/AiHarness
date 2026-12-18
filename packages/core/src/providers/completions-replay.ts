@@ -33,7 +33,7 @@ function legacyDetail(signature: string | undefined): Item | undefined {
 
 /** Independently admitted C mechanics; the caller owns the actual body and marker policy. */
 export function applyCompletionHistory(body: Item, messages: Message[], provider: string, requiresReasoning: boolean,
-  normalizeReasoningMarker: boolean, requiresNonNullAssistantContent = false): void {
+  normalizeReasoningMarker: boolean, requiresNonNullAssistantContent = false, finishAssistant?: (message: Message, wire: Item) => void): void {
   const model = String(body.model), assistants = messages.filter(message => message.role === 'assistant'), tools = messages.filter(message => message.role === 'tool');
   const ids = new Map<string, string>(); let assistantIndex = 0, toolIndex = 0;
   if (Array.isArray(body.messages)) body.messages = body.messages.flatMap((value): Item[] => {
@@ -66,7 +66,9 @@ export function applyCompletionHistory(body: Item, messages: Message[], provider
         if (field && fields.some(value => value === field)) result[field] = visible.map(block => block.text).join('\n');
       }
       if (requiresReasoning && result.reasoning_content === undefined) result.reasoning_content = '';
-      return text || calls.length ? [result] : [];
+      if (!text && !calls.length) return [];
+      if (same) finishAssistant?.(original, result);
+      return [result];
     }
     if (value.role === 'tool') {
       const original = tools[toolIndex++], result = { ...value }; delete result.name;

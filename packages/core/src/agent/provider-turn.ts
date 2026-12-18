@@ -39,6 +39,8 @@ import { supportsResponsesToolHistory, attachResponsesToolHistory, responsesInit
   supportsSubscriptionToolHistory, stageSubscriptionToolHistory } from '../providers/responses-tool-history.js';
 import { openAiManagedResponsesEffort } from '../providers/openai-responses.js';
 import { responsesEffortFraming } from '../providers/responses-replay.js';
+import { copilotOpaqueJournal, copilotOpaqueOwners, copilotOpaqueReply, copilotOpaqueStages } from '../providers/copilot-opaque-replay.js';
+import { GITHUB_COPILOT_MODELS } from '../providers/github-copilot.js';
 
 export interface StreamProviderTurnOptions {
   provider: AiProvider;
@@ -375,6 +377,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
   const contentRedactor = options.createTextRedactor?.();
   const reasoningRedactor = options.createTextRedactor?.();
   let response: ChatResponse | undefined;
+  let opaquePublication: ReturnType<typeof copilotOpaqueReply.get>;
   let retrying = false;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     let attemptProducedOutput = false;
@@ -476,16 +479,26 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
           if (sessionManager.get(sessionId) !== sourceSession) throw new Error('Request session changed.');
           const captureHistory = supportsAnthropicToolHistory(provider, requestOptions.model ?? '') ? attachAnthropicToolHistory
             : supportsResponsesToolHistory(provider, requestOptions.model ?? '') ? attachResponsesToolHistory : undefined;
-          if (captureHistory || captureSubscription) {
+          const captureOpaque = options.providerName === 'github-copilot' && loadout.provider === 'github-copilot' && copilotOpaqueOwners.has(provider)
+            && GITHUB_COPILOT_MODELS.some(row => row.id === model && row.api === 'openai-completions');
+          if (captureHistory || captureSubscription || captureOpaque) {
             historyLeaf = sourceSession.activeLeafId;
             const check = () => {
               current();
-              if (captureSubscription) providerLease();
+              if (captureSubscription || captureOpaque) providerLease();
               if (sessionManager.get(sessionId) !== sourceSession || sourceSession.activeLeafId !== historyLeaf
-                || captureSubscription && (sourceSession.cwd !== sourceCwd || sourceSession.workspaceId !== sourceWorkspace)) throw new ProviderRequestContextError('stale');
+                || (captureSubscription || captureOpaque) && (sourceSession.cwd !== sourceCwd || sourceSession.workspaceId !== sourceWorkspace)) throw new ProviderRequestContextError('stale');
             };
+            if (captureOpaque) copilotOpaqueStages.set(requestOptions, { owner: provider, sessionId, model,
+              rows: sessionManager[copilotOpaqueJournal](sessionId), check, allows: value => safeText(value) === value,
+              charge(framing) {
+                if (contextBudget) assertProviderRequestBudget([...budgetMessages, { id: 'copilot-opaque-budget', role: 'system', content: framing, timestamp: new Date(0) }],
+                  requestOptions, contextBudget, Math.max(prepared.requestedMaxTokens ?? 0, nativeOutput?.maxTokens ?? 0));
+              },
+            });
             const read = () => sessionManager.getActiveBranchEntries(sessionId);
-            const path = await (signal ? awaitAgentAdmission(read, signal) : read()).catch(error => { check(); throw error; });
+            const path = captureHistory || captureSubscription
+              ? await (signal ? awaitAgentAdmission(read, signal) : read()).catch(error => { check(); throw error; }) : [];
             check();
             const chargeHistory = (historical: string | undefined) => {
               if (historical && contextBudget) assertProviderRequestBudget([...budgetMessages, { id: 'native-tool-budget', role: 'system', content: historical, timestamp: new Date(0) }], requestOptions, contextBudget,
@@ -590,6 +603,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
       if (finalContent) await options.onTextDelta?.(finalContent);
       if (finalReasoning) await options.onReasoningDelta?.(finalReasoning);
       response = safeJson(completedResponse ?? { content: streamedContent });
+      opaquePublication = completedResponse && copilotOpaqueReply.get(completedResponse);
       if (retrying) await options.onRetryEnd?.({ success: true, attempt });
       break;
     } catch (error) {
@@ -678,5 +692,6 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
     durationMs: Date.now() - callStartedAt,
   });
   await options.onComplete?.(response);
+  if (opaquePublication) copilotOpaqueReply.set(response, opaquePublication);
   return response;
 }

@@ -1,5 +1,6 @@
 import type { AiProvider, ChatResponse, ChatToolDefinition } from '../providers/index.js';
 import { settleSessionCacheWarmer } from '../providers/cache-warmer.js';
+import { copilotOpaquePublication, copilotOpaqueReply } from '../providers/copilot-opaque-replay.js';
 import type {
   ExtensionRegistry,
   ExtensionRuntimeContext,
@@ -244,6 +245,11 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
     if (response.usage) await options.onUsage?.(response, round);
     const durationMs = Math.max(0, Math.round(performance.now() - startedAt));
     const originalContent = response.content;
+    const publishOpaque = copilotOpaqueReply.get(response);
+    const ownedReply = (message: Omit<Message, 'id' | 'timestamp'>) => {
+      if (publishOpaque && message.content === originalContent) copilotOpaquePublication.set(message, publishOpaque);
+      return message;
+    };
     try {
       const messageHook = await options.extensionRegistry.runBefore('before:message', {
         sessionId: options.sessionId, content: response.content, signal: hookSignal,
@@ -274,7 +280,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
     if (toolCalls.length === 0) {
       let partialId:string|undefined;
       if (response.content || originalContent || response.reasoning || response.blocks?.length || response.stopReason === 'length') {
-        partialId=await options.sessionManager.addMessageWithId(options.sessionId, {
+        partialId=await options.sessionManager.addMessageWithId(options.sessionId, ownedReply({
           role: 'assistant',
           content: response.content,
           blocks: assistantBlocks(response),
@@ -284,7 +290,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
           usage: normalizeUsage(response.usage),
           ...publicationMetadata,
           durationMs,
-        }, { signal: options.signal, ...(response.stopReason === 'length' ? { skipAutoCompaction: true } : {}) });
+        }), { signal: options.signal, ...(response.stopReason === 'length' ? { skipAutoCompaction: true } : {}) });
       }
       await options.onTurnEnd?.(response, [], round);
       if (response.stopReason === 'length' && partialId && await recover('length')) {
@@ -308,7 +314,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
       return response.content;
     }
 
-    await options.sessionManager.addMessage(options.sessionId, {
+    await options.sessionManager.addMessage(options.sessionId, ownedReply({
       role: 'assistant',
       content: response.content,
       blocks: assistantBlocks(response),
@@ -319,7 +325,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
       usage: normalizeUsage(response.usage),
       ...publicationMetadata,
       durationMs,
-    }, { signal: options.signal, ...(response.stopReason === 'length' ? { skipAutoCompaction: true } : {}) });
+    }), { signal: options.signal, ...(response.stopReason === 'length' ? { skipAutoCompaction: true } : {}) });
 
     const toolResults: ToolExecutionResult[] = [];
     const execute = (name: string, input: unknown, context: ExtensionRuntimeContext) => Promise.resolve(options.executeTool
