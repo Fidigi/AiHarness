@@ -48,7 +48,9 @@ describe('emitted CLI explicit OpenRouter composition', () => {
           expect(body).toEqual({ model: imageModel, prompt: 'One pixel', response_format: 'b64_json', resolution: '2K' });
           expect(request.headers['x-session-id']).toBeUndefined();
           response.writeHead(200, { 'content-type': 'application/json' });
-          response.end(JSON.stringify({ data: [{ b64_json: png, media_type: 'image/png' }], usage: { prompt_tokens: 4, completion_tokens: 7, cost: 0.042 } }));
+          response.end(JSON.stringify({ data: [{ b64_json: png, media_type: 'image/png' }], usage: {
+            prompt_tokens: 4, completion_tokens: 7, completion_tokens_details: { reasoning_tokens: 3 }, cost: 0.042,
+          } }));
           return;
         }
         response.writeHead(200, { 'content-type': 'text/event-stream' });
@@ -135,7 +137,7 @@ describe('emitted CLI explicit OpenRouter composition', () => {
         expect(tool?.metadata?.codemode).toMatchObject({ store: { generated: true, label: 'safe' }, costComplete: true, usage: { totalTokens: 23, costUsd: 0.01 + 0.042 },
           nestedCalls: [
             { kind: 'classifier', state: 'completed', usage: { totalTokens: 12, inputTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, costUsd: 0.01 } },
-            { kind: 'image', state: 'completed', usage: { totalTokens: 11, costUsd: 0.042 } },
+            { kind: 'image', state: 'completed', usage: { outputTokens: 7, reasoningTokens: 3, totalTokens: 11, costUsd: 0.042 } },
           ] });
         expect(result.stdout + JSON.stringify(entries)).not.toContain('gen-private-cli-classifier');
       }
