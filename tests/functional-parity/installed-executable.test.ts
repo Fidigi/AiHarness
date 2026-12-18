@@ -773,13 +773,13 @@ await sdk.newSession();`);
         mode: scenario.split('/')[0], signal: scenario.split('/')[1] });
     });
 
-  it.each(['regular', 'fullscreen', 'print', 'json', 'rpc', 'decisions-json', 'systems-rpc', 'private-r-history-rpc', 'private-r-gpt62-rpc', 'private-c-gemini4-rpc', 'private-a-fable52-rpc', ...['a', 'c', 'r'].flatMap(api => ['print', 'json', 'rpc'].map(mode => `private-${api}-${mode}`))])('owns native Copilot login and account routing through the installed executable (%s)', async mode => {
+  it.each(['regular', 'fullscreen', 'print', 'json', 'rpc', 'decisions-json', 'systems-rpc', 'private-r-history-rpc', 'private-r-gpt62-rpc', 'private-c-gemini4-rpc', 'private-a-fable52-rpc', 'cache-warm-rpc', ...['a', 'c', 'r'].flatMap(api => ['print', 'json', 'rpc'].map(mode => `private-${api}-${mode}`))])('owns native Copilot login and account routing through the installed executable (%s)', async mode => {
     const probe = path.join(consumer, `copilot-interactive-${mode}.mjs`);
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs'), probe);
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/oauth-local-tls.mjs'), path.join(consumer, 'oauth-local-tls.mjs'));
     const reference = JSON.parse(await readFile(path.join(checkout, 'tests/fixtures/github-copilot-routing-reference.json'), 'utf8'));
     const response = path.join(consumer, `copilot-response-${mode}.json`);
-    await writeFile(response, JSON.stringify(mode.startsWith('private-') ? reference : reference.rows.find((row: { model: string; case: string }) => row.model === 'gpt-5-mini' && row.case === 'user').responseEvents));
+    await writeFile(response, JSON.stringify(mode.startsWith('private-') || mode === 'cache-warm-rpc' ? reference : reference.rows.find((row: { model: string; case: string }) => row.model === 'gpt-5-mini' && row.case === 'user').responseEvents));
     const continuation = path.join(consumer, 'copilot-continuation-reference.json');
     if (mode.startsWith('private-')) await cp(path.join(checkout, 'tests/fixtures/github-copilot-continuation-reference.json'), continuation);
     const decisions = path.join(consumer, 'copilot-decisions.json');

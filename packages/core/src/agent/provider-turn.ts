@@ -4,6 +4,7 @@ import {
   nativeCodexEffortForBudget,
   nativeCopilotEffortForBudget,
   nativeCopilotMessagesEffortForBudget,
+  prepareNativeCopilotCacheWarm,
   type AiProvider,
   type ChatResponse,
   type ChatToolDefinition,
@@ -31,7 +32,7 @@ import type { SessionManager } from '../sessions/session-manager.js';
 import { resolveVirtualModelFallback, VirtualModelRoutingError, type VirtualModelReason, type VirtualModelRequest } from '../providers/virtual-models.js';
 import { getProviderPublishedModel } from '../providers/provider-model-metadata.js';
 import { clampPublishedThinkingLevel, getSupportedThinkingLevels } from '../providers/model-metadata.js';
-import { DEFAULT_CACHE_WARMING_MODE, getSessionCacheWarmer, type CacheWarmingMode } from '../providers/cache-warmer.js';
+import { DEFAULT_CACHE_WARMING_MODE, getSessionCacheWarmer, type CacheWarmRequest, type CacheWarmingMode } from '../providers/cache-warmer.js';
 import { projectAssistantReplay } from '../providers/message-replay.js';
 import { hasBedrockProfile } from '../providers/bedrock-profiles.js';
 import { blockMessageImages } from '../media/message-images.js';
@@ -537,20 +538,25 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
           const pricing = metadata?.pricing;
           const knownPrices = pricing && [pricing.inputPerMillion, pricing.outputPerMillion,
             pricing.cacheReadPerMillion, pricing.cacheWritePerMillion].every(value => value !== undefined);
-          if (ttl && pricing && knownPrices && replayable) {
+          const copilot = sameSelection && prepared.data.provider === 'github-copilot' && api === 'anthropic-messages';
+          if (ttl && sameSelection && (copilot || pricing && knownPrices && replayable)) {
             const ids = sourceSession.messages.map(message => message.id);
             const selectedModel = sourceSession.model;
             const registry = options.extensionRegistry, wire = registry.captureProviderHeadersAdmission(sourceCwd);
             const validate = options.validateDispatch, model = requestOptions.model!, name = prepared.data.provider;
-            const isCurrent = () => (!authorizeTransport || !wire.signal.aborted) && sessionManager.get(sessionId) === sourceSession
+            const isCurrent = () => (!(authorizeTransport || copilot) || !wire.signal.aborted) && sessionManager.get(sessionId) === sourceSession
               && sourceSession.cwd === sourceCwd && sourceSession.workspaceId === sourceWorkspace && sourceSession.model === selectedModel
-              && ids.every((id, index) => sourceSession.messages[index]?.id === id);
-            warmer.start({ provider, providerName: prepared.data.provider, model: requestOptions.model!,
+              && ids.every((id, index) => sourceSession.messages[index]?.id === id)
+              && (!copilot || sourceSession.messages.length === ids.length || sourceSession.messages.length === ids.length + 1
+                && sourceSession.messages.at(-1)?.role === 'assistant' && sourceSession.messages.at(-1)?.model === model
+                && sourceSession.messages.at(-1)?.provider === name && sourceSession.messages.at(-1)?.api === api);
+            const warm: CacheWarmRequest = { provider, providerName: name, model,
               messages: requestMessages, options: requestOptions, ttlSeconds: ttl,
-              pricing: retention === 'long' && api === 'anthropic-messages'
-                ? { ...pricing, cacheWritePerMillion: pricing.inputPerMillion! * 2 } : pricing,
-              isAuthorized: async () => (!options.resolveProvider || await options.resolveProvider(name) === provider)
-                && provider.validateConfig() && (!authorizeTransport || await authorizeTransport()),
+              isAuthorized: async () => {
+                if (copilot) await validate?.(model);
+                return (!options.resolveProvider || await options.resolveProvider(name) === provider)
+                  && provider.validateConfig() && (!authorizeTransport || await authorizeTransport());
+              },
               decide: async (decision, warmSignal) => {
                 if (authorizeTransport && !await authorizeTransport()) return 'stop';
                 if (warmSignal.aborted || !isCurrent()) return 'stop';
@@ -567,7 +573,14 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
                 },
               } : {}),
               isCurrent,
-            });
+            };
+            if (copilot) {
+              warmer.cancel('cache lifetime unavailable or unsafe replay');
+              if (warmer.mode !== 'off') prepareNativeCopilotCacheWarm(provider, sessionId, model, requestOptions, () => {
+                try { providerLease(); return isCurrent(); } catch { return false; }
+              }, plan => { try { warmer.start({ ...warm, copilot: plan }); } catch { warmer.cancel('cache warming unavailable'); } });
+            } else warmer.start({ ...warm, pricing: retention === 'long' && api === 'anthropic-messages'
+              ? { ...pricing, cacheWritePerMillion: pricing!.inputPerMillion! * 2 } : pricing });
           } else warmer.cancel('cache lifetime unavailable or unsafe replay');
         }
         providerLease();

@@ -392,6 +392,63 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
   } finally { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30000);
 
+it('warms a completed native Copilot Messages prefix after authenticated HTTP admission without adding a reply', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-warm-http-'));
+  const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), provider = 'github-copilot', model = 'claude-fable-5.2';
+  const master = 'disposable-cache-http-master', token = 'disposable-cache-http-inference';
+  vi.stubEnv('AI_HARNESS_MASTER_KEY', master); vi.stubEnv('AI_HARNESS_AUTH_TOKEN', 'warm-http-user'); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', 'warm-http-admin');
+  const originalFetch = globalThis.fetch;
+  const bodies: Array<Record<string, unknown>> = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    if (new URL(String(url)).hostname === '127.0.0.1') return originalFetch(url, init);
+    expect(String(url)).toBe('https://api.individual.githubcopilot.com/v1/messages?beta=true');
+    expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${token}`);
+    const body = JSON.parse(String(init?.body)); bodies.push(body);
+    const warm = body.max_tokens === 1;
+    const usage = warm ? { input_tokens: 0, cache_read_input_tokens: 150_000, output_tokens: 1 } : { input_tokens: 150_000, output_tokens: 2 };
+    const events = [{ type: 'message_start', message: { id: 'synthetic-cache-peer', type: 'message', role: 'assistant', model, content: [], usage } },
+      { type: 'content_block_start', index: 0, content_block: { type: 'text', text: warm ? 'x' : 'ok' } }, { type: 'content_block_stop', index: 0 },
+      { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage }, { type: 'message_stop' }];
+    return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
+  });
+  try {
+    await mkdir(cwd); await mkdir(dataDir);
+    const credentials = new ProviderCredentialService({ store: new EncryptedCredentialStore(path.join(dataDir, 'credentials.enc'), master) });
+    await credentials.load(); await credentials.setOAuth(provider, { accessToken: token,
+      refreshToken: 'disposable-cache-http-grant', expiresAt: Date.now() + 3_600_000, subscription: { provider, availableModelIds: [model] } });
+    const server = await start({ port: 0, host: '127.0.0.1', dataDir, allowedRoots: [cwd], defaultCwd: cwd });
+    const base = `http://127.0.0.1:${server.port}`, headers = { 'content-type': 'application/json', authorization: 'Bearer warm-http-admin' };
+    const post = (route: string, value: unknown) => fetch(base + route, { headers, method: 'POST', body: JSON.stringify(value) });
+    expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
+    const wallNow = Date.now.bind(Date);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.spyOn(Date, 'now').mockImplementation(() => vi.getMockedSystemTime()?.getTime() ?? wallNow());
+    let sessionId: string | undefined;
+    // Each input respects the HTTP 100,000-character limit; the active prefix spans both turns.
+    for (const word of ['first', 'second']) {
+      const admitted = await post('/api/agent/runs', { cwd, provider, model, sessionId, input: `${word} cache prefix `.repeat(4_600), thinking: 'low',
+        toolPreset: 'chat-only', autoCompaction: false, maxRetries: 0 });
+      expect(admitted.status, await admitted.clone().text()).toBe(202);
+      const { run } = await admitted.json() as { run: { id: string; sessionId: string } };
+      if (sessionId) expect(run.sessionId).toBe(sessionId);
+      sessionId = run.sessionId;
+      await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(result => result.json())).toMatchObject({ phase: 'completed' }));
+    }
+    expect(bodies).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(270_000);
+    const journal = () => readFile(path.join(dataDir, 'sessions', `${sessionId}.jsonl`), 'utf8');
+    await vi.waitFor(async () => expect(await journal()).toContain('"customType":"provider.cache_warm"'));
+    expect(bodies).toEqual([bodies[0], bodies[1], { ...bodies[1], max_tokens: 1 }]);
+    const entries = (await journal()).trim().split('\n').map(line => JSON.parse(line));
+    const receipts = entries.filter(row => row.customType === 'provider.cache_warm');
+    expect(receipts).toMatchObject([{ data: { provider, model, usage: { cacheReadTokens: 150_000, outputTokens: 1 } } }]);
+    expect(receipts[0].data.usage).not.toHaveProperty('costUsd');
+    const state = await fetch(`${base}/api/agent/sessions/${sessionId}/state`, { headers }).then(result => result.json());
+    expect(state.session.messages.filter((row: { role: string }) => row.role === 'assistant')).toMatchObject([{ content: 'ok' }, { content: 'ok' }]);
+    expect(JSON.stringify(state)).not.toContain(token);
+  } finally { vi.useRealTimers(); await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { force: true, recursive: true }); }
+}, 15_000);
+
 it('keeps Copilot Decisions out of chat and accounts for native guest calls after encrypted reload and refresh', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-decisions-http-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), file = path.join(dataDir, 'credentials.enc');

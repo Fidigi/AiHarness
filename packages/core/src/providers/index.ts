@@ -70,6 +70,7 @@ import { OPENCODE_GO_MODELS, opencodeGoProfile, opencodeGoBase, opencodeGoHeader
 export { OPENCODE_GO_MODELS } from './opencode-go.js';
 import { applyCompletionHistory, createCompletionCapture } from './completions-replay.js';
 import { copilotOpaqueOwners, copilotOpaqueStages, prepareCopilotOpaque } from './copilot-opaque-replay.js';
+import { copilotCacheWarmAttempt, stageCopilotCacheWarm, type CopilotCacheWarmPlan } from './copilot-cache-warming.js';
 import { createMistralCapture, mistralReplayMessages } from './mistral-replay.js';
 import { MISTRAL_DEFAULT_MODEL } from './mistral-metadata.js';
 import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassifierAccount, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotManagedResponsesEffort, githubCopilotMessagesEffortFraming, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, githubCopilotPromptCache, type GitHubCopilotChatOptions } from './github-copilot.js';
@@ -5529,6 +5530,10 @@ export function nativeCopilotEffortForBudget(provider: AiProvider, model: string
 export function nativeCopilotMessagesEffortForBudget(provider: AiProvider, model: string, messages: readonly Message[], thinking: ThinkingLevel | undefined) {
   return nativeGitHubCopilotReplay.has(provider) ? githubCopilotMessagesEffortFraming(model, messages, thinking) : undefined;
 }
+export function prepareNativeCopilotCacheWarm(provider: AiProvider, sessionId: string, model: string, options: ChatOptions,
+  current: () => boolean, start: (plan: CopilotCacheWarmPlan) => void): void {
+  if (nativeGitHubCopilotReplay.has(provider)) stageCopilotCacheWarm(provider, sessionId, githubCopilotModel(model), options, current, start);
+}
 const nativeFireworksMessages = new WeakSet<AnthropicProvider>();
 const nativeFireworksCompletions = new WeakSet<AiProvider>();
 const nativeOpenRouterReplay = new WeakSet<AiProvider>();
@@ -5593,12 +5598,13 @@ export class AnthropicProvider extends AiProvider {
 
   override canDiscoverModels(): boolean { return this.federation ? false : super.canDiscoverModels(); }
 
-  protected override request(url: string | URL, init: RequestInit = {}, noRetryStatuses?: readonly number[]): Promise<Response> {
-    if (!this.federation) return super.request(url, init, noRetryStatuses);
+  protected override request(url: string | URL, init: RequestInit = {}, noRetryStatuses?: readonly number[],
+    checkHeaders?: (headers: RequestInit['headers']) => void): Promise<Response> {
+    if (!this.federation) return super.request(url, init, noRetryStatuses, checkHeaders);
     const network = providerNetworkSettings(this.config);
     const signal = AbortSignal.any([providerNetworkScopeSignal(providerNetworkScope(this.config)), ...(init.signal ? [init.signal] : []),
       ...(network.requestTimeoutMs > 0 ? [AbortSignal.timeout(network.requestTimeoutMs)] : [])]);
-    return this.federation.request(url, init, signal, (target, request) => super.request(target, request, noRetryStatuses));
+    return this.federation.request(url, init, signal, (target, request) => super.request(target, request, noRetryStatuses, checkHeaders));
   }
 
   async getAvailableModels(options?: { signal?: AbortSignal; allowNetwork?: boolean }): Promise<string[]> {
@@ -6330,7 +6336,8 @@ class GitHubCopilotResponsesDelegate extends OpenAiResponsesProvider {
 
 class GitHubCopilotMessagesDelegate extends AnthropicProvider {
   #managedBody?: Record<string, unknown>;
-  constructor(config: ProviderConfig, private readonly route: ReturnType<typeof githubCopilotRoute>, private readonly requestHeaders: Record<string, string>) { super(config); }
+  constructor(config: ProviderConfig, private readonly route: ReturnType<typeof githubCopilotRoute>, private readonly requestHeaders: Record<string, string>,
+    private readonly warming: ReturnType<typeof copilotCacheWarmAttempt>) { super(config); }
   protected override getMessagesUrl(): string { return this.route.url; }
   protected override messageHeaders(options?: GitHubCopilotChatOptions): Record<string, string> {
     return githubCopilotMessageHeaders(this.route.model, this.requestHeaders, options, nativeGitHubCopilotReplay.has(this));
@@ -6355,7 +6362,8 @@ class GitHubCopilotMessagesDelegate extends AnthropicProvider {
     return value => { if (value === undefined) validator.finish(); else validator.validate(value); };
   }
   protected override async request(url: string | URL, init?: RequestInit): Promise<Response> {
-    const response = await super.request(url, init);
+    const warming = this.warming;
+    const response = await super.request(url, init, undefined, warming && (headers => warming.check(init, headers)));
     if (response.ok && !response.headers.get('content-type')?.toLowerCase().includes('text/event-stream')) rejectProviderResponse(response, 'Invalid GitHub Copilot response transport.');
     return response;
   }
@@ -6466,9 +6474,10 @@ export class GitHubCopilotProvider extends AiProvider {
       const headers = githubCopilotHeaders(credential.accessToken, messages);
       const opaque = route.model.api === 'openai-completions' && copilotOpaqueOwners.has(this)
         ? prepareCopilotOpaque(this, options, credential, route.url, route.model.id) : undefined;
+      const warming = route.model.api === 'anthropic-messages' ? copilotCacheWarmAttempt(this, options, credential, route.url, route.model.id) : undefined;
       const delegate: AiProvider = route.model.api === 'openai-completions' ? new GitHubCopilotCompletionsDelegate(config, route, headers, opaque)
         : route.model.api === 'openai-responses' ? new GitHubCopilotResponsesDelegate(config, route, headers)
-          : new GitHubCopilotMessagesDelegate(config, route, headers);
+          : new GitHubCopilotMessagesDelegate(config, route, headers, warming);
       nativeSubscriptionStreamConsumers.add(delegate);
       const dispatchOptions = { ...options, model: route.model.id };
       if (nativeGitHubCopilotReplay.has(this)) {
@@ -6492,7 +6501,7 @@ export class GitHubCopilotProvider extends AiProvider {
         active(); await onChunk(text, visible); active();
       }, response => { result = response; }, error => { throw error; }, dispatchOptions);
       active(); if (!result) throw new Error('GitHub Copilot response is incomplete.');
-      if (!result.content.trim() && !result.reasoning?.trim() && !result.toolCalls?.length) throw new Error('GitHub Copilot response has no visible output.');
+      if (!warming?.replay && !result.content.trim() && !result.reasoning?.trim() && !result.toolCalls?.length) throw new Error('GitHub Copilot response has no visible output.');
       const reply = { ...result, provider: 'github-copilot', api: route.model.api, model: route.model.id };
       opaque?.publish(reply);
       await onComplete?.(reply); active();

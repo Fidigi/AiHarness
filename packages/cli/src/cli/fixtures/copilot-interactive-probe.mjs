@@ -12,11 +12,11 @@ const { spawn } = await import(process.env.AIH_TEST_PTY_MODULE ?? 'node-pty');
 const requestedMode = process.argv[2], newerProfile = requestedMode === 'private-r-gpt62-rpc', gemini4 = requestedMode === 'private-c-gemini4-rpc';
 const toolHistory = requestedMode === 'private-r-history-rpc' || newerProfile, fable52 = requestedMode === 'private-a-fable52-rpc';
 const privateMode = /^private-([acr])-(print|json|rpc)$/u.exec(toolHistory ? 'private-r-rpc' : gemini4 ? 'private-c-rpc' : fable52 ? 'private-a-rpc' : requestedMode);
-const decisions = requestedMode === 'decisions-json', lateSystems = requestedMode === 'systems-rpc';
-const mode = decisions ? 'json' : lateSystems ? 'rpc' : privateMode ? privateMode[2] : requestedMode; assert(['regular', 'fullscreen', 'print', 'json', 'rpc'].includes(mode));
-const model = fable52 ? 'claude-fable-5.2' : gemini4 ? 'gemini-4-hydrogen' : lateSystems ? 'mai-code-2' : newerProfile ? 'gpt-6.2-sol' : toolHistory ? 'gpt-6.1-sol' : privateMode?.[1] === 'a' ? 'claude-fable-5.1' : privateMode?.[1] === 'c' ? 'gemini-3.5-flash' : 'gpt-5-mini';
+const decisions = requestedMode === 'decisions-json', lateSystems = requestedMode === 'systems-rpc', warming = requestedMode === 'cache-warm-rpc';
+const mode = decisions ? 'json' : lateSystems || warming ? 'rpc' : privateMode ? privateMode[2] : requestedMode; assert(['regular', 'fullscreen', 'print', 'json', 'rpc'].includes(mode));
+const model = fable52 || warming ? 'claude-fable-5.2' : gemini4 ? 'gemini-4-hydrogen' : lateSystems ? 'mai-code-2' : newerProfile ? 'gpt-6.2-sol' : toolHistory ? 'gpt-6.1-sol' : privateMode?.[1] === 'a' ? 'claude-fable-5.1' : privateMode?.[1] === 'c' ? 'gemini-3.5-flash' : 'gpt-5-mini';
 // Reuse the archived protocol event sequence, not its selected model identity.
-const fixtureModel = fable52 ? 'claude-fable-5.1' : gemini4 ? 'gemini-3.5-flash' : lateSystems ? 'gpt-5-mini' : newerProfile ? 'gpt-6.1-sol' : model;
+const fixtureModel = fable52 || warming ? 'claude-fable-5.1' : gemini4 ? 'gemini-3.5-flash' : lateSystems ? 'gpt-5-mini' : newerProfile ? 'gpt-6.1-sol' : model;
 const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-terminal-'));
 const cwd = root + '/work', agent = root + '/agent', sessions = root + '/sessions', trace = root + '/transport.jsonl';
 const master = 'disposable-copilot-terminal-master', grant = 'private-terminal-github-grant', token = 'private-terminal-inference';
@@ -70,7 +70,7 @@ const absent = async () => {
 };
 try {
   await mkdir(cwd); await mkdir(agent);
-  await writeFile(agent + '/settings.json', JSON.stringify({ cacheWarming: 'off', ...(decisions ? { codemode: {} } : {}) }));
+  await writeFile(agent + '/settings.json', JSON.stringify({ ...(warming ? {} : { cacheWarming: 'off' }), ...(decisions ? { codemode: {} } : {}) }));
   wire = createServer(await createLocalTLSFixture(root), async (request, response) => {
     try {
       let body = ''; for await (const chunk of request) { body += chunk; assert(body.length < 2000000); }
@@ -94,9 +94,15 @@ try {
       }
       if (['/responses', '/chat/completions', '/v1/messages?beta=true'].includes(request.url)) {
         assert.equal(JSON.parse(body).model, model);
-        assert.equal(request.url, !row || row.api === 'openai-responses' ? '/responses' : row.api === 'openai-completions' ? '/chat/completions' : '/v1/messages?beta=true');
+        assert.equal(request.url, warming ? '/v1/messages?beta=true' : !row || row.api === 'openai-responses' ? '/responses' : row.api === 'openai-completions' ? '/chat/completions' : '/v1/messages?beta=true');
         let selected = decisions ? JSON.parse(body).input.some(item => item.type === 'function_call_output') ? events : decisionFixture.first
           : !row ? events : ++privateTurns === 1 ? payload(row.seed.events, token) : privateTurns === 2 ? payload(privateFinal, token) : events;
+        if (warming) {
+          const warm = JSON.parse(body).max_tokens === 1;
+          const usage = warm ? { input_tokens: 0, output_tokens: 1, cache_read_input_tokens: 80_000 } : { input_tokens: 80_000, output_tokens: 2 };
+          selected = selected.flatMap(event => event.type === 'message_start' ? [{ ...event, message: { ...event.message, usage } }]
+            : event.type === 'message_delta' ? [{ ...event, usage }] : warm && event.type === 'content_block_delta' ? [] : [event]);
+        }
         if (gemini4 && privateTurns <= 2) {
           if (privateTurns === 2) selected = selected.map(event => ({ ...event, choices: event.choices.map(choice => {
             const { reasoning, reasoning_content, reasoning_text, reasoning_details, ...delta } = choice.delta;
@@ -126,7 +132,20 @@ try {
   await new Promise(resolve => wire.listen(0, '127.0.0.1', resolve));
   const endpoint = `https://127.0.0.1:${wire.address().port}`;
   const preload = root + '/routing.mjs';
-  await writeFile(preload, `import {appendFileSync} from 'node:fs';
+  await writeFile(preload, `import {appendFileSync, existsSync} from 'node:fs';
+  const alarm = process.env.AIH_TEST_COPILOT_WARM_ALARM;
+  if (alarm) {
+    const timeout = globalThis.setTimeout, now = Date.now; let advanced = 0;
+    Date.now = () => now() + advanced;
+    globalThis.setTimeout = (work, delay, ...args) => {
+      if (delay !== 270000 || advanced) return timeout(work, delay, ...args);
+      const handle = setInterval(() => {
+        if (!existsSync(alarm)) return;
+        clearInterval(handle); advanced = delay; work(...args);
+      }, 10);
+      return handle;
+    };
+  }
   const original = globalThis.fetch; globalThis.fetch = (input, init) => {
     const target = new URL(String(input));
     if (target.hostname === 'localhost' && target.port === '11434') return Promise.resolve(Response.json({data:[]}));
@@ -144,16 +163,25 @@ try {
     AI_HARNESS_AGENT_DIR: agent, AI_HARNESS_MASTER_KEY: master, NODE_EXTRA_CA_CERTS: root + '/cert.pem', NODE_OPTIONS: '--import=' + preload };
   if (['print', 'json', 'rpc'].includes(mode)) {
     hold = false;
-    const run = (args, input = '') => new Promise((resolve, reject) => {
-      const current = spawnChild(bin ?? process.execPath, [...entry, ...args], { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] });
+    const run = (args, input = '', afterSettled) => new Promise((resolve, reject) => {
+      const alarm = root + '/warm-alarm';
+      const current = spawnChild(bin ?? process.execPath, [...entry, ...args], { cwd,
+        env: { ...env, ...(afterSettled ? { AIH_TEST_COPILOT_WARM_ALARM: alarm } : {}) }, stdio: ['pipe', 'pipe', 'pipe'] });
       child = current;
       let stdout = '', stderr = '';
       const timer = setTimeout(() => current.kill('SIGKILL'), 15000);
-      current.stdout.on('data', text => { stdout += String(text); assert(stdout.length < 1000000); });
+      let triggered = false;
+      current.stdout.on('data', text => {
+        stdout += String(text); assert(stdout.length < 1000000);
+        if (afterSettled && !triggered && stdout.includes('"type":"agent_settled"')) {
+          triggered = true;
+          void writeFile(alarm, '').then(afterSettled).then(() => current.stdin.end(), error => { reject(error); current.kill(); });
+        }
+      });
       current.stderr.on('data', text => { stderr += String(text); assert(stderr.length < 1000000); });
       current.once('error', error => { clearTimeout(timer); child = undefined; reject(error); });
       current.once('close', (code, signal) => { clearTimeout(timer); child = undefined; resolve({ code, signal, stdout, stderr }); });
-      current.stdin.end(input);
+      if (afterSettled) current.stdin.write(input); else current.stdin.end(input);
     });
     const login = await run(['auth', 'login', 'github-copilot', '--issuer', 'github-copilot']);
     assert.equal(login.code, 0, JSON.stringify(login)); assert.equal(login.signal, null);
@@ -172,6 +200,26 @@ try {
         '/responses', '/v1/decisions', '/v1/systemone', '/responses']);
       assert.equal(fixtureError, undefined);
       for (const secret of secrets) assert(!(JSON.stringify([login, turn]) + journal).includes(secret));
+    } else if (warming) {
+      const file = sessions + '/copilot-warm.jsonl';
+      const refresh = async () => {
+        await wait(async () => (await readFile(file, 'utf8')).includes('"customType":"provider.cache_warm"'), 'Cache receipt not written');
+      };
+      const turn = await run(['--approve', '--no-extensions', '--no-context-files', '--no-tools', '--provider', 'github-copilot', '--model', model,
+        '--thinking', 'low', '--session-dir', sessions, '--session-id', 'copilot-warm', '--mode', 'rpc'],
+      JSON.stringify({ type: 'prompt', id: 'foreground', message: 'synthetic warm prefix '.repeat(10_000) }) + '\n', refresh);
+      assert.equal(turn.code, 0, JSON.stringify({ code: turn.code, signal: turn.signal, stderr: turn.stderr }));
+      assert.equal(turn.signal, null); assert.equal(fixtureError, undefined);
+      const bodies = calls.filter(call => call.path === '/v1/messages?beta=true').map(call => JSON.parse(call.body));
+      assert.equal(bodies.length, 2); assert.deepEqual(bodies[1], { ...bodies[0], max_tokens: 1 });
+      const journal = await readFile(file, 'utf8'), entries = journal.trim().split('\n').map(line => JSON.parse(line));
+      assert.equal(entries.filter(row => row.type === 'message' && row.role === 'assistant').length, 1);
+      const receipts = entries.filter(row => row.customType === 'provider.cache_warm');
+      assert.equal(receipts.length, 1); assert.equal(receipts[0].data.usage.cacheReadTokens, 80_000);
+      assert.equal(receipts[0].data.usage.outputTokens, 1); assert.equal(receipts[0].data.usage.costUsd, undefined);
+      const logout = await run(['auth', 'logout', 'github-copilot']); assert.equal(logout.code, 0, JSON.stringify(logout)); await absent();
+      assert.deepEqual(calls.map(call => call.path), ['/login/device/code', '/login/oauth/access_token', '/copilot_internal/v2/token', '/models', '/v1/messages?beta=true', '/v1/messages?beta=true']);
+      for (const secret of secrets) assert(!(JSON.stringify([login, turn, logout]) + journal).includes(secret));
     } else if (privateMode) {
       const extension = cwd + '/echo.mjs', effects = root + '/echo-effects', journalFile = sessions + '/copilot-terminal.jsonl';
       const echo = continuation.tools[0];

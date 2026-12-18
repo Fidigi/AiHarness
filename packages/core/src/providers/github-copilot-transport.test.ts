@@ -13,7 +13,7 @@ import { streamProviderTurn } from '../agent/provider-turn.js';
 import { AgentAbortError, runToolLoop } from '../agent/tool-loop.js';
 import { serializeSessionForExport } from '../sessions/serialization.js';
 import { estimateCanonicalProviderRequest } from '../agent/provider-request-estimate.js';
-import { getSessionCacheWarmingStatus } from './cache-warmer.js';
+import { disposeSessionCacheWarmers, getSessionCacheWarmingStatus, type CacheWarmingMode } from './cache-warmer.js';
 import { GITHUB_COPILOT_MODELS, type GitHubCopilotChatOptions } from './github-copilot.js';
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from './provider-network.js';
 import { ProviderContextOverflowError } from './context-overflow.js';
@@ -469,6 +469,97 @@ it('keeps foreground Copilot cache annotations without scheduling unpriced warmi
     expect(peer).toHaveBeenCalledTimes(2);
   } finally { await extensionRegistry.unloadAll(); }
 });
+
+it.each(['idle', 'refresh grant', 'changed tier', 'streaming long', 'unprofitable', 'explicit off', 'numeric thinking', 'idle long',
+  'identical re-login', 'branch moved', 'changed Bearer', 'changed wire body', 'changed wire cap', 'failed warm'] as const)
+  ('uses bounded Copilot cache replay for %s', async mode => {
+    const root = await mkdtemp(join(tmpdir(), 'aih-copilot-cache-'));
+    const providerName = 'github-copilot', model = mode === 'numeric thinking' ? 'claude-haiku-4.5' : 'claude-fable-5.2';
+    const refresh = mode === 'refresh grant' || mode === 'changed tier';
+    const grant: ProviderOAuthCredential = { ...credential(), expiresAt: Date.now() + (refresh ? 120_000 : 3_900_000),
+      subscription: { provider: providerName, availableModelIds: [model] } };
+    const credentials = new ProviderCredentialService({ store: new EncryptedCredentialStore(join(root, 'credentials.enc'), 'synthetic-cache-warm-master') });
+    const sessions = new SessionManager({ store: new JsonlSessionStore(join(root, 'sessions')) }), registry = new ExtensionRegistry();
+    const { id } = await sessions.create({ cwd: root, model });
+    const provider = candidate(model, async signal => {
+      const value = (await credentials.resolve(providerName, { env: {}, subscriptionProvider: providerName, signal }))?.credential;
+      return value?.type === 'oauth' ? value : undefined;
+    });
+    const events = fixture.rows.find(row => row.model === 'claude-fable-5.1' && row.case === 'user')!.responseEvents as Array<Record<string, unknown>>;
+    const posted: Array<{ body: Record<string, unknown>; bearer: string | null }> = [];
+    let token = grant.accessToken, exchanges = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      if (url === 'https://api.github.com/copilot_internal/v2/token') {
+        exchanges++; token = mode === 'changed tier' ? 'tid=synthetic-cache;proxy-ep=proxy.business.githubcopilot.com' : 'disposable-cache-refreshed';
+        return Response.json({ token, expires_at: Math.floor(Date.now() / 1000) + 3600 });
+      }
+      if (url === `https://api.${mode === 'changed tier' ? 'business' : 'individual'}.githubcopilot.com/models`) return Response.json({ data: [{ id: model, model_picker_enabled: true }] });
+      expect(url).toBe('https://api.individual.githubcopilot.com/v1/messages?beta=true');
+      const body = JSON.parse(String(init?.body)), bearer = new Headers(init?.headers).get('authorization');
+      expect(bearer).toBe(`Bearer ${token}`); posted.push({ body, bearer });
+      const warm = body.max_tokens === 1;
+      if (warm && mode === 'failed warm') return new Response('synthetic unavailable', { status: 503 });
+      const usage = warm ? { input_tokens: 0, cache_read_input_tokens: 300_000, output_tokens: 1 }
+        : { input_tokens: mode === 'unprofitable' ? 8 : 300_000, output_tokens: 3 };
+      return response(events.flatMap(event => {
+        if (event.type === 'message_start') return [{ ...event, message: { ...event.message as object, usage } }];
+        if (event.type === 'message_delta') return [{ ...event, usage, ...(warm ? { delta: { stop_reason: 'max_tokens' } } : {}) }];
+        return warm && event.type === 'content_block_delta' ? [] : [event];
+      }));
+    });
+    let mutate = false;
+    await registry.load('copilot-cache-hooks', api => {
+      api.before('before:provider:headers', event => { if (mutate && mode === 'changed Bearer') return { headers: { ...event.headers, authorization: 'Bearer another-synthetic-slot' } }; });
+      api.before('before:provider:request', event => {
+        if (mutate && mode === 'changed wire body') return { payload: { ...event.payload, system: [{ type: 'text', text: 'different prefix' }] } };
+        if (mutate && mode === 'changed wire cap') return { payload: { ...event.payload, max_tokens: 4096 } };
+      });
+    });
+    await credentials.load(); await credentials.setOAuth(providerName, grant);
+    const user = (await sessions.addMessageWithId(id, { role: 'user', content: mode === 'unprofitable' ? 'small' : 'a synthetic prefix. '.repeat(60_000) }))!;
+    const signal = new AbortController().signal;
+    const retention = mode.endsWith('long') ? 'long' : 'short';
+    const cacheWarming: CacheWarmingMode | undefined = mode === 'explicit off' ? 'off' : mode === 'streaming long' ? 'streaming' : undefined;
+    const send = (messages: Message[]) => streamProviderTurn({ provider, providerName, model, routeReason: 'user', sessionId: id, sessionManager: sessions,
+      messages, tools: [], signal, extensionRegistry: registry, authorizeProviderTransport: async () => true,
+      maxTokens: 4096, thinking: 'low', cacheRetention: retention, cacheWarming, maxRetries: 0 });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.spyOn(Date, 'now').mockImplementation(() => vi.getMockedSystemTime()!.getTime());
+    try {
+      if (mode === 'streaming long') {
+        const reply = await send(sessions.get(id)!.messages);
+        await sessions.addMessage(id, { role: 'assistant', content: reply.content, provider: providerName, api: 'anthropic-messages', model,
+          usage: { inputTokens: 300_000, outputTokens: 3 } });
+      } else {
+        await runToolLoop({ sessionId: id, sessionManager: sessions, extensionRegistry: registry, tools: [], signal,
+          toolContext: { sessionManager: sessions, currentSessionId: id, notify() {} }, streamTurn: send });
+      }
+      expect(posted).toHaveLength(1);
+      if (mode === 'identical re-login') await credentials.setOAuth(providerName, grant);
+      if (mode === 'branch moved') await sessions.navigateTree(id, user);
+      const context = sessions.getEffectiveContext(id);
+      mutate = true;
+      const warms = ['idle', 'refresh grant', 'streaming long'].includes(mode), schedules = !['explicit off', 'numeric thinking', 'idle long'].includes(mode);
+      expect(getSessionCacheWarmingStatus(sessions, id).state).toBe(schedules ? 'scheduled' : 'inactive');
+      const delay = retention === 'long' ? 3_240_000 : 270_000;
+      await vi.advanceTimersByTimeAsync(delay - 1);
+      expect(posted).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      const receipts = async () => (await sessions.getRawEntries(id)).filter(entry => entry.type === 'custom' && entry.customType === 'provider.cache_warm');
+      if (warms) {
+        await vi.waitFor(async () => expect(await receipts()).toHaveLength(1));
+        expect(posted[1]).toEqual({ body: { ...posted[0]!.body, max_tokens: 1 }, bearer: `Bearer ${token}` });
+        expect((await receipts())[0]).toMatchObject({ data: { provider: providerName, model, usage: { cacheReadTokens: 300_000, outputTokens: 1 } } });
+        expect(JSON.stringify(await receipts())).not.toContain('costUsd');
+      } else {
+        if (schedules) await vi.waitFor(() => expect(getSessionCacheWarmingStatus(sessions, id).state).toBe('inactive'));
+        expect(await receipts()).toHaveLength(0);
+      }
+      expect(posted).toHaveLength(warms || mode === 'failed warm' ? 2 : 1);
+      expect(exchanges).toBe(refresh ? 1 : 0);
+      expect(sessions.getEffectiveContext(id)).toEqual(context);
+    } finally { await disposeSessionCacheWarmers(sessions); vi.useRealTimers(); await registry.unloadAll(); await rm(root, { force: true, recursive: true }); }
+  });
 
 it('charges managed Copilot Messages effort before dispatch', async () => {
   const model = 'claude-fable-5.2', messages = history('user', model), peer = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected request'));
