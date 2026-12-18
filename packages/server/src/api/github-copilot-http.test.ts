@@ -15,8 +15,9 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
   const newGemini = 'gemini-4-neon', surviving = [...baselineModels.slice(0, 2), newGemini];
   const opaque = 'private-http-copilot-state', opaqueSeed = 'Capture private Copilot reasoning';
   let opaqueSessionId: string | undefined, opaqueCapsule: string | undefined;
-  const models = [...surviving, ...baselineModels.slice(2), ...maiModels];
-  const fixtureModel = (model: string) => model === newGemini ? 'gemini-3.5-flash' : model === addedModel ? toolHistoryModel : maiModels.includes(model) ? 'gpt-5-mini' : model;
+  const newFable = 'claude-fable-5.2';
+  const models = [surviving[0], newFable, ...surviving.slice(1), ...baselineModels.slice(2), ...maiModels];
+  const fixtureModel = (model: string) => model === newFable ? 'claude-fable-5.1' : model === newGemini ? 'gemini-3.5-flash' : model === addedModel ? toolHistoryModel : maiModels.includes(model) ? 'gpt-5-mini' : model;
   const fixture = JSON.parse(await readFile(new URL('../../../../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8')) as {
     rows: Array<{ model: string; api: string; case: string; expectedPath: string; responseEvents: Array<{ type?: string }> }>;
   };
@@ -101,9 +102,12 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         await appendFile(${JSON.stringify(marker)}, 'effect\\n'); return { content: 'result' };
       } });`);
     const file = path.join(dataDir, 'credentials.enc');
-    await writeFile(path.join(extensions, 'late-system.mjs'), `export default api => api.before('before:provider', data =>
-      data.messages.at(-1)?.content === 'MAI chronology' ? {...data, options:{...data.options,systemPrompt:'Initial instruction'}, messages:[...data.messages,
-      {id:'empty-system',role:'system',content:'',timestamp:new Date(0)}, {id:'late-system',role:'system',content:'Late HTTP instruction',timestamp:new Date(0)}]} : data);`);
+    await writeFile(path.join(extensions, 'late-system.mjs'), `export default api => api.before('before:provider', data => {
+      if (data.model === '${newFable}') return {...data, options:{...data.options,tools:data.options.tools.map(tool => tool.name === 'echo'
+        ? {...tool,constrainedSampling:{type:'json_schema',strict:'require'}} : tool)}};
+      return data.messages.at(-1)?.content === 'MAI chronology' ? {...data, options:{...data.options,systemPrompt:'Initial instruction'}, messages:[...data.messages,
+      {id:'empty-system',role:'system',content:'',timestamp:new Date(0)}, {id:'late-system',role:'system',content:'Late HTTP instruction',timestamp:new Date(0)}]} : data;
+    });`);
     const store = new EncryptedCredentialStore(file, master), credentials = new ProviderCredentialService({ store });
     await credentials.load();
     const expire = async () => {
@@ -195,6 +199,16 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       if (generation > 0) {
         if (generation === 1) {
           expect((await post('/api/plugins/reload', { cwd })).status).toBe(200);
+          const admitted = await post('/api/agent/runs', { cwd, provider: 'github-copilot', model: newFable, input: 'Current Fable schema',
+            thinking: 'low', toolPreset: 'default', autoCompaction: false });
+          expect(admitted.status).toBe(202);
+          const { run } = await admitted.json() as { run: { id: string; sessionId: string } };
+          await vi.waitFor(async () => expect(await fetch(base + '/api/agent/runs/' + run.id, { headers }).then(value => value.json())).toMatchObject({ phase: 'completed' }));
+          expect(calls.at(-1)).toMatchObject({ url: `${endpoint}/v1/messages?beta=true`, authorization: `Bearer ${token}`,
+            body: { model: newFable, tools: expect.arrayContaining([expect.objectContaining({ name: 'echo', strict: true,
+              input_schema: { ...continuation.tools[0].parameters as Item, additionalProperties: false } })]) } });
+          const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(value => value.json());
+          expect(state.session.messages.at(-1)).toMatchObject({ role: 'assistant', content: 'ok', model: newFable, api: 'anthropic-messages' });
           for (const model of maiModels) {
             expect(await chat(model, 'MAI chronology')).toBe('ok');
             expect(calls.at(-1)).toMatchObject({ url: `${endpoint}/responses`, authorization: `Bearer ${token}`, body: { model, input: [
@@ -351,7 +365,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       }
       await stop();
     }
-    expect(calls).toHaveLength(34);
+    expect(calls).toHaveLength(35);
     expect(oauthRequests).toEqual(['https://github.com/login/device/code', 'https://github.com/login/oauth/access_token',
       'https://api.github.com/copilot_internal/v2/token', 'https://api.individual.githubcopilot.com/models',
       ...Array(2).fill(['https://api.github.com/copilot_internal/v2/token', 'https://api.business.githubcopilot.com/models']).flat()]);

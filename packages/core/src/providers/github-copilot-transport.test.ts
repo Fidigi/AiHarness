@@ -47,11 +47,59 @@ function history(variant: string, model: string): Message[] {
   return messages;
 }
 const tools = [{ name: 'echo', description: 'Echo input', parameters: { type: 'object', properties: { x: { type: 'number' } }, required: ['x'], additionalProperties: false } }];
+function expectedCurrentMessagesSchemas(body: Record<string, unknown>, model: string, api: string, declared: providers.ChatToolDefinition[]) {
+  // Overlay the released root-key delta on the intact historical capture, comparing the whole body.
+  if (api !== 'anthropic-messages' || ['claude-opus-4.7', 'claude-opus-5'].includes(model) || !Array.isArray(body.tools)) return;
+  for (const [index, item] of body.tools.entries()) {
+    const schema = declared[index]?.parameters;
+    if (schema && Object.hasOwn(schema, 'additionalProperties')) item.input_schema.additionalProperties = schema.additionalProperties;
+  }
+}
 function response(events: unknown[]): Response {
   const responses = typeof (events[0] as { type?: string } | undefined)?.type === 'string';
   return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + (responses ? '' : 'data: [DONE]\n\n'), { headers: { 'content-type': 'text/event-stream' } });
 }
 afterEach(() => vi.restoreAllMocks());
+
+it.each(['claude-fable-5.2', 'claude-haiku-4.5', 'claude-sonnet-5.5'])('lowers only current Copilot Messages schemas for %s', async model => {
+  const seed = fixture.rows.find(row => row.model === 'claude-fable-5.1' && row.case === 'user')!.responseEvents;
+  const peer = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => response(seed));
+  const adapter = candidate(model), messages = history('user', model);
+  const solid = { name: 'strict_echo', description: 'Echo a value', parameters: { type: 'object', properties: { value: { type: 'string' } } },
+    constrainedSampling: { type: 'json_schema' as const, strict: 'require' as const } };
+  const referenced = { name: 'legacy_echo', description: 'Keep JSON references intact', parameters: { type: 'object',
+    $schema: 'http://json-schema.org/draft-07/schema#', $defs: { tag: { type: 'string' } }, definitions: { value: { type: 'number' } },
+    properties: { value: { $ref: '#/definitions/value' }, tag: { $ref: '#/$defs/tag' } }, additionalProperties: false,
+    allOf: [{ type: 'object' }], required: ['value'] }, constrainedSampling: { type: 'json_schema' as const, strict: 'prefer' as const } };
+  const declarations = [solid, referenced], before = structuredClone(declarations);
+  expect(await adapter.chat(messages, { tools: declarations, cacheRetention: 'none', maxTokens: 4096,
+    ...(model === 'claude-sonnet-5.5' ? { thinking: 'off' } : {}) })).toMatchObject({ provider: 'github-copilot', api: 'anthropic-messages', model });
+  expect(declarations).toEqual(before);
+  const [url, init] = peer.mock.calls[0]!;
+  expect(url).toBe('https://api.individual.githubcopilot.com/v1/messages?beta=true');
+  const body = JSON.parse(String(init?.body)), eager = model === 'claude-haiku-4.5' ? {} : { eager_input_streaming: true };
+  const { allOf: _unused, ...legacySchema } = referenced.parameters;
+  expect(body.tools).toEqual([
+    { name: solid.name, description: solid.description, ...eager, strict: true,
+      input_schema: { type: 'object', properties: { value: { anyOf: [{ type: 'string' }, { type: 'null' }] } }, required: ['value'], additionalProperties: false } },
+    { name: referenced.name, description: referenced.description, ...eager, input_schema: legacySchema },
+  ]);
+  expect(body).not.toHaveProperty('thinking');
+  expect(new Headers(init?.headers).get('anthropic-beta')).toBe(model === 'claude-haiku-4.5' ? 'fine-grained-tool-streaming-2025-05-14' : null);
+  const unsupported = { ...referenced, constrainedSampling: solid.constrainedSampling };
+  await expect(adapter.chat(messages, { tools: [unsupported] })).rejects.toThrow('GitHub Copilot request failed.');
+  expect(peer).toHaveBeenCalledTimes(1);
+  // Subclasses do not inherit native constrained sampling, even on the same account and model.
+  class Derived extends providers.GitHubCopilotProvider {}
+  const derived = new Derived({ type: 'github-copilot', model }, async () => credential());
+  await derived.chat(messages, { tools: [{ ...solid, constrainedSampling: referenced.constrainedSampling }], cacheRetention: 'none' });
+  expect(JSON.parse(String(peer.mock.calls[1]?.[1]?.body)).tools).toEqual([{ name: solid.name, description: solid.description, ...eager,
+    input_schema: { ...solid.parameters, required: [] } }]);
+  if (model !== 'claude-haiku-4.5') {
+    await adapter.chat(messages, { thinking: 'minimal' });
+    expect(JSON.parse(String(peer.mock.calls[2]?.[1]?.body)).output_config).toEqual({ effort: 'low' });
+  }
+});
 
 it('replays a removed Copilot Responses declaration only within its witnessed local grant', async () => {
   const root = await mkdtemp(join(tmpdir(), 'aih-copilot-tools-'));
@@ -466,6 +514,7 @@ describe('Copilot A/C/R transport', () => {
         expect(result!.blocks).toEqual(row.seed.blocks);
         expect(posted?.url).toBe('https://api.individual.githubcopilot.com' + request.path);
         const expected = structuredClone(request.body);
+        expectedCurrentMessagesSchemas(expected, row.model, row.api, continuation.tools);
         if (row.api === 'anthropic-messages' && 'name' in request && request.name === 'expurgated') {
           // Deliberate privacy divergence: the SDK emits a redacted block with no data after expurgation.
           // Never repair/replay that missing opaque payload. Preserve the unmodified capture in the fixture.
@@ -555,6 +604,7 @@ describe('Copilot A/C/R transport', () => {
         expect(String(url)).toBe('https://api.individual.githubcopilot.com' + row.expectedPath);
         expect(init?.method).toBe('POST');
         const expected = structuredClone(row.expectedBody);
+        expectedCurrentMessagesSchemas(expected, model.id, model.api, tools);
         if (row.case === 'thinking' && ['gemini-3.8-flash', 'kimi-k3'].includes(model.id)) expected.reasoning_effort = 'high';
         if (row.case === 'thinking' && ['gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol'].includes(model.id)) {
           expected.reasoning = { effort: 'medium', summary: 'auto' };

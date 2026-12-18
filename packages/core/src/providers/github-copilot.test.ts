@@ -22,7 +22,7 @@ const archivedModels = fixture.models.map(model => model.id === 'gemini-3.8-flas
   compat: { ...model.compat, supportsReasoningEffort: true },
   thinkingLevelMap: { off: null, minimal: null, low: 'low', medium: model.id === 'kimi-k3' ? null : 'medium', high: 'high', xhigh: null,
     max: model.id === 'kimi-k3' ? 'max' : null },
-} : model);
+} : model.id === 'claude-sonnet-5.5' ? { ...model, thinkingLevelMap: { ...model.thinkingLevelMap, off: null } } : model);
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -50,7 +50,7 @@ describe('GitHub Copilot catalogue and request intent', () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network'));
     const collect = async (discover: boolean) => flattenModelCatalog(await collectProviderModelCatalog(new Map([['operator-alias', provider]]), { discover }));
     const offline = await collect(false);
-    expect(offline).toHaveLength(44);
+    expect(offline).toHaveLength(45);
     expect(offline.every(model => !model.available)).toBe(true);
     expect(source).not.toHaveBeenCalled();
     expect((await collect(true)).filter(model => model.available).map(model => model.id)).toEqual(['gpt-5-mini']);
@@ -106,6 +106,25 @@ describe('GitHub Copilot catalogue and request intent', () => {
     expect(selected.model.compat).not.toHaveProperty('supportsAdditionalTools');
   });
 
+  it('admits Claude Fable 5.2 only on the account-listed Messages route', async () => {
+    const model = 'claude-fable-5.2';
+    const credential: ProviderOAuthCredential = { version: 1, type: 'oauth', accessToken: 'disposable-fable-copilot', expiresAt: Date.now() + 60_000,
+      subscription: { provider: 'github-copilot', availableModelIds: ['claude-fable-5.1'] } };
+    const provider = new GitHubCopilotProvider({ type: 'github-copilot', model }, async () => credential);
+    expect(provider.getPublishedModels().find(row => row.id === model)).toEqual({ id: model, name: 'Claude Fable 5.2', api: 'anthropic-messages',
+      contextWindow: 1_000_000, maxOutputTokens: 128_000, capabilities: { reasoning: true, imageInput: true, toolCalls: true },
+      thinkingLevelMap: { off: null, xhigh: 'xhigh', max: 'max' } });
+    const peer = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected request'));
+    expect(await provider.getAvailableModels()).toEqual(['claude-fable-5.1']);
+    await expect(provider.chat([message('user')])).rejects.toThrow('GitHub Copilot request failed.');
+    expect(peer).not.toHaveBeenCalled();
+    credential.subscription = { provider: 'github-copilot', availableModelIds: [model] };
+    expect(await provider.getAvailableModels()).toEqual([model]);
+    expect(githubCopilotRoute(credential, model)).toMatchObject({ url: 'https://api.individual.githubcopilot.com/v1/messages?beta=true', model: {
+      id: model, input: ['text', 'image'], cost: { input: 8, output: 40, cacheRead: 0.2, cacheWrite: 10 },
+    } });
+  });
+
   it.each(gemini4)('admits %s only on an account-listed Completions route', model => {
     const base: ProviderOAuthCredential = { version: 1, type: 'oauth', accessToken: 'disposable-gemini-token', expiresAt: 1_000,
       subscription: { provider: 'github-copilot', availableModelIds: ['gemini-3.8-flash'] } };
@@ -134,7 +153,7 @@ describe('GitHub Copilot catalogue and request intent', () => {
   });
   it('binds all 35 declarations and their A/C/R identities to the independently executed Copilot SDK', () => {
     expect(GITHUB_COPILOT_MODELS.filter(model => archived.has(model.id))).toEqual(archivedModels);
-    expect(GITHUB_COPILOT_MODELS.filter(model => !archived.has(model.id)).map(model => model.id)).toEqual([...gemini4, ...added.map(([id]) => id), ...maiCode]);
+    expect(GITHUB_COPILOT_MODELS.filter(model => !archived.has(model.id)).map(model => model.id)).toEqual(['claude-fable-5.2', ...gemini4, ...added.map(([id]) => id), ...maiCode]);
     expect(fixture.rows).toHaveLength(210);
     for (const row of fixture.rows) expect(githubCopilotModel(row.model).api).toBe(row.api);
     expect(() => githubCopilotModel('gpt-4o')).toThrow('GitHub Copilot model is not supported.');
@@ -147,7 +166,7 @@ describe('GitHub Copilot catalogue and request intent', () => {
     expect(result.map(model => [model.id, model.api])).toEqual([
       ['claude-fable-5', 'anthropic-messages'], ['gpt-5-mini', 'openai-responses'],
     ]);
-    expect(GITHUB_COPILOT_MODELS).toHaveLength(44);
+    expect(GITHUB_COPILOT_MODELS).toHaveLength(45);
   });
 
   it('routes every admitted account model to its captured protocol on the credential-selected Copilot tier', () => {

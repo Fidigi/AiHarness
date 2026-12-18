@@ -10,13 +10,13 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { EncryptedCredentialStore, ProviderCredentialService } from '@ai-harness/core';
 const { spawn } = await import(process.env.AIH_TEST_PTY_MODULE ?? 'node-pty');
 const requestedMode = process.argv[2], newerProfile = requestedMode === 'private-r-gpt62-rpc', gemini4 = requestedMode === 'private-c-gemini4-rpc';
-const toolHistory = requestedMode === 'private-r-history-rpc' || newerProfile;
-const privateMode = /^private-([acr])-(print|json|rpc)$/u.exec(toolHistory ? 'private-r-rpc' : gemini4 ? 'private-c-rpc' : requestedMode);
+const toolHistory = requestedMode === 'private-r-history-rpc' || newerProfile, fable52 = requestedMode === 'private-a-fable52-rpc';
+const privateMode = /^private-([acr])-(print|json|rpc)$/u.exec(toolHistory ? 'private-r-rpc' : gemini4 ? 'private-c-rpc' : fable52 ? 'private-a-rpc' : requestedMode);
 const decisions = requestedMode === 'decisions-json', lateSystems = requestedMode === 'systems-rpc';
 const mode = decisions ? 'json' : lateSystems ? 'rpc' : privateMode ? privateMode[2] : requestedMode; assert(['regular', 'fullscreen', 'print', 'json', 'rpc'].includes(mode));
-const model = gemini4 ? 'gemini-4-hydrogen' : lateSystems ? 'mai-code-2' : newerProfile ? 'gpt-6.2-sol' : toolHistory ? 'gpt-6.1-sol' : privateMode?.[1] === 'a' ? 'claude-fable-5.1' : privateMode?.[1] === 'c' ? 'gemini-3.5-flash' : 'gpt-5-mini';
+const model = fable52 ? 'claude-fable-5.2' : gemini4 ? 'gemini-4-hydrogen' : lateSystems ? 'mai-code-2' : newerProfile ? 'gpt-6.2-sol' : toolHistory ? 'gpt-6.1-sol' : privateMode?.[1] === 'a' ? 'claude-fable-5.1' : privateMode?.[1] === 'c' ? 'gemini-3.5-flash' : 'gpt-5-mini';
 // Reuse the archived protocol event sequence, not its selected model identity.
-const fixtureModel = gemini4 ? 'gemini-3.5-flash' : lateSystems ? 'gpt-5-mini' : newerProfile ? 'gpt-6.1-sol' : model;
+const fixtureModel = fable52 ? 'claude-fable-5.1' : gemini4 ? 'gemini-3.5-flash' : lateSystems ? 'gpt-5-mini' : newerProfile ? 'gpt-6.1-sol' : model;
 const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-terminal-'));
 const cwd = root + '/work', agent = root + '/agent', sessions = root + '/sessions', trace = root + '/transport.jsonl';
 const master = 'disposable-copilot-terminal-master', grant = 'private-terminal-github-grant', token = 'private-terminal-inference';
@@ -174,11 +174,16 @@ try {
       for (const secret of secrets) assert(!(JSON.stringify([login, turn]) + journal).includes(secret));
     } else if (privateMode) {
       const extension = cwd + '/echo.mjs', effects = root + '/echo-effects', journalFile = sessions + '/copilot-terminal.jsonl';
+      const echo = continuation.tools[0];
       await writeFile(extension, `import { appendFile } from 'node:fs/promises';
-        export default api => api.registerTool({ ...${JSON.stringify(continuation.tools[0])}, execute: async input => {
-          if (input.x !== 1) throw new Error('Invalid fixture input.');
-          await appendFile(${JSON.stringify(effects)}, 'effect\\n'); return { content: 'result' };
-        } });`);
+        export default api => {
+          api.registerTool({ ...${JSON.stringify(echo)}, execute: async input => {
+            if (input.x !== 1) throw new Error('Invalid fixture input.');
+            await appendFile(${JSON.stringify(effects)}, 'effect\\n'); return { content: 'result' };
+          } });
+          ${fable52 ? `api.before('before:provider', data => ({ ...data, options: { ...data.options, tools: data.options.tools.map(tool => tool.name === 'echo'
+            ? { ...tool, constrainedSampling: { type: 'json_schema', strict: 'require' } } : tool) } }));` : ''}
+        };`);
       const args = (resume, prompt) => ['--approve', '--no-extensions', '--no-context-files', '-e', extension, ...(resume && toolHistory ? ['--no-tools'] : ['--tools', 'echo']),
         '--provider', 'github-copilot', '--model', model, '--thinking', gemini4 ? 'xhigh' : toolHistory ? resume ? 'xhigh' : 'low' : 'off', '--session-dir', sessions,
         ...(resume ? ['--session', journalFile] : ['--session-id', 'copilot-terminal']),
@@ -260,6 +265,11 @@ try {
       assert.equal(bodies().length, turnCount);
       if (gemini4) for (const body of bodies()) {
         assert.equal(body.model, model); assert.equal(body.reasoning_effort, 'xhigh'); assert.equal(body.store, undefined);
+      }
+      if (fable52) for (const body of bodies()) {
+        assert.equal(body.model, model);
+        assert.deepEqual(body.tools, [{ name: echo.name, description: echo.description, eager_input_streaming: true, strict: true,
+          input_schema: { ...echo.parameters, additionalProperties: false }, cache_control: { type: 'ephemeral' } }]);
       }
       if (toolHistory) {
         const removal = { role: 'developer', content: 'The following tools are no longer available. Do not call them:\n- echo' };

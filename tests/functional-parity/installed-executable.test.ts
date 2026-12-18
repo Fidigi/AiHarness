@@ -773,7 +773,7 @@ await sdk.newSession();`);
         mode: scenario.split('/')[0], signal: scenario.split('/')[1] });
     });
 
-  it.each(['regular', 'fullscreen', 'print', 'json', 'rpc', 'decisions-json', 'systems-rpc', 'private-r-history-rpc', 'private-r-gpt62-rpc', 'private-c-gemini4-rpc', ...['a', 'c', 'r'].flatMap(api => ['print', 'json', 'rpc'].map(mode => `private-${api}-${mode}`))])('owns native Copilot login and account routing through the installed executable (%s)', async mode => {
+  it.each(['regular', 'fullscreen', 'print', 'json', 'rpc', 'decisions-json', 'systems-rpc', 'private-r-history-rpc', 'private-r-gpt62-rpc', 'private-c-gemini4-rpc', 'private-a-fable52-rpc', ...['a', 'c', 'r'].flatMap(api => ['print', 'json', 'rpc'].map(mode => `private-${api}-${mode}`))])('owns native Copilot login and account routing through the installed executable (%s)', async mode => {
     const probe = path.join(consumer, `copilot-interactive-${mode}.mjs`);
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs'), probe);
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/oauth-local-tls.mjs'), path.join(consumer, 'oauth-local-tls.mjs'));

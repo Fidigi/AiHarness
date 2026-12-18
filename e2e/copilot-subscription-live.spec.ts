@@ -17,7 +17,7 @@ function deferred<T>() {
   const promise = new Promise<T>(done => { resolve = done; });
   return { promise, resolve };
 }
-async function fixture(responsesModel: string, toolHistory: boolean, completionsModel = 'gemini-3.5-flash') {
+async function fixture(responsesModel: string, toolHistory: boolean, completionsModel = 'gemini-3.5-flash', messagesModel = 'claude-fable-5.1') {
   const previous = Object.fromEntries(['AI_HARNESS_MASTER_KEY', 'AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN'].map(key => [key, process.env[key]]));
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-browser-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), file = path.join(dataDir, 'credentials.enc');
@@ -31,8 +31,8 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
   const routing = JSON.parse(await readFile(new URL('../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8')) as {
     rows: Array<{ model: string; case: string; responseEvents: Item[] }>;
   };
-  const models = [responsesModel, 'claude-fable-5.1', completionsModel];
-  const fixtureModel = (model: string) => model === 'gemini-4-carbon' ? 'gemini-3.5-flash' : model === 'gpt-6.2-sol' ? 'gpt-6.1-sol' : model === 'mai-code-2-flash' ? 'gpt-5-mini' : model;
+  const models = [responsesModel, messagesModel, completionsModel];
+  const fixtureModel = (model: string) => model === 'claude-fable-5.2' ? 'claude-fable-5.1' : model === 'gemini-4-carbon' ? 'gemini-3.5-flash' : model === 'gpt-6.2-sol' ? 'gpt-6.1-sol' : model === 'mai-code-2-flash' ? 'gpt-5-mini' : model;
   const rows = models.map(model => ({ ...reference.rows.find(row => row.model === fixtureModel(model) && (row.api !== 'openai-completions' || row.lane === 'details'))!, model }));
   const catalogue = { data: [...models.map(id => ({ id, model_picker_enabled: true })), { id: 'claude-fable-5', model_picker_enabled: true, policy: { state: 'disabled' } }] };
   const payload = <T>(value: T, secret: string): T => JSON.parse(JSON.stringify(value)
@@ -142,10 +142,14 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
     await mkdir(cwd); await mkdir(dataDir);
     const extensions = path.join(cwd, '.ai-harness', 'extensions'); await mkdir(extensions, { recursive: true });
     await writeFile(path.join(extensions, 'echo.mjs'), `import { appendFile } from 'node:fs/promises';
-      export default api => api.registerTool({ ...${JSON.stringify(reference.tools[0])}, execute: async input => {
-        if (input.x !== 1) throw new Error('Invalid fixture input.');
-        await appendFile(${JSON.stringify(marker)}, 'effect\\n'); return { content: 'result' };
-      } });`);
+      export default api => {
+        api.registerTool({ ...${JSON.stringify(reference.tools[0])}, execute: async input => {
+          if (input.x !== 1) throw new Error('Invalid fixture input.');
+          await appendFile(${JSON.stringify(marker)}, 'effect\\n'); return { content: 'result' };
+        } });
+        ${messagesModel === 'claude-fable-5.2' ? `api.before('before:provider', data => ({ ...data, options: { ...data.options, tools: data.options.tools.map(tool => tool.name === 'echo'
+          ? { ...tool, constrainedSampling: { type: 'json_schema', strict: 'require' } } : tool) } }));` : ''}
+      };`);
     if (responsesModel === 'mai-code-2-flash') await writeFile(path.join(extensions, 'late-system.mjs'), `export default api => api.before('before:provider', data =>
       data.messages.at(-1)?.content === 'continue' ? {...data, messages:[...data.messages,
       {id:'empty-system',role:'system',content:'',timestamp:new Date(0)}, {id:'late-system',role:'system',content:'Late browser instruction',timestamp:new Date(0)}]} : data);`);
@@ -178,11 +182,11 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
 
 // Keep each physical API's complete login/restart/replay/withdrawal lifetime
 // within the unchanged 30s test deadline, rather than sharing it across three.
-for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messages', 'openai-completions', 'openai-responses', 'tool-lineage', 'gpt62', 'mai-systems', 'gemini4'] as const) test(`native Copilot Settings ${locale}/${lane}: encrypted login, private restart/replay, cancellation and logout`, async ({ page }) => {
-  const toolHistory = lane === 'tool-lineage' || lane === 'gpt62', lateSystems = lane === 'mai-systems', gemini4 = lane === 'gemini4';
+for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messages', 'openai-completions', 'openai-responses', 'tool-lineage', 'gpt62', 'mai-systems', 'gemini4', 'fable52'] as const) test(`native Copilot Settings ${locale}/${lane}: encrypted login, private restart/replay, cancellation and logout`, async ({ page }) => {
+  const toolHistory = lane === 'tool-lineage' || lane === 'gpt62', lateSystems = lane === 'mai-systems', gemini4 = lane === 'gemini4', fable52 = lane === 'fable52';
   const f = await fixture(lateSystems ? 'mai-code-2-flash' : lane === 'gpt62' ? 'gpt-6.2-sol' : toolHistory ? 'gpt-6.1-sol' : 'gpt-5-mini', toolHistory,
-    gemini4 ? 'gemini-4-carbon' : undefined);
-  const cases = f.cases.filter(row => row.api === (toolHistory || lateSystems ? 'openai-responses' : gemini4 ? 'openai-completions' : lane));
+    gemini4 ? 'gemini-4-carbon' : undefined, fable52 ? 'claude-fable-5.2' : undefined);
+  const cases = f.cases.filter(row => row.api === (toolHistory || lateSystems ? 'openai-responses' : gemini4 ? 'openai-completions' : fable52 ? 'anthropic-messages' : lane));
   const copy = locale === 'fr'
     ? { connect: 'Connecter', reconnect: 'Reconnecter', disconnect: 'Déconnecter', cancel: 'Annuler', connected: 'Fournisseur connecté.', select: 'Sélectionner le Provider IA', model: 'Sélectionner le modèle', newChat: 'Nouvelle conversation', compose: 'Zone de rédaction', send: 'Envoyer' }
     : { connect: 'Connect', reconnect: 'Reconnect', disconnect: 'Disconnect', cancel: 'Cancel', connected: 'Provider connected.', select: 'Select the AI Provider', model: 'Select the model', newChat: 'New chat', compose: 'Message composer', send: 'Send' };
@@ -358,6 +362,8 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
       }
       if (lateSystems) expected.push({ role: 'developer', content: 'Late browser instruction' });
       if (gemini4) expect(sent[2]!.reasoning_effort).toBe('high');
+      if (fable52) for (const body of sent) expect(body.tools).toContainEqual(expect.objectContaining({ name: 'echo', strict: true,
+        input_schema: { type: 'object', properties: { x: { type: 'number' } }, required: ['x'], additionalProperties: false } }));
       expect(f.history(sent[2]!, row.api)).toEqual(expected);
       const saved = await assistants(id); expect(saved.slice(0, 2).map(message => message.blocks)).toEqual([row.blocks, row.finalBlocks]);
       expect(saved).toHaveLength(3); expect(saved.at(-1)).toMatchObject({ content: 'ok', provider: 'github-copilot', api: row.api, model: row.model });
