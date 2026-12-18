@@ -26,7 +26,7 @@ import { OPENAI_DECISIONS_MODEL, decisionsBody, decisionsAnswers, type NativeWir
 export { OPENAI_DECISIONS_MODEL } from './openai-decisions.js';
 import { OPENAI_RESPONSE_MODELS } from './openai-responses-metadata.js';
 export { OPENAI_RESPONSE_MODELS } from './openai-responses-metadata.js';
-import { applyNativeResponsesToolHistory, applyNativeResponsesToolPolicy, prepareNativeResponses, nativeResponsesToolId, nativeResponsesGrammarProperty, openAiMixedBase, openAiResponseProfile, openAiManagedResponsesEffort, prepareOpenAiResponse, openAiResponseUsage } from './openai-responses.js';
+import { applyNativeResponsesToolHistory, applyNativeResponsesToolPolicy, prepareNativeResponses, nativeResponsesToolId, nativeResponsesGrammarProperty, openAiMixedBase, openAiResponseProfile, openAiManagedResponsesEffort, prepareOpenAiResponse, openAiResponseUsage, isResponsesEffort } from './openai-responses.js';
 import { registerResponsesToolHistory, copyResponsesToolHistory, projectResponsesToolHistory, supportsResponsesToolHistory,
   registerSubscriptionToolHistory, prepareSubscriptionToolHistory, hasSubscriptionToolStage, responsesToolHistoryAdmission } from './responses-tool-history.js';
 import { applyResponsesReplay, applyResponsesWholeIdHistory, applyResponsesSplitIdHistory, createResponsesReplayCapture,
@@ -72,7 +72,7 @@ import { applyCompletionHistory, createCompletionCapture } from './completions-r
 import { copilotOpaqueOwners, copilotOpaqueStages, prepareCopilotOpaque } from './copilot-opaque-replay.js';
 import { createMistralCapture, mistralReplayMessages } from './mistral-replay.js';
 import { MISTRAL_DEFAULT_MODEL } from './mistral-metadata.js';
-import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassifierAccount, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotManagedResponsesEffort, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, type GitHubCopilotChatOptions } from './github-copilot.js';
+import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassifierAccount, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotManagedResponsesEffort, githubCopilotMessagesEffortFraming, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, type GitHubCopilotChatOptions } from './github-copilot.js';
 import { subscriptionToolWitness, type ProviderOAuthCredential } from './credentials.js';
 import { OPENAI_CODEX_MODELS, OPENAI_CODEX_MODELS_URL, OPENAI_CODEX_RESPONSES_URL, openAICodexModel, openAICodexCredential, openAICodexHeaders, openAICodexBody, openAICodexAccountModels, openAICodexManagedEffort, codexSseFrames, type OpenAICodexChatOptions } from './openai-codex.js';
 import { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, OPENCODE_DEFAULT_MODEL, opencodeProfile, opencodeBase, opencodeHeaders, prepareOpenCodeMessage, prepareOpenCodeChat, prepareOpenCodeResponse, prepareOpenCodeOutputBudget, opencodeUsage, mergeOpenCodeUsage, opencodeReasoning, validateOpenCodeMessage, validateOpenCodeChat, opencodeMessageText, opencodeStreamValidator, opencodeFailure, opencodeGoogleBody } from './opencode.js';
@@ -5526,6 +5526,9 @@ const nativeGitHubCopilotReplay = new WeakSet<AiProvider>();
 export function nativeCopilotEffortForBudget(provider: AiProvider, model: string, thinking: ThinkingLevel | undefined) {
   return nativeGitHubCopilotReplay.has(provider) ? githubCopilotManagedResponsesEffort(model, thinking) : undefined;
 }
+export function nativeCopilotMessagesEffortForBudget(provider: AiProvider, model: string, messages: readonly Message[], thinking: ThinkingLevel | undefined) {
+  return nativeGitHubCopilotReplay.has(provider) ? githubCopilotMessagesEffortFraming(model, messages, thinking) : undefined;
+}
 const nativeFireworksMessages = new WeakSet<AnthropicProvider>();
 const nativeFireworksCompletions = new WeakSet<AiProvider>();
 const nativeOpenRouterReplay = new WeakSet<AiProvider>();
@@ -6326,14 +6329,26 @@ class GitHubCopilotResponsesDelegate extends OpenAiResponsesProvider {
 }
 
 class GitHubCopilotMessagesDelegate extends AnthropicProvider {
+  #managedBody?: Record<string, unknown>;
   constructor(config: ProviderConfig, private readonly route: ReturnType<typeof githubCopilotRoute>, private readonly requestHeaders: Record<string, string>) { super(config); }
   protected override getMessagesUrl(): string { return this.route.url; }
-  protected override messageHeaders(options?: GitHubCopilotChatOptions): Record<string, string> { return githubCopilotMessageHeaders(this.route.model, this.requestHeaders, options); }
+  protected override messageHeaders(options?: GitHubCopilotChatOptions): Record<string, string> {
+    return githubCopilotMessageHeaders(this.route.model, this.requestHeaders, options, nativeGitHubCopilotReplay.has(this));
+  }
   protected override applyMessageThinking(): void {}
   protected override prepareMessageBody(body: Record<string, unknown>, options?: GitHubCopilotChatOptions, messages: Message[] = []): Record<string, unknown> {
     const native = nativeGitHubCopilotReplay.has(this);
     const assistants = native ? (body.messages as Array<{ role: string; content: unknown }>).filter(message => message.role === 'assistant').map(message => message.content) : undefined;
-    return githubCopilotMessagesBody(this.route.model, messages, options, assistants);
+    const prepared = githubCopilotMessagesBody(this.route.model, messages, options, assistants);
+    if (native && providerResponseRecord(prepared.thinking)?.block_binding) this.#managedBody = prepared;
+    return prepared;
+  }
+  protected override messageThinkingLevel(): ChatResponse['providerThinkingLevel'] {
+    const body = this.#managedBody;
+    if (body?.model !== this.route.model.id || !Array.isArray(body.messages) || providerResponseRecord(body.thinking)?.type !== 'adaptive') return undefined;
+    // The per-request delegate observes the same body after the authorized request hook.
+    const marker = providerResponseRecord(body.messages.at(-1)), effort = providerResponseRecord(marker?.output_config)?.effort;
+    return marker?.role === 'system' && Array.isArray(marker.content) && marker.content.length === 0 && isResponsesEffort(effort) ? effort : undefined;
   }
   protected override createMessageStreamValidator(): (value?: unknown) => void {
     const validator = anthropicResponseStreamValidator();

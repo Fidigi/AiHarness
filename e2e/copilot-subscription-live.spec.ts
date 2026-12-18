@@ -9,6 +9,7 @@ import { EncryptedCredentialStore, ProviderCredentialService, type MessageConten
 
 type Item = Record<string, unknown>;
 const effort = (value: string) => ({ type: 'configuration_update', reasoning: { effort: value } });
+const messagesEffort = (value: string) => ({ role: 'system', content: [], output_config: { effort: value } });
 
 // Real emitted Server/static Web and encrypted storage; only outbound vendor
 // responses are synthetic. No real subscription or GitHub authorization claim.
@@ -56,7 +57,7 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
     const finalInput = row.api === 'openai-responses' ? toolInput.slice(1, -1).filter(item => item.type !== 'function_call') : [assistant];
     const user = { ...toolInput[0], content: row.api === 'openai-responses' ? [{ type: 'input_text', text: 'continue' }] : 'continue' };
     const expected = (resume: boolean): Item[] => {
-      const items = structuredClone(resume ? [...toolInput, ...finalInput, user] : toolInput);
+      const items: Item[] = structuredClone(resume ? [...toolInput, ...finalInput, user] : toolInput);
       if (toolHistory && row.api === 'openai-responses') {
         if (resume) items.splice(toolInput.length, 0, effort('low'));
         items.splice(1, 0, effort('low'));
@@ -66,6 +67,11 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
         const last = items.at(-1)!;
         if (typeof last.content === 'string') last.content = [{ type: 'text', text: last.content }];
         (last.content as Item[]).at(-1)!.cache_control = { type: 'ephemeral' };
+      }
+      if (row.model === 'claude-fable-5.1' || row.model === 'claude-fable-5.2') {
+        const initial = row.model === 'claude-fable-5.2' ? 'low' : 'high'; // The archived browser lane requests raw off, not the CLI's clamped low.
+        return [...items.flatMap(item => item.role === 'assistant' ? [messagesEffort(initial), item] : [item]),
+          messagesEffort(resume && row.model === 'claude-fable-5.2' ? 'xhigh' : initial)];
       }
       return items;
     };
@@ -268,7 +274,7 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
     for (const row of cases) {
       // Explicit fixture-owner defaults initialize new drafts only after the no-selection login check.
       expect((await page.request.patch(f.base + '/api/configuration/scope', { data: { scope: 'global', values: {
-        provider: 'github-copilot', model: row.model, thinking: toolHistory || gemini4 ? 'low' : 'off', toolPreset: 'default', autoCompaction: false,
+        provider: 'github-copilot', model: row.model, thinking: toolHistory || gemini4 || fable52 ? 'low' : 'off', toolPreset: 'default', autoCompaction: false,
       } } })).status()).toBe(200);
       await page.goto(f.base + '/settings#provider-lifecycle'); await page.reload();
       await selectModelSettings(page, 'providers');
@@ -345,7 +351,7 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
         await page.getByLabel(locale === 'fr' ? 'Préréglage des outils' : 'Tool preset', { exact: true }).selectOption('chat-only');
         await expect.poll(async () => (await page.request.get(f.base + '/api/sessions/' + id).then(response => response.json()) as Session).toolPreset).toBe('chat-only');
       }
-      if (toolHistory || gemini4) {
+      if (toolHistory || gemini4 || fable52) {
         const level = gemini4 ? 'high' : 'xhigh';
         await page.getByLabel(locale === 'fr' ? 'Niveau de réflexion' : 'Thinking level', { exact: true }).selectOption(level);
         await expect.poll(async () => (await page.request.get(f.base + '/api/sessions/' + id).then(response => response.json()) as Session).thinking).toBe(level);
@@ -365,12 +371,16 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
         for (const body of sent) expect(body.tools).toContainEqual(expect.objectContaining({ type: 'function', name: 'echo', strict: false }));
       }
       if (gemini4) expect(sent[2]!.reasoning_effort).toBe('high');
-      if (fable52) for (const body of sent) expect(body.tools).toContainEqual(expect.objectContaining({ name: 'echo', strict: true,
-        input_schema: { type: 'object', properties: { x: { type: 'number' } }, required: ['x'], additionalProperties: false } }));
+      if (fable52) for (const body of sent) {
+        expect(body.output_config).toEqual({ effort: 'low' });
+        expect(body.tools).toContainEqual(expect.objectContaining({ name: 'echo', strict: true,
+          input_schema: { type: 'object', properties: { x: { type: 'number' } }, required: ['x'], additionalProperties: false } }));
+      }
       expect(f.history(sent[2]!, row.api)).toEqual(expected);
       const saved = await assistants(id); expect(saved.slice(0, 2).map(message => message.blocks)).toEqual([row.blocks, row.finalBlocks]);
       expect(saved).toHaveLength(3); expect(saved.at(-1)).toMatchObject({ content: 'ok', provider: 'github-copilot', api: row.api, model: row.model });
       if (gemini4) expect(saved.at(-1).usage).toMatchObject({ reasoningTokens: 2, outputTokens: 2, totalTokens: 12 });
+      if (fable52) expect(saved.map(message => message.metadata?.providerThinkingLevel)).toEqual(['low', 'low', 'xhigh']);
       expect(JSON.stringify(saved)).not.toContain(f.token); expect(JSON.stringify(saved)).not.toContain(f.rotatedToken);
     }
     expect(f.exchanges).toBe(3);

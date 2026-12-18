@@ -61,6 +61,16 @@ function expectedCurrentResponsesSchemas(body: Record<string, unknown>, model: s
   // The checked-in capture predates explicit non-strict Responses declarations. Compare every other field unchanged.
   if (currentArchivedResponses.has(model) && Array.isArray(body.tools)) for (const tool of body.tools) tool.strict = false;
 }
+const managedMessages = ['claude-fable-5.1', 'claude-fable-5.2', 'claude-haiku-5.5', 'claude-opus-5.5', 'claude-sonnet-5.5'];
+const managedMessagesBetas = 'mid-conversation-output-config-2026-07-01,thinking-binding-controls-2026-08-01';
+const messagesEffortMarker = (effort: string) => ({ role: 'system', content: [], output_config: { effort } });
+function expectedManagedMessagesEffort(body: Record<string, unknown>, model: string) {
+  // The archived calls have no historical effort metadata and use high or omit the selection.
+  if (!managedMessages.includes(model)) return;
+  body.thinking = { type: 'adaptive', display: 'summarized', block_binding: { prefix_mismatch_behavior: 'drop_block' } };
+  body.output_config = { effort: 'low' };
+  (body.messages as unknown[]).push(messagesEffortMarker('high'));
+}
 function response(events: unknown[]): Response {
   const responses = typeof (events[0] as { type?: string } | undefined)?.type === 'string';
   return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + (responses ? '' : 'data: [DONE]\n\n'), { headers: { 'content-type': 'text/event-stream' } });
@@ -90,8 +100,9 @@ it.each(['claude-fable-5.2', 'claude-haiku-4.5', 'claude-sonnet-5.5'])('lowers o
       input_schema: { type: 'object', properties: { value: { anyOf: [{ type: 'string' }, { type: 'null' }] } }, required: ['value'], additionalProperties: false } },
     { name: referenced.name, description: referenced.description, ...eager, input_schema: legacySchema },
   ]);
-  expect(body).not.toHaveProperty('thinking');
-  expect(new Headers(init?.headers).get('anthropic-beta')).toBe(model === 'claude-haiku-4.5' ? 'fine-grained-tool-streaming-2025-05-14' : null);
+  if (model === 'claude-haiku-4.5') expect(body).not.toHaveProperty('thinking');
+  else expect(body.messages.at(-1)).toEqual(messagesEffortMarker('high'));
+  expect(new Headers(init?.headers).get('anthropic-beta')).toBe(model === 'claude-haiku-4.5' ? 'fine-grained-tool-streaming-2025-05-14' : managedMessagesBetas);
   const unsupported = { ...referenced, constrainedSampling: solid.constrainedSampling };
   await expect(adapter.chat(messages, { tools: [unsupported] })).rejects.toThrow('GitHub Copilot request failed.');
   expect(peer).toHaveBeenCalledTimes(1);
@@ -103,7 +114,9 @@ it.each(['claude-fable-5.2', 'claude-haiku-4.5', 'claude-sonnet-5.5'])('lowers o
     input_schema: { ...solid.parameters, required: [] } }]);
   if (model !== 'claude-haiku-4.5') {
     await adapter.chat(messages, { thinking: 'minimal' });
-    expect(JSON.parse(String(peer.mock.calls[2]?.[1]?.body)).output_config).toEqual({ effort: 'low' });
+    const body = JSON.parse(String(peer.mock.calls[2]?.[1]?.body));
+    expect(body.output_config).toEqual({ effort: 'low' });
+    expect(body.messages.at(-1)).toEqual(messagesEffortMarker('low'));
   }
 });
 
@@ -371,6 +384,79 @@ it.each(['gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol'])('uses owned m
   expect(body().reasoning).toEqual({ effort: 'high', summary: 'auto' });
 });
 
+it.each(managedMessages)(
+  'uses managed Copilot Messages effort on %s without splitting a tool pair', async model => {
+    const seed = fixture.rows.find(row => row.model === 'claude-fable-5.1' && row.case === 'user')!.responseEvents;
+    const peer = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => response(seed));
+    const provider = candidate(model), messages = history('agent', model), [user, call, result] = messages;
+    call.metadata = { providerThinkingLevel: 'low' };
+    const answer = (id: string, extra?: Partial<Message>): Message => ({ id, role: 'assistant', timestamp: new Date(4), content: id,
+      provider: 'github-copilot', api: 'anthropic-messages', model, metadata: { providerThinkingLevel: 'max' }, ...extra });
+    messages.push(answer('foreign-model', { model: 'claude-fable-5' }), answer('foreign-provider', { provider: 'anthropic' }),
+      answer('foreign-api', { api: 'openai-responses' }), answer('failed', { metadata: { outputError: true, providerThinkingLevel: 'max' } }),
+      answer('invalid', { metadata: { providerThinkingLevel: 'none' } }));
+    const marker = messagesEffortMarker;
+    const wire = () => JSON.parse(String(peer.mock.calls.at(-1)?.[1]?.body));
+    const betas = () => new Headers(peer.mock.calls.at(-1)?.[1]?.headers).get('anthropic-beta');
+    expect(await provider.chat(messages, { thinking: 'xhigh', cacheRetention: 'none' })).toMatchObject({ providerThinkingLevel: 'xhigh', model });
+    expect(betas()).toBe(managedMessagesBetas);
+    expect(wire()).toMatchObject({ output_config: { effort: 'low' }, thinking: { type: 'adaptive', display: 'summarized', block_binding: { prefix_mismatch_behavior: 'drop_block' } } });
+    expect(wire().messages).toEqual([{ role: 'user', content: user.content }, marker('low'),
+      { role: 'assistant', content: [expect.objectContaining({ type: 'tool_use', id: call.toolCalls![0]!.id })] },
+      { role: 'user', content: [expect.objectContaining({ type: 'tool_result', tool_use_id: result.toolCallId })] },
+      ...['foreign-model', 'foreign-provider', 'foreign-api', 'invalid'].map(content => ({ role: 'assistant', content })), marker('xhigh')]);
+    expect(JSON.stringify(wire().messages)).not.toContain('failed');
+    expect((await provider.chat([user])).providerThinkingLevel).toBe('high');
+    expect(wire().messages.at(-1)).toEqual(marker('high'));
+    const off = await provider.chat(messages, { thinking: 'off' });
+    if (model === 'claude-haiku-5.5') {
+      expect(off.providerThinkingLevel).toBeUndefined();
+      expect(wire().thinking).toEqual({ type: 'disabled' });
+      expect(wire()).not.toHaveProperty('output_config');
+      expect(wire().messages.every((row: { role: string }) => row.role !== 'system')).toBe(true);
+    } else {
+      expect(off.providerThinkingLevel).toBe('high');
+      expect(wire().messages.at(-1)).toEqual(marker('high'));
+    }
+    class Derived extends providers.GitHubCopilotProvider {}
+    expect((await new Derived({ type: 'github-copilot', model }, async () => credential()).chat([user], { thinking: 'xhigh' })).providerThinkingLevel).toBeUndefined();
+    expect(wire().output_config).toEqual({ effort: 'xhigh' });
+    expect(betas()).toBeNull();
+  });
+
+it('attributes Copilot Messages effort to the admitted wire marker after a request hook', async () => {
+  const model = 'claude-fable-5.2', registry = new ExtensionRegistry(), manager = new SessionManager();
+  const { id } = await manager.create({ cwd: process.cwd() });
+  const seed = fixture.rows.find(row => row.model === 'claude-fable-5.1' && row.case === 'user')!.responseEvents;
+  const peer = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => response(seed));
+  const signal = new AbortController().signal;
+  let removeMarker = false;
+  try {
+    await registry.load('copilot-wire-effort-test', api => { api.before('before:provider:request', event => {
+      const messages = event.payload.messages as Record<string, unknown>[];
+      expect(messages.at(-1)).toEqual(messagesEffortMarker('low'));
+      return { payload: { ...event.payload, messages: [...messages.slice(0, -1), ...(removeMarker ? [] : [messagesEffortMarker('medium')])] } };
+    }); });
+    const send = () => streamProviderTurn({ provider: candidate(model), providerName: 'github-copilot', model, messages: history('user', model),
+      sessionId: id, sessionManager: manager, tools: [], thinking: 'low', extensionRegistry: registry, maxRetries: 0, signal,
+      authorizeProviderTransport: async () => true, cacheWarming: 'off' });
+    expect((await send()).providerThinkingLevel).toBe('medium');
+    expect(JSON.parse(String(peer.mock.calls[0]?.[1]?.body)).messages.at(-1)).toEqual(messagesEffortMarker('medium'));
+    removeMarker = true;
+    expect((await send()).providerThinkingLevel).toBeUndefined();
+    expect(JSON.parse(String(peer.mock.calls[1]?.[1]?.body)).messages.some((row: { role: string }) => row.role === 'system')).toBe(false);
+  } finally { await registry.unloadAll(); }
+});
+
+it('charges managed Copilot Messages effort before dispatch', async () => {
+  const model = 'claude-fable-5.2', messages = history('user', model), peer = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected request'));
+  await expect(streamProviderTurn({ provider: candidate(model), providerName: 'github-copilot', model, messages, tools: [],
+    thinking: 'low', extensionRegistry: new ExtensionRegistry(), maxRetries: 0,
+    contextBudget: { contextWindow: estimateCanonicalProviderRequest(messages).estimatedTokens + 1, reserveTokens: 0 },
+  })).rejects.toMatchObject({ name: 'ProviderRequestContextError', kind: 'overflow' });
+  expect(peer).not.toHaveBeenCalled();
+});
+
 it('charges the fixed-baseline Copilot control before transport admission', async () => {
   const model = 'gpt-6.1-sol', messages = history('user', model), peer = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected request'));
   await expect(streamProviderTurn({ provider: candidate(model), providerName: 'github-copilot', model, messages, tools: [],
@@ -581,6 +667,7 @@ describe('Copilot A/C/R transport', () => {
         const expected = structuredClone(request.body);
         expectedCurrentMessagesSchemas(expected, row.model, row.api, continuation.tools);
         expectedCurrentResponsesSchemas(expected, row.model);
+        expectedManagedMessagesEffort(expected, row.model);
         if (row.api === 'anthropic-messages' && 'name' in request && request.name === 'expurgated') {
           // Deliberate privacy divergence: the SDK emits a redacted block with no data after expurgation.
           // Never repair/replay that missing opaque payload. Preserve the unmodified capture in the fixture.
@@ -590,6 +677,7 @@ describe('Copilot A/C/R transport', () => {
         }
         expect(posted?.body, 'name' in request ? request.name : 'seed').toEqual(expected);
         for (const [key, value] of Object.entries(request.headers)) expect(posted?.headers.get(key)).toBe(value);
+        if (managedMessages.includes(row.model)) expect(posted?.headers.get('anthropic-beta')).toBe(managedMessagesBetas);
         expect(posted?.headers.get('x-api-key')).toBeNull();
         expect({ messages, options }).toEqual(before);
         produced ??= result;
@@ -672,6 +760,7 @@ describe('Copilot A/C/R transport', () => {
         const expected = structuredClone(row.expectedBody);
         expectedCurrentMessagesSchemas(expected, model.id, model.api, tools);
         expectedCurrentResponsesSchemas(expected, model.id);
+        expectedManagedMessagesEffort(expected, model.id);
         if (row.case === 'thinking' && ['gemini-3.8-flash', 'kimi-k3'].includes(model.id)) expected.reasoning_effort = 'high';
         if (row.case === 'thinking' && ['gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol'].includes(model.id)) {
           expected.reasoning = { effort: 'medium', summary: 'auto' };
@@ -680,6 +769,7 @@ describe('Copilot A/C/R transport', () => {
         expect(JSON.parse(String(init?.body))).toEqual(expected);
         const headers = new Headers(init?.headers);
         for (const [key, value] of Object.entries(row.expectedHeaders)) expect(headers.get(key)).toBe(value);
+        if (managedMessages.includes(model.id)) expect(headers.get('anthropic-beta')).toBe(managedMessagesBetas);
         expect(headers.get('x-api-key')).toBeNull();
         return response(row.responseEvents);
       });

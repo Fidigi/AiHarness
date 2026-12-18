@@ -234,6 +234,35 @@ export function githubCopilotResponsesBody(model: GitHubCopilotModel, messages: 
     ...(options.thinking && options.thinking !== 'off' ? { reasoning: { effort: model.thinkingLevelMap?.[options.thinking] ?? options.thinking, summary: 'auto' }, include: ['reasoning.encrypted_content'] } : {}) };
 }
 
+const managedMessagesEffort = new Set(['claude-fable-5.1', 'claude-fable-5.2', 'claude-haiku-5.5', 'claude-opus-5.5', 'claude-sonnet-5.5']);
+const messagesEffortPolicy = {
+  thinking: { type: 'adaptive', display: 'summarized', block_binding: { prefix_mismatch_behavior: 'drop_block' } },
+  output_config: { effort: 'low' },
+};
+function messagesEffort(model: GitHubCopilotModel, thinking: ChatOptions['thinking']) {
+  if (!managedMessagesEffort.has(model.id) || thinking === 'off' && model.thinkingLevelMap?.off !== null) return undefined;
+  if (thinking === undefined || thinking === 'off') return 'high';
+  const selected = copilotRequestOptions(model, { thinking }).thinking!;
+  const effort = model.thinkingLevelMap?.[selected] ?? (selected === 'minimal' ? 'low' : selected);
+  return isResponsesEffort(effort) ? effort : undefined;
+}
+function historicalMessagesEffort(message: Message, model: string) {
+  const level = message.metadata?.providerThinkingLevel;
+  return message.role === 'assistant' && message.provider === 'github-copilot' && message.api === 'anthropic-messages'
+    && message.model === model && !message.isError && !message.metadata?.outputError && isResponsesEffort(level) ? level : undefined;
+}
+const messagesEffortMarker = (effort: string) => ({ role: 'system', content: [], output_config: { effort } });
+export function githubCopilotMessagesEffortFraming(model: string, messages: readonly Message[], thinking: ChatOptions['thinking']): string | undefined {
+  const profile = byId.get(model), effort = profile && messagesEffort(profile, thinking);
+  if (!effort) return undefined;
+  // Count every eligible historical marker, including ones later removed by visibility projection.
+  const markers = messages.flatMap(message => {
+    const level = historicalMessagesEffort(message, model);
+    return level ? [messagesEffortMarker(level)] : [];
+  });
+  return JSON.stringify({ ...messagesEffortPolicy, messages: [...markers, messagesEffortMarker(effort)] });
+}
+
 // Released Copilot Messages declarations with strict current schemas; no grant for retained older IDs or tool history.
 const copilotStrictMessages = new Set(['claude-fable-5', 'claude-fable-5.1', 'claude-fable-5.2', 'claude-haiku-4.5', 'claude-haiku-5.5',
   'claude-opus-4.8', 'claude-opus-5.5', 'claude-sonnet-4.6', 'claude-sonnet-5', 'claude-sonnet-5.5']);
@@ -241,6 +270,7 @@ const copilotStrictMessages = new Set(['claude-fable-5', 'claude-fable-5.1', 'cl
 export function githubCopilotMessagesBody(model: GitHubCopilotModel, messages: readonly Message[], options: GitHubCopilotChatOptions = {}, nativeAssistantContent?: unknown[]): Record<string, unknown> {
   if (model.api !== 'anthropic-messages') throw new Error('GitHub Copilot model protocol is unavailable.');
   options = copilotRequestOptions(model, options);
+  const effort = nativeAssistantContent !== undefined ? messagesEffort(model, options.thinking) : undefined;
   const rows: Array<{ role: string; content: string | Array<Record<string, unknown>> }> = [];
   const systems = options.systemPrompt ? [options.systemPrompt] : [];
   let assistantIndex = 0;
@@ -264,8 +294,11 @@ export function githubCopilotMessagesBody(model: GitHubCopilotModel, messages: r
         content.push({ type: 'tool_use', id: call.id, name: call.name, input: structuredClone(call.input) });
       }
       const ownedContent = nativeAssistantContent?.[assistantIndex++];
-      if (ownedContent !== undefined) rows.push({ role: 'assistant', content: ownedContent as Array<Record<string, unknown>> });
-      else if (content.length) rows.push({ role: 'assistant', content });
+      if (ownedContent !== undefined || content.length) {
+        const level = effort && historicalMessagesEffort(message, model.id);
+        if (level && (typeof ownedContent === 'string' || Array.isArray(ownedContent) ? ownedContent.length : content.length)) rows.push(messagesEffortMarker(level));
+        rows.push({ role: 'assistant', content: (ownedContent as string | Array<Record<string, unknown>> | undefined) ?? content });
+      }
     } else rows.push({ role: 'user', content: images.length ? [...(message.content ? [{ type: 'text', text: message.content }] : []), ...images] : message.content });
   }
   const currentSchemas = nativeAssistantContent !== undefined && copilotStrictMessages.has(model.id);
@@ -296,8 +329,11 @@ export function githubCopilotMessagesBody(model: GitHubCopilotModel, messages: r
   const thinking = options.thinking && options.thinking !== 'off';
   const body: Record<string, unknown> = { model: model.id, messages: rows, max_tokens: options.maxTokens ?? model.maxTokens, stream: true,
     ...(system.length ? { system } : {}), ...(tools.length ? { tools } : {}),
-    ...(options.temperature !== undefined && !thinking && model.compat?.supportsTemperature !== false ? { temperature: options.temperature } : {}) };
-  if (options.thinking && options.thinking !== 'off') {
+    ...(options.temperature !== undefined && !effort && !thinking && model.compat?.supportsTemperature !== false ? { temperature: options.temperature } : {}) };
+  if (effort) {
+    Object.assign(body, structuredClone(messagesEffortPolicy));
+    rows.push(messagesEffortMarker(effort));
+  } else if (options.thinking && options.thinking !== 'off') {
     if (model.compat?.forceAdaptiveThinking) {
       const effort = model.thinkingLevelMap?.[options.thinking] ?? (currentSchemas && options.thinking === 'minimal' ? 'low' : options.thinking);
       body.thinking = { type: 'adaptive', display: 'summarized' }; body.output_config = { effort };
@@ -312,8 +348,9 @@ export function githubCopilotMessagesBody(model: GitHubCopilotModel, messages: r
   return body;
 }
 
-export function githubCopilotMessageHeaders(model: GitHubCopilotModel, headers: Record<string, string>, options?: GitHubCopilotChatOptions): Record<string, string> {
+export function githubCopilotMessageHeaders(model: GitHubCopilotModel, headers: Record<string, string>, options?: GitHubCopilotChatOptions, native = false): Record<string, string> {
   const betas = model.compat?.supportsEagerToolInputStreaming === false ? ['fine-grained-tool-streaming-2025-05-14'] : [];
+  if (native && managedMessagesEffort.has(model.id)) betas.push('mid-conversation-output-config-2026-07-01', 'thinking-binding-controls-2026-08-01');
   if (!model.compat?.forceAdaptiveThinking && options?.thinking && options.thinking !== 'off') betas.push('interleaved-thinking-2025-05-14');
   return { ...headers, 'anthropic-version': '2023-06-01', ...(betas.length ? { 'anthropic-beta': betas.join(',') } : {}) };
 }

@@ -185,7 +185,7 @@ try {
             ? { ...tool, constrainedSampling: { type: 'json_schema', strict: 'require' } } : tool) } }));` : ''}
         };`);
       const args = (resume, prompt) => ['--approve', '--no-extensions', '--no-context-files', '-e', extension, ...(resume && toolHistory ? ['--no-tools'] : ['--tools', 'echo']),
-        '--provider', 'github-copilot', '--model', model, '--thinking', gemini4 ? 'xhigh' : toolHistory ? resume ? 'xhigh' : 'low' : 'off', '--session-dir', sessions,
+        '--provider', 'github-copilot', '--model', model, '--thinking', gemini4 ? 'xhigh' : toolHistory || fable52 ? resume ? 'xhigh' : 'low' : 'off', '--session-dir', sessions,
         ...(resume ? ['--session', journalFile] : ['--session-id', 'copilot-terminal']),
         ...(mode === 'print' ? ['--print', prompt] : ['--mode', mode, ...(mode === 'rpc' ? [] : [prompt])])];
       const input = prompt => mode === 'rpc' ? (gemini4 && prompt === 'continue' ? '{"type":"get_messages","id":"cold-usage"}\n' : '')
@@ -205,7 +205,7 @@ try {
       const user = { ...exact[0], content: row.api === 'openai-responses' ? [{ type: 'input_text', text: 'continue' }] : 'continue' };
       const effort = value => ({ type: 'configuration_update', reasoning: { effort: value } });
       const expected = resume => {
-        const items = structuredClone(resume ? [...exact, ...final, user] : exact);
+        let items = structuredClone(resume ? [...exact, ...final, user] : exact);
         if (toolHistory) {
           if (resume) items.splice(exact.length, 0, effort('low'));
           items.splice(1, 0, effort('low'));
@@ -214,6 +214,11 @@ try {
         if (row.api === 'anthropic-messages') {
           const last = items.at(-1); if (typeof last.content === 'string') last.content = [{ type: 'text', text: last.content }];
           last.content.at(-1).cache_control = { type: 'ephemeral' };
+        }
+        if (privateMode[1] === 'a') {
+          const control = value => ({ role: 'system', content: [], output_config: { effort: value } });
+          items = items.flatMap(item => item.role === 'assistant' ? [control('low'), item] : [item]);
+          items.push(control(resume && fable52 ? 'xhigh' : 'low'));
         }
         return items;
       };
@@ -268,6 +273,8 @@ try {
       }
       if (fable52) for (const body of bodies()) {
         assert.equal(body.model, model);
+        assert.deepEqual(body.output_config, { effort: 'low' });
+        assert.deepEqual(body.thinking, { type: 'adaptive', display: 'summarized', block_binding: { prefix_mismatch_behavior: 'drop_block' } });
         assert.deepEqual(body.tools, [{ name: echo.name, description: echo.description, eager_input_streaming: true, strict: true,
           input_schema: { ...echo.parameters, additionalProperties: false }, cache_control: { type: 'ephemeral' } }]);
       }
@@ -285,6 +292,7 @@ try {
       const restarted = await readFile(journalFile, 'utf8'), assistants = restarted.trim().split('\n').map(line => JSON.parse(line)).filter(record => record.type === 'message' && record.role === 'assistant');
       assert.equal(assistants.length, turnCount); assert.deepEqual(assistants.slice(0, 2).map(record => record.blocks), [blocks, finalBlocks]);
       if (toolHistory) assert.deepEqual(assistants.map(record => record.metadata?.providerThinkingLevel), ['low', 'low', 'xhigh', 'xhigh']);
+      if (privateMode[1] === 'a') assert.deepEqual(assistants.map(record => record.metadata?.providerThinkingLevel), ['low', 'low', fable52 ? 'xhigh' : 'low']);
       if (gemini4) assert.deepEqual(assistants.map(record => [record.usage?.reasoningTokens, record.usage?.outputTokens, record.usage?.totalTokens]),
         [[1, 2, 12], [1, 2, 12], [2, 2, 12]]);
       const last = assistants.at(-1);

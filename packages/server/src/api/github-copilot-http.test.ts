@@ -16,6 +16,8 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
   const opaque = 'private-http-copilot-state', opaqueSeed = 'Capture private Copilot reasoning';
   let opaqueSessionId: string | undefined, opaqueCapsule: string | undefined;
   const newFable = 'claude-fable-5.2';
+  let fableSessionId: string | undefined;
+  const effortMarker = (effort: string) => ({ role: 'system', content: [], output_config: { effort } });
   const models = [surviving[0], newFable, ...surviving.slice(1), ...baselineModels.slice(2), ...maiModels];
   const fixtureModel = (model: string) => model === newFable ? 'claude-fable-5.1' : model === newGemini ? 'gemini-3.5-flash' : model === addedModel ? toolHistoryModel : maiModels.includes(model) ? 'gpt-5-mini' : model;
   const fixture = JSON.parse(await readFile(new URL('../../../../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8')) as {
@@ -210,7 +212,9 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
             body: { model: newFable, tools: expect.arrayContaining([expect.objectContaining({ name: 'echo', strict: true,
               input_schema: { ...continuation.tools[0].parameters as Item, additionalProperties: false } })]) } });
           const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(value => value.json());
-          expect(state.session.messages.at(-1)).toMatchObject({ role: 'assistant', content: 'ok', model: newFable, api: 'anthropic-messages' });
+          fableSessionId = run.sessionId;
+          expect(state.session.messages.at(-1)).toMatchObject({ role: 'assistant', content: 'ok', model: newFable, api: 'anthropic-messages', metadata: { providerThinkingLevel: 'low' } });
+          expect((calls.at(-1)!.body.messages as Item[]).at(-1)).toEqual(effortMarker('low'));
           for (const model of maiModels) {
             expect(await chat(model, 'MAI chronology')).toBe('ok');
             expect(calls.at(-1)).toMatchObject({ url: `${endpoint}/responses`, authorization: `Bearer ${token}`, body: { model, input: [
@@ -218,6 +222,18 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
               { role: 'developer', content: 'Late HTTP instruction' },
             ], tools: expect.arrayContaining([{ type: 'function', ...continuation.tools[0], strict: model === 'mai-code-2' }]) } });
           }
+        }
+        if (generation === 2) {
+          expect(fableSessionId).toBeDefined();
+          expect(await chat(newFable, 'Cold Fable effort', 'xhigh', fableSessionId)).toBe('ok');
+          const outbound = calls.at(-1)!;
+          expect(outbound).toMatchObject({ url: `${endpoint}/v1/messages?beta=true`, authorization: `Bearer ${token}`, body: {
+            model: newFable, output_config: { effort: 'low' }, thinking: { type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } },
+          } });
+          expect((outbound.body.messages as Item[]).filter(row => row.role === 'system')).toEqual([effortMarker('low'), effortMarker('xhigh')]);
+          const state = await fetch(`${base}/api/agent/sessions/${fableSessionId}/state`, { headers }).then(value => value.json());
+          expect(state.session.messages.filter((row: { role: string }) => row.role === 'assistant').map((row: { metadata?: Item }) => row.metadata?.providerThinkingLevel))
+            .toEqual(['low', 'xhigh']);
         }
         const geminiEffort = generation === 1 ? 'low' : 'xhigh';
         expect(await chat(newGemini, 'Gemini effort', geminiEffort)).toBe('ok');
@@ -367,7 +383,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       }
       await stop();
     }
-    expect(calls).toHaveLength(35);
+    expect(calls).toHaveLength(36);
     expect(oauthRequests).toEqual(['https://github.com/login/device/code', 'https://github.com/login/oauth/access_token',
       'https://api.github.com/copilot_internal/v2/token', 'https://api.individual.githubcopilot.com/models',
       ...Array(2).fill(['https://api.github.com/copilot_internal/v2/token', 'https://api.business.githubcopilot.com/models']).flat()]);
