@@ -1,19 +1,25 @@
 /** Incremental bounded SSE framing; never rescan an incomplete line across chunks. */
 export function providerSseFrames(maxBytes: number, oversized: () => never) {
   let line = '', bytes = 0, pendingCR = false;
-  let data: string[] = [];
+  let data: string[] = [], event = '';
   const charge = (count: number) => { bytes += count; if (bytes > maxBytes) oversized(); };
-  const flush = () => { const payload = data.join('\n'); data = []; bytes = 0; return payload; };
+  const flush = () => {
+    const frame = { event, data: data.join('\n') };
+    event = ''; data = []; bytes = 0;
+    return frame.data || frame.event ? frame : undefined;
+  };
   const endLine = (width: number) => {
     charge(width);
     if (!line) return flush();
     if (line === 'data') data.push('');
     else if (line.startsWith('data:')) data.push(line[5] === ' ' ? line.slice(6) : line.slice(5));
+    else if (line === 'event') event = '';
+    else if (line.startsWith('event:')) event = line[6] === ' ' ? line.slice(7) : line.slice(6);
     line = '';
-    return '';
+    return undefined;
   };
   const append = (text: string) => { charge(Buffer.byteLength(text)); line += text; };
-  return function* (text: string, eof = false): Generator<string> {
+  return function* (text: string, eof = false) {
     let start = 0;
     if (pendingCR && (text.length || eof)) {
       pendingCR = false;

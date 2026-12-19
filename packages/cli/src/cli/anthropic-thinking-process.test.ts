@@ -146,7 +146,9 @@ async function fixture(model = adaptive, continuation = false, dialect: 'anthrop
       { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'adaptive-ok' } },
       { type: 'content_block_stop', index: 0 },
       { type: 'message_delta', delta: { stop_reason: 'end_turn' } }, { type: 'message_stop' },
-    ].map(event => `data: ${JSON.stringify(event)}\n\n`).join(''));
+    ].map(event => bodies.at(-1)?.model === adaptive
+      ? `event: ${event.type}\r\ndata:${JSON.stringify(event).replace(',', ',\r\ndata: ')}\r\n\r\n`
+      : `data: ${JSON.stringify(event)}\n\n`).join(''));
   });
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;

@@ -3037,7 +3037,7 @@ export class MistralProvider extends AiProvider {
           transportBytes += item.value?.byteLength ?? 0;
           if (transportBytes > MAX_PROVIDER_STREAM_TRANSPORT_BYTES) throw new Error('The provider response exceeded the output limit.');
           const decoded = item.done ? decoder.decode() : decoder.decode(item.value, { stream: true });
-          for (const frame of frames(decoded, item.done)) if (await consume(frame)) break read;
+          for (const frame of frames(decoded, item.done)) if (frame.data && await consume(frame.data)) break read;
           if (item.done) break;
         }
       } finally {
@@ -3913,7 +3913,7 @@ export class OpenAiResponsesProvider extends AiProvider {
         if (item.value.byteLength > RESPONSES_MAX_EVENT_BYTES || transportBytes > MAX_PROVIDER_STREAM_TRANSPORT_BYTES) oversized();
         const text = decoder.decode(item.value, { stream: true });
         if (framed) {
-          for (const payload of framed(text)) await consume(payload);
+          for (const frame of framed(text)) await consume(frame.data);
           continue;
         }
         buffer += text;
@@ -3927,7 +3927,7 @@ export class OpenAiResponsesProvider extends AiProvider {
       }
       const tail = decoder.decode();
       if (framed) {
-        for (const payload of framed(tail, true)) await consume(payload);
+        for (const frame of framed(tail, true)) await consume(frame.data);
       } else {
         buffer += tail;
         if (buffer.trim().startsWith('data:')) await consume(buffer.trim().slice(5));
@@ -5948,32 +5948,39 @@ export class AnthropicProvider extends AiProvider {
       const validateStream = this.createMessageStreamValidator(native);
       const reader = response.body.getReader();
       const decoder = new TextDecoder('utf-8', { fatal: true });
+      const oversized = (): never => { throw new Error('The provider streaming event exceeded the output limit.'); };
+      const frames = native ? providerSseFrames(MAX_PROVIDER_STREAM_EVENT_BYTES, oversized) : undefined;
       let buffer = '';
+      function* messagesFromChunk(text: string, done: boolean) {
+        if (frames) {
+          for (const frame of frames(text, done)) {
+            if (frame.event === 'error') throw new Error('Invalid Anthropic response.');
+            if (frame.data) yield frame.data;
+          }
+          return;
+        }
+        // Undeclared and compatible models retain their newline-delimited data contract.
+        buffer += text;
+        if (Buffer.byteLength(buffer) > MAX_PROVIDER_STREAM_EVENT_BYTES) oversized();
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (trimmed.startsWith('data: ')) yield trimmed.slice(6);
+        }
+        if (done && buffer.trim()) throw new Error('The provider streaming response was invalid.');
+      }
 
       try {
         while (true) {
         checkCancellation();
         const { done, value } = await reader.read();
         checkCancellation();
-        if (done) break;
-        transportBytes += value.byteLength;
-        if (value.byteLength > MAX_PROVIDER_STREAM_EVENT_BYTES
-          || transportBytes > MAX_PROVIDER_STREAM_TRANSPORT_BYTES) {
-          throw new Error('The provider streaming event exceeded the output limit.');
-        }
-
-        buffer += decoder.decode(value, { stream: true });
-        if (Buffer.byteLength(buffer) > MAX_PROVIDER_STREAM_EVENT_BYTES) {
-          throw new Error('The provider streaming event exceeded the output limit.');
-        }
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith('data: ')) continue;
-
-          const dataStr = trimmed.slice(6);
+        transportBytes += value?.byteLength ?? 0;
+        if ((value?.byteLength ?? 0) > MAX_PROVIDER_STREAM_EVENT_BYTES
+          || transportBytes > MAX_PROVIDER_STREAM_TRANSPORT_BYTES) oversized();
+        const text = done ? decoder.decode() : decoder.decode(value, { stream: true });
+        for (const dataStr of messagesFromChunk(text, done)) {
           if (++streamEvents > MAX_PROVIDER_STREAM_EVENTS) {
             throw new Error('The provider response exceeded its event limit.');
           }
@@ -6059,9 +6066,8 @@ export class AnthropicProvider extends AiProvider {
               throw new Error('Anthropic streaming error.');
           }
         }
+        if (done) break;
       }
-      buffer += decoder.decode();
-      if (buffer.trim()) throw new Error('The provider streaming response was invalid.');
 
       checkCancellation();
       const blocks = anthropicOAuthBlocks(nativeStream?.finish(), oauthName);

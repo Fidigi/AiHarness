@@ -38,7 +38,9 @@ it('compacts and replays only the admitted Anthropic HTTP context overflow, with
         ]),
       ];
       response.writeHead(200, { 'Content-Type': 'text/event-stream' });
-      response.end(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''));
+      response.end(events.map(event => scenario === 'size'
+        ? `event: ${event.type}\rdata:${JSON.stringify(event).replace(',', ',\rdata: ')}\r\r`
+        : `data: ${JSON.stringify(event)}\n\n`).join(''));
     }
   });
   let services!: RuntimeServices;
