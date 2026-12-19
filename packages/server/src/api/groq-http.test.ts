@@ -53,7 +53,8 @@ it('reloads encrypted explicit Groq hosts and preserves native C policy across r
       const before = calls.length;
       const fresh = await fetch(`${base}/api/models`, { headers }).then(result => result.json());
       const profiles = fresh.providers.find((provider: { provider: string }) => provider.provider === 'gq-native').models;
-      expect(profiles).toHaveLength(7);
+      expect(profiles).toHaveLength(index ? 5 : 4);
+      expect(profiles.some((row: { id: string }) => row.id === chats[0])).toBe(index === 1);
       expect(profiles).toContainEqual(expect.objectContaining({ id: chats[1], api: 'openai-completions', name: 'Qwen3.8 27B', contextWindow: 131072, maxOutputTokens: 16384,
         capabilities: { reasoning: true, imageInput: true, toolCalls: true } }));
       for (const id of ['future/private', 'mixtral-8x7b-32768']) expect((await post('/api/provider-registry/models', { provider: 'gq-native', id })).status).toBe(400);

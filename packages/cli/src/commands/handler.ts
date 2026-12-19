@@ -35,6 +35,7 @@ import {
   bindExtensionProviderHost,
   getProviderPublication,
   getProviderPublishedModels,
+  getWithdrawnChatModel,
   SessionBranchCancelledError, AgentAbortError,
   serializeSessionForExport,
   readBoundedResourceText,
@@ -68,7 +69,7 @@ import { DIAGNOSTIC_PRIVACY_WARNING, EXPORT_PRIVACY_WARNING, SHARE_PRIVACY_WARNI
 import { copyToClipboard } from '../utils/system-integration.js';
 import type { ProjectTrustManager } from '../security/project-trust.js';
 import { OAuthDeviceClient, oauthConfigFromEnv } from '../security/oauth-device.js';
-import { createConfiguredProviders, getConfiguredSpecializedProviders, includeExplicitResponsesModels } from '../providers/configured-providers.js';
+import { createConfiguredProviders, getConfiguredSpecializedProviders, includeExplicitModels } from '../providers/configured-providers.js';
 import { cliGitHubCopilotCredentialSource, cliSubscriptionCredentialSource } from '../providers/provider-runtime.js';
 import { loginOpenAICodex, loginOpenAICodexBrowser } from '../security/codex-login.js';
 import { loginKimiCoding } from '../security/kimi-login.js';
@@ -527,7 +528,7 @@ function syncExtensionProviders(ctx: CommandContext): void {
             if (lifetime?.aborted || ctx.provider !== previous) return;
             ctx.provider = current ?? ctx.providers.get('mock');ctx.providerKey=current?type:'mock';
             const published = current ? getProviderPublishedModels(current) : undefined;
-            if (model && (published === undefined || published.some(row => row.id === model))) current?.setConfiguredModel(model);
+            if (model && (published === undefined || published.some(row => row.id === model) || current && getWithdrawnChatModel(current, model))) current?.setConfiguredModel(model);
           }
         }
         ctx.extensionProviderNames.clear();
@@ -799,7 +800,7 @@ const commands: CommandEntry[] = [
 
       if (args[0]?.toLowerCase() === 'cycle' || args[0]?.toLowerCase() === '--cycle') {
         const scope = ctx.modelPatterns?.length
-          ? resolveModelScope(ctx.modelPatterns, includeExplicitResponsesModels(available, ctx.providers, ctx.modelPatterns)).models
+          ? resolveModelScope(ctx.modelPatterns, available, reference => includeExplicitModels(available, ctx.providers, [reference])).models
           : available.filter(model => model.provider === activeProviderName)
             .map(model => ({ model, thinkingLevel: undefined as ThinkingLevel | undefined }));
         if (!scope.length) return chalk.yellow('No models match the active model scope.');
@@ -816,7 +817,7 @@ const commands: CommandEntry[] = [
 
       if (args.length > 0 && args[0]?.toLowerCase() !== 'list') {
         const reference = args.join(' ');
-        const resolved = resolveModelReference(reference, includeExplicitResponsesModels(available, ctx.providers, [reference]));
+        const resolved = resolveModelReference(reference, includeExplicitModels(available, ctx.providers, [reference]));
         if (!resolved.model) {
           return chalk.red(`${resolved.message ?? `Unknown model: ${reference}`} Available:\n  `
             + available.map(model => `${chalk.cyan(`${model.provider}/${model.id}`)} - ${modelLabel(model)}`).join('\n  '));
@@ -1870,7 +1871,7 @@ const commands: CommandEntry[] = [
       if (replacement && ctx.currentSessionId === sessionId && !ctx.signal?.aborted) {
         ctx.provider = replacement;ctx.providerKey=selected;
         const published = getProviderPublishedModels(replacement);
-        if (model && (published === undefined || published.some(row => row.id === model))) replacement.setConfiguredModel(model);
+        if (model && (published === undefined || published.some(row => row.id === model) || getWithdrawnChatModel(replacement, model))) replacement.setConfiguredModel(model);
       }
       return chalk.green(`Reloaded ${ctx.extensionRegistry.list().length} extension(s).`);
     },

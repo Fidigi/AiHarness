@@ -239,7 +239,7 @@ describe('native OpenRouter Chat Completions', () => {
     expect(providers.OPENROUTER_COMPLETION_MODELS).toHaveLength(377);
     expect(Object.isFrozen(providers.OPENROUTER_COMPLETION_MODELS)).toBe(true);
     expect(providers.OPENROUTER_COMPLETION_MODELS.filter(profile => profile.pricing === undefined)).toHaveLength(21);
-    expect(await provider.getAvailableModels()).toHaveLength(377); expect(provider.canDiscoverModels()).toBe(false);
+    expect(await provider.getAvailableModels()).toHaveLength(355); expect(provider.canDiscoverModels()).toBe(false);
     expect(provider.getModelApi()).toBe('openai-completions');
     expect(provider.getSpecializedModels().filter(profile => profile.type === 'image')).toEqual([]);
     expect(provider.getSpecializedModels()[0]).toMatchObject({ api: 'openai-completions', virtual: true });

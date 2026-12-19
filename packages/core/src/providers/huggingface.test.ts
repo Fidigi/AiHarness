@@ -151,14 +151,19 @@ describe('explicit native Hugging Face C SDK', () => {
     expect(ids).toHaveLength(78); expect(ids[0]).toBe(first); expect(ids.at(-1)).toBe('zai-org/GLM-5.3-Flash'); expect(Object.isFrozen(profiles)).toBe(true);
     expect(profiles.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.declaredPricing) && (!profile.pricing || Object.isFrozen(profile.pricing)) && Object.isFrozen(profile.declaredInput) && Object.isFrozen(profile.thinkingLevelMap))).toBe(true);
     expect(profiles.filter(profile => !profile.pricing).map(profile => profile.id)).toEqual([unknown]); expect(profiles.filter(profile => profile.reasoning)).toHaveLength(60); expect(profiles.filter(profile => profile.declaredInput.includes('image'))).toHaveLength(29);
-    expect(await provider.getAvailableModels()).toEqual(ids); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe('moonshotai/Kimi-K2.7-Code'); expect(providers.ProviderFactory.has('huggingface')).toBe(false);
+    const available = ids.filter(id => ![first, 'deepseek-ai/DeepSeek-V3-0324', 'MiniMaxAI/MiniMax-M1-80k', 'MiniMaxAI/MiniMax-M2',
+      'MiniMaxAI/MiniMax-M2.1', 'moonshotai/Kimi-K2-Instruct', 'moonshotai/Kimi-K2-Instruct-0905', 'moonshotai/Kimi-K2-Thinking',
+      'Qwen/Qwen3-235B-A22B', 'Qwen/Qwen3-235B-A22B-Thinking-2507', 'Qwen/Qwen3-VL-235B-A22B-Thinking', 'Qwen/Qwen3.5-122B-A10B',
+      'stepfun-ai/Step-3.5-Flash', 'stepfun-ai/Step-3.7-Flash', 'tencent/Hy3', 'tencent/Hy4-preview', 'XiaomiMiMo/MiMo-V2.5',
+      'XiaomiMiMo/MiMo-V2.5-Pro', 'zai-org/GLM-4.5', 'zai-org/GLM-4.5-Air', 'zai-org/GLM-4.5V', 'zai-org/GLM-4.6V-Flash', 'zai-org/GLM-5.1'].includes(id));
+    expect(await provider.getAvailableModels()).toEqual(available); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe('moonshotai/Kimi-K2.7-Code'); expect(providers.ProviderFactory.has('huggingface')).toBe(false);
     const row = getProviderPublishedModel('anthropic', mini, provider)!;
     expect(row).toMatchObject({ name: 'MiniMax-M3', api: 'openai-completions', contextWindow: 524288, maxOutputTokens: 512000, capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.3, outputPerMillion: 1.2, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } });
     row.contextWindow = 1; row.pricing!.inputPerMillion = 99; row.thinkingLevelMap!.high = 'foreign';
     expect(getProviderPublishedModel('anthropic', mini, provider)).toMatchObject({ contextWindow: 524288, maxOutputTokens: 512000, thinkingLevelMap: { off: 'off', high: 'high', xhigh: null, max: null } });
     expect(getProviderPublishedModel('anthropic', unknown, provider)?.pricing).toBeUndefined(); expect(getProviderPublishedModel('anthropic', 'thinkingmachines/Inkling-Small', provider)).toMatchObject({ contextWindow: 524288, maxOutputTokens: 1048576 });
     expect(getProviderPublishedModel('anthropic', 'claude-sonnet-4-6', provider)).toBeUndefined(); expect(getSupportedThinkingLevels('anthropic', sparse, undefined, provider)).toEqual(['low','medium','xhigh']);
-    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(ids); expect(calls).toEqual([]);
+    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(available); expect(calls).toEqual([]);
   });
 
   it('owns system/store/effort/non-strict tools/max-completion fields regardless of aliases or shared vendor names', async () => {

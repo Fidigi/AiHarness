@@ -180,7 +180,7 @@ describe('explicit native Groq C SDK', () => {
     expect(getSupportedThinkingLevels('azure', gpt, undefined, provider)).toEqual(['low', 'medium', 'high']);
     expect(getSupportedThinkingLevels('azure', q36, undefined, provider)).toEqual(['off', 'high']);
     expect(getSupportedThinkingLevels('azure', q38, undefined, provider)).toEqual(['off', 'low', 'medium', 'high']);
-    const catalog = await collectProviderModelCatalog(new Map([['azure', provider]]), { discover: false }); expect(catalog[0].models.map(model => model.id)).toEqual(ids); expect(calls).toEqual([]);
+    const catalog = await collectProviderModelCatalog(new Map([['azure', provider]]), { discover: false }); expect(catalog[0].models.map(model => model.id)).toEqual(currentIds); expect(calls).toEqual([]);
     expect(provider.getSpecializedModels()).toMatchObject([{ id: `${gpt}:classifier`, virtual: true, imageInput: false, api: 'openai-completions', contextWindow: 131072, pricing: { inputPerMillion: 0.33, outputPerMillion: 0.71, cacheReadPerMillion: 0.17 } }]); expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]);
     await expect(provider.generateImages({ model: 'dall-e-3', prompt: 'Draw' })).rejects.toThrow('Image model or options are not supported.');
   });

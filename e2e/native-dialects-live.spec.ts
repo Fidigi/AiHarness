@@ -65,15 +65,15 @@ test('new chats without a model use the current Baseten, Hugging Face and Z.ai C
 
 for (const { title, id, dialect: nativeDialect, name, model, count } of [
   { title: 'Settings saves a native mixed dialect and sends its Google conversation without extension injection',
-    id: 'native-zen', dialect: 'opencode', name: 'Native Zen', model: 'gemini-3.1-pro', count: 83 },
+    id: 'native-zen', dialect: 'opencode', name: 'Native Zen', model: 'gemini-3.1-pro', count: 81 },
   { title: 'Settings imports the Qwen CN Kimi cap and sends low effort on dated DeepSeek',
     id: 'native-qwen-cn', dialect: 'qwen-token-plan-cn', name: 'Native Qwen CN', model: 'deepseek-v4-pro-0813', count: 21 },
   { title: 'Settings saves native Cloudflare AI Gateway and preserves indexed Completions after tenant rotation',
-    id: 'native-cf', dialect: 'cloudflare-ai-gateway', name: 'Native Cloudflare Gateway', model: 'workers-ai/@cf/openai/gpt-oss-120b', count: 57 },
+    id: 'native-cf', dialect: 'cloudflare-ai-gateway', name: 'Native Cloudflare Gateway', model: 'workers-ai/@cf/openai/gpt-oss-120b', count: 49 },
   { title: 'Settings saves native OpenCode Go and sends its Hy4 Flash conversation without extension injection',
-    id: 'native-go', dialect: 'opencode-go', name: 'Native Go', model: 'hy4-flash', count: 37 },
+    id: 'native-go', dialect: 'opencode-go', name: 'Native Go', model: 'hy4-flash', count: 33 },
   { title: 'Settings saves native OpenCode Go and sends its Gemini Argon conversation without extension injection',
-    id: 'native-go-argon', dialect: 'opencode-go', name: 'Native Go Argon', model: 'gemini-4-argon', count: 37 },
+    id: 'native-go-argon', dialect: 'opencode-go', name: 'Native Go Argon', model: 'gemini-4-argon', count: 33 },
 ]) test(title, async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-settings-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), hy4 = model === 'hy4-flash', argon = model === 'gemini-4-argon';

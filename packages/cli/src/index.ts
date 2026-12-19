@@ -146,6 +146,7 @@ import {
   applyAgentModelSettings,
   createConfiguredProviders,
   getConfiguredSpecializedProviders,
+  includeExplicitModels,
   resolveStartupProvider,
 } from './providers/configured-providers.js';
 import { createCliProviderRuntime } from './providers/provider-runtime.js';
@@ -2079,7 +2080,7 @@ async function main(): Promise<void> {
     });
     const catalogue=()=>{
       const cached=ctx.cachedModels,valid=cached&&cached.sources.size===ctx.providers.size&&[...cached.sources].every(([name,provider])=>ctx.providers.get(name)===provider);
-      const models=valid?(ctx.modelPatterns?.length?resolveModelScope(ctx.modelPatterns,cached.models).models:cached.models.map(model=>({model,thinkingLevel:undefined}))).map(({model,thinkingLevel})=>({provider:model.provider,id:model.id,name:model.name,...(thinkingLevel?{thinkingLevel}:{})})):null;
+      const models=valid?(ctx.modelPatterns?.length?resolveModelScope(ctx.modelPatterns,cached.models,reference=>includeExplicitModels(cached.models,ctx.providers,[reference])).models:cached.models.map(model=>({model,thinkingLevel:undefined}))).map(({model,thinkingLevel})=>({provider:model.provider,id:model.id,name:model.name,...(thinkingLevel?{thinkingLevel}:{})})):null;
       const commands=commandHandler.getCommandCatalogue(),names=new Set(commands.map(row=>row.name));
       return readExtensionCatalogue(extensionRegistry,models,ctx.modelPatterns??[],[...commands,...resourceManager.listPrompts().filter(row=>!names.has(row.name)).map(row=>({name:row.name,description:row.description??'',source:'prompt' as const})),...(settingsResolution.settings.enableSkillCommands===false?[]:resourceManager.listSkills().map(row=>({name:'skill:'+row.name,description:row.description??'',source:'skill' as const})))]);
     };

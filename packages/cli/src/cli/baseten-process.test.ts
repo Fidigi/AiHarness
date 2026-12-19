@@ -58,7 +58,7 @@ describe('emitted CLI explicit Baseten registration', () => {
           expect(records.find(record => record.id === 'baseten-state')?.data.thinkingLevel).toBe(thinking);
           expect(records.find(record => record.id === 'baseten-levels')?.data.levels).toEqual(['off', 'high', 'max']);
           const models = records.find(record => record.id === 'baseten-models')?.data.models;
-          expect(models.filter((entry: { provider: string }) => entry.provider === 'baseten-native')).toHaveLength(22);
+          expect(models.filter((entry: { provider: string }) => entry.provider === 'baseten-native')).toHaveLength(16);
           expect(models).toContainEqual(expect.objectContaining({ provider: 'baseten-native', ...profile }));
         }
       }

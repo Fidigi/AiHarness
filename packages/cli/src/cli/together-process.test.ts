@@ -58,7 +58,7 @@ describe('emitted CLI explicit Together registration', () => {
           expect(records.find(record => record.id === 'together-state')?.data.thinkingLevel).toBe(thinking);
           expect(records.find(record => record.id === 'together-levels')?.data.levels).toEqual(['off', 'high']);
           const models = records.find(record => record.id === 'together-models')?.data.models;
-          expect(models.filter((entry: { provider: string }) => entry.provider === 'together-native')).toHaveLength(17);
+          expect(models.filter((entry: { provider: string }) => entry.provider === 'together-native')).toHaveLength(14);
           expect(models).toContainEqual(expect.objectContaining({ provider: 'together-native', ...profile }));
         }
       }

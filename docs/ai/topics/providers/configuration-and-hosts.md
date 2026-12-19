@@ -29,6 +29,12 @@ The later [constrained-tools/choice subset](./google-vertex.md#googlevertex-cons
 
 A subsequent [unsigned tool-result subset](./google-vertex.md#googlevertex-unsigned-tool-results) binds280 text response-to-replay projections from separate same-identity210-case/420-request and cross-provenance140-case/280-request SDK captures. Native response IDs, output/error shapes, adjacent grouping and target-specific ID preservation/normalization/correlation remain privately admitted to35 exact models; derived/unknown paths stay legacy. That text-only lot's installed consumer executes2,659 requests/216 retained refusals. Seventy captured image cases are unbound by that fixture; their later one-image consumption is separate above; explicit Core history metadata is not automatic logical-alias host provenance, and missing runtime identity is not typed SDK support. Missing/duplicate IDs, orphans, opaque signatures, full lifecycle/media/profile/host/account/service qualification and numeric decisions remain open.
 
+## Withdrawn chat models
+
+`packages/core/src/providers/chat-withdrawals.ts` filters known withdrawals by the native adapter, not its operator-supplied label. Passive lists and static imports omit those entries. Full declarations remain available for exact selection, costing and replay. A configured model or registered deployment can still appear in its own right; a live account list still governs account availability. Static import does not delete models saved earlier.
+
+CLI `--models` and saved `enabledModels` wildcards resolve against the current catalogue without rewriting settings. A different first match can change the price or remove image support. Pin the exact provider/model to avoid an automatic change. An exact pattern does not add a withdrawn row to other patterns; an empty scope does not authorize an unscoped fallback. Classifiers and image generators have separate catalogues.
+
 ## Reasoning host composition
 
 `StartAgentRunRequest.thinkingBudgets` is an optional trusted embedding input. Core copies the inert map before admission awaits; each provider turn receives its own hook copy. The numeric wire/clamp/output-reserve rules remain in [providers](./request-admission.md#numeric-reasoning-budgets), not in a second host implementation.

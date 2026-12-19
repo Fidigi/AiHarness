@@ -175,7 +175,9 @@ describe('explicit Cloudflare Workers AI C SDK', () => {
     const { provider, calls } = await fixture();
     expect(CLOUDFLARE_CHAT_MODELS).toHaveLength(18); expect(Object.isFrozen(CLOUDFLARE_CHAT_MODELS)).toBe(true);
     expect(CLOUDFLARE_CHAT_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput))).toBe(true);
-    expect(await provider.getAvailableModels()).toEqual(CLOUDFLARE_CHAT_MODELS.map(profile => profile.id));
+    expect(await provider.getAvailableModels()).toEqual(CLOUDFLARE_CHAT_MODELS.map(profile => profile.id).filter(id => ![
+      first, second, '@cf/moonshotai/kimi-k2.6', '@cf/moonshotai/kimi-k2.7-code', '@cf/nvidia/nemotron-3-120b-a12b',
+      '@cf/qwen/qwen3-30b-a3b-fp8', '@cf/zai-org/glm-5.2', '@cf/zai-org/glm-5.3-flash'].includes(id)));
     expect(provider.canDiscoverModels()).toBe(false); expect(provider.getModelApi(model)).toBe('openai-completions');
     expect(provider.getConfiguredModel()).toBe(model); expect(ProviderFactory.has('cloudflare-workers-ai')).toBe(false);
     expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]);

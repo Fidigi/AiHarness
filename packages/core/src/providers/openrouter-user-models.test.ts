@@ -1,7 +1,19 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { OpenRouterProvider, getProviderPublishedModel, getSupportedThinkingLevels } from '../index.js';
+import { OpenRouterProvider, getProviderPublishedModel, getProviderPublishedModels, getSupportedThinkingLevels, getWithdrawnChatModel } from '../index.js';
 const c = 'openai/gpt-4o', a = 'anthropic/claude-haiku-4.5', base = 'https://synthetic-router.test/regional', key = 'synthetic-user-model-key';
 afterEach(() => vi.restoreAllMocks());
+it('respects account discovery for withdrawn static chats without bypassing a later removal', async () => {
+  const provider = new OpenRouterProvider({ type: 'router-user', baseUrl: base, apiKey: key });
+  const id = 'google/gemini-2.5-flash';
+  const fetcher = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({ data: [{ id, context_length: 12345 }] }))
+    .mockResolvedValueOnce(Response.json({ data: [] }));
+  expect(await provider.getAvailableModels()).not.toContain(id); expect(getWithdrawnChatModel(provider, id)?.id).toBe(id);
+  expect(await provider.refreshUserModels()).toEqual([id]);
+  expect(getProviderPublishedModels(provider)).toMatchObject([{ id, contextWindow: 12345 }]);
+  expect(await provider.refreshUserModels()).toEqual([]); expect(getWithdrawnChatModel(provider, id)).toBeUndefined();
+  expect(() => provider.setConfiguredModel(id)).toThrow('not available'); expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
 it('filters only native chat and uses personalized context/output/pricing tiers on actual C wire and usage', async () => {
   const provider = new OpenRouterProvider({ type: 'router-user', baseUrl: base, apiKey: key }), native = provider.getSpecializedModels().filter(model => !model.virtual);
   const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {

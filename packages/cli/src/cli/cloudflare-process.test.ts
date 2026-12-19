@@ -65,7 +65,7 @@ describe('emitted CLI explicit Cloudflare composition', () => {
             : { name: 'DeepSeek V4 Flash 0731', contextWindow: 1048576, maxTokens: 1048576, cost: { input: 0.44, output: 1.32, cacheRead: 0.014, cacheWrite: 0 } }) };
           expect(records.find(record => record.id === 'cf-state')?.data.model).toMatchObject(profile);
           const models = records.find(record => record.id === 'cf-models')?.data.models;
-          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(18);
+          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(checkReplay ? 10 : 11);
           expect(models).toContainEqual(expect.objectContaining({ provider, ...profile }));
         }
       }

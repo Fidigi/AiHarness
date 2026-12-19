@@ -48,7 +48,7 @@ describe('explicit native regional/token-plan C integrations', () => {
       expect(fetch).not.toHaveBeenCalled();
     }
     const added = plan.startsWith('qwen-') ? ['qwen4-max'] : [];
-    expect(await provider.getAvailableModels()).toEqual([...rows.map(row => row.id), ...added]);
+    expect(await provider.getAvailableModels()).toEqual(plan === 'zai-coding-cn' ? ['glm-5.3', 'glm-5.3-flash'] : [...rows.map(row => row.id), ...added]);
     expect(provider.canDiscoverModels()).toBe(false); expect(provider.getModelApi()).toBe('openai-completions');
     expect(TOKEN_PLAN_BASE_URLS[plan]).toBe(rows[0]!.baseUrl);
     expect(provider.getPublishedModels().filter(row => !added.includes(row.id))).toEqual(rows.map(row => ({ id: row.id, name: row.name, api: row.api,

@@ -127,12 +127,12 @@ describe('shared model catalogue and resolution', () => {
     } finally { fetch.mockRestore(); }
   });
   it.each([
-    { kind: 'OpenRouter', create: () => new OpenRouterProvider({ type: 'mistral', apiKey: 'fixture-private' }), count: 393, images: 273, reasoning: 314,
+    { kind: 'OpenRouter', create: () => new OpenRouterProvider({ type: 'mistral', apiKey: 'fixture-private' }), count: 371, images: 260, reasoning: 299,
       id: 'anthropic/claude-sonnet-4.6', name: 'Anthropic: Claude Sonnet 4.6', api: 'anthropic-messages', contextWindow: 1000000, maxOutputTokens: 128000,
       pricing: { inputPerMillion: 3, outputPerMillion: 15, cacheReadPerMillion: 0.3, cacheWritePerMillion: 3.75 }, specialized: 98 },
-    { kind: 'Cloudflare', create: () => new CloudflareWorkersAiMixedProvider({ type: 'mistral', apiKey: 'fixture-private', accountId: 'explicit' }), count: 18, images: 7, reasoning: 14,
+    { kind: 'Cloudflare', create: () => new CloudflareWorkersAiMixedProvider({ type: 'mistral', apiKey: 'fixture-private', accountId: 'explicit' }), count: 10, images: 4, reasoning: 6,
       id: '@cf/google/gemma-4-26b-a4b-it', name: 'Gemma 4 26B A4B IT', api: 'openai-completions', contextWindow: 256000, maxOutputTokens: 16384,
-      pricing: { inputPerMillion: 0.1, outputPerMillion: 0.3, cacheReadPerMillion: 0.05, cacheWritePerMillion: 0 }, specialized: 4 },
+      pricing: { inputPerMillion: 0.1, outputPerMillion: 0.3, cacheReadPerMillion: 0.05, cacheWritePerMillion: 0 }, specialized: 6 },
   ])('publishes $kind conversation profiles offline without foreign alias or specialized-model expansion', async scenario => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network request'));
     try {
@@ -146,7 +146,7 @@ describe('shared model catalogue and resolution', () => {
       expect(models.find(model => model.id === scenario.id)?.pricing).toEqual(scenario.pricing);
       expect(models.every(model => !model.pricing || !('tiers' in model.pricing))).toBe(true);
       if (scenario.kind === 'OpenRouter') {
-        expect(models.filter(model => model.pricing === undefined)).toHaveLength(21);
+        expect(models.filter(model => model.pricing === undefined)).toHaveLength(20);
         expect(models.find(model => model.id === 'openrouter/auto')?.pricing).toBeUndefined();
         expect(models.find(model => model.id === 'google/gemini-3-pro-image')?.api).toBe('openai-completions');
       }

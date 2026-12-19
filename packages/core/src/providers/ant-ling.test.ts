@@ -148,7 +148,7 @@ describe('explicit native Ant Ling C SDK', () => {
     const model = 'Ling-3.1-flash', catalogue = [...ids, model];
     expect(providers.ANT_LING_MODELS.map(profile => profile.id)).toEqual(catalogue); expect(Object.isFrozen(providers.ANT_LING_MODELS)).toBe(true);
     expect(providers.ANT_LING_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput))).toBe(true);
-    expect(await provider.getAvailableModels()).toEqual(catalogue); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(model); expect(providers.ProviderFactory.has('ant-ling')).toBe(false);
+    expect(await provider.getAvailableModels()).toEqual([model]); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(model); expect(providers.ProviderFactory.has('ant-ling')).toBe(false);
     expect(getProviderPublishedModel('anthropic', model, provider)).toMatchObject({ contextWindow: 1_000_000, maxOutputTokens: 32_768,
       pricing: { inputPerMillion: 0.3, outputPerMillion: 0.9, cacheReadPerMillion: 0.06, cacheWritePerMillion: 0 } });
     expect(getSupportedThinkingLevels('anthropic', model, undefined, provider)).toEqual(['off', 'high']);
@@ -158,7 +158,7 @@ describe('explicit native Ant Ling C SDK', () => {
     expect(getProviderPublishedModel('anthropic', ids[2], provider)).toMatchObject({ contextWindow: 262144, thinkingLevelMap: { high: 'high', xhigh: 'xhigh' } });
     expect(getProviderPublishedModel('anthropic', 'claude-sonnet-4-6', provider)).toBeUndefined(); expect(getSupportedThinkingLevels('anthropic', ids[2], undefined, provider)).toEqual(['high', 'xhigh']);
     expect(getSupportedThinkingLevels('anthropic', ids[0], undefined, provider)).toEqual(['off']); expect(getSupportedThinkingLevels('anthropic', 'gpt-4o', undefined, provider)).toEqual(['off']);
-    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(catalogue); expect(calls).toEqual([]);
+    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual([model]); expect(calls).toEqual([]);
   });
 
   it('owns system roles, nested Ring effort, supported non-strict tools and explicit output independently of aliases', async () => {

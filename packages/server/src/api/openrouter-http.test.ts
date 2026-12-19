@@ -88,7 +88,7 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
       if (!index) {
         const fresh = await fetch(`${base}/api/models`, { headers }).then(result => result.json());
         const profiles = fresh.providers.find((provider: { provider: string }) => provider.provider === 'router-native').models;
-        expect(profiles).toHaveLength(393); expect(profiles).toContainEqual(expect.objectContaining({ id: a, api: 'anthropic-messages', name: 'Anthropic: Claude Sonnet 4.6', contextWindow: 1000000, maxOutputTokens: 128000 }));
+        expect(profiles).toHaveLength(371); expect(profiles).toContainEqual(expect.objectContaining({ id: a, api: 'anthropic-messages', name: 'Anthropic: Claude Sonnet 4.6', contextWindow: 1000000, maxOutputTokens: 128000 }));
         expect(calls).toHaveLength(0);
       }
       for (const id of ['future/private', t, 'baseten/bison-1']) {
@@ -99,7 +99,7 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
       const before = calls.length;
       expect((await post('/api/provider-registry/auth/router-native/test', {})).status).toBe(409); expect(calls).toHaveLength(before);
       const imported = await post('/api/provider-registry/custom/router-native/import-models', {}); expect(imported.status).toBe(200);
-      const importedModels = await imported.json(); expect(importedModels).toHaveLength(393);
+      const importedModels = await imported.json(); expect(importedModels).toHaveLength(371);
       expect(importedModels).toContainEqual(expect.objectContaining({ id: 'openai/gpt-4o', name: 'OpenAI: GPT-4o', contextWindow: 128000, maxOutputTokens: 16384,
         capabilities: { reasoning: false, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 2.5, outputPerMillion: 10, cacheReadPerMillion: 1.25, cacheWritePerMillion: 0 } }));
       for (const id of [a, c]) expect(importedModels).toContainEqual(expect.objectContaining({ id, contextWindow: 128000, maxOutputTokens: 2048 }));

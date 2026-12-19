@@ -386,6 +386,16 @@ describe('configured CLI providers', () => {
     await expect(resolveStartupProvider(providers, { model: 'anthropic/model' })).rejects.toThrow(/unavailable/i);
   });
 
+  it('recomputes saved globs without borrowing a retired deployment from a later exact pattern', async () => {
+    const env = { HUGGINGFACE_API_KEY: 'synthetic-only', HUGGINGFACE_BASE_URL: 'http://127.0.0.1:49121' };
+    const exact = 'huggingface/deepseek-ai/DeepSeek-R1', glob = 'huggingface/deepseek-ai/DeepSeek-R?';
+    const providers = createConfiguredProviders(env);
+    await expect(resolveStartupProvider(providers, { offline: true, models: [glob] }, env)).rejects.toThrow('No models match');
+    const result = await resolveStartupProvider(providers, { offline: true, models: [`${glob}:low`, `${exact}:high`] }, env);
+    expect(result).toMatchObject({ providerName: 'huggingface', model: 'deepseek-ai/DeepSeek-R1', thinkingLevel: 'high' });
+    expect(result.scopeDiagnostics).toContainEqual(expect.objectContaining({ code: 'no-match', pattern: `${glob}:low` }));
+  });
+
   it('uses scopes and prefers a saved default that remains in scope', async () => {
     const providers = createConfiguredProviders({ MOCK_MODEL: 'mock-model' });
     await expect(resolveStartupProvider(providers, { models: ['mock/*-v1:low'] }))

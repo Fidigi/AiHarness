@@ -58,7 +58,7 @@ describe('emitted CLI Nvidia composition', () => {
           expect(records.find(record => record.id === 'nvidia-state')?.data.thinkingLevel).toBe(effective);
           expect(records.find(record => record.id === 'nvidia-levels')?.data.levels).toEqual(['off', 'high', 'max']);
           const models = records.find(record => record.id === 'nvidia-models')?.data.models;
-          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(21);
+          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(17);
           expect(models).toContainEqual(expect.objectContaining({ provider, ...profile }));
           expect(models).toContainEqual(expect.objectContaining({ provider, id: 'moonshotai/kimi-k3', name: 'Kimi K3', contextWindow: 1048576, maxTokens: 131072 }));
         }

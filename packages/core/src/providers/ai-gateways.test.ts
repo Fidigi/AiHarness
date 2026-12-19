@@ -81,7 +81,7 @@ describe('explicit native AI gateways', () => {
       }
       expect(ProviderFactory.has(gateway)).toBe(false);
     }
-    expect(await cloud.getAvailableModels()).toHaveLength(57); expect(cloud.canDiscoverModels()).toBe(false); expect(vercel.canDiscoverModels()).toBe(false);
+    expect(await cloud.getAvailableModels()).toHaveLength(49); expect(await vercel.getAvailableModels()).toHaveLength(244); expect(cloud.canDiscoverModels()).toBe(false); expect(vercel.canDiscoverModels()).toBe(false);
     expect(fetch).not.toHaveBeenCalled();
     expect(() => new CloudflareAiGatewayProvider({ type: cf, apiKey: key })).toThrow('account and gateway');
     expect(() => new VercelAiGatewayProvider({ type: vc, apiKey: key, model: 'unknown' })).toThrow('not supported');

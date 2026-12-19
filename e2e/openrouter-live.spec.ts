@@ -59,7 +59,7 @@ test('explicit mixed OpenRouter is saved in Settings, routes native A/C and relo
     expect((await page.request.post(`${base}/api/provider-registry/auth/router-native/test`, { data: {} })).status()).toBe(409); expect(calls).toEqual([]);
     const [imported] = await Promise.all([page.waitForResponse(response => response.url().endsWith('/api/provider-registry/custom/router-native/import-models')),
       card.getByRole('button', { name: 'Import models', exact: true }).click()]);
-    expect(imported.status()).toBe(200); expect(await imported.json()).toHaveLength(393); expect(calls).toEqual([]);
+    expect(imported.status()).toBe(200); expect(await imported.json()).toHaveLength(371); expect(calls).toEqual([]);
     await page.goto(`${base}/settings?cwd=${encodeURIComponent(cwd)}#custom-models`); await page.reload();
     await selectCustomModel(page, 'router-native:anthropic/claude-sonnet-4.6');
     const modelSection = page.locator('#custom-models'), modelCard = modelSection.locator('[data-settings-selection="router-native:anthropic/claude-sonnet-4.6"]');

@@ -149,13 +149,15 @@ describe('explicit native Baseten C SDK', () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.BasetenProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl });
     expect(providers.BASETEN_MODELS.map(profile => profile.id)).toEqual(ids); expect(Object.isFrozen(providers.BASETEN_MODELS)).toBe(true);
     expect(providers.BASETEN_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput) && Object.isFrozen(profile.thinkingLevelMap))).toBe(true);
-    expect(await provider.getAvailableModels()).toEqual(ids); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe('zai-org/GLM-5.3'); expect(providers.ProviderFactory.has('baseten')).toBe(false);
+    const available = ids.filter(id => ![flash, 'deepseek-ai/DeepSeek-V4.1-Flash', 'deepseek-ai/DeepSeek-V4.1-Flash-Fast',
+      'nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B', 'openai/gpt-oss-120b', 'zai-org/GLM-5.2-Fast'].includes(id));
+    expect(await provider.getAvailableModels()).toEqual(available); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe('zai-org/GLM-5.3'); expect(providers.ProviderFactory.has('baseten')).toBe(false);
     const row = getProviderPublishedModel('anthropic', kimi, provider)!;
     expect(row).toMatchObject({ name: 'Kimi K2.6', api: 'openai-completions', contextWindow: 262000, maxOutputTokens: 262000, capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.95, outputPerMillion: 4, cacheReadPerMillion: 0.16, cacheWritePerMillion: 0 } });
     row.contextWindow = 1; row.pricing!.inputPerMillion = 99; row.thinkingLevelMap!.high = 'foreign';
     expect(getProviderPublishedModel('anthropic', kimi, provider)).toMatchObject({ contextWindow: 262000, thinkingLevelMap: { off: 'off', high: 'high' } });
     expect(getProviderPublishedModel('anthropic', 'claude-sonnet-4-6', provider)).toBeUndefined(); expect(getSupportedThinkingLevels('anthropic', kimi, undefined, provider)).toEqual(['off', 'high']); expect(getSupportedThinkingLevels('anthropic', flash, undefined, provider)).toEqual(levels);
-    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(ids); expect(calls).toEqual([]);
+    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(available); expect(calls).toEqual([]);
   });
 
   it('owns system roles, default non-strict tools, exact caps and template versus combined effort independently of aliases', async () => {

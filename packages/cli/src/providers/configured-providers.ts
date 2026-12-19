@@ -8,6 +8,7 @@ import {
   getPublishedProviders,
   getProviderPublishedModel,
   getProviderPublishedModels,
+  getWithdrawnChatModel,
   PUBLISHED_THINKING_LEVELS,
   ProviderFactory,
   OpenAiMixedProvider, AzureProvider, AzureResponsesProvider, LocalProvider,
@@ -286,20 +287,21 @@ function splitCustomThinking(model: string): { model: string; thinkingLevel?: Th
 }
 
 /** Include an exact operator selection without advertising withdrawn profiles in pickers or globs. */
-export function includeExplicitResponsesModels<T extends Pick<ModelCatalogEntry, 'provider' | 'id'>>(
+export function includeExplicitModels<T extends Pick<ModelCatalogEntry, 'provider' | 'id'>>(
   catalogue: readonly T[], providers: ReadonlyMap<string, AiProvider>, references: readonly string[], providerHint?: string,
 ): Array<T | ModelCatalogEntry> {
   const result: Array<T | ModelCatalogEntry> = [...catalogue];
   for (const [provider, instance] of providers) {
     if (providerHint && provider.toLowerCase() !== providerHint.toLowerCase()) continue;
-    if (!(instance instanceof OpenAiMixedProvider || instance instanceof AzureProvider || instance instanceof AzureResponsesProvider)) continue;
+    const responses = instance instanceof OpenAiMixedProvider || instance instanceof AzureProvider || instance instanceof AzureResponsesProvider;
     const prefix = `${provider.toLowerCase()}/`;
     for (const reference of references) {
       const raw = reference.trim().toLowerCase();
-      if (/[*?\[\]]/u.test(raw) || (raw.includes('/') && !raw.startsWith(prefix))) continue;
+      if (/[*?\[\]]/u.test(raw) || raw.length > 500) continue;
       const { model } = splitCustomThinking(raw.startsWith(prefix) ? raw.slice(prefix.length) : raw);
-      if (result.some(row => row.provider === provider && row.id === model) || getProviderPublishedModels(instance) === undefined) continue;
-      const profile = getProviderPublishedModel(provider, model, instance);
+      if (result.some(row => row.provider === provider && row.id.toLowerCase() === model)) continue;
+      const profile = responses && getProviderPublishedModels(instance) !== undefined
+        ? getProviderPublishedModel(provider, model, instance) : getWithdrawnChatModel(instance, model);
       if (profile) result.push(...buildProviderModelCatalog([{ provider, configured: instance.validateConfig(),
         publishedModels: [profile], getModelApi: id => instance.getModelApi?.(id) }])[0]!.models);
     }
@@ -387,12 +389,12 @@ export async function resolveStartupProvider(
       ? catalog.filter(item => item.provider.toLowerCase() === requestedProvider)
       : catalog;
     const patterns = selection.models ?? [];
-    const scope = resolveModelScope(patterns, patterns.length ? includeExplicitResponsesModels(candidates, providers, patterns, requestedProvider) : candidates);
+    const scope = resolveModelScope(patterns, candidates, reference => includeExplicitModels(candidates, providers, [reference], requestedProvider));
     scopeDiagnostics = scope.diagnostics;
 
     if (requestedModel) {
       const prefix = requestedModel.slice(0, requestedModel.indexOf('/')).toLowerCase();
-      const explicit = includeExplicitResponsesModels(catalog, providers, [requestedModel], requestedProvider);
+      const explicit = includeExplicitModels(catalog, providers, [requestedModel], requestedProvider);
       const resolved = resolveModelReference(requestedModel, explicit, { provider: requestedProvider });
       if (resolved.model) {
         providerName = resolved.model.provider;

@@ -60,7 +60,7 @@ describe('emitted CLI HuggingFace composition', () => {
           expect(records.find(record => record.id === 'huggingface-state')?.data.thinkingLevel).toBe(thinking === 'off' ? 'low' : 'xhigh');
           expect(records.find(record => record.id === 'huggingface-levels')?.data.levels).toEqual(['low', 'medium', 'xhigh']);
           const models = records.find(record => record.id === 'huggingface-models')?.data.models;
-          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(78);
+          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(55);
           expect(models).toContainEqual(expect.objectContaining({ provider, ...profile }));
         }
       }

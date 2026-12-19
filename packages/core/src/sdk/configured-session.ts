@@ -218,6 +218,7 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
       return !subscription || (subscription.modelIds()?.includes(id) ?? true);
     });
     const scoped = settings.enabledModels?.length ? models() : [];
+    if (settings.enabledModels?.length && !scoped.length) throw new Error('No models match the active model scope.');
     const selected = scoped.find(item => item.provider === fallbackName && item.id === fallbackId) ?? scoped[0] ?? fallback;
     const name = selected?.provider ?? fallbackName, model = selected?.id;
     const thinking = (candidate: ConfiguredAgentModel) => candidate.thinkingLevel

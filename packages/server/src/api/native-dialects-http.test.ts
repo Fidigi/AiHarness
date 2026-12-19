@@ -69,20 +69,20 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
   const gatewayChat = 'workers-ai/@cf/openai/gpt-oss-120b';
   const profiles = [
     { dialect: 'minimax', model: 'MiniMax-M2.7', api: 'a', count: 3 },
-    { dialect: 'opencode', model: 'gemini-3.1-pro', api: 'g', count: 84 },
-    { dialect: 'opencode-go', model: 'hy4-flash', api: 'c', count: 37 },
-    { dialect: 'opencode-go', name: 'go-argon', model: 'gemini-4-argon', api: 'g', count: 37 },
-    { dialect: 'huggingface', model: 'Qwen/Qwen3.8-2.4T-A95B', api: 'c', count: 78 },
+    { dialect: 'opencode', model: 'gemini-3.1-pro', api: 'g', count: 81 },
+    { dialect: 'opencode-go', model: 'hy4-flash', api: 'c', count: 33 },
+    { dialect: 'opencode-go', name: 'go-argon', model: 'gemini-4-argon', api: 'g', count: 33 },
+    { dialect: 'huggingface', model: 'Qwen/Qwen3.8-2.4T-A95B', api: 'c', count: 55 },
     { dialect: 'meta', model: 'muse-spark-1.3', api: 'r', count: 6 },
     { dialect: 'qwen-token-plan', model: 'qwen3.8-flash', api: 'c', count: 21 },
     { dialect: 'qwen-token-plan-cn', model: 'deepseek-v4-flash-0731', api: 'c', count: 21 },
     { dialect: 'qwen-token-plan', name: 'qwen-kimi', model: 'kimi-k2.7-code', api: 'c', count: 21 },
     { dialect: 'qwen-token-plan-individual', model: 'qwen4-max', api: 'c', count: 10 },
     { dialect: 'xiaomi-token-plan-cn', model: 'mimo-v2.5', api: 'c', count: 4 },
-    { dialect: 'zai-coding-cn', model: 'glm-5.3', api: 'c', count: 4 },
-    { dialect: 'cloudflare-ai-gateway', model: 'claude-fable-5', api: 'a', count: 57 },
-    { dialect: 'cloudflare-ai-gateway', name: 'cf-completions', model: gatewayChat, api: 'c', count: 57 },
-    { dialect: 'vercel-ai-gateway', model: 'alibaba/qwen-3-14b', api: 'a', count: 245 },
+    { dialect: 'zai-coding-cn', model: 'glm-5.3', api: 'c', count: 2 },
+    { dialect: 'cloudflare-ai-gateway', model: 'claude-fable-5', api: 'a', count: 49 },
+    { dialect: 'cloudflare-ai-gateway', name: 'cf-completions', model: gatewayChat, api: 'c', count: 49 },
+    { dialect: 'vercel-ai-gateway', model: 'alibaba/qwen-3-14b', api: 'a', count: 244 },
   ];
   const calls: Array<{ model: string; key: string | undefined; url: string | undefined }> = [];
   const signatures = (model: string) => [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `private-http-${model}-${index}` }));

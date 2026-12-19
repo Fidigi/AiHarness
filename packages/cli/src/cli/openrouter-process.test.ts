@@ -112,7 +112,7 @@ describe('emitted CLI explicit OpenRouter composition', () => {
               cost: { input: 2, output: 12, cacheRead: 0.2, cacheWrite: 0.375 } };
           expect(records.find(record => record.id === 'router-state')?.data.model).toMatchObject(profile);
           const models = records.find(record => record.id === 'router-models')?.data.models;
-          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(393);
+          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(371);
           expect(models).toContainEqual(expect.objectContaining({ provider, ...profile }));
         }
       }

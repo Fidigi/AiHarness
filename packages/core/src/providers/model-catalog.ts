@@ -1,5 +1,6 @@
 import type { AiProvider } from './index.js';
 import { getProviderPublishedModels, getProviderPublication, readPublishedProviderApi } from './provider-model-metadata.js';
+import { currentChatProfiles } from './chat-withdrawals.js';
 import type { VirtualModelRegistry } from './virtual-models.js';
 import {
   getPublishedModelMetadata,
@@ -140,7 +141,10 @@ export function buildProviderModelCatalog(
   return [...states.values()].map(state => {
     const models = new Map<string, ModelCatalogEntry>();
     const publishedModels = getProviderPublishedModels({ getPublishedModels: () => state.publishedModels, getModelApi: state.getModelApi });
-    for (const published of publishedModels ?? getPublishedModels(state.provider)) {
+    const profiles = publishedModels ?? getPublishedModels(state.provider);
+    const passive = !publishedModels && (state.provider === 'mistral' || state.provider === 'vertex')
+      ? currentChatProfiles(state.provider, profiles, state.configuredModel) : profiles;
+    for (const published of passive) {
       models.set(published.id, catalogEntry(state.provider, published, state.configured, 'published'));
     }
 
@@ -471,6 +475,7 @@ function splitGlobThinking(pattern: string): { pattern: string; thinkingLevel?: 
 export function resolveModelScope<T extends ModelIdentity>(
   patterns: readonly string[],
   availableModels: readonly T[],
+  exactCandidates?: (reference: string) => readonly T[],
 ): ModelScopeResult<T> {
   const models: ScopedModel<T>[] = [];
   const diagnostics: ModelScopeDiagnostic[] = [];
@@ -505,8 +510,10 @@ export function resolveModelScope<T extends ModelIdentity>(
       continue;
     }
 
+    // A withdrawn ID supplied by one explicit reference must not leak into another pattern.
+    const candidates = exactCandidates?.(trimmed) ?? availableModels;
     const providerGroups = new Map<string, T[]>();
-    for (const model of availableModels) {
+    for (const model of candidates) {
       const provider = model.provider.toLowerCase();
       const group = providerGroups.get(provider) ?? [];
       group.push(model);
@@ -515,11 +522,11 @@ export function resolveModelScope<T extends ModelIdentity>(
     // Explicit provider references keep full-ID-first/routed-ID semantics. A
     // bare scope is intentionally plural, unlike a single --model reference.
     const qualified = [...providerGroups.keys()].some(provider => trimmed.toLowerCase().startsWith(`${provider}/`));
-    const resolved = (qualified ? [availableModels] : [...providerGroups.values()])
-      .map(candidates => resolveModelReference(trimmed, candidates));
+    const resolved = (qualified ? [candidates] : [...providerGroups.values()])
+      .map(group => resolveModelReference(trimmed, group));
     const matched = resolved.filter(result => result.model !== undefined);
     if (!matched.length) {
-      const failure = resolveModelReference(trimmed, availableModels);
+      const failure = resolveModelReference(trimmed, candidates);
       diagnostics.push({
         code: failure.code ?? 'no-match',
         pattern: trimmed,

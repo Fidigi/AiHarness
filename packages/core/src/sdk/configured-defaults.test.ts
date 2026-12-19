@@ -43,6 +43,18 @@ it('previews scoped models and persists only the chosen global default after adm
   } finally { await sdk.close(); }
 });
 
+it('keeps exact withdrawn IDs outside wildcard expansion and never falls back to another provider on an empty scope', async () => {
+  const root = await isolatedRoot(), file = path.join(root, 'settings.json');
+  const env = { HOME: root, AI_HARNESS_AGENT_DIR: root, AI_HARNESS_OFFLINE: '1', ZAI_CODING_CN_API_KEY: 'synthetic-plan' };
+  const glob = 'zai-coding-cn/glm-4.*';
+  await writeFile(file, JSON.stringify({ enabledModels: [glob] }));
+  await expect(composeConfiguredSession(root, env)).rejects.toThrow('No models match');
+  await writeFile(file, JSON.stringify({ enabledModels: [`${glob}:low`, 'zai-coding-cn/glm-4.6v:high'] }));
+  const sdk = await composeConfiguredSession(root, env);
+  try { expect(sdk.models()).toEqual([{ provider: 'zai-coding-cn', id: 'glm-4.6v', name: 'GLM-4.6V', thinkingLevel: 'high' }]); }
+  finally { await sdk.close(); }
+});
+
 it('does not replace settings changed during the explicit default publication', async () => {
   const root = await isolatedRoot(), file = path.join(root, 'settings.json');
   const previous = '{"defaultProvider":"mock","defaultModel":"initial"}\n';

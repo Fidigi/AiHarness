@@ -10,6 +10,7 @@ import { outputTokenSubset } from '../utils/token-usage.js';
 import { calculateModelCost, calculatePublishedModelCost, clampPublishedThinkingLevel, getPublishedModelMetadata, getPublishedModels, getSupportedThinkingLevels, type PublishedModelMetadata } from './model-metadata.js';
 import { getProviderPublishedModel, updatePublishedProviderModel } from './provider-model-metadata.js';
 import { registerPublishedModelReader } from './published-model-reader.js';
+import { bindChatCatalogue, currentChatProfiles } from './chat-withdrawals.js';
 import { ExtensionProviderTransportError, observeProviderStreamEvent, interceptProviderRequest, hasExtensionProviderRequest } from '../extensions/provider-transport-hooks.js';
 import { AgentAbortError } from '../agent/agent-errors.js';
 import { ProviderRequestContextError } from '../agent/provider-request-estimate.js';
@@ -1400,14 +1401,20 @@ export class TokenPlanProvider extends OpenAiProvider {
     super({ ...config, model, baseUrl: endpoint }); this.endpoint = endpoint;
     tokenPlanInstances.set(this, plan);
     if ([TokenPlanProvider, QwenTokenPlanProvider, QwenTokenPlanCnProvider, QwenTokenPlanIndividualProvider,
-      XiaomiTokenPlanAmsProvider, XiaomiTokenPlanCnProvider, XiaomiTokenPlanSgpProvider, ZaiCodingCnProvider].some(Adapter => new.target === Adapter)) nativeTokenPlans.add(this);
+      XiaomiTokenPlanAmsProvider, XiaomiTokenPlanCnProvider, XiaomiTokenPlanSgpProvider, ZaiCodingCnProvider].some(Adapter => new.target === Adapter)) {
+      nativeTokenPlans.add(this);
+      if (plan === 'zai-coding-cn') bindChatCatalogue(this, plan);
+    }
   }
   private plan(): TokenPlanId { return tokenPlanInstances.get(this)!; }
   override getModelApi(): string { return 'openai-completions'; }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override setConfiguredModel(model: string): void { tokenPlanProfile(this.plan(), model); super.setConfiguredModel(model); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return TOKEN_PLAN_MODELS[this.plan()].map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> {
+    const plan = this.plan(), profiles = TOKEN_PLAN_MODELS[plan];
+    return (plan === 'zai-coding-cn' ? currentChatProfiles(plan, profiles) : profiles).map(profile => profile.id);
+  }
   override getPublishedModels(): readonly PublishedModelMetadata[] {
     return TOKEN_PLAN_MODELS[this.plan()].map(profile => ({ id: profile.id, name: profile.name, api: profile.api,
       contextWindow: profile.contextWindow, maxOutputTokens: profile.maxOutputTokens,
@@ -1552,13 +1559,13 @@ export class HuggingFaceProvider extends OpenAiProvider {
     const model = config.model ?? 'moonshotai/Kimi-K2.7-Code'; huggingfaceProfile(model);
     const endpoint = systemOneEndpoint(config.baseUrl ?? 'https://router.huggingface.co/v1', 'chat/completions', 'Hugging Face');
     super({ ...config, model, baseUrl: endpoint }); this.endpoint = endpoint;
-    if (new.target === HuggingFaceProvider) nativeHuggingFaceReplay.add(this);
+    if (new.target === HuggingFaceProvider) { nativeHuggingFaceReplay.add(this); bindChatCatalogue(this, 'huggingface'); }
   }
   override getModelApi(_model?: string): string { return 'openai-completions'; }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override setConfiguredModel(model: string): void { huggingfaceProfile(model); super.setConfiguredModel(model); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return HUGGINGFACE_MODELS.map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('huggingface', HUGGINGFACE_MODELS).map(profile => profile.id); }
   override getPublishedModels(): readonly PublishedModelMetadata[] {
     return HUGGINGFACE_MODELS.map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow,
       maxOutputTokens: profile.maxOutputTokens, ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}), thinkingLevelMap: { ...profile.thinkingLevelMap },
@@ -1620,13 +1627,13 @@ export class TogetherProvider extends OpenAiProvider {
     const model = config.model ?? TOGETHER_MODELS[0].id; togetherProfile(model);
     const endpoint = systemOneEndpoint(config.baseUrl ?? 'https://api.together.ai/v1', 'chat/completions', 'Together');
     super({ ...config, model, baseUrl: endpoint }); this.endpoint = endpoint;
-    if (new.target === TogetherProvider) nativeTogetherReplay.add(this);
+    if (new.target === TogetherProvider) { nativeTogetherReplay.add(this); bindChatCatalogue(this, 'together'); }
   }
   override getModelApi(_model?: string): string { return 'openai-completions'; }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override setConfiguredModel(model: string): void { togetherProfile(model); super.setConfiguredModel(model); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return TOGETHER_MODELS.map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('together', TOGETHER_MODELS).map(profile => profile.id); }
   override getPublishedModels(): readonly PublishedModelMetadata[] {
     return TOGETHER_MODELS.map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow,
       maxOutputTokens: profile.maxOutputTokens, pricing: { ...profile.pricing }, thinkingLevelMap: { ...profile.thinkingLevelMap },
@@ -1688,13 +1695,13 @@ export class BasetenProvider extends OpenAiProvider {
     const model = config.model ?? 'zai-org/GLM-5.3'; basetenProfile(model);
     const endpoint = systemOneEndpoint(config.baseUrl ?? 'https://inference.baseten.co/v1', 'chat/completions', 'Baseten');
     super({ ...config, model, baseUrl: endpoint }); this.endpoint = endpoint;
-    if (new.target === BasetenProvider) nativeBasetenReplay.add(this);
+    if (new.target === BasetenProvider) { nativeBasetenReplay.add(this); bindChatCatalogue(this, 'baseten'); }
   }
   override getModelApi(model = this.config.model!): string { return BASETEN_CLASSIFIER_MODELS.find(profile => profile.id === model)?.api ?? 'openai-completions'; }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override setConfiguredModel(model: string): void { basetenProfile(model); super.setConfiguredModel(model); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return BASETEN_MODELS.map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('baseten', BASETEN_MODELS).map(profile => profile.id); }
   override getPublishedModels(): readonly PublishedModelMetadata[] {
     return BASETEN_MODELS.map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow,
       maxOutputTokens: profile.maxOutputTokens, pricing: { ...profile.pricing }, thinkingLevelMap: { ...profile.thinkingLevelMap },
@@ -1773,13 +1780,13 @@ export class AntLingProvider extends OpenAiProvider {
     const model = config.model ?? ANT_LING_DEFAULT_MODEL; antLingProfile(model);
     const endpoint = systemOneEndpoint(config.baseUrl ?? 'https://api.ant-ling.com/v1', 'chat/completions', 'Ant Ling');
     super({ ...config, model, baseUrl: endpoint }); this.endpoint = endpoint;
-    if (new.target === AntLingProvider) nativeAntLingReplay.add(this);
+    if (new.target === AntLingProvider) { nativeAntLingReplay.add(this); bindChatCatalogue(this, 'ant-ling'); }
   }
   override getModelApi(_model?: string): string { return 'openai-completions'; }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override setConfiguredModel(model: string): void { antLingProfile(model); super.setConfiguredModel(model); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return ANT_LING_MODELS.map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('ant-ling', ANT_LING_MODELS).map(profile => profile.id); }
   override getPublishedModels(): readonly PublishedModelMetadata[] {
     return ANT_LING_MODELS.map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow,
       maxOutputTokens: profile.maxOutputTokens, pricing: { ...profile.pricing },
@@ -2002,7 +2009,7 @@ export class GroqProvider extends OpenAiProvider {
     const model = config.model ?? GROQ_DEFAULT_MODEL; groqProfile(model);
     const endpoint = systemOneEndpoint(config.baseUrl ?? 'https://api.groq.com/openai/v1', 'chat/completions', 'Groq');
     super({ ...config, model, baseUrl: endpoint }); this.endpoint = endpoint;
-    if (new.target === GroqProvider) nativeGroqReplay.add(this);
+    if (new.target === GroqProvider) { nativeGroqReplay.add(this); bindChatCatalogue(this, 'groq'); }
   }
   override getModelApi(_model?: string): string { return 'openai-completions'; }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
@@ -2255,13 +2262,13 @@ export class NvidiaProvider extends OpenAiProvider {
     const model = config.model ?? NVIDIA_MODELS[0].id; nvidiaProfile(model);
     const endpoint = systemOneEndpoint(config.baseUrl ?? 'https://integrate.api.nvidia.com/v1', 'chat/completions', 'Nvidia');
     super({ ...config, model, baseUrl: endpoint }); this.endpoint = endpoint;
-    if (new.target === NvidiaProvider) nativeNvidiaReplay.add(this);
+    if (new.target === NvidiaProvider) { nativeNvidiaReplay.add(this); bindChatCatalogue(this, 'nvidia'); }
   }
   override getModelApi(_model?: string): string { return 'openai-completions'; }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override setConfiguredModel(model: string): void { nvidiaProfile(model); super.setConfiguredModel(model); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return NVIDIA_MODELS.map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('nvidia', NVIDIA_MODELS).map(profile => profile.id); }
   override getPublishedModels(): readonly PublishedModelMetadata[] {
     return NVIDIA_MODELS.map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow,
       ...(profile.thinkingLevelMap ? { thinkingLevelMap: { ...profile.thinkingLevelMap } } : {}), maxOutputTokens: profile.maxOutputTokens,
@@ -2344,7 +2351,7 @@ export class OpenRouterCompletionsProvider extends OpenAiProvider {
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override setConfiguredModel(model: string): void { openRouterCompletionProfile(model); super.setConfiguredModel(model); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return OPENROUTER_COMPLETION_MODELS.map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('openrouter', OPENROUTER_COMPLETION_MODELS).map(profile => profile.id); }
   override getSpecializedModels(): SpecializedModel[] {
     const profile = openRouterCompletionProfile(this.getConfiguredModel()!);
     return [{ id: `${profile.id}:classifier`, type: 'classifier', provider: this.getProviderType(), model: profile.id, virtual: true,
@@ -2428,7 +2435,7 @@ export class CloudflareWorkersAiChatProvider extends OpenAiProvider {
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override setConfiguredModel(model: string): void { cloudflareChatProfile(model); super.setConfiguredModel(model); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return CLOUDFLARE_CHAT_MODELS.map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('cloudflare-workers-ai', CLOUDFLARE_CHAT_MODELS).map(profile => profile.id); }
   override getSpecializedModels(): SpecializedModel[] {
     const profile = cloudflareChatProfile(this.getConfiguredModel()!);
     return [{ id: `${profile.id}:classifier`, type: 'classifier', provider: this.getProviderType(), model: profile.id, virtual: true,
@@ -2836,7 +2843,7 @@ export class MistralProvider extends AiProvider {
   constructor(config: ProviderConfig) {
     super({ ...config, model: config.model || MISTRAL_DEFAULT_MODEL });
     this.baseUrl = resolveProviderDiscoveryEndpoint('mistral-conversations', config.baseUrl || 'https://api.mistral.ai').replace(/\/models$/, '');
-    if (new.target === MistralProvider) nativeMistralProviders.add(this);
+    if (new.target === MistralProvider) { nativeMistralProviders.add(this); bindChatCatalogue(this, 'mistral'); }
   }
 
   validateConfig(): boolean {
@@ -4804,6 +4811,7 @@ export class GeminiProvider extends AiProvider {
   constructor(config: ProviderConfig) {
     super({ ...config, type: ProviderType.GOOGLE, model: config.model || 'gemini-2.0-flash' });
     this.#nativeScope = new.target === GeminiProvider ? 'google' : new.target === VertexGeminiProvider ? 'google-vertex' : undefined;
+    if (this.#nativeScope) bindChatCatalogue(this, this.#nativeScope === 'google' ? 'google' : 'vertex');
     this.baseUrl = (config.baseUrl || GeminiProvider.DEFAULT_BASE_URL).replace(/\/$/, '');
   }
 
@@ -5165,7 +5173,7 @@ export class VertexGeminiProvider extends GeminiProvider {
   }
 
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return (this.getPublishedModels() ?? []).map(model => model.id); }
+  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('vertex', this.getPublishedModels() ?? [], this.getConfiguredModel()).map(model => model.id); }
 
   protected endpoint(method: 'generateContent' | 'streamGenerateContent', requestedModel?: string): string {
     const model = String(requestedModel || this.config.model || 'gemini-2.0-flash').replace(/^models\//, '');
@@ -5250,6 +5258,7 @@ export class BedrockProvider extends AiProvider {
     this.configuredRegion = String(config.region || process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || '') || undefined;
     this.region = this.configuredRegion || 'us-east-1';
     this.#ownsNativeProfiles = new.target === BedrockProvider;
+    if (this.#ownsNativeProfiles) bindChatCatalogue(this, 'bedrock');
     if (this.#ownsNativeProfiles && config.baseUrl) {
       try { this.endpointRegion = /^bedrock-runtime(?:-fips)?\.([a-z0-9-]+)\.amazonaws\.com(?:\.cn)?$/u.exec(new URL(String(config.baseUrl)).hostname)?.[1]; }
       catch { /* Endpoint validation remains at dispatch. */ }
@@ -5578,6 +5587,7 @@ export class AnthropicProvider extends AiProvider {
     if (new.target === AnthropicProvider && config.anthropicAuthMode !== undefined && !['api-key', 'oauth'].includes(config.anthropicAuthMode)) throw new Error('Invalid Anthropic authentication mode.');
     super(config);
     this.#ownsNativeProfiles = new.target === AnthropicProvider;
+    if (this.#ownsNativeProfiles) bindChatCatalogue(this, 'anthropic');
     if (this.#ownsNativeProfiles) registerAnthropicToolHistory(this);
     if (new.target === MiniMaxProvider || new.target === MiniMaxCnProvider) nativeMiniMaxReplay.add(this);
     this.ownsKimiCodingReplay = new.target === KimiCodingProvider;
@@ -6112,7 +6122,7 @@ export class AnthropicOAuthProvider extends AnthropicProvider {
     super({ ...config, model: config.model ?? ANTHROPIC_DEFAULT_MODEL, apiKey: undefined, anthropicAuthMode: 'oauth' });
     const headers = new Headers(configuredHeaders(this.config)); headers.delete('authorization'); headers.delete('x-api-key');
     this.oauthHeaders = Object.freeze(Object.fromEntries(headers)); this.config.customHeaders = this.oauthHeaders;
-    if (new.target === AnthropicOAuthProvider) { nativeAnthropicOAuthProviders.add(this); registerAnthropicToolHistory(this); }
+    if (new.target === AnthropicOAuthProvider) { nativeAnthropicOAuthProviders.add(this); registerAnthropicToolHistory(this); bindChatCatalogue(this, 'anthropic'); }
     registerNativeOutputBudget(this, () => { const model = captureNativeConfiguredModel(this.config, ANTHROPIC_DEFAULT_MODEL); return (options, messages) => prepareAnthropicOutputBudget(options, model, messages); });
   }
   override validateConfig(): boolean { return typeof this.credentialSource === 'function'; }
@@ -6136,7 +6146,7 @@ export class AnthropicOAuthProvider extends AnthropicProvider {
   }
   override async getAvailableModels(options: { signal?: AbortSignal; allowNetwork?: boolean } = {}): Promise<string[]> {
     const signal = AbortSignal.any([providerNetworkScopeSignal(providerNetworkScope(this.config)), ...(options.signal ? [options.signal] : [])]);
-    try { await this.currentCredential(signal, options.allowNetwork !== false); return anthropicPublishedProfiles().map(row => row.id); }
+    try { await this.currentCredential(signal, options.allowNetwork !== false); return currentChatProfiles('anthropic', anthropicPublishedProfiles()).map(row => row.id); }
     catch { if (signal.aborted) throw new Error('Anthropic OAuth catalogue cancelled.'); return []; }
   }
   override async chat(messages: Message[], options?: AnthropicChatOptions): Promise<ChatResponse> { return this.runOAuth(messages, options); }
@@ -6619,7 +6629,7 @@ export class OpenCodeGoProvider extends AiProvider {
     this.#googleBase = baseUrl;
     this.#chatBase = baseUrl === undefined ? undefined : opencodeGoBase(baseUrl);
     this.#classifierBase = this.#chatBase ?? 'https://opencode.ai/inference/go/systemone/v1';
-    if (new.target === OpenCodeGoProvider) nativeOpenCodeGoReplay.add(this);
+    if (new.target === OpenCodeGoProvider) { nativeOpenCodeGoReplay.add(this); bindChatCatalogue(this, 'opencode-go'); }
     registerNativeOutputBudget(this, () => { const selected = captureNativeConfiguredModel(this.config, OPENCODE_GO_MODELS[0].id); return options => prepareOpenCodeGoOutputBudget(options, selected); });
   }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
@@ -6627,7 +6637,7 @@ export class OpenCodeGoProvider extends AiProvider {
   #chatProfiles(): readonly OpenCodeGoProfile[] {
     return nativeOpenCodeGoReplay.has(this) ? OPENCODE_GO_MODELS : OPENCODE_GO_MODELS.filter(profile => profile.api !== 'google-generative-ai');
   }
-  override async getAvailableModels(): Promise<string[]> { return this.#chatProfiles().map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('opencode-go', this.#chatProfiles()).map(profile => profile.id); }
   override setConfiguredModel(model: string): void {
     if (!this.#chatProfiles().some(profile => profile.id === model)) throw new Error('OpenCode Go chat model is not supported.');
     super.setConfiguredModel(model);
@@ -6835,12 +6845,12 @@ export class OpenCodeProvider extends AiProvider {
   constructor(config: ProviderConfig) {
     const model = config.model ?? OPENCODE_DEFAULT_MODEL; if (!OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === model)) opencodeProfile(model);
     super({ ...config, model, baseUrl: config.baseUrl === undefined ? undefined : opencodeBase(config.baseUrl) });
-    if (new.target === OpenCodeProvider) nativeOpenCodeReplay.add(this);
+    if (new.target === OpenCodeProvider) { nativeOpenCodeReplay.add(this); bindChatCatalogue(this, 'opencode'); }
     registerNativeOutputBudget(this, () => { const selected = captureNativeConfiguredModel(this.config, OPENCODE_DEFAULT_MODEL); return options => prepareOpenCodeOutputBudget(options, selected); });
   }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return OPENCODE_MODELS.map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('opencode', OPENCODE_MODELS).map(profile => profile.id); }
   override setConfiguredModel(model: string): void { if (!OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === model)) opencodeProfile(model); super.setConfiguredModel(model); }
   override getConfiguredModel(): string | undefined { return OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === this.config.model) ? undefined : super.getConfiguredModel(); }
   override getModelApi(model = this.config.model!): string | undefined { return OPENCODE_MODELS.find(profile => profile.id === model)?.api ?? OPENCODE_CLASSIFIER_MODELS.find(profile => profile.id === model)?.api; }
@@ -7235,7 +7245,7 @@ export class OpenRouterMessagesProvider extends AnthropicProvider {
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override setConfiguredModel(model: string): void { openRouterMessageProfile(model); super.setConfiguredModel(model); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return OPENROUTER_MESSAGE_MODELS.map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('openrouter', OPENROUTER_MESSAGE_MODELS).map(profile => profile.id); }
   override getSpecializedModels(): SpecializedModel[] {
     const profile = openRouterMessageProfile(this.getConfiguredModel()!);
     return [{ id: `${profile.id}:classifier`, type: 'classifier', provider: this.getProviderType(), model: profile.id, virtual: true,
@@ -7330,11 +7340,11 @@ export class CloudflareWorkersAiMixedProvider extends AiProvider {
     const bases = cloudflareMixedBases(config);
     super({ ...config, model });
     this.bases = bases;
-    if (new.target === CloudflareWorkersAiMixedProvider) nativeCloudflareReplay.add(this);
+    if (new.target === CloudflareWorkersAiMixedProvider) { nativeCloudflareReplay.add(this); bindChatCatalogue(this, 'cloudflare-workers-ai'); }
   }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return CLOUDFLARE_CHAT_MODELS.map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('cloudflare-workers-ai', CLOUDFLARE_CHAT_MODELS).map(profile => profile.id); }
   override getPublishedModels(): readonly PublishedModelMetadata[] {
     return CLOUDFLARE_CHAT_MODELS.map(profile => ({ id: profile.id, api: profile.api, name: profile.name,
       ...(profile.thinkingLevelMap === undefined ? {} : { thinkingLevelMap: profile.thinkingLevelMap === null ? null : { ...profile.thinkingLevelMap } }),
@@ -7403,7 +7413,7 @@ export class OpenRouterProvider extends AiProvider {
     super({ ...config, model, baseUrl }); this.explicitModel = config.model !== undefined;
     this.imageBase = explicitOpenRouterImageApi(new URL(rawBase).pathname) ? rawBase : baseUrl;
     if (new.target === OpenRouterProvider) {
-      nativeOpenRouterReplay.add(this); nativeOpenRouterCompletions.add(this);
+      nativeOpenRouterReplay.add(this); nativeOpenRouterCompletions.add(this); bindChatCatalogue(this, 'openrouter');
       if (OPENROUTER_COMPLETION_MODELS.length + OPENROUTER_MESSAGE_MODELS.length <= 500) {
         registerPublishedModelReader(this, nativeOpenRouterPublishedModels, id => this.#publishedModels(id));
       }
@@ -7436,7 +7446,10 @@ export class OpenRouterProvider extends AiProvider {
   override canDiscoverModels(): boolean { return this.userCatalogue !== undefined; }
   override isModelDiscoveryAuthoritative(): boolean { return this.userCatalogue !== undefined; }
   override getCachedAvailableModelIds(): readonly string[] | undefined { return this.userCatalogue ? this.getPublishedModels().map(profile => profile.id) : undefined; }
-  override async getAvailableModels(): Promise<string[]> { return this.getPublishedModels().map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> {
+    const profiles = this.getPublishedModels();
+    return (this.userCatalogue ? profiles : currentChatProfiles('openrouter', profiles)).map(profile => profile.id);
+  }
   override getConfiguredModel(): string | undefined {
     const configured = super.getConfiguredModel(), current = this.currentUserModels();
     if (!current || configured && current.has(configured)) return configured;
@@ -7635,13 +7648,13 @@ abstract class AiGatewayProvider extends AiProvider {
     for (const name of ['authorization', 'api-key', 'x-api-key', 'cf-aig-authorization', 'accept', 'content-type']) headers.delete(name);
     this.gatewayHeaders = Object.freeze(Object.fromEntries(headers));
     if (native) {
-      nativeAiGatewayProviders.add(this);
+      nativeAiGatewayProviders.add(this); bindChatCatalogue(this, gateway);
       registerNativeOutputBudget(this, () => { const selected = captureNativeConfiguredModel(this.config, profile.id); return (options, messages) => prepareGatewayOutputBudget(gateway, selected, options, messages); });
     }
   }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return gatewayModels(this.gateway).filter(profile => profile.type === 'chat').map(profile => profile.id); }
+  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles(this.gateway, gatewayModels(this.gateway)).filter(profile => profile.type === 'chat').map(profile => profile.id); }
   override getModelApi(model = this.getConfiguredModel()!): string | undefined { return gatewayModels(this.gateway).find(profile => profile.id === model)?.api; }
   override setConfiguredModel(model: string): void { if (gatewayProfile(this.gateway, model).type !== 'chat') throw new Error('Gateway chat model is not supported.'); super.setConfiguredModel(model); }
   override getPublishedModels(): readonly PublishedModelMetadata[] {

@@ -72,7 +72,7 @@ describe('emitted CLI Mistral composition', () => {
           expect(records.find(record => record.id === 'mistral-levels')?.data.levels).toEqual(['off', 'high']);
           const available = records.find(record => record.id === 'mistral-models')?.data.models;
           const owned = available.filter((model: { provider: string }) => model.provider === alias);
-          expect(owned).toHaveLength(42);
+          expect(owned).toHaveLength(29);
           expect(owned.every((model: { api: string }) => model.api === 'mistral-conversations')).toBe(true);
           expect(owned).toContainEqual(expect.objectContaining({ id: 'zai-glm-5-4', contextWindow: 1048576, maxTokens: 128000 }));
           expect(owned).toContainEqual(expect.objectContaining({ id: 'ministral-14b-latest', contextWindow: 262144, maxTokens: 262144 }));

@@ -149,13 +149,14 @@ describe('explicit native Together C SDK', () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.TogetherProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl });
     expect(providers.TOGETHER_MODELS.map(profile => profile.id)).toEqual(ids); expect(Object.isFrozen(providers.TOGETHER_MODELS)).toBe(true);
     expect(providers.TOGETHER_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput) && Object.isFrozen(profile.thinkingLevelMap))).toBe(true);
-    expect(await provider.getAvailableModels()).toEqual(ids); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(flash); expect(providers.ProviderFactory.has('together')).toBe(false);
+    const available = ids.filter(id => !['deepseek-ai/DeepSeek-V4-Pro-0813', 'MiniMaxAI/MiniMax-M3', 'openai/gpt-oss-120b', 'thinkingmachines/Inkling'].includes(id));
+    expect(await provider.getAvailableModels()).toEqual(available); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(flash); expect(providers.ProviderFactory.has('together')).toBe(false);
     const row = getProviderPublishedModel('anthropic', vision, provider)!;
     expect(row).toMatchObject({ name: 'MiniMax-M3', api: 'openai-completions', contextWindow: 524288, maxOutputTokens: 250000, capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.3, outputPerMillion: 1.2, cacheReadPerMillion: 0.06, cacheWritePerMillion: 0 } });
     row.contextWindow = 1; row.pricing!.inputPerMillion = 99; row.thinkingLevelMap!.high = 'foreign';
     expect(getProviderPublishedModel('anthropic', vision, provider)).toMatchObject({ contextWindow: 524288, thinkingLevelMap: { off: 'off', high: 'high', xhigh: null, max: null } });
     expect(getProviderPublishedModel('anthropic', 'claude-sonnet-4-6', provider)).toBeUndefined(); expect(getSupportedThinkingLevels('anthropic', flash, undefined, provider)).toEqual(['off','high']); expect(getSupportedThinkingLevels('anthropic', mini, undefined, provider)).toEqual(['high']); expect(getSupportedThinkingLevels('anthropic', gpt, undefined, provider)).toEqual(['low','medium','high']);
-    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(ids); expect(calls).toEqual([]);
+    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(available); expect(calls).toEqual([]);
   });
 
   it('owns enabled versus combined or effort-only reasoning, system roles, omitted strict fields and exact caps', async () => {

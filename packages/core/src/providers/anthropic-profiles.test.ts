@@ -1092,7 +1092,8 @@ describe('pinned original Anthropic metadata and observed accounting', () => {
   it('returns defensive owned rows without enabling additional paid warming or borrowing unknown-model limits', async () => {
     const f = fixture('claude-fable-5');
     const first = getProviderPublishedModels(f.provider)!;
-    const native = first.filter(row => profiles.some(profile => profile.id === row.id)); expect(native).toHaveLength(17);
+    const native = first.filter(row => profiles.some(profile => profile.id === row.id)); expect(native).toHaveLength(15);
+    expect(native.some(row => row.id.startsWith('claude-sonnet-4-5'))).toBe(false);
     expect(native.filter(row => row.promptCache).map(row => row.id)).toEqual(['claude-sonnet-4-6']);
     first.find(row => row.id === 'claude-fable-5')!.pricing!.inputPerMillion = 999;
     expect(getProviderPublishedModel('operator-alias', 'claude-fable-5', f.provider)?.pricing?.inputPerMillion).toBe(10);

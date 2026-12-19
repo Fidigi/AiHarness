@@ -58,7 +58,7 @@ describe('emitted CLI explicit AntLing registration', () => {
           expect(records.find(record => record.id === 'ant-ling-state')?.data.thinkingLevel).toBe('high');
           expect(records.find(record => record.id === 'ant-ling-levels')?.data.levels).toEqual(['high', 'xhigh']);
           const models = records.find(record => record.id === 'ant-ling-models')?.data.models;
-          expect(models.filter((entry: { provider: string }) => entry.provider === 'ant-ling-native')).toHaveLength(4);
+          expect(models.filter((entry: { provider: string }) => entry.provider === 'ant-ling-native')).toHaveLength(2);
           expect(models).toContainEqual(expect.objectContaining({ provider: 'ant-ling-native', ...profile }));
         }
       }

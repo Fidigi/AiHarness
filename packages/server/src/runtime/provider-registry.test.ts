@@ -92,7 +92,9 @@ describe('ProviderRegistryService', () => {
     expect(provider.getPublishedModels?.()).toHaveLength(count);
     const override = await service.upsertModel({ provider: id, id: model, name: 'Operator name', contextWindow: 777 });
     const imported = await service.importProviderModels(id);
-    expect(imported).toHaveLength(count);
+    const availableCounts: Record<string, number> = { 'ant-ling': 1, baseten: 16, huggingface: 55, 'opencode-go': 33,
+      opencode: 81, together: 13, 'zai-coding-cn': 2, 'cloudflare-ai-gateway': 49, 'vercel-ai-gateway': 244 };
+    expect(imported).toHaveLength(availableCounts[dialect] ?? count);
     expect(imported.find(row => row.id === model)).toEqual(override);
     expect(original.id).toBe(model);
     await expect(service.testProvider(id)).rejects.toMatchObject({ status: 409 });
@@ -162,7 +164,9 @@ describe('ProviderRegistryService', () => {
     expect(selected).toBeInstanceOf(NvidiaProvider); expect(selected.getConfiguredModel()).toBe(large);
     expect(selected.getSpecializedModels()).toEqual([expect.objectContaining({ id: large + ':classifier', model: large, api: 'openai-completions', contextWindow: 1048576, imageInput: true, virtual: true })]);
     expect(selected.getSpecializedModels()[0]?.pricing).toBeUndefined();
-    const imported = await service.importProviderModels('nv-native'); expect(imported.map(model => model.id).sort()).toEqual([...ids].sort());
+    const imported = await service.importProviderModels('nv-native');
+    const currentIds = ids.filter(id => !['google/gemma-3-12b-it', 'google/gemma-3-4b-it', 'meta/muse-glimmer-30b', 'nvidia/cosmos-reason2-8b'].includes(id));
+    expect(imported.map(model => model.id).sort()).toEqual([...currentIds].sort());
     expect(imported.find(model => model.id === large)).toEqual(override);
     expect(imported.find(model => model.id === baseline)).toMatchObject({ name: 'DeepSeek V4.1 Flash', contextWindow: 1000000, maxOutputTokens: 384000,
       capabilities: { reasoning: true, imageInput: true, toolCalls: true } });
@@ -170,7 +174,7 @@ describe('ProviderRegistryService', () => {
       capabilities: { reasoning: true, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 0.2, outputPerMillion: 0.8, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } });
     expect(imported.find(model => model.id === ultra)).toMatchObject({ name: 'Nemotron 3 Ultra 550B A55B', contextWindow: 1000000, maxOutputTokens: 65536,
       capabilities: { reasoning: true, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 0.5, outputPerMillion: 2.5, cacheReadPerMillion: 0.15, cacheWritePerMillion: 0 } });
-    for (const id of ids.filter(id => ![large, priced, ultra].includes(id))) expect(imported.find(model => model.id === id)?.pricing).toBeUndefined();
+    for (const id of currentIds.filter(id => ![large, priced, ultra].includes(id))) expect(imported.find(model => model.id === id)?.pricing).toBeUndefined();
     await expect(service.testProvider('nv-native')).rejects.toMatchObject({ status: 409, message: 'Provider does not support connection discovery.' });
     const metadata = await readFile(path.join(root, 'providers.json'), 'utf8'), secrets = await readFile(path.join(root, 'secrets.enc'), 'utf8');
     for (const id of ['future/private', 'kimi-k3', '~typesafe/jev']) {
@@ -487,11 +491,12 @@ describe('ProviderRegistryService', () => {
     }
     expect(proxy.getAgentProvider('cf-native')?.getModelApi?.(model)).toBe('openai-completions');
     expect(proxy.getAgentProvider('cf-native')?.getModelApi?.(native)).toBe('cloudflare-workers-ai-system-one');
-    expect(proxy.getAgentProvider('cf-native')?.getSpecializedModels()).toHaveLength(4);
+    expect(proxy.getAgentProvider('cf-native')?.getSpecializedModels()).toHaveLength(6);
     await expect(service.testProvider('cf-native')).rejects.toMatchObject({ status: 409, message: 'Provider does not support connection discovery.' });
     const beforeImport = service.getModels().find(entry => entry.provider === 'cf-native' && entry.id === model);
-    const imported = await service.importProviderModels('cf-native'); expect(imported).toHaveLength(18);
-    expect(imported.find(entry => entry.id === model)).toEqual(beforeImport);
+    const imported = await service.importProviderModels('cf-native'); expect(imported).toHaveLength(10);
+    expect(imported.some(entry => entry.id === model)).toBe(false);
+    expect(service.getModels().find(entry => entry.provider === 'cf-native' && entry.id === model)).toEqual(beforeImport);
     expect(imported.find(entry => entry.id === '@cf/google/gemma-4-26b-a4b-it')).toMatchObject({ name: 'Gemma 4 26B A4B IT', contextWindow: 256000, maxOutputTokens: 16384,
       capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.1, outputPerMillion: 0.3, cacheReadPerMillion: 0.05, cacheWritePerMillion: 0 } });
     expect(imported.find(entry => entry.id === '@cf/ibm-granite/granite-4.0-h-micro')?.capabilities).toEqual({ reasoning: false, imageInput: false, toolCalls: true });
@@ -511,8 +516,8 @@ describe('ProviderRegistryService', () => {
     await writeFile(path.join(root, 'providers.json'), metadata); await restored.load();
     await restored.renameProvider('cf-native', 'cf-renamed', restored.getRevision(), async commit => commit());
     expect(await readFile(path.join(root, 'secrets.enc'), 'utf8')).toBe(secrets);
-    expect(restored.getModels().filter(model => model.provider === 'cf-renamed')).toHaveLength(18);
-    expect(restoredProxy.getAgentProvider('cf-native')).toBeUndefined(); expect(restoredProxy.getAgentProvider('cf-renamed')?.getSpecializedModels()).toHaveLength(4);
+    expect(restored.getModels().filter(model => model.provider === 'cf-renamed')).toHaveLength(11);
+    expect(restoredProxy.getAgentProvider('cf-native')).toBeUndefined(); expect(restoredProxy.getAgentProvider('cf-renamed')?.getSpecializedModels()).toHaveLength(6);
     await restored.disconnect('cf-renamed'); await restored.load(); expect(restoredProxy.getAgentProvider('cf-renamed')).toBeUndefined();
     await restored.upsertProvider({ apiKey: 'disposable-cf-reconnected' }, 'cf-renamed');
     expect(restoredProxy.getAgentProvider('cf-renamed')?.getModelApi?.(model)).toBe('openai-completions'); expect(fetch).not.toHaveBeenCalled();
@@ -534,7 +539,7 @@ describe('ProviderRegistryService', () => {
     expect(proxy.getAgentProvider('router-native')?.getModelApi?.(c)).toBe('openai-completions');
     await expect(service.testProvider('router-native')).rejects.toMatchObject({ status: 409 });
     const beforeImport = service.getModels().filter(entry => entry.provider === 'router-native');
-    const imported = await service.importProviderModels('router-native'); expect(imported).toHaveLength(393);
+    const imported = await service.importProviderModels('router-native'); expect(imported).toHaveLength(371);
     for (const entry of beforeImport) expect(imported.find(model => model.id === entry.id)).toEqual(entry);
     expect(imported.find(entry => entry.id === 'openai/gpt-4o')).toMatchObject({ name: 'OpenAI: GPT-4o', contextWindow: 128000, maxOutputTokens: 16384,
       capabilities: { reasoning: false, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 2.5, outputPerMillion: 10, cacheReadPerMillion: 1.25, cacheWritePerMillion: 0 } });
@@ -559,7 +564,7 @@ describe('ProviderRegistryService', () => {
     expect(await readFile(path.join(root, 'secrets.enc'), 'utf8')).toBe(secrets);
     expect(restoredProxy.getAgentProvider('router-native')).toBeUndefined();
     expect(restoredProxy.getAgentProvider('router-renamed')?.getModelApi?.(a)).toBe('anthropic-messages');
-    expect(restored.getModels().filter(model => model.provider === 'router-renamed')).toHaveLength(393);
+    expect(restored.getModels().filter(model => model.provider === 'router-renamed')).toHaveLength(371);
     await restored.disconnect('router-renamed'); await restored.load();
     expect(restoredProxy.getAgentProvider('router-renamed')).toBeUndefined();
     expect(restored.listProviders()).toContainEqual(expect.objectContaining({ id: 'router-renamed', configured: false }));

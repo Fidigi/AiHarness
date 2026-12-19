@@ -32,7 +32,9 @@ describe('native Mistral Conversations dialect', () => {
     expect(providers.ProviderFactory.has('MISTRAL-CONVERSATIONS')).toBe(true);
     expect(() => providers.ProviderFactory.register('MISTRAL-CONVERSATIONS', () => provider)).toThrow('reserved provider type');
     const rows = getProviderPublishedModels(provider)!;
-    expect(rows).toHaveLength(42);
+    expect(rows).toHaveLength(29);
+    expect(rows.some(row => row.id === 'devstral-medium-latest')).toBe(false);
+    expect(getProviderPublishedModel('mistral', 'devstral-medium-latest', provider)?.id).toBe('devstral-medium-latest');
     expect(getProviderPublishedModel('mistral', provider.getConfiguredModel()!, provider)).toMatchObject({
       api: 'mistral-conversations', contextWindow: 262144, maxOutputTokens: 262144,
     });
@@ -50,15 +52,15 @@ describe('native Mistral Conversations dialect', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('declares 42 owned profiles across aliases without discovery or borrowing foreign metadata', async () => {
+  it('lists 29 of 42 owned profiles across aliases without discovery or borrowing foreign metadata', async () => {
     const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
     for (const alias of ['operator-mistral', 'mistral', 'anthropic', 'openai', 'azure']) {
       const provider = create({ type: alias, model: 'magistral-medium-latest' });
       const rows = getProviderPublishedModels(provider)!;
-      expect(rows).toHaveLength(42);
+      expect(rows).toHaveLength(29);
       expect(rows.every(row => row.api === 'mistral-conversations')).toBe(true);
-      expect(rows.filter(row => row.capabilities.imageInput)).toHaveLength(22);
-      expect(rows.filter(row => row.capabilities.reasoning)).toHaveLength(12);
+      expect(rows.filter(row => row.capabilities.imageInput)).toHaveLength(15);
+      expect(rows.filter(row => row.capabilities.reasoning)).toHaveLength(8);
       const model = rows.find(row => row.id === 'magistral-medium-latest')!;
       expect(model).toMatchObject({ name: 'Magistral Medium (latest)', contextWindow: 262144, maxOutputTokens: 262144,
         pricing: { inputPerMillion: 1.5, outputPerMillion: 7.5, cacheReadPerMillion: 0.15, cacheWritePerMillion: 0 } });
@@ -66,7 +68,7 @@ describe('native Mistral Conversations dialect', () => {
       expect(resolveAgentCompactionContextWindow(alias, model.id, provider)).toBe(262144);
       expect(getSupportedThinkingLevels(alias, model.id, undefined, provider)).toEqual(['off', 'high']);
       const catalogue = await collectProviderModelCatalog(new Map([[alias, provider]]), { discover: false });
-      expect(catalogue[0]!.models).toHaveLength(42);
+      expect(catalogue[0]!.models).toHaveLength(29);
       expect(catalogue[0]!.models.find(row => row.id === model.id)).toMatchObject({ name: 'Magistral Medium (latest)',
         contextWindow: 262144, pricing: { inputPerMillion: 1.5 }, capabilities: { reasoning: true, imageInput: true } });
       expect(provider.getPublishedModels()).toHaveLength(42);

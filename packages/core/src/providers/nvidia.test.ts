@@ -185,7 +185,8 @@ describe('explicit native NVIDIA C SDK', () => {
     expect(NVIDIA_MODELS.every(row => Object.isFrozen(row) && Object.isFrozen(row.declaredPricing) && Object.isFrozen(row.declaredInput)
       && (!row.pricing || Object.isFrozen(row.pricing)) && (!row.thinkingLevelMap || Object.isFrozen(row.thinkingLevelMap))
       && (!row.declaredInputLimits || Object.isFrozen(row.declaredInputLimits.images.resize)))).toBe(true);
-    expect(await provider.getAvailableModels()).toEqual(NVIDIA_MODELS.map(row => row.id)); expect(provider.canDiscoverModels()).toBe(false); expect(ProviderFactory.has('nvidia')).toBe(false);
+    expect(await provider.getAvailableModels()).toEqual(NVIDIA_MODELS.map(row => row.id).filter(id => ![
+      'google/gemma-3-12b-it', 'google/gemma-3-4b-it', 'meta/muse-glimmer-30b', 'nvidia/cosmos-reason2-8b'].includes(id))); expect(provider.canDiscoverModels()).toBe(false); expect(ProviderFactory.has('nvidia')).toBe(false);
     expect(NVIDIA_MODELS.filter(row => row.pricing)).toHaveLength(2); expect(NVIDIA_MODELS.filter(row => !row.pricing)).toHaveLength(19);
     const row = getProviderPublishedModel('azure', priced, provider)!;
     expect(row).toMatchObject({ contextWindow: 262144, maxOutputTokens: 262144, capabilities: { reasoning: true, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 0.2, outputPerMillion: 0.8 } });
