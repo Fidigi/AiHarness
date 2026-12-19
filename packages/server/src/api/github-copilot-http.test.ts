@@ -4,6 +4,7 @@ import os from 'node:os';
 import { expect, it, vi } from 'vitest';
 import { EncryptedCredentialStore, ProviderCredentialService, type MessageContentBlock, type ModelCatalog, type Session } from '@ai-harness/core';
 import { start, stop } from '../index.js';
+import { indexedCopilotArchiveBlocks, indexedCopilotArchiveHistory } from '../../../cli/src/cli/fixtures/copilot-indexed-archive.mjs';
 
 it('logs in through HTTP, refreshes private A/C/R across tiers and observes remote/local withdrawal', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-http-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
@@ -278,7 +279,9 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         }
         privateActive = true;
         for (const row of rows) {
-          const blocks = redacted(row.seed.blocks), finalBlocks = blocks.filter(block => block.type !== 'tool_call');
+          const indexed = row.api === 'openai-completions' && row.lane === 'details';
+          const blocks = redacted(indexed ? indexedCopilotArchiveBlocks(row.seed.blocks) : row.seed.blocks);
+          const finalBlocks = blocks.filter(block => block.type !== 'tool_call');
           const sessionId = sessions.get(row.model), toolHistory = row.model === toolHistoryModel || row.model === addedModel;
           if (generation === 2) {
             const loaded = await fetch(base + '/api/sessions/' + sessionId, { headers }).then(response => response.json()) as Session;
@@ -292,7 +295,8 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
           const { run } = await response.json() as { run: { id: string; sessionId: string } }; sessions.set(row.model, run.sessionId);
           await vi.waitFor(async () => expect(await fetch(base + '/api/agent/runs/' + run.id, { headers }).then(response => response.json())).toMatchObject({ phase: 'completed' }));
           expect(calls).toHaveLength(before + (generation === 1 ? 2 : 1));
-          const expected = redacted(history(row.cases.find(item => item.name === 'same')!.body, row.api));
+          const archived = history(row.cases.find(item => item.name === 'same')!.body, row.api);
+          const expected = redacted(indexed ? indexedCopilotArchiveHistory(archived) : archived);
           const assistant = structuredClone(expected.find(item => item.role === 'assistant') ?? {});
           if (row.api === 'anthropic-messages') assistant.content = (assistant.content as Item[]).filter(item => item.type !== 'tool_use');
           else delete assistant.tool_calls;

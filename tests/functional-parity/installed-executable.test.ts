@@ -776,6 +776,7 @@ await sdk.newSession();`);
   it.each(['regular', 'fullscreen', 'print', 'json', 'rpc', 'decisions-json', 'systems-rpc', 'private-r-history-rpc', 'private-r-gpt62-rpc', 'private-c-gemini4-rpc', 'private-a-fable52-rpc', 'private-a-history-rpc', 'cache-warm-rpc', ...['a', 'c', 'r'].flatMap(api => ['print', 'json', 'rpc'].map(mode => `private-${api}-${mode}`))])('owns native Copilot login and account routing through the installed executable (%s)', async mode => {
     const probe = path.join(consumer, `copilot-interactive-${mode}.mjs`);
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs'), probe);
+    await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/copilot-indexed-archive.mjs'), path.join(consumer, 'copilot-indexed-archive.mjs'));
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/oauth-local-tls.mjs'), path.join(consumer, 'oauth-local-tls.mjs'));
     const reference = JSON.parse(await readFile(path.join(checkout, 'tests/fixtures/github-copilot-routing-reference.json'), 'utf8'));
     const response = path.join(consumer, `copilot-response-${mode}.json`);

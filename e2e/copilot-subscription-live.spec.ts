@@ -6,6 +6,7 @@ import { expect, test, reserveReadBudget } from './fixtures/test-budget';
 import { closeSettings, selectModelSettings, selectProviderConnection } from './fixtures/settings-navigation';
 import { start, stop } from '../packages/server/dist/index.js';
 import { EncryptedCredentialStore, ProviderCredentialService, type MessageContentBlock, type Session } from '../packages/core/dist/index.js';
+import { indexedCopilotArchiveBlocks, indexedCopilotArchiveHistory } from '../packages/cli/src/cli/fixtures/copilot-indexed-archive.mjs';
 
 type Item = Record<string, unknown>;
 const effort = (value: string) => ({ type: 'configuration_update', reasoning: { effort: value } });
@@ -49,8 +50,9 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
   };
   const opaque = 'private-browser-copilot-state';
   const cases = rows.map(row => {
-    const gemini4 = row.model === 'gemini-4-carbon';
-    const toolInput = redact(history(row.cases.find(item => item.name === 'same')!.body, row.api));
+    const gemini4 = row.model === 'gemini-4-carbon', indexed = row.api === 'openai-completions' && row.lane === 'details';
+    const archived = history(row.cases.find(item => item.name === 'same')!.body, row.api);
+    const toolInput = redact(indexed ? indexedCopilotArchiveHistory(archived) : archived);
     const assistant = structuredClone(toolInput.find(item => item.role === 'assistant') ?? {});
     if (row.api === 'anthropic-messages') assistant.content = (assistant.content as Item[]).filter(item => item.type !== 'tool_use');
     else delete assistant.tool_calls;
@@ -91,7 +93,7 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
           output: ((event.response as Item).output as Item[]).filter(item => item.type !== 'function_call') } };
         return event;
       });
-    const blocks = redact(row.seed.blocks);
+    const blocks = redact(indexed ? indexedCopilotArchiveBlocks(row.seed.blocks) : row.seed.blocks);
     const finalBlocks = blocks.filter(block => block.type !== 'tool_call' && (!gemini4 || block.type !== 'reasoning'));
     return { ...row, blocks, finalBlocks, finalEvents, expected };
   });

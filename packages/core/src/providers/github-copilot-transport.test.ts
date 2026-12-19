@@ -18,6 +18,7 @@ import { GITHUB_COPILOT_MODELS, type GitHubCopilotChatOptions } from './github-c
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from './provider-network.js';
 import { ProviderContextOverflowError } from './context-overflow.js';
 import { SpecializedModelError, SpecializedModels } from './specialized-models.js';
+import { indexedCopilotArchiveBlocks, indexedCopilotArchiveHistory } from '../../../cli/src/cli/fixtures/copilot-indexed-archive.mjs';
 
 const fixture = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8')) as {
   rows: { model: string; api: string; case: string; expectedPath: string; expectedBody: Record<string, unknown>; expectedHeaders: Record<string, string>; responseEvents: unknown[] }[];
@@ -944,8 +945,39 @@ describe('Copilot A/C/R transport', () => {
       expect(transport).toHaveBeenCalledTimes(2);
     });
 
+  it('keeps signature-only indexed details on exact Copilot C history after credential replacement', async () => {
+    const model = 'gemini-4-neon';
+    let current = credential();
+    const provider = candidate(model, async () => current);
+    const first = { type: 'reasoning.text', text: 'synthetic reasoning', index: 0, signature: 'synthetic-index-zero' };
+    const second = { type: 'reasoning.text', index: 1, signature: 'synthetic-index-one' };
+    const detail = (reasoning_details: unknown[]) => ({ choices: [{ index: 0, delta: { reasoning_details }, finish_reason: null }] });
+    const final = { choices: [{ index: 0, delta: { content: 'ok' }, finish_reason: 'stop' }] };
+    const transport = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(response([detail([first]), detail([second]), final]));
+    const messages = history('user', model), chunks: unknown[] = [];
+    let answer: providers.ChatResponse | undefined;
+    await provider.streamChat(messages, (_text, event) => { chunks.push(event); }, value => { answer = value; });
+    expect(JSON.stringify(chunks)).not.toContain('synthetic-index');
+    const normalized = [first, { ...second, text: '' }];
+    expect(JSON.parse(answer?.blocks?.find(block => block.type === 'reasoning')?.thinkingSignature ?? 'null')).toEqual(normalized);
+    messages.push({ ...messages[0], id: 'assistant', role: 'assistant', content: answer!.content, blocks: answer!.blocks, model,
+      provider: answer!.provider, api: answer!.api }, { ...messages[0], id: 'next', content: 'next' });
+    current = { ...credential(), accessToken: 'disposable-replacement-bearer', refreshToken: 'disposable-replacement-grant' };
+    transport.mockResolvedValueOnce(response([final]));
+    await provider.chat(messages);
+    const [url, init] = transport.mock.calls[1]!;
+    expect(url).toBe('https://api.individual.githubcopilot.com/chat/completions');
+    expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${current.accessToken}`);
+    expect(JSON.parse(String(init?.body)).messages.find((row: Message) => row.role === 'assistant')).toEqual({
+      role: 'assistant', content: 'ok', reasoning_details: normalized,
+    });
+    expect(transport).toHaveBeenCalledTimes(2);
+  });
+
   it.each(continuation.rows)('captures and replays owned $api/$model/$lane without leaking foreign private content', async row => {
     const provider = candidate(row.model), transport = vi.spyOn(globalThis, 'fetch');
+    const indexed = row.api === 'openai-completions' && row.lane === 'details';
+    const blocks = indexed ? indexedCopilotArchiveBlocks(row.seed.blocks) : row.seed.blocks;
     const options: GitHubCopilotChatOptions = { systemPrompt: 'Copilot continuation system', tools: continuation.tools, maxTokens: 4096, cacheRetention: 'none' };
     let calls = 0;
     for (const streaming of [false, true]) {
@@ -967,13 +999,15 @@ describe('Copilot A/C/R transport', () => {
         let result: providers.ChatResponse | undefined;
         if (streaming) await provider.streamChat(messages, () => {}, async value => { await Promise.resolve(); result = value; }, undefined, options);
         else result = await provider.chat(messages, options);
-        expect(result).toMatchObject({ provider: 'github-copilot', api: row.api, model: row.model, blocks: row.seed.blocks });
-        expect(result!.blocks).toEqual(row.seed.blocks);
+        expect(result).toMatchObject({ provider: 'github-copilot', api: row.api, model: row.model, blocks });
+        expect(result!.blocks).toEqual(blocks);
         expect(posted?.url).toBe('https://api.individual.githubcopilot.com' + request.path);
         const expected = structuredClone(request.body);
         expectedCurrentMessagesSchemas(expected, row.model, row.api, continuation.tools);
         expectedCurrentResponsesSchemas(expected, row.model);
         expectedManagedMessagesEffort(expected, row.model);
+        // Only this case replaces the stored assistant with a fresh stream result.
+        if (indexed && 'name' in request && request.name === 'same') expected.messages = indexedCopilotArchiveHistory(expected.messages as Record<string, unknown>[]);
         if (row.api === 'anthropic-messages' && 'name' in request && request.name === 'expurgated') {
           // Deliberate privacy divergence: the SDK emits a redacted block with no data after expurgation.
           // Never repair/replay that missing opaque payload. Preserve the unmodified capture in the fixture.

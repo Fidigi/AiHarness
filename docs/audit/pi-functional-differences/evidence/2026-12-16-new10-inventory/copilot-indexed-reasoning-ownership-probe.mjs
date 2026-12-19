@@ -11,6 +11,8 @@ import { EncryptedCredentialStore, ExtensionRegistry, GitHubCopilotProvider, Jso
 import { streamProviderTurn } from '/app/packages/core/dist/agent/provider-turn.js';
 import { runToolLoop } from '/app/packages/core/dist/agent/tool-loop.js';
 
+const indexed = process.argv.includes('--indexed');
+
 const provider = 'github-copilot', api = 'openai-completions', model = 'gemini-4-neon';
 const endpoint = 'https://api.individual.githubcopilot.com/chat/completions';
 const token = owner => `disposable-indexed-credential-${owner}`;
@@ -74,17 +76,40 @@ try {
     await dispatch(manager, 'Initial');
     expectWire('a', undefined);
     const saved = await readFile(store.getSessionFilePath(id), 'utf8');
-    assert(saved.includes(first)); assert(!saved.includes(second));
+    assert(saved.includes(first)); assert.equal(saved.includes(second), indexed);
     const cold = new SessionManager({ store }); await cold.loadFromStore(id); credentials = open(); await credentials.load();
     const session = cold.get(id);
-    assert(!JSON.stringify(serializeSessionForExport(session)).includes(first));
-    const debugExportContainsFirst = JSON.stringify(serializeSessionForExport(session, { includeOpaqueContinuations: true })).includes(first);
-    await dispatch(cold, 'Same authorization'); expectWire('a', [normalized[0]]);
+    const ordinary = JSON.stringify(serializeSessionForExport(session));
+    const explicit = JSON.stringify(serializeSessionForExport(session, { includeOpaqueContinuations: true }));
+    for (const signature of [first, second]) assert(!ordinary.includes(signature));
+    assert(explicit.includes(first)); assert.equal(explicit.includes(second), indexed);
+    const expected = indexed ? normalized : [normalized[0]];
+    await dispatch(cold, 'Same authorization'); expectWire('a', expected);
     await publish('b');
-    await dispatch(cold, 'Replacement authorization'); expectWire('b', [normalized[0]]);
+    await dispatch(cold, 'Replacement authorization'); expectWire('b', expected);
     results.push({ shape, pi16ReplacementIndexes: shape === 'mixed' ? [0] : [], pi18ReplacementIndexes: [0, 1],
-      nativeReplacementIndexes: last.details.map(detail => detail.index), nativeNormalExportContainsFirst: false, debugExportContainsFirst });
+      nativeReplacementIndexes: last.details.map(detail => detail.index), nativeOrdinaryExportSignatureCount: 0,
+      nativeExplicitExportSignatureCount: indexed ? 2 : 1 });
   }
   assert.equal(requests, 18);
-  console.log(JSON.stringify({ cases: results, requests, network: 'none' }));
+  let archivedProjections = 0;
+  if (indexed) {
+    const { indexedCopilotArchiveBlocks } = await import('/app/packages/cli/src/cli/fixtures/copilot-indexed-archive.mjs');
+    const { parseOpenAIReasoningDetail, appendOpenAIReasoningDetail } = await import('./node_modules/@earendil-works/pi-ai/dist/api/openai-completions-reasoning.js');
+    const archive = JSON.parse(await readFile('/app/tests/fixtures/github-copilot-continuation-reference.json', 'utf8'));
+    for (const row of archive.rows.filter(row => row.api === api && row.lane === 'details')) {
+      // Some archived Copilot IDs are not in either released catalogue. Check the decoder, not model availability.
+      const actual = [];
+      for (const raw of row.seed.events.flatMap(event => event.choices?.flatMap(choice => choice.delta?.reasoning_details ?? []) ?? [])) {
+        const detail = parseOpenAIReasoningDetail(raw);
+        if (detail) appendOpenAIReasoningDetail(actual, detail);
+      }
+      const expected = indexedCopilotArchiveBlocks(row.seed.blocks).find(block => block.type === 'reasoning');
+      // The pinned decoder leaves optional keys set to undefined before JSON persistence.
+      assert.deepEqual(JSON.parse(JSON.stringify(actual)), JSON.parse(expected.thinkingSignature));
+      archivedProjections++;
+    }
+    assert.equal(archivedProjections, 6);
+  }
+  console.log(JSON.stringify({ cases: results, requests, archivedProjections, network: 'none' }));
 } finally { await closeProviderNetworkDispatchers(); await rm(root, { force: true, recursive: true }); }

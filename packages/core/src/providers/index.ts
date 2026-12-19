@@ -6286,7 +6286,7 @@ class GitHubCopilotCompletionsDelegate extends OpenAiProvider {
       applyCompletionHistory(body, messages, 'github-copilot', false, false, false, this.opaque?.forward);
       if (options?.toolChoice === 'auto') body.tool_choice = 'auto';
       nativeCompletionsOwners.set(body, { provider: 'github-copilot', api: this.route.model.api, model: this.route.model.id,
-        normalizeReasoningMarker: false, invalidResponse: 'Invalid GitHub Copilot completion stream.' });
+        normalizeReasoningMarker: false, invalidResponse: 'Invalid GitHub Copilot completion stream.', indexedReasoning: true });
     }
     return body;
   }

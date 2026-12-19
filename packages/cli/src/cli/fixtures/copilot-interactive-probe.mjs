@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn as spawnChild } from 'node:child_process';
 import { createLocalTLSFixture } from './oauth-local-tls.mjs';
+import { indexedCopilotArchiveBlocks, indexedCopilotArchiveHistory } from './copilot-indexed-archive.mjs';
 import { createServer } from 'node:https';
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -23,6 +24,7 @@ const cwd = root + '/work', agent = root + '/agent', sessions = root + '/session
 const master = 'disposable-copilot-terminal-master', grant = 'private-terminal-github-grant', token = 'private-terminal-inference';
 const rotatedTier = gemini4 || messagesHistory ? 'individual' : 'business';
 const rotatedToken = `tid=private-terminal-rotation;proxy-ep=proxy.${rotatedTier}.githubcopilot.com`;
+const replacementToken = 'tid=private-terminal-replacement;proxy-ep=proxy.individual.githubcopilot.com', replacementGrant = 'private-terminal-replacement-grant';
 const opaque = 'private-terminal-copilot-state';
 const reference = JSON.parse(await readFile(process.env.AIH_COPILOT_RESPONSE_FILE ?? new URL('../../../../../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8'));
 const events = Array.isArray(reference) ? reference : reference.rows.find(row => row.model === fixtureModel && row.case === 'user').responseEvents;
@@ -44,10 +46,10 @@ const privateFinal = row?.seed.events.filter(event => row.api === 'anthropic-mes
     if (event.type === 'response.completed') return { ...event, response: { ...event.response, output: event.response.output.filter(item => item.type !== 'function_call') } };
     return event;
   });
-let privateTurns = 0, exchanges = 0;
+let privateTurns = 0, exchanges = 0, replaced = false;
 let terminal, child, exit, output = '', privacyTail = '', wire, held, hold = true, fixtureError;
 const calls = [];
-const secrets = [token, rotatedToken, grant, 'private-terminal-device'];
+const secrets = [token, rotatedToken, grant, 'private-terminal-device', ...(gemini4 ? [replacementToken, replacementGrant] : [])];
 const overlap = Math.max(...secrets.map(secret => secret.length)) - 1;
 const wait = async (predicate, label) => {
   const end = performance.now() + 5000;
@@ -81,7 +83,7 @@ try {
         assert.equal(request.method, 'GET'); assert.equal(request.headers.authorization, `Bearer ${grant}`); assert.equal(body, '');
         exchanges++;
       }
-      const currentToken = privateMode && exchanges > 1 ? rotatedToken : token;
+      const currentToken = replaced ? replacementToken : privateMode && exchanges > 1 ? rotatedToken : token;
       const currentEndpoint = privateMode && exchanges > 1 ? `https://api.${rotatedTier}.githubcopilot.com` : 'https://api.individual.githubcopilot.com';
       if (request.url === '/models' || ['/responses', '/chat/completions', '/v1/messages?beta=true', '/v1/systemone', '/v1/decisions'].includes(request.url)) {
         assert.equal(request.headers['x-fixture-original-url'], currentEndpoint + request.url);
@@ -250,7 +252,9 @@ try {
         assert.equal(items[offset].role, row.api === 'openai-responses' ? 'developer' : 'system'); assert.equal(typeof items[offset].content, 'string');
         return items.slice(offset + 1);
       };
-      const exact = redact(history(row.cases.find(item => item.name === 'same').body));
+      const indexed = row.api === 'openai-completions' && row.lane === 'details';
+      const archived = history(row.cases.find(item => item.name === 'same').body);
+      const exact = redact(indexed ? indexedCopilotArchiveHistory(archived) : archived);
       const assistant = structuredClone(exact.find(item => item.role === 'assistant') ?? {});
       if (row.api === 'anthropic-messages') assistant.content = assistant.content.filter(item => item.type !== 'tool_use'); else delete assistant.tool_calls;
       if (gemini4) { delete assistant.reasoning_details; assistant.reasoning_opaque = opaque; }
@@ -276,7 +280,8 @@ try {
         }
         return items;
       };
-      const blocks = redact(row.seed.blocks), finalBlocks = blocks.filter(block => block.type !== 'tool_call' && (!gemini4 || block.type !== 'reasoning'));
+      const blocks = redact(indexed ? indexedCopilotArchiveBlocks(row.seed.blocks) : row.seed.blocks);
+      const finalBlocks = blocks.filter(block => block.type !== 'tool_call' && (!gemini4 || block.type !== 'reasoning'));
       const bodies = () => calls.filter(call => ['/responses', '/chat/completions', '/v1/messages?beta=true'].includes(call.path)).map(call => JSON.parse(call.body));
       const first = await run(args(false, 'probe'), input('probe')); assert.equal(first.code, 0, JSON.stringify(first)); assert.equal(first.signal, null);
       if (mode === 'print') assert.equal(first.stdout, blocks.filter(block => block.type === 'text').map(block => block.text).join('') + '\n');
@@ -381,21 +386,35 @@ try {
           assert.deepEqual([reasoning, output, totalTokens], [2, 2, 12]);
         }
       }
+      let replacedRun;
+      if (gemini4) {
+        await refreshed.setOAuth('github-copilot', { ...durable.credential, accessToken: replacementToken, refreshToken: replacementGrant });
+        replaced = true;
+        replacedRun = await run(args(true, 'replacement'), input('replacement'));
+        assert.equal(replacedRun.code, 0, JSON.stringify(replacedRun)); assert.equal(replacedRun.signal, null);
+        assert.equal(bodies().length, turnCount + 1);
+        assert.equal(calls.at(-1).authorization, `Bearer ${replacementToken}`);
+        const history = bodies().at(-1).messages;
+        assert.deepEqual(history.find(item => item.role === 'assistant'), exact.find(item => item.role === 'assistant'));
+        assert(history.every(item => !Object.hasOwn(item, 'reasoning_opaque')));
+        assert(!(await readFile(journalFile, 'utf8')).includes(replacementToken));
+      }
       const encrypted = await readFile(agent + '/credentials.enc', 'utf8'); assert.equal((await stat(agent + '/credentials.enc')).mode & 0o777, 0o600);
       const logout = await run(['auth', 'logout', 'github-copilot']); assert.equal(logout.code, 0); await absent();
       const count = calls.length, withdrawn = await run(args(true, 'withdrawn'), input('withdrawn')); assert.notEqual(withdrawn.code, 0); assert.equal(withdrawn.signal, null);
-      assert.equal(calls.length, count); assert.equal(privateTurns, turnCount); assert.equal(await readFile(effects, 'utf8'), 'effect\n');
-      const publicOutput = JSON.stringify([login, first, resumed, logout, withdrawn]); assert(!publicOutput.includes('opaque-')); assert(!publicOutput.includes('thinkingSignature')); assert(!publicOutput.includes('textSignature'));
+      assert.equal(calls.length, count); assert.equal(privateTurns, turnCount + Number(gemini4)); assert.equal(await readFile(effects, 'utf8'), 'effect\n');
+      const publicOutput = JSON.stringify([login, first, resumed, replacedRun, logout, withdrawn]); assert(!publicOutput.includes('opaque-')); assert(!publicOutput.includes('thinkingSignature')); assert(!publicOutput.includes('textSignature'));
       if (toolHistory || messagesHistory) assert(!publicOutput.includes(witness));
       if (gemini4) for (const hidden of [opaque, capsule, 'copilotOpaqueReplay', 'reasoning_opaque']) assert(!(publicOutput + exports.join('\n')).includes(hidden));
       for (const secret of secrets) assert(!(publicOutput + journal + restarted + encrypted + exports.join('\n')).includes(secret));
-      assert.equal(fixtureError, undefined); assert.equal(calls.length, 6 + turnCount); assert.equal(exchanges, 2);
+      assert.equal(fixtureError, undefined); assert.equal(calls.length, 6 + turnCount + Number(gemini4)); assert.equal(exchanges, 2);
       const inferencePath = row.api === 'anthropic-messages' ? '/v1/messages?beta=true' : row.api === 'openai-completions' ? '/chat/completions' : '/responses';
       assert.deepEqual(calls.map(call => call.url), ['https://github.com/login/device/code', 'https://github.com/login/oauth/access_token',
         'https://api.github.com/copilot_internal/v2/token', 'https://api.individual.githubcopilot.com/models',
         ...Array(2).fill('https://api.individual.githubcopilot.com' + inferencePath),
         'https://api.github.com/copilot_internal/v2/token', `https://api.${rotatedTier}.githubcopilot.com/models`,
-        ...Array(turnCount - 2).fill(`https://api.${rotatedTier}.githubcopilot.com` + inferencePath)]);
+        ...Array(turnCount - 2).fill(`https://api.${rotatedTier}.githubcopilot.com` + inferencePath),
+        ...(gemini4 ? ['https://api.individual.githubcopilot.com/chat/completions'] : [])]);
     } else {
     const extension = cwd + '/systems.mjs';
     const current = [{ name: 'echo', description: 'Optional current argument', parameters: { type: 'object', properties: { value: { type: 'string' } } } },
