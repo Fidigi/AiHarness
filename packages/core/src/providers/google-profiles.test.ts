@@ -85,6 +85,9 @@ const continuationBlocks = (blocks: ContinuationBlock[]) => blocks.map(block => 
     : { type: 'tool_call', id: block.id, name: block.name, input: block.arguments, thoughtSignature: block.thoughtSignature });
 const input = [{ id: 'user', role: 'user' as const, content: 'probe', timestamp: new Date(0) }];
 const observed = { promptTokenCount: 12, candidatesTokenCount: 2, thoughtsTokenCount: 3, cachedContentTokenCount: 4, totalTokenCount: 17 };
+// Keep the archived thresholds as boundary inputs, but not the superseded Google Pro tariff.
+const currentPrice = (scope: Scope, profile: Profile, price: Price = profile.cost): Price =>
+  scope === 'google' && profile.id === 'gemini-2.5-pro' ? { input: 0.75, output: 3.75, cacheRead: 0.075, cacheWrite: 0 } : price;
 const known = (price: Price) => price.input > 0 || price.output > 0 || price.cacheRead > 0 || price.cacheWrite > 0;
 const signedParts = [
   { text: 'left', thoughtSignature: 'bGVmdA==' }, { text: 'visible', thought: true, thoughtSignature: 'dGhvdWdodA==' },
@@ -196,17 +199,39 @@ describe('pinned original Google/Vertex declarations and observed accounting', (
       for (const profile of profiles) expect(getProviderPublishedModel('unrelated', profile.id, f.provider)?.api).toBe(profile.api);
       expect(f.fetch).not.toHaveBeenCalled();
     });
+    it.each(['gemini-4-argon', 'gemini-4-carbon'])(`${scope}/%s: owns Gemini 4 limits, credentials, strict tools and current rates`, async id => {
+      const f = fixture(scope, id), maximum = scope === 'google' ? 32768 : 65536;
+      expect(getProviderPublishedModel('operator', id, f.provider)).toMatchObject({ contextWindow: 1048576, maxOutputTokens: maximum,
+        capabilities: { imageInput: true, reasoning: true, toolCalls: true }, pricing: { inputPerMillion: 4, outputPerMillion: 20, cacheReadPerMillion: 0.2, cacheWritePerMillion: 0 } });
+      expect(getSupportedThinkingLevels('operator', id, undefined, f.provider)).toEqual(['low', 'medium', 'high']);
+      const options = { tools: [{ name: 'echo', description: 'Echo', parameters: { type: 'object', properties: {} },
+        constrainedSampling: { type: 'json_schema' as const, strict: 'require' as const } }] };
+      for (const stream of [false, true]) {
+        await expect(f.call(stream, { maxTokens: maximum + 1 })).rejects.toThrow('Invalid Google output limit');
+        const result = await f.call(stream, options);
+        expect(result).toMatchObject({ model: id, api: scope === 'google' ? 'google-generative-ai' : 'google-vertex', usage: {
+          promptTokens: 8, cacheReadTokens: 4, completionTokens: 5, totalTokens: 17, costUsd: expect.closeTo(0.0001328, 12) } });
+        const [target, init] = f.fetch.mock.calls.at(-1)!;
+        expect(String(target)).not.toContain('disposable-google-key');
+        expect(new Headers(init?.headers).get(scope === 'google' ? 'x-goog-api-key' : 'authorization'))
+          .toBe(scope === 'google' ? 'disposable-google-key' : 'Bearer disposable-google-key');
+        expect(JSON.parse(String(init?.body))).toMatchObject({ generationConfig: { maxOutputTokens: maximum, thinkingConfig: { thinkingLevel: 'LOW' } },
+          toolConfig: { functionCallingConfig: { mode: 'VALIDATED' } } });
+      }
+      expect(f.fetch).toHaveBeenCalledTimes(2);
+    });
     for (const profile of profiles) it(`${scope}/${profile.id}: owns API/metadata/prices on both physical transports`, async () => {
       const f = fixture(scope, profile.id), row = getProviderPublishedModel('unrelated-label', profile.id, f.provider);
       expect(row).toMatchObject({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow,
         maxOutputTokens: profile.maxTokens, capabilities: { reasoning: profile.reasoning, imageInput: profile.input.includes('image'), toolCalls: true } });
-      expect(row?.pricing).toEqual(known(profile.cost) ? { inputPerMillion: profile.cost.input, outputPerMillion: profile.cost.output,
-        cacheReadPerMillion: profile.cost.cacheRead, cacheWritePerMillion: profile.cost.cacheWrite } : undefined);
+      const price = currentPrice(scope, profile);
+      expect(row?.pricing).toEqual(known(price) ? { inputPerMillion: price.input, outputPerMillion: price.output,
+        cacheReadPerMillion: price.cacheRead, cacheWritePerMillion: price.cacheWrite } : undefined);
       for (const stream of [false, true]) {
         const response = await f.call(stream, { maxTokens: 64 });
         expect(response).toMatchObject({ content: 'ok', api: profile.api, model: profile.id });
         expect(response.usage).toMatchObject({ promptTokens: 8, completionTokens: 5, cacheReadTokens: 4, totalTokens: 17 });
-        if (known(profile.cost)) expect(response.usage?.costUsd).toBeCloseTo((8 * profile.cost.input + 5 * profile.cost.output + 4 * profile.cost.cacheRead) / 1e6, 12);
+        if (known(price)) expect(response.usage?.costUsd).toBeCloseTo((8 * price.input + 5 * price.output + 4 * price.cacheRead) / 1e6, 12);
         else expect(response.usage?.costUsd).toBeUndefined();
         const [url, init] = f.fetch.mock.calls.at(-1)!;
         expect(String(url)).toContain(`/models/${encodeURIComponent(profile.id)}:${stream ? 'streamGenerateContent' : 'generateContent'}`);
@@ -234,7 +259,8 @@ describe('pinned original Google/Vertex declarations and observed accounting', (
           maxTokens: vector.options.maxTokens, thinkingBudgets: vector.options.thinkingBudgets }, [{ ...input[0], content }]);
         expect(result).toMatchObject({ content: 'ok', model: profile.id, api: vector.api });
         const actual = JSON.parse(f.fetch.mock.calls.at(-1)![1]!.body as string).generationConfig;
-        expect(actual).toEqual(vector.generationConfig);
+        expect(actual).toEqual(scope === 'google-vertex' && profile.id === 'gemini-2.5-flash-lite' && vector.case === 'simple-minimal-answer64'
+          ? { maxOutputTokens: 64, thinkingConfig: { includeThoughts: true, thinkingBudget: 512 } } : vector.generationConfig);
       }
       if (scope === 'google-vertex') {
         const physical = bearerReference.rows.find(row => row.model === profile.id)!;
@@ -371,7 +397,7 @@ describe('pinned original Google/Vertex declarations and observed accounting', (
       const f = fixture(scope, profile.id), row = getProviderPublishedModel('unrelated-label', profile.id, f.provider)!;
       row.pricing!.inputPerMillion = 999;
       for (const tier of profile.cost.tiers!) for (const above of [false, true]) for (const stream of [false, true]) {
-        const gross = tier.inputTokensAbove! + (above ? 1 : 0), price = above ? tier : profile.cost;
+        const gross = tier.inputTokensAbove! + (above ? 1 : 0), price = currentPrice(scope, profile, above ? tier : profile.cost);
         f.usage({ ...observed, promptTokenCount: gross, candidatesTokenCount: 300000, thoughtsTokenCount: 3, totalTokenCount: gross + 300003 });
         const response = await f.call(stream, { maxTokens: 64 });
         expect(response.usage?.costUsd).toBeCloseTo(((gross - 4) * price.input + 300003 * price.output + 4 * price.cacheRead) / 1e6, 12);
@@ -420,7 +446,7 @@ describe('pinned original Google/Vertex declarations and observed accounting', (
       f.usage({ promptTokenCount: 0, candidatesTokenCount: 0 });
       for (const stream of [false, true]) expect((await f.call(stream)).usage).toMatchObject({ promptTokens: 0, completionTokens: 0, totalTokens: 0, costUsd: 0 });
       const pro = profiles.find(profile => profile.id === 'gemini-2.5-pro')!;
-      const price = pro.cost.tiers?.[0] ?? pro.cost;
+      const price = currentPrice(scope, pro, pro.cost.tiers?.[0] ?? pro.cost);
       f.usage({ ...observed, promptTokenCount: 200001, totalTokenCount: 200006 });
       for (const stream of [false, true]) {
         expect((await f.call(stream, { model: pro.id })).usage?.costUsd)
@@ -459,7 +485,7 @@ describe('pinned original Google/Vertex native thinking and output policy', () =
     return levels.slice(index).find(candidate => available.includes(candidate))
       ?? levels.slice(0, index).reverse().find(candidate => available.includes(candidate))!;
   };
-  const expectedThinking = (scope: Scope, profile: Profile, requested?: ThinkingLevel) => {
+  const expectedThinking = (profile: Profile, requested?: ThinkingLevel) => {
     const selected = clamp(profile, requested ?? 'off');
     if (profile.thinkingLevelMap) return { thinkingLevel: (profile.thinkingLevelMap[selected] ?? selected).toUpperCase(),
       ...(requested !== undefined ? { includeThoughts: true } : {}) };
@@ -467,7 +493,7 @@ describe('pinned original Google/Vertex native thinking and output policy', () =
     const budgets: Record<string, readonly number[]> = {
       'gemini-2.5-pro': [128, 2048, 8192, 32768],
       'gemini-2.5-flash': [128, 2048, 8192, 24576],
-      'gemini-2.5-flash-lite': [scope === 'google' ? 512 : 128, 2048, 8192, 24576],
+      'gemini-2.5-flash-lite': [512, 2048, 8192, 24576],
     };
     return { thinkingBudget: budgets[profile.id]?.[['minimal', 'low', 'medium', 'high'].indexOf(selected)] ?? -1, includeThoughts: true };
   };
@@ -482,7 +508,7 @@ describe('pinned original Google/Vertex native thinking and output policy', () =
         await f.call(stream, options);
         const body = JSON.parse(String(f.fetch.mock.calls.at(-1)![1]?.body));
         expect(body.generationConfig).toMatchObject({ maxOutputTokens: 64 });
-        expect(body.generationConfig.thinkingConfig).toEqual(expectedThinking(scope, profile, thinking));
+        expect(body.generationConfig.thinkingConfig).toEqual(expectedThinking(profile, thinking));
         expect(options.maxTokens).toBe(64);
       }
       for (const stream of [false, true]) {
@@ -505,7 +531,7 @@ describe('pinned original Google/Vertex native thinking and output policy', () =
       await f.call(false, { maxTokens: profile.maxTokens, thinking: 'high' });
       const body = JSON.parse(String(f.fetch.mock.calls.at(-1)![1]?.body));
       expect(body.generationConfig.maxOutputTokens).toBe(profile.maxTokens);
-      expect(body.generationConfig.thinkingConfig).toEqual(expectedThinking(scope, profile, 'high'));
+      expect(body.generationConfig.thinkingConfig).toEqual(expectedThinking(profile, 'high'));
     });
     if (!profile.thinkingLevelMap) it(`${scope}/${profile.id}: consumes only valid owned numeric budgets within existing conservative bounds`, async () => {
       const f = fixture(scope, profile.id), maximum = profile.id.includes('2.5-pro') ? 32768 : profile.id.includes('2.5-flash') ? 24576 : 8192;
@@ -922,7 +948,7 @@ describe('original Google/Vertex through the shared physical turn', () => {
         expect(uncertain.usage).toMatchObject({ promptTokens: 8, completionTokens: 5, cacheReadTokens: 4, totalTokens: 18 });
         expect(uncertain.usage?.costUsd).toBeUndefined();
         f.usage(observed);
-        expect((await turn()).usage?.costUsd).toBeCloseTo(0.0000605, 12);
+        expect((await turn()).usage?.costUsd).toBeCloseTo(scope === 'google' ? 0.00002505 : 0.0000605, 12);
       } finally { await registry.shutdown(); }
     });
     it(`${scope}: delivers visible reasoning through the awaited shared reasoning observer`, async () => {
@@ -948,7 +974,7 @@ describe('original Google/Vertex through the shared physical turn', () => {
         });
         const response = await streamProviderTurn({ provider, providerName: 'google', model: 'gemini-2.5-pro', messages: input, tools: [],
           extensionRegistry: registry, cacheRetention: 'none' });
-        expect(response.usage?.costUsd).toBeCloseTo(costUsd ?? 0.0000605, 12);
+        expect(response.usage?.costUsd).toBeCloseTo(costUsd ?? 0.00002505, 12);
       }
     } finally { await registry.shutdown(); }
   });

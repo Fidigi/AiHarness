@@ -6,6 +6,12 @@
 
 Owns native Google/Vertex caller tools, unsigned results, image placement and generation projections. Do not equate supplied Bearer construction with ADC resolution. Historical evidence does not replace current-checkout validation.
 
+### Gemini 4 profiles and current rates
+
+Exact original Google and Vertex adapters recognize `gemini-4-argon` and `gemini-4-carbon` with text/image input, 1,048,576 context and low/medium/high effort. Default and maximum output are 32,768 on Google and 65,536 on Vertex. Omission selects `LOW` without thought summaries; explicit `off` clamps to low with summaries. Both models support the native strict-tool policy. Google sends its supplied key in `x-goog-api-key`, not the query string, for these inference requests. Vertex keeps its independently selected Cloud key, Bearer or ADC transport. No new credential source or change to discovery.
+
+Each Gemini 4 profile estimates $4/$20/$0.20 per million uncached input/output/cache-read tokens. Direct Google `gemini-2.5-pro` now estimates $0.75/$3.75/$0.075 without a higher tier above 200,000 tokens. This does not change Vertex Pro pricing or saved costs. Explicit Vertex `gemini-2.5-flash-lite` uses the shared 512-token default for `minimal` rather than the historical 128; a supplied valid budget still wins. The older acquisition counts below describe the archived samples, not the current catalogue.
+
 ### Native response outcomes and signature replay
 
 The exact native Google/Vertex codecs treat a prompt block or explicit content-policy stop as a refusal. Only recognized reason codes reach the public error; upstream prose and unknown reason strings are not reflected. The shared turn and virtual router do not retry that refusal. `MALFORMED_RESPONSE` is a distinct stream error: the normal bounded retry can recover before any output was delivered, not after a visible prefix or reasoning delta. No error authorizes context compaction or tool execution.

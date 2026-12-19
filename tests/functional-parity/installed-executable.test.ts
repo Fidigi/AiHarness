@@ -2722,7 +2722,8 @@ it('dispatches original Google/Vertex schema/generation/choice/history/tool and 
         else result = await provider.chat(messages, options);
         assert.equal(result.content, 'ok'); assert.equal(result.model, vector.model); assert.equal(result.api, vector.api);
         const actual = calls.at(-1).body.generationConfig;
-        assert.deepEqual(actual, vector.generationConfig);
+        assert.deepEqual(actual, vector.scope === 'google-vertex' && vector.model === 'gemini-2.5-flash-lite' && vector.case === 'simple-minimal-answer64'
+          ? { maxOutputTokens: 64, thinkingConfig: { includeThoughts: true, thinkingBudget: 512 } } : vector.generationConfig);
       }
       assert.equal(generation.length, 210); assert.equal(calls.length, 630);
       let refused = 0;
@@ -2820,6 +2821,16 @@ it('dispatches original Google/Vertex schema/generation/choice/history/tool and 
         assert.deepEqual(calls.at(-1).body.contents, [{ role: 'model', parts: signedParts }]); assert.equal(JSON.stringify(history), before);
       }
       assert.equal(calls.length + regionalCalls.length, 3507);
+      for (const [scope, provider] of Object.entries(providers)) for (const model of ['gemini-4-argon', 'gemini-4-carbon']) {
+        const maximum = scope === 'google' ? 32768 : 65536;
+        await provider.chat([], { model, thinking: 'off' });
+        const call = calls.at(-1);
+        assert.equal(call.body.generationConfig.maxOutputTokens, maximum);
+        assert.deepEqual(call.body.generationConfig.thinkingConfig, { thinkingLevel: 'LOW', includeThoughts: true });
+        assert.equal(call.path, '/owned/v1/models/' + model + ':generateContent');
+        await assert.rejects(provider.chat([], { model, maxTokens: maximum + 1 }), /Invalid Google output limit/);
+      }
+      assert.equal(calls.length + regionalCalls.length, 3511);
       console.log('installed original Google policies/tool and user images OK');
     } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
   `);
