@@ -199,6 +199,17 @@ describe('pinned original Google/Vertex declarations and observed accounting', (
       for (const profile of profiles) expect(getProviderPublishedModel('unrelated', profile.id, f.provider)?.api).toBe(profile.api);
       expect(f.fetch).not.toHaveBeenCalled();
     });
+    it.each(['gemini-4-hydrogen', 'gemini-4-neon'])(`${scope}/%s: preserves XHIGH on both facades and clamps max`, async id => {
+      const f = fixture(scope, id);
+      expect(getSupportedThinkingLevels('operator', id, undefined, f.provider)).toEqual(['low', 'medium', 'high', 'xhigh']);
+      for (const stream of [false, true]) for (const thinking of ['xhigh', 'max'] as const) {
+        const reply = await f.call(stream, { thinking });
+        expect(reply.usage?.costUsd).toBeCloseTo(id === 'gemini-4-neon' ? 0.0000996 : 0.0000498, 12);
+        expect(JSON.parse(String(f.fetch.mock.calls.at(-1)![1]?.body)).generationConfig).toEqual({
+          maxOutputTokens: 65536, thinkingConfig: { thinkingLevel: 'XHIGH', includeThoughts: true },
+        });
+      }
+    });
     it.each(['gemini-4-argon', 'gemini-4-carbon'])(`${scope}/%s: owns Gemini 4 limits, credentials, strict tools and current rates`, async id => {
       const f = fixture(scope, id), maximum = scope === 'google' ? 32768 : 65536;
       expect(getProviderPublishedModel('operator', id, f.provider)).toMatchObject({ contextWindow: 1048576, maxOutputTokens: maximum,

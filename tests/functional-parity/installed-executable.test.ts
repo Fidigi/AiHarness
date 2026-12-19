@@ -2821,16 +2821,17 @@ it('dispatches original Google/Vertex schema/generation/choice/history/tool and 
         assert.deepEqual(calls.at(-1).body.contents, [{ role: 'model', parts: signedParts }]); assert.equal(JSON.stringify(history), before);
       }
       assert.equal(calls.length + regionalCalls.length, 3507);
-      for (const [scope, provider] of Object.entries(providers)) for (const model of ['gemini-4-argon', 'gemini-4-carbon']) {
-        const maximum = scope === 'google' ? 32768 : 65536;
-        await provider.chat([], { model, thinking: 'off' });
+      for (const [scope, provider] of Object.entries(providers)) for (const model of ['gemini-4-argon', 'gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon']) {
+        const xhigh = model === 'gemini-4-hydrogen' || model === 'gemini-4-neon';
+        const maximum = scope === 'google' && !xhigh ? 32768 : 65536;
+        await provider.chat([], { model, thinking: xhigh ? 'xhigh' : 'off' });
         const call = calls.at(-1);
         assert.equal(call.body.generationConfig.maxOutputTokens, maximum);
-        assert.deepEqual(call.body.generationConfig.thinkingConfig, { thinkingLevel: 'LOW', includeThoughts: true });
+        assert.deepEqual(call.body.generationConfig.thinkingConfig, { thinkingLevel: xhigh ? 'XHIGH' : 'LOW', includeThoughts: true });
         assert.equal(call.path, '/owned/v1/models/' + model + ':generateContent');
         await assert.rejects(provider.chat([], { model, maxTokens: maximum + 1 }), /Invalid Google output limit/);
       }
-      assert.equal(calls.length + regionalCalls.length, 3511);
+      assert.equal(calls.length + regionalCalls.length, 3515);
       console.log('installed original Google policies/tool and user images OK');
     } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
   `);

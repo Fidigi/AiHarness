@@ -4,7 +4,7 @@ import { clampPublishedThinkingLevel, PUBLISHED_THINKING_LEVELS, type PublishedM
 import { copyThinkingBudgets, resolveThinkingBudget } from './thinking-budgets.js';
 import { makeStrictToolSchema, UnsupportedStrictToolSchema } from './strict-tool-schema.js';
 
-// Base catalogues at 06a466935536f8c9bcacb2d5efc0fc021be1bdff plus Pi 1.8 Pro pricing and Gemini 4 Argon/Carbon.
+// Base catalogues at 06a466935536f8c9bcacb2d5efc0fc021be1bdff plus Pi 1.8 Pro pricing and Gemini 4 profiles.
 // Owned declarations, native controls and observed tariffs; independent fixtures bind both complete byte hashes.
 export type GoogleNativeScope = 'google' | 'google-vertex';
 type Price = Readonly<{ input: number; output: number; cacheRead: number; cacheWrite: number }>;
@@ -50,6 +50,10 @@ const rows: readonly Row[] = [
   ["google","gemini-4-carbon","Gemini 4 Carbon",1048576,32768,true,true,{"input":4,"output":20,"cacheRead":0.2,"cacheWrite":0},[]],
   ["google-vertex","gemini-4-argon","Gemini 4 Argon",1048576,65536,true,true,{"input":4,"output":20,"cacheRead":0.2,"cacheWrite":0},[]],
   ["google-vertex","gemini-4-carbon","Gemini 4 Carbon",1048576,65536,true,true,{"input":4,"output":20,"cacheRead":0.2,"cacheWrite":0},[]],
+  ["google","gemini-4-hydrogen","Gemini 4 Hydrogen",1048576,65536,true,true,{"input":1.5,"output":7.5,"cacheRead":0.075,"cacheWrite":0},[]],
+  ["google","gemini-4-neon","Gemini 4 Neon",1048576,65536,true,true,{"input":3,"output":15,"cacheRead":0.15,"cacheWrite":0},[]],
+  ["google-vertex","gemini-4-hydrogen","Gemini 4 Hydrogen",1048576,65536,true,true,{"input":1.5,"output":7.5,"cacheRead":0.075,"cacheWrite":0},[]],
+  ["google-vertex","gemini-4-neon","Gemini 4 Neon",1048576,65536,true,true,{"input":3,"output":15,"cacheRead":0.15,"cacheWrite":0},[]],
 ];
 const profiles = new Map(rows.map(([scope, id, name, contextWindow, maxOutputTokens, reasoning, imageInput, price, tiers]) =>
   [`${scope}\0${id}`, { scope, id, name, contextWindow, maxOutputTokens, reasoning, imageInput, price, tiers }]));
@@ -65,7 +69,8 @@ export function googlePublishedProfiles(scope: GoogleNativeScope): PublishedMode
     thinkingLevelMap: { ...googleThinkingMap(profile.id) },
   }));
 }
-const gemini4 = (id: string) => id === 'gemini-4-argon' || id === 'gemini-4-carbon';
+const supportsXhigh = (id: string) => id === 'gemini-4-hydrogen' || id === 'gemini-4-neon';
+const gemini4 = (id: string) => id === 'gemini-4-argon' || id === 'gemini-4-carbon' || supportsXhigh(id);
 function usesDiscreteThinking(id: string): boolean {
   return gemini4(id) || /gemini-3(?:\.\d+)?-(?:pro|flash)/.test(id) || id === 'gemini-flash-latest'
     || id === 'gemini-flash-lite-latest' || /gemma-?4/.test(id);
@@ -74,6 +79,7 @@ function usesDiscreteThinking(id: string): boolean {
 function googleThinkingMap(id: string): Readonly<Record<PublishedThinkingLevel, string | null>> {
   const map: Record<PublishedThinkingLevel, string | null> = { off: 'off', minimal: 'minimal', low: 'low', medium: 'medium', high: 'high', xhigh: null, max: null };
   if (usesDiscreteThinking(id)) map.off = null;
+  if (supportsXhigh(id)) map.xhigh = 'xhigh';
   if (id.includes('gemma')) { map.minimal = 'MINIMAL'; map.high = 'HIGH'; map.low = null; map.medium = null; }
   else if (id === 'gemini-3.1-flash-lite-image') { map.low = null; map.medium = null; }
   else if (id.startsWith('gemini-3.1-pro-') || id === 'gemini-3.7-flash' || id === 'gemini-3.8-flash' || gemini4(id)) map.minimal = null;
