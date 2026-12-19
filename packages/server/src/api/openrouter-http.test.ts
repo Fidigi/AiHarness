@@ -11,7 +11,8 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
   const keys = ['disposable-router-http-one', 'disposable-router-http-two'];
   const indexed = JSON.parse(await readFile(new URL('../../../../tests/fixtures/openrouter-indexed-reasoning.json', import.meta.url), 'utf8'));
-  const code = (imageModel: string) => `const q=await models.classifyQuestions({model:${JSON.stringify(t)},state:{context:"probe"},questions:{approved:{type:"boolean",prompt:"Approved?"}},images:[{mediaType:"image/png",data:${JSON.stringify(png)}}]}); const result=await models.generateImages({model:${JSON.stringify(imageModel)},prompt:"Generate",aspectRatio:"1:1",resolution:"1K"}); text("routed native T/I"); await image(result.images[0]); store("approved",q.answers.approved.value); return q.answers.approved.value;`;
+  const code = (imageModel: string) => `if ((await models.getModelsOfType('classifier')).some(row=>row.id==='liquid/d1') || (await models.getAvailableOfType('image')).some(row=>row.id==='microsoft/mai-image-2.5')) throw Error('Retired operation');
+    const q=await models.classifyQuestions({model:${JSON.stringify(t)},state:{context:"probe"},questions:{approved:{type:"boolean",prompt:"Approved?"}},images:[{mediaType:"image/png",data:${JSON.stringify(png)}}]}); const result=await models.generateImages({model:${JSON.stringify(imageModel)},prompt:"Generate",aspectRatio:"1:1",resolution:"1K"}); text("routed native T/I"); await image(result.images[0]); store("approved",q.answers.approved.value); return q.answers.approved.value;`;
   const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, any> }> = [];
   let fixtureError: unknown;
   const malformedByCredential = new Set<string | undefined>();

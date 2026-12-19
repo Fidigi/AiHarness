@@ -3383,13 +3383,13 @@ it('dispatches native OpenRouter images through installed declarations, output b
     try {
       const provider = new OpenRouterImagesProvider({ type: 'operator-images', apiKey: 'disposable-installed-key',
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/proxy/api/v1/chat/completions/' });
-      assert.equal(OPENROUTER_IMAGE_MODELS.length, 61); assert.equal(new SpecializedModels(provider).getModelsOfType('image').length, 61);
+      assert.equal(OPENROUTER_IMAGE_MODELS.length, 76); assert.equal(new SpecializedModels(provider).getModelsOfType('image').length, 71);
       const model = 'google/gemini-2.5-flash-image';
       const result = await provider.generateNativeImages({ model, input: [{ type: 'text', text: 'Pixel' }, { type: 'image', ...png }] });
       assert.equal(result.stopReason, 'stop'); assert.equal(result.api, 'openrouter-images'); assert.equal(result.responseId, 'image-response');
       assert.deepEqual(result.output, [{ type: 'text', text: 'A pixel.' }, { type: 'image', ...png }]);
       assert.deepEqual(calls[0].body.messages[0].content, [{ type: 'text', text: 'Pixel' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,' + png.data } }]);
-      const cost = (7 * 0.3 + 2 * 2.5 + 2 * 0.03 + 0.083333) / 1e6;
+      const cost = (7 * 0.3 + 2 * 30 + 2 * 0.03 + 0.083333) / 1e6;
       assert.equal(result.usage.inputTokens, 7); assert.equal(result.usage.cacheReadTokens, 2); assert.equal(result.usage.cacheWriteTokens, 1);
       assert.equal(result.usage.totalTokens, 12); assert.equal(result.usage.costUsd, cost);
       const bridge = new SpecializedModels(provider), request = { model, prompt: 'Pixel' };
@@ -3768,7 +3768,10 @@ it('dispatches mixed OpenRouter A/C/I/T through one installed SDK without overla
       profile.name = 'mutated'; profile.pricing.inputPerMillion = 999; assert.equal(getProviderPublishedModels(provider).find(model => model.id === a).pricing.inputPerMillion, 3);
       assert.equal(ProviderFactory.has('openrouter'), false);
       const models = new SpecializedModels(provider), messages = [{ id: 'u', role: 'user', content: 'Hello', timestamp: 1 }];
-      assert.equal(models.getModelsOfType('image').length, 76); assert.equal(models.getModelsOfType('classifier').length, 54);
+      assert.equal(models.getModelsOfType('image').length, 71); assert.equal(models.getModelsOfType('classifier').length, 53);
+      await assert.rejects(models.generateImages({ model: 'openai/gpt-image-1', prompt: 'Pixel' }), /not available/);
+      await assert.rejects(models.classify({ model: 'liquid/d1', input: 'Check', labels: ['yes'] }), /not available/);
+      assert.equal(calls.length, 0);
       const nativeA = await provider.chat(messages, { model: a, thinking: 'high', maxTokens: 64 });
       assert.equal(nativeA.api, 'anthropic-messages'); assert.equal(nativeA.usage.costUsd, 0.0000522);
       const nativeC = await provider.chat(messages);

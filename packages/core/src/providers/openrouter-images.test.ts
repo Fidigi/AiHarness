@@ -80,12 +80,12 @@ describe('native OpenRouter images', () => {
     expect(calls.map(call => call.url)).toEqual(Array(2).fill(`/proxy%2Ftenant/api/v1/${operation}`));
   });
 
-  it('publishes 76 bounded image profiles without advertising chat, ambient availability or free unknown images', async () => {
+  it('publishes 71 of 76 bounded image profiles without advertising chat, ambient availability or free unknown images', async () => {
     const { provider, calls } = await fixture();
     const models = new SpecializedModels(provider).getModelsOfType('image');
-    expect(models).toHaveLength(76); expect(OPENROUTER_IMAGE_MODELS).toHaveLength(76);
+    expect(models).toHaveLength(71); expect(OPENROUTER_IMAGE_MODELS).toHaveLength(76);
     expect(models.filter(model => model.api === 'openrouter-image-endpoint')).toHaveLength(56);
-    expect(models.filter(model => model.api === 'openrouter-images')).toHaveLength(20);
+    expect(models.filter(model => model.api === 'openrouter-images')).toHaveLength(15);
     expect(models.find(row => row.id === model)).toMatchObject({ name: 'Google: Nano Banana (Gemini 2.5 Flash Image)', imageInput: true,
       api: 'openrouter-images', pricing: { inputPerMillion: 0.3, outputPerMillion: 2.5, cacheReadPerMillion: 0.03, cacheWritePerMillion: 0.083333 } });
     expect(models.find(row => row.id === 'openrouter/auto')?.pricing).toBeUndefined();

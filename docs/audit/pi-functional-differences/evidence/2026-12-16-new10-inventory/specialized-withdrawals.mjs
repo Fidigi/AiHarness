@@ -7,6 +7,7 @@ import { runCodemode } from '/app/packages/core/dist/tools/codemode.js';
 
 // A change of API name on a surviving typed ID is not a withdrawal of that model.
 const data = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=';
+const withdrawn = process.argv.includes('--withdrawn');
 const calls = [];
 const totals = { moved: 0, removed: 0, visible: 0, absent: 0 };
 for (const [provider, Adapter] of [['openrouter', OpenRouterProvider], ['vercel-ai-gateway', VercelAiGatewayProvider]]) {
@@ -46,7 +47,15 @@ for (const [provider, Adapter] of [['openrouter', OpenRouterProvider], ['vercel-
       if (model) assert(guest.content.endsWith(type === 'image' ? '1' : 'safe'), guest.content);
       else assert.match(guest.content, /not available/);
       const operation = models[method](request);
-      if (!model) { await assert.rejects(operation, /not available/); totals.absent++; continue; }
+      if (!model) {
+        await assert.rejects(operation, /not available/); totals.absent++;
+        if (withdrawn && adapter.getSpecializedModels(type).some(x => !x.virtual && x.model === id)) {
+          const direct = await adapter[method](request);
+          if (type === 'image') assert.equal(direct.images[0].data, data);
+          else assert.equal(direct.label, 'safe');
+        }
+        continue;
+      }
       const finite = await operation, direct = await adapter[method](request);
       for (const result of [finite, direct]) {
         if (type === 'image') assert.equal(result.images[0].data, data);
@@ -56,5 +65,5 @@ for (const [provider, Adapter] of [['openrouter', OpenRouterProvider], ['vercel-
   }
 }
 console.log(JSON.stringify({ totals, calls }));
-assert.deepEqual(totals, { moved: 12, removed: 13, visible: 7, absent: 6 });
-assert.equal(calls.length, 21);
+assert.deepEqual(totals, { moved: 12, removed: 13, visible: withdrawn ? 0 : 7, absent: withdrawn ? 13 : 6 });
+assert.equal(calls.length, withdrawn ? 7 : 21);

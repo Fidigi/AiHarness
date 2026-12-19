@@ -34,7 +34,7 @@ describe('native OpenRouter System One classifiers', () => {
     expect(OPENROUTER_CLASSIFIER_MODELS.filter(profile => profile.declaredInput.includes('image'))).toHaveLength(38);
     expect(OPENROUTER_CLASSIFIER_MODELS.filter(profile => profile.pricing === undefined)).toHaveLength(9);
     const profiles = new SpecializedModels(provider).getModelsOfType('classifier');
-    expect(profiles).toHaveLength(53); expect(profiles.filter(profile => profile.imageInput === true)).toHaveLength(36);
+    expect(profiles).toHaveLength(52); expect(profiles.filter(profile => profile.imageInput === true)).toHaveLength(36);
     expect(profiles.find(profile => profile.model === model)).toMatchObject({ name: 'TypeSafe: Jev Latest', api: 'typesafe-system-one',
       contextWindow: 262144, imageInput: true, pricing: { inputPerMillion: 0.042 } });
     profiles[0].pricing!.inputPerMillion = 999;
@@ -101,13 +101,13 @@ describe('native OpenRouter System One classifiers', () => {
     const mixed = new OpenRouterProvider({ type: 'operator-router', apiKey: 'disposable-router', baseUrl });
     const sdk = new SpecializedModels(mixed), decision = 'baseten/groundhog-1';
     expect(mixed.getSpecializedModels()).toHaveLength(98);
-    expect(sdk.getAvailableOfType('image')).toHaveLength(76);
-    expect(sdk.getAvailableOfType('classifier')).toHaveLength(54);
+    expect(sdk.getAvailableOfType('image')).toHaveLength(71);
+    expect(sdk.getAvailableOfType('classifier')).toHaveLength(53);
     expect(sdk.getAvailableOfType('classifier').find(row => row.id === decision)).toMatchObject({ contextWindow: 16384, imageInput: true });
     expect(await mixed.getAvailableModels()).not.toContain(decision);
     const auxiliary = new SpecializedModels(new MockProvider({ type: 'mock' }), undefined, undefined, () => new Map([['router', mixed]]));
     const availableAuxiliary = auxiliary.getAvailableOfType('classifier').filter(row => row.provider === 'router');
-    expect(availableAuxiliary).toHaveLength(22);
+    expect(availableAuxiliary).toHaveLength(21);
     expect(availableAuxiliary.some(row => row.id === `router::${decision}`)).toBe(false);
     const images = [{ mediaType: 'image/png' as const, data: 'iVBORw0KGgo=' }, { mediaType: 'image/jpeg' as const, data: '/9j/' }];
     const parts = images.map(({ mediaType, data }) => ({ type: 'image_url', image_url: { url: `data:${mediaType};base64,${data}` } }));
@@ -125,7 +125,7 @@ describe('native OpenRouter System One classifiers', () => {
     const images = [{ mediaType: 'image/png' as const, data: 'iVBORw0KGgo=' }];
     for (const profile of OPENROUTER_CLASSIFIER_MODELS.filter(profile => !profile.imageInput)) {
       expect(await provider.classifyNativeQuestions({ ...request, model: profile.id, images })).toMatchObject({ stopReason: 'error', answers: {}, errorMessage: 'Invalid native classifier request.' });
-      await expect(new SpecializedModels(provider).classify({ model: profile.id, input: 'Review', labels: ['safe'], images })).rejects.toThrow('does not support image input');
+      await expect(new SpecializedModels(provider).classify({ model: profile.id, input: 'Review', labels: ['safe'], images })).rejects.toThrow(profile.id === 'liquid/d1' ? 'not available' : 'does not support image input');
     }
     const unknown = new OpenRouterClassifiersProvider({ type: 'operator-router', apiKey: 'disposable-router', baseUrl, model: 'future/decision' });
     for (const refused of [images.map(image => ({ ...image, data: 'https://fixture.invalid/png' })), Array(5).fill(images[0])]) {

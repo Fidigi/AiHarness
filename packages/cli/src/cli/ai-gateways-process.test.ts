@@ -17,7 +17,9 @@ it.each(cases)('executes native $provider $api through $mode without compatible 
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-gateways-cli-')), cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
   const key = 'synthetic-gateway-cli', serviceKey = 'synthetic-gateway-cli-systemone';
   const pair = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `opaque-gateway-cli-${index}` }));
-  const code = `const model=(await models.getAvailableOfType('classifier')).find(model=>model.id==='vercel-ai-gateway::typesafe-ai/jev');
+  const code = `const available=await models.getAvailableOfType('classifier');
+    if(available.some(model=>model.id==='vercel-ai-gateway::liquid/d1')) throw new Error('Retired gateway classifier');
+    const model=available.find(model=>model.id==='vercel-ai-gateway::typesafe-ai/jev');
     if(!model) throw new Error('Gateway classifier missing'); const result=await models.classify({model:model.id,input:'reviewed',labels:['safe','review']}); store('label',result.label); return result;`;
   const calls: Array<{ url?: string; key?: string; body: Record<string, any> }> = []; let fixtureError: unknown;
   const wire = createServer(async (request, response) => {

@@ -24,7 +24,9 @@ describe('emitted CLI explicit OpenRouter composition', () => {
     const imageModel = 'black-forest-labs/flux-3-image';
     const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
     const decision = 'baseten/bison-1';
-    const code = `const descriptor = (await models.getAvailableOfType('classifier')).find(model => model.id === ${JSON.stringify(decision)});
+    const code = `const classifiers = await models.getAvailableOfType('classifier');
+      if (classifiers.some(row => row.id === 'liquid/d1') || (await models.getModelsOfType('image')).some(row => row.id === 'openai/gpt-image-1')) throw Error('Retired operation');
+      const descriptor = classifiers.find(model => model.id === ${JSON.stringify(decision)});
       if (!descriptor?.imageInput) throw Error('Missing vision classifier');
       const label = await models.classify({model:descriptor.id,input:'Approved',labels:['safe','review'],images:[{mediaType:'image/png',data:${JSON.stringify(png)}}]}); store('label',label.label);
       const result = await models.generateImages({model:${JSON.stringify(imageModel)},prompt:'One pixel',resolution:'2K'}); await image(result.images[0]); store('generated',true);`;

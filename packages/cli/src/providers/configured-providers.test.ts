@@ -102,7 +102,7 @@ describe('configured CLI providers', () => {
     expect([...source.keys()]).toEqual(['opencode', 'openrouter', 'cloudflare-workers-ai', 'typesafe', 'openai-native']);
     const bridge = new SpecializedModels(providers.get('deepseek')!, undefined, undefined, () => source);
     const images = bridge.getAvailableOfType('image');
-    expect(images).toHaveLength(76); expect(images.every(model => model.provider === 'openrouter')).toBe(true);
+    expect(images).toHaveLength(71); expect(images.every(model => model.provider === 'openrouter')).toBe(true);
     expect(images.filter(model => model.api === 'openrouter-image-endpoint')).toHaveLength(56);
     expect(bridge.getModelOfType('image')).toMatchObject({ provider: 'openrouter', api: 'openrouter-image-endpoint' });
     expect(bridge.getAvailableOfType('classifier').map(model => model.api))

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MockProvider, OpenAiProvider, ProviderFactory, TypesafeProvider, type AiProvider } from './index.js';
+import { MockProvider, OpenAiProvider, OpenRouterProvider, OpenRouterClassifiersProvider, OpenRouterImagesProvider,
+  ProviderFactory, TypesafeProvider, VercelAiGatewayProvider, type AiProvider } from './index.js';
 import { SpecializedModels, validateGeneratedImages } from './specialized-models.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 
@@ -26,6 +27,28 @@ describe('credential-private specialized model SDK', () => {
     expect(classify).toHaveBeenCalledTimes(1);
     vi.spyOn(native, 'validateConfig').mockReturnValue(false);
     expect(bridge.getAvailableOfType('classifier').map(model => model.id)).toEqual(['chat:classifier']);
+  });
+
+  it('withdraws native operations even under aliases, explicit SDK pins and hook rewrites, not by provider label', async () => {
+    const config = { type: 'operator', apiKey: 'synthetic-only', baseUrl: 'https://proxy.invalid' };
+    const model = 'liquid/d1', image = 'openai/gpt-image-1';
+    const router = new OpenRouterProvider(config), gateway = new VercelAiGatewayProvider(config);
+    const images = new OpenRouterImagesProvider({ ...config, model: image });
+    const classifiers = new OpenRouterClassifiersProvider({ ...config, model });
+    expect(new SpecializedModels(images).getModelsOfType('image')).toEqual([]);
+    expect(new SpecializedModels(classifiers).getAvailableOfType('classifier')).toEqual([]);
+    const other = new TypesafeProvider({ ...config, type: 'openrouter', model });
+    expect(new SpecializedModels(other).getAvailableOfType('classifier')).toMatchObject([{ id: model }]);
+    const sources = new Map<string, AiProvider>([['proxy', router], ['gateway', gateway]]);
+    const bridge = new SpecializedModels(new MockProvider({ type: 'mock' }), undefined, undefined, () => sources);
+    for (const id of ['proxy::liquid/d1', 'gateway::liquid/d1']) {
+      await expect(bridge.classifyQuestions({ model: id, state: {}, questions: { ok: { type: 'boolean', prompt: 'OK?' } } })).rejects.toThrow('not available');
+    }
+    await expect(bridge.generateImages({ model: `proxy::${image}`, prompt: 'test' })).rejects.toThrow('not available');
+    const dispatch = vi.spyOn(router, 'classify').mockResolvedValue({ label: 'yes' });
+    const rewritten = new SpecializedModels(router, undefined, async (_, request) => ({ ...request, model }));
+    await expect(rewritten.classify({ model: 'liquid/d1-ultra', input: 'review', labels: ['yes'] })).rejects.toThrow('operation failed');
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
   it('does not turn an auxiliary namespace into a pricing or API identity', async () => {

@@ -11,6 +11,7 @@ import { calculateModelCost, calculatePublishedModelCost, clampPublishedThinking
 import { getProviderPublishedModel, updatePublishedProviderModel } from './provider-model-metadata.js';
 import { registerPublishedModelReader } from './published-model-reader.js';
 import { bindChatCatalogue, currentChatProfiles } from './chat-withdrawals.js';
+import { specializedOwners } from './specialized-withdrawals.js';
 import { ExtensionProviderTransportError, observeProviderStreamEvent, interceptProviderRequest, hasExtensionProviderRequest } from '../extensions/provider-transport-hooks.js';
 import { AgentAbortError } from '../agent/agent-errors.js';
 import { ProviderRequestContextError } from '../agent/provider-request-estimate.js';
@@ -2732,7 +2733,10 @@ export class OpenAiDecisionsProvider extends NativeClassifierProvider {
 
 /** Native OpenRouter System One classifiers; only released vision profiles admit image state. */
 export class OpenRouterClassifiersProvider extends NativeClassifierProvider {
-  constructor(config: ProviderConfig) { super(config, 'OpenRouter classifiers', systemOneEndpoint(config.baseUrl || 'https://openrouter.ai/api/v1/', 'systemone', 'OpenRouter classifiers')); }
+  constructor(config: ProviderConfig) {
+    super(config, 'OpenRouter classifiers', systemOneEndpoint(config.baseUrl || 'https://openrouter.ai/api/v1/', 'systemone', 'OpenRouter classifiers'));
+    if (new.target === OpenRouterClassifiersProvider) specializedOwners.set(this, 'openrouter');
+  }
 }
 
 function explicitOpenRouterImageApi(path: string): OpenRouterImageApi | undefined {
@@ -2748,6 +2752,7 @@ export class OpenRouterImagesProvider extends AiProvider {
   private readonly explicitApi?: OpenRouterImageApi;
   constructor(config: ProviderConfig) {
     super(config);
+    if (new.target === OpenRouterImagesProvider) specializedOwners.set(this, 'openrouter');
     // Validate the base without having to infer the operation from the provider's label.
     const base = config.baseUrl || 'https://openrouter.ai/api/v1/';
     try {
@@ -7414,6 +7419,7 @@ export class OpenRouterProvider extends AiProvider {
     this.imageBase = explicitOpenRouterImageApi(new URL(rawBase).pathname) ? rawBase : baseUrl;
     if (new.target === OpenRouterProvider) {
       nativeOpenRouterReplay.add(this); nativeOpenRouterCompletions.add(this); bindChatCatalogue(this, 'openrouter');
+      specializedOwners.set(this, 'openrouter');
       if (OPENROUTER_COMPLETION_MODELS.length + OPENROUTER_MESSAGE_MODELS.length <= 500) {
         registerPublishedModelReader(this, nativeOpenRouterPublishedModels, id => this.#publishedModels(id));
       }
@@ -7649,6 +7655,7 @@ abstract class AiGatewayProvider extends AiProvider {
     this.gatewayHeaders = Object.freeze(Object.fromEntries(headers));
     if (native) {
       nativeAiGatewayProviders.add(this); bindChatCatalogue(this, gateway);
+      if (gateway === 'vercel-ai-gateway') specializedOwners.set(this, gateway);
       registerNativeOutputBudget(this, () => { const selected = captureNativeConfiguredModel(this.config, profile.id); return (options, messages) => prepareGatewayOutputBudget(gateway, selected, options, messages); });
     }
   }

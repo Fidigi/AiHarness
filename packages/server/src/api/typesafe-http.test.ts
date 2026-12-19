@@ -17,7 +17,9 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
   const classifyCode = `const model = (await models.getAvailableOfType('classifier')).find(model => model.id === 'safe-native::jev-latest');
     if (!model) throw new Error('TypeSafe unavailable');
     const result = await models.classify({model:model.id,input:'reviewed',labels:['safe','review']}); store('label',result.label); return result;`;
-  const gatewayCode = `const model = (await models.getAvailableOfType('classifier')).find(model => model.id === 'vercel-native::typesafe-ai/jev');
+  const gatewayCode = `const available = await models.getAvailableOfType('classifier');
+    if (available.some(row => row.id === 'vercel-native::liquid/d1')) throw Error('Retired gateway classifier');
+    const model = available.find(model => model.id === 'vercel-native::typesafe-ai/jev');
     if (!model) throw new Error('Vercel classifier unavailable');
     const result = await models.classify({model:model.id,input:'reviewed',labels:['safe','review']}); store('label',result.label); return result;`;
   const calls: Array<{ url?: string; auth?: string; body: Record<string, any> }> = [];

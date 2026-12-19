@@ -3,6 +3,7 @@ import type { ModelPricing, TokenUsage } from '../types/index.js';
 import { copyQuestionClassificationRequest, copyQuestionAnswers, type QuestionClassificationRequest, type QuestionClassificationResult } from './classification-questions.js';
 import { calculatePublishedModelCost } from './model-metadata.js';
 import { codemodeClassifierAffinity } from './classifier-affinity.js';
+import { withdrawnOperation } from './specialized-withdrawals.js';
 
 /** AiHarness-owned SDK contract. Descriptors never contain endpoints or credentials. */
 export type SpecializedModelType = 'classifier' | 'image';
@@ -122,6 +123,7 @@ export class SpecializedModels {
       const seen = new Set<string>();
       return candidates.flatMap(candidate => {
         if (!object(candidate) || candidate.type !== type || !text(candidate.id, 500) || !text(candidate.model, 500)) return [];
+        if (withdrawnOperation(this.provider, type, candidate.model)) return [];
         const id = this.redact(candidate.id); const model = this.redact(candidate.model);
         if (!text(id, 500) || !text(model, 500) || seen.has(id)) return [];
         seen.add(id);
