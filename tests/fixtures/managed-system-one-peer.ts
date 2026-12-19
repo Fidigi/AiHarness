@@ -8,6 +8,7 @@ export const managedSystemOnePeers = [
 ] as const;
 
 export const managedSystemOneAuxiliaryPrompt = 'classify with the named auxiliary Zen';
+export const vercelAuxiliaryPrompt = 'classify text with the named auxiliary Vercel';
 
 /** Synthetic wire peer shared by the emitted host consumers. Never calls a vendor. */
 export async function managedSystemOnePeer(auxiliaryZen = 'native-opencode') {
@@ -18,6 +19,14 @@ export async function managedSystemOnePeer(auxiliaryZen = 'native-opencode') {
     try {
       let text = ''; for await (const chunk of request) { text += chunk; if (text.length > 200000) throw new Error('Oversized fixture body'); }
       const body = JSON.parse(text), url = request.url ?? '';
+      if (url === '/vercel-ai-gateway/typesafe/v1/systemone') {
+        if (request.method !== 'POST' || body.model !== 'subquadratic/subq-snap-1.2' || body.state?.sample !== true
+          || body.questions?.approved?.type !== 'noul' || request.headers['x-opencode-session'] || request.headers['x-api-key']) throw new Error('Unexpected Vercel classifier request');
+        calls.push({ path: url, key: request.headers.authorization, model: body.model });
+        response.setHeader('content-type', 'application/json');
+        response.end(JSON.stringify({ answers: { approved: { type: 'noul', noul: 0.75 } }, usage: { input_tokens: 10, output_tokens: 2 } }));
+        return;
+      }
       const owner = managedSystemOnePeers.find(row => url.startsWith(`/${row.dialect}/v1/`));
       if (!owner || request.method !== 'POST') throw new Error('Unexpected fixture request');
       const classifier = url.endsWith('/systemone'), affinity = request.headers['x-opencode-session'];
@@ -38,7 +47,9 @@ export async function managedSystemOnePeer(auxiliaryZen = 'native-opencode') {
       const done = body.messages.some((item: { role: string }) => item.role === 'tool');
       const auxiliary = body.messages.some((item: { role: string; content?: string }) => item.role === 'user' && item.content === managedSystemOneAuxiliaryPrompt);
       const model = auxiliary ? `${auxiliaryZen}::${managedSystemOnePeers[0].decision}` : owner.decision;
-      const code = `const id=${JSON.stringify(model)};
+      const vercel = body.messages.some((item: { role: string; content?: string }) => item.role === 'user' && item.content === vercelAuxiliaryPrompt);
+      const code = vercel ? `const result=await models.classifyQuestions({model:'native-vercel-ai-gateway::subquadratic/subq-snap-1.2',state:{sample:true},questions:{approved:{type:'boolean',prompt:'Approved?'}}});
+        if (result.answers.approved.value) text('classified');` : `const id=${JSON.stringify(model)};
         const descriptor=(await models.getAvailableOfType('classifier')).find(model=>model.id===id);
         if (!descriptor || descriptor.api!=='typesafe-system-one' || !descriptor.imageInput) throw Error('Missing native descriptor');
         const result=await models.classifyQuestions({model:id,state:{sample:true},questions:{approved:{type:'boolean',prompt:'Approved?'}},images:[{mediaType:'image/png',data:${JSON.stringify(png)}}]});

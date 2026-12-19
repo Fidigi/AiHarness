@@ -17,9 +17,10 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
   const classifyCode = `const model = (await models.getAvailableOfType('classifier')).find(model => model.id === 'safe-native::jev-latest');
     if (!model) throw new Error('TypeSafe unavailable');
     const result = await models.classify({model:model.id,input:'reviewed',labels:['safe','review']}); store('label',result.label); return result;`;
-  const gatewayCode = `const available = await models.getAvailableOfType('classifier');
+  let gatewayModel = 'typesafe-ai/jev';
+  const gatewayCode = () => `const available = await models.getAvailableOfType('classifier');
     if (available.some(row => row.id === 'vercel-native::liquid/d1')) throw Error('Retired gateway classifier');
-    const model = available.find(model => model.id === 'vercel-native::typesafe-ai/jev');
+    const model = available.find(model => model.id === 'vercel-native::${gatewayModel}');
     if (!model) throw new Error('Vercel classifier unavailable');
     const result = await models.classify({model:model.id,input:'reviewed',labels:['safe','review']}); store('label',result.label); return result;`;
   const calls: Array<{ url?: string; auth?: string; body: Record<string, any> }> = [];
@@ -35,7 +36,7 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
         response.end(JSON.stringify({ usage: { prompt_tokens: 10, completion_tokens: 2 }, choices: [{ message: { images: [{ image_url: { url: `data:image/png;base64,${png}` } }] } }] })); return;
       }
       if (request.url === '/typesafe%2Fowner/v1/systemone' || request.url === '/gateway%2Fowner/typesafe/v1/systemone') {
-        expect(body).toMatchObject({ model: request.url === '/typesafe%2Fowner/v1/systemone' ? 'jev-latest' : 'typesafe-ai/jev', state: { input: 'reviewed' }, questions: { label: { type: 'choice', criteria: { safe: 'safe', review: 'review' } } } });
+        expect(body).toMatchObject({ model: request.url === '/typesafe%2Fowner/v1/systemone' ? 'jev-latest' : gatewayModel, state: { input: 'reviewed' }, questions: { label: { type: 'choice', criteria: { safe: 'safe', review: 'review' } } } });
         response.writeHead(200, { 'content-type': 'application/json' });
         response.end(JSON.stringify({ answers: { label: { type: 'choice', choice: 'safe', confidence: 0.8, probabilities: { safe: 0.8, review: 0.2 } } }, usage: { input_tokens: 10, output_tokens: 2 } })); return;
       }
@@ -46,7 +47,7 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
       const withdrawn = tool?.content.includes('TypeSafe unavailable');
       if (tool && !withdrawn) expect(tool.content).toContain(generating ? 'image/png' : '"label":"safe"');
       const delta = tool ? { content: withdrawn ? 'auxiliary-unavailable' : 'native-typesafe-http-ok' }
-        : { tool_calls: [{ index: 0, id: 'specialized', type: 'function', function: { name: 'codemode', arguments: JSON.stringify({ code: generating ? imageCode : gateway ? gatewayCode : classifyCode }) } }] };
+        : { tool_calls: [{ index: 0, id: 'specialized', type: 'function', function: { name: 'codemode', arguments: JSON.stringify({ code: generating ? imageCode : gateway ? gatewayCode() : classifyCode }) } }] };
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       response.end([{ choices: [{ delta }] }, { choices: [{ delta: {}, finish_reason: tool ? 'stop' : 'tool_calls' }], usage: { prompt_tokens: 6, completion_tokens: 2 } }]
         .map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n');
@@ -92,7 +93,7 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
         expect(details).toBeDefined();
         if (available) {
           expect(tool.isError).not.toBe(true); expect(tool.usage?.totalTokens).toBe(12);
-          const cost = kind === 'image' ? expect.closeTo((10 * 0.3 + 2 * 30) / 1e6, 12) : kind === 'gateway' ? expect.closeTo(0.00000042, 12) : 0;
+          const cost = kind === 'image' ? expect.closeTo((10 * 0.3 + 2 * 30) / 1e6, 12) : kind === 'gateway' ? expect.closeTo(restart ? 0.0000004 : 0.00000042, 12) : 0;
           expect(details).toMatchObject({ store: kind === 'image' ? { mediaType: 'image/png' } : { label: 'safe' }, costComplete: true, usage: { totalTokens: 12, costUsd: cost },
             nestedCalls: [{ kind: kind === 'gateway' ? 'classifier' : kind, state: 'completed', usage: { totalTokens: 12, costUsd: cost } }] });
           expect(state.session.usage?.totalTokens).toBe(28);
@@ -113,6 +114,7 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
           baseUrl: `http://127.0.0.1:${(wire.address() as { port: number }).port}/gateway%2Fowner` })).status).toBe(201);
         await run(true, 'gateway');
       } else {
+        gatewayModel = 'nace-ai/drex-max-v1.2';
         await run(true, 'gateway');
         expect((await fetch(base + '/api/provider-registry/auth/safe-native', { method: 'DELETE', headers })).status).toBe(200);
         await run(false);

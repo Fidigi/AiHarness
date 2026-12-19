@@ -4181,7 +4181,9 @@ it('dispatches native Cloudflare classifiers through installed public declaratio
 
 it('dispatches native TypeSafe classifiers through installed public declarations, runtime and guest bridge', async () => {
   await writeFile(path.join(consumer, 'typesafe-public.ts'), `
-    import { TypesafeProvider, TYPESAFE_CLASSIFIER_MODEL, SpecializedModelError, SpecializedModels, type AiProvider, type SpecializedModel, type ModelPricing, type QuestionClassificationResult, type TokenUsage, type NativeClassifierQuestion, type NativeClassifierRequest, type NativeClassifierAnswer, type NativeClassifierResult } from '@ai-harness/core';
+    import { TypesafeProvider, TYPESAFE_CLASSIFIER_MODEL, VERCEL_AI_GATEWAY_CLASSIFIER_MODELS, SpecializedModelError, SpecializedModels, type AiProvider, type SpecializedModel, type ModelPricing, type QuestionClassificationResult, type TokenUsage, type NativeClassifierQuestion, type NativeClassifierRequest, type NativeClassifierAnswer, type NativeClassifierResult } from '@ai-harness/core';
+    // @ts-expect-error gateway descriptors cannot be appended through the public SDK
+    VERCEL_AI_GATEWAY_CLASSIFIER_MODELS.push(VERCEL_AI_GATEWAY_CLASSIFIER_MODELS[0]);
     const native = new TypesafeProvider({ type: 'operator-typesafe', apiKey: 'disposable' });
     const provider: AiProvider = native;
     const bridge = new SpecializedModels(provider);
@@ -4213,7 +4215,7 @@ it('dispatches native TypeSafe classifiers through installed public declarations
     import assert from 'node:assert/strict';
     import { createServer } from 'node:http';
     import { fileURLToPath } from 'node:url';
-    import { TypesafeProvider, TYPESAFE_CLASSIFIER_MODEL, SpecializedModelError, SpecializedModels, runCodemode, closeProviderNetworkDispatchers } from '@ai-harness/core';
+    import { TypesafeProvider, TYPESAFE_CLASSIFIER_MODEL, VercelAiGatewayProvider, SpecializedModelError, SpecializedModels, runCodemode, closeProviderNetworkDispatchers } from '@ai-harness/core';
     assert.ok(fileURLToPath(import.meta.resolve('@ai-harness/core')).startsWith(${JSON.stringify(path.join(consumer, 'node_modules', '@ai-harness', 'core') + path.sep)}));
     const calls = []; let malformed = false, scalar = false;
     const server = createServer(async (request, response) => {
@@ -4257,6 +4259,15 @@ it('dispatches native TypeSafe classifiers through installed public declarations
       assert.equal(rejected.stopReason, 'error'); assert.deepEqual(rejected.answers, {});
       assert.equal(rejected.errorMessage, 'Invalid System One response.'); assert.equal(rejected.usage.totalTokens, 12);
       assert.equal(calls.length, 6);
+      scalar = false; malformed = false;
+      const gateway = new VercelAiGatewayProvider({ type: 'operator-vercel', apiKey: 'synthetic-installed-gateway', baseUrl: 'http://127.0.0.1:' + server.address().port + '/gateway' });
+      const auxiliary = new SpecializedModels(provider, undefined, undefined, () => new Map([['second', gateway]]));
+      const routed = await auxiliary.classifyQuestions({ ...request, model: 'second::baseten/groundhog-1' });
+      assert.equal(routed.answers.approved.value, true); assert.equal(routed.usage.costUsd, 10 * 0.035 / 1e6);
+      assert.equal(calls[6].body.model, 'baseten/groundhog-1'); assert.equal(calls[6].url, '/gateway/typesafe/v1/systemone');
+      assert.equal(calls[6].authorization, 'Bearer synthetic-installed-gateway');
+      await assert.rejects(auxiliary.classifyQuestions({ ...request, model: 'second::liquid/d1' }), /not available/);
+      assert.equal(calls.length, 7);
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed TypeSafe classifier OK');
   `);

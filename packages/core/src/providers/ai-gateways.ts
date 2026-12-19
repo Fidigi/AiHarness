@@ -33,10 +33,23 @@ function profiles(data: unknown): readonly AiGatewayProfile[] {
     pricingTiers: (row.cost.tiers ?? []).map(tier => ({ inputTokensAbove: tier.inputTokensAbove, ...price(tier) })),
     ...(row.inputLimits ? { declaredInputLimits: structuredClone(row.inputLimits) } : {}) })));
 }
-const cf = profiles(cloudflare), vc = profiles(vercel);
+// Append the five released text-only System One profiles without rewriting the pinned gateway snapshot.
+function classifier(id: string, name: string, contextWindow: number, input: number): Raw {
+  return { id, name, contextWindow, api: 'typesafe-system-one', type: 'classifier', input: ['text'],
+    cost: { input, output: 0, cacheRead: 0, cacheWrite: 0 } };
+}
+const additions = [
+  classifier('baseten/bison-1', 'Bison-1', 131072, 0.1),
+  classifier('baseten/groundhog-1', 'Groundhog-1', 131072, 0.035),
+  classifier('liquid/d1.3-ultra', 'Liquid d1.3 Ultra', 65536, 0.042),
+  classifier('nace-ai/drex-max-v1.2', 'Drex Max v1.2', 262144, 0.04),
+  classifier('subquadratic/subq-snap-1.2', 'SubQ Snap 1.2', 393216, 0.04),
+];
+export const vercelSplitUsageClassifiers = Object.freeze(additions.map(row => row.id));
+const cf = profiles(cloudflare), vc = profiles({ ...vercel, additions });
 export const CLOUDFLARE_AI_GATEWAY_MODELS = Object.freeze(cf.filter(model => model.type === 'chat'));
 export const VERCEL_AI_GATEWAY_MODELS = Object.freeze(vc.filter(model => model.type === 'chat'));
-export const VERCEL_AI_GATEWAY_CLASSIFIER_MODELS = Object.freeze(vc.filter(model => model.type === 'classifier').map(model => ({ id: model.id, name: model.name,
+export const VERCEL_AI_GATEWAY_CLASSIFIER_MODELS = Object.freeze(vc.filter(model => model.type === 'classifier').map(model => Object.freeze({ id: model.id, name: model.name,
   type: 'classifier' as const, api: 'typesafe-system-one' as const, contextWindow: model.contextWindow, ...(model.pricing ? { pricing: model.pricing } : {}), imageInput: model.declaredInput.includes('image') })));
 export function gatewayModels(gateway: AiGatewayId): readonly AiGatewayProfile[] { return gateway === 'cloudflare-ai-gateway' ? cf : vc; }
 export function gatewayProfile(gateway: AiGatewayId, model: string): AiGatewayProfile {

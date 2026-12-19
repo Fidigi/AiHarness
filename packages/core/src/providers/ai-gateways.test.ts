@@ -69,7 +69,7 @@ describe('explicit native AI gateways', () => {
     const cloud = new CloudflareAiGatewayProvider({ type: 'operator', apiKey: key, accountId: 'synthetic-account', gatewayId: 'synthetic-gateway' });
     const vercel = new VercelAiGatewayProvider({ type: 'operator-vercel', apiKey: key });
     expect(cloud.getPublishedModels()).toHaveLength(57); expect(vercel.getPublishedModels()).toHaveLength(245);
-    expect(VERCEL_AI_GATEWAY_CLASSIFIER_MODELS).toHaveLength(6); expect(vercel.getSpecializedModels().filter(model => !model.virtual)).toHaveLength(6);
+    expect(VERCEL_AI_GATEWAY_CLASSIFIER_MODELS).toHaveLength(11); expect(vercel.getSpecializedModels().filter(model => !model.virtual)).toHaveLength(11);
     for (const [gateway, hash] of [[cf, '388aefd2f1e5c5b0783673de1acda4a7ea8de853ebb5beeeede9646a90159a2a'], [vc, '06e7ea1513bdcd3697b1b71f2b42654f8529d2c4d1c67cba8849053c04735c54']] as const) {
       const bytes = await readFile(new URL(`./data/${gateway}.json`, import.meta.url)); expect(createHash('sha256').update(bytes).digest('hex')).toBe(hash);
       const original = Object.values(JSON.parse(bytes.toString()) as Record<string, Record<string, any>>).flatMap(rows => Object.values(rows));
@@ -224,13 +224,19 @@ describe('explicit native AI gateways', () => {
     expect(calls.at(-1)!.body.messages.find((message: any) => message.role === 'assistant').content).toContainEqual({ type: 'thinking', thinking: 'visible', signature: '' });
   });
 
-  it.each(['convaiinnovations/laya', 'typesafe-ai/jev'])('routes native Vercel System One %s without a chat alias or zero-price certificate', async model => {
+  it.each([
+    ['convaiinnovations/laya', undefined], ['typesafe-ai/jev', 0.042], ['baseten/bison-1', 0.1], ['baseten/groundhog-1', 0.035],
+    ['liquid/d1.3-ultra', 0.042], ['nace-ai/drex-max-v1.2', 0.04], ['subquadratic/subq-snap-1.2', 0.04],
+  ] as const)('routes native Vercel System One %s without a chat alias or zero-price certificate', async (model, rate) => {
     const { baseUrl, calls } = await fixture(), provider = new VercelAiGatewayProvider({ type: 'vercel-owned', apiKey: key, baseUrl });
     const result = await provider.classify({ model, input: 'probe', labels: ['yes', 'no'] }); expect(result).toMatchObject({ label: 'yes', usage: { totalTokens: 12 } });
     expect(calls[0]).toMatchObject({ url: '/owned/typesafe/v1/systemone', headers: { authorization: `Bearer ${key}` }, body: { model, state: { input: 'probe' } } });
     expect(calls[0]!.headers['x-api-key']).toBeUndefined();
-    if (model.endsWith('laya')) expect(result.usage?.costUsd).toBeUndefined(); else expect(result.usage?.costUsd).toBeCloseTo(0.00000042);
+    if (rate === undefined) expect(result.usage?.costUsd).toBeUndefined(); else expect(result.usage?.costUsd).toBeCloseTo(10 * rate / 1e6, 12);
+    expect(await provider.getAvailableModels()).not.toContain(model);
     await expect(provider.chat([user()], { model })).rejects.toThrow('Gateway request failed.');
+    await expect(provider.classify({ model, input: 'probe', labels: ['yes'], images: [{ mediaType: 'image/png', data: 'iVBORw0KGgo=' }] })).rejects.toThrow('does not support image');
+    expect(calls).toHaveLength(1);
   });
 
   it.each([cfA, cfC, cfR])('refuses incomplete %s transport before successful completion', async model => {

@@ -10,16 +10,18 @@ const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 const cases = [
   { provider: 'cloudflare-ai-gateway', model: 'claude-fable-5', api: 'a', mode: 'print' },
   { provider: 'cloudflare-ai-gateway', model: 'workers-ai/@cf/deepseek-ai/deepseek-v4-flash-0731', api: 'c', mode: 'json' },
-  { provider: 'cloudflare-ai-gateway', model: 'gpt-4.1', api: 'r', mode: 'rpc' },
+  { provider: 'cloudflare-ai-gateway', model: 'gpt-4.1', api: 'r', mode: 'rpc', classifier: 'typesafe-ai/jev' },
+  { provider: 'cloudflare-ai-gateway', model: 'gpt-4.1', api: 'r', mode: 'rpc', classifier: 'baseten/bison-1' },
   { provider: 'vercel-ai-gateway', model: 'alibaba/qwen-3-14b', api: 'a', mode: 'print' },
 ] as const;
-it.each(cases)('executes native $provider $api through $mode without compatible auth or auxiliary service borrowing', async scenario => {
+it.each(cases)('executes native $provider $api through $mode without compatible auth or auxiliary service borrowing (case %#)', async scenario => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-gateways-cli-')), cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
   const key = 'synthetic-gateway-cli', serviceKey = 'synthetic-gateway-cli-systemone';
   const pair = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `opaque-gateway-cli-${index}` }));
+  const classifier = scenario.mode === 'rpc' ? scenario.classifier : undefined;
   const code = `const available=await models.getAvailableOfType('classifier');
     if(available.some(model=>model.id==='vercel-ai-gateway::liquid/d1')) throw new Error('Retired gateway classifier');
-    const model=available.find(model=>model.id==='vercel-ai-gateway::typesafe-ai/jev');
+    const model=available.find(model=>model.id==='vercel-ai-gateway::${classifier}');
     if(!model) throw new Error('Gateway classifier missing'); const result=await models.classify({model:model.id,input:'reviewed',labels:['safe','review']}); store('label',result.label); return result;`;
   const calls: Array<{ url?: string; key?: string; body: Record<string, any> }> = []; let fixtureError: unknown;
   const wire = createServer(async (request, response) => {
@@ -27,7 +29,8 @@ it.each(cases)('executes native $provider $api through $mode without compatible 
       expect(request.method).toBe('POST'); let text = ''; for await (const chunk of request) { text += chunk; expect(text.length).toBeLessThan(2_000_000); }
       const body = JSON.parse(text);
       if (request.url === '/service/typesafe/v1/systemone') {
-        expect(request.headers.authorization).toBe(`Bearer ${serviceKey}`); expect(body).toMatchObject({ model: 'typesafe-ai/jev', state: { input: 'reviewed' } });
+        expect(request.headers.authorization).toBe(`Bearer ${serviceKey}`); expect(body).toMatchObject({ model: classifier, state: { input: 'reviewed' } });
+        expect(request.headers['cf-aig-authorization']).toBeUndefined(); expect(request.headers['x-api-key']).toBeUndefined();
         calls.push({ url: request.url, key: serviceKey, body }); response.setHeader('content-type', 'application/json');
         response.end(JSON.stringify({ answers: { label: { type: 'choice', choice: 'safe', confidence: 0.8, probabilities: { safe: 0.8, review: 0.2 } } }, usage: { input_tokens: 10, output_tokens: 2 } })); return;
       }
@@ -96,7 +99,7 @@ it.each(cases)('executes native $provider $api through $mode without compatible 
     }
     if (scenario.mode === 'rpc') {
       const tool = entries.find(entry => entry.role === 'tool'); expect(tool?.metadata?.codemode).toMatchObject({ store: { label: 'safe' }, costComplete: true,
-        usage: { totalTokens: 12, costUsd: expect.closeTo(0.00000042, 12) }, nestedCalls: [{ kind: 'classifier', state: 'completed', usage: { totalTokens: 12 } }] });
+        usage: { totalTokens: 12, costUsd: expect.closeTo(classifier === 'baseten/bison-1' ? 0.000001 : 0.00000042, 12) }, nestedCalls: [{ kind: 'classifier', state: 'completed', usage: { totalTokens: 12 } }] });
       expect(calls.map(call => call.url)).toEqual(['/gateway/openai/responses', '/service/typesafe/v1/systemone', '/gateway/openai/responses']);
     }
     for (const secret of [key, serviceKey]) { expect(result.stdout + result.stderr).not.toContain(secret); expect(JSON.stringify(entries)).not.toContain(secret); }

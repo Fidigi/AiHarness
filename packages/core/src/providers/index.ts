@@ -118,7 +118,7 @@ import { OPENROUTER_IMAGE_MODELS, OPENROUTER_CHAT_IMAGE_API, OPENROUTER_DEDICATE
 export { OPENROUTER_IMAGE_MODELS } from './openrouter-images-metadata.js';
 import { copyNativeImageRequest, openRouterImagesBody, openRouterImagesOutput, openRouterImagesUsage, type NativeImageRequest, type NativeImageResult } from './openrouter-images.js';
 import { copyNativeClassifierRequest, parseSystemOneAnswers, type NativeClassifierRequest, type NativeClassifierResult } from './native-classification.js';
-import { VERCEL_AI_GATEWAY_CLASSIFIER_MODELS, gatewayModels, gatewayProfile, gatewayBase, gatewayEndpoint,
+import { VERCEL_AI_GATEWAY_CLASSIFIER_MODELS, vercelSplitUsageClassifiers, gatewayModels, gatewayProfile, gatewayBase, gatewayEndpoint,
   gatewayThinking, gatewayUsage, prepareGatewayMessage, prepareGatewayCompletion, prepareGatewayResponse, prepareGatewayOutputBudget,
   type AiGatewayConfig, type AiGatewayId, type AiGatewayProfile } from './ai-gateways.js';
 import { gatewayReplayScope, gatewayReplayHistory, sealGatewayResponse, sealGatewayCall } from './gateway-replay.js';
@@ -7640,7 +7640,10 @@ class AiGatewayResponsesDelegate extends OpenAiResponsesProvider {
   }
 }
 class VercelGatewayClassifierDelegate extends NativeClassifierProvider {
-  constructor(config: ProviderConfig, endpoint: string) { super(config, 'Vercel AI Gateway classifiers', endpoint); }
+  constructor(config: ProviderConfig, endpoint: string) {
+    super(config, 'Vercel AI Gateway classifiers', endpoint, config.model && vercelSplitUsageClassifiers.includes(config.model)
+      ? { profiles: VERCEL_AI_GATEWAY_CLASSIFIER_MODELS } : undefined);
+  }
 }
 abstract class AiGatewayProvider extends AiProvider {
   private readonly root: string;
