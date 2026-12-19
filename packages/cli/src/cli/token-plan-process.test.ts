@@ -9,6 +9,8 @@ import { expect, it } from 'vitest';
 const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 it.each([
   { provider: 'qwen-token-plan-individual', model: 'qwen3.8-flash', mode: 'print', effort: 'xhigh' },
+  { provider: 'qwen-token-plan-individual', model: 'deepseek-v4-pro-0813', mode: 'rpc', effort: 'low' },
+  { provider: 'qwen-token-plan-cn', model: 'kimi-k2.7-code', mode: 'rpc', effort: undefined },
   { provider: 'qwen-token-plan-individual', model: 'qwen4-max', mode: 'json', effort: 'high' },
   { provider: 'xiaomi-token-plan-cn', model: 'mimo-v2.5', mode: 'json', effort: 'high' },
   { provider: 'zai-coding-cn', model: 'glm-5.3', mode: 'rpc', effort: 'high' },
@@ -38,7 +40,7 @@ it.each([
     const run = (resume = false) => new Promise<{ code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((resolve, reject) => {
       const child = spawn(process.execPath, [cli, '--approve', '--offline', '--no-extensions', '--session-dir', sessions,
         ...(model === 'qwen4-max' ? ['--session-id', 'indexed-plan'] : []),
-        '--model', `${provider}/${model}`, '--thinking', 'high', ...(mode === 'print' ? ['--print'] : ['--mode', mode]), ...(mode === 'rpc' ? [] : ['hello'])], {
+        '--model', `${provider}/${model}`, '--thinking', effort === 'low' ? 'low' : 'high', ...(mode === 'print' ? ['--print'] : ['--mode', mode]), ...(mode === 'rpc' ? [] : ['hello'])], {
         cwd, env: { PATH: process.env.PATH, HOME: path.join(root, 'home'), TMPDIR: root, NO_COLOR: '1', AI_HARNESS_AGENT_DIR: agent,
           [`${prefix}_API_KEY`]: resume ? `${key}-new` : key, [`${prefix}_BASE_URL`]: `http://127.0.0.1:${(wire.address() as { port: number }).port}/${resume ? 'replacement' : 'plan%2Fowned'}/v1` }, stdio: ['pipe', 'pipe', 'pipe'],
       });
@@ -53,15 +55,21 @@ it.each([
     expect(result.stdout).toContain('native-plan-cli-ok'); expect(result.stdout + result.stderr).not.toContain(key);
     if (mode !== 'print') {
       const records = result.stdout.trim().split('\n').map(line => JSON.parse(line));
+      if (model === 'kimi-k2.7-code') expect(records.find(record => record.id === 'plan-state')?.data.model)
+        .toMatchObject({ id: model, contextWindow: 262144, maxTokens: 16384 });
       expect(records.find(record => record.type === 'message_end' && record.message?.role === 'assistant')?.message)
         .toMatchObject({ provider, model, api: 'openai-completions' });
     }
     expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatchObject({ url: '/plan%2Fowned/v1/chat/completions', auth: `Bearer ${key}`, body: { model, stream: true, reasoning_effort: effort } });
+    expect(calls[0]).toMatchObject({ url: '/plan%2Fowned/v1/chat/completions', auth: `Bearer ${key}`, body: { model, stream: true } });
+    if (effort) expect(calls[0].body.reasoning_effort).toBe(effort);
+    else expect(calls[0].body).not.toHaveProperty('reasoning_effort');
     if (provider.startsWith('qwen-')) { expect(calls[0].body.enable_thinking).toBe(true); expect(calls[0].body).not.toHaveProperty('thinking'); expect(calls[0].body).not.toHaveProperty('store'); }
     else if (provider.startsWith('xiaomi-')) expect(calls[0].body).toMatchObject({ thinking: { type: 'enabled' }, store: false });
     else expect(calls[0].body).toMatchObject({ thinking: { type: 'enabled', clear_thinking: false }, tool_stream: true });
-    expect(calls[0].body).not.toHaveProperty('max_tokens'); expect(calls[0].body).not.toHaveProperty('max_completion_tokens');
+    expect(calls[0].body).not.toHaveProperty('max_tokens');
+    if (model === 'kimi-k2.7-code') expect(calls[0].body.max_completion_tokens).toBe(16384);
+    else expect(calls[0].body).not.toHaveProperty('max_completion_tokens');
     const entries = (await Promise.all((await readdir(sessions)).filter(name => name.endsWith('.jsonl')).map(name => readFile(path.join(sessions, name), 'utf8'))))
       .flatMap(text => text.trim().split('\n').map(line => JSON.parse(line)));
     expect(entries).toContainEqual(expect.objectContaining({ role: 'assistant', provider, model, api: 'openai-completions', usage: expect.objectContaining({ inputTokens: 6, cacheReadTokens: 4, outputTokens: 2, totalTokens: 12 }) }));

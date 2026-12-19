@@ -393,6 +393,9 @@ await sdk.newSession();`);
       const model = 'deepseek-v4-pro', type = 'qwen-token-plan';
       const provider = slot => new QwenTokenPlanProvider({ model, type, providerMaxRetries: 0,
         baseUrl: 'http://127.0.0.1:4912' + slot, apiKey: 'synthetic-plan-' + slot });
+      const catalogue = provider(1).getPublishedModels();
+      assert.equal(catalogue.find(row => row.id === 'kimi-k2.7-code').maxOutputTokens, 16384);
+      for (const id of ['deepseek-v4-flash-0731', 'deepseek-v4-pro-0813']) assert.equal(catalogue.find(row => row.id === id).thinkingLevelMap.low, 'low');
       const signatures = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: 'private-plan-' + index }));
       const calls = [];
       globalThis.fetch = async (url, init) => {

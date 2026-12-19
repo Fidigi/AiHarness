@@ -66,6 +66,8 @@ test('new chats without a model use the current Baseten, Hugging Face and Z.ai C
 for (const { title, id, dialect: nativeDialect, name, model, count } of [
   { title: 'Settings saves a native mixed dialect and sends its Google conversation without extension injection',
     id: 'native-zen', dialect: 'opencode', name: 'Native Zen', model: 'gemini-3.1-pro', count: 83 },
+  { title: 'Settings imports the Qwen CN Kimi cap and sends low effort on dated DeepSeek',
+    id: 'native-qwen-cn', dialect: 'qwen-token-plan-cn', name: 'Native Qwen CN', model: 'deepseek-v4-pro-0813', count: 21 },
   { title: 'Settings saves native Cloudflare AI Gateway and preserves indexed Completions after tenant rotation',
     id: 'native-cf', dialect: 'cloudflare-ai-gateway', name: 'Native Cloudflare Gateway', model: 'workers-ai/@cf/openai/gpt-oss-120b', count: 57 },
   { title: 'Settings saves native OpenCode Go and sends its Hy4 Flash conversation without extension injection',
@@ -75,7 +77,8 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
 ]) test(title, async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-settings-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), hy4 = model === 'hy4-flash', argon = model === 'gemini-4-argon';
-  const key = 'synthetic-native-settings-key', gateway = nativeDialect === 'cloudflare-ai-gateway';
+  const key = 'synthetic-native-settings-key', gateway = nativeDialect === 'cloudflare-ai-gateway', qwen = nativeDialect === 'qwen-token-plan-cn';
+  const completions = hy4 || gateway || qwen;
   const pair = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `private-web-gateway-${index}` }));
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
   const previous = names.map(name => process.env[name]);
@@ -86,16 +89,16 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
   const wire = createServer(async (request, response) => {
     try {
       const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk));
-      calls.push({ url: request.url, key: gateway ? request.headers['cf-aig-authorization'] : hy4 ? request.headers.authorization : request.headers['x-goog-api-key'], body: JSON.parse(Buffer.concat(chunks).toString()) });
+      calls.push({ url: request.url, key: gateway ? request.headers['cf-aig-authorization'] : completions ? request.headers.authorization : request.headers['x-goog-api-key'], body: JSON.parse(Buffer.concat(chunks).toString()) });
       if (gateway && calls.length === 2) expect(request.headers['x-tenant']).toBe('second');
       if (argon) { expect(request.headers.authorization).toBeUndefined(); expect(request.headers['x-api-key']).toBeUndefined(); }
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       if (gateway && calls.length === 1) for (const detail of pair) response.write(`data: ${JSON.stringify({ choices: [{ delta: { reasoning_details: [detail] } }] })}\n\n`);
-      const frame = hy4 || gateway ? { model, choices: [{ delta: { content: 'Native mixed Settings reply.' }, finish_reason: 'stop' }],
+      const frame = completions ? { model, choices: [{ delta: { content: 'Native mixed Settings reply.' }, finish_reason: 'stop' }],
         usage: { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 } }
         : { candidates: [{ content: { role: 'model', parts: [{ text: 'Native mixed Settings reply.' }] }, finishReason: 'STOP' }],
           usageMetadata: { promptTokenCount: 4, candidatesTokenCount: 1, totalTokenCount: 5 } };
-      response.end(`data: ${JSON.stringify(frame)}\n\n` + (hy4 || gateway ? 'data: [DONE]\n\n' : ''));
+      response.end(`data: ${JSON.stringify(frame)}\n\n` + (completions ? 'data: [DONE]\n\n' : ''));
     } catch (error) { fixtureError = error; response.statusCode = 500; response.end('Invalid native Settings fixture'); }
   });
   await mkdir(cwd); await new Promise<void>(resolve => wire.listen(0, '127.0.0.1', resolve));
@@ -129,12 +132,14 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
       card.getByRole('button', { name: 'Import models', exact: true }).click()]);
     expect(imported.status()).toBe(200); const models = await imported.json(); expect(models).toHaveLength(count); expect(calls).toEqual([]);
     if (hy4 || argon) expect(models).toContainEqual(expect.objectContaining({ id: model, contextWindow: 1048576, maxOutputTokens: 65536 }));
-    expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: id, model, thinking: 'high', toolPreset: 'chat-only' } } })).status()).toBe(200);
+    if (qwen) expect(models).toContainEqual(expect.objectContaining({ id: 'kimi-k2.7-code', contextWindow: 262144, maxOutputTokens: 16384 }));
+    expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: id, model, thinking: qwen ? 'low' : 'high', toolPreset: 'chat-only' } } })).status()).toBe(200);
     await page.reload(); await closeSettings(page); await page.getByRole('button', { name: 'New chat', exact: true }).click();
     const composer = page.getByRole('textbox', { name: 'Message composer' });
     await composer.fill('Native mixed request'); await composer.press('Enter');
     await expect(page.locator('.message.assistant')).toContainText('Native mixed Settings reply.');
-    expect(calls).toHaveLength(1); expect(calls[0]).toMatchObject(gateway ? { key: `Bearer ${key}`, url: '/owned/compat/chat/completions', body: { model } } : hy4 ? { key: `Bearer ${key}`, url: '/owned/v1/chat/completions', body: { model, reasoning_effort: 'high' } }
+    expect(calls).toHaveLength(1); expect(calls[0]).toMatchObject(qwen ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, enable_thinking: true, reasoning_effort: 'low' } }
+      : gateway ? { key: `Bearer ${key}`, url: '/owned/compat/chat/completions', body: { model } } : hy4 ? { key: `Bearer ${key}`, url: '/owned/v1/chat/completions', body: { model, reasoning_effort: 'high' } }
       : { key, url: `${argon ? '/owned' : '/owned/v1'}/models/${model}:streamGenerateContent?alt=sse`,
         body: { generationConfig: { thinkingConfig: { thinkingLevel: 'HIGH', includeThoughts: true }, ...(argon ? { maxOutputTokens: 65536 } : {}) } } });
     await page.reload(); await expect(page.locator('.message.assistant')).toContainText('Native mixed Settings reply.'); expect(calls).toHaveLength(1);

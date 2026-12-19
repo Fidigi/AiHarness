@@ -52,8 +52,9 @@ describe('explicit native regional/token-plan C integrations', () => {
     expect(provider.canDiscoverModels()).toBe(false); expect(provider.getModelApi()).toBe('openai-completions');
     expect(TOKEN_PLAN_BASE_URLS[plan]).toBe(rows[0]!.baseUrl);
     expect(provider.getPublishedModels().filter(row => !added.includes(row.id))).toEqual(rows.map(row => ({ id: row.id, name: row.name, api: row.api,
-      contextWindow: row.contextWindow, maxOutputTokens: row.maxTokens,
-      ...(row.thinkingLevelMap ? { thinkingLevelMap: row.thinkingLevelMap } : {}),
+      contextWindow: row.contextWindow, maxOutputTokens: row.id === 'kimi-k2.7-code' ? 16384 : row.maxTokens,
+      ...(row.thinkingLevelMap ? { thinkingLevelMap: ['deepseek-v4-flash-0731', 'deepseek-v4-pro-0813'].includes(row.id)
+        ? { ...row.thinkingLevelMap, low: 'low' } : row.thinkingLevelMap } : {}),
       ...(Object.values(row.cost).some(value => value > 0) ? { pricing: { inputPerMillion: row.cost.input, outputPerMillion: row.cost.output,
         cacheReadPerMillion: row.cost.cacheRead, cacheWritePerMillion: row.cost.cacheWrite } } : {}),
       capabilities: { reasoning: row.reasoning, imageInput: row.input.includes('image'), toolCalls: true } })));
@@ -94,6 +95,25 @@ describe('explicit native regional/token-plan C integrations', () => {
     }
     expect(provider.getConfiguredModel()).toBe(defaultModel);
     expect(calls).toHaveLength(2);
+  });
+
+  it.each(adapters.filter(([plan]) => plan.startsWith('qwen-')))('%s respects the narrower Kimi output limit without adding Individual access', async (plan, Adapter) => {
+    const provider = new Adapter({ type: 'operator', apiKey: 'synthetic-plan' }), model = 'kimi-k2.7-code';
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => reply(JSON.parse(String(init?.body)).stream === true));
+    for (const stream of [false, true]) {
+      if (plan === 'qwen-token-plan-individual') {
+        await expect(invoke(provider, stream, [user], { model })).rejects.toThrow('Token-plan chat model is not supported.');
+      } else {
+        await expect(invoke(provider, stream, [user], { model, maxTokens: 16385 })).rejects.toThrow('Invalid token-plan output limit.');
+        for (const maxTokens of [undefined, 16384, 128]) {
+          await invoke(provider, stream, [user], { model, thinking: 'high', maxTokens });
+          const body = JSON.parse(String(fetch.mock.calls.at(-1)![1]?.body));
+          expect(body).toMatchObject({ model, enable_thinking: true, max_completion_tokens: maxTokens ?? 16384 });
+          expect(body).not.toHaveProperty('reasoning_effort');
+        }
+      }
+    }
+    expect(fetch).toHaveBeenCalledTimes(plan === 'qwen-token-plan-individual' ? 0 : 6);
   });
 
   it.each(adapters)('%s uses exact plan endpoints, useful tools/plain replay and unknown pricing through both facades', async (plan, Adapter) => {
@@ -144,6 +164,9 @@ describe('explicit native regional/token-plan C integrations', () => {
   it.each([
     ['qwen-token-plan', 'qwen3.8-flash', 'high', 'xhigh'],
     ['qwen-token-plan-cn', 'deepseek-v4-flash', 'off', 'high'],
+    ['qwen-token-plan-cn', 'deepseek-v4-flash-0731', 'off', 'low'],
+    ['qwen-token-plan', 'deepseek-v4-pro-0813', 'low', 'low'],
+    ['qwen-token-plan-individual', 'deepseek-v4-pro-0813', 'off', 'low'],
     ['qwen-token-plan-individual', 'glm-5.2', 'off', 'high'],
     ['xiaomi-token-plan-cn', 'mimo-v2.5', 'off', undefined],
     ['zai-coding-cn', 'glm-5.3', 'off', 'low'],

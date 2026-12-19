@@ -75,6 +75,8 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
     { dialect: 'huggingface', model: 'Qwen/Qwen3.8-2.4T-A95B', api: 'c', count: 78 },
     { dialect: 'meta', model: 'muse-spark-1.3', api: 'r', count: 6 },
     { dialect: 'qwen-token-plan', model: 'qwen3.8-flash', api: 'c', count: 21 },
+    { dialect: 'qwen-token-plan-cn', model: 'deepseek-v4-flash-0731', api: 'c', count: 21 },
+    { dialect: 'qwen-token-plan', name: 'qwen-kimi', model: 'kimi-k2.7-code', api: 'c', count: 21 },
     { dialect: 'qwen-token-plan-individual', model: 'qwen4-max', api: 'c', count: 10 },
     { dialect: 'xiaomi-token-plan-cn', model: 'mimo-v2.5', api: 'c', count: 4 },
     { dialect: 'zai-coding-cn', model: 'glm-5.3', api: 'c', count: 4 },
@@ -93,7 +95,11 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       const body = JSON.parse(text), google = request.url?.includes(':streamGenerateContent');
       const model = google ? decodeURIComponent(request.url!.split('/models/')[1]!.split(':streamGenerateContent')[0]!) : body.model;
       const profile = profiles.find(row => row.model === model)!; expect(profile).toBeDefined();
-      if (profile.dialect === 'qwen-token-plan') expect(body).toMatchObject({ enable_thinking: true, reasoning_effort: 'low' });
+      if (profile.dialect === 'qwen-token-plan-cn') expect(body).toMatchObject({ enable_thinking: true, reasoning_effort: 'low' });
+      if (model === 'kimi-k2.7-code') {
+        expect(body).toMatchObject({ model, enable_thinking: false, max_completion_tokens: 16384 });
+        expect(body).not.toHaveProperty('reasoning_effort');
+      } else if (profile.dialect === 'qwen-token-plan') expect(body).toMatchObject({ enable_thinking: true, reasoning_effort: 'low' });
       if (profile.model === 'hy4-flash') {
         expect(request.url).toBe('/owned/v1/chat/completions');
         expect(body).toMatchObject({ reasoning_effort: 'none' }); expect(body).not.toHaveProperty('store');
@@ -160,6 +166,9 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
           capabilities: expect.objectContaining({ imageInput: true }), pricing: expect.objectContaining({ inputPerMillion: 0.07, outputPerMillion: 0.281, cacheReadPerMillion: 0.003 }) }));
         if (profile.model === 'gemini-4-argon') expect(models).toContainEqual(expect.objectContaining({ id: profile.model, contextWindow: 1048576, maxOutputTokens: 65536,
           capabilities: expect.objectContaining({ imageInput: true }), pricing: expect.objectContaining({ inputPerMillion: 4, outputPerMillion: 20, cacheReadPerMillion: 0.2 }) }));
+        if (profile.dialect === 'qwen-token-plan' || profile.dialect === 'qwen-token-plan-cn') {
+          expect(models).toContainEqual(expect.objectContaining({ id: 'kimi-k2.7-code', contextWindow: 262144, maxOutputTokens: 16384 }));
+        }
         if (profile.model === 'qwen4-max') expect((await post('/api/provider-registry/models', { provider: id, id: 'qwen4-max-preview' })).status).toBe(400);
         expect((await post(`/api/provider-registry/auth/${id}/test`, {})).status).toBe(409);
         expect((await post('/api/provider-registry/models', { provider: id, id: 'future/private' })).status).toBe(400);
@@ -195,7 +204,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       }
       await stop();
     }
-    expect(calls).toHaveLength(39); expect(fixtureError).toBeUndefined();
+    expect(calls).toHaveLength(45); expect(fixtureError).toBeUndefined();
     expect(calls.some(call => call.url?.endsWith('/v1/messages'))).toBe(true);
     expect(calls.some(call => call.url?.includes(':streamGenerateContent?alt=sse'))).toBe(true);
     expect(calls.some(call => call.url?.endsWith('/chat/completions'))).toBe(true);

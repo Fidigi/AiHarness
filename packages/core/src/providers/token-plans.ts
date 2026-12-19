@@ -34,9 +34,9 @@ function profile(id: string, name: string, contextWindow: number, maxOutputToken
 const qwen = Object.freeze([
   profile('deepseek-v3.2', 'DeepSeek V3.2', 131072, 65536, false),
   profile('deepseek-v4-flash', 'DeepSeek V4 Flash', 1000000, 384000, false, high),
-  profile('deepseek-v4-flash-0731', 'DeepSeek V4 Flash 0731', 1000000, 384000, false, high),
+  profile('deepseek-v4-flash-0731', 'DeepSeek V4 Flash 0731', 1000000, 384000, false, lowHigh),
   profile('deepseek-v4-pro', 'DeepSeek V4 Pro', 1000000, 384000, false, high),
-  profile('deepseek-v4-pro-0813', 'DeepSeek V4 Pro 0813', 1000000, 384000, false, high),
+  profile('deepseek-v4-pro-0813', 'DeepSeek V4 Pro 0813', 1000000, 384000, false, lowHigh),
   profile('deepseek-v4.1-flash', 'DeepSeek V4.1 Flash', 1000000, 384000, true, lowHigh),
   profile('glm-5', 'GLM-5', 202752, 16384, false, optionalOff),
   profile('glm-5.1', 'GLM-5.1', 202752, 128000, false, optionalOff),
@@ -44,7 +44,7 @@ const qwen = Object.freeze([
   profile('glm-5.3', 'GLM-5.3', 1000000, 131072, false, lowHigh),
   profile('kimi-k2.5', 'Kimi K2.5', 262144, 98304, true),
   profile('kimi-k2.6', 'Kimi K2.6', 262144, 262144, true),
-  profile('kimi-k2.7-code', 'Kimi K2.7 Code', 262144, 262144, true),
+  profile('kimi-k2.7-code', 'Kimi K2.7 Code', 262144, 16384, true),
   profile('MiniMax-M2.5', 'MiniMax-M2.5', 196608, 32768, false),
   profile('qwen3.6-flash', 'Qwen3.6 Flash', 1000000, 65536, true),
   profile('qwen3.6-plus', 'Qwen3.6 Plus', 1000000, 65536, true),
@@ -106,6 +106,8 @@ export function prepareTokenPlanChat(body: Record<string, unknown>, plan: TokenP
   if (options?.maxTokens !== undefined) {
     if (!Number.isSafeInteger(options.maxTokens) || options.maxTokens < 1 || options.maxTokens > profile.maxOutputTokens) throw new Error('Invalid token-plan output limit.');
     body[!qwen && !xiaomi ? 'max_tokens' : 'max_completion_tokens'] = options.maxTokens;
+  } else if (native && qwen && profile.id === 'kimi-k2.7-code') {
+    body.max_completion_tokens = profile.maxOutputTokens;
   }
   if (body.stream) body.stream_options = { include_usage: true };
   if (options?.cacheRetention === 'long') {

@@ -137,6 +137,10 @@ The separate native Fable5 delivery, baseline `27aa57d`, implements that one nom
 
 For [Baseten, Hugging Face and Z.ai Coding CN](../../../audit/pi-functional-differences/evidence/2026-12-16-new10-inventory/README.md#approved-replacements-for-withdrawn-native-defaults), use `zai-org/GLM-5.3`, `moonshotai/Kimi-K2.7-Code` and `glm-5.3` respectively when the model is omitted. Do not select the first catalogue row or overwrite explicitly configured deployments. Baseten and Hugging Face now default to image-capable profiles; Z.ai Coding CN defaults to text only. Keep the three owners' rates separate, including Hugging Face Kimi's 0.60/3.00/0.12 USD per million input/output/cache-read tokens. Never recalculate stored costs. Verify `tests/fixtures/pi-default-model-delta.ts` through `model-defaults-process.test.ts` and `model-defaults-http.test.ts`.
 
+### Qwen plan limits
+
+On the [three native Qwen plans](../../../audit/pi-functional-differences/evidence/2026-12-16-new10-inventory/README.md#qwen-plan-effort-and-kimi-output-limit), `deepseek-v4-flash-0731` and `deepseek-v4-pro-0813` support low/high/max. Do not copy their low effort to undated IDs. Global and CN `kimi-k2.7-code` retain a 262,144-token context but send a default and maximum `max_completion_tokens` of 16,384. Preserve smaller explicit limits. Individual does not admit this Kimi model. No new credential alias, region or provider route.
+
 ### Indexed Completions replay
 
 [WARNING] On the [17 approved API-key adapters and seven regional plans](../../../audit/pi-functional-differences/evidence/2026-12-16-new10-inventory/README.md#approved-api-key-indexed-replay), changing the key or proxy under the same logical provider/API/model can send **both** old reasoning signatures to the new recipient. Only replay surviving successful assistant history. Keep signature-only `reasoning.text` as empty text, separate distinct indexes and encrypted entries, and merge adjacent text or summary fragments only when indexes agree or one is absent. Never reconstruct old merged entries. Ordinary exports omit these signatures.
