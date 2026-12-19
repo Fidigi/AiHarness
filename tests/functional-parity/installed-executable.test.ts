@@ -4477,10 +4477,10 @@ it('dispatches native OpenCode Go through installed declarations and owned A/C/R
       else res.end(JSON.stringify(a?{model:'remote-alias',content:[{type:'text',text:answer}],stop_reason:'end_turn',usage:usage.A}:{model:'remote-alias',choices:[{message:{content:answer},finish_reason:'stop'}],usage:usage.C}));
     });await new Promise(r=>server.listen(0,'127.0.0.1',r));
     try{
-      assert.equal(OPENCODE_GO_MODELS.length,31);assert.equal(OPENCODE_GO_MODELS.filter(p=>p.pricing).length,29);assert.equal(ProviderFactory.has('opencode-go'),false);
+      assert.equal(OPENCODE_GO_MODELS.length,36);assert.equal(OPENCODE_GO_MODELS.filter(p=>p.pricing).length,33);assert.equal(ProviderFactory.has('opencode-go'),false);
       for(const[model,api,rates]of[['claude-haiku-5-5','anthropic-messages',[.1,.5,.01,.125]],['glm-5.3','openai-completions',[1.4,4.4,.26,0]],['gpt-6-luna','openai-responses',[.1,.5,.01,.125]]]){
         const provider=new OpenCodeGoProvider({type:'anthropic',apiKey:key,model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fgo'}),options={model:'',thinking:'high',sessionId:'installed-go',cacheRetention:'long'},cost=(5*rates[0]+2*rates[1]+4*rates[2]+rates[3])/1e6;
-        assert.equal(provider.getModelApi(model),api);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,31);assert.equal(getProviderPublishedModel('anthropic',model,provider).api,api);
+        assert.equal(provider.getModelApi(model),api);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,36);assert.equal(getProviderPublishedModel('anthropic',model,provider).api,api);
         const first=await provider.chat([input],options);let final;await provider.streamChat([input],async()=>{await Promise.resolve();provider.setConfiguredModel(model==='glm-5.3'?'claude-haiku-5-5':'glm-5.3');},v=>{final=v;},undefined,options);
         for(const result of[first,final]){assert.equal(result.model,model);assert.equal(result.api,api);assert.equal(result.usage.costUsd,cost);assert.equal(result.content,'Ready');}
         for(const call of calls.slice(-2)){assert.equal(call.url,'/owned%2Fgo/v1/'+(api==='anthropic-messages'?'messages':api==='openai-completions'?'chat/completions':'responses'));assert.equal(call.headers['x-opencode-session'],'installed-go');assert.equal(call.headers['session-id'],undefined);assert.equal(call.headers.session_id,undefined);assert.equal(call.body.prompt_cache_retention,api==='anthropic-messages'?undefined:'24h');}
@@ -4548,7 +4548,15 @@ it('dispatches native OpenCode Go through installed declarations and owned A/C/R
           :[{role:'user',content:'Continue'},{role:'assistant',content:'answer'},{role:'user',content:'Continue'}]});
         for(const call of calls.slice(-2)){assert.equal(call.url,'/owned%2Fgo/v1/responses');assert.equal(call.headers.authorization,'Bearer '+key);}
       }
-      assert.equal(calls.length,1097);console.log('native opencode go installed OK');
+      assert.equal(calls.length,1097);privateReply=undefined;
+      for(const [model,effort,rates] of [['beam-contributor','low',undefined],['hy4-flash','none',[.07,.281,.003]]]){
+        const result=await provider.chat([input],{model,thinking:'off'});
+        assert.equal(result.model,model);assert.equal(result.api,'openai-completions');
+        assert.equal(result.usage.costUsd,rates?(5*rates[0]+2*rates[1]+4*rates[2])/1e6:undefined);
+        const call=calls.at(-1);assert.equal(call.url,'/owned%2Fgo/v1/chat/completions');assert.equal(call.headers.authorization,'Bearer '+key);
+        assert.equal(call.body.reasoning_effort,effort);assert.equal(call.body.max_tokens,undefined);
+      }
+      assert.equal(calls.length,1099);console.log('native opencode go installed OK');
     }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
   `);
   expect(await run(process.execPath, ['opencode-go-public.mjs'], consumer, environment)).toEqual({ code: 0, stdout: 'native opencode go installed OK\n', stderr: '' });

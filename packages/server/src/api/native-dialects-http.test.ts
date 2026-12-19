@@ -69,6 +69,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
   const profiles = [
     { dialect: 'minimax', model: 'MiniMax-M2.7', api: 'a', count: 3 },
     { dialect: 'opencode', model: 'gemini-3.1-pro', api: 'g', count: 84 },
+    { dialect: 'opencode-go', model: 'hy4-flash', api: 'c', count: 36 },
     { dialect: 'huggingface', model: 'Qwen/Qwen3.8-2.4T-A95B', api: 'c', count: 78 },
     { dialect: 'meta', model: 'muse-spark-1.3', api: 'r', count: 6 },
     { dialect: 'qwen-token-plan', model: 'qwen3.8-flash', api: 'c', count: 21 },
@@ -88,6 +89,10 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       const model = google ? decodeURIComponent(request.url!.split('/models/')[1]!.split(':streamGenerateContent')[0]!) : body.model;
       const profile = profiles.find(row => row.model === model)!; expect(profile).toBeDefined();
       if (profile.dialect === 'qwen-token-plan') expect(body).toMatchObject({ enable_thinking: true, reasoning_effort: 'low' });
+      if (profile.dialect === 'opencode-go') {
+        expect(request.url).toBe('/owned/v1/chat/completions');
+        expect(body).toMatchObject({ reasoning_effort: 'none' }); expect(body).not.toHaveProperty('store');
+      }
       if (profile.model === 'qwen4-max') {
         expect(request.url).toBe('/owned/chat/completions');
         expect(body).toMatchObject({ enable_thinking: true, reasoning_effort: 'high' });
@@ -131,7 +136,9 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
         }
         const before = calls.length;
         const imported = await post(`/api/provider-registry/custom/${id}/import-models`, {});
-        expect(imported.status).toBe(200); expect(await imported.json()).toHaveLength(profile.count);
+        expect(imported.status).toBe(200); const models = await imported.json(); expect(models).toHaveLength(profile.count);
+        if (profile.dialect === 'opencode-go') expect(models).toContainEqual(expect.objectContaining({ id: 'hy4-flash', contextWindow: 1048576, maxOutputTokens: 65536,
+          capabilities: expect.objectContaining({ imageInput: true }), pricing: expect.objectContaining({ inputPerMillion: 0.07, outputPerMillion: 0.281, cacheReadPerMillion: 0.003 }) }));
         if (profile.model === 'qwen4-max') expect((await post('/api/provider-registry/models', { provider: id, id: 'qwen4-max-preview' })).status).toBe(400);
         expect((await post(`/api/provider-registry/auth/${id}/test`, {})).status).toBe(409);
         expect((await post('/api/provider-registry/models', { provider: id, id: 'future/private' })).status).toBe(400);
@@ -147,6 +154,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
           const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(response => response.json());
           const message = state.session.messages.at(-1);
           expect(message).toMatchObject({ content: 'native-http-ok', provider: id, model: profile.model });
+          if (profile.dialect === 'opencode-go') expect(message.usage).toMatchObject({ totalTokens: 5, costUsd: expect.closeTo((4 * 0.07 + 0.281) / 1e6, 12) });
           if (profile.model === 'qwen4-max') {
             expect(message.usage).toMatchObject({ totalTokens: 5 }); expect(message.usage).not.toHaveProperty('costUsd');
           }
@@ -160,7 +168,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       }
       await stop();
     }
-    expect(calls).toHaveLength(30); expect(fixtureError).toBeUndefined();
+    expect(calls).toHaveLength(33); expect(fixtureError).toBeUndefined();
     expect(calls.some(call => call.url?.endsWith('/v1/messages'))).toBe(true);
     expect(calls.some(call => call.url?.includes(':streamGenerateContent?alt=sse'))).toBe(true);
     expect(calls.some(call => call.url?.endsWith('/chat/completions'))).toBe(true);

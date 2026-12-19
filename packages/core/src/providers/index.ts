@@ -66,7 +66,7 @@ import { NVIDIA_MODELS, nvidiaProfile, prepareNvidiaChat, nvidiaUsage, nvidiaRea
 export { NVIDIA_MODELS } from './nvidia.js';
 import { MINIMAX_MODELS, miniMaxProfile, miniMaxEndpoint, miniMaxThinking, prepareMiniMaxMessage, prepareMiniMaxOutputBudget, miniMaxUsage, mergeMiniMaxUsage, validateMiniMaxMessage, miniMaxMessageText, miniMaxStreamValidator } from './minimax.js';
 export { MINIMAX_MODELS, MINIMAX_MODELS as MINIMAX_CN_MODELS } from './minimax.js';
-import { OPENCODE_GO_MODELS, opencodeGoProfile, opencodeGoBase, opencodeGoHeaders, prepareOpenCodeGoMessage, prepareOpenCodeGoChat, prepareOpenCodeGoResponse, prepareOpenCodeGoOutputBudget, opencodeGoUsage, mergeOpenCodeGoUsage, opencodeGoReasoning, validateOpenCodeGoMessage, validateOpenCodeGoChat, opencodeGoMessageText, opencodeGoStreamValidator, opencodeGoFailure } from './opencode-go.js';
+import { OPENCODE_GO_MODELS, opencodeGoProfile, opencodeGoBase, opencodeGoDefaultBase, opencodeGoHeaders, prepareOpenCodeGoMessage, prepareOpenCodeGoChat, prepareOpenCodeGoResponse, prepareOpenCodeGoOutputBudget, opencodeGoUsage, mergeOpenCodeGoUsage, opencodeGoReasoning, validateOpenCodeGoMessage, validateOpenCodeGoChat, opencodeGoMessageText, opencodeGoStreamValidator, opencodeGoFailure } from './opencode-go.js';
 export { OPENCODE_GO_MODELS } from './opencode-go.js';
 import { applyCompletionHistory, createCompletionCapture } from './completions-replay.js';
 import { copilotOpaqueOwners, copilotOpaqueStages, prepareCopilotOpaque } from './copilot-opaque-replay.js';
@@ -6604,9 +6604,9 @@ export class OpenCodeGoProvider extends AiProvider {
   readonly #classifierBase: string;
   constructor(config: ProviderConfig) {
     const model = config.model ?? OPENCODE_GO_MODELS[0].id; opencodeGoProfile(model);
-    const baseUrl = opencodeGoBase(config.baseUrl ?? 'https://opencode.ai/zen/go');
+    const baseUrl = config.baseUrl === undefined ? undefined : opencodeGoBase(config.baseUrl);
     super({ ...config, model, baseUrl });
-    this.#classifierBase = config.baseUrl === undefined ? 'https://opencode.ai/inference/go/systemone/v1' : baseUrl;
+    this.#classifierBase = baseUrl ?? 'https://opencode.ai/inference/go/systemone/v1';
     if (new.target === OpenCodeGoProvider) nativeOpenCodeGoReplay.add(this);
     registerNativeOutputBudget(this, () => { const selected = captureNativeConfiguredModel(this.config, OPENCODE_GO_MODELS[0].id); return options => prepareOpenCodeGoOutputBudget(options, selected); });
   }
@@ -6637,7 +6637,7 @@ export class OpenCodeGoProvider extends AiProvider {
   private conversation(messages: Message[], model: string, options?: ChatOptions): AiProvider {
     if (!this.validateConfig()) throw new Error('OpenCode Go API key is required.'); const profile = opencodeGoProfile(model);
     for (const message of messages) for (const image of messageImages(message)) { if (!profile.declaredInput.includes('image')) throw new Error('OpenCode Go chat model does not support images.'); if (!parseDataImage(image.url)) throw new Error('Invalid OpenCode Go image input.'); }
-    const config = { ...this.config, model }, native = nativeOpenCodeGoReplay.has(this);
+    const config = { ...this.config, model, baseUrl: this.config.baseUrl ?? opencodeGoDefaultBase(model) }, native = nativeOpenCodeGoReplay.has(this);
     const delegate = profile.api === 'openai-responses' ? new OpenCodeGoResponsesProvider(config, options)
       : profile.api === 'anthropic-messages' ? new OpenCodeGoMessagesProvider(config, native) : new OpenCodeGoCompletionsProvider(config, native);
     if (native && profile.api === 'openai-responses') nativeOpenCodeGoReplay.add(delegate);

@@ -248,7 +248,7 @@ describe('explicit native OpenCode Go A/C/R SDK', () => {
         { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); }
       expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(22); expect(refusals).toBe(18);
+    expect(calls).toHaveLength(30); expect(refusals).toBe(20);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without exposing opaque fields', async () => {
@@ -421,11 +421,54 @@ describe('explicit native OpenCode Go A/C/R SDK', () => {
     expect(calls[0].headers['x-opencode-session']).toBeUndefined(); expect(getProviderPublishedModel('opencode-go', c, new providers.OpenAiProvider({ type: 'opencode-go', model: c }))).toBeUndefined();
   });
 
-  it('publishes31 frozen physical A/C/R profiles with defensive metadata and two unknown zero-only prices', async () => {
+  it.each([
+    ['beam-contributor', 1048576, 131072, false, 'low', undefined],
+    ['glm-5.4', 1000000, 131072, true, 'low', (5 * 1.4 + 2 * 4.4 + 4 * 0.26) / 1e6],
+    ['hy4-flash', 1048576, 65536, true, 'none', (5 * 0.07 + 2 * 0.281 + 4 * 0.003) / 1e6],
+    ['longcat-2.5', 1000000, 262144, true, undefined, (5 * 0.3 + 2 * 1.2 + 4 * 0.006) / 1e6],
+    ['step-5', 1000000, 65536, true, undefined, (5 * 1 + 2 * 2.7 + 4 * 0.1) / 1e6],
+  ] as const)('uses the released Go Completions profile %s on its default route', async (model, contextWindow, maxOutputTokens, vision, off, expectedCost) => {
+    const calls: Array<{ url: string; headers: Headers; body: Record<string, unknown> }> = [];
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      calls.push({ url: String(url), headers: new Headers(init.headers), body: JSON.parse(String(init.body)) });
+      return Response.json({ model: 'remote-alias', choices: [{ message: { content: 'Ready' }, finish_reason: 'stop' }], usage: usage.C });
+    });
+    const provider = new providers.OpenCodeGoProvider({ type: 'operator-go', apiKey: 'disposable-go-release' });
+    const metadata = getProviderPublishedModel('operator-go', model, provider);
+    expect(metadata).toMatchObject({ api: 'openai-completions', contextWindow, maxOutputTokens, capabilities: { imageInput: vision } });
+    const image = { type: 'image' as const, mediaType: 'image/png', url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=' };
+    if (!vision) await expect(provider.chat([{ ...input, blocks: [image] }], { model })).rejects.toThrow('OpenCode Go chat model does not support images.');
+    const response = await provider.chat(vision ? [{ ...input, blocks: [image] }] : [input], { model, thinking: 'off', maxTokens: 64 });
+    expect(response).toMatchObject({ model, api: 'openai-completions', usage: { promptTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, completionTokens: 2, totalTokens: 12 } });
+    if (expectedCost === undefined) expect(response.usage).not.toHaveProperty('costUsd');
+    else expect(response.usage?.costUsd).toBeCloseTo(expectedCost, 12);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('https://opencode.ai/inference/go/openai/v1/chat/completions');
+    expect(calls[0].headers.get('authorization')).toBe('Bearer disposable-go-release');
+    expect(calls[0].body).toMatchObject({ model, max_tokens: 64 });
+    expect(calls[0].body.reasoning_effort).toBe(off);
+    expect(calls[0].body).not.toHaveProperty('thinking'); expect(calls[0].body).not.toHaveProperty('store');
+    expect(JSON.stringify(calls[0].body).includes(image.url)).toBe(vision);
+  });
+
+  it('uses the refreshed Hy4 preview cap without replacing the existing default or an explicit proxy', async () => {
+    const { calls, baseUrl } = await fixture();
+    const provider = new providers.OpenCodeGoProvider({ type: 'operator-go', apiKey: 'disposable', baseUrl });
+    expect(provider.getConfiguredModel()).toBe(a);
+    expect(getProviderPublishedModel('operator-go', 'hy4-preview', provider)).toMatchObject({ contextWindow: 1048576, maxOutputTokens: 65536 });
+    await expect(provider.chat([input], { model: 'hy4-preview', maxTokens: 65537 })).rejects.toThrow('Invalid OpenCode Go output limit.');
+    await provider.chat([input], { model: 'hy4-preview', maxTokens: 65536 });
+    await provider.chat([input], { model: 'hy4-flash', thinking: 'high' });
+    expect(calls.map(call => call.url)).toEqual(Array(2).fill('/owned%2Fgo/v1/chat/completions'));
+    expect(calls[0].body).toMatchObject({ model: 'hy4-preview', max_tokens: 65536 });
+    expect(calls[1].body).toMatchObject({ model: 'hy4-flash', reasoning_effort: 'high' });
+  });
+
+  it('publishes 36 frozen physical A/C/R profiles with defensive metadata and unknown zero-only prices', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.OpenCodeGoProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl }), profiles = providers.OPENCODE_GO_MODELS;
-    expect(profiles).toHaveLength(31); expect(new Set(profiles.map(p => p.id)).size).toBe(31); expect(profiles.filter(p => p.api === 'anthropic-messages')).toHaveLength(5); expect(profiles.filter(p => p.api === 'openai-completions')).toHaveLength(20); expect(profiles.filter(p => p.api === 'openai-responses')).toHaveLength(6);
+    expect(profiles).toHaveLength(36); expect(new Set(profiles.map(p => p.id)).size).toBe(36); expect(profiles.filter(p => p.api === 'anthropic-messages')).toHaveLength(5); expect(profiles.filter(p => p.api === 'openai-completions')).toHaveLength(25); expect(profiles.filter(p => p.api === 'openai-responses')).toHaveLength(6);
     expect(Object.isFrozen(profiles)).toBe(true); for (const p of profiles) expect(Object.isFrozen(p) && Object.isFrozen(p.declaredInput) && Object.isFrozen(p.declaredPricing) && Object.isFrozen(p.thinkingLevelMap)).toBe(true);
-    expect(profiles.filter(p => p.pricing)).toHaveLength(29); expect(profiles.filter(p => !p.pricing).map(p => p.id)).toEqual(['longcat-2.5-preview-free', 'step-5-preview-free']);
+    expect(profiles.filter(p => p.pricing)).toHaveLength(33); expect(profiles.filter(p => !p.pricing).map(p => p.id)).toEqual(['longcat-2.5-preview-free', 'step-5-preview-free', 'beam-contributor']);
     expect(await provider.getAvailableModels()).toEqual(profiles.map(p => p.id)); expect(provider.canDiscoverModels()).toBe(false); expect(providers.ProviderFactory.has('opencode-go')).toBe(false); expect(provider.getModelApi(a)).toBe('anthropic-messages'); expect(provider.getModelApi(c)).toBe('openai-completions'); expect(provider.getModelApi(r)).toBe('openai-responses'); expect(provider.getModelApi('future')).toBeUndefined();
     const row = getProviderPublishedModel('anthropic', 'mimo-v2.5-pro', provider)!; expect(row).toMatchObject({ contextWindow: 1048576, maxOutputTokens: 128000, pricing: { inputPerMillion: 0.435, outputPerMillion: 0.87, cacheReadPerMillion: 0.003625 } }); row.contextWindow = 1; row.pricing!.inputPerMillion = 999; row.thinkingLevelMap!.high = 'foreign'; expect(getProviderPublishedModel('anthropic', 'mimo-v2.5-pro', provider)?.contextWindow).toBe(1048576); expect(getProviderPublishedModel('anthropic', 'mimo-v2.5-pro', provider)?.pricing?.inputPerMillion).toBe(0.435); expect(getProviderPublishedModel('anthropic', 'mimo-v2.5-pro', provider)?.thinkingLevelMap?.high).toBe('high');
     expect(getProviderPublishedModel('anthropic', 'step-5-preview-free', provider)?.pricing).toBeUndefined(); expect(getProviderPublishedModel('anthropic', 'claude-sonnet-4-6', provider)).toBeUndefined(); expect(getSupportedThinkingLevels('anthropic', 'kimi-k3', undefined, provider)).toEqual(['max']); expect(getSupportedThinkingLevels('anthropic', a, undefined, provider)).toEqual(['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']); expect(calls).toEqual([]);
@@ -439,7 +482,7 @@ describe('explicit native OpenCode Go A/C/R SDK', () => {
       for (const result of [answer, complete.mock.calls[0][0]]) { expect(result).toMatchObject({ provider: 'openai', model: p.id, api: p.api, content: 'Ready', usage: { promptTokens: 5, completionTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 } }); expect(result.usage.costUsd).toBe(cost); }
       for (const call of calls.slice(-2)) { expect(call.url).toBe('/owned%2Fgo/v1/' + (p.api === 'anthropic-messages' ? 'messages' : p.api === 'openai-completions' ? 'chat/completions' : 'responses')); expect(call.headers['x-opencode-session']).toBe('go-session'); if (p.api === 'anthropic-messages') { expect(call.headers['x-api-key']).toBe('disposable'); expect(call.headers.authorization).toBeUndefined(); expect(call.body.max_tokens).toBe(p.maxOutputTokens); expect(call.body.tools[0]).toMatchObject({ input_schema: { type: 'object' }, eager_input_streaming: true, cache_control: { type: 'ephemeral', ttl: '1h' } }); expect(call.body.tools[0]).not.toHaveProperty('strict'); } else { expect(call.headers.authorization).toBe('Bearer disposable'); expect(call.headers['x-api-key']).toBeUndefined(); expect(call.body).not.toHaveProperty('max_completion_tokens'); if (p.api === 'openai-completions') { expect(call.body).not.toHaveProperty('store'); expect(call.body).not.toHaveProperty('max_tokens'); expect(call.body.tools[0].function.strict).toBe(false); } else { expect(call.body.store).toBe(false); expect(call.body.input[0].role).toBe('developer'); expect(call.body).not.toHaveProperty('instructions'); expect(call.body.tools[0]).not.toHaveProperty('strict'); } } }
     }
-    expect(calls).toHaveLength(62);
+    expect(calls).toHaveLength(72);
   });
 
   it('owns adaptive versus numeric A and routed C effort without borrowing direct-vendor policies', async () => {

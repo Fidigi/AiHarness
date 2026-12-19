@@ -23,9 +23,14 @@ test('Settings explicitly saves a Vertex Cloud key and preserves the legacy Bear
   } finally { await page.goto('about:blank').catch(() => undefined); await stop(); globalThis.fetch = original; names.forEach((name, index) => { if (previous[index] === undefined) delete process.env[name]; else process.env[name] = previous[index]; }); await rm(root, { recursive: true, force: true }); }
 });
 
-test('Settings saves a native mixed dialect and sends its Google conversation without extension injection', async ({ page }) => {
+for (const { title, id, dialect: nativeDialect, name, model, count } of [
+  { title: 'Settings saves a native mixed dialect and sends its Google conversation without extension injection',
+    id: 'native-zen', dialect: 'opencode', name: 'Native Zen', model: 'gemini-3.1-pro', count: 83 },
+  { title: 'Settings saves native OpenCode Go and sends its Hy4 Flash conversation without extension injection',
+    id: 'native-go', dialect: 'opencode-go', name: 'Native Go', model: 'hy4-flash', count: 36 },
+]) test(title, async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-settings-'));
-  const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), model = 'gemini-3.1-pro';
+  const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), go = nativeDialect === 'opencode-go';
   const key = 'synthetic-native-settings-key';
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
   const previous = names.map(name => process.env[name]);
@@ -36,10 +41,13 @@ test('Settings saves a native mixed dialect and sends its Google conversation wi
   const wire = createServer(async (request, response) => {
     try {
       const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk));
-      calls.push({ url: request.url, key: request.headers['x-goog-api-key'], body: JSON.parse(Buffer.concat(chunks).toString()) });
+      calls.push({ url: request.url, key: go ? request.headers.authorization : request.headers['x-goog-api-key'], body: JSON.parse(Buffer.concat(chunks).toString()) });
       response.writeHead(200, { 'content-type': 'text/event-stream' });
-      response.end(`data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: 'Native mixed Settings reply.' }] }, finishReason: 'STOP' }],
-        usageMetadata: { promptTokenCount: 4, candidatesTokenCount: 1, totalTokenCount: 5 } })}\n\n`);
+      const frame = go ? { model, choices: [{ delta: { content: 'Native mixed Settings reply.' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 } }
+        : { candidates: [{ content: { role: 'model', parts: [{ text: 'Native mixed Settings reply.' }] }, finishReason: 'STOP' }],
+          usageMetadata: { promptTokenCount: 4, candidatesTokenCount: 1, totalTokenCount: 5 } };
+      response.end(`data: ${JSON.stringify(frame)}\n\n` + (go ? 'data: [DONE]\n\n' : ''));
     } catch (error) { fixtureError = error; response.statusCode = 500; response.end('Invalid native Settings fixture'); }
   });
   await mkdir(cwd); await new Promise<void>(resolve => wire.listen(0, '127.0.0.1', resolve));
@@ -54,31 +62,32 @@ test('Settings saves a native mixed dialect and sends its Google conversation wi
     if (await section.locator('details.custom-resource-editor').getAttribute('open') === null)
       await section.getByText('Create or edit a compatible provider', { exact: true }).click();
     const form = section.locator('form');
-    await form.getByLabel('ID', { exact: true }).fill('native-zen'); await form.getByLabel('Name', { exact: true }).fill('Native Zen');
+    await form.getByLabel('ID', { exact: true }).fill(id); await form.getByLabel('Name', { exact: true }).fill(name);
     await form.getByLabel('Base URL', { exact: true }).fill(`http://127.0.0.1:${(wire.address() as { port: number }).port}/owned`);
     const dialect = form.getByRole('combobox', { name: 'API dialect', exact: true });
     for (const value of ['ant-ling', 'baseten', 'fireworks', 'huggingface', 'kimi-coding', 'meta', 'minimax', 'minimax-cn', 'opencode-go', 'opencode', 'together', 'xai', 'xiaomi', 'moonshot-cn'])
       await expect(dialect.locator(`option[value="${value}"]`)).toHaveCount(1);
-    await dialect.selectOption('opencode'); await form.getByLabel('API key', { exact: true }).fill(key);
+    await dialect.selectOption(nativeDialect); await form.getByLabel('API key', { exact: true }).fill(key);
     await form.getByRole('button', { name: 'Save', exact: true }).click();
-    const card = section.locator('[data-settings-selection="native-zen"]');
-    await expect(card).toContainText('opencode'); expect(calls).toEqual([]);
-    await page.reload(); await expect(card).toContainText('opencode');
+    const card = section.locator(`[data-settings-selection="${id}"]`);
+    await expect(card).toContainText(nativeDialect); expect(calls).toEqual([]);
+    await page.reload(); await expect(card).toContainText(nativeDialect);
     if (await section.locator('details.custom-resource-editor').getAttribute('open') === null)
       await section.getByText('Create or edit a compatible provider', { exact: true }).click();
-    const [connection] = await Promise.all([page.waitForResponse(response => response.url().endsWith('/api/provider-registry/auth/native-zen/test')),
+    const [connection] = await Promise.all([page.waitForResponse(response => response.url().endsWith(`/api/provider-registry/auth/${id}/test`)),
       card.getByRole('button', { name: 'Test connection', exact: true }).click()]);
     expect(connection.status()).toBe(409); expect(calls).toEqual([]);
-    const [imported] = await Promise.all([page.waitForResponse(response => response.url().endsWith('/api/provider-registry/custom/native-zen/import-models')),
+    const [imported] = await Promise.all([page.waitForResponse(response => response.url().endsWith(`/api/provider-registry/custom/${id}/import-models`)),
       card.getByRole('button', { name: 'Import models', exact: true }).click()]);
-    expect(imported.status()).toBe(200); expect(await imported.json()).toHaveLength(83); expect(calls).toEqual([]);
-    expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: 'native-zen', model, thinking: 'high', toolPreset: 'chat-only' } } })).status()).toBe(200);
+    expect(imported.status()).toBe(200); const models = await imported.json(); expect(models).toHaveLength(count); expect(calls).toEqual([]);
+    if (go) expect(models).toContainEqual(expect.objectContaining({ id: model, contextWindow: 1048576, maxOutputTokens: 65536 }));
+    expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: id, model, thinking: 'high', toolPreset: 'chat-only' } } })).status()).toBe(200);
     await page.reload(); await closeSettings(page); await page.getByRole('button', { name: 'New chat', exact: true }).click();
     const composer = page.getByRole('textbox', { name: 'Message composer' });
     await composer.fill('Native mixed request'); await composer.press('Enter');
     await expect(page.locator('.message.assistant')).toContainText('Native mixed Settings reply.');
-    expect(calls).toHaveLength(1); expect(calls[0]).toMatchObject({ key, url: '/owned/v1/models/gemini-3.1-pro:streamGenerateContent?alt=sse',
-      body: { generationConfig: { thinkingConfig: { thinkingLevel: 'HIGH', includeThoughts: true } } } });
+    expect(calls).toHaveLength(1); expect(calls[0]).toMatchObject(go ? { key: `Bearer ${key}`, url: '/owned/v1/chat/completions', body: { model, reasoning_effort: 'high' } }
+      : { key, url: '/owned/v1/models/gemini-3.1-pro:streamGenerateContent?alt=sse', body: { generationConfig: { thinkingConfig: { thinkingLevel: 'HIGH', includeThoughts: true } } } });
     await page.reload(); await expect(page.locator('.message.assistant')).toContainText('Native mixed Settings reply.'); expect(calls).toHaveLength(1);
     expect(fixtureError).toBeUndefined();
     for (const file of ['providers.json', 'provider-secrets.enc']) expect(await readFile(path.join(dataDir, file), 'utf8')).not.toContain(key);
