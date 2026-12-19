@@ -5665,7 +5665,7 @@ it('dispatches native Mistral through installed public declarations and runtime'
       calls.push({ url: request.url, authorization: request.headers.authorization, body });
       response.setHeader('content-type', 'text/event-stream');
       response.end(replayEvents ? replayEvents.map(event => 'data: ' + JSON.stringify(event) + '\\n\\n').join('') + 'data: [DONE]\\n\\n'
-        : 'data: ' + JSON.stringify({ model: body.model, choices: [{ delta: { content: [{ type: 'thinking', thinking: [{ text: 'thought' }] }, { type: 'text', text: 'installed Mistral' }] }, finish_reason: 'stop' }], usage: { prompt_tokens: 4, num_cached_tokens: 1, completion_tokens: 1 } }) + '\\n\\ndata: [DONE]\\n\\n');
+        : 'data: ' + JSON.stringify({ model: body.model, choices: [{ delta: { content: [{ type: 'thinking', thinking: [{ text: 'thought' }] }, { type: 'text', text: 'installed Mistral' }] }, finish_reason: 'stop' }], usage: { prompt_tokens: 4, num_cached_tokens: 1, completion_tokens: 1 } }) + '\\r\\n\\rdata: [DONE]');
     });
     let replayEvents;
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));

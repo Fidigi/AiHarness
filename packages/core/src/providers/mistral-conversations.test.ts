@@ -6,6 +6,8 @@ import { getSupportedThinkingLevels } from './model-metadata.js';
 import { collectProviderModelCatalog } from './model-catalog.js';
 import { resolveAgentCompactionContextWindow } from '../config/agent-settings.js';
 import type { Message } from '../types/index.js';
+import { ExtensionRegistry } from '../extensions/extension-registry.js';
+import { streamProviderTurn } from '../agent/provider-turn.js';
 
 const messages: Message[] = [{ id: 'u', role: 'user', content: 'hello', timestamp: new Date(0) }];
 const event = (delta: unknown = {}, finish_reason: string | null = null, usage?: unknown) => ({
@@ -213,6 +215,35 @@ describe('native Mistral Conversations dialect', () => {
     expect(complete).not.toHaveBeenCalled(); expect(error).toHaveBeenCalledOnce(); expect(tools).toEqual([]);
     expect(error.mock.calls[0][0].message).not.toContain('disposable-mistral-key');
     expect(chunks.join('')).not.toContain('must-not-publish');
+  });
+
+  it.each(['\r\n\r', '\n\r\n'])('frames split UTF-8, mixed separators %j and a multiline terminal event at EOF', async separator => {
+    const first = event({ content: [{ type: 'thinking', thinking: [{ type: 'text', text: 'idée' }] }, { type: 'text', text: 'résumé' }] });
+    const terminal = event({}, 'stop', { prompt_tokens: 10, completion_tokens: 2, num_cached_tokens: 3 });
+    const bytes = Buffer.from(`: keepalive\r\nevent: update\rdata: ${JSON.stringify(first)}${separator}data: {\r\ndata: ${JSON.stringify(terminal).slice(1)}`);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new ReadableStream<Uint8Array>({
+      start(controller) { for (const byte of bytes) controller.enqueue(Uint8Array.of(byte)); controller.close(); },
+    }))));
+    expect(await create().chat(messages)).toMatchObject({ content: 'résumé', reasoning: 'idée', api: 'mistral-conversations',
+      usage: { promptTokens: 7, completionTokens: 2, cacheReadTokens: 3, totalTokens: 12 } });
+  });
+
+  it.each([false, true])('retries a Mistral error finish only before observable output (prefix: %s)', async prefix => {
+    const fetch = vi.fn()
+      .mockImplementationOnce(async () => sse([...(prefix ? [event({ content: 'prefix' })] : []), event({ content: 'discard' }, 'error')]))
+      .mockImplementationOnce(async () => sse([event({ content: 'recovered' }, 'stop')]));
+    vi.stubGlobal('fetch', fetch);
+    const registry = new ExtensionRegistry(), chunks: string[] = [], retry = vi.fn();
+    try {
+      const turn = streamProviderTurn({ provider: create(), providerName: 'mistral', model: 'mistral-medium-latest', messages,
+        tools: [], extensionRegistry: registry, maxRetries: 1, retryDelayMs: 0, onRetryStart: retry,
+        onTextDelta: text => { chunks.push(text); } });
+      if (prefix) await expect(turn).rejects.toThrow('The provider reported a streaming error.');
+      else await expect(turn).resolves.toMatchObject({ content: 'recovered' });
+      expect(chunks).toEqual(prefix ? ['prefix'] : ['recovered']);
+      expect(retry).toHaveBeenCalledTimes(prefix ? 0 : 1);
+      expect(fetch).toHaveBeenCalledTimes(prefix ? 1 : 2);
+    } finally { await registry.unloadAll(); }
   });
 
   it('bounds native event/output/tool input and rejects malformed arguments', async () => {

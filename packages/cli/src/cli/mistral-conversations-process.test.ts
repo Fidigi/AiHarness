@@ -25,7 +25,7 @@ describe('emitted CLI Mistral composition', () => {
         response.end([
           { model: 'magistral-medium-latest', choices: [{ delta: { content: [{ type: 'thinking', thinking: [{ type: 'text', text: 'native thought' }] }, { type: 'text', text: 'native-mistral-ok' }] } }] },
           { choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 2, num_cached_tokens: 3 } },
-        ].map(item => `data: ${JSON.stringify(item)}\n\n`).join('') + 'data: [DONE]\n\n');
+        ].map(item => `data: ${JSON.stringify(item)}`).join('\n\r\n') + '\r\n\rdata: [DONE]');
       } catch (error) { fixtureError = error; response.writeHead(500); response.end('Invalid Mistral fixture'); }
     });
     await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));

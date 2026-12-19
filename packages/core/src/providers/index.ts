@@ -76,7 +76,8 @@ import { createMistralCapture, mistralReplayMessages } from './mistral-replay.js
 import { MISTRAL_DEFAULT_MODEL } from './mistral-metadata.js';
 import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassifierAccount, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotManagedResponsesEffort, githubCopilotMessagesEffortFraming, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, githubCopilotPromptCache, type GitHubCopilotChatOptions } from './github-copilot.js';
 import { subscriptionToolWitness, type ProviderOAuthCredential } from './credentials.js';
-import { OPENAI_CODEX_MODELS, OPENAI_CODEX_MODELS_URL, OPENAI_CODEX_RESPONSES_URL, openAICodexModel, openAICodexCredential, openAICodexHeaders, openAICodexBody, openAICodexAccountModels, openAICodexManagedEffort, codexSseFrames, type OpenAICodexChatOptions } from './openai-codex.js';
+import { OPENAI_CODEX_MODELS, OPENAI_CODEX_MODELS_URL, OPENAI_CODEX_RESPONSES_URL, openAICodexModel, openAICodexCredential, openAICodexHeaders, openAICodexBody, openAICodexAccountModels, openAICodexManagedEffort, type OpenAICodexChatOptions } from './openai-codex.js';
+import { providerSseFrames } from './sse-frames.js';
 import { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, OPENCODE_DEFAULT_MODEL, opencodeProfile, opencodeBase, opencodeHeaders, prepareOpenCodeMessage, prepareOpenCodeChat, prepareOpenCodeResponse, prepareOpenCodeOutputBudget, opencodeUsage, mergeOpenCodeUsage, opencodeReasoning, validateOpenCodeMessage, validateOpenCodeChat, opencodeMessageText, opencodeStreamValidator, opencodeFailure, opencodeGoogleBody } from './opencode.js';
 export { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS } from './opencode.js';
 import { BASETEN_CLASSIFIER_MODELS, OPENCODE_GO_CLASSIFIER_MODELS, type BoundClassifierProfile } from './managed-system-one.js';
@@ -2964,9 +2965,9 @@ export class MistralProvider extends AiProvider {
         outputBytes += Buffer.byteLength(text);
         if (outputBytes > MAX_PROVIDER_STREAM_OUTPUT_BYTES) throw new Error('The provider response exceeded the output limit.');
       };
-      const consume = async (raw: string): Promise<boolean> => {
+      const consume = async (frame: string): Promise<boolean> => {
         checkCancellation();
-        const dataText = raw.split(/\r\n|\r|\n/u).filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n').trim();
+        const dataText = frame.trim();
         if (!dataText) return false;
         if (++events > MAX_PROVIDER_STREAM_EVENTS) throw new Error('The provider response exceeded its event limit.');
         if (dataText === '[DONE]') return true;
@@ -3026,22 +3027,16 @@ export class MistralProvider extends AiProvider {
         return false;
       };
       const reader = response.body.getReader(), decoder = new TextDecoder('utf-8', { fatal: true });
-      let buffer = '', doneEvent = false;
+      const frames = providerSseFrames(MAX_PROVIDER_STREAM_EVENT_BYTES, () => { throw new Error('The provider streaming event exceeded the output limit.'); });
       try {
-        while (!doneEvent) {
+        read: for (;;) {
           checkCancellation();
           const item = await reader.read();
           transportBytes += item.value?.byteLength ?? 0;
           if (transportBytes > MAX_PROVIDER_STREAM_TRANSPORT_BYTES) throw new Error('The provider response exceeded the output limit.');
-          buffer += item.done ? decoder.decode() : decoder.decode(item.value, { stream: true });
-          let boundary: RegExpExecArray | null;
-          while ((boundary = /\r\n\r\n|\n\n|\r\r/u.exec(buffer))) {
-            const raw = buffer.slice(0, boundary.index); buffer = buffer.slice(boundary.index + boundary[0].length);
-            if (Buffer.byteLength(raw) > MAX_PROVIDER_STREAM_EVENT_BYTES) throw new Error('The provider streaming event exceeded the output limit.');
-            doneEvent = await consume(raw); if (doneEvent) break;
-          }
-          if (Buffer.byteLength(buffer) > MAX_PROVIDER_STREAM_EVENT_BYTES) throw new Error('The provider streaming event exceeded the output limit.');
-          if (item.done) { if (!doneEvent && buffer.trim()) await consume(buffer); break; }
+          const decoded = item.done ? decoder.decode() : decoder.decode(item.value, { stream: true });
+          for (const frame of frames(decoded, item.done)) if (await consume(frame)) break read;
+          if (item.done) break;
         }
       } finally {
         void reader.cancel('provider-stream-finished').catch(() => undefined);
@@ -3897,7 +3892,7 @@ export class OpenAiResponsesProvider extends AiProvider {
     let buffer = '';
     let transportBytes = 0;
     const oversized = (): never => { throw new ResponsesProtocolError('sse_event_too_large'); };
-    const framed = nativeResponsesOwners.get(body)?.api === 'openai-codex-responses' ? codexSseFrames(RESPONSES_MAX_EVENT_BYTES, oversized) : undefined;
+    const framed = nativeResponsesOwners.get(body)?.api === 'openai-codex-responses' ? providerSseFrames(RESPONSES_MAX_EVENT_BYTES, oversized) : undefined;
     const consume = async (data: string) => {
       const payload = data.trim();
       if (!payload || payload === '[DONE]') return;

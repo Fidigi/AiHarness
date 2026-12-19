@@ -20,7 +20,7 @@ it('saves/reloads a native Mistral custom dialect, uses encrypted replacement cr
       response.end([
         { model, choices: [{ delta: { content: [{ type: 'thinking', thinking: [{ type: 'text', text: 'native reasoning' }] }, { type: 'text', text: 'native-mistral-http-ok' }] } }] },
         { choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, prompt_tokens_details: { cached_tokens: 3 }, completion_tokens: 2 } },
-      ].map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n');
+      ].map(event => `data: ${JSON.stringify(event)}`).join('\r\n\r'));
     } catch (error) { fixtureError = error; response.writeHead(500); response.end('Invalid Mistral fixture'); }
   });
   await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));

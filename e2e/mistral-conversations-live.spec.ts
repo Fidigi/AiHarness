@@ -22,7 +22,7 @@ test('native Mistral custom dialect is configured in Settings and reaches actual
     response.end([
       { model, choices: [{ delta: { content: [{ type: 'thinking', thinking: [{ type: 'text', text: 'Mistral native reasoning.' }] }, { type: 'text', text: 'Mistral native wire received.' }] } }] },
       { choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 5, completion_tokens: 2, num_cached_tokens: 1 } },
-    ].map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n');
+    ].map(event => `data: ${JSON.stringify(event)}`).join('\r\n\r'));
   });
   await mkdir(cwd); await new Promise<void>(resolve => wire.listen(0, '127.0.0.1', resolve));
   try {
