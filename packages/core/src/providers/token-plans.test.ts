@@ -40,6 +40,13 @@ describe('explicit native regional/token-plan C integrations', () => {
       input: string[]; reasoning: boolean; thinkingLevelMap?: object; inputLimits?: object; cost: Record<string, number>;
     }>>;
     const rows = Object.values(reference['openai-completions']!), provider = new Adapter({ type: 'operator-owned', apiKey: 'synthetic-plan' });
+    if (plan === 'zai-coding-cn') {
+      expect(provider.getConfiguredModel()).toBe('glm-5.3');
+      const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Must not send'));
+      await expect(provider.chat([{ ...user, blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,AA==' }] }]))
+        .rejects.toThrow('Token-plan model does not support images.');
+      expect(fetch).not.toHaveBeenCalled();
+    }
     const added = plan.startsWith('qwen-') ? ['qwen4-max'] : [];
     expect(await provider.getAvailableModels()).toEqual([...rows.map(row => row.id), ...added]);
     expect(provider.canDiscoverModels()).toBe(false); expect(provider.getModelApi()).toBe('openai-completions');
@@ -95,7 +102,7 @@ describe('explicit native regional/token-plan C integrations', () => {
       const body = JSON.parse(String(init?.body)); calls.push({ url: String(url), headers: new Headers(init?.headers), body });
       return reply(body.stream === true, calls.length % 2 === 1);
     });
-    const provider = new Adapter({ type: 'operator-owned', apiKey: 'synthetic-plan' }), model = provider.getConfiguredModel()!;
+    const provider = new Adapter({ type: 'operator-owned', apiKey: 'synthetic-plan', model: plan === 'zai-coding-cn' ? 'glm-4.6v' : undefined }), model = provider.getConfiguredModel()!;
     const options = { model, maxTokens: 64, thinking: 'high' as const, systemPrompt: 'Follow instructions', cacheRetention: 'none' as const, tools: [tool] };
     const original = structuredClone({ user, options });
     for (const stream of [false, true]) {

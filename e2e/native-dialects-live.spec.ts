@@ -23,6 +23,46 @@ test('Settings explicitly saves a Vertex Cloud key and preserves the legacy Bear
   } finally { await page.goto('about:blank').catch(() => undefined); await stop(); globalThis.fetch = original; names.forEach((name, index) => { if (previous[index] === undefined) delete process.env[name]; else process.env[name] = previous[index]; }); await rm(root, { recursive: true, force: true }); }
 });
 
+test('new chats without a model use the current Baseten, Hugging Face and Z.ai Coding CN defaults', async ({ page }) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-withdrawn-defaults-')), cwd = path.join(root, 'work');
+  const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
+  const previous = names.map(name => process.env[name]);
+  process.env.AI_HARNESS_AUTH_TOKEN = 'default-user'; process.env.AI_HARNESS_ADMIN_TOKEN = 'default-admin';
+  process.env.AI_HARNESS_AGENT_DIR = path.join(root, 'agent'); process.env.AI_HARNESS_MASTER_KEY = 'synthetic-default-master';
+  const calls: unknown[] = [];
+  const wire = createServer(async (request, response) => {
+    let raw = ''; for await (const chunk of request) raw += chunk;
+    const { model } = JSON.parse(raw); calls.push({ model, path: request.url, auth: request.headers.authorization });
+    const frame = { model, choices: [{ index: 0, delta: { content: 'Selected ' + model }, finish_reason: 'stop' }] };
+    response.writeHead(200, { 'content-type': 'text/event-stream' }); response.end(`data: ${JSON.stringify(frame)}\n\ndata: [DONE]\n\n`);
+  });
+  await mkdir(cwd); await new Promise<void>(resolve => wire.listen(0, '127.0.0.1', resolve));
+  try {
+    const server = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, 'data'), defaultCwd: cwd, allowedRoots: [cwd], webRoot: path.resolve('packages/web/dist'), enableMockProvider: true });
+    const base = `http://127.0.0.1:${server.port}`;
+    expect((await page.request.post(`${base}/api/auth/login`, { data: { token: 'default-admin' } })).status()).toBe(200);
+    expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd, confirm: true } })).status()).toBe(200);
+    await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'en'));
+    for (const [dialect, model] of [['baseten', 'zai-org/GLM-5.3'], ['huggingface', 'moonshotai/Kimi-K2.7-Code'], ['zai-coding-cn', 'glm-5.3']]) {
+      const id = `native-${dialect}`, key = `synthetic-${dialect}`;
+      expect((await page.request.post(`${base}/api/provider-registry/custom`, { data: { id, name: id, dialect, apiKey: key,
+        baseUrl: `http://127.0.0.1:${(wire.address() as { port: number }).port}/${dialect}` } })).status()).toBe(201);
+      expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: id, toolPreset: 'chat-only' } } })).status()).toBe(200);
+      await page.goto(`${base}/?cwd=${encodeURIComponent(cwd)}`);
+      await page.getByRole('button', { name: 'New chat', exact: true }).click();
+      const composer = page.getByRole('textbox', { name: 'Message composer' });
+      await composer.fill('Select the default'); await composer.press('Enter');
+      await expect(page.locator('.message.assistant')).toContainText('Selected ' + model);
+      expect(calls.at(-1)).toEqual({ model, path: `/${dialect}/chat/completions`, auth: `Bearer ${key}` });
+    }
+    expect(calls).toHaveLength(3);
+  } finally {
+    await page.goto('about:blank').catch(() => undefined); await stop(); wire.closeAllConnections(); await new Promise<void>(resolve => wire.close(() => resolve()));
+    names.forEach((name, index) => { if (previous[index] === undefined) delete process.env[name]; else process.env[name] = previous[index]; });
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 for (const { title, id, dialect: nativeDialect, name, model, count } of [
   { title: 'Settings saves a native mixed dialect and sends its Google conversation without extension injection',
     id: 'native-zen', dialect: 'opencode', name: 'Native Zen', model: 'gemini-3.1-pro', count: 83 },

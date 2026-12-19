@@ -151,7 +151,7 @@ describe('explicit native Hugging Face C SDK', () => {
     expect(ids).toHaveLength(78); expect(ids[0]).toBe(first); expect(ids.at(-1)).toBe('zai-org/GLM-5.3-Flash'); expect(Object.isFrozen(profiles)).toBe(true);
     expect(profiles.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.declaredPricing) && (!profile.pricing || Object.isFrozen(profile.pricing)) && Object.isFrozen(profile.declaredInput) && Object.isFrozen(profile.thinkingLevelMap))).toBe(true);
     expect(profiles.filter(profile => !profile.pricing).map(profile => profile.id)).toEqual([unknown]); expect(profiles.filter(profile => profile.reasoning)).toHaveLength(60); expect(profiles.filter(profile => profile.declaredInput.includes('image'))).toHaveLength(29);
-    expect(await provider.getAvailableModels()).toEqual(ids); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(first); expect(providers.ProviderFactory.has('huggingface')).toBe(false);
+    expect(await provider.getAvailableModels()).toEqual(ids); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe('moonshotai/Kimi-K2.7-Code'); expect(providers.ProviderFactory.has('huggingface')).toBe(false);
     const row = getProviderPublishedModel('anthropic', mini, provider)!;
     expect(row).toMatchObject({ name: 'MiniMax-M3', api: 'openai-completions', contextWindow: 524288, maxOutputTokens: 512000, capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.3, outputPerMillion: 1.2, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } });
     row.contextWindow = 1; row.pricing!.inputPerMillion = 99; row.thinkingLevelMap!.high = 'foreign';
@@ -178,6 +178,7 @@ describe('explicit native Hugging Face C SDK', () => {
 
   it('clamps sparse maps and admits only declared models, caps and images before I/O', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.HuggingFaceProvider({ type: 'operator', apiKey: 'disposable', baseUrl });
+    provider.setConfiguredModel(first);
     for (const model of ['future','dall-e-3','gpt-4o']) { expect(() => provider.setConfiguredModel(model)).toThrow('Hugging Face chat model is not supported.'); await expect(provider.chat([message], { model })).rejects.toThrow('Hugging Face chat model is not supported.'); }
     const image: Message = { ...message, blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,aGVsbG8=' }] };
     await expect(provider.chat([image])).rejects.toThrow('Hugging Face chat model does not support images.');
@@ -219,7 +220,7 @@ describe('explicit native Hugging Face C SDK', () => {
 
   it('captures physical model and known or unknown prices before awaited callbacks and withdrawal', async () => {
     const { baseUrl } = await fixture(), provider = new providers.HuggingFaceProvider({ type: 'operator', apiKey: 'disposable', baseUrl }); const seen: string[] = []; let completed: unknown;
-    await provider.streamChat([message],async (_text,event) => { await Promise.resolve(); seen.push(event!.type); provider.setConfiguredModel(unknown); },value => { completed = value; }); expect(seen).toEqual(['reasoning_delta','text_delta']); expect(completed).toMatchObject({ model: first, api: 'openai-completions', usage: { costUsd: (5 * 0.7 + 2 * 2.5) / 1e6 } });
+    await provider.streamChat([message],async (_text,event) => { await Promise.resolve(); seen.push(event!.type); provider.setConfiguredModel(unknown); },value => { completed = value; }); expect(seen).toEqual(['reasoning_delta','text_delta']); expect(completed).toMatchObject({ model: 'moonshotai/Kimi-K2.7-Code', api: 'openai-completions', usage: { costUsd: (5 * 0.6 + 2 * 3 + 4 * 0.12) / 1e6 } });
     const unpriced = await provider.chat([message]); expect(unpriced.usage).toMatchObject({ promptTokens: 5, completionTokens: 2, totalTokens: 12 }); expect(unpriced.usage?.costUsd).toBeUndefined();
     const abort = new AbortController(), done = vi.fn(), failed = vi.fn(), withdrawn: string[] = []; await provider.streamChat([message],async (_text,event) => { withdrawn.push(event!.type); await Promise.resolve(); abort.abort(); },done,failed,{ signal: abort.signal }); expect(withdrawn).toEqual(['reasoning_delta']); expect(done).not.toHaveBeenCalled(); expect(failed).toHaveBeenCalledOnce(); expect(failed.mock.calls[0][0].message).toBe('Hugging Face request aborted.');
   });
@@ -232,7 +233,7 @@ describe('explicit native Hugging Face C SDK', () => {
   });
 
   it('keeps only the configured512-token virtual classifier, genuine accounting and no image generation', async () => {
-    const { baseUrl } = await fixture(), provider = new providers.HuggingFaceProvider({ type: 'operator', apiKey: 'disposable', baseUrl }); expect(provider.getSpecializedModels()).toMatchObject([{ id: `${first}:classifier`, virtual: true, api: 'openai-completions', imageInput: false }]); expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]); await expect(provider.generateImages({ model: 'dall-e-3', prompt: 'Draw' })).rejects.toThrow('Image model or options are not supported.');
+    const { baseUrl } = await fixture(), provider = new providers.HuggingFaceProvider({ type: 'operator', apiKey: 'disposable', baseUrl, model: first }); expect(provider.getSpecializedModels()).toMatchObject([{ id: `${first}:classifier`, virtual: true, api: 'openai-completions', imageInput: false }]); expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]); await expect(provider.generateImages({ model: 'dall-e-3', prompt: 'Draw' })).rejects.toThrow('Image model or options are not supported.');
     let body: Record<string, any> = {}; vi.stubGlobal('fetch',async (_url: string | URL | Request, init?: RequestInit) => { body = JSON.parse(String(init?.body)); return new Response(JSON.stringify({ choices: [{ message: { content: '{"label":"safe"}' }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 2, cached_tokens: 4 } })); }); expect(await new SpecializedModels(provider).classify({ model: `${first}:classifier`, input: 'Approve', labels: ['safe','review'] })).toMatchObject({ label: 'safe', usage: { inputTokens: 6, outputTokens: 2, cacheReadTokens: 4, totalTokens: 12, costUsd: (6 * 0.7 + 2 * 2.5) / 1e6 } }); expect(body.max_completion_tokens).toBe(512);
     provider.setConfiguredModel(mini); expect(provider.getSpecializedModels()[0].imageInput).toBe(true);
     for (const usage of [{ prompt_tokens: 10 },{ prompt_tokens: -1, completion_tokens: 2 },{ prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 9, cache_write_tokens: 2 } }]) { vi.stubGlobal('fetch',async () => new Response(JSON.stringify({ choices: [{ message: { content: 'Ready' }, finish_reason: 'stop' }], usage }))); expect((await provider.chat([message])).usage).toBeUndefined(); }

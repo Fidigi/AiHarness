@@ -367,6 +367,25 @@ await sdk.newSession();`);
       .toEqual({ code: 0, stdout: 'configured SDK provider auth witness\n', stderr: '' });
   }, 25_000);
 
+  it('selects current Baseten, Hugging Face and Z.ai Coding CN models in the installed SDK without migrating explicit deployments', async () => {
+    await writeFile(path.join(consumer, 'withdrawn-defaults.mjs'), `
+      import assert from 'node:assert/strict';
+      import { BasetenProvider, HuggingFaceProvider, ZaiCodingCnProvider } from '@ai-harness/core';
+      for (const [Adapter, selected, former, imageInput] of [
+        [BasetenProvider, 'zai-org/GLM-5.3', 'deepseek-ai/DeepSeek-V4-Flash-0731', true],
+        [HuggingFaceProvider, 'moonshotai/Kimi-K2.7-Code', 'deepseek-ai/DeepSeek-R1', true],
+        [ZaiCodingCnProvider, 'glm-5.3', 'glm-4.6v', false],
+      ]) {
+        const config = { type: 'operator', apiKey: 'synthetic-only', baseUrl: 'http://127.0.0.1:49121' };
+        const provider = new Adapter(config);
+        assert.equal(provider.getConfiguredModel(), selected);
+        assert.equal(provider.getPublishedModels().find(row => row.id === selected).capabilities.imageInput, imageInput);
+        assert.equal(new Adapter({ ...config, model: former }).getConfiguredModel(), former);
+      }
+    `);
+    await succeed(process.execPath, ['withdrawn-defaults.mjs'], consumer, environment);
+  });
+
   it('preserves indexed Qwen plan and Cloudflare gateway signatures within installed SDK request and stream limits', async () => {
     await writeFile(path.join(consumer, 'plan-indexes.mjs'), `
       import assert from 'node:assert/strict';
@@ -4803,7 +4822,9 @@ it('dispatches native Hugging Face through installed declarations and owned C po
       for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=new HuggingFaceProvider({type:'huggingface',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fhuggingface/v1'}),options={...row.options,model:row.model,systemPrompt:'owned Hugging Face C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-huggingface-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
-        privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'huggingface');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));const rates=row.published.cost;if(Object.values(rates).some(value=>value>0))assert(Math.abs(first.usage.costUsd-(5*rates.input+2*rates.output+4*rates.cacheRead+rates.cacheWrite)/1e6)<1e-12);else assert.equal(first.usage.costUsd,undefined);
+        privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'huggingface');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));
+        const rates=row.model==='moonshotai/Kimi-K2.7-Code'?{input:0.6,output:3,cacheRead:0.12,cacheWrite:0}:row.published.cost;
+        if(Object.values(rates).some(value=>value>0))assert(Math.abs(first.usage.costUsd-(5*rates.input+2*rates.output+4*rates.cacheRead+rates.cacheWrite)/1e6)<1e-12);else assert.equal(first.usage.costUsd,undefined);
         privateReply={row,raw:true};const raw=await invoke([probe]);assert.deepEqual(raw.blocks,row.rawSeed.expectedBlocks);assert.deepEqual(raw.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));for(const field of['normalizeReasoningMarker','invalidResponse'])assert.equal(raw[field],undefined);
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed Hugging Face C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }

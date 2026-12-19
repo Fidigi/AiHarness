@@ -22,6 +22,8 @@ const adapters = {
   'vercel-ai-gateway': 'VercelAiGateway', 'zai-coding-cn': 'ZaiCodingCn',
 };
 const config = type => ({ type, region: 'us-east-1', baseUrl: 'http://127.0.0.1:49121', apiKey: 'synthetic-only' });
+const approved = process.argv.includes('--approved');
+const former = { baseten: 'deepseek-ai/DeepSeek-V4-Flash-0731', huggingface: 'deepseek-ai/DeepSeek-R1', 'zai-coding-cn': 'glm-4.6v' };
 const totals = { files: 0, added: 0, removed: 0, changed: 0, chat: 0, classifier: 0, image: 0 }, conflicts = [];
 const resolver = {};
 for (const pin of ['old', 'new']) {
@@ -41,8 +43,11 @@ for (const file of names) {
   const result = { id, added: added.length, removed: removed.length, changed: changed.length, retiredChats: chat.length };
   if (chat.length && adapters[id]) {
     const Adapter = core[adapters[id] + 'Provider'], instance = new Adapter(config(id));
-    const model = instance.getConfiguredModel() ?? (id === 'anthropic' ? ANTHROPIC_DEFAULT_MODEL : undefined);
-    assert(model); result.nativeDefault = model;
+    const selected = instance.getConfiguredModel() ?? (id === 'anthropic' ? ANTHROPIC_DEFAULT_MODEL : undefined);
+    assert(selected); result.nativeDefault = selected;
+    const model = former[id] ?? selected;
+    if (approved) assert(!chat.includes(selected));
+    else assert.equal(selected, model);
     if (chat.includes(model)) {
       assert.equal(resolver.old[id], resolver.new[id]);
       const target = resolver.new[id], index = `openai-completions:chat:${target}`;
@@ -50,6 +55,13 @@ for (const file of names) {
       const profiles = instance.getPublishedModels();
       const previous = profiles.find(row => row.id === model), candidate = profiles.find(row => row.id === target);
       assert(previous && candidate);
+      if (approved) {
+        assert.equal(selected, target);
+        const { cost, input, contextWindow, maxTokens } = current[index];
+        assert.deepEqual(candidate.pricing, { inputPerMillion: cost.input, outputPerMillion: cost.output, cacheReadPerMillion: cost.cacheRead, cacheWritePerMillion: cost.cacheWrite });
+        assert.equal(candidate.capabilities.imageInput, input.includes('image'));
+        assert.deepEqual([candidate.contextWindow, candidate.maxOutputTokens], [contextWindow, maxTokens]);
+      }
       conflicts.push({ id, model, target, previous, candidate, released: current[index] });
     }
   } else if (chat.length) assert(['github-copilot', 'qwen-token-plan-individual-cn'].includes(id));
@@ -72,7 +84,7 @@ try {
   for (const { id, model, target, previous, candidate, released } of conflicts) {
     const prefix = id.toUpperCase().replaceAll('-', '_'), key = `synthetic-${id}`, baseUrl = `http://127.0.0.1:${server.address().port}/proxy`;
     for (const selection of [undefined, model, target]) {
-      const expected = selection ?? model, cwd = join(home, `${id}-${calls.length}`); await mkdir(cwd);
+      const expected = selection ?? (approved ? target : model), cwd = join(home, `${id}-${calls.length}`); await mkdir(cwd);
       const pending = promisify(execFile)(process.execPath, ['/app/packages/cli/dist/index.js', '--offline', '--approve', '--no-extensions', '--no-context-files', '--no-tools',
         '--session-dir', join(cwd, 'sessions'), '--session-id', 'default-probe', '--mode', 'json', ...(selection ? ['--model', `${id}/${selection}`] : []), 'select'], {
         cwd, timeout: 15000, env: { PATH: process.env.PATH, HOME: cwd, AI_HARNESS_AGENT_DIR: join(cwd, 'agent'), AI_HARNESS_DEFAULT_PROVIDER: id,
@@ -82,6 +94,7 @@ try {
       const journal = await readFile(join(cwd, 'sessions/default-probe.jsonl'), 'utf8'); assert(!(stdout + stderr + journal).includes(key));
       const reply = journal.trim().split('\n').map(line => JSON.parse(line)).find(row => row.role === 'assistant');
       assert.equal(reply.provider, id); assert.equal(reply.model, expected); assert.equal(reply.content, 'default-ok');
+      if (approved && expected === target) assert(Math.abs(reply.usage.costUsd - (4 * released.cost.input + 2 * released.cost.output) / 1e6) < 1e-12);
       console.log(JSON.stringify({ id, selection: selection ?? 'implicit', physical: expected, cost: reply.usage.costUsd }));
     }
     console.log(JSON.stringify({ id, before: previous.pricing, candidate: candidate.pricing, released: released.cost,

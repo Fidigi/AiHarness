@@ -1395,7 +1395,7 @@ export class TokenPlanProvider extends OpenAiProvider {
   private readonly endpoint: string;
   constructor(plan: TokenPlanId, config: ProviderConfig) {
     if (!Object.hasOwn(TOKEN_PLAN_MODELS, plan)) throw new Error('Token plan is not supported.');
-    const model = config.model ?? TOKEN_PLAN_MODELS[plan][0]!.id; tokenPlanProfile(plan, model);
+    const model = config.model ?? (plan === 'zai-coding-cn' ? 'glm-5.3' : TOKEN_PLAN_MODELS[plan][0]!.id); tokenPlanProfile(plan, model);
     const endpoint = systemOneEndpoint(config.baseUrl ?? TOKEN_PLAN_BASE_URLS[plan], 'chat/completions', 'Token plan');
     super({ ...config, model, baseUrl: endpoint }); this.endpoint = endpoint;
     tokenPlanInstances.set(this, plan);
@@ -1549,7 +1549,7 @@ const nativeHuggingFaceReplay = new WeakSet<AiProvider>();
 export class HuggingFaceProvider extends OpenAiProvider {
   private readonly endpoint: string;
   constructor(config: ProviderConfig) {
-    const model = config.model ?? HUGGINGFACE_MODELS[0].id; huggingfaceProfile(model);
+    const model = config.model ?? 'moonshotai/Kimi-K2.7-Code'; huggingfaceProfile(model);
     const endpoint = systemOneEndpoint(config.baseUrl ?? 'https://router.huggingface.co/v1', 'chat/completions', 'Hugging Face');
     super({ ...config, model, baseUrl: endpoint }); this.endpoint = endpoint;
     if (new.target === HuggingFaceProvider) nativeHuggingFaceReplay.add(this);
@@ -1685,7 +1685,7 @@ const nativeBasetenReplay = new WeakSet<AiProvider>();
 export class BasetenProvider extends OpenAiProvider {
   private readonly endpoint: string;
   constructor(config: ProviderConfig) {
-    const model = config.model ?? BASETEN_MODELS[0].id; basetenProfile(model);
+    const model = config.model ?? 'zai-org/GLM-5.3'; basetenProfile(model);
     const endpoint = systemOneEndpoint(config.baseUrl ?? 'https://inference.baseten.co/v1', 'chat/completions', 'Baseten');
     super({ ...config, model, baseUrl: endpoint }); this.endpoint = endpoint;
     if (new.target === BasetenProvider) nativeBasetenReplay.add(this);
