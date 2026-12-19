@@ -33,7 +33,8 @@ function legacyDetail(signature: string | undefined): Item | undefined {
 
 /** Independently admitted C mechanics; the caller owns the actual body and marker policy. */
 export function applyCompletionHistory(body: Item, messages: Message[], provider: string, requiresReasoning: boolean,
-  normalizeReasoningMarker: boolean, requiresNonNullAssistantContent = false, finishAssistant?: (message: Message, wire: Item) => void): void {
+  normalizeReasoningMarker: boolean, requiresNonNullAssistantContent = false, finishAssistant?: (message: Message, wire: Item) => void,
+  gatewayDetails?: ReadonlyMap<Message, Item[]>): void {
   const model = String(body.model), assistants = messages.filter(message => message.role === 'assistant'), tools = messages.filter(message => message.role === 'tool');
   const ids = new Map<string, string>(); let assistantIndex = 0, toolIndex = 0;
   if (Array.isArray(body.messages)) body.messages = body.messages.flatMap((value): Item[] => {
@@ -48,7 +49,7 @@ export function applyCompletionHistory(body: Item, messages: Message[], provider
       const thinking = blocks.filter(block => block.type === 'reasoning');
       const signed = thinking.map(block => signedDetails(block.thinkingSignature)).find(value => value !== undefined);
       const legacy = calls.map(call => legacyDetail(call.thoughtSignature)).filter((value): value is Item => value !== undefined);
-      const preserved = signed ?? (legacy.length ? legacy : undefined);
+      const preserved = signed ?? gatewayDetails?.get(original) ?? (legacy.length ? legacy : undefined);
       const result: Item = { role: 'assistant', content: text || (requiresNonNullAssistantContent ? '' : null) };
       if (calls.length) result.tool_calls = calls.map(call => {
         let id = call.id;
@@ -87,7 +88,7 @@ export function applyCompletionHistory(body: Item, messages: Message[], provider
 }
 
 /** Pinned C streaming coalesces one text and one thinking block, unlike contiguous Google blocks. */
-export function createCompletionCapture(normalizeReasoningMarker: boolean, invalidResponse: string, indexedStream = false) {
+export function createCompletionCapture(normalizeReasoningMarker: boolean, invalidResponse: string) {
   const slots: Array<MessageContentBlock | number> = [], toolIndexes = new Set<number>();
   let text: Extract<MessageContentBlock, { type: 'text' }> | undefined, thought: Extract<MessageContentBlock, { type: 'reasoning' }> | undefined;
   let details: Item[] | undefined;
@@ -106,7 +107,7 @@ export function createCompletionCapture(normalizeReasoningMarker: boolean, inval
         const incoming = complete ? (detail(raw) ? raw : undefined) : streamedDetail(raw);
         if (!incoming) continue;
         thinking(''); details ??= []; const last = details.at(-1);
-        const indexed = indexedStream && !complete;
+        const indexed = !complete;
         const separate = indexed && incoming.index !== undefined && last?.index !== undefined && incoming.index !== last.index;
         if (last && !separate && (incoming.type === 'reasoning.text' || incoming.type === 'reasoning.summary') && last.type === incoming.type) {
           const field = incoming.type === 'reasoning.text' ? 'text' : 'summary'; last[field] = String(last[field]) + String(incoming[field]);

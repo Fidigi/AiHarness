@@ -1027,8 +1027,7 @@ export class OpenAiProvider extends AiProvider {
 
     try {
       const prepared = this.prepareChatBody(body, options, messages), owner = nativeCompletionsOwners.get(prepared);
-      // Gateway delegates keep their separate sealed-history contract.
-      const capture = owner ? createCompletionCapture(owner.normalizeReasoningMarker, owner.invalidResponse, !nativeAiGatewayDelegates.has(this)) : undefined;
+      const capture = owner ? createCompletionCapture(owner.normalizeReasoningMarker, owner.invalidResponse) : undefined;
       const active = () => { if (owner && options?.signal?.aborted) throw new Error('The provider request was cancelled.'); };
       const copilot = this instanceof GitHubCopilotCompletionsDelegate;
       const opaque = copilot ? this.opaque : undefined;
@@ -7546,15 +7545,17 @@ function aiGatewayHeaders(config: ProviderConfig, gateway: AiGatewayId, profile:
   return Object.fromEntries(headers);
 }
 class AiGatewayCompletionsDelegate extends OpenAiProvider {
-  constructor(config: ProviderConfig, private readonly gateway: AiGatewayId, private readonly profile: AiGatewayProfile, private readonly endpoint: string, native: boolean) {
-    super(config); if (native) nativeAiGatewayDelegates.set(this, profile);
+  constructor(config: ProviderConfig, private readonly gateway: AiGatewayId, private readonly profile: AiGatewayProfile, private readonly endpoint: string,
+    private readonly replay?: ReadonlyMap<Message, Record<string, unknown>[]>) {
+    super(config); if (replay) nativeAiGatewayDelegates.set(this, profile);
   }
   protected override getChatUrl(): string { return this.endpoint; }
   protected override getHeaders(options?: ChatOptions): Record<string, string> { return aiGatewayHeaders(this.config, this.gateway, this.profile, options); }
   protected override prepareChatBody(body: Record<string, unknown>, options?: ChatOptions, messages: Message[] = []): Record<string, unknown> {
     prepareGatewayCompletion(body, this.profile, options, messages);
     if (nativeAiGatewayDelegates.has(this)) {
-      applyCompletionHistory(body, messages, this.config.type, this.profile.compat.requiresReasoningContentOnAssistantMessages === true, false);
+      applyCompletionHistory(body, messages, this.config.type, this.profile.compat.requiresReasoningContentOnAssistantMessages === true, false,
+        false, undefined, this.replay);
       nativeCompletionsOwners.set(body, { provider: this.getProviderType(), api: this.profile.api, model: this.profile.id,
         normalizeReasoningMarker: this.profile.compat.thinkingFormat === 'deepseek', invalidResponse: 'Invalid gateway response.' });
     }
@@ -7675,9 +7676,11 @@ abstract class AiGatewayProvider extends AiProvider {
       for (const message of messages) for (const image of messageImages(message)) if (!profile.declaredInput.includes('image') || !parseDataImage(image.url)) throw new Error('Invalid gateway image.');
       const endpoint = gatewayEndpoint(this.gateway, this.root, profile.api), native = nativeAiGatewayProviders.has(this);
       const scope = native ? gatewayReplayScope(this.getProviderType(), profile.api, model, endpoint, String(this.config.apiKey), this.gatewayHeaders) : undefined;
-      const history = gatewayReplayHistory(messages, scope), config = { ...this.config, model, customHeaders: this.gatewayHeaders };
+      const completions = native && this.gateway === 'cloudflare-ai-gateway' && profile.api === 'openai-completions'
+        ? { provider: this.getProviderType(), model, details: new Map<Message, Record<string, unknown>[]>() } : undefined;
+      const history = gatewayReplayHistory(messages, scope, completions), config = { ...this.config, model, customHeaders: this.gatewayHeaders };
       const delegate = profile.api === 'anthropic-messages' ? new AiGatewayMessagesDelegate(config, this.gateway, profile, endpoint, native)
-        : profile.api === 'openai-completions' ? new AiGatewayCompletionsDelegate(config, this.gateway, profile, endpoint, native)
+        : profile.api === 'openai-completions' ? new AiGatewayCompletionsDelegate(config, this.gateway, profile, endpoint, completions?.details)
           : new AiGatewayResponsesDelegate(config, this.gateway, profile, endpoint, options, native);
       nativeSubscriptionStreamConsumers.add(delegate);
       await Promise.race([delegate.streamChat(history, async (text, event) => {

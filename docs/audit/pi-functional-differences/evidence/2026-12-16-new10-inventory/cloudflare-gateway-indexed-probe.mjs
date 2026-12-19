@@ -26,7 +26,7 @@ globalThis.fetch = async (target, init) => {
     { choices: [{ index: 0, delta: { content: 'public' }, finish_reason: 'stop' }] }];
   return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
 };
-const record = {};
+const record = {}, indexed = process.argv.includes('--indexed');
 try {
   for (const [pin, stream, context] of [['old', pi16, context16], ['new', pi18, context18], ['native']]) {
     const profile = stream && JSON.parse(await readFile(`/catalogues/${pin}/${provider}.json`, 'utf8'))[api][`chat:${model}`];
@@ -49,7 +49,7 @@ try {
       await send(scope, seed);
       const row = calls.at(-1).history[0];
       assert.equal(row.content, 'public');
-      const wanted = pin === 'old' ? [pair[0]] : pin === 'new' ? normalized : name === 'same' ? [pair[0]] : undefined;
+      const wanted = pin === 'old' ? [pair[0]] : pin === 'new' || indexed ? normalized : name === 'same' ? [pair[0]] : undefined;
       assert.deepEqual(row.reasoning_details, wanted);
       record[pin][name] = row.reasoning_details?.map(detail => detail.index) ?? [];
     }

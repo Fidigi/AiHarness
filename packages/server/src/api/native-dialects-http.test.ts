@@ -66,6 +66,7 @@ it('runs selected Zen, Go, Baseten and auxiliary Zen classifiers after an authen
 it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation and encrypted restart', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-dialects-http-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
+  const gatewayChat = 'workers-ai/@cf/openai/gpt-oss-120b';
   const profiles = [
     { dialect: 'minimax', model: 'MiniMax-M2.7', api: 'a', count: 3 },
     { dialect: 'opencode', model: 'gemini-3.1-pro', api: 'g', count: 84 },
@@ -78,11 +79,12 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
     { dialect: 'xiaomi-token-plan-cn', model: 'mimo-v2.5', api: 'c', count: 4 },
     { dialect: 'zai-coding-cn', model: 'glm-5.3', api: 'c', count: 4 },
     { dialect: 'cloudflare-ai-gateway', model: 'claude-fable-5', api: 'a', count: 57 },
+    { dialect: 'cloudflare-ai-gateway', name: 'cf-completions', model: gatewayChat, api: 'c', count: 57 },
     { dialect: 'vercel-ai-gateway', model: 'alibaba/qwen-3-14b', api: 'a', count: 245 },
   ];
   const calls: Array<{ model: string; key: string | undefined; url: string | undefined }> = [];
-  const signatures = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `private-http-plan-${index}` }));
-  let planSession: string | undefined;
+  const signatures = (model: string) => [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `private-http-${model}-${index}` }));
+  const sessions = new Map<string, string>();
   let fixtureError: unknown;
   const wire = createServer(async (request, response) => {
     try {
@@ -101,13 +103,14 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
         expect(body.generationConfig).toEqual({ maxOutputTokens: 65536, thinkingConfig: { includeThoughts: true, thinkingLevel: 'LOW' } });
         expect(request.headers.authorization).toBeUndefined(); expect(request.headers['x-api-key']).toBeUndefined();
       }
-      if (profile.model === 'qwen4-max') {
+      if (model === 'qwen4-max' || model === gatewayChat) {
         const prior = calls.filter(call => call.model === model).length;
-        expect(request.url).toBe(prior ? '/replacement/chat/completions' : '/owned/chat/completions');
+        expect(request.url).toBe(`/${prior ? 'replacement' : 'owned'}${model === gatewayChat ? '/compat' : ''}/chat/completions`);
+        if (model === gatewayChat) expect(request.headers['x-tenant']).toBe(prior ? 'tenant-b' : 'tenant-a');
         const history = body.messages.filter((message: { role: string }) => message.role === 'assistant');
         expect(history).toHaveLength(prior);
-        if (prior) expect(history[0].reasoning_details).toEqual(signatures.map(detail => ({ ...detail, text: '' })));
-        expect(body).toMatchObject({ enable_thinking: true, reasoning_effort: 'high' });
+        if (prior) expect(history[0].reasoning_details).toEqual(signatures(model).map(detail => ({ ...detail, text: '' })));
+        if (model === 'qwen4-max') expect(body).toMatchObject({ enable_thinking: true, reasoning_effort: 'high' });
         expect(body).not.toHaveProperty('store');
       }
       if (profile.dialect === 'xiaomi-token-plan-cn') expect(body).toMatchObject({ thinking: { type: 'disabled' }, store: false });
@@ -124,7 +127,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
           : { promptTokenCount: 4, candidatesTokenCount: 1, totalTokenCount: 5 } }];
       const r = [{ type: 'response.output_text.delta', delta: 'native-http-ok' }, { type: 'response.completed', response: { id: 'answer', model, usage: { input_tokens: 4, output_tokens: 1 } } }];
       const usage = { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 };
-      const c = [...(model === 'qwen4-max' && !planSession ? signatures.map(detail => ({ choices: [{ delta: { reasoning_details: [detail] } }] })) : []),
+      const c = [...((model === 'qwen4-max' || model === gatewayChat) && !sessions.has(model) ? signatures(model).map(detail => ({ choices: [{ delta: { reasoning_details: [detail] } }] })) : []),
         { model, choices: [{ delta: { content: 'native-http-ok' }, finish_reason: 'stop' }], ...(model === 'qwen4-max' ? {} : { usage }) },
         ...(model === 'qwen4-max' ? [{ model, choices: [], usage }] : [])];
       const events = profile.api === 'a' ? a : profile.api === 'g' ? g : profile.api === 'r' ? r : c;
@@ -144,6 +147,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
       for (const profile of profiles) {
         const id = `native-${profile.name ?? profile.dialect}`, definition = { id, name: id, dialect: profile.dialect,
+          ...(profile.model === gatewayChat ? { headers: { 'x-tenant': 'tenant-a' } } : {}),
           apiKey: `synthetic-${profile.dialect}-first`, baseUrl: `http://127.0.0.1:${(wire.address() as { port: number }).port}/owned` };
         if (!restart) {
           expect((await fetch(base + '/api/provider-registry/custom', { method: 'POST', headers: { ...headers, authorization: 'Bearer native-user' }, body: JSON.stringify(definition) })).status).toBe(403);
@@ -163,7 +167,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
         const chat = async () => {
           // The retired raw maxTokens option is not an agent HTTP capability.
           const result = await post('/api/agent/runs', { cwd, provider: id, model: profile.model,
-            ...(profile.model === 'qwen4-max' && planSession ? { sessionId: planSession } : {}), input: 'Native probe', thinking: profile.model === 'qwen4-max' ? 'high' : 'off', toolPreset: 'chat-only', autoCompaction: false });
+            sessionId: sessions.get(profile.model), input: 'Native probe', thinking: profile.model === 'qwen4-max' ? 'high' : 'off', toolPreset: 'chat-only', autoCompaction: false });
           expect(result.status).toBe(202);
           const { run } = await result.json() as { run: { id: string; sessionId: string } };
           await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(response => response.json()))
@@ -173,9 +177,10 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
           expect(message).toMatchObject({ content: 'native-http-ok', provider: id, model: profile.model });
           if (profile.model === 'hy4-flash') expect(message.usage).toMatchObject({ totalTokens: 5, costUsd: expect.closeTo((4 * 0.07 + 0.281) / 1e6, 12) });
           if (profile.model === 'gemini-4-argon') expect(message.usage).toMatchObject({ inputTokens: 5, cacheReadTokens: 4, outputTokens: 2, totalTokens: 11, costUsd: expect.closeTo(0.0000608, 12) });
-          if (profile.model === 'qwen4-max') {
-            planSession ??= run.sessionId; expect(run.sessionId).toBe(planSession);
-            expect(message.usage).toMatchObject({ totalTokens: 5 }); expect(message.usage).not.toHaveProperty('costUsd');
+          if (profile.model === 'qwen4-max' || profile.model === gatewayChat) {
+            if (!sessions.has(profile.model)) sessions.set(profile.model, run.sessionId);
+            expect(run.sessionId).toBe(sessions.get(profile.model)); expect(message.usage).toMatchObject({ totalTokens: 5 });
+            if (profile.model === 'qwen4-max') expect(message.usage).not.toHaveProperty('costUsd');
             expect(state.session.messages.filter((item: { role: string }) => item.role === 'assistant')).toHaveLength(calls.filter(call => call.model === profile.model).length);
           }
         };
@@ -183,13 +188,14 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
         expect(calls.at(-1)).toMatchObject({ model: profile.model, key: `synthetic-${profile.dialect}-${restart ? 'rotated' : 'first'}` });
         if (!restart) {
           expect((await fetch(`${base}/api/provider-registry/custom/${id}`, { method: 'PUT', headers, body: JSON.stringify({ apiKey: `synthetic-${profile.dialect}-rotated`,
-            ...(profile.model === 'qwen4-max' ? { baseUrl: definition.baseUrl.replace('/owned', '/replacement') } : {}) }) })).status).toBe(200);
+            ...(profile.model === gatewayChat ? { headers: { 'x-tenant': 'tenant-b' } } : {}),
+            ...(sessions.has(profile.model) ? { baseUrl: definition.baseUrl.replace('/owned', '/replacement') } : {}) }) })).status).toBe(200);
           await chat(); expect(calls.at(-1)?.key).toBe(`synthetic-${profile.dialect}-rotated`);
         }
       }
       await stop();
     }
-    expect(calls).toHaveLength(36); expect(fixtureError).toBeUndefined();
+    expect(calls).toHaveLength(39); expect(fixtureError).toBeUndefined();
     expect(calls.some(call => call.url?.endsWith('/v1/messages'))).toBe(true);
     expect(calls.some(call => call.url?.includes(':streamGenerateContent?alt=sse'))).toBe(true);
     expect(calls.some(call => call.url?.endsWith('/chat/completions'))).toBe(true);

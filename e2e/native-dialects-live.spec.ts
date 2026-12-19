@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { start, stop } from '../packages/server/dist/index.js';
 import { expect, test } from './fixtures/test-budget';
-import { closeSettings, selectProviderCredential } from './fixtures/settings-navigation';
+import { closeSettings, selectModelSettings, selectProviderCredential } from './fixtures/settings-navigation';
 
 test('Settings explicitly saves a Vertex Cloud key and preserves the legacy Bearer choice without a credential-bearing discovery', async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-vertex-key-settings-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), model = 'gemini-2.5-flash', key = 'synthetic-stored-vertex-browser-key'; await mkdir(cwd);
@@ -26,6 +26,8 @@ test('Settings explicitly saves a Vertex Cloud key and preserves the legacy Bear
 for (const { title, id, dialect: nativeDialect, name, model, count } of [
   { title: 'Settings saves a native mixed dialect and sends its Google conversation without extension injection',
     id: 'native-zen', dialect: 'opencode', name: 'Native Zen', model: 'gemini-3.1-pro', count: 83 },
+  { title: 'Settings saves native Cloudflare AI Gateway and preserves indexed Completions after tenant rotation',
+    id: 'native-cf', dialect: 'cloudflare-ai-gateway', name: 'Native Cloudflare Gateway', model: 'workers-ai/@cf/openai/gpt-oss-120b', count: 57 },
   { title: 'Settings saves native OpenCode Go and sends its Hy4 Flash conversation without extension injection',
     id: 'native-go', dialect: 'opencode-go', name: 'Native Go', model: 'hy4-flash', count: 37 },
   { title: 'Settings saves native OpenCode Go and sends its Gemini Argon conversation without extension injection',
@@ -33,7 +35,8 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
 ]) test(title, async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-settings-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), hy4 = model === 'hy4-flash', argon = model === 'gemini-4-argon';
-  const key = 'synthetic-native-settings-key';
+  const key = 'synthetic-native-settings-key', gateway = nativeDialect === 'cloudflare-ai-gateway';
+  const pair = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `private-web-gateway-${index}` }));
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
   const previous = names.map(name => process.env[name]);
   process.env.AI_HARNESS_AUTH_TOKEN = 'native-user'; process.env.AI_HARNESS_ADMIN_TOKEN = 'native-admin';
@@ -43,14 +46,16 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
   const wire = createServer(async (request, response) => {
     try {
       const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk));
-      calls.push({ url: request.url, key: hy4 ? request.headers.authorization : request.headers['x-goog-api-key'], body: JSON.parse(Buffer.concat(chunks).toString()) });
+      calls.push({ url: request.url, key: gateway ? request.headers['cf-aig-authorization'] : hy4 ? request.headers.authorization : request.headers['x-goog-api-key'], body: JSON.parse(Buffer.concat(chunks).toString()) });
+      if (gateway && calls.length === 2) expect(request.headers['x-tenant']).toBe('second');
       if (argon) { expect(request.headers.authorization).toBeUndefined(); expect(request.headers['x-api-key']).toBeUndefined(); }
       response.writeHead(200, { 'content-type': 'text/event-stream' });
-      const frame = hy4 ? { model, choices: [{ delta: { content: 'Native mixed Settings reply.' }, finish_reason: 'stop' }],
+      if (gateway && calls.length === 1) for (const detail of pair) response.write(`data: ${JSON.stringify({ choices: [{ delta: { reasoning_details: [detail] } }] })}\n\n`);
+      const frame = hy4 || gateway ? { model, choices: [{ delta: { content: 'Native mixed Settings reply.' }, finish_reason: 'stop' }],
         usage: { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 } }
         : { candidates: [{ content: { role: 'model', parts: [{ text: 'Native mixed Settings reply.' }] }, finishReason: 'STOP' }],
           usageMetadata: { promptTokenCount: 4, candidatesTokenCount: 1, totalTokenCount: 5 } };
-      response.end(`data: ${JSON.stringify(frame)}\n\n` + (hy4 ? 'data: [DONE]\n\n' : ''));
+      response.end(`data: ${JSON.stringify(frame)}\n\n` + (hy4 || gateway ? 'data: [DONE]\n\n' : ''));
     } catch (error) { fixtureError = error; response.statusCode = 500; response.end('Invalid native Settings fixture'); }
   });
   await mkdir(cwd); await new Promise<void>(resolve => wire.listen(0, '127.0.0.1', resolve));
@@ -89,10 +94,22 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
     const composer = page.getByRole('textbox', { name: 'Message composer' });
     await composer.fill('Native mixed request'); await composer.press('Enter');
     await expect(page.locator('.message.assistant')).toContainText('Native mixed Settings reply.');
-    expect(calls).toHaveLength(1); expect(calls[0]).toMatchObject(hy4 ? { key: `Bearer ${key}`, url: '/owned/v1/chat/completions', body: { model, reasoning_effort: 'high' } }
+    expect(calls).toHaveLength(1); expect(calls[0]).toMatchObject(gateway ? { key: `Bearer ${key}`, url: '/owned/compat/chat/completions', body: { model } } : hy4 ? { key: `Bearer ${key}`, url: '/owned/v1/chat/completions', body: { model, reasoning_effort: 'high' } }
       : { key, url: `${argon ? '/owned' : '/owned/v1'}/models/${model}:streamGenerateContent?alt=sse`,
         body: { generationConfig: { thinkingConfig: { thinkingLevel: 'HIGH', includeThoughts: true }, ...(argon ? { maxOutputTokens: 65536 } : {}) } } });
     await page.reload(); await expect(page.locator('.message.assistant')).toContainText('Native mixed Settings reply.'); expect(calls).toHaveLength(1);
+    if (gateway) {
+      await expect(page.locator('.message.assistant')).not.toContainText('private-web-gateway-');
+      expect((await page.request.put(`${base}/api/provider-registry/custom/${id}`, { data: { headers: { 'x-tenant': 'second' } } })).status()).toBe(200);
+      await page.locator('.sidebar').getByRole('button', { name: 'Settings', exact: true }).click();
+      await selectModelSettings(page, 'providers'); await page.getByLabel('Select the AI Provider').selectOption(id);
+      await selectModelSettings(page, 'model'); await page.getByLabel('Select the model', { exact: true }).selectOption(model);
+      await closeSettings(page); await composer.fill('Continue'); await composer.press('Enter');
+      await expect(page.locator('.message.assistant')).toHaveCount(2);
+      await expect(page.locator('.message.assistant').last()).toContainText('Native mixed Settings reply.');
+      expect(calls).toHaveLength(2); expect(calls[1]?.key).toBe(`Bearer ${key}`);
+      expect(calls[1]?.body.messages).toContainEqual(expect.objectContaining({ role: 'assistant', reasoning_details: pair.map(detail => ({ ...detail, text: '' })) }));
+    }
     expect(fixtureError).toBeUndefined();
     for (const file of ['providers.json', 'provider-secrets.enc']) expect(await readFile(path.join(dataDir, file), 'utf8')).not.toContain(key);
     expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).not.toContain(key);

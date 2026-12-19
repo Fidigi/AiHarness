@@ -9,6 +9,7 @@ import { CloudflareAiGatewayProvider, VercelAiGatewayProvider, CLOUDFLARE_AI_GAT
 import { captureNativeOutputBudget } from './provider-output-budget.js';
 import { gatewayModels, gatewayProfile, gatewayUsage } from './ai-gateways.js';
 import { SessionManager, JsonlSessionStore } from '../sessions/session-manager.js';
+import { serializeSessionForExport } from '../sessions/serialization.js';
 import type { Message } from '../types/index.js';
 
 const key = 'synthetic-gateway-key';
@@ -23,7 +24,7 @@ function aEvents() { return [
   { type: 'content_block_start', index: 2, content_block: { type: 'tool_use', id: 'call-1', name: 'echo', input: { x: 1 } } }, { type: 'content_block_stop', index: 2 },
   { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 2 } }, { type: 'message_stop' },
 ]; }
-async function fixture() {
+async function fixture(details: Record<string, unknown>[] = []) {
   const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, any> }> = [];
   const upgrades: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders }> = [];
   let incomplete = false, unsigned = false, grammar = false;
@@ -35,6 +36,7 @@ async function fixture() {
       response.end(JSON.stringify({ answers: { label: { type: 'choice', choice: 'yes', confidence: 1, probabilities: { yes: 1, no: 0 } } }, usage: { input_tokens: 10, output_tokens: 2 } })); return; }
     let events: Array<Record<string, any>>;
     if (request.url?.endsWith('/chat/completions')) events = [
+      ...details.map(detail => ({ choices: [{ index: 0, delta: { reasoning_details: [detail] } }] })),
       { choices: [{ index: 0, delta: { content: 'gateway-ok', reasoning_content: 'visible' }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 1, cache_write_tokens: 1 } } },
     ];
     else if (request.url?.endsWith('/responses')) {
@@ -148,6 +150,53 @@ describe('explicit native AI gateways', () => {
       await peer.chat(history); expect(JSON.stringify(calls.at(-1)!.body)).not.toMatch(/opaque-a|opaque-r|gateway-v1/);
     }
     expect(await readFile(path.join(directory, `${session.id}.jsonl`), 'utf8')).not.toContain(key);
+  });
+
+  it('replays only structured C details on the same logical gateway after key, origin or tenant replacement', async () => {
+    const pair = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `opaque-c-${index}` }));
+    const { baseUrl, calls } = await fixture(pair), other = await fixture();
+    const directory = await mkdtemp(path.join(os.tmpdir(), 'aih-gateway-c-')); roots.push(directory);
+    const config = { type: 'logical-gateway', apiKey: key, baseUrl, model: cfPlainC, customHeaders: { 'x-tenant': 'tenant-a' } };
+    const result = await new CloudflareAiGatewayProvider(config).chat([user()]);
+    const manager = new SessionManager({ store: new JsonlSessionStore(directory) }), session = await manager.create();
+    await manager.addMessage(session.id, { role: 'assistant', content: result.content, blocks: result.blocks, model: result.model, provider: result.provider, api: result.api });
+    const cold = new SessionManager({ store: new JsonlSessionStore(directory) }); await cold.loadFromStore(session.id);
+    const row = cold.get(session.id)!.messages[0]!, before = structuredClone(row);
+    const rotated = { ...config, apiKey: 'synthetic-new-gateway-key' };
+    for (const recipient of [rotated, { ...config, baseUrl: other.baseUrl }, { ...config, customHeaders: { 'x-tenant': 'tenant-b' } }, config]) {
+      await new CloudflareAiGatewayProvider(recipient).chat([user(), row, user()]);
+      const call = (recipient.baseUrl === baseUrl ? calls : other.calls).at(-1)!;
+      expect(call.headers['cf-aig-authorization']).toBe(`Bearer ${recipient.apiKey}`);
+      expect(call.headers['x-tenant']).toBe(recipient.customHeaders['x-tenant']);
+      expect(call.body.messages[1].reasoning_details).toEqual(pair.map(detail => ({ ...detail, text: '' })));
+      expect(call.body.messages[1]).not.toHaveProperty('reasoning_content');
+    }
+    class Derived extends CloudflareAiGatewayProvider {}
+    for (const peer of [new Derived(config), new CloudflareAiGatewayProvider({ ...rotated, type: 'other' }), new CloudflareAiGatewayProvider({ ...rotated, model: cfC })]) {
+      await peer.chat([user(), row, user()]); expect(JSON.stringify(calls.at(-1)!.body)).not.toContain('opaque-c-');
+    }
+    const replacement = new CloudflareAiGatewayProvider(rotated);
+    const thought = row.blocks!.find(block => block.type === 'reasoning')!;
+    const envelope = JSON.parse(thought.thinkingSignature!);
+    const altered = (fields: object) => ({ blocks: [{ ...thought, thinkingSignature: JSON.stringify({ ...envelope, ...fields }) }] });
+    for (const change of [{ api: 'openai-responses' }, { metadata: { outputError: 'failed' } },
+      altered({ scope: 'malformed' }), altered({ kind: 'tool' }), altered({ value: 'opaque-c-invalid' }),
+      altered({ value: JSON.stringify([{ ...pair[0], text: 'x'.repeat(4 * 1024 * 1024) }]) }),
+      { blocks: [{ ...thought, redacted: true }] },
+      { blocks: [{ type: 'reasoning' as const, text: 'thought', thinkingSignature: JSON.stringify(pair.map(detail => ({ ...detail, text: '' }))) }] }]) {
+      await replacement.chat([user(), { ...row, ...change }, user()]); expect(JSON.stringify(calls.at(-1)!.body)).not.toContain('opaque-c-');
+    }
+    expect(JSON.stringify(serializeSessionForExport(cold.get(session.id)!))).not.toContain('opaque-c-');
+    const tool = { id: 'foreign|item', name: 'echo', input: {}, thoughtSignature: JSON.stringify({ ...envelope, kind: 'tool' }) };
+    await replacement.chat([user(), { ...row, toolCalls: [tool] }, { ...user(), role: 'tool', toolCallId: tool.id }]);
+    const messages = calls.at(-1)!.body.messages;
+    expect(messages[1].reasoning_details).toEqual(pair.map(detail => ({ ...detail, text: '' })));
+    expect(messages[1].tool_calls[0].id).toBe('foreign_item'); expect(messages[2].tool_call_id).toBe('foreign_item');
+    expect(JSON.stringify(messages)).not.toContain(envelope.scope);
+    const plain = await new CloudflareAiGatewayProvider({ ...config, baseUrl: other.baseUrl }).chat([user()]);
+    await replacement.chat([user(), { ...row, blocks: plain.blocks }, user()]);
+    expect(calls.at(-1)!.body.messages[1]).not.toHaveProperty('reasoning_content');
+    expect(row).toEqual(before); expect(await readFile(path.join(directory, `${session.id}.jsonl`), 'utf8')).not.toContain(key);
   });
 
   it('keeps native gateway R grammar tools and paired image results on the shared codec without borrowing an original vendor profile', async () => {

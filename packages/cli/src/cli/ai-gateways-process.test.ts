@@ -16,6 +16,7 @@ const cases = [
 it.each(cases)('executes native $provider $api through $mode without compatible auth or auxiliary service borrowing', async scenario => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-gateways-cli-')), cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
   const key = 'synthetic-gateway-cli', serviceKey = 'synthetic-gateway-cli-systemone';
+  const pair = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `opaque-gateway-cli-${index}` }));
   const code = `const model=(await models.getAvailableOfType('classifier')).find(model=>model.id==='vercel-ai-gateway::typesafe-ai/jev');
     if(!model) throw new Error('Gateway classifier missing'); const result=await models.classify({model:model.id,input:'reviewed',labels:['safe','review']}); store('label',result.label); return result;`;
   const calls: Array<{ url?: string; key?: string; body: Record<string, any> }> = []; let fixtureError: unknown;
@@ -29,7 +30,8 @@ it.each(cases)('executes native $provider $api through $mode without compatible 
         response.end(JSON.stringify({ answers: { label: { type: 'choice', choice: 'safe', confidence: 0.8, probabilities: { safe: 0.8, review: 0.2 } } }, usage: { input_tokens: 10, output_tokens: 2 } })); return;
       }
       const header = scenario.provider === 'cloudflare-ai-gateway' ? request.headers['cf-aig-authorization'] : request.headers['x-api-key'];
-      expect(header).toBe(scenario.provider === 'cloudflare-ai-gateway' ? `Bearer ${key}` : key); expect(request.headers.authorization).toBeUndefined();
+      const resumed = scenario.api === 'c' && calls.length === 1;
+      expect(header).toBe(scenario.provider === 'cloudflare-ai-gateway' ? `Bearer ${key}${resumed ? '-new' : ''}` : key); expect(request.headers.authorization).toBeUndefined();
       if (scenario.provider === 'cloudflare-ai-gateway') expect(request.headers['x-api-key']).toBeUndefined();
       calls.push({ url: request.url, key, body }); expect(body.model).toBe(scenario.model);
       let events: unknown[];
@@ -39,8 +41,10 @@ it.each(cases)('executes native $provider $api through $mode without compatible 
           { type: 'content_block_start', index: 0, content_block: { type: 'text', text: 'native-gateway-cli-ok' } }, { type: 'content_block_stop', index: 0 },
           { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 2 } }, { type: 'message_stop' }];
       } else if (scenario.api === 'c') {
-        expect(request.url).toBe('/gateway/compat/chat/completions'); expect(body).toMatchObject({ thinking: { type: 'disabled' } }); expect(body.store).toBeUndefined();
-        events = [{ model: body.model, choices: [{ delta: { content: 'native-gateway-cli-ok' }, finish_reason: 'stop' }], usage: { prompt_tokens: 6, completion_tokens: 2 } }];
+        expect(request.url).toBe(resumed ? '/replacement/compat/chat/completions' : '/gateway/compat/chat/completions');
+        expect(body).toMatchObject({ thinking: { type: 'disabled' } }); expect(body.store).toBeUndefined();
+        events = [...(resumed ? [] : pair.map(detail => ({ choices: [{ delta: { reasoning_details: [detail] } }] }))),
+          { model: body.model, choices: [{ delta: { content: 'native-gateway-cli-ok' }, finish_reason: 'stop' }], usage: { prompt_tokens: 6, completion_tokens: 2 } }];
       } else {
         expect(request.url).toBe('/gateway/openai/responses'); const tool = body.input.find((item: { type: string }) => item.type === 'function_call_output');
         if (tool) expect(tool.output).toContain('"label":"safe"');
@@ -59,15 +63,15 @@ it.each(cases)('executes native $provider $api through $mode without compatible 
   try {
     await mkdir(cwd); await mkdir(agent); await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ cacheWarming: 'off', codemode: {}, transport: 'sse' }));
     const base = `http://127.0.0.1:${(wire.address() as { port: number }).port}`;
-    const result = await new Promise<{ code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((resolve, reject) => {
+    const run = (resume = false) => new Promise<{ code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((resolve, reject) => {
       const cold = scenario.mode !== 'json';
       const child = spawn(process.execPath, [cli, '--approve', '--offline', '--no-extensions', '-e', 'builtin:codemode', '--no-context-files', '--tools', 'codemode',
         '--session-dir', sessions, '--session-id', 'gateway', '--thinking', 'off',
         ...(scenario.mode === 'rpc' ? ['--provider', scenario.provider, '--models', `${scenario.provider}/${scenario.model}`] : ['--model', `${scenario.provider}/${scenario.model}`]),
         ...(cold ? ['--api-key', key] : []), ...(scenario.mode === 'print' ? ['--print', 'probe'] : ['--mode', scenario.mode, ...(scenario.mode === 'rpc' ? [] : ['probe'])])], {
         cwd, env: { PATH: process.env.PATH, HOME: path.join(root, 'home'), TMPDIR: root, NO_COLOR: '1', AI_HARNESS_AGENT_DIR: agent,
-          ...(scenario.provider === 'cloudflare-ai-gateway' ? { CLOUDFLARE_AI_GATEWAY_BASE_URL: `${base}/gateway`, CLOUDFLARE_ACCOUNT_ID: 'synthetic-account', CLOUDFLARE_GATEWAY_ID: 'synthetic-gateway',
-            ...(cold ? {} : { CLOUDFLARE_API_KEY: key }), ...(scenario.mode === 'rpc' ? { AI_GATEWAY_API_KEY: serviceKey, VERCEL_AI_GATEWAY_BASE_URL: `${base}/service` } : {}) }
+          ...(scenario.provider === 'cloudflare-ai-gateway' ? { CLOUDFLARE_AI_GATEWAY_BASE_URL: `${base}/${resume ? 'replacement' : 'gateway'}`, CLOUDFLARE_ACCOUNT_ID: 'synthetic-account', CLOUDFLARE_GATEWAY_ID: 'synthetic-gateway',
+            ...(cold ? {} : { CLOUDFLARE_API_KEY: resume ? `${key}-new` : key }), ...(scenario.mode === 'rpc' ? { AI_GATEWAY_API_KEY: serviceKey, VERCEL_AI_GATEWAY_BASE_URL: `${base}/service` } : {}) }
             : { VERCEL_AI_GATEWAY_BASE_URL: `${base}/gateway` }) }, stdio: ['pipe', 'pipe', 'pipe'],
       });
       let stdout = '', stderr = ''; const timer = setTimeout(() => child.kill('SIGKILL'), 20_000);
@@ -75,11 +79,19 @@ it.each(cases)('executes native $provider $api through $mode without compatible 
       child.once('error', error => { clearTimeout(timer); reject(error); }); child.once('close', (code, signal) => { clearTimeout(timer); resolve({ code, signal, stdout, stderr }); });
       child.stdin.end(scenario.mode === 'rpc' ? JSON.stringify({ type: 'prompt', id: 'probe', message: 'probe' }) + '\n' : '');
     });
+    const result = await run();
     expect(result, result.stderr).toMatchObject({ code: 0, signal: null }); expect(result.stdout).toContain('native-gateway-cli-ok'); expect(fixtureError).toBeUndefined();
     expect(calls).toHaveLength(scenario.mode === 'rpc' ? 3 : 1);
     const entries = (await readFile(path.join(sessions, 'gateway.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
     const api = scenario.api === 'a' ? 'anthropic-messages' : scenario.api === 'c' ? 'openai-completions' : 'openai-responses';
     expect(entries).toContainEqual(expect.objectContaining({ role: 'assistant', provider: scenario.provider, model: scenario.model, api, content: 'native-gateway-cli-ok', usage: expect.objectContaining({ totalTokens: 8 }) }));
+    if (scenario.api === 'c') {
+      const second = await run(true);
+      expect(second, second.stderr).toMatchObject({ code: 0, signal: null }); expect(second.stdout).toContain('native-gateway-cli-ok');
+      expect(second.stdout + second.stderr).not.toContain(key); expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(2);
+      expect(calls[1].body.messages).toContainEqual(expect.objectContaining({ role: 'assistant', content: 'native-gateway-cli-ok',
+        reasoning_details: pair.map(detail => ({ ...detail, text: '' })) }));
+    }
     if (scenario.mode === 'rpc') {
       const tool = entries.find(entry => entry.role === 'tool'); expect(tool?.metadata?.codemode).toMatchObject({ store: { label: 'safe' }, costComplete: true,
         usage: { totalTokens: 12, costUsd: expect.closeTo(0.00000042, 12) }, nestedCalls: [{ kind: 'classifier', state: 'completed', usage: { totalTokens: 12 } }] });

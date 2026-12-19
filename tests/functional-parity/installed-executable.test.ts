@@ -367,17 +367,18 @@ await sdk.newSession();`);
       .toEqual({ code: 0, stdout: 'configured SDK provider auth witness\n', stderr: '' });
   }, 25_000);
 
-  it('preserves indexed Qwen plan signatures within installed SDK request and stream limits', async () => {
+  it('preserves indexed Qwen plan and Cloudflare gateway signatures within installed SDK request and stream limits', async () => {
     await writeFile(path.join(consumer, 'plan-indexes.mjs'), `
       import assert from 'node:assert/strict';
-      import { QwenTokenPlanProvider } from '@ai-harness/core';
+      import { CloudflareAiGatewayProvider, QwenTokenPlanProvider } from '@ai-harness/core';
       const model = 'deepseek-v4-pro', type = 'qwen-token-plan';
       const provider = slot => new QwenTokenPlanProvider({ model, type, providerMaxRetries: 0,
         baseUrl: 'http://127.0.0.1:4912' + slot, apiKey: 'synthetic-plan-' + slot });
       const signatures = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: 'private-plan-' + index }));
       const calls = [];
       globalThis.fetch = async (url, init) => {
-        calls.push({ url: String(url), auth: new Headers(init.headers).get('authorization'), body: JSON.parse(init.body) });
+        const headers = new Headers(init.headers);
+        calls.push({ url: String(url), auth: headers.get('authorization'), tenant: headers.get('x-tenant'), gateway: headers.get('cf-aig-authorization'), body: JSON.parse(init.body) });
         const details = calls.length === 3 ? [{ ...signatures[0], signature: 'x'.repeat(1024 * 1024) }] : signatures;
         const frame = { choices: [{ index: 0, delta: { content: 'ok', reasoning_details: details }, finish_reason: 'stop' }] };
         return new Response('data: ' + JSON.stringify(frame) + '\\n\\ndata: [DONE]\\n\\n', { headers: { 'content-type': 'text/event-stream' } });
@@ -394,6 +395,13 @@ await sdk.newSession();`);
       const oversized = JSON.stringify([{ ...signatures[0], text: '', signature: 'x'.repeat(16 * 1024 * 1024) }]);
       await assert.rejects(send(2, [user, { ...assistant, blocks: [{ type: 'reasoning', text: '', thinkingSignature: oversized }] }, user]), /Token-plan request failed/);
       assert.equal(calls.length, 3); assert.equal(completed, 2);
+      const gateway = slot => new CloudflareAiGatewayProvider({ type: 'cf-installed', model: 'workers-ai/@cf/openai/gpt-oss-120b',
+        baseUrl: 'http://127.0.0.1:4912' + slot, apiKey: 'synthetic-gateway-' + slot, customHeaders: { 'x-tenant': 'tenant-' + slot } });
+      const seed = await gateway(1).chat([user]);
+      await gateway(2).chat([user, { id: 'a', role: 'assistant', timestamp: new Date(0), ...seed }, user]);
+      assert.equal(calls.length, 5); assert.equal(calls[4].url, 'http://127.0.0.1:49122/compat/chat/completions');
+      assert.equal(calls[4].gateway, 'Bearer synthetic-gateway-2'); assert.equal(calls[4].tenant, 'tenant-2'); assert.equal(calls[4].auth, null);
+      assert.deepEqual(calls[4].body.messages[1].reasoning_details, signatures.map(detail => ({ ...detail, text: '' })));
     `);
     await succeed(process.execPath, ['plan-indexes.mjs'], consumer, environment);
   });
