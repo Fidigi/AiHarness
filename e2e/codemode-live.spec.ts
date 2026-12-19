@@ -5,6 +5,49 @@ import { MockProvider, type Message, type ChatResponse, type StreamChunkCallback
 import { start, stop } from '../packages/server/dist/index.js';
 import { createRuntimeServices } from '../packages/server/dist/runtime/services.js';
 import { expect, test } from './fixtures/test-budget';
+import { managedSystemOneAuxiliaryPrompt, managedSystemOnePeer, managedSystemOnePeers } from '../tests/fixtures/managed-system-one-peer';
+
+test('native auxiliary Zen classifier uses the host session while browser replay remains unchanged', async ({ page }) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-affinity-browser-')), cwd = path.join(root, 'work');
+  const wire = await managedSystemOnePeer();
+  const values = { AI_HARNESS_AUTH_TOKEN: 'affinity-browser-user', AI_HARNESS_ADMIN_TOKEN: 'affinity-browser-admin',
+    AI_HARNESS_MASTER_KEY: 'disposable-affinity-browser-master', AI_HARNESS_AGENT_DIR: path.join(root, 'agent') };
+  const previous = Object.entries(values).map(([key, value]) => { const prior = process.env[key]; process.env[key] = value; return [key, prior] as const; });
+  try {
+    await mkdir(cwd);
+    const server = await start({ port: 0, host: '127.0.0.1', defaultCwd: cwd, allowedRoots: [cwd], dataDir: path.join(root, 'data'),
+      webRoot: path.resolve('packages/web/dist'), enableMockProvider: true });
+    const base = `http://127.0.0.1:${server.port}`;
+    await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'en'));
+    expect((await page.request.post(`${base}/api/auth/login`, { data: { token: values.AI_HARNESS_ADMIN_TOKEN } })).status()).toBe(200);
+    expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd, confirm: true } })).status()).toBe(200);
+    expect((await page.request.patch(`${base}/api/tools`, { data: { enabledTools: ['codemode'], toolPreset: 'default', powershellEnabled: false,
+      codemodeEnabled: true, codemodeMode: 'only' } })).status()).toBe(200);
+    for (const { dialect } of managedSystemOnePeers.slice(0, 2)) {
+      expect((await page.request.post(`${base}/api/provider-registry/custom`, { data: { id: `native-${dialect}`, name: `Native ${dialect}`,
+        dialect, baseUrl: `${wire.origin}/${dialect}/v1`, apiKey: `disposable-browser-${dialect}` } })).status()).toBe(201);
+    }
+    const started = await page.request.post(`${base}/api/agent/runs`, { data: { cwd, provider: 'native-opencode-go', model: 'glm-5.3',
+      input: managedSystemOneAuxiliaryPrompt, autoCompaction: false } });
+    expect(started.status(), await started.text()).toBe(202);
+    const { run } = await started.json() as { run: { id: string; sessionId: string } };
+    await expect.poll(async () => (await page.request.get(`${base}/api/agent/runs/${run.id}`).then(response => response.json())).phase).toBe('completed');
+    await page.goto(`${base}/chat/${run.sessionId}?cwd=${encodeURIComponent(cwd)}`);
+    await expect(page.getByRole('region', { name: 'Code mode · QuickJS' })).toContainText('classified');
+    await page.reload();
+    await expect(page.locator('.message.assistant').last()).toContainText('managed-system-one-ok');
+    expect(wire.failure).toBeUndefined();
+    expect(wire.calls).toEqual([
+      { path: '/opencode-go/v1/chat/completions', key: 'Bearer disposable-browser-opencode-go', model: 'glm-5.3' },
+      { path: '/opencode/v1/systemone', key: 'Bearer disposable-browser-opencode', model: 'jev-1.13', affinity: run.sessionId },
+      { path: '/opencode-go/v1/chat/completions', key: 'Bearer disposable-browser-opencode-go', model: 'glm-5.3' },
+    ]);
+  } finally {
+    await page.goto('about:blank').catch(() => undefined); await stop(); await wire.close();
+    for (const [key, value] of previous) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+    await rm(root, { force: true, recursive: true });
+  }
+});
 
 const codes = {
   timeout: 'store("rollback",true); /(a+)+$/.test("a".repeat(10000)+"!");',

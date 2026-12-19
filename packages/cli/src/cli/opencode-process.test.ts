@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { managedSystemOnePeer, managedSystemOnePeers } from '../../../../tests/fixtures/managed-system-one-peer.js';
+import { managedSystemOneAuxiliaryPrompt, managedSystemOnePeer, managedSystemOnePeers } from '../../../../tests/fixtures/managed-system-one-peer.js';
 
 const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 const core = fileURLToPath(new URL('../../../core/dist/index.js', import.meta.url));
@@ -17,16 +17,18 @@ const profiles = [
   { id: 'gpt-6-luna', api: 'openai-responses', name: 'GPT-6 Luna', contextWindow: 1050000, maxTokens: 128000, input: ['text', 'image'], cost: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 } },
 ];
 
-it.each(managedSystemOnePeers)('emits native $dialect classifier guest requests without changing the configured chat', async ({ dialect, chat, decision, cost }) => {
+it.each([...managedSystemOnePeers.map(row => ({ ...row, auxiliary: false })), { ...managedSystemOnePeers[1], auxiliary: true }])(
+'emits native $dialect classifier guest requests without changing the configured chat (auxiliary=$auxiliary)', async ({ dialect, chat, decision, cost, auxiliary }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-system-one-cli-')), cwd = path.join(root, 'work'), agent = path.join(root, 'agent');
   const sessions = path.join(root, 'sessions'), key = `disposable-${dialect}-cli`, prefix = dialect.toUpperCase().replace(/-/g, '_');
-  const wire = await managedSystemOnePeer();
+  const wire = await managedSystemOnePeer('opencode'), auxKey = 'disposable-opencode-auxiliary-cli';
   try {
     await mkdir(cwd); await mkdir(agent); await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ cacheWarming: 'off', codemode: {} }));
     const run = promisify(execFile)(process.execPath, [cli, '--approve', '--offline', '--no-extensions', '--no-context-files', '-e', 'builtin:codemode', '--tools', 'codemode',
-      '--session-dir', sessions, '--session-id', 'managed-decision', '--model', `${dialect}/${chat}`, '--thinking', 'off', '--mode', 'json', 'probe'], {
+      '--session-dir', sessions, '--session-id', 'managed-decision', '--model', `${dialect}/${chat}`, '--thinking', 'off', '--mode', 'json', auxiliary ? managedSystemOneAuxiliaryPrompt : 'probe'], {
       cwd, timeout: 15_000, env: { PATH: process.env.PATH, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent,
-        [`${prefix}_API_KEY`]: key, [`${prefix}_BASE_URL`]: `${wire.origin}/${dialect}/v1` },
+        [`${prefix}_API_KEY`]: key, [`${prefix}_BASE_URL`]: `${wire.origin}/${dialect}/v1`,
+        ...(auxiliary ? { OPENCODE_API_KEY: auxKey, OPENCODE_BASE_URL: `${wire.origin}/opencode/v1` } : {}) },
     });
     run.child.stdin?.end();
     const result = await run;
@@ -35,11 +37,16 @@ it.each(managedSystemOnePeers)('emits native $dialect classifier guest requests 
     const tool = journal.trim().split('\n').map(line => JSON.parse(line)).find(row => row.type === 'message' && row.role === 'tool');
     expect(tool).toMatchObject({ metadata: { codemode: { store: { answer: { value: true } } } },
       usage: { inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 } });
-    expect(tool.usage.costUsd).toBeCloseTo(cost, 14);
+    const zen = managedSystemOnePeers[0];
+    expect(tool.usage.costUsd).toBeCloseTo(auxiliary ? zen.cost : cost, 14);
     expect(wire.failure).toBeUndefined();
-    expect(wire.calls.map(call => [call.path, call.model, call.key])).toEqual(['chat/completions', 'systemone', 'chat/completions']
-      .map((route, i) => [`/${dialect}/v1/${route}`, i === 1 ? decision : chat, `Bearer ${key}`]));
-    expect(journal + result.stdout + result.stderr).not.toContain(key);
+    expect(wire.calls).toEqual([
+      { path: `/${dialect}/v1/chat/completions`, model: chat, key: `Bearer ${key}` },
+      { path: `/${auxiliary ? zen.dialect : dialect}/v1/systemone`, model: auxiliary ? zen.decision : decision, key: `Bearer ${auxiliary ? auxKey : key}`,
+        ...(dialect !== 'baseten' ? { affinity: 'managed-decision' } : {}) },
+      { path: `/${dialect}/v1/chat/completions`, model: chat, key: `Bearer ${key}` },
+    ]);
+    for (const secret of [key, auxKey]) expect(journal + result.stdout + result.stderr).not.toContain(secret);
   } finally { await wire.close(); await rm(root, { recursive: true, force: true }); }
 }, 30_000);
 

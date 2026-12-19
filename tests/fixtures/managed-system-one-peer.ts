@@ -7,10 +7,12 @@ export const managedSystemOnePeers = [
   { dialect: 'baseten', chat: 'deepseek-ai/DeepSeek-V4-Flash-0731', decision: 'decision-models/baseten-bison-latest', cost: 0.0000005 },
 ] as const;
 
-/** Synthetic wire peer shared by the separate emitted CLI and HTTP consumers. Never calls a vendor. */
-export async function managedSystemOnePeer() {
+export const managedSystemOneAuxiliaryPrompt = 'classify with the named auxiliary Zen';
+
+/** Synthetic wire peer shared by the emitted host consumers. Never calls a vendor. */
+export async function managedSystemOnePeer(auxiliaryZen = 'native-opencode') {
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jC1sAAAAASUVORK5CYII=';
-  const calls: { path: string; key?: string; model: string }[] = [];
+  const calls: { path: string; key?: string; model: string; affinity?: string }[] = [];
   let failure: unknown;
   const wire = createServer(async (request, response) => {
     try {
@@ -18,11 +20,14 @@ export async function managedSystemOnePeer() {
       const body = JSON.parse(text), url = request.url ?? '';
       const owner = managedSystemOnePeers.find(row => url.startsWith(`/${row.dialect}/v1/`));
       if (!owner || request.method !== 'POST') throw new Error('Unexpected fixture request');
-      calls.push({ path: url, key: request.headers.authorization, model: body.model });
-      if (url.endsWith('/systemone')) {
+      const classifier = url.endsWith('/systemone'), affinity = request.headers['x-opencode-session'];
+      calls.push({ path: url, key: request.headers.authorization, model: body.model,
+        ...(classifier && typeof affinity === 'string' ? { affinity } : {}) });
+      if (classifier) {
         if (body.model !== owner.decision || body.state?.[0]?.image_url?.url !== `data:image/png;base64,${png}` || body.state?.[1]?.sample !== true
-          || body.questions?.approved?.type !== 'noul' || request.headers['x-opencode-session'] || request.headers['x-session-affinity']
-          || request.headers['typesafe-danger-zone-images']) throw new Error('Unexpected classifier request');
+          || body.questions?.approved?.type !== 'noul' || (owner.dialect === 'baseten' && affinity !== undefined) || Array.isArray(affinity)
+          || request.headers['x-session-affinity'] || request.headers['typesafe-danger-zone-images']
+          || (typeof affinity === 'string' && text.includes(affinity))) throw new Error('Unexpected classifier request');
         response.setHeader('content-type', 'application/json');
         response.end(JSON.stringify({ answers: { approved: { type: 'noul', noul: 0.75 } }, usage: {
           input_tokens: 10, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 },
@@ -31,7 +36,9 @@ export async function managedSystemOnePeer() {
       }
       if (!url.endsWith('/chat/completions') || body.model !== owner.chat) throw new Error('Unexpected chat request');
       const done = body.messages.some((item: { role: string }) => item.role === 'tool');
-      const code = `const id=${JSON.stringify(owner.decision)};
+      const auxiliary = body.messages.some((item: { role: string; content?: string }) => item.role === 'user' && item.content === managedSystemOneAuxiliaryPrompt);
+      const model = auxiliary ? `${auxiliaryZen}::${managedSystemOnePeers[0].decision}` : owner.decision;
+      const code = `const id=${JSON.stringify(model)};
         const descriptor=(await models.getAvailableOfType('classifier')).find(model=>model.id===id);
         if (!descriptor || descriptor.api!=='typesafe-system-one' || !descriptor.imageInput) throw Error('Missing native descriptor');
         const result=await models.classifyQuestions({model:id,state:{sample:true},questions:{approved:{type:'boolean',prompt:'Approved?'}},images:[{mediaType:'image/png',data:${JSON.stringify(png)}}]});

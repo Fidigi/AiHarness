@@ -1,4 +1,6 @@
 import type { QuestionClassificationRequest } from '../providers/classification-questions.js';
+import { codemodeClassifierAffinity } from '../providers/classifier-affinity.js';
+import { isValidSessionId } from '../sessions/session-manager.js';
 import { Worker } from 'node:worker_threads';
 import { randomUUID } from 'node:crypto';
 import { SpecializedModelError, SpecializedModels, validateGeneratedImages, type ClassificationRequest, type ImageGenerationRequest, type SpecializedModelType } from '../providers/specialized-models.js';
@@ -177,6 +179,11 @@ async function runAdmittedCodemode(options: RunCodemodeOptions, limits: Codemode
   const nestedCalls: CodemodeDetails['nestedCalls'] = [];
   const parentId = options.context.toolCallId ?? randomUUID();
   const models = options.context.provider ? new SpecializedModels(options.context.provider, redact, options.context.beforeSpecializedModel, options.context.specializedProviders) : undefined;
+  const classifierOptions = { signal: controller.signal };
+  const sessionId = options.context.currentSessionId;
+  if (models && isValidSessionId(sessionId) && options.context.sessionManager?.get(sessionId)?.id === sessionId) {
+    codemodeClassifierAffinity.set(classifierOptions, { sessionId });
+  }
   const progress = (call: CodemodeCall) => {
     if (settled) return;
     try { options.context.onCodemodeProgress?.({ parentId, call: structuredClone(call) }); } catch { /* Presentation cannot grant authority. */ }
@@ -344,8 +351,8 @@ async function runAdmittedCodemode(options: RunCodemodeOptions, limits: Codemode
             } else if (message.operation === 'classify' || message.operation === 'classifyQuestions' || message.operation === 'images') {
               if (!models) throw new Error('No model provider is available.');
               value = message.operation === 'classify'
-                ? await models.classify(input as ClassificationRequest, { signal: controller.signal })
-                : message.operation === 'classifyQuestions' ? await models.classifyQuestions(input as QuestionClassificationRequest, { signal: controller.signal })
+                ? await models.classify(input as ClassificationRequest, classifierOptions)
+                : message.operation === 'classifyQuestions' ? await models.classifyQuestions(input as QuestionClassificationRequest, classifierOptions)
                 : await models.generateImages(input as ImageGenerationRequest, { signal: controller.signal });
               if (settled) return;
               const usage = (value as { usage?: TokenUsage }).usage;

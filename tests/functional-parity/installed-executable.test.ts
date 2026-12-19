@@ -5793,7 +5793,7 @@ it('dispatches native OpenCode Zen through installed A/G/C/R/T declarations and 
   await writeFile(path.join(consumer, 'opencode-continuation-reference-completions.json'), await readFile(new URL('../fixtures/opencode-continuation-reference-completions.json', import.meta.url), 'utf8'));
   await writeFile(path.join(consumer, 'opencode-public.mjs'), String.raw`
     import assert from 'node:assert/strict'; import { createServer } from 'node:http'; import { fileURLToPath } from 'node:url'; import { readFile } from 'node:fs/promises';
-    import { BasetenProvider, OpenCodeGoProvider, OpenCodeProvider, OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, SpecializedModels, ProviderFactory, getProviderPublishedModel, runCodemode, closeProviderNetworkDispatchers } from '@ai-harness/core';
+    import { BasetenProvider, OpenCodeGoProvider, OpenCodeProvider, OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, SpecializedModels, ProviderFactory, getProviderPublishedModel, runCodemode, SessionManager, closeProviderNetworkDispatchers } from '@ai-harness/core';
     assert.ok(fileURLToPath(import.meta.resolve('@ai-harness/core')).includes('/node_modules/@ai-harness/core/'));
     const continuation=JSON.parse(await readFile(new URL('./opencode-continuation-reference-ar.json',import.meta.url),'utf8')),googleContinuation=JSON.parse(await readFile(new URL('./opencode-continuation-reference-google.json',import.meta.url),'utf8')),completions=JSON.parse(await readFile(new URL('./opencode-continuation-reference-completions.json',import.meta.url),'utf8'));let privateReply;
     const calls=[],input={id:'u',role:'user',content:'Hello',timestamp:new Date(0)},key='disposable-installed-zen',usage={A:{input_tokens:5,output_tokens:2,cache_read_input_tokens:4,cache_creation_input_tokens:1},G:{promptTokenCount:10,candidatesTokenCount:2,thoughtsTokenCount:3,cachedContentTokenCount:4,totalTokenCount:15},C:{prompt_tokens:10,completion_tokens:2,prompt_tokens_details:{cached_tokens:4,cache_write_tokens:1}},R:{input_tokens:10,output_tokens:2,input_tokens_details:{cached_tokens:4,cache_write_tokens:1}},T:{input_tokens:10,output_tokens:2}};let malformed=false;
@@ -5898,7 +5898,14 @@ it('dispatches native OpenCode Zen through installed A/G/C/R/T declarations and 
         assert.equal(result.answers.approved.value,true);assert.equal(result.usage.totalTokens,12);
         assert.equal(calls.at(-1).url,'/owned%2Fzen/v1/systemone');assert.deepEqual(calls.at(-1).body.state,[{type:'image_url',image_url:{url:'data:image/png;base64,'+data}},{probe:true}]);
       }
-      assert.equal(calls.length,2234);console.log('native opencode zen installed OK');
+      assert.equal(calls.length,2234);
+      const sessionManager=new SessionManager(),{id}=await sessionManager.create(),go=new OpenCodeGoProvider({type:'installed-go',apiKey:'disposable-installed-go',baseUrl});
+      const result=await runCodemode({code:'const result=await models.classifyQuestions('+JSON.stringify({...finite,model:'aux-zen::jev-1.13'})+'); text(result.answers.approved.value);',
+        context:{provider:go,sessionManager,currentSessionId:id,specializedProviders:()=>new Map([['aux-zen',provider]])},tools:()=>[],execute:async()=>{throw Error('Unexpected tool');}});
+      assert.equal(result.isError,false);assert.equal(result.details.usage.totalTokens,12);assert(!JSON.stringify(result).includes(id));
+      assert.equal(calls.length,2235);assert.equal(calls.at(-1).url,'/owned%2Fzen/v1/systemone');assert.equal(calls.at(-1).headers.authorization,'Bearer '+key);
+      assert.equal(calls.at(-1).headers['x-opencode-session'],id);assert(!JSON.stringify(calls.at(-1).body).includes(id));
+      console.log('native opencode zen installed OK');
     }finally{await closeProviderNetworkDispatchers();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
   `);
   expect(await run(process.execPath, ['opencode-public.mjs'], consumer, environment)).toEqual({ code: 0, stdout: 'native opencode zen installed OK\n', stderr: '' });

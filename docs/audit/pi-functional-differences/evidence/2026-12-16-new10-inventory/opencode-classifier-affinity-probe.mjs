@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ModelRuntime } from './node_modules/@earendil-works/pi-coding-agent/dist/core/model-runtime.js';
 import { executeCodemode } from './node_modules/@earendil-works/pi-coding-agent/dist/extensions/codemode/execute.js';
-import { BasetenProvider, OpenCodeGoProvider, OpenCodeProvider, closeProviderNetworkDispatchers } from '/app/packages/core/dist/index.js';
+import { BasetenProvider, OpenCodeGoProvider, OpenCodeProvider, SessionManager, closeProviderNetworkDispatchers, runCodemode } from '/app/packages/core/dist/index.js';
+
+const owned = process.argv.includes('--owned');
 
 const targets = [
   { provider: 'opencode', model: 'jev-1.13', url: 'https://opencode.ai/inference/systemone/v1/systemone', Adapter: OpenCodeProvider },
@@ -68,7 +70,29 @@ try {
       sessionHeader: row.provider === 'baseten' ? null : id })));
   }
   assert.equal(calls.length, 14);
+  if (owned) {
+    const manager = new SessionManager();
+    const [zen, go, baseten] = targets.map(row => new row.Adapter({ type: row.provider, apiKey: key(row.provider) }));
+    for (const id of sessions) {
+      assert.equal((await manager.create({ id })).id, id);
+      const invoke = async (provider, models, additional) => {
+        const code = models.map(model => `{ const result = await models.classifyQuestions(${JSON.stringify({ model,
+          state: ctx.state, questions: { approved: { type: 'boolean', prompt: ctx.questions.approved.instructions } } })});
+          if (result.answers.approved.probabilities[0].probability !== 0.75) throw Error('invalid native result'); }`).join('\n');
+        const result = await runCodemode({ code, context: { provider, sessionManager: manager, currentSessionId: id,
+          specializedProviders: additional, notify() {} }, tools: () => [], execute: async () => { throw Error('unexpected tool'); } });
+        assert(!result.isError, JSON.stringify(result));
+        assert(!JSON.stringify(result).includes(id));
+      };
+      const before = calls.length;
+      await invoke(go, [`aux-zen::${targets[0].model}`, targets[1].model], () => new Map([['aux-zen', zen]]));
+      await invoke(baseten, [targets[2].model]);
+      assert.deepEqual(calls.slice(before), targets.map(row => ({ provider: row.provider,
+        sessionHeader: row.provider === 'baseten' ? null : id })));
+    }
+    assert.equal(calls.length, 20);
+  }
   console.log(JSON.stringify({ requests: calls.length, piDirectWithoutSession: 3, piCodemodeWithHostSession: 6,
-    piGeneratedOpenCodeHeaders: 4, piGeneratedBasetenHeaders: 0, nativeGeneratedHeaders: 0,
+    piGeneratedOpenCodeHeaders: 4, piGeneratedBasetenHeaders: 0, nativeGeneratedHeaders: owned ? 4 : 0,
     nativeExplicitHeaderControls: 2, rejectedGuestOverrides: 6, network: 'none' }));
 } finally { await closeProviderNetworkDispatchers(); await rm(root, { force: true, recursive: true }); }

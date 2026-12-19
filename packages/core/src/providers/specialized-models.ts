@@ -2,6 +2,7 @@ import type { AiProvider } from './index.js';
 import type { ModelPricing, TokenUsage } from '../types/index.js';
 import { copyQuestionClassificationRequest, copyQuestionAnswers, type QuestionClassificationRequest, type QuestionClassificationResult } from './classification-questions.js';
 import { calculatePublishedModelCost } from './model-metadata.js';
+import { codemodeClassifierAffinity } from './classifier-affinity.js';
 
 /** AiHarness-owned SDK contract. Descriptors never contain endpoints or credentials. */
 export type SpecializedModelType = 'classifier' | 'image';
@@ -17,6 +18,12 @@ export interface GeneratedImage { mediaType: 'image/png' | 'image/jpeg' | 'image
 export interface ImageGenerationResult { images: GeneratedImage[]; usage?: TokenUsage }
 /** The host SDK may bind an operation's physical API independently of its model ID. */
 export interface SpecializedModelOptions { signal?: AbortSignal; api?: string }
+function classifierDispatch(options: SpecializedModelOptions, signal: AbortSignal, { provider, model }: ResolvedSpecializedModel): SpecializedModelOptions {
+  const dispatch = { signal, ...(model.api ? { api: model.api } : {}) };
+  const binding = codemodeClassifierAffinity.get(options);
+  if (binding && !binding.provider) codemodeClassifierAffinity.set(dispatch, { sessionId: binding.sessionId, provider });
+  return dispatch;
+}
 /** Observed provider accounting may survive an invalid answer; no response body or cause is retained. */
 export class SpecializedModelError extends Error {
   readonly usage?: Readonly<TokenUsage>;
@@ -185,7 +192,7 @@ export class SpecializedModels {
       request = copyClassificationRequest(transformed);
       const selected = this.resolve('classifier', request.model), model = selected.model;
       if (request.images && model.imageInput !== true) throw new Error('Classification model does not support image input.');
-      const result = await selected.provider.classify({ ...request, model: model.model }, { signal, ...(model.api ? { api: model.api } : {}) });
+      const result = await selected.provider.classify({ ...request, model: model.model }, classifierDispatch(options, signal, selected));
       this.assertCurrent('classifier', request.model, selected, result.usage);
       if (!object(result) || !request.labels.includes(result.label)) throw new Error('Invalid classification result.');
       const usage = safeUsage(result.usage);
@@ -206,7 +213,7 @@ export class SpecializedModels {
       request = copyQuestionClassificationRequest(transformed);
       const selected = this.resolve('classifier', request.model), model = selected.model;
       if (request.images && model.imageInput !== true) throw new Error('Classification model does not support image input.');
-      const result = await selected.provider.classifyQuestions({ ...request, model: model.model }, { signal, ...(model.api ? { api: model.api } : {}) });
+      const result = await selected.provider.classifyQuestions({ ...request, model: model.model }, classifierDispatch(options, signal, selected));
       this.assertCurrent('classifier', request.model, selected, result.usage);
       const answers = copyQuestionAnswers(result.answers, request.questions);
       const usage = safeUsage(result.usage);

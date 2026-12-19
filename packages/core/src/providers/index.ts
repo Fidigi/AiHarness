@@ -132,6 +132,7 @@ import { googleResponseBlocks, appendGoogleResponseBlocks, googleReplayParts, ty
 import { assertGoogleResponseNotBlocked } from './google-response-error.js';
 import { applyGoogleNativeGenerationConfig, applyGoogleToolPolicy, applyGoogleToolHistory, googlePublishedProfiles, hasGoogleProfile, googleProfileUsage, type GoogleNativeScope } from './google-profiles.js';
 import { captureNativeConfiguredModel, registerNativeOutputBudget } from './provider-output-budget.js';
+import { classifierSessionFor } from './classifier-affinity.js';
 export type { ThinkingBudgets } from './thinking-budgets.js';
 import {
   validateClassificationRequest, validateImageGenerationRequest, validateGeneratedImages, SpecializedModelError,
@@ -2501,7 +2502,7 @@ export class CloudflareWorkersAiChatProvider extends OpenAiProvider {
 /** Shared bounded native questions/answers; service identity owns wire shape and pricing. */
 class NativeClassifierProvider extends AiProvider {
   constructor(config: ProviderConfig, private readonly service: 'TypeSafe' | 'Cloudflare Workers AI' | 'OpenAI Decisions' | 'OpenRouter classifiers' | 'System One' | 'Vercel AI Gateway classifiers', private readonly endpoint: string,
-    private readonly bound?: { profiles: readonly BoundClassifierProfile[]; stateImageUrls?: boolean }) { super(config); }
+    private readonly bound?: { profiles: readonly BoundClassifierProfile[]; stateImageUrls?: boolean; openCodeSessionId?: string }) { super(config); }
   private profiles() {
     if (this.bound) return this.bound.profiles;
     if (this.service === 'TypeSafe') return [TYPESAFE_CLASSIFIER_MODEL];
@@ -2580,6 +2581,7 @@ class NativeClassifierProvider extends AiProvider {
       headers = new Headers(configuredHeaders(this.config));
       headers.set('Content-Type', 'application/json'); headers.set('Accept', 'application/json');
       headers.set('Authorization', `Bearer ${this.config.apiKey}`);
+      if (this.bound?.openCodeSessionId && !headers.has('x-opencode-session')) headers.set('x-opencode-session', this.bound.openCodeSessionId);
     } catch { throw new Error(`Invalid ${this.service} request headers.`); }
     if (images?.length && (this.bound?.stateImageUrls || this.service === 'OpenRouter classifiers')) state = [
       ...images.map(image => ({ type: 'image_url', image_url: { url: `data:${image.mediaType};base64,${image.data}` } })), state,
@@ -6617,17 +6619,20 @@ export class OpenCodeGoProvider extends AiProvider {
     return OPENCODE_GO_MODELS.map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow, maxOutputTokens: profile.maxOutputTokens,
       ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}), thinkingLevelMap: { ...profile.thinkingLevelMap }, capabilities: { reasoning: true, imageInput: profile.declaredInput.includes('image'), toolCalls: true } }));
   }
-  private classifiers(): NativeClassifierProvider { return new StateImageClassifierProvider(this.config, this.#classifierBase, OPENCODE_GO_CLASSIFIER_MODELS); }
+  private classifiers(options?: SpecializedModelOptions): NativeClassifierProvider {
+    const sessionId = options && nativeOpenCodeGoReplay.has(this) ? classifierSessionFor(options, this) : undefined;
+    return new StateImageClassifierProvider(this.config, this.#classifierBase, OPENCODE_GO_CLASSIFIER_MODELS, sessionId);
+  }
   override getSpecializedModels(): SpecializedModel[] {
     const profile = opencodeGoProfile(this.getConfiguredModel()!); return [...this.classifiers().getSpecializedModels(), { id: `${profile.id}:classifier`, model: profile.id, name: profile.name, provider: this.getProviderType(), type: 'classifier', virtual: true, api: profile.api,
       contextWindow: profile.contextWindow, ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}), imageInput: profile.declaredInput.includes('image') }];
   }
   async classifyNativeQuestions(request: NativeClassifierRequest, options?: SpecializedModelOptions): Promise<NativeClassifierResult> { return this.classifiers().classifyNativeQuestions(request, options); }
   override async classify(request: ClassificationRequest, options?: SpecializedModelOptions): Promise<ClassificationResult> {
-    return OPENCODE_GO_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers().classify(request, options) : super.classify(request, options);
+    return OPENCODE_GO_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers(options).classify(request, options) : super.classify(request, options);
   }
   override async classifyQuestions(request: QuestionClassificationRequest, options?: SpecializedModelOptions): Promise<QuestionClassificationResult> {
-    return OPENCODE_GO_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers().classifyQuestions(request, options) : super.classifyQuestions(request, options);
+    return OPENCODE_GO_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers(options).classifyQuestions(request, options) : super.classifyQuestions(request, options);
   }
   private conversation(messages: Message[], model: string, options?: ChatOptions): AiProvider {
     if (!this.validateConfig()) throw new Error('OpenCode Go API key is required.'); const profile = opencodeGoProfile(model);
@@ -6714,8 +6719,8 @@ class OpenCodeResponsesProvider extends OpenAiResponsesProvider {
   protected override responseUsage(value: unknown, model: string): ChatResponse['usage'] { return opencodeUsage(value, model); }
 }
 class StateImageClassifierProvider extends NativeClassifierProvider {
-  constructor(config: ProviderConfig, baseUrl: string, profiles: readonly BoundClassifierProfile[]) {
-    super({ ...config, model: undefined }, 'System One', systemOneEndpoint(baseUrl, 'systemone', 'System One'), { profiles, stateImageUrls: true });
+  constructor(config: ProviderConfig, baseUrl: string, profiles: readonly BoundClassifierProfile[], openCodeSessionId?: string) {
+    super({ ...config, model: undefined }, 'System One', systemOneEndpoint(baseUrl, 'systemone', 'System One'), { profiles, stateImageUrls: true, openCodeSessionId });
   }
 }
 
@@ -6802,8 +6807,9 @@ export class OpenCodeProvider extends AiProvider {
     return OPENCODE_MODELS.map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow, maxOutputTokens: profile.maxOutputTokens,
       ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}), thinkingLevelMap: { ...profile.thinkingLevelMap }, capabilities: { reasoning: true, imageInput: profile.declaredInput.includes('image'), toolCalls: true } }));
   }
-  private classifiers(): NativeClassifierProvider {
-    return new StateImageClassifierProvider(this.config, this.config.baseUrl ?? 'https://opencode.ai/inference/systemone/v1', OPENCODE_CLASSIFIER_MODELS);
+  private classifiers(options?: SpecializedModelOptions): NativeClassifierProvider {
+    const sessionId = options && nativeOpenCodeReplay.has(this) ? classifierSessionFor(options, this) : undefined;
+    return new StateImageClassifierProvider(this.config, this.config.baseUrl ?? 'https://opencode.ai/inference/systemone/v1', OPENCODE_CLASSIFIER_MODELS, sessionId);
   }
   override getSpecializedModels(): SpecializedModel[] {
     const native = this.classifiers().getSpecializedModels(), model = this.getConfiguredModel(); if (!model) return native;
@@ -6812,10 +6818,10 @@ export class OpenCodeProvider extends AiProvider {
   }
   async classifyNativeQuestions(request: NativeClassifierRequest, options?: SpecializedModelOptions): Promise<NativeClassifierResult> { return this.classifiers().classifyNativeQuestions(request, options); }
   override async classify(request: ClassificationRequest, options?: SpecializedModelOptions): Promise<ClassificationResult> {
-    return OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers().classify(request, options) : super.classify(request, options);
+    return OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers(options).classify(request, options) : super.classify(request, options);
   }
   override async classifyQuestions(request: QuestionClassificationRequest, options?: SpecializedModelOptions): Promise<QuestionClassificationResult> {
-    return OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers().classifyQuestions(request, options) : super.classifyQuestions(request, options);
+    return OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers(options).classifyQuestions(request, options) : super.classifyQuestions(request, options);
   }
   private conversation(messages: Message[], model: string, options?: ChatOptions): AiProvider {
     if (!this.validateConfig()) throw new Error('OpenCode API key is required.'); const profile = opencodeProfile(model);

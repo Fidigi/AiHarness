@@ -4,9 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { start, stop } from '../index.js';
-import { managedSystemOnePeer, managedSystemOnePeers } from '../../../../tests/fixtures/managed-system-one-peer.js';
+import { managedSystemOneAuxiliaryPrompt, managedSystemOnePeer, managedSystemOnePeers } from '../../../../tests/fixtures/managed-system-one-peer.js';
 
-it('runs the selected Zen, Go and Baseten classifiers after an authenticated encrypted registry restart', async () => {
+it('runs selected Zen, Go, Baseten and auxiliary Zen classifiers after an authenticated encrypted registry restart', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-system-one-http-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'private');
   const wire = await managedSystemOnePeer();
   const keys = managedSystemOnePeers.map(({ dialect }) => `disposable-${dialect}-http`);
@@ -22,7 +22,10 @@ it('runs the selected Zen, Go and Baseten classifiers after an authenticated enc
         expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
         expect((await post('/api/tools', { enabledTools: ['codemode'], toolPreset: 'default', powershellEnabled: false, codemodeEnabled: true, codemodeMode: 'only' }, 'PATCH')).status).toBe(200);
       }
-      for (const [{ dialect, chat, decision, cost }, key] of managedSystemOnePeers.map((row, i) => [row, keys[i]] as const)) {
+      const cases = managedSystemOnePeers.map((row, i) => ({ ...row, key: keys[i], auxiliary: false }));
+      if (restart) cases.push({ ...cases[1], auxiliary: true });
+      const sessions = new Set<string>();
+      for (const { dialect, chat, decision, cost, key, auxiliary } of cases) {
         const provider = `native-${dialect}`;
         if (!restart) {
           expect((await post('/api/provider-registry/custom', { id: provider, name: provider, dialect, apiKey: key, baseUrl: `${wire.origin}/${dialect}/v1` })).status).toBe(201);
@@ -32,28 +35,31 @@ it('runs the selected Zen, Go and Baseten classifiers after an authenticated enc
         expect(imported.status).toBe(200);
         expect(await imported.text()).not.toContain(decision);
         expect((await post('/api/provider-registry/models', { provider, id: decision })).status).toBe(400);
-        const result = await post('/api/agent/runs', { cwd, provider, model: chat, input: 'probe', autoCompaction: false });
+        const result = await post('/api/agent/runs', { cwd, provider, model: chat, input: auxiliary ? managedSystemOneAuxiliaryPrompt : 'probe', autoCompaction: false });
         expect(result.status).toBe(202);
         const { run } = await result.json() as { run: { id: string; sessionId: string } };
+        expect(sessions.has(run.sessionId)).toBe(false); sessions.add(run.sessionId);
         await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(response => response.json())).toMatchObject({ phase: 'completed' }));
         const { session } = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(response => response.json());
         const tool = session.messages.find((row: { role: string }) => row.role === 'tool');
         expect(tool).toMatchObject({ metadata: { codemode: { store: { answer: { value: true } } } },
           usage: { inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 } });
-        expect(tool.usage.costUsd).toBeCloseTo(cost, 14);
+        const zen = managedSystemOnePeers[0];
+        expect(tool.usage.costUsd).toBeCloseTo(auxiliary ? zen.cost : cost, 14);
         expect(session.usage.totalTokens).toBe(22);
         const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
         for (const secret of keys) expect(JSON.stringify(session) + journal).not.toContain(secret);
         expect(wire.calls.slice(-3)).toEqual([
           { path: `/${dialect}/v1/chat/completions`, key: `Bearer ${key}`, model: chat },
-          { path: `/${dialect}/v1/systemone`, key: `Bearer ${key}`, model: decision },
+          { path: `/${auxiliary ? zen.dialect : dialect}/v1/systemone`, key: `Bearer ${auxiliary ? keys[0] : key}`, model: auxiliary ? zen.decision : decision,
+            ...(dialect !== 'baseten' ? { affinity: run.sessionId } : {}) },
           { path: `/${dialect}/v1/chat/completions`, key: `Bearer ${key}`, model: chat },
         ]);
       }
       if (!restart) expect(wire.calls).toEqual([]);
       await stop();
     }
-    expect(wire.failure).toBeUndefined(); expect(wire.calls).toHaveLength(9);
+    expect(wire.failure).toBeUndefined(); expect(wire.calls).toHaveLength(12);
   } finally { await stop(); await wire.close(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30000);
 
