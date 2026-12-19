@@ -1,16 +1,34 @@
 import { createServer } from 'node:http';
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { start, stop } from '../packages/server/dist/index.js';
 import { expect, test } from './fixtures/test-budget';
 import { closeSettings, selectModelSettings, selectProviderCredential } from './fixtures/settings-navigation';
 
-for (const model of ['gemini-4-carbon', 'gemini-4-neon']) test(`Settings explicitly saves a Vertex Cloud key and preserves the legacy Bearer choice without a credential-bearing discovery (${model})`, async ({ page }) => {
+for (const model of ['gemini-4-carbon', 'gemini-4-neon', 'vendor-gemini-4-argon']) test(`Settings explicitly saves a Vertex Cloud key and preserves the legacy Bearer choice without a credential-bearing discovery (${model})`, async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-vertex-key-settings-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), key = 'synthetic-stored-vertex-browser-key'; await mkdir(cwd);
   const names = ['HOME', 'AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY', 'GOOGLE_VERTEX_ACCESS_TOKEN', 'GOOGLE_CLOUD_API_KEY', 'GOOGLE_CLOUD_PROJECT', 'GCLOUD_PROJECT', 'GOOGLE_CLOUD_LOCATION', 'GOOGLE_APPLICATION_CREDENTIALS', 'AI_HARNESS_VERTEX_API_KEY_COMMAND', 'VERTEX_BASE_URL', 'VERTEX_MODEL'] as const, previous = names.map(name => process.env[name]); for (const name of names) delete process.env[name]; Object.assign(process.env, { HOME: path.join(root, 'home'), AI_HARNESS_AUTH_TOKEN: 'stored-vertex-user', AI_HARNESS_ADMIN_TOKEN: 'stored-vertex-admin', AI_HARNESS_AGENT_DIR: path.join(root, 'agent'), AI_HARNESS_MASTER_KEY: 'synthetic-stored-vertex-browser-master' });
   const original = globalThis.fetch; let calls = 0, fixtureError: unknown;
-  globalThis.fetch = async (url, init) => { if (!String(url).startsWith('https://aiplatform.googleapis.com/')) return original(url, init); try { calls++; expect(String(url)).toBe(`https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:streamGenerateContent?alt=sse`); expect(JSON.parse(String(init?.body)).generationConfig).toMatchObject({ maxOutputTokens: 65536, thinkingConfig: { thinkingLevel: model === 'gemini-4-neon' ? 'XHIGH' : 'LOW' } }); const headers = new Headers(init?.headers); expect(headers.get('x-goog-api-key')).toBe(key); expect(headers.has('authorization')).toBe(false); return new Response('data: ' + JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: 'browser-stored-vertex-ready ' + key }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 8, candidatesTokenCount: 2, totalTokenCount: 10 } }) + '\n\n', { headers: { 'content-type': 'text/event-stream' } }); } catch (error) { fixtureError = error; return new Response('Synthetic Vertex browser fixture refused', { status: 500 }); } };
+  const alias = model === 'vendor-gemini-4-argon';
+  if (alias) { process.env.VERTEX_MODEL = model; await writeFile(path.join(cwd, 'probe.txt'), 'alias-browser-read'); }
+  globalThis.fetch = async (url, init) => {
+    if (!String(url).startsWith('https://aiplatform.googleapis.com/')) return original(url, init);
+    try {
+      calls++;
+      expect(String(url)).toBe(`https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:streamGenerateContent?alt=sse`);
+      const body = JSON.parse(String(init?.body));
+      if (!alias) expect(body.generationConfig).toMatchObject({ maxOutputTokens: 65536, thinkingConfig: { thinkingLevel: model === 'gemini-4-neon' ? 'XHIGH' : 'LOW' } });
+      if (alias && calls === 2) {
+        expect(body.contents.at(-2).parts[0].functionCall.id).toBe('browser-alias');
+        expect(body.contents.at(-1).parts[0].functionResponse).toMatchObject({ id: 'browser-alias', response: { output: expect.stringContaining('alias-browser-read') } });
+        expect(String(init?.body)).not.toContain('dG9vbA==');
+      }
+      const headers = new Headers(init?.headers); expect(headers.get('x-goog-api-key')).toBe(key); expect(headers.has('authorization')).toBe(false);
+      const part = alias && calls === 1 ? { functionCall: { id: 'browser-alias', name: 'read', args: { path: 'probe.txt' } }, thoughtSignature: 'dG9vbA==' } : { text: 'browser-stored-vertex-ready ' + key };
+      return new Response('data: ' + JSON.stringify({ candidates: [{ content: { role: 'model', parts: [part] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 8, candidatesTokenCount: 2, totalTokenCount: 10 } }) + '\n\n', { headers: { 'content-type': 'text/event-stream' } });
+    } catch (error) { fixtureError = error; return new Response('Synthetic Vertex browser fixture refused', { status: 500 }); }
+  };
   try {
     const server = await start({ port: 0, host: '127.0.0.1', dataDir, defaultCwd: cwd, allowedRoots: [cwd], webRoot: path.resolve('packages/web/dist'), enableMockProvider: true }), base = `http://127.0.0.1:${server.port}`; expect((await page.request.post(`${base}/api/auth/login`, { data: { token: 'stored-vertex-admin' } })).status()).toBe(200); expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd, confirm: true } })).status()).toBe(200); await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'en')); await page.goto(`${base}/settings?cwd=${encodeURIComponent(cwd)}#providers`);
     await selectProviderCredential(page, 'Google Vertex AI');
@@ -19,7 +37,7 @@ for (const model of ['gemini-4-carbon', 'gemini-4-neon']) test(`Settings explici
     await selectProviderCredential(page, 'Google Vertex AI');
     await expect(selector).toHaveValue('api-key'); await expect(input).toHaveValue(key);
     const [saved] = await Promise.all([page.waitForResponse(response => response.url().endsWith('/api/config') && response.request().method() === 'POST'), input.locator('..').getByRole('button', { name: 'Save', exact: true }).click()]); expect(saved.status()).toBe(200); expect(saved.request().postDataJSON()).toMatchObject({ type: 'vertex', vertexAuthMode: 'api-key' }); await expect(input).toHaveValue('••••••••'); expect(calls).toBe(0);
-    expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: 'vertex', model, thinking: model === 'gemini-4-neon' ? 'xhigh' : 'off', toolPreset: 'chat-only' } } })).status()).toBe(200); await page.reload(); await closeSettings(page); await page.getByRole('button', { name: 'New chat', exact: true }).click(); const composer = page.getByRole('textbox', { name: 'Message composer' }); await composer.fill('Stored Vertex browser probe'); await composer.press('Enter'); await expect(page.locator('.message.assistant')).toContainText('browser-stored-vertex-ready'); await expect(page.locator('.message.assistant')).not.toContainText(key); expect(calls).toBe(1); await page.reload(); await expect(page.locator('.message.assistant')).toContainText('browser-stored-vertex-ready'); expect(calls).toBe(1); expect(fixtureError).toBeUndefined(); expect(await readFile(path.join(dataDir, 'credentials.enc'), 'utf8')).not.toContain(key); expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).not.toContain(key);
+    expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: 'vertex', model, thinking: model === 'gemini-4-neon' ? 'xhigh' : 'off', toolPreset: alias ? 'read-only' : 'chat-only' } } })).status()).toBe(200); await page.reload(); await closeSettings(page); await page.getByRole('button', { name: 'New chat', exact: true }).click(); const composer = page.getByRole('textbox', { name: 'Message composer' }); await composer.fill('Stored Vertex browser probe'); await composer.press('Enter'); await expect(page.locator('.message.assistant').last()).toContainText('browser-stored-vertex-ready'); await expect(page.locator('.message.assistant').last()).not.toContainText(key); expect(calls).toBe(alias ? 2 : 1); await page.reload(); await expect(page.locator('.message.assistant').last()).toContainText('browser-stored-vertex-ready'); expect(calls).toBe(alias ? 2 : 1); expect(fixtureError).toBeUndefined(); expect(await readFile(path.join(dataDir, 'credentials.enc'), 'utf8')).not.toContain(key); expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).not.toContain(key);
   } finally { await page.goto('about:blank').catch(() => undefined); await stop(); globalThis.fetch = original; names.forEach((name, index) => { if (previous[index] === undefined) delete process.env[name]; else process.env[name] = previous[index]; }); await rm(root, { recursive: true, force: true }); }
 });
 

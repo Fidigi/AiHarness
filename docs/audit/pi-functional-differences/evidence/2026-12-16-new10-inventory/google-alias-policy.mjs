@@ -1,8 +1,10 @@
 // Offline #12321 probe: synthetic prior tool calls cross a model/provider boundary.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { GeminiProvider, VertexGeminiProvider } from '/app/packages/core/dist/index.js';
 
+const approved = process.argv.includes('--aliases');
 const apiKey = 'synthetic-alias-key', calls = [];
 const tool = { name: 'echo', description: 'Echo', parameters: { type: 'object', properties: {} },
   constrainedSampling: { type: 'json_schema', strict: 'prefer' } };
@@ -57,9 +59,9 @@ for (const [scope, Adapter] of [['google', GeminiProvider], ['google-vertex', Ve
       toolCalls: [{ id: toolCallId, name: tool.name, input: {}, thoughtSignature: signature }] },
     { id: 't', role: 'tool', name: tool.name, content: 'result', toolCallId,
       ...(withImage ? { blocks: [{ type: 'image', mediaType: image.mimeType, url: `data:${image.mimeType};base64,${image.data}` }] } : {}) }];
-    // No corresponding compat field in the predecessor's GoogleChatOptions.
+    const compat = approved && supportsStrictMode !== undefined ? { supportsStrictMode } : undefined;
     let reply;
-    await native.streamChat(messages.map((m, n) => ({ ...m, timestamp: new Date(n) })), () => {}, value => { reply = value; }, e => { throw e; }, { model: id, tools: [tool] });
+    await native.streamChat(messages.map((m, n) => ({ ...m, timestamp: new Date(n) })), () => {}, value => { reply = value; }, e => { throw e; }, { model: id, tools: [tool], compat });
     assert.equal(reply.content, 'Ready');
     const [old, current, local] = calls.slice(start);
     console.log(JSON.stringify({ scope, id, supportsStrictMode, withImage, old, current, local }));
@@ -67,7 +69,41 @@ for (const [scope, Adapter] of [['google', GeminiProvider], ['google-vertex', Ve
     const anchored = id.startsWith('gemini-4');
     assert.deepEqual(old, { strict: anchored, id: anchored ? mappedId : null, image: withImage ? 'nested' : 'absent' });
     assert.deepEqual(current, { strict: supportsStrictMode ?? modern, id: modern ? mappedId : null, image: !withImage ? 'absent' : modern ? 'nested' : 'separate' });
-    assert.deepEqual(local, { strict: exact, id: exact ? mappedId : null, image: withImage ? 'separate' : 'absent' });
+    assert.deepEqual(local, approved ? current : { strict: exact, id: exact ? mappedId : null, image: withImage ? 'separate' : 'absent' });
   }
 }
 assert.equal(calls.length, 42);
+
+if (approved) {
+  const root = await mkdtemp('/tmp/google-alias-');
+  try {
+    await writeFile(`${root}/probe.txt`, 'synthetic local result');
+    await writeFile(`${root}/peer.mjs`, `import assert from 'node:assert/strict';
+      let calls = 0;
+      globalThis.fetch = async (target, init) => {
+        const url = new URL(target), body = JSON.parse(init.body);
+        assert.equal(url.origin + url.pathname, 'https://generativelanguage.googleapis.com/v1beta/models/vendor-gemini-4-argon:streamGenerateContent');
+        assert.equal(url.searchParams.get('key'), process.env.GEMINI_API_KEY);
+        assert(!init.body.includes('dG9vbA=='));
+        assert(++calls <= 2);
+        if (calls === 2) {
+          assert.equal(body.contents.at(-2).parts[0].functionCall.id, 'alias-read');
+          const result = body.contents.at(-1).parts[0].functionResponse;
+          assert.equal(result.id, 'alias-read'); assert.match(result.response.output, /synthetic local result/);
+        }
+        const part = calls === 1 ? { functionCall: { id: 'alias-read', name: 'read', args: { path: 'probe.txt' } }, thoughtSignature: 'dG9vbA==' } : { text: 'CLI correlated' };
+        return new Response('data: ' + JSON.stringify({ candidates: [{ content: { parts: [part] }, finishReason: 'STOP' }] }) + '\\n\\n', { headers: { 'content-type': 'text/event-stream' } });
+      };`);
+    const output = await new Promise((resolve, reject) => {
+      const child = execFile(process.execPath, ['--import', `${root}/peer.mjs`, '/app/packages/cli/dist/index.js', '--approve', '--offline',
+        '--no-extensions', '--no-context-files', '--tools', 'read', '--mode', 'rpc', '--model', 'google/vendor-gemini-4-argon', '--session-dir', root, '--session-id', 'alias'],
+      { cwd: root, timeout: 15000, env: { PATH: process.env.PATH, HOME: root, AI_HARNESS_AGENT_DIR: root, GEMINI_MODEL: 'vendor-gemini-4-argon', GEMINI_API_KEY: apiKey } },
+      (error, stdout) => error ? reject(error) : resolve(stdout));
+      child.stdin.end('{"type":"prompt","id":"probe","message":"Read probe.txt"}\n');
+    });
+    const journal = await readFile(`${root}/alias.jsonl`, 'utf8');
+    assert(journal.includes('CLI correlated')); assert(journal.includes('alias-read'));
+    for (const value of [apiKey, 'dG9vbA==']) assert(!(journal + output).includes(value));
+    console.log('Google alias RPC: read and response correlated');
+  } finally { await rm(root, { recursive: true, force: true }); }
+}

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, it, vi } from 'vitest';
@@ -10,6 +10,42 @@ it.each(['cloud-key', 'legacy-bearer', 'stored-bearer'] as const)('preserves bui
   vi.stubEnv('VERTEX_BASE_URL', endpoint); vi.stubEnv('VERTEX_MODEL', model); vi.stubEnv('AI_HARNESS_MASTER_KEY', master); vi.stubEnv('AI_HARNESS_AUTH_TOKEN', 'vertex-user'); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', 'vertex-admin'); const calls: string[] = []; vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => { const target = String(url); if (target.startsWith('http://127.0.0.1:')) return original(url, init); calls.push(target); expect(target).toBe(`${endpoint}${kind === 'cloud-key' ? '/v1/publishers/google' : ''}/models/${model}:streamGenerateContent?alt=sse`); expect(target).not.toContain(secret); if (kind !== 'stored-bearer') expect(JSON.parse(String(init?.body)).generationConfig).toMatchObject({ maxOutputTokens: 65536, thinkingConfig: { thinkingLevel: kind === 'cloud-key' ? 'XHIGH' : 'LOW' } }); const headers = new Headers(init?.headers); expect(headers.get(kind === 'cloud-key' ? 'x-goog-api-key' : 'authorization')).toBe(kind === 'cloud-key' ? secret : 'Bearer ' + secret); expect(headers.has(kind === 'cloud-key' ? 'authorization' : 'x-goog-api-key')).toBe(false); return new Response('data: ' + JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: 'Vertex API ready', thoughtSignature: 'private-vertex-http-signature' }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 8, candidatesTokenCount: 2, totalTokenCount: 10 } }) + '\n\n', { headers: { 'content-type': 'text/event-stream' } }); });
   try { const application = await start({ port: 0, host: '127.0.0.1', dataDir, defaultCwd: cwd, allowedRoots: [cwd] }), base = `http://127.0.0.1:${application.port}`, headers = { authorization: 'Bearer vertex-admin', 'content-type': 'application/json' }, request = (route: string, body?: unknown, method = 'POST') => original(base + route, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); const status = await request('/api/provider-registry/auth', undefined, 'GET').then(result => result.json()) as Array<{ type: string; connected: boolean; environmentVariable?: string; method: string; reconnectSupported: boolean; disconnectSupported: boolean }>; const vertex = status.find(row => row.type === 'vertex')!; expect(vertex.connected).toBe(true); if (kind !== 'stored-bearer') { expect(vertex.environmentVariable).toBe(kind === 'cloud-key' ? 'GOOGLE_CLOUD_API_KEY' : 'GOOGLE_VERTEX_ACCESS_TOKEN'); expect(vertex.disconnectSupported).toBe(false); expect((await request('/api/provider-registry/auth/vertex', undefined, 'DELETE')).status).toBe(409); } if (kind === 'cloud-key') expect(vertex).toMatchObject({ method: 'environment', reconnectSupported: false }); expect((await request('/api/provider-registry/auth/vertex/test', {})).status).toBe(409); expect(calls).toEqual([]); expect(getProxy().getAgentProvider('vertex')?.getConfiguredModel()).toBe(model); expect((await request('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200); expect((await request('/api/tools', { enabledTools: [], toolPreset: 'chat-only', powershellEnabled: false, codemodeEnabled: false }, 'PATCH')).status).toBe(200); const result = await request('/api/agent/runs', { cwd, provider: 'vertex', model, input: 'Vertex HTTP probe', thinking: kind === 'cloud-key' ? 'xhigh' : 'off', autoCompaction: false }); expect(result.status).toBe(202); const { run } = await result.json() as { run: { id: string; sessionId: string } }; await vi.waitFor(async () => expect(await request('/api/agent/runs/' + run.id, undefined, 'GET').then(response => response.json())).toMatchObject({ phase: 'completed' }), { timeout: 5000 }); expect(calls).toHaveLength(1); expect(JSON.stringify(status) + await readFile(path.join(dataDir, 'sessions', run.sessionId + '.jsonl'), 'utf8')).not.toContain(secret); } finally { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30000);
+it('correlates an unsigned read on a prefixed Gemini deployment over authenticated Vertex HTTP', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-vertex-alias-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
+  const model = 'vendor-gemini-4-argon', key = 'synthetic-vertex-alias-key', original = globalThis.fetch;
+  await mkdir(cwd); await writeFile(path.join(cwd, 'probe.txt'), 'alias-read-ok');
+  for (const [name, value] of Object.entries({ GOOGLE_VERTEX_ACCESS_TOKEN: undefined, GOOGLE_APPLICATION_CREDENTIALS: undefined,
+    GOOGLE_CLOUD_API_KEY: key, VERTEX_BASE_URL: 'https://vertex-alias.test', VERTEX_MODEL: model,
+    AI_HARNESS_AUTH_TOKEN: 'alias-user', AI_HARNESS_ADMIN_TOKEN: 'alias-admin' })) vi.stubEnv(name, value);
+  let calls = 0;
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    if (String(url).startsWith('http://127.0.0.1:')) return original(url, init);
+    expect(String(url)).toBe(`https://vertex-alias.test/v1/publishers/google/models/${model}:streamGenerateContent?alt=sse`);
+    expect(new Headers(init?.headers).get('x-goog-api-key')).toBe(key);
+    const body = JSON.parse(String(init?.body));
+    if (++calls === 2) {
+      expect(body.contents.at(-2).parts[0].functionCall.id).toBe('read-alias');
+      expect(body.contents.at(-1).parts[0].functionResponse).toMatchObject({ id: 'read-alias', response: { output: expect.stringContaining('alias-read-ok') } });
+      expect(String(init?.body)).not.toContain('dG9vbA==');
+    }
+    const part = calls === 1 ? { functionCall: { id: 'read-alias', name: 'read', args: { path: 'probe.txt' } }, thoughtSignature: 'dG9vbA==' } : { text: 'Read complete' };
+    return new Response(`data: ${JSON.stringify({ candidates: [{ content: { parts: [part] }, finishReason: 'STOP' }] })}\n\n`, { headers: { 'content-type': 'text/event-stream' } });
+  });
+  try {
+    const server = await start({ host: '127.0.0.1', port: 0, defaultCwd: cwd, dataDir, allowedRoots: [cwd] });
+    const base = `http://127.0.0.1:${server.port}`, headers = { Authorization: 'Bearer alias-admin', Origin: base, 'Content-Type': 'application/json' };
+    const post = (route: string, body: unknown) => original(base + route, { method: 'POST', headers, body: JSON.stringify(body) });
+    expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
+    const response = await post('/api/agent/runs', { cwd, provider: 'vertex', model, toolPreset: 'read-only', input: 'Read probe.txt', maxRetries: 0 });
+    expect(response.status).toBe(202);
+    const { run } = await response.json() as { run: { id: string; sessionId: string } };
+    await vi.waitFor(async () => expect(await original(`${base}/api/agent/runs/${run.id}`, { headers }).then(r => r.json())).toMatchObject({ phase: 'completed' }), { timeout: 5000 });
+    expect(calls).toBe(2);
+    const journal = await readFile(path.join(dataDir, 'sessions', run.sessionId + '.jsonl'), 'utf8');
+    expect(journal).toContain('Read complete'); expect(journal).not.toContain(key); expect(journal).not.toContain('dG9vbA==');
+  } finally { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
+}, 30_000);
+
 it.each(['vertex', 'google'] as const)('does not retry a blocked %s prompt, but recovers a malformed response before output over HTTP', async provider => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-vertex-outcome-http-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
   const endpoint = 'https://synthetic-vertex.test/prefix', model = provider === 'google' ? 'gemini-4-argon' : 'gemini-2.5-flash';

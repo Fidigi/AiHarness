@@ -132,7 +132,7 @@ import { validateAnthropicResponse, anthropicResponseStreamValidator, assertAnth
 import { projectAssistantReplay } from './message-replay.js';
 import { googleResponseBlocks, appendGoogleResponseBlocks, googleReplayParts, type GoogleResponsePart } from './google-replay.js';
 import { assertGoogleResponseNotBlocked } from './google-response-error.js';
-import { applyGoogleNativeGenerationConfig, applyGoogleToolPolicy, applyGoogleToolHistory, googlePublishedProfiles, hasGoogleProfile, googleProfileUsage, type GoogleNativeScope } from './google-profiles.js';
+import { applyGoogleNativeGenerationConfig, applyGoogleToolPolicy, applyGoogleToolHistory, googleModernTools, googlePublishedProfiles, hasGoogleProfile, googleProfileUsage, type GoogleNativeScope } from './google-profiles.js';
 import { captureNativeConfiguredModel, registerNativeOutputBudget } from './provider-output-budget.js';
 import { classifierSessionFor } from './classifier-affinity.js';
 export type { ThinkingBudgets } from './thinking-budgets.js';
@@ -681,6 +681,8 @@ export interface BedrockChatOptions extends ChatOptions {
 
 /** JSON-schema tool controls for the reviewed Google/Vertex adapters, not a cross-provider or host-tool promise. */
 export interface GoogleChatOptions extends ChatOptions {
+  /** Strict tool serialization only. Does not grant native history or signature access. */
+  compat?: { supportsStrictMode?: boolean };
   tools?: Array<ChatToolDefinition & { constrainedSampling?: false | { type: 'json_schema'; strict: 'prefer' | 'require' } }>;
   toolChoice?: 'auto' | 'none' | 'any';
 }
@@ -4865,10 +4867,11 @@ export class GeminiProvider extends AiProvider {
   private buildBody(messages: Message[], options?: GoogleChatOptions): Record<string, unknown> {
     const thinkingModel = String(options?.model ?? this.config.model ?? '');
     const native = this.#nativeScope && hasGoogleProfile(this.#nativeScope, thinkingModel) ? this.#nativeScope : undefined;
-    if (!native) messages = toolImageMessages(messages);
-    else messages = messages.filter(message => message.role !== 'assistant' || !message.metadata?.outputError)
-      .map(message => projectAssistantReplay(message, native === 'google' ? 'google' : 'vertex', thinkingModel,
-        native === 'google' ? 'google-generative-ai' : 'google-vertex'));
+    const toolScope = native ?? (googleModernTools(thinkingModel) ? this.#nativeScope : undefined);
+    if (!toolScope) messages = toolImageMessages(messages);
+    else messages = messages.filter(message => message.role !== 'assistant' || !message.metadata?.outputError);
+    if (native) messages = messages.map(message => projectAssistantReplay(message, native === 'google' ? 'google' : 'vertex', thinkingModel,
+      native === 'google' ? 'google-generative-ai' : 'google-vertex'));
     const systemText = [
       options?.systemPrompt,
       ...messages.filter(message => message.role === 'system').map(message => message.content),
@@ -4922,8 +4925,8 @@ export class GeminiProvider extends AiProvider {
     };
     if (native) applyGoogleNativeGenerationConfig(native, thinkingModel, body.generationConfig as Record<string, unknown>, options);
     if (systemText) body.systemInstruction = { parts: [{ text: systemText }] };
-    applyGoogleToolPolicy(native, thinkingModel, body, options);
-    if (native) applyGoogleToolHistory(native, thinkingModel, body, messages, message => messageImages(message).flatMap(image => {
+    applyGoogleToolPolicy(this.#nativeScope, thinkingModel, body, options);
+    if (toolScope) applyGoogleToolHistory(toolScope, thinkingModel, body, messages, message => messageImages(message).flatMap(image => {
       const data = parseDataImage(image.url);
       return data ? [{ inlineData: { mimeType: data.mediaType, data: data.data } }] : [];
     }));
@@ -4969,8 +4972,9 @@ export class GeminiProvider extends AiProvider {
     // A thought signature can belong to ordinary text; only thought:true marks visible reasoning.
     const content = parts.filter(part => !scope || part.thought !== true).map(part => part.text ?? '').join('');
     const reasoning = scope ? parts.filter(part => part.thought === true).map(part => part.text ?? '').join('') : '';
+    const keepToolIds = scope || (this.#nativeScope && googleModernTools(model));
     const toolCalls = parts.flatMap((part, index) => part.functionCall ? [{
-      id: scope && typeof part.functionCall.id === 'string' && part.functionCall.id ? part.functionCall.id : `gemini-${index}-${part.functionCall.name}`,
+      id: keepToolIds && typeof part.functionCall.id === 'string' && part.functionCall.id ? part.functionCall.id : `gemini-${index}-${part.functionCall.name}`,
       name: part.functionCall.name,
       input: part.functionCall.args ?? {},
       ...(scope && part.thoughtSignature ? { thoughtSignature: part.thoughtSignature } : {}),

@@ -2652,7 +2652,7 @@ it('dispatches original Google/Vertex schema/generation/choice/history/tool and 
     const providers: AiProvider[] = [new GeminiProvider({ type: 'google', apiKey: 'disposable', model: 'gemini-2.5-flash' }),
       new VertexGeminiProvider({ type: 'vertex', apiKey: 'disposable', project: 'owned-project', location: 'us-central1', model: 'gemini-2.5-flash' })];
     async function compile() {
-      const options: GoogleChatOptions = { maxTokens: 64, thinking: 'high', thinkingBudgets: { high: 1 }, toolChoice: 'any',
+      const options: GoogleChatOptions = { compat: { supportsStrictMode: true }, maxTokens: 64, thinking: 'high', thinkingBudgets: { high: 1 }, toolChoice: 'any',
         tools: [{ name: 'echo', description: 'Echo', constrainedSampling: { type: 'json_schema', strict: 'prefer' }, parameters: { type: 'object', properties: { x: { type: 'string' } } } }] };
       const messages: Message[] = [{ id: 'a', role: 'assistant', content: '', timestamp: new Date(0), provider: 'google', api: 'google-generative-ai', model: 'gemini-3.1-pro-preview',
         toolCalls: [{ id: 'provided-id', name: 'echo', input: { x: 'owned' }, thoughtSignature: 'dG9vbA==' }],
@@ -2832,6 +2832,20 @@ it('dispatches original Google/Vertex schema/generation/choice/history/tool and 
         await assert.rejects(provider.chat([], { model, maxTokens: maximum + 1 }), /Invalid Google output limit/);
       }
       assert.equal(calls.length + regionalCalls.length, 3515);
+      for (const [scope, provider] of Object.entries(providers)) {
+        const vector = images.find(row => row.scope === scope && row.model === 'gemini-3.1-pro-preview' && row.case === 'image-success');
+        const tools = policy.find(row => row.scope === scope && row.model === vector.model && row.case === 'require').tools;
+        await provider.chat(vector.messages, { model: 'vendor-gemini-4-argon', tools });
+        const body = calls.at(-1).body;
+        assert.equal(body.toolConfig.functionCallingConfig.mode, 'VALIDATED');
+        assert.equal(body.contents[1].parts[0].functionCall.id, vector.calls[0].id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64));
+        assert.equal(body.contents[2].parts[0].functionResponse.id, body.contents[1].parts[0].functionCall.id);
+        assert.deepEqual(body.contents[2].parts[0].functionResponse.parts, vector.contents[2].parts[0].functionResponse.parts);
+        await provider.chat([], { model: 'argon-latest', tools, compat: { supportsStrictMode: true } });
+        assert.equal(calls.at(-1).body.toolConfig.functionCallingConfig.mode, 'VALIDATED');
+        await assert.rejects(provider.chat([], { model: 'vendor-gemini-4-argon', tools, compat: { supportsStrictMode: false } }), /unsupported constrained sampling/);
+      }
+      assert.equal(calls.length + regionalCalls.length, 3519);
       console.log('installed original Google policies/tool and user images OK');
     } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
   `);

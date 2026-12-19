@@ -320,11 +320,47 @@ describe('pinned original Google/Vertex declarations and observed accounting', (
       }
       expect(f.fetch.mock.calls.length - requests).toBe(8);
     });
-    it(`${scope}: does not lend native response IDs or history shapes to derived/unknown models or public API labels`, async () => {
+    it(`${scope}: detects Gemini tool aliases without granting private replay, prices or generation defaults`, async () => {
+      const f = fixture(scope, 'gemini-4-argon');
+      const tool = { name: 'echo', description: 'Echo', parameters: { type: 'object', properties: {} },
+        constrainedSampling: { type: 'json_schema', strict: 'require' } } as const;
+      const calls = [{ id: 'foreign.call-1', name: 'echo', input: {}, thoughtSignature: 'dG9vbA==' }];
+      const history: Message[] = [{ id: 'a', role: 'assistant', timestamp: new Date(0), content: '', provider: 'foreign', toolCalls: calls },
+        { id: 'r', role: 'tool', name: 'echo', timestamp: new Date(1), content: 'result', toolCallId: calls[0].id,
+          blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,YWJj' }] }];
+      f.parts(signedParts);
+      for (const stream of [false, true]) for (const model of ['vendor-gemini-4-argon', 'host-Gemini-live-3', 'gemini-3.1-pro-preview-unreviewed']) {
+        const options = { model, tools: [tool] };
+        const reply = await f.call(stream, options, history);
+        expect(reply.toolCalls).toEqual([{ id: 'native-call', name: 'echo', input: { x: 1 } }]);
+        expect(reply.blocks).toBeUndefined(); expect(reply.usage?.costUsd).toBeUndefined();
+        const body = JSON.parse(String(f.fetch.mock.calls.at(-1)![1]?.body));
+        expect(body.generationConfig).toEqual({});
+        expect(body.toolConfig.functionCallingConfig.mode).toBe('VALIDATED');
+        expect(body.contents).toEqual([
+          { role: 'model', parts: [{ functionCall: { id: 'foreign_call-1', name: 'echo', args: {} } }] },
+          { role: 'user', parts: [{ functionResponse: { name: 'echo', id: 'foreign_call-1', response: { output: 'result' },
+            parts: [{ inlineData: { mimeType: 'image/png', data: 'YWJj' } }] } }] },
+        ]);
+        const disabled = { ...options, compat: { supportsStrictMode: false } };
+        const count = f.fetch.mock.calls.length;
+        await expect(f.call(stream, disabled)).rejects.toThrow('Google tool requires unsupported constrained sampling.');
+        expect(f.fetch.mock.calls).toHaveLength(count);
+      }
+      const explicit = { model: 'argon-latest', tools: [tool], compat: { supportsStrictMode: true } };
+      await f.call(false, explicit, history);
+      const body = JSON.parse(String(f.fetch.mock.calls.at(-1)![1]?.body));
+      expect(body.toolConfig.functionCallingConfig.mode).toBe('VALIDATED');
+      expect(body.contents[0].parts[0].functionCall).not.toHaveProperty('id');
+      expect(body.contents.at(-1).parts[1].inlineData.data).toBe('YWJj');
+      await expect(f.call(false, { ...explicit, compat: { supportsStrictMode: 'yes' } } as ChatOptions)).rejects.toThrow('Invalid Google tool policy.');
+      await expect(fixture(scope, 'vendor-gemini-4-argon', true).call(false, explicit)).rejects.toThrow('Google tool requires unsupported constrained sampling.');
+    });
+    it(`${scope}: does not lend native response IDs or history shapes to derived/non-Gemini models or public API labels`, async () => {
       const model = 'gemini-3.1-pro-preview', vector = historyReference.rows.find(row => row.scope === scope && row.model === model && row.case === 'adjacent-two-results')!;
       const messages: Message[] = structuredClone(vector.messages).map(message => ({ ...message, timestamp: new Date(0) }));
-      for (const [configured, compatible, selected] of [[model, true, model], [`${model}-unreviewed`, false, `${model}-unreviewed`],
-        [model, false, `${model}-unreviewed`]] as const) {
+      for (const [configured, compatible, selected] of [[model, true, model], ['unreviewed', false, 'unreviewed'],
+        [model, false, 'unreviewed'], [model, false, 'vendor-gemini-2.5-pro']] as const) {
         const f = fixture(scope, configured, compatible); f.provider.getModelApi = () => vector.api;
         for (const stream of [false, true]) {
           f.parts(vector.responseParts);
@@ -378,7 +414,7 @@ describe('pinned original Google/Vertex declarations and observed accounting', (
       const model = profiles.find(row => row.id === 'gemini-3.1-pro-preview')!.id;
       const parameters = { type: 'object', properties: { x: { type: 'string' } }, required: ['x'], additionalProperties: false };
       const tool = { name: 'echo', description: 'Echo', parameters, constrainedSampling: { type: 'json_schema', strict: 'require' } };
-      for (const f of [fixture(scope, model, true), fixture(scope, `${model}-unreviewed`)]) {
+      for (const f of [fixture(scope, model, true), fixture(scope, 'unreviewed'), fixture(scope, 'vendor-gemini-2.5-pro')]) {
         f.provider.getModelApi = () => scope === 'google' ? 'google-generative-ai' : 'google-vertex';
         for (const stream of [false, true]) {
           let requests = f.fetch.mock.calls.length;
@@ -760,7 +796,7 @@ describe('native original Google/Vertex response authority', () => {
         for (const stream of [false, true]) {
           const legacy = await adapter.call(stream);
           expect(legacy.blocks).toBeUndefined(); expect(legacy.provider).toBeUndefined();
-          expect(legacy.toolCalls).toEqual([{ id: 'gemini-2-echo', name: 'echo', input: { x: 1 } }]);
+          expect(legacy.toolCalls).toEqual([{ id: compatible ? 'gemini-2-echo' : 'native-call', name: 'echo', input: { x: 1 } }]);
         }
       }
     });
