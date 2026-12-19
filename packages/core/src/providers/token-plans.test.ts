@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QwenTokenPlanProvider, QwenTokenPlanCnProvider, QwenTokenPlanIndividualProvider,
-  XiaomiTokenPlanAmsProvider, XiaomiTokenPlanCnProvider, XiaomiTokenPlanSgpProvider, ZaiCodingCnProvider,
+  XiaomiTokenPlanAmsProvider, XiaomiTokenPlanCnProvider, XiaomiTokenPlanSgpProvider, ZaiCodingCnProvider, ZaiProvider,
   TOKEN_PLAN_MODELS, TOKEN_PLAN_BASE_URLS, type Message } from '../index.js';
 import type { AiProvider, ChatResponse } from './index.js';
 
@@ -47,8 +47,8 @@ describe('explicit native regional/token-plan C integrations', () => {
         .rejects.toThrow('Token-plan model does not support images.');
       expect(fetch).not.toHaveBeenCalled();
     }
-    const added = plan.startsWith('qwen-') ? ['qwen4-max'] : [];
-    expect(await provider.getAvailableModels()).toEqual(plan === 'zai-coding-cn' ? ['glm-5.3', 'glm-5.3-flash'] : [...rows.map(row => row.id), ...added]);
+    const added = plan.startsWith('qwen-') ? ['qwen4-max'] : plan === 'zai-coding-cn' ? ['glm-5.4'] : [];
+    expect(await provider.getAvailableModels()).toEqual(plan === 'zai-coding-cn' ? ['glm-5.3', 'glm-5.3-flash', 'glm-5.4'] : [...rows.map(row => row.id), ...added]);
     expect(provider.canDiscoverModels()).toBe(false); expect(provider.getModelApi()).toBe('openai-completions');
     expect(TOKEN_PLAN_BASE_URLS[plan]).toBe(rows[0]!.baseUrl);
     expect(provider.getPublishedModels().filter(row => !added.includes(row.id))).toEqual(rows.map(row => ({ id: row.id, name: row.name, api: row.api,
@@ -63,8 +63,33 @@ describe('explicit native regional/token-plan C integrations', () => {
       expect(TOKEN_PLAN_MODELS[plan].find(profile => profile.id === row.id)).toMatchObject({ declaredInput: row.input });
       expect(TOKEN_PLAN_MODELS[plan].find(profile => profile.id === row.id)?.declaredInputLimits).toEqual(row.inputLimits);
     }
-    expect(provider.getPublishedModels().filter(row => row.pricing)).toHaveLength(plan === 'zai-coding-cn' ? 3 : 0);
+    expect(provider.getPublishedModels().filter(row => row.pricing)).toHaveLength(plan === 'zai-coding-cn' ? 4 : 0);
     expect(() => provider.setConfiguredModel('future/private')).toThrow('Token-plan chat model is not supported.');
+  });
+
+  it.each([
+    ['https://api.z.ai/api/coding/paas/v4', ZaiProvider], ['https://open.bigmodel.cn/api/coding/paas/v4', ZaiCodingCnProvider],
+  ] as const)('keeps GLM-5.4 on its own %s route and distinguishes omitted effort from off', async (base, Adapter) => {
+    const model = 'glm-5.4', provider = new Adapter({ type: 'operator', apiKey: 'synthetic-only' });
+    const calls: Record<string, unknown>[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      expect(String(url)).toBe(`${base}/chat/completions`);
+      expect(new Headers(init?.headers).get('authorization')).toBe('Bearer synthetic-only');
+      const body = JSON.parse(String(init?.body)); calls.push(body); return reply(body.stream === true);
+    });
+    expect(provider.getPublishedModels().find(row => row.id === model)).toMatchObject({ name: 'GLM-5.4', contextWindow: 1000000, maxOutputTokens: 131072,
+      capabilities: { imageInput: true, reasoning: true, toolCalls: true }, pricing: { inputPerMillion: 1.4, outputPerMillion: 4.4, cacheReadPerMillion: 0.26, cacheWritePerMillion: 0 } });
+    for (const stream of [false, true]) {
+      await expect(invoke(provider, stream, [user], { model, maxTokens: 131073 })).rejects.toThrow('output limit');
+      const result = await invoke(provider, stream, [user], { model });
+      expect(result.usage?.costUsd).toBeCloseTo((6 * 1.4 + 2 * 4.4 + 4 * 0.26) / 1e6, 12);
+      expect(calls.at(-1)).toMatchObject({ model, thinking: { type: 'disabled' }, max_tokens: 131072 });
+      for (const key of ['tool_stream', 'reasoning_effort', 'max_completion_tokens', 'store']) expect(calls.at(-1)).not.toHaveProperty(key);
+      await invoke(provider, stream, [user], { model, maxTokens: 64, thinking: 'off', tools: [tool] });
+      expect(calls.at(-1)).toMatchObject({ thinking: { type: 'enabled', clear_thinking: false }, reasoning_effort: 'low', max_tokens: 64,
+        tools: [{ function: { strict: false } }], tool_stream: true });
+    }
+    expect(calls).toHaveLength(4);
   });
 
   it.each(adapters.filter(([plan]) => plan.startsWith('qwen-')))('%s supports the released Qwen4 Max without aliasing the preview', async (plan, Adapter) => {

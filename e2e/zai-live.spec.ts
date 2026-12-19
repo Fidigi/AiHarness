@@ -6,9 +6,9 @@ import { start, stop } from '../packages/server/dist/index.js';
 import { expect, test } from './fixtures/test-budget';
 import { closeSettings, selectCustomModel } from './fixtures/settings-navigation';
 
-test('explicit Z.ai is saved in Settings, imports seven native chats and reloads private native history', async ({ page }) => {
+test('explicit Z.ai is saved in Settings, imports eight native chats and reloads private native history', async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-za-web-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
-  const model = 'glm-5.3-flash', key = 'disposable-za-web-key';
+  const model = 'glm-5.4', key = 'disposable-za-web-key';
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
   const previous = names.map(name => process.env[name]);
   process.env.AI_HARNESS_AUTH_TOKEN = 'za-user'; process.env.AI_HARNESS_ADMIN_TOKEN = 'za-admin';
@@ -55,17 +55,17 @@ test('explicit Z.ai is saved in Settings, imports seven native chats and reloads
     expect(connection.status()).toBe(409); expect(calls).toEqual([]);
     const [imported] = await Promise.all([page.waitForResponse(response => response.url().endsWith('/api/provider-registry/custom/za-native/import-models')),
       card.getByRole('button', { name: 'Import models', exact: true }).click()]);
-    expect(imported.status()).toBe(200); expect(await imported.json()).toHaveLength(7); expect(calls).toEqual([]);
+    expect(imported.status()).toBe(200); expect(await imported.json()).toHaveLength(8); expect(calls).toEqual([]);
     await page.goto(`${base}/settings?cwd=${encodeURIComponent(cwd)}#custom-models`); await page.reload();
-    await selectCustomModel(page, 'za-native:glm-5.3-flash');
-    const modelSection = page.locator('#custom-models'), modelCard = modelSection.locator('[data-settings-selection="za-native:glm-5.3-flash"]');
-    await expect(modelCard).toContainText('GLM-5.3-Flash'); await expect(modelCard).toContainText('1000000 context · 131072 max output');
+    await selectCustomModel(page, `za-native:${model}`);
+    const modelSection = page.locator('#custom-models'), modelCard = modelSection.locator(`[data-settings-selection="za-native:${model}"]`);
+    await expect(modelCard).toContainText('GLM-5.4'); await expect(modelCard).toContainText('1000000 context · 131072 max output');
     await modelCard.getByRole('button', { name: 'Edit', exact: true }).click();
     if (await modelSection.locator('details.custom-resource-editor').getAttribute('open') === null) await modelSection.locator('summary').click();
-    const modelForm = modelSection.locator('form'); await expect(modelForm.getByLabel('Name', { exact: true })).toHaveValue('GLM-5.3-Flash');
+    const modelForm = modelSection.locator('form'); await expect(modelForm.getByLabel('Name', { exact: true })).toHaveValue('GLM-5.4');
     for (const capability of ['reasoning', 'images', 'tools']) await expect(modelForm.getByLabel(capability, { exact: true })).toBeChecked();
     await expect(modelForm.getByLabel('Context window', { exact: true })).toHaveValue('1000000'); await expect(modelForm.getByLabel('Maximum output tokens', { exact: true })).toHaveValue('131072');
-    for (const [label, value] of [['Input', '0.15'], ['Output', '0.5'], ['Cache read', '0.03'], ['Cache write', '0']] as const) await expect(modelForm.getByLabel(`${label} price / million tokens`, { exact: true })).toHaveValue(value);
+    for (const [label, value] of [['Input', '1.4'], ['Output', '4.4'], ['Cache read', '0.26'], ['Cache write', '0']] as const) await expect(modelForm.getByLabel(`${label} price / million tokens`, { exact: true })).toHaveValue(value);
     expect(calls).toEqual([]);
     expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: 'za-native', model, thinking: 'off', toolPreset: 'chat-only' } } })).status()).toBe(200);
     await page.reload(); await closeSettings(page); await page.getByRole('button', { name: 'New chat', exact: true }).click();

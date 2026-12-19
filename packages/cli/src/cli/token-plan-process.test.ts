@@ -14,6 +14,7 @@ it.each([
   { provider: 'qwen-token-plan-individual', model: 'qwen4-max', mode: 'json', effort: 'high' },
   { provider: 'xiaomi-token-plan-cn', model: 'mimo-v2.5', mode: 'json', effort: 'high' },
   { provider: 'zai-coding-cn', model: 'glm-5.3', mode: 'rpc', effort: 'high' },
+  { provider: 'zai-coding-cn', model: 'glm-5.4', mode: 'rpc', effort: 'low' },
 ] as const)('$provider uses native $mode without registration and preserves its physical C policy', async ({ provider, model, mode, effort }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-plan-cli-'));
   const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
@@ -67,7 +68,8 @@ it.each([
     if (provider.startsWith('qwen-')) { expect(calls[0].body.enable_thinking).toBe(true); expect(calls[0].body).not.toHaveProperty('thinking'); expect(calls[0].body).not.toHaveProperty('store'); }
     else if (provider.startsWith('xiaomi-')) expect(calls[0].body).toMatchObject({ thinking: { type: 'enabled' }, store: false });
     else expect(calls[0].body).toMatchObject({ thinking: { type: 'enabled', clear_thinking: false }, tool_stream: true });
-    expect(calls[0].body).not.toHaveProperty('max_tokens');
+    if (model === 'glm-5.4') expect(calls[0].body.max_tokens).toBe(131072);
+    else expect(calls[0].body).not.toHaveProperty('max_tokens');
     if (model === 'kimi-k2.7-code') expect(calls[0].body.max_completion_tokens).toBe(16384);
     else expect(calls[0].body).not.toHaveProperty('max_completion_tokens');
     const entries = (await Promise.all((await readdir(sessions)).filter(name => name.endsWith('.jsonl')).map(name => readFile(path.join(sessions, name), 'utf8'))))

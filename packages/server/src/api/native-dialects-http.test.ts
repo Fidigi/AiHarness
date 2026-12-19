@@ -79,7 +79,8 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
     { dialect: 'qwen-token-plan', name: 'qwen-kimi', model: 'kimi-k2.7-code', api: 'c', count: 21 },
     { dialect: 'qwen-token-plan-individual', model: 'qwen4-max', api: 'c', count: 10 },
     { dialect: 'xiaomi-token-plan-cn', model: 'mimo-v2.5', api: 'c', count: 4 },
-    { dialect: 'zai-coding-cn', model: 'glm-5.3', api: 'c', count: 2 },
+    { dialect: 'zai-coding-cn', model: 'glm-5.3', api: 'c', count: 3 },
+    { dialect: 'zai-coding-cn', name: 'cn-glm54', model: 'glm-5.4', api: 'c', count: 3 },
     { dialect: 'cloudflare-ai-gateway', model: 'claude-fable-5', api: 'a', count: 49 },
     { dialect: 'cloudflare-ai-gateway', name: 'cf-completions', model: gatewayChat, api: 'c', count: 49 },
     { dialect: 'vercel-ai-gateway', model: 'alibaba/qwen-3-14b', api: 'a', count: 244 },
@@ -120,7 +121,11 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
         expect(body).not.toHaveProperty('store');
       }
       if (profile.dialect === 'xiaomi-token-plan-cn') expect(body).toMatchObject({ thinking: { type: 'disabled' }, store: false });
-      if (profile.dialect === 'zai-coding-cn') expect(body).toMatchObject({ thinking: { type: 'enabled', clear_thinking: false }, reasoning_effort: 'low', tool_stream: true });
+      if (profile.dialect === 'zai-coding-cn') {
+        expect(body).toMatchObject({ thinking: { type: 'enabled', clear_thinking: false }, reasoning_effort: 'low' });
+        if (model === 'glm-5.4') { expect(body.max_tokens).toBe(131072); expect(body).not.toHaveProperty('tool_stream'); }
+        else expect(body.tool_stream).toBe(true);
+      }
       const header = profile.dialect === 'cloudflare-ai-gateway' ? request.headers['cf-aig-authorization'] : profile.api === 'a' ? request.headers['x-api-key'] : profile.api === 'g' ? request.headers['x-goog-api-key'] : request.headers.authorization;
       expect(typeof header).toBe('string');
       if (profile.dialect === 'cloudflare-ai-gateway') { expect(request.headers.authorization).toBeUndefined(); expect(request.headers['x-api-key']).toBeUndefined(); }
@@ -184,6 +189,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
           const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(response => response.json());
           const message = state.session.messages.at(-1);
           expect(message).toMatchObject({ content: 'native-http-ok', provider: id, model: profile.model });
+          if (profile.model === 'glm-5.4') expect(message.usage).toMatchObject({ totalTokens: 5, costUsd: expect.closeTo((4 * 1.4 + 4.4) / 1e6, 12) });
           if (profile.model === 'hy4-flash') expect(message.usage).toMatchObject({ totalTokens: 5, costUsd: expect.closeTo((4 * 0.07 + 0.281) / 1e6, 12) });
           if (profile.model === 'gemini-4-argon') expect(message.usage).toMatchObject({ inputTokens: 5, cacheReadTokens: 4, outputTokens: 2, totalTokens: 11, costUsd: expect.closeTo(0.0000608, 12) });
           if (profile.model === 'qwen4-max' || profile.model === gatewayChat) {
@@ -204,7 +210,8 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       }
       await stop();
     }
-    expect(calls).toHaveLength(45); expect(fixtureError).toBeUndefined();
+    expect(calls).toHaveLength(48); expect(fixtureError).toBeUndefined();
+    expect(calls.filter(call => call.model === 'glm-5.4')).toHaveLength(3);
     expect(calls.some(call => call.url?.endsWith('/v1/messages'))).toBe(true);
     expect(calls.some(call => call.url?.includes(':streamGenerateContent?alt=sse'))).toBe(true);
     expect(calls.some(call => call.url?.endsWith('/chat/completions'))).toBe(true);

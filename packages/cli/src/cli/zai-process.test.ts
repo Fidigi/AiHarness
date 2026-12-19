@@ -14,7 +14,7 @@ describe('emitted CLI Z.ai composition', () => {
     const provider = native ? 'zai' : 'zai-native';
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-zai-cli-'));
     const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
-    const key = 'disposable-cli-zai-key', model = 'glm-5.3-flash', api = 'openai-completions', effective = thinking === 'off' ? 'low' : 'high';
+    const key = 'disposable-cli-zai-key', model = mode === 'rpc' && native ? 'glm-5.4' : 'glm-5.3-flash', api = 'openai-completions', effective = thinking === 'off' ? 'low' : 'high';
     const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, unknown> }> = [];
     let fixtureError: unknown;
     const wire = createServer(async (request, response) => {
@@ -53,13 +53,13 @@ describe('emitted CLI Z.ai composition', () => {
         const records = result.stdout.trim().split('\n').map(line => JSON.parse(line));
         expect(records.find(record => record.type === 'message_end' && record.message?.role === 'assistant')?.message.api).toBe(api);
         if (mode === 'rpc') {
-          const profile = { id: model, api, name: 'GLM-5.3-Flash', reasoning: true, input: ['text', 'image'], contextWindow: 1000000, maxTokens: 131072,
-            cost: { input: 0.15, output: 0.5, cacheRead: 0.03, cacheWrite: 0 } };
+          const profile = { id: model, api, name: native ? 'GLM-5.4' : 'GLM-5.3-Flash', reasoning: true, input: ['text', 'image'], contextWindow: 1000000, maxTokens: 131072,
+            cost: native ? { input: 1.4, output: 4.4, cacheRead: 0.26, cacheWrite: 0 } : { input: 0.15, output: 0.5, cacheRead: 0.03, cacheWrite: 0 } };
           expect(records.find(record => record.id === 'zai-state')?.data.model).toMatchObject(profile);
           expect(records.find(record => record.id === 'zai-state')?.data.thinkingLevel).toBe(effective);
           expect(records.find(record => record.id === 'zai-levels')?.data.levels).toEqual(['low', 'high', 'max']);
           const models = records.find(record => record.id === 'zai-models')?.data.models;
-          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(7);
+          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(8);
           expect(models).toContainEqual(expect.objectContaining({ provider, ...profile }));
           const unpriced = models.find((entry: { provider: string; id: string }) => entry.provider === provider && entry.id === 'glm-5.3-highspeed');
           expect(unpriced).toMatchObject({ name: 'GLM-5.3 Highspeed', contextWindow: 1000000, maxTokens: 131072, input: ['text'] }); expect(unpriced).not.toHaveProperty('cost');

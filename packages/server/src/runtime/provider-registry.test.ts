@@ -78,7 +78,7 @@ describe('ProviderRegistryService', () => {
     ['xiaomi', XiaomiProvider, 6], ['moonshot-cn', MoonshotCnProvider, 4],
     ['qwen-token-plan', QwenTokenPlanProvider, 21], ['qwen-token-plan-cn', QwenTokenPlanCnProvider, 21],
     ['qwen-token-plan-individual', QwenTokenPlanIndividualProvider, 10], ['xiaomi-token-plan-ams', XiaomiTokenPlanAmsProvider, 4],
-    ['xiaomi-token-plan-cn', XiaomiTokenPlanCnProvider, 4], ['xiaomi-token-plan-sgp', XiaomiTokenPlanSgpProvider, 4], ['zai-coding-cn', ZaiCodingCnProvider, 4],
+    ['xiaomi-token-plan-cn', XiaomiTokenPlanCnProvider, 4], ['xiaomi-token-plan-sgp', XiaomiTokenPlanSgpProvider, 4], ['zai-coding-cn', ZaiCodingCnProvider, 5],
     ['cloudflare-ai-gateway', CloudflareAiGatewayProvider, 57], ['vercel-ai-gateway', VercelAiGatewayProvider, 245],
   ] as const)('composes %s through encrypted native registry lifecycle without discovery or borrowed model admission', async (dialect, Adapter, count) => {
     const { root, proxy, service } = await fixture();
@@ -93,7 +93,7 @@ describe('ProviderRegistryService', () => {
     const override = await service.upsertModel({ provider: id, id: model, name: 'Operator name', contextWindow: 777 });
     const imported = await service.importProviderModels(id);
     const availableCounts: Record<string, number> = { 'ant-ling': 1, baseten: 16, huggingface: 55, 'opencode-go': 33,
-      opencode: 81, together: 13, 'zai-coding-cn': 2, 'cloudflare-ai-gateway': 49, 'vercel-ai-gateway': 244 };
+      opencode: 81, together: 13, 'zai-coding-cn': 3, 'cloudflare-ai-gateway': 49, 'vercel-ai-gateway': 244 };
     expect(imported).toHaveLength(availableCounts[dialect] ?? count);
     expect(imported.find(row => row.id === model)).toEqual(override);
     expect(original.id).toBe(model);
@@ -270,11 +270,11 @@ describe('ProviderRegistryService', () => {
     const metadata = await readFile(path.join(root, 'providers.json'), 'utf8'), secrets = await readFile(path.join(root, 'secrets.enc'), 'utf8');
     for (const key of [firstKey, rotatedKey]) { expect(metadata).not.toContain(key); expect(secrets).not.toContain(key); }
   });
-  it('restores explicit native Z.ai hosts with seven-profile admission and unknown highspeed prices before mutation', async () => {
+  it('restores explicit native Z.ai hosts with eight-profile admission and unknown highspeed prices before mutation', async () => {
     const { root, proxy, service } = await fixture();
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network request'));
     const baseline = 'glm-4.7', large = 'glm-5.2', vision = 'glm-5.3-flash';
-    const ids = [baseline, 'glm-5-turbo', large, 'glm-5.2-highspeed', 'glm-5.3', vision, 'glm-5.3-highspeed'];
+    const ids = [baseline, 'glm-5-turbo', large, 'glm-5.2-highspeed', 'glm-5.3', vision, 'glm-5.3-highspeed', 'glm-5.4'];
     await service.upsertProvider({ id: 'za-native', name: 'Native Z.ai', baseUrl: 'https://models.example/proxy%2Fowned/v1/chat/completions', dialect: 'zai', apiKey: 'disposable-za-key' });
     const initial = proxy.getAgentProvider('za-native')!;
     expect(initial).toBeInstanceOf(ZaiProvider); expect(initial.getConfiguredModel()).toBe(baseline);
@@ -287,7 +287,7 @@ describe('ProviderRegistryService', () => {
     expect(selected.getSpecializedModels()).toEqual([expect.objectContaining({ id: `${large}:classifier`, model: large, api: 'openai-completions', contextWindow: 1000000, imageInput: false, virtual: true })]);
     const imported = await service.importProviderModels('za-native'); expect(imported.map(model => model.id).sort()).toEqual([...ids].sort());
     expect(imported.find(model => model.id === large)).toEqual(override);
-    expect(imported.find(model => model.id === baseline)).toMatchObject({ name: 'GLM-4.7', contextWindow: 204800, maxOutputTokens: 131072,
+    expect(imported.find(model => model.id === baseline)).toMatchObject({ name: 'GLM-4.7', contextWindow: 202752, maxOutputTokens: 131072,
       capabilities: { reasoning: true, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 0.6, outputPerMillion: 2.2, cacheReadPerMillion: 0.11, cacheWritePerMillion: 0 } });
     expect(imported.find(model => model.id === vision)).toMatchObject({ name: 'GLM-5.3-Flash', contextWindow: 1000000, maxOutputTokens: 131072,
       capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.15, outputPerMillion: 0.5, cacheReadPerMillion: 0.03, cacheWritePerMillion: 0 } });

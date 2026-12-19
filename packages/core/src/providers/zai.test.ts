@@ -21,7 +21,7 @@ import { SpecializedModels } from './specialized-models.js';
 import type { Message } from '../types/index.js';
 
 const first = 'glm-4.7', second = 'glm-5.2', latest = 'glm-5.3', vision = 'glm-5.3-flash', unknown = 'glm-5.3-highspeed';
-const ids = [first, 'glm-5-turbo', second, 'glm-5.2-highspeed', latest, vision, unknown];
+const ids = [first, 'glm-5-turbo', second, 'glm-5.2-highspeed', latest, vision, unknown, 'glm-5.4'];
 const levels = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
 import { indexedCapture } from '../../../../tests/fixtures/indexed-completion-capture.mjs';
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/zai-continuation-reference-completions.json', import.meta.url), 'utf8'));
@@ -130,7 +130,7 @@ describe('explicit native Z.ai C SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('Z.ai chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }] }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(2); expect(refusals).toBe(12);
+    expect(calls).toHaveLength(4); expect(refusals).toBe(12);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -149,7 +149,7 @@ describe('explicit native Z.ai C SDK', () => {
     expect(calls[0].body).not.toHaveProperty('thinking'); expect(calls[0].body).not.toHaveProperty('tool_stream');
   });
 
-  it('publishes seven immutable profiles with defensive metadata and unknown highspeed prices', async () => {
+  it('publishes eight immutable profiles with defensive metadata and unknown highspeed prices', async () => {
     const { calls, baseUrl } = await fixture(); const provider = new ZaiProvider({ type: 'azure', apiKey: 'disposable', baseUrl });
     expect(ZAI_MODELS.map(profile => profile.id)).toEqual(ids); expect(Object.isFrozen(ZAI_MODELS)).toBe(true);
     expect(ZAI_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.declaredPricing) && Object.isFrozen(profile.declaredInput))).toBe(true);
@@ -164,7 +164,8 @@ describe('explicit native Z.ai C SDK', () => {
     expect(getSupportedThinkingLevels('azure', second, undefined, provider)).toEqual(['off', 'high', 'max']);
     expect(getSupportedThinkingLevels('azure', latest, undefined, provider)).toEqual(['low', 'high', 'max']);
     const catalog = await collectProviderModelCatalog(new Map([['azure', provider]]), { discover: false }); expect(catalog[0].models.map(model => model.id)).toEqual(ids); expect(calls).toEqual([]);
-    expect(provider.getSpecializedModels()).toMatchObject([{ id: `${first}:classifier`, virtual: true, imageInput: false, api: 'openai-completions', contextWindow: 204800 }]); expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]);
+    for (const id of [first, 'glm-5-turbo']) expect(getProviderPublishedModel('azure', id, provider)?.contextWindow).toBe(202752);
+    expect(provider.getSpecializedModels()).toMatchObject([{ id: `${first}:classifier`, virtual: true, imageInput: false, api: 'openai-completions', contextWindow: 202752 }]); expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]);
     await expect(provider.generateImages({ model: 'dall-e-3', prompt: 'Draw' })).rejects.toThrow('Image model or options are not supported.');
   });
 
@@ -188,15 +189,15 @@ describe('explicit native Z.ai C SDK', () => {
     await new ZaiProvider({ type: 'operator', apiKey: 'disposable' }).chat([input]); expect(endpoint).toBe('https://api.z.ai/api/coding/paas/v4/chat/completions');
   });
 
-  it('clamps all seven maps and refuses unsupported models, images and limits before I/O', async () => {
+  it('clamps all eight maps and refuses unsupported models, images and limits before I/O', async () => {
     const { calls, baseUrl } = await fixture(); const provider = new ZaiProvider({ type: 'operator', apiKey: 'disposable', baseUrl });
     for (const model of ['future', 'zai', 'dall-e-3']) { expect(() => provider.setConfiguredModel(model)).toThrow('Z.ai chat model is not supported.'); await expect(provider.chat([input], { model })).rejects.toThrow('Z.ai chat model is not supported.'); }
     for (const maxTokens of [0, -1, 131073, 1.5, Number.NaN]) await expect(provider.chat([input], { maxTokens })).rejects.toThrow('Invalid Z.ai output limit.');
     const image: Message = { ...input, blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=' }] };
-    for (const model of ids.filter(id => id !== vision)) await expect(provider.chat([image], { model })).rejects.toThrow('Z.ai chat model does not support images.'); expect(calls).toEqual([]);
+    for (const model of ids.filter(id => id !== vision && id !== 'glm-5.4')) await expect(provider.chat([image], { model })).rejects.toThrow('Z.ai chat model does not support images.'); expect(calls).toEqual([]);
     for (const model of ids) for (const thinking of levels) await provider.chat([input], { model, thinking, systemPrompt: 'System' });
     const effort52 = [undefined, 'high', 'high', 'high', 'high', 'max', 'max'], effort53 = ['low', 'low', 'low', 'high', 'high', 'max', 'max'];
-    expect(calls.map(call => call.body.reasoning_effort)).toEqual([...Array(14).fill(undefined), ...effort52, ...effort52, ...effort53, ...effort53, ...effort53]);
+    expect(calls.map(call => call.body.reasoning_effort)).toEqual([...Array(14).fill(undefined), ...effort52, ...effort52, ...effort53, ...effort53, ...effort53, ...effort53]);
     for (const [index,call] of calls.entries()) { expect(call.body.messages).toMatchObject([{ role: 'system' }, { role: 'user' }]); expect(call.body.thinking).toEqual(index < 28 && index % 7 === 0 ? { type: 'disabled' } : { type: 'enabled', clear_thinking: false }); }
     await provider.chat([image], { model: vision }); expect(calls.at(-1)?.body.messages).toMatchObject([{ content: [{ type: 'text' }, { type: 'image_url' }] }]); expect(provider.getConfiguredModel()).toBe(first);
   });

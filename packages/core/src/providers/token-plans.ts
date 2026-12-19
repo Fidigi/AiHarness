@@ -68,6 +68,7 @@ const zai = Object.freeze([
   profile('glm-5.3', 'GLM-5.3', 1000000, 131072, false, lowHigh, { inputPerMillion: 1.4, outputPerMillion: 4.4, cacheReadPerMillion: 0.26, cacheWritePerMillion: 0 }),
   profile('glm-5.3-flash', 'GLM-5.3-Flash', 1000000, 131072, true, lowHigh, { inputPerMillion: 0.15, outputPerMillion: 0.5, cacheReadPerMillion: 0.03, cacheWritePerMillion: 0 }),
   profile('glm-5.3-highspeed', 'GLM-5.3 Highspeed', 1000000, 131072, false, lowHigh),
+  profile('glm-5.4', 'GLM-5.4', 1000000, 131072, true, lowHigh, { inputPerMillion: 1.4, outputPerMillion: 4.4, cacheReadPerMillion: 0.26, cacheWritePerMillion: 0 }),
 ]);
 export const TOKEN_PLAN_MODELS: Readonly<Record<TokenPlanId, readonly TokenPlanProfile[]>> = Object.freeze({
   'qwen-token-plan': qwen, 'qwen-token-plan-cn': qwen,
@@ -94,7 +95,8 @@ export function prepareTokenPlanChat(body: Record<string, unknown>, plan: TokenP
   if (!PUBLISHED_THINKING_LEVELS.includes(requested)) throw new Error('Invalid token-plan thinking level.');
   const levels = PUBLISHED_THINKING_LEVELS.filter(level => profile.thinkingLevelMap ? profile.thinkingLevelMap[level] !== null
     && (!['xhigh', 'max'].includes(level) || profile.thinkingLevelMap[level] !== undefined) : !['xhigh', 'max'].includes(level));
-  const selected = clampPublishedThinkingLevel(requested, levels), on = selected !== 'off';
+  const glm54 = plan === 'zai-coding-cn' && profile.id === 'glm-5.4';
+  const selected = glm54 && options?.thinking === undefined ? 'off' : clampPublishedThinkingLevel(requested, levels), on = selected !== 'off';
   const qwen = plan.startsWith('qwen-'), xiaomi = plan.startsWith('xiaomi-');
   delete body.reasoning_effort; delete body.thinking; delete body.store; delete body.max_tokens; delete body.max_completion_tokens;
   delete body.prompt_cache_key; delete body.prompt_cache_retention;
@@ -102,10 +104,12 @@ export function prepareTokenPlanChat(body: Record<string, unknown>, plan: TokenP
   if (qwen) body.enable_thinking = on;
   else body.thinking = { type: on ? 'enabled' : 'disabled', ...(!xiaomi && on ? { clear_thinking: false } : {}) };
   if (on && (xiaomi || profile.thinkingLevelMap)) body.reasoning_effort = profile.thinkingLevelMap?.[selected] ?? selected;
-  if (!qwen && !xiaomi) body.tool_stream = true;
+  if (!qwen && !xiaomi && (!glm54 || (Array.isArray(body.tools) && body.tools.length))) body.tool_stream = true;
   if (options?.maxTokens !== undefined) {
     if (!Number.isSafeInteger(options.maxTokens) || options.maxTokens < 1 || options.maxTokens > profile.maxOutputTokens) throw new Error('Invalid token-plan output limit.');
     body[!qwen && !xiaomi ? 'max_tokens' : 'max_completion_tokens'] = options.maxTokens;
+  } else if (glm54) {
+    body.max_tokens = profile.maxOutputTokens;
   } else if (native && qwen && profile.id === 'kimi-k2.7-code') {
     body.max_completion_tokens = profile.maxOutputTokens;
   }

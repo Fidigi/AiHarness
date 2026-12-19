@@ -4375,7 +4375,7 @@ it('dispatches native Z.ai through installed public declarations and captured C 
     import { readFile } from 'node:fs/promises';
     import { ZaiProvider, ZAI_MODELS, SpecializedModels, getProviderPublishedModel, getSupportedThinkingLevels, ProviderFactory, closeProviderNetworkDispatchers } from '@ai-harness/core';
     assert.ok(fileURLToPath(import.meta.resolve('@ai-harness/core')).startsWith(${JSON.stringify(path.join(consumer, 'node_modules', '@ai-harness', 'core') + path.sep)}));
-    const calls = [], model = 'glm-5.3-flash', key = 'disposable-installed-zai';
+    const calls = [], model = 'glm-5.4', key = 'disposable-installed-zai';
     const completions = JSON.parse(await readFile(new URL('./zai-continuation-reference-completions.json', import.meta.url), 'utf8')); let privateReply;
     const usage = { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4 } };
     const server = createServer(async (request, response) => {
@@ -4389,7 +4389,8 @@ it('dispatches native Z.ai through installed public declarations and captured C 
     try {
       const provider = new ZaiProvider({ type: 'azure', apiKey: 'disposable-installed-zai', model,
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned%2Fzai/api/coding/paas/v4/chat/completions/' });
-      assert.equal(ProviderFactory.has('zai'), false); assert.equal(ZAI_MODELS.length, 7); assert.ok(Object.isFrozen(ZAI_MODELS));
+      assert.equal(ProviderFactory.has('zai'), false); assert.equal(ZAI_MODELS.length, 8);
+      for (const id of ['glm-4.7', 'glm-5-turbo']) assert.equal(getProviderPublishedModel('azure', id, provider).contextWindow, 202752); assert.ok(Object.isFrozen(ZAI_MODELS));
       for (const profile of ZAI_MODELS) { assert.ok(Object.isFrozen(profile)); assert.ok(Object.isFrozen(profile.declaredPricing)); assert.ok(Object.isFrozen(profile.declaredInput)); }
       assert.equal(getProviderPublishedModel('azure', model, provider).contextWindow, 1000000);
       assert.equal(getProviderPublishedModel('azure', 'gpt-4o', provider), undefined);
@@ -4403,7 +4404,7 @@ it('dispatches native Z.ai through installed public declarations and captured C 
       assert.deepEqual(events, ['reasoning_delta', 'text_delta']); assert.equal(complete.content, 'Installed Z.ai');
       assert.equal(complete.api, 'openai-completions'); assert.equal(complete.provider, 'azure'); assert.equal(complete.model, model);
       assert.equal(complete.usage.promptTokens, 6); assert.equal(complete.usage.cacheReadTokens, 4);
-      assert.equal(complete.usage.costUsd, (6 * 0.15 + 2 * 0.5 + 4 * 0.03) / 1e6);
+      assert.equal(complete.usage.costUsd, (6 * 1.4 + 2 * 4.4 + 4 * 0.26) / 1e6);
       assert.equal(provider.getSpecializedModels().length, 1); assert.equal(provider.getSpecializedModels()[0].model, 'glm-5.3-highspeed'); assert.equal(provider.getSpecializedModels()[0].pricing, undefined);
       provider.setConfiguredModel('glm-5.2');
       const sdk = new SpecializedModels(provider); assert.deepEqual(sdk.getModelsOfType('image'), []);
