@@ -81,6 +81,8 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
     { dialect: 'vercel-ai-gateway', model: 'alibaba/qwen-3-14b', api: 'a', count: 245 },
   ];
   const calls: Array<{ model: string; key: string | undefined; url: string | undefined }> = [];
+  const signatures = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `private-http-plan-${index}` }));
+  let planSession: string | undefined;
   let fixtureError: unknown;
   const wire = createServer(async (request, response) => {
     try {
@@ -100,7 +102,11 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
         expect(request.headers.authorization).toBeUndefined(); expect(request.headers['x-api-key']).toBeUndefined();
       }
       if (profile.model === 'qwen4-max') {
-        expect(request.url).toBe('/owned/chat/completions');
+        const prior = calls.filter(call => call.model === model).length;
+        expect(request.url).toBe(prior ? '/replacement/chat/completions' : '/owned/chat/completions');
+        const history = body.messages.filter((message: { role: string }) => message.role === 'assistant');
+        expect(history).toHaveLength(prior);
+        if (prior) expect(history[0].reasoning_details).toEqual(signatures.map(detail => ({ ...detail, text: '' })));
         expect(body).toMatchObject({ enable_thinking: true, reasoning_effort: 'high' });
         expect(body).not.toHaveProperty('store');
       }
@@ -118,7 +124,8 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
           : { promptTokenCount: 4, candidatesTokenCount: 1, totalTokenCount: 5 } }];
       const r = [{ type: 'response.output_text.delta', delta: 'native-http-ok' }, { type: 'response.completed', response: { id: 'answer', model, usage: { input_tokens: 4, output_tokens: 1 } } }];
       const usage = { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 };
-      const c = [{ model, choices: [{ delta: { content: 'native-http-ok' }, finish_reason: 'stop' }], ...(model === 'qwen4-max' ? {} : { usage }) },
+      const c = [...(model === 'qwen4-max' && !planSession ? signatures.map(detail => ({ choices: [{ delta: { reasoning_details: [detail] } }] })) : []),
+        { model, choices: [{ delta: { content: 'native-http-ok' }, finish_reason: 'stop' }], ...(model === 'qwen4-max' ? {} : { usage }) },
         ...(model === 'qwen4-max' ? [{ model, choices: [], usage }] : [])];
       const events = profile.api === 'a' ? a : profile.api === 'g' ? g : profile.api === 'r' ? r : c;
       response.writeHead(200, { 'content-type': 'text/event-stream' });
@@ -156,7 +163,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
         const chat = async () => {
           // The retired raw maxTokens option is not an agent HTTP capability.
           const result = await post('/api/agent/runs', { cwd, provider: id, model: profile.model,
-            input: 'Native probe', thinking: profile.model === 'qwen4-max' ? 'high' : 'off', toolPreset: 'chat-only', autoCompaction: false });
+            ...(profile.model === 'qwen4-max' && planSession ? { sessionId: planSession } : {}), input: 'Native probe', thinking: profile.model === 'qwen4-max' ? 'high' : 'off', toolPreset: 'chat-only', autoCompaction: false });
           expect(result.status).toBe(202);
           const { run } = await result.json() as { run: { id: string; sessionId: string } };
           await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(response => response.json()))
@@ -167,13 +174,16 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
           if (profile.model === 'hy4-flash') expect(message.usage).toMatchObject({ totalTokens: 5, costUsd: expect.closeTo((4 * 0.07 + 0.281) / 1e6, 12) });
           if (profile.model === 'gemini-4-argon') expect(message.usage).toMatchObject({ inputTokens: 5, cacheReadTokens: 4, outputTokens: 2, totalTokens: 11, costUsd: expect.closeTo(0.0000608, 12) });
           if (profile.model === 'qwen4-max') {
+            planSession ??= run.sessionId; expect(run.sessionId).toBe(planSession);
             expect(message.usage).toMatchObject({ totalTokens: 5 }); expect(message.usage).not.toHaveProperty('costUsd');
+            expect(state.session.messages.filter((item: { role: string }) => item.role === 'assistant')).toHaveLength(calls.filter(call => call.model === profile.model).length);
           }
         };
         await chat();
         expect(calls.at(-1)).toMatchObject({ model: profile.model, key: `synthetic-${profile.dialect}-${restart ? 'rotated' : 'first'}` });
         if (!restart) {
-          expect((await fetch(`${base}/api/provider-registry/custom/${id}`, { method: 'PUT', headers, body: JSON.stringify({ apiKey: `synthetic-${profile.dialect}-rotated` }) })).status).toBe(200);
+          expect((await fetch(`${base}/api/provider-registry/custom/${id}`, { method: 'PUT', headers, body: JSON.stringify({ apiKey: `synthetic-${profile.dialect}-rotated`,
+            ...(profile.model === 'qwen4-max' ? { baseUrl: definition.baseUrl.replace('/owned', '/replacement') } : {}) }) })).status).toBe(200);
           await chat(); expect(calls.at(-1)?.key).toBe(`synthetic-${profile.dialect}-rotated`);
         }
       }

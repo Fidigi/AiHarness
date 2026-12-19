@@ -800,7 +800,7 @@ function normalizeOpenAiUsage(
   };
 }
 
-const nativeCompletionsOwners = new WeakMap<Record<string, unknown>, { provider: string; api: string; model: string; normalizeReasoningMarker: boolean; invalidResponse: string; indexedReasoning?: true }>();
+const nativeCompletionsOwners = new WeakMap<Record<string, unknown>, { provider: string; api: string; model: string; normalizeReasoningMarker: boolean; invalidResponse: string }>();
 
 export class OpenAiProvider extends AiProvider {
   override getModelApi(): string { return 'openai-completions'; }
@@ -1027,7 +1027,8 @@ export class OpenAiProvider extends AiProvider {
 
     try {
       const prepared = this.prepareChatBody(body, options, messages), owner = nativeCompletionsOwners.get(prepared);
-      const capture = owner ? createCompletionCapture(owner.normalizeReasoningMarker, owner.invalidResponse, owner.indexedReasoning) : undefined;
+      // Gateway delegates keep their separate sealed-history contract.
+      const capture = owner ? createCompletionCapture(owner.normalizeReasoningMarker, owner.invalidResponse, !nativeAiGatewayDelegates.has(this)) : undefined;
       const active = () => { if (owner && options?.signal?.aborted) throw new Error('The provider request was cancelled.'); };
       const copilot = this instanceof GitHubCopilotCompletionsDelegate;
       const opaque = copilot ? this.opaque : undefined;
@@ -1434,16 +1435,16 @@ export class TokenPlanProvider extends OpenAiProvider {
       tokenPlanHistory(messages, provider, model);
       applyCompletionHistory(body, messages, provider, plan.startsWith('xiaomi-'), false);
     }
-    const prepared = prepareTokenPlanChat(body, plan, options);
+    const prepared = prepareTokenPlanChat(body, plan, options, nativeTokenPlans.has(this));
     if (nativeTokenPlans.has(this)) nativeCompletionsOwners.set(prepared, { provider, api: 'openai-completions', model,
       normalizeReasoningMarker: false, invalidResponse: 'Invalid token-plan response.' });
     return prepared;
   }
   protected override validateChatResponse(value: unknown): void { validateTokenPlanResponse(value); }
-  protected override createStreamValidator(): (value?: unknown) => void { return tokenPlanStreamValidator(); }
-  protected override responseReasoning(value: unknown): string | undefined {
+  protected override createStreamValidator(): (value?: unknown) => void { return tokenPlanStreamValidator(nativeTokenPlans.has(this)); }
+  protected override responseReasoning(value: unknown, stream = false): string | undefined {
     // Streaming usage may arrive in a separate event with no choice delta.
-    return value === undefined ? undefined : tokenPlanReasoning(value);
+    return value === undefined ? undefined : tokenPlanReasoning(value, stream && nativeTokenPlans.has(this));
   }
   protected override responseUsage(value: unknown, model: string): ChatResponse['usage'] { return tokenPlanUsage(value, tokenPlanProfile(this.plan(), model)); }
   private failure(error: unknown, signal?: AbortSignal): Error {
@@ -2373,7 +2374,7 @@ export class OpenRouterCompletionsProvider extends OpenAiProvider {
   protected override prepareChatBody(body: Record<string, unknown>, options?: ChatOptions, messages: Message[] = []): Record<string, unknown> {
     if (!nativeOpenRouterCompletions.has(this)) return prepareOpenRouterCompletion(body, options, messages);
     const profile = openRouterCompletionProfile(String(body.model)), owner = { provider: this.config.type, api: profile.api, model: profile.id,
-      normalizeReasoningMarker: false, invalidResponse: 'Invalid OpenRouter chat response.', indexedReasoning: true as const };
+      normalizeReasoningMarker: false, invalidResponse: 'Invalid OpenRouter chat response.' };
     applyCompletionHistory(body, messages, owner.provider, profile.compat?.requiresReasoningContentOnAssistantMessages === true, false);
     const prepared = prepareOpenRouterCompletion(body, options, messages, true, openRouterUserModel(this, String(body.model))); nativeCompletionsOwners.set(prepared, owner); return prepared;
   }
@@ -6289,7 +6290,7 @@ class GitHubCopilotCompletionsDelegate extends OpenAiProvider {
       applyCompletionHistory(body, messages, 'github-copilot', false, false, false, this.opaque?.forward);
       if (options?.toolChoice === 'auto') body.tool_choice = 'auto';
       nativeCompletionsOwners.set(body, { provider: 'github-copilot', api: this.route.model.api, model: this.route.model.id,
-        normalizeReasoningMarker: false, invalidResponse: 'Invalid GitHub Copilot completion stream.', indexedReasoning: true });
+        normalizeReasoningMarker: false, invalidResponse: 'Invalid GitHub Copilot completion stream.' });
     }
     return body;
   }

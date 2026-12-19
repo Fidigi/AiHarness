@@ -13,13 +13,13 @@ function detail(value: unknown): value is Item {
       : value.type === 'reasoning.text' && typeof value.text === 'string'
         && (value.signature === undefined || value.signature === null || typeof value.signature === 'string');
 }
-function streamedDetail(value: unknown): Item | undefined {
+export function streamedDetail(value: unknown): Item | undefined {
   if (detail(value)) return value;
   if (!record(value) || value.type !== 'reasoning.text' || value.text != null || typeof value.signature !== 'string' || !value.signature) return undefined;
   const normalized = { ...value, text: '' };
   return detail(normalized) ? normalized : undefined;
 }
-function signedDetails(signature: string | undefined): Item[] | undefined {
+export function signedDetails(signature: string | undefined): Item[] | undefined {
   if (!signature) return undefined;
   try { const parsed: unknown = JSON.parse(signature); return Array.isArray(parsed) && parsed.length > 0 && parsed.every(detail) ? parsed : undefined; }
   catch { return undefined; }

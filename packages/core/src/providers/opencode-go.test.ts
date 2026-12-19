@@ -22,6 +22,7 @@ import type { Message } from '../types/index.js';
 
 const continuation = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/opencode-go-continuation-reference.json', import.meta.url), 'utf8'));
 const continuationModels: string[] = continuation.rows.map((row: { model: string }) => row.model);
+import { indexedCapture } from '../../../../tests/fixtures/indexed-completion-capture.mjs';
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/opencode-go-continuation-reference-completions.json', import.meta.url), 'utf8'));
 const completionModels: string[] = completions.rows.map((row: { model: string }) => row.model);
 
@@ -210,7 +211,7 @@ describe('explicit native OpenCode Go SDK', () => {
       };
       replyEvents = reference.seedResponseEvents; reply = reference.syntheticJsonResponse;
       const first = await invoke([user]); expect(first).toMatchObject({ provider: 'opencode-go', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' });
-      expect(first.blocks).toEqual(reference.expectedBlocks); expect(first.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
+      expect(first.blocks).toEqual(indexedCapture(reference, facade).expectedBlocks); expect(first.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       for (const projection of reference.cases) {
         const source: Message = { id: 'c-a', role: 'assistant', content: first.content, timestamp: new Date(0), ...projection.source,
           blocks: structuredClone(projection.blocks), toolCalls: structuredClone(projection.toolCalls), ...(projection.failed ? { metadata: { outputError: 'Failed Go C producer' } } : {}) };
@@ -227,7 +228,7 @@ describe('explicit native OpenCode Go SDK', () => {
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-go-c-replay-')), credential = 'sensitive', redactor = new CredentialRedactor([credential, 'disposable-go-c']);
       const redactText = (value: string) => redactor.redact(value), redactJson = <T>(value: T): T => redactor.redactJson(value);
       const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Go C private replay' }), registry = new ExtensionRegistry();
-      const same = reference.cases[0].expectedBody.messages;
+      const same = indexedCapture(reference, facade).expectedBody.messages;
       const finalBlocks = [{ type: 'text', text: 'ok' }], finalItem = { role: 'assistant', content: 'ok', ...(providers.OPENCODE_GO_MODELS.find(profile => profile.id === model)!.requiresReasoningContent ? { reasoning_content: '' } : {}) };
       const native = () => calls.at(-1)!.body.messages; let effects = 0;
       await registry.load('echo', api => api.registerTool({ name: 'echo', description: 'Echo', execute: () => { effects++; replyEvents = reference.cases[0].responseEvents; reply = reference.cases[0].syntheticJsonResponse; return { content: 'result' }; } }));
@@ -241,7 +242,7 @@ describe('explicit native OpenCode Go SDK', () => {
             createTextRedactor: () => redactor.createStream() }) });
         expect(effects).toBe(1); expect(native()).toEqual(redactJson(same.slice(0, -1)));
         const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant');
-        expect(history.map(item => item.blocks)).toEqual([redactJson(reference.expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-go-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
+        expect(history.map(item => item.blocks)).toEqual([redactJson(indexedCapture(reference, facade).expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-go-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
         const restarted = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), loaded = (await restarted.loadFromStore(session.id))!;
         expect(loaded.messages.filter(item => item.role === 'assistant').map(item => item.blocks)).toEqual(history.map(item => item.blocks));
         const ordinary = serializeSessionForExport(loaded), complete = serializeSessionForExport(loaded, { includeOpaqueContinuations: true });
@@ -285,12 +286,12 @@ describe('explicit native OpenCode Go SDK', () => {
       const base: providers.ChatOptions = { ...reference.options, tools: completions.tools, systemPrompt: 'owned OpenCode Go C reference system', sessionId: 'go-c-bound' };
       const options = { ...base, get model() { return ++reads === 1 ? model : a; } };
       if (facade === 'chat') captured = await provider.chat([user], options); else await provider.streamChat([user], async text => { if (text) { await Promise.resolve(); provider.setConfiguredModel(a); } }, value => { captured = value; }, error => { throw error; }, options);
-      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'opencode-go', api: 'openai-completions', model, blocks: reference.expectedBlocks });
+      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'opencode-go', api: 'openai-completions', model, blocks: indexedCapture(reference, facade).expectedBlocks });
       const rates = providers.OPENCODE_GO_MODELS.find(profile => profile.id === model)!.pricing!;
       expect(captured!.usage?.costUsd).toBeCloseTo((5 * rates.inputPerMillion + 2 * rates.outputPerMillion + 4 * rates.cacheReadPerMillion + rates.cacheWritePerMillion) / 1e6, 12);
       const history: Message[] = [user, { id: 'c-getter-a', role: 'assistant', content: captured!.content, timestamp: new Date(0), provider: captured!.provider, api: captured!.api, model: captured!.model, blocks: captured!.blocks, toolCalls: captured!.toolCalls },
         { id: 'c-getter-r', role: 'tool', name: 'echo', toolCallId: captured!.toolCalls![0].id, content: 'result', timestamp: new Date(0) }, { ...user, id: 'c-next', content: 'continue' }], before = structuredClone(history);
-      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(reference.cases[0].expectedBody, false));
+      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(indexedCapture(reference, facade).expectedBody, false));
       const other = completions.rows.find((row: { model: string }) => row.model === (model === c ? 'deepseek-v4-flash' : c));
       await provider.chat(history, { ...base, model: other.model }); expect(calls.at(-1)!.body).toEqual(expected(other.cases.find((projection: { case: string }) => projection.case === 'model').expectedBody, false)); expect(history).toEqual(before);
     }

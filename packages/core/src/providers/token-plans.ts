@@ -2,6 +2,7 @@ import type { Message, ModelPricing } from '../types/index.js';
 import type { ChatOptions, ChatResponse } from './index.js';
 import { clampPublishedThinkingLevel, PUBLISHED_THINKING_LEVELS, type PublishedThinkingLevel } from './model-metadata.js';
 import { openRouterUsage } from './openrouter-usage.js';
+import { signedDetails, streamedDetail } from './completions-replay.js';
 
 export type TokenPlanId = 'qwen-token-plan' | 'qwen-token-plan-cn' | 'qwen-token-plan-individual'
   | 'xiaomi-token-plan-ams' | 'xiaomi-token-plan-cn' | 'xiaomi-token-plan-sgp' | 'zai-coding-cn';
@@ -88,7 +89,7 @@ export function tokenPlanProfile(plan: TokenPlanId, model: string): TokenPlanPro
   return found;
 }
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
-export function prepareTokenPlanChat(body: Record<string, unknown>, plan: TokenPlanId, options?: ChatOptions): Record<string, unknown> {
+export function prepareTokenPlanChat(body: Record<string, unknown>, plan: TokenPlanId, options?: ChatOptions, native = false): Record<string, unknown> {
   const profile = tokenPlanProfile(plan, String(body.model)), requested = options?.thinking ?? 'off';
   if (!PUBLISHED_THINKING_LEVELS.includes(requested)) throw new Error('Invalid token-plan thinking level.');
   const levels = PUBLISHED_THINKING_LEVELS.filter(level => profile.thinkingLevelMap ? profile.thinkingLevelMap[level] !== null
@@ -117,7 +118,7 @@ export function prepareTokenPlanChat(body: Record<string, unknown>, plan: TokenP
   if (Array.isArray(body.messages)) for (const message of body.messages) if (record(message)) {
     if (xiaomi && message.role === 'system') message.role = 'developer';
     if (!xiaomi && message.role === 'developer') message.role = 'system';
-    if (message.reasoning_details !== undefined) throw new Error('Opaque token-plan replay is not supported.');
+    if (message.reasoning_details !== undefined && (!native || message.role !== 'assistant')) throw new Error('Opaque token-plan replay is not supported.');
     if (xiaomi && message.role === 'assistant' && message.reasoning_content === undefined) message.reasoning_content = '';
     if (!profile.declaredInput.includes('image') && Array.isArray(message.content)
       && message.content.some(part => record(part) && part.type === 'image_url')) throw new Error('Token-plan model does not support images.');
@@ -125,9 +126,10 @@ export function prepareTokenPlanChat(body: Record<string, unknown>, plan: TokenP
   if (Array.isArray(body.tools)) for (const tool of body.tools) if (record(tool) && record(tool.function)) tool.function.strict = false;
   return body;
 }
-export function tokenPlanReasoning(value: unknown): string | undefined {
+export function tokenPlanReasoning(value: unknown, nativeStream = false): string | undefined {
   if (!record(value) || value.refusal || value.content !== undefined && value.content !== null && typeof value.content !== 'string'
-    || value.reasoning_details !== undefined && (!Array.isArray(value.reasoning_details) || value.reasoning_details.length)
+    || value.reasoning_details !== undefined && (!Array.isArray(value.reasoning_details)
+      || value.reasoning_details.some(item => !nativeStream || !streamedDetail(item)))
     || ['reasoning_content', 'reasoning', 'reasoning_text'].some(key => value[key] !== undefined && value[key] !== null && typeof value[key] !== 'string')) throw new Error('Invalid token-plan response.');
   return ['reasoning_content', 'reasoning', 'reasoning_text'].map(key => value[key]).find((item): item is string => typeof item === 'string' && item.length > 0);
 }
@@ -136,7 +138,7 @@ export function validateTokenPlanResponse(value: unknown): void {
     || value.choices[0].message.refusal || !['stop', 'length', 'tool_calls', 'function_call'].includes(String(value.choices[0].finish_reason))) throw new Error('Invalid token-plan response.');
   tokenPlanReasoning(value.choices[0].message);
 }
-export function tokenPlanStreamValidator(): (value?: unknown) => void {
+export function tokenPlanStreamValidator(native = false): (value?: unknown) => void {
   let terminal = false;
   return value => {
     if (value === undefined) { if (!terminal) throw new Error('Invalid token-plan response.'); return; }
@@ -147,7 +149,7 @@ export function tokenPlanStreamValidator(): (value?: unknown) => void {
         if (!['stop', 'length', 'tool_calls', 'function_call'].includes(String(choice.finish_reason))) throw new Error('Invalid token-plan response.');
         terminal = true;
       }
-      if (choice.delta !== undefined) tokenPlanReasoning(choice.delta);
+      if (choice.delta !== undefined) tokenPlanReasoning(choice.delta, native);
     }
   };
 }
@@ -160,7 +162,12 @@ export function tokenPlanUsage(value: unknown, profile: TokenPlanProfile): ChatR
     ...(usage.cacheWriteTokens === undefined ? {} : { cacheWriteTokens: usage.cacheWriteTokens }) };
 }
 export function tokenPlanHistory(messages: Message[], provider: string, model: string): void {
-  for (const message of messages) if (message.role === 'assistant' && message.provider === provider && message.api === 'openai-completions' && message.model === model
-    && message.blocks?.some(block => block.type === 'reasoning' && block.thinkingSignature
-      && !['reasoning_content', 'reasoning', 'reasoning_text'].includes(block.thinkingSignature))) throw new Error('Opaque token-plan replay is not supported.');
+  for (const message of messages) {
+    if (message.role !== 'assistant' || message.provider !== provider || message.api !== 'openai-completions' || message.model !== model || message.metadata?.outputError) continue;
+    if (message.toolCalls?.some(call => call.thoughtSignature) || message.blocks?.some(block =>
+      block.type === 'tool_call' && block.thoughtSignature || block.type === 'reasoning' && block.thinkingSignature
+        && !['reasoning_content', 'reasoning', 'reasoning_text'].includes(block.thinkingSignature) && !signedDetails(block.thinkingSignature))) {
+      throw new Error('Opaque token-plan replay is not supported.');
+    }
+  }
 }

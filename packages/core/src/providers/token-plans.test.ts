@@ -152,6 +152,37 @@ describe('explicit native regional/token-plan C integrations', () => {
     else expect(body.thinking).toMatchObject({ type: effort ? 'enabled' : 'disabled' });
   });
 
+  it.each(adapters)('%s replays both indexed signatures only for surviving same-owner history after key and proxy replacement', async (plan, Adapter) => {
+    const model = TOKEN_PLAN_MODELS[plan][0]!.id, type = 'operator-plan';
+    const details = [{ type: 'reasoning.text', index: 0, text: 'first', signature: 'private-zero' },
+      { type: 'reasoning.text', index: 1, text: '', signature: 'private-one' }];
+    const events = [details[0], { type: 'reasoning.text', index: 1, text: null, signature: 'private-one' }]
+      .map(detail => ({ choices: [{ index: 0, delta: { reasoning_details: [detail] } }] }));
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response([
+      ...events, { choices: [{ index: 0, delta: { content: 'ok' }, finish_reason: 'stop' }], usage },
+    ].map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n'))
+      .mockImplementation(async (_url, init) => reply(JSON.parse(String(init?.body)).stream === true));
+    const first = new Adapter({ type, model, baseUrl: 'http://127.0.0.1:49121/first', apiKey: 'synthetic-plan-a' });
+    const captured = await invoke(first, true, [user]);
+    expect(captured.blocks).toContainEqual({ type: 'reasoning', text: '', thinkingSignature: JSON.stringify(details) });
+    const assistant: Message = { id: 'a', role: 'assistant', timestamp: new Date(0), provider: type, model, api: 'openai-completions',
+      content: 'ok', blocks: captured.blocks };
+    const replacement = new Adapter({ type, model, baseUrl: 'http://127.0.0.1:49122/next', apiKey: 'synthetic-plan-b' });
+    for (const stream of [false, true]) {
+      await invoke(replacement, stream, [user, assistant, user]);
+      const [url, init] = fetch.mock.calls.at(-1)!;
+      expect(String(url)).toBe('http://127.0.0.1:49122/next/chat/completions');
+      expect(new Headers(init?.headers).get('authorization')).toBe('Bearer synthetic-plan-b');
+      expect(JSON.parse(String(init?.body)).messages[1]).toEqual({ role: 'assistant', content: 'ok', reasoning_details: details,
+        ...(plan.startsWith('xiaomi-') ? { reasoning_content: '' } : {}) });
+    }
+    for (const change of [{ provider: 'foreign' }, { api: 'openai-responses' }, { model: 'other' }, { metadata: { outputError: 'failed' } }]) {
+      await invoke(replacement, true, [user, { ...assistant, ...change }, user]);
+      expect(String(fetch.mock.calls.at(-1)![1]?.body)).not.toMatch(/private-zero|private-one|reasoning_details/);
+    }
+    expect(fetch).toHaveBeenCalledTimes(7);
+  });
+
   it.each(adapters)('%s refuses invalid models/caps/unsupported images and opaque replay before transport', async (plan, Adapter) => {
     const provider = new Adapter({ type: 'operator', apiKey: 'synthetic' });
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Must not send'));
@@ -183,7 +214,8 @@ describe('explicit native regional/token-plan C integrations', () => {
     const done = vi.fn();
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('data: {"choices":[{"delta":{"content":"prefix"}}]}\n\n', { headers: { 'content-type': 'text/event-stream' } }));
     await expect(provider.streamChat([user], () => {}, done)).rejects.toThrow('Invalid token-plan response.'); expect(done).not.toHaveBeenCalled();
-    for (const delta of [{ refusal: 'private-refusal', content: 'must-not-publish' }, { content: { private: 'not-text' } }, { reasoning: {} }]) {
+    for (const delta of [{ refusal: 'private-refusal', content: 'must-not-publish' }, { content: { private: 'not-text' } }, { reasoning: {} },
+      { reasoning_details: 'invalid' }, { reasoning_details: [{ type: 'reasoning.text', text: null, signature: 9 }] }]) {
       vi.mocked(fetch).mockResolvedValue(new Response(`data: ${JSON.stringify({ choices: [{ delta, finish_reason: 'stop' }] })}\n\n`, { headers: { 'content-type': 'text/event-stream' } }));
       const chunk = vi.fn();
       await expect(provider.streamChat([user], chunk, done)).rejects.toThrow('Invalid token-plan response.');
