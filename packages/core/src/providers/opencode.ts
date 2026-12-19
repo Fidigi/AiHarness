@@ -131,8 +131,8 @@ export function opencodeThinking(model: string, options?: ChatOptions): Publishe
   const requested = options?.thinking ?? 'off', profile = opencodeProfile(model); if (!PUBLISHED_THINKING_LEVELS.includes(requested)) throw new Error('Invalid OpenCode thinking level.');
   return clampPublishedThinkingLevel(requested, PUBLISHED_THINKING_LEVELS.filter(level => profile.thinkingLevelMap[level] !== null));
 }
-function explicitLimit(profile: OpenCodeProfile, options?: ChatOptions): number | undefined {
-  const maximum = options?.maxTokens; if (maximum !== undefined && (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > profile.maxOutputTokens)) throw new Error('Invalid OpenCode output limit.'); return maximum;
+function explicitLimit(profile: Pick<OpenCodeProfile, 'maxOutputTokens'>, options?: ChatOptions, go = false): number | undefined {
+  const maximum = options?.maxTokens; if (maximum !== undefined && (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > profile.maxOutputTokens)) throw new Error(go ? 'Invalid OpenCode Go output limit.' : 'Invalid OpenCode output limit.'); return maximum;
 }
 export function prepareOpenCodeMessage(body: Record<string, unknown>, options?: ChatOptions, nativeReplay = false): Record<string, unknown> {
   const model = String(body.model), profile = opencodeProfile(model), level = opencodeThinking(model, options), maximum = explicitLimit(profile, options) ?? profile.maxOutputTokens;
@@ -263,8 +263,10 @@ export function opencodeFailure(error: unknown, signal?: AbortSignal): Error {
 }
 
 /** REST Google payload; optional private owner is supplied only by the admitted G delegate. */
-export function opencodeGoogleBody(model: string, messages: Message[], options?: ChatOptions, nativeOwner?: string): Record<string, unknown> {
-  const profile = opencodeProfile(model), level = opencodeThinking(model, options), maximum = explicitLimit(profile, options), native = nativeOwner !== undefined;
+export function opencodeGoogleBody(profile: Pick<OpenCodeProfile, 'id' | 'maxOutputTokens' | 'thinkingLevelMap'>,
+  level: PublishedThinkingLevel, messages: Message[], options?: ChatOptions, nativeOwner?: string, go = false): Record<string, unknown> {
+  const model = profile.id, native = nativeOwner !== undefined;
+  const maximum = explicitLimit(profile, options, go) ?? (go ? profile.maxOutputTokens : undefined);
   if (native) messages = messages.filter(message => message.role !== 'assistant' || !message.metadata?.outputError).map(message => projectAssistantReplay(message, nativeOwner, model, 'google-generative-ai'));
   const system = [options?.systemPrompt, ...messages.filter(message => message.role === 'system').map(message => message.content)].filter(Boolean).join('\n\n'), ids = new Map<string, string>();
   const contents = messages.filter(message => message.role !== 'system').map(message => {
@@ -279,9 +281,10 @@ export function opencodeGoogleBody(model: string, messages: Message[], options?:
     for (const call of message.toolCalls ?? []) parts.push({ functionCall: { name: call.name, args: call.input } });
     return { role: message.role === 'assistant' ? 'model' : 'user', parts };
   }).filter(content => !native || content.role !== 'model' || content.parts.length);
-  return { contents, ...(system ? { systemInstruction: { parts: [{ text: system }], ...(native ? { role: 'user' } : {}) } } : {}), generationConfig: { ...(options?.temperature === undefined ? {} : { temperature: options.temperature }), ...(maximum === undefined ? {} : { maxOutputTokens: maximum }), thinkingConfig: { includeThoughts: true, thinkingLevel: String(profile.thinkingLevelMap[level] ?? level).toUpperCase() } }, ...(options?.tools?.length ? { tools: [{ functionDeclarations: options.tools.map(tool => ({ name: tool.name, description: tool.description, parametersJsonSchema: tool.parameters })) }] } : {}) };
+  return { contents, ...(system ? { systemInstruction: { parts: [{ text: system }], ...(native ? { role: 'user' } : {}) } } : {}), generationConfig: { ...(options?.temperature === undefined ? {} : { temperature: options.temperature }), ...(maximum === undefined ? {} : { maxOutputTokens: maximum }), thinkingConfig: { ...(!go || options?.thinking !== undefined ? { includeThoughts: true } : {}), thinkingLevel: String(profile.thinkingLevelMap[level] ?? level).toUpperCase() } }, ...(options?.tools?.length ? { tools: [{ functionDeclarations: options.tools.map(tool => ({ name: tool.name, description: tool.description, parametersJsonSchema: tool.parameters })) }] } : {}) };
 }
-function opencodeGoogleUsage(value: Record<string, unknown>, profile: OpenCodeProfile): ChatResponse['usage'] {
+export function opencodeGoogleUsage(value: unknown, profile: Pick<OpenCodeProfile, 'pricing' | 'declaredPricingTiers'>): ChatResponse['usage'] {
+  if (!record(value)) return undefined;
   const token = (v: unknown): number | undefined => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : undefined;
   const gross = token(value.promptTokenCount), candidates = token(value.candidatesTokenCount), read = value.cachedContentTokenCount === undefined ? 0 : token(value.cachedContentTokenCount), thoughts = value.thoughtsTokenCount === undefined ? 0 : token(value.thoughtsTokenCount);
   if (gross === undefined || candidates === undefined || read === undefined || thoughts === undefined || read > gross || !Number.isSafeInteger(gross + candidates + thoughts)) return undefined;

@@ -26,13 +26,14 @@ globalThis.fetch = async (target, init) => {
   { headers: { 'content-type': 'text/event-stream' } });
 };
 
-async function run(stream, model) {
+async function run(stream, model, options = { reasoning: 'high', maxTokens: 64 }) {
   const result = await stream(model, { messages: [{ role: 'user', timestamp: 0, content: 'Probe' }] },
-    { apiKey: key, reasoning: 'high', maxTokens: 64, fetch: globalThis.fetch }).result();
+    { apiKey: key, ...options, fetch: globalThis.fetch }).result();
   assert.equal(result.stopReason, 'stop', result.errorMessage);
   const { url, body } = captured.at(-1);
   assert.equal(url, `${model.baseUrl}/models/${id}:streamGenerateContent?alt=sse`);
-  assert.deepEqual(body.generationConfig, { maxOutputTokens: 64, thinkingConfig: { includeThoughts: true, thinkingLevel: 'HIGH' } });
+  if (options.reasoning === 'high' && options.maxTokens === 64)
+    assert.deepEqual(body.generationConfig, { maxOutputTokens: 64, thinkingConfig: { includeThoughts: true, thinkingLevel: 'HIGH' } });
   const usage = result.usage;
   assert.deepEqual([usage.input, usage.output, usage.cacheRead, usage.cacheWrite, usage.totalTokens], [5, 2, 4, 0, 11]);
   assert(Math.abs(usage.cost.total - (5 * model.cost.input + 2 * model.cost.output + 4 * model.cost.cacheRead) / 1e6) < 1e-12);
@@ -43,13 +44,37 @@ const oldUsd = await run(oldStream, before), newUsd = await run(streamSimple, af
 assert.equal(await run(streamSimple, zen), newUsd);
 const proxy = 'http://127.0.0.1:49123/owned/v1beta';
 assert.equal(await run(streamSimple, { ...after, baseUrl: proxy }), newUsd);
+const admitted = process.argv.includes('--admitted');
 let nativeRefusals = 0;
-for (const Provider of [OpenCodeGoProvider, OpenCodeProvider]) for (const baseUrl of [undefined, proxy]) {
+for (const Provider of admitted ? [OpenCodeProvider] : [OpenCodeGoProvider, OpenCodeProvider]) for (const baseUrl of [undefined, proxy]) {
   const provider = new Provider({ type: 'operator-opencode', apiKey: key, baseUrl });
   assert(!provider.getPublishedModels().some(row => row.id === id));
   await assert.rejects(provider.chat([{ id: 'user', role: 'user', timestamp: new Date(0), content: 'Probe' }], { model: id }),
     /OpenCode (?:Go )?chat model is not supported\./);
   nativeRefusals++;
 }
-assert.equal(captured.length, 4);
-console.log(JSON.stringify({ oldUsd, newUsd, urls: captured.map(request => request.url), keyHeader: 'x-goog-api-key', nativeRefusals, network: 'none' }));
+let nativeMatches = 0;
+if (admitted) {
+  const user = { id: 'user', role: 'user', content: 'Probe', timestamp: new Date(0) };
+  for (const baseUrl of [undefined, proxy]) {
+    const go = new OpenCodeGoProvider({ type: 'operator-go', apiKey: key, baseUrl });
+    assert.equal(go.getConfiguredModel(), 'claude-haiku-5-5');
+    assert.equal(go.getModelApi(id), api);
+    assert.equal(go.getPublishedModels().filter(row => row.api === api).length, 1);
+    for (const reasoning of [undefined, 'off', 'low', 'medium', 'high', 'max']) {
+      const maxTokens = reasoning === undefined ? undefined : 64;
+      const piUsd = await run(streamSimple, baseUrl === undefined ? after : { ...after, baseUrl }, { reasoning, maxTokens });
+      const expected = captured.at(-1);
+      const response = await go.chat([user], { model: id, thinking: reasoning, maxTokens });
+      assert.deepEqual([response.provider, response.model, response.api, response.content], ['operator-go', id, api, 'Ready']);
+      const { costUsd, ...measured } = response.usage;
+      assert.deepEqual(measured, { promptTokens: 5, cacheReadTokens: 4, completionTokens: 2, totalTokens: 11 });
+      assert(Math.abs(costUsd - piUsd) < 1e-12);
+      assert.deepEqual(captured.at(-1), expected, `${baseUrl ?? 'official'}/${reasoning ?? 'omitted'}`);
+      nativeMatches++;
+    }
+  }
+}
+assert.equal(captured.length, 4 + 2 * nativeMatches);
+console.log(JSON.stringify({ oldUsd, newUsd, requests: captured.length, urls: [...new Set(captured.map(request => request.url))],
+  keyHeader: 'x-goog-api-key', nativeMatches, nativeRefusals, network: 'none' }));

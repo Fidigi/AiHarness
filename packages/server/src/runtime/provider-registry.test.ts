@@ -73,7 +73,7 @@ describe('ProviderRegistryService', () => {
   it.each([
     ['ant-ling', AntLingProvider, 4], ['baseten', BasetenProvider, 22], ['fireworks', FireworksProvider, 22],
     ['huggingface', HuggingFaceProvider, 78], ['kimi-coding', KimiCodingProvider, 4], ['meta', MetaProvider, 6],
-    ['minimax', MiniMaxProvider, 3], ['minimax-cn', MiniMaxCnProvider, 3], ['opencode-go', OpenCodeGoProvider, 36],
+    ['minimax', MiniMaxProvider, 3], ['minimax-cn', MiniMaxCnProvider, 3], ['opencode-go', OpenCodeGoProvider, 37],
     ['opencode', OpenCodeProvider, 84], ['together', TogetherProvider, 17], ['xai', XaiProvider, 4],
     ['xiaomi', XiaomiProvider, 6], ['moonshot-cn', MoonshotCnProvider, 4],
     ['qwen-token-plan', QwenTokenPlanProvider, 21], ['qwen-token-plan-cn', QwenTokenPlanCnProvider, 21],

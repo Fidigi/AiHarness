@@ -27,10 +27,12 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
   { title: 'Settings saves a native mixed dialect and sends its Google conversation without extension injection',
     id: 'native-zen', dialect: 'opencode', name: 'Native Zen', model: 'gemini-3.1-pro', count: 83 },
   { title: 'Settings saves native OpenCode Go and sends its Hy4 Flash conversation without extension injection',
-    id: 'native-go', dialect: 'opencode-go', name: 'Native Go', model: 'hy4-flash', count: 36 },
+    id: 'native-go', dialect: 'opencode-go', name: 'Native Go', model: 'hy4-flash', count: 37 },
+  { title: 'Settings saves native OpenCode Go and sends its Gemini Argon conversation without extension injection',
+    id: 'native-go-argon', dialect: 'opencode-go', name: 'Native Go Argon', model: 'gemini-4-argon', count: 37 },
 ]) test(title, async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-settings-'));
-  const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), go = nativeDialect === 'opencode-go';
+  const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), hy4 = model === 'hy4-flash', argon = model === 'gemini-4-argon';
   const key = 'synthetic-native-settings-key';
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
   const previous = names.map(name => process.env[name]);
@@ -41,13 +43,14 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
   const wire = createServer(async (request, response) => {
     try {
       const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk));
-      calls.push({ url: request.url, key: go ? request.headers.authorization : request.headers['x-goog-api-key'], body: JSON.parse(Buffer.concat(chunks).toString()) });
+      calls.push({ url: request.url, key: hy4 ? request.headers.authorization : request.headers['x-goog-api-key'], body: JSON.parse(Buffer.concat(chunks).toString()) });
+      if (argon) { expect(request.headers.authorization).toBeUndefined(); expect(request.headers['x-api-key']).toBeUndefined(); }
       response.writeHead(200, { 'content-type': 'text/event-stream' });
-      const frame = go ? { model, choices: [{ delta: { content: 'Native mixed Settings reply.' }, finish_reason: 'stop' }],
+      const frame = hy4 ? { model, choices: [{ delta: { content: 'Native mixed Settings reply.' }, finish_reason: 'stop' }],
         usage: { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 } }
         : { candidates: [{ content: { role: 'model', parts: [{ text: 'Native mixed Settings reply.' }] }, finishReason: 'STOP' }],
           usageMetadata: { promptTokenCount: 4, candidatesTokenCount: 1, totalTokenCount: 5 } };
-      response.end(`data: ${JSON.stringify(frame)}\n\n` + (go ? 'data: [DONE]\n\n' : ''));
+      response.end(`data: ${JSON.stringify(frame)}\n\n` + (hy4 ? 'data: [DONE]\n\n' : ''));
     } catch (error) { fixtureError = error; response.statusCode = 500; response.end('Invalid native Settings fixture'); }
   });
   await mkdir(cwd); await new Promise<void>(resolve => wire.listen(0, '127.0.0.1', resolve));
@@ -80,14 +83,15 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
     const [imported] = await Promise.all([page.waitForResponse(response => response.url().endsWith(`/api/provider-registry/custom/${id}/import-models`)),
       card.getByRole('button', { name: 'Import models', exact: true }).click()]);
     expect(imported.status()).toBe(200); const models = await imported.json(); expect(models).toHaveLength(count); expect(calls).toEqual([]);
-    if (go) expect(models).toContainEqual(expect.objectContaining({ id: model, contextWindow: 1048576, maxOutputTokens: 65536 }));
+    if (hy4 || argon) expect(models).toContainEqual(expect.objectContaining({ id: model, contextWindow: 1048576, maxOutputTokens: 65536 }));
     expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: id, model, thinking: 'high', toolPreset: 'chat-only' } } })).status()).toBe(200);
     await page.reload(); await closeSettings(page); await page.getByRole('button', { name: 'New chat', exact: true }).click();
     const composer = page.getByRole('textbox', { name: 'Message composer' });
     await composer.fill('Native mixed request'); await composer.press('Enter');
     await expect(page.locator('.message.assistant')).toContainText('Native mixed Settings reply.');
-    expect(calls).toHaveLength(1); expect(calls[0]).toMatchObject(go ? { key: `Bearer ${key}`, url: '/owned/v1/chat/completions', body: { model, reasoning_effort: 'high' } }
-      : { key, url: '/owned/v1/models/gemini-3.1-pro:streamGenerateContent?alt=sse', body: { generationConfig: { thinkingConfig: { thinkingLevel: 'HIGH', includeThoughts: true } } } });
+    expect(calls).toHaveLength(1); expect(calls[0]).toMatchObject(hy4 ? { key: `Bearer ${key}`, url: '/owned/v1/chat/completions', body: { model, reasoning_effort: 'high' } }
+      : { key, url: `${argon ? '/owned' : '/owned/v1'}/models/${model}:streamGenerateContent?alt=sse`,
+        body: { generationConfig: { thinkingConfig: { thinkingLevel: 'HIGH', includeThoughts: true }, ...(argon ? { maxOutputTokens: 65536 } : {}) } } });
     await page.reload(); await expect(page.locator('.message.assistant')).toContainText('Native mixed Settings reply.'); expect(calls).toHaveLength(1);
     expect(fixtureError).toBeUndefined();
     for (const file of ['providers.json', 'provider-secrets.enc']) expect(await readFile(path.join(dataDir, file), 'utf8')).not.toContain(key);

@@ -66,7 +66,7 @@ import { NVIDIA_MODELS, nvidiaProfile, prepareNvidiaChat, nvidiaUsage, nvidiaRea
 export { NVIDIA_MODELS } from './nvidia.js';
 import { MINIMAX_MODELS, miniMaxProfile, miniMaxEndpoint, miniMaxThinking, prepareMiniMaxMessage, prepareMiniMaxOutputBudget, miniMaxUsage, mergeMiniMaxUsage, validateMiniMaxMessage, miniMaxMessageText, miniMaxStreamValidator } from './minimax.js';
 export { MINIMAX_MODELS, MINIMAX_MODELS as MINIMAX_CN_MODELS } from './minimax.js';
-import { OPENCODE_GO_MODELS, opencodeGoProfile, opencodeGoBase, opencodeGoDefaultBase, opencodeGoHeaders, prepareOpenCodeGoMessage, prepareOpenCodeGoChat, prepareOpenCodeGoResponse, prepareOpenCodeGoOutputBudget, opencodeGoUsage, mergeOpenCodeGoUsage, opencodeGoReasoning, validateOpenCodeGoMessage, validateOpenCodeGoChat, opencodeGoMessageText, opencodeGoStreamValidator, opencodeGoFailure } from './opencode-go.js';
+import { OPENCODE_GO_MODELS, opencodeGoProfile, opencodeGoBase, opencodeGoDefaultBase, opencodeGoHeaders, opencodeGoThinking, type OpenCodeGoProfile, prepareOpenCodeGoMessage, prepareOpenCodeGoChat, prepareOpenCodeGoResponse, prepareOpenCodeGoOutputBudget, opencodeGoUsage, mergeOpenCodeGoUsage, opencodeGoReasoning, validateOpenCodeGoMessage, validateOpenCodeGoChat, opencodeGoMessageText, opencodeGoStreamValidator, opencodeGoFailure } from './opencode-go.js';
 export { OPENCODE_GO_MODELS } from './opencode-go.js';
 import { applyCompletionHistory, createCompletionCapture } from './completions-replay.js';
 import { copilotOpaqueOwners, copilotOpaqueStages, prepareCopilotOpaque } from './copilot-opaque-replay.js';
@@ -78,7 +78,7 @@ import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassif
 import { subscriptionToolWitness, type ProviderOAuthCredential } from './credentials.js';
 import { OPENAI_CODEX_MODELS, OPENAI_CODEX_MODELS_URL, OPENAI_CODEX_RESPONSES_URL, openAICodexModel, openAICodexCredential, openAICodexHeaders, openAICodexBody, openAICodexAccountModels, openAICodexManagedEffort, type OpenAICodexChatOptions } from './openai-codex.js';
 import { providerSseFrames } from './sse-frames.js';
-import { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, OPENCODE_DEFAULT_MODEL, opencodeProfile, opencodeBase, opencodeHeaders, prepareOpenCodeMessage, prepareOpenCodeChat, prepareOpenCodeResponse, prepareOpenCodeOutputBudget, opencodeUsage, mergeOpenCodeUsage, opencodeReasoning, validateOpenCodeMessage, validateOpenCodeChat, opencodeMessageText, opencodeStreamValidator, opencodeFailure, opencodeGoogleBody } from './opencode.js';
+import { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, OPENCODE_DEFAULT_MODEL, opencodeProfile, opencodeBase, opencodeHeaders, prepareOpenCodeMessage, prepareOpenCodeChat, prepareOpenCodeResponse, prepareOpenCodeOutputBudget, opencodeUsage, mergeOpenCodeUsage, opencodeReasoning, validateOpenCodeMessage, validateOpenCodeChat, opencodeMessageText, opencodeStreamValidator, opencodeFailure, opencodeGoogleBody, opencodeGoogleUsage, opencodeThinking } from './opencode.js';
 export { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS } from './opencode.js';
 import { BASETEN_CLASSIFIER_MODELS, OPENCODE_GO_CLASSIFIER_MODELS, type BoundClassifierProfile } from './managed-system-one.js';
 import { KIMI_CODING_MODELS, kimiCodingProfile, kimiCodingEndpoint, prepareKimiCodingMessage, prepareKimiCodingOutputBudget, kimiCodingUsage, mergeKimiCodingUsage, validateKimiCodingMessage, kimiCodingMessageText, kimiCodingStreamValidator } from './kimi-coding.js';
@@ -6602,21 +6602,33 @@ class OpenCodeGoResponsesProvider extends OpenAiResponsesProvider {
 /** Supplied-key mixed OpenCode Go SDK with an independently owned System One route. */
 export class OpenCodeGoProvider extends AiProvider {
   readonly #classifierBase: string;
+  readonly #googleBase?: string;
+  readonly #chatBase?: string;
   constructor(config: ProviderConfig) {
-    const model = config.model ?? OPENCODE_GO_MODELS[0].id; opencodeGoProfile(model);
-    const baseUrl = config.baseUrl === undefined ? undefined : opencodeGoBase(config.baseUrl);
+    const model = config.model ?? OPENCODE_GO_MODELS[0].id;
+    if (opencodeGoProfile(model).api === 'google-generative-ai' && new.target !== OpenCodeGoProvider) throw new Error('OpenCode Go chat model is not supported.');
+    // Retain the operator's prefix when the host re-creates the adapter for an exact model.
+    const baseUrl = config.baseUrl === undefined ? undefined : opencodeGoBase(config.baseUrl, true);
     super({ ...config, model, baseUrl });
-    this.#classifierBase = baseUrl ?? 'https://opencode.ai/inference/go/systemone/v1';
+    this.#googleBase = baseUrl;
+    this.#chatBase = baseUrl === undefined ? undefined : opencodeGoBase(baseUrl);
+    this.#classifierBase = this.#chatBase ?? 'https://opencode.ai/inference/go/systemone/v1';
     if (new.target === OpenCodeGoProvider) nativeOpenCodeGoReplay.add(this);
     registerNativeOutputBudget(this, () => { const selected = captureNativeConfiguredModel(this.config, OPENCODE_GO_MODELS[0].id); return options => prepareOpenCodeGoOutputBudget(options, selected); });
   }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return OPENCODE_GO_MODELS.map(profile => profile.id); }
-  override setConfiguredModel(model: string): void { opencodeGoProfile(model); super.setConfiguredModel(model); }
-  override getModelApi(model = this.getConfiguredModel()!): string | undefined { return OPENCODE_GO_MODELS.find(profile => profile.id === model)?.api ?? OPENCODE_GO_CLASSIFIER_MODELS.find(profile => profile.id === model)?.api; }
+  #chatProfiles(): readonly OpenCodeGoProfile[] {
+    return nativeOpenCodeGoReplay.has(this) ? OPENCODE_GO_MODELS : OPENCODE_GO_MODELS.filter(profile => profile.api !== 'google-generative-ai');
+  }
+  override async getAvailableModels(): Promise<string[]> { return this.#chatProfiles().map(profile => profile.id); }
+  override setConfiguredModel(model: string): void {
+    if (!this.#chatProfiles().some(profile => profile.id === model)) throw new Error('OpenCode Go chat model is not supported.');
+    super.setConfiguredModel(model);
+  }
+  override getModelApi(model = this.getConfiguredModel()!): string | undefined { return this.#chatProfiles().find(profile => profile.id === model)?.api ?? OPENCODE_GO_CLASSIFIER_MODELS.find(profile => profile.id === model)?.api; }
   override getPublishedModels(): readonly PublishedModelMetadata[] {
-    return OPENCODE_GO_MODELS.map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow, maxOutputTokens: profile.maxOutputTokens,
+    return this.#chatProfiles().map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow, maxOutputTokens: profile.maxOutputTokens,
       ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}), thinkingLevelMap: { ...profile.thinkingLevelMap }, capabilities: { reasoning: true, imageInput: profile.declaredInput.includes('image'), toolCalls: true } }));
   }
   private classifiers(options?: SpecializedModelOptions): NativeClassifierProvider {
@@ -6624,20 +6636,31 @@ export class OpenCodeGoProvider extends AiProvider {
     return new StateImageClassifierProvider(this.config, this.#classifierBase, OPENCODE_GO_CLASSIFIER_MODELS, sessionId);
   }
   override getSpecializedModels(): SpecializedModel[] {
-    const profile = opencodeGoProfile(this.getConfiguredModel()!); return [...this.classifiers().getSpecializedModels(), { id: `${profile.id}:classifier`, model: profile.id, name: profile.name, provider: this.getProviderType(), type: 'classifier', virtual: true, api: profile.api,
+    const profile = opencodeGoProfile(this.getConfiguredModel()!), classifiers = this.classifiers().getSpecializedModels();
+    if (profile.api === 'google-generative-ai') return classifiers;
+    return [...classifiers, { id: `${profile.id}:classifier`, model: profile.id, name: profile.name, provider: this.getProviderType(), type: 'classifier', virtual: true, api: profile.api,
       contextWindow: profile.contextWindow, ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}), imageInput: profile.declaredInput.includes('image') }];
   }
   async classifyNativeQuestions(request: NativeClassifierRequest, options?: SpecializedModelOptions): Promise<NativeClassifierResult> { return this.classifiers().classifyNativeQuestions(request, options); }
   override async classify(request: ClassificationRequest, options?: SpecializedModelOptions): Promise<ClassificationResult> {
+    if (request.model === 'gemini-4-argon') throw new Error('OpenCode Go chat model is not supported.');
     return OPENCODE_GO_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers(options).classify(request, options) : super.classify(request, options);
   }
   override async classifyQuestions(request: QuestionClassificationRequest, options?: SpecializedModelOptions): Promise<QuestionClassificationResult> {
+    if (request.model === 'gemini-4-argon') throw new Error('OpenCode Go chat model is not supported.');
     return OPENCODE_GO_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers(options).classifyQuestions(request, options) : super.classifyQuestions(request, options);
   }
   private conversation(messages: Message[], model: string, options?: ChatOptions): AiProvider {
     if (!this.validateConfig()) throw new Error('OpenCode Go API key is required.'); const profile = opencodeGoProfile(model);
     for (const message of messages) for (const image of messageImages(message)) { if (!profile.declaredInput.includes('image')) throw new Error('OpenCode Go chat model does not support images.'); if (!parseDataImage(image.url)) throw new Error('Invalid OpenCode Go image input.'); }
-    const config = { ...this.config, model, baseUrl: this.config.baseUrl ?? opencodeGoDefaultBase(model) }, native = nativeOpenCodeGoReplay.has(this);
+    const native = nativeOpenCodeGoReplay.has(this), google = profile.api === 'google-generative-ai';
+    const config = { ...this.config, model, baseUrl: (google ? this.#googleBase : this.#chatBase) ?? opencodeGoDefaultBase(model) };
+    if (google) {
+      if (!native) throw new Error('OpenCode Go chat model is not supported.');
+      const host = new URL(config.baseUrl).hostname.replace(/\.$/u, '');
+      if (host === 'googleapis.com' || host.endsWith('.googleapis.com')) throw new Error('Invalid OpenCode Go endpoint.');
+      return new OpenCodeGoogleProvider(config, profile);
+    }
     const delegate = profile.api === 'openai-responses' ? new OpenCodeGoResponsesProvider(config, options)
       : profile.api === 'anthropic-messages' ? new OpenCodeGoMessagesProvider(config, native) : new OpenCodeGoCompletionsProvider(config, native);
     if (native && profile.api === 'openai-responses') nativeOpenCodeGoReplay.add(delegate);
@@ -6724,22 +6747,32 @@ class StateImageClassifierProvider extends NativeClassifierProvider {
   }
 }
 
-/** Zen Google REST owns native levels/auth/terminal authority;generic Gemini remains unchanged. */
+/** Native OpenCode Google REST; Go passes its exact independently admitted profile. */
 class OpenCodeGoogleProvider extends AiProvider {
-  constructor(config: ProviderConfig) { super(config); }
+  readonly #go?: OpenCodeGoProfile;
+  constructor(config: ProviderConfig, go?: OpenCodeGoProfile) { super(config); this.#go = go; }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override getModelApi(): string { return 'google-generative-ai'; }
   override async chat(messages: Message[], options?: ChatOptions): Promise<ChatResponse> { return this.execute(messages, options); }
   override async streamChat(messages: Message[], chunk: StreamChunkCallback, complete?: (response?: ChatResponse) => void, error?: (error: Error) => void, options?: ChatOptions): Promise<void> {
-    try { const response = await this.execute(messages, options, chunk); if (nativeOpenCodeReplay.has(this)) await complete?.(response); else complete?.(response); }
+    try { const response = await this.execute(messages, options, chunk); if (this.#go || nativeOpenCodeReplay.has(this)) await complete?.(response); else complete?.(response); }
     catch (failure) { if (error) error(failure instanceof Error ? failure : new Error('Invalid OpenCode response.')); else throw failure; }
   }
   private async execute(messages: Message[], options?: ChatOptions, chunk?: StreamChunkCallback): Promise<ChatResponse> {
-    const model = options?.model || this.config.model!, native = nativeOpenCodeReplay.has(this) && opencodeProfile(model).api === 'google-generative-ai', owner = native ? { provider: this.getProviderType(), api: 'google-generative-ai', model } : undefined;
+    const model = options?.model || this.config.model!, go = this.#go;
+    if (go && go.id !== model) throw new Error('OpenCode Go chat model is not supported.');
+    const profile = go ?? opencodeProfile(model), native = Boolean(go) || nativeOpenCodeReplay.has(this) && profile.api === 'google-generative-ai';
+    const owner = native ? { provider: this.getProviderType(), api: 'google-generative-ai', model } : undefined;
     const active = () => { if (options?.signal?.aborted) throw new Error('OpenCode request aborted.'); }; const invalid: () => never = () => { throw new Error('Invalid OpenCode response.'); };
     const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
-    active(); const body = opencodeGoogleBody(model, toolImageMessages(messages), options, owner?.provider), response = await this.request(`${this.config.baseUrl}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, { method: 'POST', headers: opencodeHeaders(this.config, options, 'google-generative-ai'), body: await serializeProviderRequest(body), signal: options?.signal });
-    if (!response.ok) rejectProviderResponse(response, `OpenCode API error (${response.status}).`);
+    active(); const level = go ? opencodeGoThinking(model, options) : opencodeThinking(model, options);
+    const body = opencodeGoogleBody(profile, level, toolImageMessages(messages), options, owner?.provider, Boolean(go));
+    const headers = go ? opencodeGoHeaders(this.config, options, 'google-generative-ai') : opencodeHeaders(this.config, options, 'google-generative-ai');
+    const response = await this.request(`${this.config.baseUrl}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, { method: 'POST', headers, body: await serializeProviderRequest(body), signal: options?.signal });
+    if (!response.ok) {
+      if (go) await rejectProviderHttpResponse(response, `OpenCode Go API error (${response.status}).`, true);
+      rejectProviderResponse(response, `OpenCode API error (${response.status}).`);
+    }
     if (!response.headers.get('content-type')?.toLowerCase().includes('text/event-stream') || !response.body) { void response.body?.cancel().catch(() => undefined); invalid(); }
     const reader = response.body!.getReader(), decoder = new TextDecoder('utf-8', { fatal: true }); let buffer = '', transportBytes = 0, outputBytes = 0, events = 0, content = '', reasoning = '', finished = false, length = false, rawUsage: unknown;
     const tools: ToolCall[] = [], blocks: MessageContentBlock[] = [];
@@ -6750,10 +6783,12 @@ class OpenCodeGoogleProvider extends AiProvider {
       let value: unknown; try { value = JSON.parse(data); } catch { invalid(); }
       await observeProviderStreamEvent(value, { api: 'google-generative-ai', transport: 'http', response });
       if (!record(value) || value.error !== undefined) invalid();
+      if (go && record(value.promptFeedback)) assertGoogleResponseNotBlocked(value.promptFeedback.blockReason, undefined);
       if (Object.hasOwn(value, 'usageMetadata')) rawUsage = value.usageMetadata;
       if (value.candidates === undefined) return; if (!Array.isArray(value.candidates) || value.candidates.length > 1 || finished && value.candidates.length) invalid();
       for (const candidate of value.candidates) {
         if (!record(candidate)) invalid(); const terminal = candidate.finishReason;
+        if (go && typeof terminal === 'string') assertGoogleResponseNotBlocked(undefined, terminal);
         if (terminal !== undefined && terminal !== 'STOP' && terminal !== 'MAX_TOKENS') invalid();
         if (candidate.content !== undefined && !record(candidate.content)) invalid(); const parts = record(candidate.content) ? candidate.content.parts : undefined;
         if (parts !== undefined && !Array.isArray(parts)) invalid();
@@ -6782,7 +6817,7 @@ class OpenCodeGoogleProvider extends AiProvider {
       }
       buffer += decoder.decode(); if (buffer.trim()) await consume(buffer); active(); if (!finished) invalid();
       for (const tool of tools) { active(); await chunk?.('', { type: 'tool_call', data: tool }); active(); }
-      return { content, ...(reasoning ? { reasoning } : {}), ...(tools.length ? { toolCalls: tools } : {}), ...(native ? { blocks } : {}), model, provider: owner?.provider ?? this.getProviderType(), api: 'google-generative-ai', usage: opencodeUsage(rawUsage, model), ...(length ? { stopReason: 'length' as const } : {}) };
+      return { content, ...(reasoning ? { reasoning } : {}), ...(tools.length ? { toolCalls: tools } : {}), ...(native ? { blocks } : {}), model, provider: owner?.provider ?? this.getProviderType(), api: 'google-generative-ai', usage: go ? opencodeGoogleUsage(rawUsage, go) : opencodeUsage(rawUsage, model), ...(length ? { stopReason: 'length' as const } : {}) };
     } finally { try { await reader.cancel(); } catch { /* Preserve the owned failure,including abort. */ } reader.releaseLock(); }
   }
 }

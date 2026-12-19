@@ -4446,7 +4446,7 @@ it('dispatches native OpenCode Go through installed declarations and owned A/C/R
   await writeFile(path.join(consumer, 'opencode-go-public.ts'), `
     import { OpenCodeGoProvider, OPENCODE_GO_MODELS, AI_HARNESS_CORE_API_VERSION, type OpenCodeGoProfile } from '@ai-harness/core';
     const profile: OpenCodeGoProfile = OPENCODE_GO_MODELS[0]; const priced: NonNullable<OpenCodeGoProfile['pricing']> = profile.pricing!;
-    const provider = new OpenCodeGoProvider({ type: 'operator', apiKey: 'disposable' }); const api: 'anthropic-messages' | 'openai-completions' | 'openai-responses' = profile.api;
+    const provider = new OpenCodeGoProvider({ type: 'operator', apiKey: 'disposable' }); const api: 'anthropic-messages' | 'openai-completions' | 'openai-responses' | 'google-generative-ai' = profile.api;
     provider.setConfiguredModel(profile.id); void provider.getPublishedModels(); void api; void AI_HARNESS_CORE_API_VERSION;
     // @ts-expect-error physical limits are readonly
     profile.maxOutputTokens = 1;
@@ -4473,14 +4473,15 @@ it('dispatches native OpenCode Go through installed declarations and owned A/C/R
     const server=createServer(async(req,res)=>{let text='';for await(const b of req)text+=b;const body=JSON.parse(text),a=req.url.endsWith('/messages'),r=req.url.endsWith('/responses'),answer=(body.max_tokens??body.max_output_tokens)===512?' {"label":"safe"} ':'Ready';calls.push({url:req.url,headers:req.headers,body});
       if(privateReply){const {row,projection}=privateReply,events=projection?.responseEvents??row.seedResponseEvents,reply=projection?.syntheticJsonResponse??row.syntheticJsonResponse;
         if(!r&&!body.stream){res.setHeader('content-type','application/json');res.end(JSON.stringify(reply));}else{res.setHeader('content-type','text/event-stream');res.end(events.map(v=>'data: '+JSON.stringify(v)+'\n\n').join('')+(a?'':'data: [DONE]\n\n'));}return;}
+      if(req.url.includes(':streamGenerateContent?alt=sse')){res.setHeader('content-type','text/event-stream');res.end('data: '+JSON.stringify({candidates:[{content:{role:'model',parts:[{text:answer}]},finishReason:'STOP'}],usageMetadata:{promptTokenCount:9,cachedContentTokenCount:4,candidatesTokenCount:2,totalTokenCount:11}})+'\n\n');return;}
       if(r||body.stream){res.setHeader('content-type','text/event-stream');const events=r?[{type:'response.output_text.delta',delta:answer},{type:'response.completed',response:{id:'answer',model:'remote-alias',usage:usage.R}}]:a?[{type:'message_start',message:{id:'answer',usage:{...usage.A,output_tokens:0}}},{type:'content_block_start',index:0,content_block:{type:'text',text:''}},{type:'content_block_delta',index:0,delta:{type:'text_delta',text:answer}},{type:'content_block_stop',index:0},{type:'message_delta',delta:{stop_reason:'end_turn'},usage:{output_tokens:2}},{type:'message_stop'}]:[{choices:[{delta:{content:answer},finish_reason:'stop'}],usage:usage.C}];res.end(events.map(v=>'data: '+JSON.stringify(v)+'\n\n').join('')+(!a&&!r?'data: [DONE]\n\n':''));}
       else res.end(JSON.stringify(a?{model:'remote-alias',content:[{type:'text',text:answer}],stop_reason:'end_turn',usage:usage.A}:{model:'remote-alias',choices:[{message:{content:answer},finish_reason:'stop'}],usage:usage.C}));
     });await new Promise(r=>server.listen(0,'127.0.0.1',r));
     try{
-      assert.equal(OPENCODE_GO_MODELS.length,36);assert.equal(OPENCODE_GO_MODELS.filter(p=>p.pricing).length,33);assert.equal(ProviderFactory.has('opencode-go'),false);
+      assert.equal(OPENCODE_GO_MODELS.length,37);assert.equal(OPENCODE_GO_MODELS.filter(p=>p.pricing).length,34);assert.equal(ProviderFactory.has('opencode-go'),false);
       for(const[model,api,rates]of[['claude-haiku-5-5','anthropic-messages',[.1,.5,.01,.125]],['glm-5.3','openai-completions',[1.4,4.4,.26,0]],['gpt-6-luna','openai-responses',[.1,.5,.01,.125]]]){
         const provider=new OpenCodeGoProvider({type:'anthropic',apiKey:key,model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fgo'}),options={model:'',thinking:'high',sessionId:'installed-go',cacheRetention:'long'},cost=(5*rates[0]+2*rates[1]+4*rates[2]+rates[3])/1e6;
-        assert.equal(provider.getModelApi(model),api);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,36);assert.equal(getProviderPublishedModel('anthropic',model,provider).api,api);
+        assert.equal(provider.getModelApi(model),api);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,37);assert.equal(getProviderPublishedModel('anthropic',model,provider).api,api);
         const first=await provider.chat([input],options);let final;await provider.streamChat([input],async()=>{await Promise.resolve();provider.setConfiguredModel(model==='glm-5.3'?'claude-haiku-5-5':'glm-5.3');},v=>{final=v;},undefined,options);
         for(const result of[first,final]){assert.equal(result.model,model);assert.equal(result.api,api);assert.equal(result.usage.costUsd,cost);assert.equal(result.content,'Ready');}
         for(const call of calls.slice(-2)){assert.equal(call.url,'/owned%2Fgo/v1/'+(api==='anthropic-messages'?'messages':api==='openai-completions'?'chat/completions':'responses'));assert.equal(call.headers['x-opencode-session'],'installed-go');assert.equal(call.headers['session-id'],undefined);assert.equal(call.headers.session_id,undefined);assert.equal(call.body.prompt_cache_retention,api==='anthropic-messages'?undefined:'24h');}
@@ -4556,7 +4557,13 @@ it('dispatches native OpenCode Go through installed declarations and owned A/C/R
         const call=calls.at(-1);assert.equal(call.url,'/owned%2Fgo/v1/chat/completions');assert.equal(call.headers.authorization,'Bearer '+key);
         assert.equal(call.body.reasoning_effort,effort);assert.equal(call.body.max_tokens,undefined);
       }
-      assert.equal(calls.length,1099);console.log('native opencode go installed OK');
+      assert.equal(calls.length,1099);
+      const model='gemini-4-argon',argon=await provider.chat([input],{model,thinking:'high'});
+      assert.deepEqual([argon.model,argon.api,argon.content,argon.usage.totalTokens],[model,'google-generative-ai','Ready',11]);assert(Math.abs(argon.usage.costUsd-0.0000608)<1e-12);
+      const google=calls.at(-1);assert.equal(google.url,'/owned%2Fgo/models/'+model+':streamGenerateContent?alt=sse');
+      assert.equal(google.headers['x-goog-api-key'],key);assert.equal(google.headers.authorization,undefined);assert.equal(google.headers['x-api-key'],undefined);
+      assert.deepEqual(google.body.generationConfig,{maxOutputTokens:65536,thinkingConfig:{includeThoughts:true,thinkingLevel:'HIGH'}});
+      assert.equal(calls.length,1100);console.log('native opencode go installed OK');
     }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
   `);
   expect(await run(process.execPath, ['opencode-go-public.mjs'], consumer, environment)).toEqual({ code: 0, stdout: 'native opencode go installed OK\n', stderr: '' });
