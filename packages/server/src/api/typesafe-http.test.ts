@@ -14,6 +14,9 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=';
   const imageCode = `const model = (await models.getAvailableOfType('image')).find(model => model.id === 'images-native::${imageModel}');
     const result = await models.generateImages({model:model.id,prompt:'pixel'}); store('mediaType',result.images[0].mediaType); return result.images[0].mediaType;`;
+  const glmCode = `const model = (await models.getAvailableOfType('classifier')).find(model => model.id === 'images-native::~z-ai/glm-latest:classifier');
+    if (!model?.virtual || model.imageInput) throw Error('Expected the GLM virtual text classifier');
+    await models.classify({model:model.id,input:'review',labels:['yes','no'],images:[{mediaType:'image/png',data:'${png}'}]});`;
   const classifyCode = `const model = (await models.getAvailableOfType('classifier')).find(model => model.id === 'safe-native::jev-latest');
     if (!model) throw new Error('TypeSafe unavailable');
     const result = await models.classify({model:model.id,input:'reviewed',labels:['safe','review']}); store('label',result.label); return result;`;
@@ -44,10 +47,11 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
       const tool = body.messages.find((message: { role: string }) => message.role === 'tool');
       const generating = body.messages.some((message: { role: string; content: unknown }) => message.role === 'user' && message.content === 'Generate image');
       const gateway = body.messages.some((message: { role: string; content: unknown }) => message.role === 'user' && message.content === 'Review gateway');
-      const withdrawn = tool?.content.includes('TypeSafe unavailable');
+      const glm = body.messages.some((message: { role: string; content: unknown }) => message.role === 'user' && message.content === 'Check GLM');
+      const withdrawn = tool?.content.includes(glm ? 'does not support image input' : 'TypeSafe unavailable');
       if (tool && !withdrawn) expect(tool.content).toContain(generating ? 'image/png' : '"label":"safe"');
       const delta = tool ? { content: withdrawn ? 'auxiliary-unavailable' : 'native-typesafe-http-ok' }
-        : { tool_calls: [{ index: 0, id: 'specialized', type: 'function', function: { name: 'codemode', arguments: JSON.stringify({ code: generating ? imageCode : gateway ? gatewayCode() : classifyCode }) } }] };
+        : { tool_calls: [{ index: 0, id: 'specialized', type: 'function', function: { name: 'codemode', arguments: JSON.stringify({ code: generating ? imageCode : gateway ? gatewayCode() : glm ? glmCode : classifyCode }) } }] };
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       response.end([{ choices: [{ delta }] }, { choices: [{ delta: {}, finish_reason: tool ? 'stop' : 'tool_calls' }], usage: { prompt_tokens: 6, completion_tokens: 2 } }]
         .map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n');
@@ -80,9 +84,9 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
       expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
       expect((await fetch(base + '/api/tools', { method: 'PATCH', headers, body: JSON.stringify({ enabledTools: ['codemode'], toolPreset: 'default',
         powershellEnabled: false, codemodeEnabled: true, codemodeMode: 'only' }) })).status).toBe(200);
-      const run = async (available = true, kind: 'classifier' | 'image' | 'gateway' = 'classifier') => {
+      const run = async (available = true, kind: 'classifier' | 'image' | 'gateway' | 'glm' = 'classifier') => {
         const before = calls.length;
-        const response = await post('/api/agent/runs', { cwd, provider: 'chat-native', model: 'deepseek-flash', input: kind === 'image' ? 'Generate image' : kind === 'gateway' ? 'Review gateway' : 'Review', autoCompaction: false, thinking: 'off' });
+        const response = await post('/api/agent/runs', { cwd, provider: 'chat-native', model: 'deepseek-flash', input: kind === 'image' ? 'Generate image' : kind === 'gateway' ? 'Review gateway' : kind === 'glm' ? 'Check GLM' : 'Review', autoCompaction: false, thinking: 'off' });
         expect(response.status).toBe(202);
         const { run } = await response.json() as { run: { id: string; sessionId: string } };
         await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(response => response.json())).toMatchObject({ phase: 'completed' }));
@@ -109,6 +113,9 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
         await run();
         expect((await post('/api/provider-registry/custom', { id: 'images-native', name: 'Native images', dialect: 'openrouter', apiKey: imageKey,
           baseUrl: `http://127.0.0.1:${(wire.address() as { port: number }).port}/images%2Fowner/v1` })).status).toBe(201);
+        expect((await post('/api/provider-registry/models', { provider: 'images-native', id: '~z-ai/glm-latest' })).status).toBe(201);
+        // Refresh the adapter after registering its first model; the existing instance still has its original default.
+        expect((await fetch(base + '/api/provider-registry/custom/images-native', { method: 'PUT', headers, body: JSON.stringify({ name: 'GLM and images' }) })).status).toBe(200);
         await run(true, 'image');
         expect((await post('/api/provider-registry/custom', { id: 'vercel-native', name: 'Vercel classifiers', dialect: 'vercel-ai-gateway', apiKey: gatewayKey,
           baseUrl: `http://127.0.0.1:${(wire.address() as { port: number }).port}/gateway%2Fowner` })).status).toBe(201);
@@ -119,9 +126,10 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
         expect((await fetch(base + '/api/provider-registry/auth/safe-native', { method: 'DELETE', headers })).status).toBe(200);
         await run(false);
       }
+      await run(false, 'glm');
       await stop();
     }
-    expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(20);
+    expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(24);
     for (const file of ['providers.json', 'provider-secrets.enc']) for (const secret of [chatKey, ...keys, imageKey, gatewayKey]) expect(await readFile(path.join(dataDir, file), 'utf8')).not.toContain(secret);
   } finally { await stop(); wire.closeAllConnections(); await new Promise<void>(resolve => wire.close(() => resolve())); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30_000);

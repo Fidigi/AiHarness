@@ -6,6 +6,7 @@ import { executeCodemode } from './node_modules/@earendil-works/pi-coding-agent/
 import { OpenRouterProvider, SpecializedModels, closeProviderNetworkDispatchers, runCodemode } from '/app/packages/core/dist/index.js';
 import { createConfiguredProviders, getConfiguredSpecializedProviders } from '/app/packages/cli/dist/providers/configured-providers.js';
 
+const approved = process.argv.includes('--chat-only');
 const id = '~z-ai/glm-latest', control = '~google/gemini-flash-latest';
 const key = 'synthetic-openrouter-only', other = 'synthetic-deepseek-only', calls = [];
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
@@ -67,7 +68,11 @@ try {
     { role: 'tool', id: 't', name: 'read', toolCallId: 'read1', content: 'result', blocks: [{ type: 'image', mediaType: 'image/png', url }] }];
     const start = calls.length;
     const chat = openrouter.chat(history.map((m, n) => ({ ...m, timestamp: new Date(n) })));
-    if (model === id) await assert.rejects(chat, /does not support images/); else await chat;
+    if (model === id && !approved) await assert.rejects(chat, /does not support images/);
+    else {
+      const answer = await chat;
+      if (model === id) assert(Math.abs(answer.usage.costUsd - 0.000005) < 1e-12);
+    }
     for (const auxiliary of [false, true]) {
       const provider = auxiliary ? deepseek : openrouter, specializedProviders = auxiliary ? source : undefined;
       const bridge = new SpecializedModels(provider, undefined, undefined, specializedProviders);
@@ -83,7 +88,7 @@ try {
         assert.match(guest.content, blocked ? /image|failed/ : /yes$/);
       }
     }
-    assert.deepEqual(calls.slice(start), (model === id ? [0, 0] : [1, 0, 1, 0, 1]).map(images => ({ model, images })));
+    assert.deepEqual(calls.slice(start), (model === id ? approved ? [1, 0, 0] : [0, 0] : [1, 0, 1, 0, 1]).map(images => ({ model, images })));
   }
   console.log(JSON.stringify({ transitions, calls }));
 } finally { await closeProviderNetworkDispatchers(); await rm(root, { force: true, recursive: true }); }

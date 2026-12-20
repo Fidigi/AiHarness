@@ -7,7 +7,7 @@ import { start, stop } from '../index.js';
 
 it('reloads encrypted mixed OpenRouter configuration and executes native A/C plus guest T/I without metadata connection claims', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-router-http-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'private');
-  const a = 'anthropic/claude-sonnet-4.6', c = 'google/gemini-3-pro-image', t = '~typesafe/jev-latest', i = 'black-forest-labs/flux-3-image';
+  const a = 'anthropic/claude-sonnet-4.6', c = 'google/gemini-3-pro-image', glm = '~z-ai/glm-latest', t = '~typesafe/jev-latest', i = 'black-forest-labs/flux-3-image';
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
   const keys = ['disposable-router-http-one', 'disposable-router-http-two'];
   const indexed = JSON.parse(await readFile(new URL('../../../../tests/fixtures/openrouter-indexed-reasoning.json', import.meta.url), 'utf8'));
@@ -101,6 +101,8 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
       expect((await post('/api/provider-registry/auth/router-native/test', {})).status).toBe(409); expect(calls).toHaveLength(before);
       const imported = await post('/api/provider-registry/custom/router-native/import-models', {}); expect(imported.status).toBe(200);
       const importedModels = await imported.json(); expect(importedModels).toHaveLength(371);
+      expect(importedModels).toContainEqual(expect.objectContaining({ id: glm, capabilities: expect.objectContaining({ imageInput: true }),
+        pricing: { inputPerMillion: 0.7, outputPerMillion: 2.2, cacheReadPerMillion: 0.13, cacheWritePerMillion: 0 } }));
       expect(importedModels).toContainEqual(expect.objectContaining({ id: 'openai/gpt-4o', name: 'OpenAI: GPT-4o', contextWindow: 128000, maxOutputTokens: 16384,
         capabilities: { reasoning: false, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 2.5, outputPerMillion: 10, cacheReadPerMillion: 1.25, cacheWritePerMillion: 0 } }));
       for (const id of [a, c]) expect(importedModels).toContainEqual(expect.objectContaining({ id, contextWindow: 128000, maxOutputTokens: 2048 }));
@@ -113,7 +115,7 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
       expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
       expect((await fetch(`${base}/api/tools`, { method: 'PATCH', headers, body: JSON.stringify({ enabledTools: ['codemode'], toolPreset: 'default',
         powershellEnabled: false, codemodeEnabled: true, codemodeMode: 'only' }) })).status).toBe(200);
-      for (const model of [a, c]) {
+      for (const model of [a, c, glm]) {
         const attemptStart = calls.length;
         const response = await post('/api/agent/runs', { cwd, provider: 'router-native', model, input: 'Exercise native operations', autoCompaction: false,
           ...(model === c ? { maxRetries: 1 } : {}) });
@@ -131,6 +133,13 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
         expect(tool.metadata.codemode.nestedCalls[1]).toMatchObject({ state: 'completed', usage: { outputTokens: 2, reasoningTokens: 1, totalTokens: 12 } });
         expect(JSON.stringify(state)).not.toContain('gen-private-http-classifier');
         expect(state.session.usage.totalTokens).toBe(48);
+        if (model === glm) {
+          expect(calls.slice(attemptStart).map(call => call.url)).toEqual([
+            '/proxy/api/v1/chat/completions', '/proxy/api/v1/systemone', '/proxy/api/v1/images', '/proxy/api/v1/chat/completions',
+          ]);
+          expect(JSON.stringify(calls.at(-1)?.body.messages).split('data:image/png;base64,' + png)).toHaveLength(2);
+          expect(state.session.messages.at(-1).usage.costUsd).toBeCloseTo(0.00000842, 12);
+        }
         if (model === c) {
           expect(calls.slice(attemptStart).map(call => call.url)).toEqual([
             '/proxy/api/v1/chat/completions', '/proxy/api/v1/chat/completions', '/proxy/api/v1/systemone',
@@ -152,8 +161,8 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
       }
       await stop();
     }
-    expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(18);
-    for (const [index, key] of keys.entries()) for (const call of calls.slice(index * 9, (index + 1) * 9)) {
+    expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(26);
+    for (const [index, key] of keys.entries()) for (const call of calls.slice(index * 13, (index + 1) * 13)) {
       if (call.url?.endsWith('/messages')) { expect(call.headers['x-api-key']).toBe(key); expect(call.headers.authorization).toBeUndefined(); }
       else { expect(call.headers.authorization).toBe(`Bearer ${key}`); expect(call.headers['x-api-key']).toBeUndefined(); }
     }

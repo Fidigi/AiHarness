@@ -14,7 +14,8 @@ describe('emitted CLI explicit OpenRouter composition', () => {
   it.each((['print', 'json', 'rpc'] as const).flatMap(mode => (mode === 'rpc' ? [false, true] : [false]).flatMap(native => [
     { mode, model: 'anthropic/claude-sonnet-4.6', api: 'anthropic-messages', native },
     { mode, model: 'google/gemini-3-pro-image', api: 'openai-completions', native },
-  ])))('$mode/native=$native preserves $api and explicit credential composition', async ({ mode, model, api, native }) => {
+    ...(native ? [{ mode, model: '~z-ai/glm-latest', api: 'openai-completions', native }] : []),
+  ])))('$mode/native=$native preserves $api and explicit credential composition for $model', async ({ mode, model, api, native }) => {
     const provider = native ? 'openrouter' : 'router-native';
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-router-cli-'));
     const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
@@ -26,6 +27,7 @@ describe('emitted CLI explicit OpenRouter composition', () => {
     const decision = 'baseten/bison-1';
     const code = `const classifiers = await models.getAvailableOfType('classifier');
       if (classifiers.some(row => row.id === 'liquid/d1') || (await models.getModelsOfType('image')).some(row => row.id === 'openai/gpt-image-1')) throw Error('Retired operation');
+      if (classifiers.some(row => row.id === '~z-ai/glm-latest:classifier' && row.imageInput)) throw Error('Unexpected virtual image grant');
       const descriptor = classifiers.find(model => model.id === ${JSON.stringify(decision)});
       if (!descriptor?.imageInput) throw Error('Missing vision classifier');
       const label = await models.classify({model:descriptor.id,input:'Approved',labels:['safe','review'],images:[{mediaType:'image/png',data:${JSON.stringify(png)}}]}); store('label',label.label);
@@ -110,6 +112,8 @@ describe('emitted CLI explicit OpenRouter composition', () => {
           const profile = api === 'anthropic-messages'
             ? { id: model, api, name: 'Anthropic: Claude Sonnet 4.6', reasoning: true, input: ['text', 'image'], contextWindow: 1000000, maxTokens: 128000,
               cost: { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 } }
+            : model === '~z-ai/glm-latest' ? { id: model, api, name: 'Z.ai: GLM Latest', reasoning: true, input: ['text', 'image'], contextWindow: 1048576,
+              maxTokens: 943718, cost: { input: 0.7, output: 2.2, cacheRead: 0.13, cacheWrite: 0 } }
             : { id: model, api, name: 'Google: Nano Banana Pro (Gemini 3 Pro Image)', reasoning: true, input: ['text', 'image'], contextWindow: 65536, maxTokens: 32768,
               cost: { input: 2, output: 12, cacheRead: 0.2, cacheWrite: 0.375 } };
           expect(records.find(record => record.id === 'router-state')?.data.model).toMatchObject(profile);
@@ -131,6 +135,10 @@ describe('emitted CLI explicit OpenRouter composition', () => {
         expect(calls.map(call => call.url)).toEqual(['/proxy/api/v1/chat/completions', '/proxy/api/v1/systemone', '/proxy/api/v1/images', '/proxy/api/v1/chat/completions']);
         expect(calls.every(call => call.headers.authorization === `Bearer ${key}`)).toBe(true);
         const messages = calls[3].body.messages as Array<Record<string, unknown>>;
+        if (model === '~z-ai/glm-latest') {
+          expect(JSON.stringify(messages).split('data:image/png;base64,' + png)).toHaveLength(2);
+          expect(entries.find(row => row.role === 'assistant' && row.content === 'native-router-cli-ok')?.usage.costUsd).toBeCloseTo(0.00000842, 12);
+        }
         expect(messages.find(message => message.role === 'assistant')?.reasoning_details).toEqual(indexed.stream);
         const captured = entries.find(entry => entry.type === 'message' && entry.role === 'assistant' && entry.toolCalls?.length);
         expect(JSON.parse(captured.blocks.find((block: { type: string }) => block.type === 'reasoning').thinkingSignature)).toEqual(indexed.stream);

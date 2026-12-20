@@ -5,6 +5,8 @@ import { PUBLISHED_THINKING_LEVELS, clampPublishedThinkingLevel } from './model-
 import { openRouterUsage } from './openrouter-usage.js';
 import { openRouterUserPricing, type OpenRouterUserModel } from './openrouter-user-models.js';
 
+// This existing alias gained vision for native chat, not for virtual classifiers or derived adapters.
+export const OPENROUTER_CHAT_ONLY_VISION = '~z-ai/glm-latest';
 const profiles = new Map(OPENROUTER_COMPLETION_MODELS.map(profile => [profile.id, profile]));
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 export function openRouterCompletionProfile(model: string): OpenRouterCompletionProfile {
@@ -34,7 +36,7 @@ export function prepareOpenRouterCompletion(body: Record<string, unknown>, optio
         const original = history[assistant++];
         if (!nativeReplay && profile.compat?.requiresReasoningContentOnAssistantMessages) message.reasoning_content = original?.blocks?.flatMap(block => block.type === 'reasoning' ? [block.text] : []).join('') ?? '';
       }
-      if (!profile.declaredInput.includes('image') && Array.isArray(message.content)
+      if ((!profile.declaredInput.includes('image') || !nativeReplay && profile.id === OPENROUTER_CHAT_ONLY_VISION) && Array.isArray(message.content)
         && message.content.some(part => record(part) && part.type === 'image_url')) throw new Error('OpenRouter chat model does not support images.');
     }
     const cache = options?.cacheRetention !== 'none' && (profile.compat?.cacheControlFormat === 'anthropic' || profile.id.startsWith('anthropic/'));

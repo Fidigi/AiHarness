@@ -38,7 +38,7 @@ export { CLOUDFLARE_CHAT_MODELS } from './cloudflare-completions-metadata.js';
 import { cloudflareAiBase, cloudflareChatEndpoint, cloudflareChatProfile, cloudflareMixedBases, prepareCloudflareChat, cloudflareChatUsage, validateCloudflareChat, cloudflareNativeReasoning, cloudflareStreamValidator } from './cloudflare-completions.js';
 import { OPENROUTER_COMPLETION_MODELS } from './openrouter-completions-metadata.js';
 export { OPENROUTER_COMPLETION_MODELS } from './openrouter-completions-metadata.js';
-import { openRouterCompletionProfile, prepareOpenRouterCompletion, openRouterCompletionReasoning, openRouterCompletionUsage, validateOpenRouterCompletion, openRouterCompletionStreamValidator, OPENROUTER_MALFORMED_STOP } from './openrouter-completions.js';
+import { openRouterCompletionProfile, prepareOpenRouterCompletion, openRouterCompletionReasoning, openRouterCompletionUsage, validateOpenRouterCompletion, openRouterCompletionStreamValidator, OPENROUTER_CHAT_ONLY_VISION, OPENROUTER_MALFORMED_STOP } from './openrouter-completions.js';
 import { bindOpenRouterUserModel, openRouterUserModel, readOpenRouterUserModels, type OpenRouterUserModel } from './openrouter-user-models.js';
 import { FIREWORKS_MODELS, fireworksProfile, fireworksBase, fireworksHeaders, prepareFireworksMessage, prepareFireworksChat, prepareFireworksOutputBudget, fireworksUsage, mergeFireworksUsage, fireworksReasoning, validateFireworksMessage, validateFireworksChat, fireworksMessageText, fireworksStreamValidator, fireworksFailure } from './fireworks.js';
 export { FIREWORKS_MODELS } from './fireworks.js';
@@ -2359,7 +2359,7 @@ export class OpenRouterCompletionsProvider extends OpenAiProvider {
     const profile = openRouterCompletionProfile(this.getConfiguredModel()!);
     return [{ id: `${profile.id}:classifier`, type: 'classifier', provider: this.getProviderType(), model: profile.id, virtual: true,
       name: profile.name, api: profile.api, contextWindow: profile.contextWindow,
-      ...(profile.declaredInput.includes('image') ? { imageInput: true } : {}),
+      ...(profile.id !== OPENROUTER_CHAT_ONLY_VISION && profile.declaredInput.includes('image') ? { imageInput: true } : {}),
       ...(profile.pricing ? { pricing: { inputPerMillion: profile.pricing.inputPerMillion, outputPerMillion: profile.pricing.outputPerMillion,
         cacheReadPerMillion: profile.pricing.cacheReadPerMillion, cacheWritePerMillion: profile.pricing.cacheWritePerMillion } } : {}),
     }];
@@ -7498,7 +7498,8 @@ export class OpenRouterProvider extends AiProvider {
       const personal = current?.get(profile.id), pricing = personal?.prices ? personal.prices.known ? personal.prices.rates : undefined : profile.pricing;
       return { id: profile.id, api: profile.api, name: profile.name,
         ...(profile.thinkingLevelMap === undefined ? {} : { thinkingLevelMap: profile.thinkingLevelMap === null ? null : { ...profile.thinkingLevelMap } }),
-        capabilities: { reasoning: profile.reasoning, imageInput: profile.declaredInput.includes('image'), toolCalls: true },
+        capabilities: { reasoning: profile.reasoning, imageInput: profile.declaredInput.includes('image')
+          && (profile.id !== OPENROUTER_CHAT_ONLY_VISION || nativeOpenRouterCompletions.has(this)), toolCalls: true },
         contextWindow: personal?.contextWindow ?? profile.contextWindow, maxOutputTokens: personal?.maxOutputTokens ?? profile.maxOutputTokens,
         ...(pricing ? { pricing: { ...pricing } } : {}) };
     });
@@ -7529,7 +7530,7 @@ export class OpenRouterProvider extends AiProvider {
     if (type === 'image') return images();
     const model = this.getConfiguredModel(), profile = model ? this.getPublishedModels().find(profile => profile.id === model) : undefined;
     const virtual: SpecializedModel[] = profile ? [{ id: `${profile.id}:classifier`, type: 'classifier', provider: this.getProviderType(), model: profile.id, virtual: true,
-      name: profile.name, api: profile.api, contextWindow: profile.contextWindow, ...(profile.capabilities.imageInput ? { imageInput: true } : {}), ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}) }] : [];
+      name: profile.name, api: profile.api, contextWindow: profile.contextWindow, ...(profile.id !== OPENROUTER_CHAT_ONLY_VISION && profile.capabilities.imageInput ? { imageInput: true } : {}), ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}) }] : [];
     const classifiers = new OpenRouterClassifiersProvider(native).getSpecializedModels();
     if (type === 'classifier') return [...virtual, ...classifiers];
     const byId = new Map(classifiers.map(row => [row.id, row]));

@@ -3546,6 +3546,10 @@ it('dispatches native OpenAI Decisions through installed declarations, images an
     .toEqual({ code: 0, stdout: 'installed OpenAI Decisions OK\n', stderr: '' });
 }, 60_000);
 
+// Keep archived payloads and seeds; new replies use the current tariff, not the capture date's price.
+const openRouterChatRows = `completions.rows.map(row => row.model !== '~z-ai/glm-latest' ? row :
+  { ...row, published: { ...row.published, cost: { input: 0.7, output: 2.2, cacheRead: 0.13, cacheWrite: 0 } } })`;
+
 it('dispatches native OpenRouter C through installed declarations, reasoning, tools and virtual classification', async () => {
   await writeFile(path.join(consumer, 'router-completions-public.ts'), `
     import { OpenRouterCompletionsProvider, OPENROUTER_COMPLETION_MODELS, SpecializedModels, type ChatResponse } from '@ai-harness/core';
@@ -3616,7 +3620,7 @@ it('dispatches native OpenRouter C through installed declarations, reasoning, to
       assert.equal(calls[0].headers['x-session-id'], 'installed-session'); assert.equal(calls[0].body.reasoning.effort, 'max');
       assert.deepEqual(calls[1].body.stream_options, { include_usage: true });
       assert.equal(JSON.stringify(provider.getSpecializedModels()).includes('disposable-installed-key'), false);
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const row of ${openRouterChatRows})for(const facade of['chat','stream']){
         const owner=new OpenRouterCompletionsProvider({type:'openrouter',apiKey:'disposable-installed-key',model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/proxy/api/v1'}),options={...row.options,model:row.model,systemPrompt:'owned OpenRouter C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-openrouter-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'openrouter');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,indexedBlocks(row,facade));assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));const rates=row.published.cost;if(['input','output','cacheRead','cacheWrite'].some(name=>rates[name]>0))assert(Math.abs(first.usage.costUsd-(5*rates.input+2*rates.output+4*rates.cacheRead+rates.cacheWrite)/1e6)<1e-12);else assert.equal(first.usage.costUsd,undefined);
@@ -3812,7 +3816,7 @@ it('dispatches mixed OpenRouter A/C/I/T through one installed SDK without overla
       for (const call of calls.slice(1)) { assert.equal(call.headers.authorization, 'Bearer disposable-installed-key'); assert.equal(call.headers['x-api-key'], undefined); }
       assert.equal(calls[0].body.thinking.type, 'adaptive'); assert.equal(calls[1].body.modalities, undefined); assert.ok(calls[3].body.modalities.includes('image'));
       assert.equal(JSON.stringify(provider.getSpecializedModels()).includes('disposable-installed-key'), false);
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const row of ${openRouterChatRows})for(const facade of['chat','stream']){
         const owner=new OpenRouterProvider({type:'openrouter',apiKey:'disposable-installed-key',model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/proxy/api/v1'}),options={...row.options,model:row.model,systemPrompt:'owned OpenRouter C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-openrouter-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'openrouter');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,indexedBlocks(row,facade));assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));const rates=row.published.cost;if(['input','output','cacheRead','cacheWrite'].some(name=>rates[name]>0))assert(Math.abs(first.usage.costUsd-(5*rates.input+2*rates.output+4*rates.cacheRead+rates.cacheWrite)/1e6)<1e-12);else assert.equal(first.usage.costUsd,undefined);
@@ -3820,6 +3824,14 @@ it('dispatches mixed OpenRouter A/C/I/T through one installed SDK without overla
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed OpenRouter C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
       assert.equal(calls.length,15084);for(const c of calls.slice(4)){assert.equal(c.url,'/proxy/api/v1/chat/completions');assert.equal(c.headers.authorization,'Bearer disposable-installed-key');for(const name of['x-session-id','session_id','x-client-request-id','x-session-affinity','nvcf-poll-seconds'])assert.equal(c.headers[name],undefined);}
+      privateReply = undefined;
+      const glm = '~z-ai/glm-latest', images = [{ mediaType: 'image/png', data: png }];
+      provider.setConfiguredModel(glm);
+      assert.equal(provider.getPublishedModels().find(row => row.id === glm).capabilities.imageInput, true);
+      await provider.chat([{ ...messages[0], blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,' + png }] }]);
+      assert.equal(calls.at(-1).body.messages[0].content[1].image_url.url, 'data:image/png;base64,' + png);
+      await assert.rejects(models.classify({ model: glm + ':classifier', input: 'Check', labels: ['yes', 'no'], images }), /does not support image/);
+      assert.equal(calls.length, 15085);
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed mixed OpenRouter OK');
   `);
