@@ -110,13 +110,21 @@ describe('native OpenRouter Chat Completions', () => {
       expect(onRetryStart).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ error: expect.objectContaining({ message: failure }) }));
       onRetryStart.mockClear();
 
+      const split = { choices: [{ delta: {}, native_finish_reason: 'malformed_response' }] };
+      events.C = [split, { choices: [{ delta: {}, finish_reason: 'stop', native_finish_reason: '' }] }];
+      expect(await turn()).toMatchObject({ content: 'Recovered' });
+      expect(calls).toHaveLength(5);
+      expect(onRetryStart).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ error: expect.objectContaining({ message: failure }) }));
+      onRetryStart.mockClear();
+      events.C = [split, clean];
+      expect(await turn()).toMatchObject({ content: '' });
       events.C = [clean];
       expect(await turn()).toMatchObject({ content: '' });
       events.C = [{ choices: [{ ...malformed, delta: { content: 'Visible text' } }] }];
       expect(await turn()).toMatchObject({ content: 'Visible text' });
       events.C = [{ choices: [{ delta: { reasoning: 'Already delivered' } }] }, terminal];
       await expect(turn()).rejects.toThrow(failure);
-      expect(calls).toHaveLength(6);
+      expect(calls).toHaveLength(9);
       expect(onRetryStart).not.toHaveBeenCalled();
       expect(onReasoningDelta.mock.calls).toEqual([['Already delivered']]);
     } finally { await registry.shutdown(); }

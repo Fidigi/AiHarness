@@ -48,7 +48,9 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
       response.setHeader('content-type', 'text/event-stream');
       if (request.url?.endsWith('/chat/completions') && !malformedByCredential.has(request.headers.authorization)) {
         malformedByCredential.add(request.headers.authorization);
-        response.end(`data: ${JSON.stringify({ choices: [{ finish_reason: 'stop', native_finish_reason: 'MALFORMED_RESPONSE', delta: {} }] })}\n\ndata: [DONE]\n\n`);
+        const split = malformedByCredential.size === 2;
+        if (split) response.write(`data: ${JSON.stringify({ choices: [{ native_finish_reason: 'malformed_response', delta: {} }] })}\n\n`);
+        response.end(`data: ${JSON.stringify({ choices: [{ finish_reason: 'stop', native_finish_reason: split ? null : 'MALFORMED_RESPONSE', delta: {} }] })}\n\ndata: [DONE]\n\n`);
         return;
       }
       if (request.url?.endsWith('/messages')) {

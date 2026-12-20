@@ -66,7 +66,8 @@ describe('emitted CLI explicit OpenRouter composition', () => {
           return;
         }
         if (malformedFirst && calls.length === 1) {
-          response.end(`data: ${JSON.stringify({ choices: [{ finish_reason: 'stop', native_finish_reason: 'MALFORMED_RESPONSE', delta: {} }] })}\n\ndata: [DONE]\n\n`);
+          response.write(`data: ${JSON.stringify({ choices: [{ native_finish_reason: 'MALFORMED_RESPONSE', delta: {} }] })}\n\n`);
+          response.end(`data: ${JSON.stringify({ choices: [{ finish_reason: 'stop', delta: {} }] })}\n\ndata: [DONE]\n\n`);
           return;
         }
         const events = api === 'anthropic-messages' ? [
