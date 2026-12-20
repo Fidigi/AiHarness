@@ -670,6 +670,20 @@ async function bindSelectedSimple(input: Message[], options: ChatOptions, body: 
 }
 
 describe('owned original Bedrock declarations, observed accounting and explicit ceilings', () => {
+  it.each(['openai.gpt-5.4', 'openai.gpt-5.5'])('prices %s strictly above 272000 gross input tokens, not total tokens', async model => {
+    const provider = create({ model }), scale = model === 'openai.gpt-5.4' ? 1 : 2;
+    for (const gross of [271999, 272000, 272001]) for (const binary of [false, true]) {
+      const usage = { inputTokens: gross - 4, cacheReadInputTokens: 3, cacheWriteInputTokens: 1, outputTokens: 2, totalTokens: gross + 2 };
+      vi.stubGlobal('fetch', vi.fn(async () => observedResponse(usage, binary)));
+      let reply: ChatResponse | undefined;
+      if (binary) await provider.streamChat(messages, () => {}, value => { reply = value; });
+      else reply = await provider.chat(messages);
+      const [input, output, read] = gross > 272000 ? [5.5, 24.75, 0.55] : [2.75, 16.5, 0.275];
+      expect(reply?.usage).toMatchObject({ promptTokens: gross - 4, completionTokens: 2, cacheReadTokens: 3, cacheWriteTokens: 1, totalTokens: gross + 2,
+        costUsd: expect.closeTo(scale * ((gross - 4) * input + 2 * output + 3 * read) / 1e6, 12) });
+    }
+  });
+
   it('binds 193 approved declarations to the executed source, preserving the separate legacy default', () => {
     expect(reference.pinnedCommit).toBe('06a466935536f8c9bcacb2d5efc0fc021be1bdff');
     expect(reference.catalogueSha256).toBe('df227d426b678e44cd82deae1cf433855d6b27f36fedcff3ef4fb812fe882868');
@@ -728,12 +742,13 @@ describe('owned original Bedrock declarations, observed accounting and explicit 
     const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
     const provider = create({ model: known.id });
     const published = provider.getPublishedModels?.() ?? [];
-    const nonnumericMaps = new Map([
-      ...reasoningReference.models.map(model => [model.id, model.thinkingLevelMap ?? {}] as const),
+    const nonnumericMaps = new Map<string, Partial<Record<ThinkingLevel, string | null>>>([
+      ...reasoningReference.models.map(model => [model.id, /claude-(opus|sonnet)-5-5$/.test(model.id)
+        ? { ...model.thinkingLevelMap, off: null } : model.thinkingLevelMap ?? {}] as const),
       ...baselineHostReference.models.map(model => [model.id, archivedGlm.includes(model.id) ? glm53Levels : {}] as const),
     ]);
     expect(published.filter(row => reference.models.some(model => model.id === row.id))).toEqual(reference.models.map(model => ({
-      id: model.id, name: model.name, api: model.api, contextWindow: model.contextWindow, maxOutputTokens: model.maxTokens,
+      id: model.id, name: model.name, api: model.api, contextWindow: ['openai.gpt-5.4', 'openai.gpt-5.5'].includes(model.id) ? 1050000 : model.contextWindow, maxOutputTokens: model.maxTokens,
       capabilities: { reasoning: model.reasoning, imageInput: model.input.includes('image'), toolCalls: true },
       pricing: { inputPerMillion: model.cost.input, outputPerMillion: model.cost.output, cacheReadPerMillion: model.cost.cacheRead, cacheWritePerMillion: model.cost.cacheWrite },
       thinkingLevelMap: numericIds.has(model.id) ? numericLevels : nonnumericMaps.get(model.id) ?? null,
@@ -742,7 +757,7 @@ describe('owned original Bedrock declarations, observed accounting and explicit 
     const levels = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
     let clampedCases = 0;
     for (const model of reasoningReference.models) {
-      const map = model.thinkingLevelMap ?? {};
+      const map = nonnumericMaps.get(model.id)!;
       const expected = levels.filter(level => map[level] !== null && (!['xhigh', 'max'].includes(level) || map[level] !== undefined));
       const available = getSupportedThinkingLevels('operator-bedrock', model.id, undefined, provider);
       expect(available, model.id).toEqual(expected);
@@ -757,7 +772,7 @@ describe('owned original Bedrock declarations, observed accounting and explicit 
       expect(provider.getPublishedModels?.().find(row => row.id === model.id)?.thinkingLevelMap).toEqual(map);
       expect(getSupportedThinkingLevels('operator-bedrock', model.id, undefined, provider)).toEqual(expected);
     }
-    expect(clampedCases).toBe(59);
+    expect(clampedCases).toBe(69);
     let baselineClamps = 0;
     for (const model of baselineHostReference.models) {
       if (archivedGlm.includes(model.id)) {

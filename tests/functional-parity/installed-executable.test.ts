@@ -3023,7 +3023,9 @@ it('dispatches native Bedrock binary streams through installed public declaratio
       assert.equal(native.getPublishedModels().filter(row => originals.some(model => model.id === row.id)).length, 193);
       const levels = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']; let clampedCases = 0;
       for (const model of reasoning.models) {
-        const map = model.thinkingLevelMap ?? {}, row = native.getPublishedModels().find(row => row.id === model.id);
+        const map = /claude-(opus|sonnet)-5-5$/.test(model.id) ? { ...model.thinkingLevelMap, off: null } : model.thinkingLevelMap ?? {};
+        const row = native.getPublishedModels().find(row => row.id === model.id);
+        if (['openai.gpt-5.4', 'openai.gpt-5.5'].includes(model.id)) assert.equal(row.contextWindow, 1050000);
         assert.deepEqual(row.thinkingLevelMap, map);
         const expected = levels.filter(level => map[level] !== null && (!['xhigh', 'max'].includes(level) || map[level] !== undefined));
         const available = getSupportedThinkingLevels('operator-bedrock', model.id, undefined, native);
@@ -3039,7 +3041,7 @@ it('dispatches native Bedrock binary streams through installed public declaratio
         assert.deepEqual(native.getPublishedModels().find(row => row.id === model.id).thinkingLevelMap, map);
         assert.deepEqual(getSupportedThinkingLevels('operator-bedrock', model.id, undefined, native), expected);
       }
-      assert.equal(clampedCases, 59);
+      assert.equal(clampedCases, 69);
       assert.equal(baselineHost.models.length, 36); assert.equal(baselineHost.rows.length, 36); assert.equal(baselineHost.freshSdkRequests, 0);
       assert.equal(baselineHost.sdkBodyObservations, 216); assert.deepEqual(baselineHost.standardLevels, ['off', 'minimal', 'low', 'medium', 'high']);
       let baselineClamps = 0;
@@ -3227,7 +3229,7 @@ it('dispatches native Bedrock binary streams through installed public declaratio
       assert.equal(calls.length, 6421);
       const hostRows = reasoning.rows.filter(row => clampPublishedThinkingLevel(row.thinking,
         getSupportedThinkingLevels('operator-bedrock', row.model, undefined, native)) !== row.thinking);
-      assert.equal(hostRows.length, 59);
+      assert.equal(hostRows.length, 69);
       for (const row of hostRows) {
         const thinking = clampPublishedThinkingLevel(row.thinking, getSupportedThinkingLevels('operator-bedrock', row.model, undefined, native));
         const expected = reasoning.rows.find(vector => vector.model === row.model && vector.thinking === thinking);
@@ -3235,7 +3237,7 @@ it('dispatches native Bedrock binary streams through installed public declaratio
         await bindSimple([{ id: 'u', role: 'user', content: 'probe', timestamp: new Date(0) }],
           { ...row.options, model: row.model, thinking }, expected.expectedBody, sdk, false);
       }
-      assert.equal(calls.length, 6539);
+      assert.equal(calls.length, 6559);
       let baselineSelections = 0;
       for (const row of baselineHost.rows) for (const clamp of baselineHost.hostClamps) {
         const thinking = clampPublishedThinkingLevel(clamp.requested, getSupportedThinkingLevels('operator-bedrock', row.model, undefined, native));
@@ -3246,7 +3248,7 @@ it('dispatches native Bedrock binary streams through installed public declaratio
           { ...row.options, model: row.model, thinking }, currentGlm
             ? { ...row.expectedBody, additionalModelRequestFields: { reasoning_effort: thinking } } : row.expectedBody, sdk, false);
       }
-      assert.equal(baselineSelections, 72); assert.equal(calls.length, 6683);
+      assert.equal(baselineSelections, 72); assert.equal(calls.length, 6703);
       let numericSelections = 0;
       for (const model of numericHostModels) for (const requested of ['xhigh', 'max']) {
         const row = simpleNumeric.find(row => row.observed.model === model && row.observed.case === 'simple-high-output64');
@@ -3255,7 +3257,7 @@ it('dispatches native Bedrock binary streams through installed public declaratio
         await bindSimple([{ id: 'u', role: 'user', content: 'probe', timestamp: new Date(0) }],
           optionsFor(model, { ...row.observed.callerOptions, reasoning: thinking }), row.observed.requests[0].body, row.observed.result, row.expectedCoreRefusal);
       }
-      assert.equal(numericSelections, 46); assert.equal(calls.length, 6775);
+      assert.equal(numericSelections, 46); assert.equal(calls.length, 6795);
       assert.equal(privateReplay.pinnedCommit, '06a466935536f8c9bcacb2d5efc0fc021be1bdff');
       assert.equal(privateReplay.captureSha256, 'a43efdcbb8b17731daf660b5d1037c4f8e364220dfe95a4f5f50677449a306c5');
       assert.deepEqual(privateReplay.rows.map(row => row.model), originals.map(row => row.id));
@@ -3304,7 +3306,7 @@ it('dispatches native Bedrock binary streams through installed public declaratio
           assert.deepEqual(Object.keys(call.headers).filter(name => name.startsWith('x-amz-')), []);
         }
       }
-      assert.equal(calls.length, 11021);
+      assert.equal(calls.length, 11041);
       const user = { id: 'kimi-user', role: 'user', content: 'probe', timestamp: new Date(0) };
       const first = await native.chat([user], { model: kimi, maxTokens: 64 });
       assert.deepEqual(first.blocks, privateReplay.expectedBlocks);
@@ -3317,7 +3319,7 @@ it('dispatches native Bedrock binary streams through installed public declaratio
       assert.deepEqual(calls.at(-1).body.messages[1], { role: 'assistant', content: [{ text: 'before' }, { text: 'answer' },
         { toolUse: { toolUseId: 'call_1', name: 'fixture_tool', input: { value: 'seed' } } }],
       });
-      assert.equal(calls.length, 11023);
+      assert.equal(calls.length, 11043);
       console.log('installed Bedrock ConverseStream OK');
     } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
   `);

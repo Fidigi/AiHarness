@@ -37,7 +37,8 @@ import { getProviderPublishedModel } from '../providers/provider-model-metadata.
 import { clampPublishedThinkingLevel, getSupportedThinkingLevels } from '../providers/model-metadata.js';
 import { DEFAULT_CACHE_WARMING_MODE, getSessionCacheWarmer, type CacheWarmRequest, type CacheWarmingMode } from '../providers/cache-warmer.js';
 import { projectAssistantReplay } from '../providers/message-replay.js';
-import { hasBedrockProfile } from '../providers/bedrock-profiles.js';
+import { bedrockRequiresClaudeEffort, hasBedrockProfile } from '../providers/bedrock-profiles.js';
+import { chatCatalogueOwner } from '../providers/chat-withdrawals.js';
 import { blockMessageImages } from '../media/message-images.js';
 import { attachKimiToolHistory } from '../providers/kimi-tool-history.js';
 import { supportsAnthropicToolHistory, attachAnthropicToolHistory } from '../providers/anthropic-tool-history.js';
@@ -459,7 +460,9 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
           ?? { messages: prepared.data.messages, options: prepared.data.options };
         const requestMessages = blockImages ? blockMessageImages(projected.messages) : projected.messages;
         const nativeOutput = nativeOutputPolicy?.(projected.options, requestMessages);
-        const requestOptions = nativeOutput?.options ?? projected.options;
+        const selected = nativeOutput?.options ?? projected.options;
+        const requestOptions = selected.thinking === 'off' && chatCatalogueOwner(provider) === 'bedrock' && bedrockRequiresClaudeEffort(selected.model ?? '')
+          ? { ...selected, thinking: 'minimal' as const } : selected;
         const ownedHistory = options.routeReason !== 'direct' && sessionManager && sessionId;
         const model = requestOptions.model ?? '';
         const codexEffort = contextBudget ? nativeCodexEffortForBudget(provider, model, requestOptions.thinking) : undefined;

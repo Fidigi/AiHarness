@@ -8,11 +8,13 @@ import { expect, it, vi } from 'vitest';
 import { getProxy, start, stop } from '../index.js';
 import { bedrockFrame as frame, bedrockText } from '../../../../tests/fixtures/bedrock-event-stream.js';
 
-it.each([['sigv4', 'fixture:0'], ['bearer', 'fixture:0'], ['bearer', 'in.moonshotai.kimi-k3.1'], ['bearer', 'us.zai.glm-5.3']] as const)(
+it.each([['sigv4', 'fixture:0'], ['bearer', 'fixture:0'], ['bearer', 'in.moonshotai.kimi-k3.1'], ['bearer', 'us.zai.glm-5.3'],
+  ['bearer', 'openai.gpt-5.5'], ['bearer', 'anthropic.claude-opus-5-5']] as const)(
   'routes built-in Bedrock %s/%s settings through actual binary HTTP and reloads encrypted credentials and native history', async (auth, model) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-bedrock-http-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'private');
   const kimi = model === 'in.moonshotai.kimi-k3.1', nativeProfile = model !== 'fixture:0';
+  const gpt = model === 'openai.gpt-5.5', opus = model === 'anthropic.claude-opus-5-5';
   const calls: Array<{ url?: string; authorization?: string; token?: string; authHeaders: string[]; body: unknown }> = [];
   const keyFile = path.join(root, 'loopback.key'), certFile = path.join(root, 'loopback.crt');
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=127.0.0.1',
@@ -35,7 +37,9 @@ it.each([['sigv4', 'fixture:0'], ['bearer', 'fixture:0'], ['bearer', 'in.moonsho
           frame('contentBlockDelta', { contentBlockIndex: 1, delta: { text: 'native-bedrock-http-ok' } }),
           frame('contentBlockStop', { contentBlockIndex: 1 }), frame('messageStop', { stopReason: 'end_turn' }),
           frame('metadata', { usage: { inputTokens: 7, outputTokens: 2, cacheReadInputTokens: 3, totalTokens: 12 } }),
-        ]) : bedrockText('native-bedrock-http-ok', 'end_turn', { inputTokens: 7, outputTokens: 2, cacheReadInputTokens: 3, totalTokens: 12 }));
+        ]) : bedrockText('native-bedrock-http-ok', 'end_turn', gpt
+          ? { inputTokens: 271996 + calls.length, outputTokens: 2, cacheReadInputTokens: 3, totalTokens: 272001 + calls.length }
+          : { inputTokens: 7, outputTokens: 2, cacheReadInputTokens: 3, totalTokens: 12 }));
     } catch (error) { fixtureError = error; response.writeHead(500); response.end('Invalid Bedrock fixture'); }
   });
   await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
@@ -76,7 +80,7 @@ it.each([['sigv4', 'fixture:0'], ['bearer', 'fixture:0'], ['bearer', 'in.moonsho
       }
       if (!index || nativeProfile) {
         const response = await post('/api/agent/runs', { cwd, provider: 'bedrock', model, input: 'hello', ...(sessionId ? { sessionId } : {}),
-          ...(nativeProfile ? { thinking: kimi && !index ? 'off' : index ? 'max' : 'xhigh', autoCompaction: false, maxRetries: 0 } : {}),
+          ...(nativeProfile ? { thinking: (kimi || opus) && !index ? 'off' : index ? 'max' : 'xhigh', autoCompaction: false, maxRetries: 0 } : {}),
           ...(auth === 'sigv4' ? { maxRetries: 1 } : {}) });
         expect(response.status).toBe(202);
         const { run } = await response.json() as { run: { id: string; sessionId: string } }; sessionId = run.sessionId;
@@ -91,7 +95,13 @@ it.each([['sigv4', 'fixture:0'], ['bearer', 'fixture:0'], ['bearer', 'in.moonsho
       const journal = await readFile(path.join(dataDir, 'sessions', `${sessionId}.jsonl`), 'utf8');
       const entries = journal.trim().split('\n').map(line => JSON.parse(line));
       expect(entries.some(entry => entry.type === 'compaction')).toBe(false);
-      expect(entries).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'bedrock', api: 'bedrock-converse-stream',
+      if (gpt) {
+        expect(models).toContainEqual(expect.objectContaining({ id: model, contextWindow: 1050000, maxOutputTokens: 128000 }));
+        const replies = entries.filter(entry => entry.type === 'message' && entry.role === 'assistant');
+        expect(replies).toHaveLength(index + 1);
+        expect(replies[0].usage).toMatchObject({ totalTokens: 272002, costUsd: expect.closeTo((271997 * 5.5 + 2 * 33 + 3 * 0.55) / 1e6, 12) });
+        if (index) expect(replies[1].usage).toMatchObject({ totalTokens: 272003, costUsd: expect.closeTo((271998 * 11 + 2 * 49.5 + 3 * 1.1) / 1e6, 12) });
+      } else expect(entries).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'bedrock', api: 'bedrock-converse-stream',
         usage: expect.objectContaining({ inputTokens: 7, outputTokens: 2, cacheReadTokens: 3, totalTokens: 12 }) }));
       expect(text + journal + JSON.stringify(catalog)).not.toContain(privateValue);
       expect(text + journal).not.toContain('private-bedrock-throttle');
@@ -110,8 +120,10 @@ it.each([['sigv4', 'fixture:0'], ['bearer', 'fixture:0'], ['bearer', 'in.moonsho
     expect(calls[0]).toMatchObject({ url: `/proxy/model/${encodeURIComponent(model)}/converse-stream`, authorization: auth === 'sigv4' ? expect.stringContaining('Credential=DISPOSABLEHTTP/') : `Bearer ${privateValue}`, token: auth === 'sigv4' ? 'disposablehttpsession' : undefined, body: { messages: expect.any(Array) } });
     if (auth === 'bearer') expect(calls[0].authHeaders).toEqual([]);
     if (nativeProfile) {
-      expect(calls[0].body).toMatchObject({ additionalModelRequestFields: { reasoning_effort: kimi ? 'none' : 'xhigh' } });
-      expect(calls[1].body).toMatchObject({ additionalModelRequestFields: { reasoning_effort: 'max' }, messages: expect.arrayContaining([
+      expect(calls[0].body).toMatchObject({ additionalModelRequestFields: opus ? { output_config: { effort: 'low' } }
+        : gpt ? { reasoning: { effort: 'xhigh' } } : { reasoning_effort: kimi ? 'none' : 'xhigh' } });
+      expect(calls[1].body).toMatchObject({ additionalModelRequestFields: opus ? { output_config: { effort: 'max' } }
+        : gpt ? { reasoning: { effort: 'max' } } : { reasoning_effort: 'max' }, messages: expect.arrayContaining([
         { role: 'assistant', content: [{ text: 'native-bedrock-http-ok' }] },
       ]) });
     }

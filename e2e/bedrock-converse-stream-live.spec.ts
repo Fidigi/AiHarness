@@ -9,10 +9,10 @@ import { bedrockText } from '../tests/fixtures/bedrock-event-stream.js';
 import { expect, test } from './fixtures/test-budget';
 import { closeSettings } from './fixtures/settings-navigation';
 
-for (const auth of ['sigv4', 'bearer'] as const) {
-test(`configured built-in Bedrock ${auth} reaches binary HTTPS from the browser and survives transcript reload`, async ({ page }) => {
+for (const [auth, model] of [['sigv4', 'fixture:0'], ['bearer', 'fixture:0'], ['bearer', 'us.anthropic.claude-sonnet-5-5']] as const) {
+test(`configured built-in Bedrock ${auth} reaches binary HTTPS from the browser and survives transcript reload (${model})`, async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-bedrock-web-'));
-  const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), model = 'fixture:0';
+  const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
   const previous = names.map(name => process.env[name]);
   process.env.AI_HARNESS_AUTH_TOKEN = 'bedrock-user'; process.env.AI_HARNESS_ADMIN_TOKEN = 'bedrock-admin';
@@ -41,7 +41,7 @@ test(`configured built-in Bedrock ${auth} reaches binary HTTPS from the browser 
     expect((await page.request.post(`${base}/api/config`, { data: { type: 'bedrock', apiKey: auth === 'sigv4' ? 'DISPOSABLEWEB:disposablewebsecret' : JSON.stringify({ bearerToken: 'disposableweb:opaque:bearer' }), model,
       baseUrl: `https://127.0.0.1:${(wire.address() as { port: number }).port}/proxy` } })).status()).toBe(200);
     expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global',
-      values: { provider: 'bedrock', model, toolPreset: 'chat-only' } } })).status()).toBe(200);
+      values: { provider: 'bedrock', model, toolPreset: 'chat-only', ...(model !== 'fixture:0' ? { thinking: 'off' } : {}) } } })).status()).toBe(200);
     await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'en'));
     await page.goto(`${base}/settings?cwd=${encodeURIComponent(cwd)}`);
     await closeSettings(page);
@@ -50,7 +50,8 @@ test(`configured built-in Bedrock ${auth} reaches binary HTTPS from the browser 
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.locator('.message.assistant')).toContainText('Bedrock native wire received.');
     expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatchObject({ path: '/proxy/model/fixture%3A0/converse-stream', authorization: auth === 'sigv4' ? expect.stringContaining('Credential=DISPOSABLEWEB/') : 'Bearer disposableweb:opaque:bearer', body: { messages: expect.any(Array) } });
+    if (model !== 'fixture:0') expect(calls[0].body).toMatchObject({ additionalModelRequestFields: { output_config: { effort: 'low' } } });
+    expect(calls[0]).toMatchObject({ path: `/proxy/model/${encodeURIComponent(model)}/converse-stream`, authorization: auth === 'sigv4' ? expect.stringContaining('Credential=DISPOSABLEWEB/') : 'Bearer disposableweb:opaque:bearer', body: { messages: expect.any(Array) } });
     if (auth === 'bearer') expect(calls[0].authHeaders).toEqual([]);
     await page.reload(); await expect(page.locator('.message.assistant')).toHaveCount(1);
     await expect(page.locator('.message.assistant')).toContainText('Bedrock native wire received.'); expect(calls).toHaveLength(1);
