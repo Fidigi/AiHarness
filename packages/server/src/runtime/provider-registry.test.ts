@@ -74,7 +74,7 @@ describe('ProviderRegistryService', () => {
     ['ant-ling', AntLingProvider, 4], ['baseten', BasetenProvider, 22], ['fireworks', FireworksProvider, 22],
     ['huggingface', HuggingFaceProvider, 78], ['kimi-coding', KimiCodingProvider, 4], ['meta', MetaProvider, 6],
     ['minimax', MiniMaxProvider, 3], ['minimax-cn', MiniMaxCnProvider, 3], ['opencode-go', OpenCodeGoProvider, 37],
-    ['opencode', OpenCodeProvider, 84], ['together', TogetherProvider, 17], ['xai', XaiProvider, 4],
+    ['opencode', OpenCodeProvider, 88], ['together', TogetherProvider, 17], ['xai', XaiProvider, 4],
     ['xiaomi', XiaomiProvider, 6], ['moonshot-cn', MoonshotCnProvider, 4],
     ['qwen-token-plan', QwenTokenPlanProvider, 21], ['qwen-token-plan-cn', QwenTokenPlanCnProvider, 21],
     ['qwen-token-plan-individual', QwenTokenPlanIndividualProvider, 10], ['xiaomi-token-plan-ams', XiaomiTokenPlanAmsProvider, 4],
@@ -93,7 +93,7 @@ describe('ProviderRegistryService', () => {
     const override = await service.upsertModel({ provider: id, id: model, name: 'Operator name', contextWindow: 777 });
     const imported = await service.importProviderModels(id);
     const availableCounts: Record<string, number> = { 'ant-ling': 1, baseten: 16, huggingface: 55, 'opencode-go': 33,
-      opencode: 81, together: 13, 'zai-coding-cn': 3, 'cloudflare-ai-gateway': 49, 'vercel-ai-gateway': 244 };
+      opencode: 85, together: 13, 'zai-coding-cn': 3, 'cloudflare-ai-gateway': 49, 'vercel-ai-gateway': 244 };
     expect(imported).toHaveLength(availableCounts[dialect] ?? count);
     expect(imported.find(row => row.id === model)).toEqual(override);
     expect(original.id).toBe(model);

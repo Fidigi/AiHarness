@@ -83,7 +83,9 @@ test('new chats without a model use the current Baseten, Hugging Face and Z.ai C
 
 for (const { title, id, dialect: nativeDialect, name, model, count } of [
   { title: 'Settings saves a native mixed dialect and sends its Google conversation without extension injection',
-    id: 'native-zen', dialect: 'opencode', name: 'Native Zen', model: 'gemini-3.1-pro', count: 81 },
+    id: 'native-zen', dialect: 'opencode', name: 'Native Zen', model: 'gemini-3.1-pro', count: 85 },
+  { title: 'Settings saves native OpenCode Zen and sends Gemini Argon without an invented version',
+    id: 'native-zen-argon', dialect: 'opencode', name: 'Native Zen Argon', model: 'gemini-4-argon', count: 85 },
   { title: 'Settings imports the Qwen CN Kimi cap and sends low effort on dated DeepSeek',
     id: 'native-qwen-cn', dialect: 'qwen-token-plan-cn', name: 'Native Qwen CN', model: 'deepseek-v4-pro-0813', count: 21 },
   { title: 'Settings saves native Cloudflare AI Gateway and preserves indexed Completions after tenant rotation',

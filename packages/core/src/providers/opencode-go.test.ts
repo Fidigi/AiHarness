@@ -64,7 +64,7 @@ describe('explicit native OpenCode Go SDK', () => {
     const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
     const image: Message = { ...input, blocks: [{ type: 'image', mediaType: 'image/png', url: `data:image/png;base64,${png}` }] };
     await expect(go.chat([input], { model, maxTokens: 65537 })).rejects.toThrow('Invalid OpenCode Go output limit.');
-    await expect(new providers.OpenCodeProvider(config).chat([input], { model })).rejects.toThrow('OpenCode chat model is not supported.');
+    await expect(go.chat([input], { model: 'gemini-4-carbon' })).rejects.toThrow('OpenCode Go chat model is not supported.');
     class DerivedGo extends providers.OpenCodeGoProvider {}
     await expect(new DerivedGo(config).chat([input], { model })).rejects.toThrow('OpenCode Go chat model is not supported.');
     expect(new DerivedGo(config).getPublishedModels().some(row => row.id === model)).toBe(false);
@@ -88,6 +88,10 @@ describe('explicit native OpenCode Go SDK', () => {
     expect(high).toMatchObject({ contents: [{ role: 'user', parts: [{ text: 'Continue' }, { inlineData: { mimeType: 'image/png', data: png } }] }],
       generationConfig: { maxOutputTokens: 64, thinkingConfig: { includeThoughts: true, thinkingLevel: 'HIGH' } } });
     expect(omitted.generationConfig).toEqual({ maxOutputTokens: 65536, thinkingConfig: { thinkingLevel: 'LOW' } });
+    await new providers.OpenCodeProvider(config).chat([input], { model });
+    expect(wire).toHaveBeenCalledTimes(3);
+    expect(wire.mock.calls[2][0]).toBe(`${baseUrl?.replace(/\/$/u, '') ?? 'https://opencode.ai/inference/google/v1beta'}/models/${model}:streamGenerateContent?alt=sse`);
+    expect(new Headers(wire.mock.calls[2][1].headers).get('x-goog-api-key')).toBe('not-used');
   });
 
   it('refuses direct Google API endpoints without sending the Go key', async () => {

@@ -80,7 +80,7 @@ import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassif
 import { subscriptionToolWitness, type ProviderOAuthCredential } from './credentials.js';
 import { OPENAI_CODEX_MODELS, OPENAI_CODEX_MODELS_URL, OPENAI_CODEX_RESPONSES_URL, openAICodexModel, openAICodexCredential, openAICodexHeaders, openAICodexBody, openAICodexAccountModels, openAICodexManagedEffort, type OpenAICodexChatOptions } from './openai-codex.js';
 import { providerSseFrames } from './sse-frames.js';
-import { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, OPENCODE_DEFAULT_MODEL, opencodeProfile, opencodeBase, opencodeHeaders, prepareOpenCodeMessage, prepareOpenCodeChat, prepareOpenCodeResponse, prepareOpenCodeOutputBudget, opencodeUsage, mergeOpenCodeUsage, opencodeReasoning, validateOpenCodeMessage, validateOpenCodeChat, opencodeMessageText, opencodeStreamValidator, opencodeFailure, opencodeGoogleBody, opencodeGoogleUsage, opencodeThinking } from './opencode.js';
+import { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, OPENCODE_DEFAULT_MODEL, type OpenCodeProfile, isZenGemini4, opencodeProfile, opencodeBase, opencodeHeaders, prepareOpenCodeMessage, prepareOpenCodeChat, prepareOpenCodeResponse, prepareOpenCodeOutputBudget, opencodeUsage, mergeOpenCodeUsage, opencodeReasoning, validateOpenCodeMessage, validateOpenCodeChat, opencodeMessageText, opencodeStreamValidator, opencodeFailure, opencodeGoogleBody, opencodeGoogleUsage, opencodeThinking } from './opencode.js';
 export { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS } from './opencode.js';
 import { BASETEN_CLASSIFIER_MODELS, OPENCODE_GO_CLASSIFIER_MODELS, type BoundClassifierProfile } from './managed-system-one.js';
 import { KIMI_CODING_MODELS, kimiCodingProfile, kimiCodingEndpoint, prepareKimiCodingMessage, prepareKimiCodingOutputBudget, kimiCodingUsage, mergeKimiCodingUsage, validateKimiCodingMessage, kimiCodingMessageText, kimiCodingStreamValidator } from './kimi-coding.js';
@@ -6786,6 +6786,8 @@ class OpenCodeGoogleProvider extends AiProvider {
   private async execute(messages: Message[], options?: ChatOptions, chunk?: StreamChunkCallback): Promise<ChatResponse> {
     const model = options?.model || this.config.model!, go = this.#go;
     if (go && go.id !== model) throw new Error('OpenCode Go chat model is not supported.');
+    if (!go && (isZenGemini4(model) || isZenGemini4(this.config.model!)) && model !== this.config.model) throw new Error('OpenCode chat model is not supported.');
+    const currentGoogle = go || isZenGemini4(model);
     const profile = go ?? opencodeProfile(model), native = Boolean(go) || nativeOpenCodeReplay.has(this) && profile.api === 'google-generative-ai';
     const owner = native ? { provider: this.getProviderType(), api: 'google-generative-ai', model } : undefined;
     const active = () => { if (options?.signal?.aborted) throw new Error('OpenCode request aborted.'); }; const invalid: () => never = () => { throw new Error('Invalid OpenCode response.'); };
@@ -6808,12 +6810,12 @@ class OpenCodeGoogleProvider extends AiProvider {
       let value: unknown; try { value = JSON.parse(data); } catch { invalid(); }
       await observeProviderStreamEvent(value, { api: 'google-generative-ai', transport: 'http', response });
       if (!record(value) || value.error !== undefined) invalid();
-      if (go && record(value.promptFeedback)) assertGoogleResponseNotBlocked(value.promptFeedback.blockReason, undefined);
+      if (currentGoogle && record(value.promptFeedback)) assertGoogleResponseNotBlocked(value.promptFeedback.blockReason, undefined);
       if (Object.hasOwn(value, 'usageMetadata')) rawUsage = value.usageMetadata;
       if (value.candidates === undefined) return; if (!Array.isArray(value.candidates) || value.candidates.length > 1 || finished && value.candidates.length) invalid();
       for (const candidate of value.candidates) {
         if (!record(candidate)) invalid(); const terminal = candidate.finishReason;
-        if (go && typeof terminal === 'string') assertGoogleResponseNotBlocked(undefined, terminal);
+        if (currentGoogle && typeof terminal === 'string') assertGoogleResponseNotBlocked(undefined, terminal);
         if (terminal !== undefined && terminal !== 'STOP' && terminal !== 'MAX_TOKENS') invalid();
         if (candidate.content !== undefined && !record(candidate.content)) invalid(); const parts = record(candidate.content) ? candidate.content.parts : undefined;
         if (parts !== undefined && !Array.isArray(parts)) invalid();
@@ -6851,43 +6853,65 @@ const OPENCODE_ZEN_BASE = 'https://opencode.ai/zen/v1';
 
 /** Supplied-key mixed OpenCode SDK; no ambient auth or unrequested host selection. */
 export class OpenCodeProvider extends AiProvider {
+  readonly #legacyBase?: string;
+  readonly #gemini4Base: string;
   constructor(config: ProviderConfig) {
     const model = config.model ?? OPENCODE_DEFAULT_MODEL; if (!OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === model)) opencodeProfile(model);
-    super({ ...config, model, baseUrl: config.baseUrl === undefined ? undefined : opencodeBase(config.baseUrl) });
+    if (new.target !== OpenCodeProvider && isZenGemini4(model)) throw new Error('OpenCode chat model is not supported.');
+    // Host reconstruction must retain the exact Google prefix, not its legacy /v1 projection.
+    const baseUrl = config.baseUrl === undefined ? undefined : opencodeBase(config.baseUrl, true);
+    super({ ...config, model, baseUrl });
+    this.#legacyBase = baseUrl === undefined ? undefined : opencodeBase(baseUrl);
+    this.#gemini4Base = baseUrl ?? 'https://opencode.ai/inference/google/v1beta';
     if (new.target === OpenCodeProvider) { nativeOpenCodeReplay.add(this); bindChatCatalogue(this, 'opencode'); }
     registerNativeOutputBudget(this, () => { const selected = captureNativeConfiguredModel(this.config, OPENCODE_DEFAULT_MODEL); return options => prepareOpenCodeOutputBudget(options, selected); });
   }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('opencode', OPENCODE_MODELS).map(profile => profile.id); }
-  override setConfiguredModel(model: string): void { if (!OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === model)) opencodeProfile(model); super.setConfiguredModel(model); }
+  #chatProfiles(): readonly OpenCodeProfile[] {
+    return nativeOpenCodeReplay.has(this) ? OPENCODE_MODELS : OPENCODE_MODELS.filter(profile => !isZenGemini4(profile.id));
+  }
+  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('opencode', this.#chatProfiles()).map(profile => profile.id); }
+  override setConfiguredModel(model: string): void {
+    if (!OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === model) && !this.#chatProfiles().some(profile => profile.id === model)) throw new Error('OpenCode chat model is not supported.');
+    super.setConfiguredModel(model);
+  }
   override getConfiguredModel(): string | undefined { return OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === this.config.model) ? undefined : super.getConfiguredModel(); }
-  override getModelApi(model = this.config.model!): string | undefined { return OPENCODE_MODELS.find(profile => profile.id === model)?.api ?? OPENCODE_CLASSIFIER_MODELS.find(profile => profile.id === model)?.api; }
+  override getModelApi(model = this.config.model!): string | undefined { return this.#chatProfiles().find(profile => profile.id === model)?.api ?? OPENCODE_CLASSIFIER_MODELS.find(profile => profile.id === model)?.api; }
   override getPublishedModels(): readonly PublishedModelMetadata[] {
-    return OPENCODE_MODELS.map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow, maxOutputTokens: profile.maxOutputTokens,
+    return this.#chatProfiles().map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow, maxOutputTokens: profile.maxOutputTokens,
       ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}), thinkingLevelMap: { ...profile.thinkingLevelMap }, capabilities: { reasoning: true, imageInput: profile.declaredInput.includes('image'), toolCalls: true } }));
   }
   private classifiers(options?: SpecializedModelOptions): NativeClassifierProvider {
     const sessionId = options && nativeOpenCodeReplay.has(this) ? classifierSessionFor(options, this) : undefined;
-    return new StateImageClassifierProvider(this.config, this.config.baseUrl ?? 'https://opencode.ai/inference/systemone/v1', OPENCODE_CLASSIFIER_MODELS, sessionId);
+    return new StateImageClassifierProvider(this.config, this.#legacyBase ?? 'https://opencode.ai/inference/systemone/v1', OPENCODE_CLASSIFIER_MODELS, sessionId);
   }
   override getSpecializedModels(): SpecializedModel[] {
-    const native = this.classifiers().getSpecializedModels(), model = this.getConfiguredModel(); if (!model) return native;
+    const native = this.classifiers().getSpecializedModels(), model = this.getConfiguredModel(); if (!model || isZenGemini4(model)) return native;
     const profile = opencodeProfile(model); return [...native, { id: `${profile.id}:classifier`, model: profile.id, name: profile.name, provider: this.getProviderType(), type: 'classifier', virtual: true, api: profile.api,
       contextWindow: profile.contextWindow, ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}), imageInput: profile.declaredInput.includes('image') }];
   }
   async classifyNativeQuestions(request: NativeClassifierRequest, options?: SpecializedModelOptions): Promise<NativeClassifierResult> { return this.classifiers().classifyNativeQuestions(request, options); }
   override async classify(request: ClassificationRequest, options?: SpecializedModelOptions): Promise<ClassificationResult> {
+    if (isZenGemini4(request.model)) throw new Error('OpenCode chat model is not supported.');
     return OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers(options).classify(request, options) : super.classify(request, options);
   }
   override async classifyQuestions(request: QuestionClassificationRequest, options?: SpecializedModelOptions): Promise<QuestionClassificationResult> {
+    if (isZenGemini4(request.model)) throw new Error('OpenCode chat model is not supported.');
     return OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers(options).classifyQuestions(request, options) : super.classifyQuestions(request, options);
   }
   private conversation(messages: Message[], model: string, options?: ChatOptions): AiProvider {
     if (!this.validateConfig()) throw new Error('OpenCode API key is required.'); const profile = opencodeProfile(model);
     for (const message of messages) for (const image of messageImages(message)) { if (!profile.declaredInput.includes('image')) throw new Error('OpenCode chat model does not support images.'); if (!parseDataImage(image.url)) throw new Error('Invalid OpenCode image input.'); }
-    const baseUrl = this.config.baseUrl ?? (model === OPENCODE_DEFAULT_MODEL ? 'https://opencode.ai/inference/openai/v1' : OPENCODE_ZEN_BASE);
-    const config = { ...this.config, model, baseUrl }, native = nativeOpenCodeReplay.has(this);
+    const native = nativeOpenCodeReplay.has(this), gemini4 = isZenGemini4(model);
+    const baseUrl = gemini4 ? this.#gemini4Base
+      : this.#legacyBase ?? (model === OPENCODE_DEFAULT_MODEL ? 'https://opencode.ai/inference/openai/v1' : OPENCODE_ZEN_BASE);
+    if (gemini4) {
+      if (!native) throw new Error('OpenCode chat model is not supported.');
+      const host = new URL(baseUrl).hostname.replace(/\.+$/u, '');
+      if (host === 'googleapis.com' || host.endsWith('.googleapis.com')) throw new Error('Invalid OpenCode endpoint.');
+    }
+    const config = { ...this.config, model, baseUrl };
     if (profile.api === 'openai-responses') {
       const delegate = new OpenCodeResponsesProvider(config, options);
       if (native) nativeOpenCodeReplay.add(delegate);

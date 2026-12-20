@@ -5,6 +5,7 @@ import { copyThinkingBudgets, resolveThinkingBudget } from './thinking-budgets.j
 import { ProviderOutputBudgetError, type PreparedNativeOutputBudget } from './provider-output-budget.js';
 import { ProviderContextOverflowError } from './context-overflow.js';
 import { googleReplayParts } from './google-replay.js';
+import { GoogleBlockedResponseError } from './google-response-error.js';
 import { projectAssistantReplay } from './message-replay.js';
 
 export interface OpenCodeProfile {
@@ -20,6 +21,20 @@ export interface OpenCodeProfile {
   readonly declaredInputLimits?: Readonly<{ images: Readonly<{ resize: Readonly<{ maxWidth: number; maxHeight: number; maxBytes: number; jpegQuality: number }> }> }>;
 }
 export const OPENCODE_DEFAULT_MODEL = 'kimi-k3.1-pro';
+
+const zenGemini4 = ([['Argon', 4, 20, 0.2], ['Carbon', 4, 20, 0.2], ['Hydrogen', 1.5, 7.5, 0.075], ['Neon', 3, 15, 0.15]] as const)
+.map(([name, inputPerMillion, outputPerMillion, cacheReadPerMillion]): OpenCodeProfile => {
+  const pricing = { inputPerMillion, outputPerMillion, cacheReadPerMillion, cacheWritePerMillion: 0 };
+  return { id: `gemini-4-${name.toLowerCase()}`, name: `Gemini 4 ${name}`, api: 'google-generative-ai',
+    contextWindow: 1_048_576, maxOutputTokens: 65_536, reasoning: true, declaredInput: ['text', 'image'],
+    declaredPricing: pricing, pricing, declaredPricingTiers: [], thinkingMode: 'effort',
+    thinkingLevelMap: { off: null, minimal: null, low: 'low', medium: 'medium', high: 'high',
+      xhigh: name === 'Hydrogen' || name === 'Neon' ? 'xhigh' : null, max: null },
+    supportsReasoningEffort: true, supportsLongCacheRetention: true, allowEmptySignature: false,
+    requiresReasoningContent: false, deepseekThinking: false,
+    declaredInputLimits: { images: { resize: { maxWidth: 2000, maxHeight: 2000, maxBytes: 4718592, jpegQuality: 80 } } } };
+});
+export const isZenGemini4 = (model: string): boolean => zenGemini4.some(row => row.id === model);
 
 /** Pinned routed declarations; neither shared IDs nor free-looking names grant foreign policy or known zero pricing. */
 export const OPENCODE_MODELS: readonly OpenCodeProfile[] = Object.freeze(([
@@ -113,6 +128,7 @@ export const OPENCODE_MODELS: readonly OpenCodeProfile[] = Object.freeze(([
     thinkingMode: 'effort', supportsReasoningEffort: true, supportsLongCacheRetention: true, allowEmptySignature: false,
     requiresReasoningContent: false, deepseekThinking: false,
     declaredInputLimits: { images: { resize: { maxWidth: 2000, maxHeight: 2000, maxBytes: 4718592, jpegQuality: 80 } } } },
+  ...zenGemini4,
 ] satisfies OpenCodeProfile[]).map((row: OpenCodeProfile) => Object.freeze({ ...row, declaredInput: Object.freeze([...row.declaredInput]), declaredPricing: Object.freeze({ ...row.declaredPricing }),
   ...(row.pricing ? { pricing: Object.freeze({ ...row.pricing }) } : {}), thinkingLevelMap: Object.freeze({ ...row.thinkingLevelMap }),
   declaredPricingTiers: Object.freeze(row.declaredPricingTiers.map(tier => Object.freeze({ ...tier, pricing: Object.freeze({ ...tier.pricing }) }))),
@@ -122,8 +138,9 @@ const profiles = new Map(OPENCODE_MODELS.map(profile => [profile.id, profile]));
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const defaults = { minimal: 1024, low: 2048, medium: 8192, high: 16384 } as const;
 export function opencodeProfile(model: string): OpenCodeProfile { const profile = profiles.get(model); if (!profile) throw new Error('OpenCode chat model is not supported.'); return profile; }
-export function opencodeBase(baseUrl: string): string {
+export function opencodeBase(baseUrl: string, preservePrefix = false): string {
   try { const url = new URL(baseUrl); if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error();
+    if (preservePrefix) return url.href.replace(/\/+$/u, '');
     let path = url.pathname.replace(/\/+$/u, '').replace(/\/(?:messages|chat\/completions|responses)$/u, ''); if (!/\/v\d+$/u.test(path)) path += '/v1'; url.pathname = path; return url.href.replace(/\/+$/u, '');
   } catch { throw new Error('Invalid OpenCode endpoint.'); }
 }
@@ -258,7 +275,8 @@ export function opencodeStreamValidator(api: OpenCodeProfile['api'], nativeRepla
 
 export function opencodeFailure(error: unknown, signal?: AbortSignal): Error {
   if (signal?.aborted) return new Error('OpenCode request aborted.'); if (error instanceof ProviderContextOverflowError) return new ProviderContextOverflowError();
-  const fixed = ['OpenCode API key is required.', 'OpenCode chat model is not supported.', 'Invalid OpenCode thinking level.', 'Invalid OpenCode output limit.', 'OpenCode chat model does not support images.', 'Invalid OpenCode image input.', 'Invalid OpenCode request headers.', 'Invalid OpenCode chat response.', 'Unsupported OpenCode reasoning replay.'];
+  if (error instanceof GoogleBlockedResponseError) return new GoogleBlockedResponseError(error.phase, error.reason);
+  const fixed = ['Invalid OpenCode endpoint.', 'OpenCode API key is required.', 'OpenCode chat model is not supported.', 'Invalid OpenCode thinking level.', 'Invalid OpenCode output limit.', 'OpenCode chat model does not support images.', 'Invalid OpenCode image input.', 'Invalid OpenCode request headers.', 'Invalid OpenCode chat response.', 'Unsupported OpenCode reasoning replay.'];
   return new Error(error instanceof Error && fixed.includes(error.message) ? error.message : 'OpenCode chat request failed.');
 }
 
@@ -266,7 +284,8 @@ export function opencodeFailure(error: unknown, signal?: AbortSignal): Error {
 export function opencodeGoogleBody(profile: Pick<OpenCodeProfile, 'id' | 'maxOutputTokens' | 'thinkingLevelMap'>,
   level: PublishedThinkingLevel, messages: Message[], options?: ChatOptions, nativeOwner?: string, go = false): Record<string, unknown> {
   const model = profile.id, native = nativeOwner !== undefined;
-  const maximum = explicitLimit(profile, options, go) ?? (go ? profile.maxOutputTokens : undefined);
+  const current = go || isZenGemini4(model);
+  const maximum = explicitLimit(profile, options, go) ?? (current ? profile.maxOutputTokens : undefined);
   if (native) messages = messages.filter(message => message.role !== 'assistant' || !message.metadata?.outputError).map(message => projectAssistantReplay(message, nativeOwner, model, 'google-generative-ai'));
   const system = [options?.systemPrompt, ...messages.filter(message => message.role === 'system').map(message => message.content)].filter(Boolean).join('\n\n'), ids = new Map<string, string>();
   const contents = messages.filter(message => message.role !== 'system').map(message => {
@@ -281,7 +300,7 @@ export function opencodeGoogleBody(profile: Pick<OpenCodeProfile, 'id' | 'maxOut
     for (const call of message.toolCalls ?? []) parts.push({ functionCall: { name: call.name, args: call.input } });
     return { role: message.role === 'assistant' ? 'model' : 'user', parts };
   }).filter(content => !native || content.role !== 'model' || content.parts.length);
-  return { contents, ...(system ? { systemInstruction: { parts: [{ text: system }], ...(native ? { role: 'user' } : {}) } } : {}), generationConfig: { ...(options?.temperature === undefined ? {} : { temperature: options.temperature }), ...(maximum === undefined ? {} : { maxOutputTokens: maximum }), thinkingConfig: { ...(!go || options?.thinking !== undefined ? { includeThoughts: true } : {}), thinkingLevel: String(profile.thinkingLevelMap[level] ?? level).toUpperCase() } }, ...(options?.tools?.length ? { tools: [{ functionDeclarations: options.tools.map(tool => ({ name: tool.name, description: tool.description, parametersJsonSchema: tool.parameters })) }] } : {}) };
+  return { contents, ...(system ? { systemInstruction: { parts: [{ text: system }], ...(native ? { role: 'user' } : {}) } } : {}), generationConfig: { ...(options?.temperature === undefined ? {} : { temperature: options.temperature }), ...(maximum === undefined ? {} : { maxOutputTokens: maximum }), thinkingConfig: { ...(!current || options?.thinking !== undefined ? { includeThoughts: true } : {}), thinkingLevel: String(profile.thinkingLevelMap[level] ?? level).toUpperCase() } }, ...(options?.tools?.length ? { tools: [{ functionDeclarations: options.tools.map(tool => ({ name: tool.name, description: tool.description, parametersJsonSchema: tool.parameters })) }] } : {}) };
 }
 export function opencodeGoogleUsage(value: unknown, profile: Pick<OpenCodeProfile, 'pricing' | 'declaredPricingTiers'>): ChatResponse['usage'] {
   if (!record(value)) return undefined;

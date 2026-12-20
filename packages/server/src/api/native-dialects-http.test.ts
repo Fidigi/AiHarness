@@ -69,7 +69,8 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
   const gatewayChat = 'workers-ai/@cf/openai/gpt-oss-120b';
   const profiles = [
     { dialect: 'minimax', model: 'MiniMax-M2.7', api: 'a', count: 3 },
-    { dialect: 'opencode', model: 'gemini-3.1-pro', api: 'g', count: 81 },
+    { dialect: 'opencode', model: 'gemini-3.1-pro', api: 'g', count: 85 },
+    { dialect: 'opencode', name: 'zen-carbon', model: 'gemini-4-carbon', api: 'g', count: 85 },
     { dialect: 'opencode-go', model: 'hy4-flash', api: 'c', count: 33 },
     { dialect: 'opencode-go', name: 'go-argon', model: 'gemini-4-argon', api: 'g', count: 33 },
     { dialect: 'huggingface', model: 'Qwen/Qwen3.8-2.4T-A95B', api: 'c', count: 55 },
@@ -105,8 +106,8 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
         expect(request.url).toBe('/owned/v1/chat/completions');
         expect(body).toMatchObject({ reasoning_effort: 'none' }); expect(body).not.toHaveProperty('store');
       }
-      if (profile.model === 'gemini-4-argon') {
-        expect(request.url).toBe('/owned/models/gemini-4-argon:streamGenerateContent?alt=sse');
+      if (profile.model === 'gemini-4-argon' || profile.model === 'gemini-4-carbon') {
+        expect(request.url).toBe(`/owned/models/${profile.model}:streamGenerateContent?alt=sse`);
         expect(body.generationConfig).toEqual({ maxOutputTokens: 65536, thinkingConfig: { includeThoughts: true, thinkingLevel: 'LOW' } });
         expect(request.headers.authorization).toBeUndefined(); expect(request.headers['x-api-key']).toBeUndefined();
       }
@@ -134,7 +135,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
         { type: 'content_block_start', index: 0, content_block: { type: 'text', text: 'native-http-ok' } },
         { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 1 } }, { type: 'message_stop' }];
       const g = [{ candidates: [{ content: { role: 'model', parts: [{ text: 'native-http-ok' }] }, finishReason: 'STOP' }],
-        usageMetadata: model === 'gemini-4-argon' ? { promptTokenCount: 9, candidatesTokenCount: 2, cachedContentTokenCount: 4, totalTokenCount: 11 }
+        usageMetadata: model === 'gemini-4-argon' || model === 'gemini-4-carbon' ? { promptTokenCount: 9, candidatesTokenCount: 2, cachedContentTokenCount: 4, totalTokenCount: 11 }
           : { promptTokenCount: 4, candidatesTokenCount: 1, totalTokenCount: 5 } }];
       const r = [{ type: 'response.output_text.delta', delta: 'native-http-ok' }, { type: 'response.completed', response: { id: 'answer', model, usage: { input_tokens: 4, output_tokens: 1 } } }];
       const usage = { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 };
@@ -169,7 +170,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
         expect(imported.status).toBe(200); const models = await imported.json(); expect(models).toHaveLength(profile.count);
         if (profile.dialect === 'opencode-go') expect(models).toContainEqual(expect.objectContaining({ id: 'hy4-flash', contextWindow: 1048576, maxOutputTokens: 65536,
           capabilities: expect.objectContaining({ imageInput: true }), pricing: expect.objectContaining({ inputPerMillion: 0.07, outputPerMillion: 0.281, cacheReadPerMillion: 0.003 }) }));
-        if (profile.model === 'gemini-4-argon') expect(models).toContainEqual(expect.objectContaining({ id: profile.model, contextWindow: 1048576, maxOutputTokens: 65536,
+        if (profile.model === 'gemini-4-argon' || profile.model === 'gemini-4-carbon') expect(models).toContainEqual(expect.objectContaining({ id: profile.model, contextWindow: 1048576, maxOutputTokens: 65536,
           capabilities: expect.objectContaining({ imageInput: true }), pricing: expect.objectContaining({ inputPerMillion: 4, outputPerMillion: 20, cacheReadPerMillion: 0.2 }) }));
         if (profile.dialect === 'qwen-token-plan' || profile.dialect === 'qwen-token-plan-cn') {
           expect(models).toContainEqual(expect.objectContaining({ id: 'kimi-k2.7-code', contextWindow: 262144, maxOutputTokens: 16384 }));
@@ -191,7 +192,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
           expect(message).toMatchObject({ content: 'native-http-ok', provider: id, model: profile.model });
           if (profile.model === 'glm-5.4') expect(message.usage).toMatchObject({ totalTokens: 5, costUsd: expect.closeTo((4 * 1.4 + 4.4) / 1e6, 12) });
           if (profile.model === 'hy4-flash') expect(message.usage).toMatchObject({ totalTokens: 5, costUsd: expect.closeTo((4 * 0.07 + 0.281) / 1e6, 12) });
-          if (profile.model === 'gemini-4-argon') expect(message.usage).toMatchObject({ inputTokens: 5, cacheReadTokens: 4, outputTokens: 2, totalTokens: 11, costUsd: expect.closeTo(0.0000608, 12) });
+          if (profile.model === 'gemini-4-argon' || profile.model === 'gemini-4-carbon') expect(message.usage).toMatchObject({ inputTokens: 5, cacheReadTokens: 4, outputTokens: 2, totalTokens: 11, costUsd: expect.closeTo(0.0000608, 12) });
           if (profile.model === 'qwen4-max' || profile.model === gatewayChat) {
             if (!sessions.has(profile.model)) sessions.set(profile.model, run.sessionId);
             expect(run.sessionId).toBe(sessions.get(profile.model)); expect(message.usage).toMatchObject({ totalTokens: 5 });
@@ -210,7 +211,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       }
       await stop();
     }
-    expect(calls).toHaveLength(48); expect(fixtureError).toBeUndefined();
+    expect(calls).toHaveLength(51); expect(fixtureError).toBeUndefined();
     expect(calls.filter(call => call.model === 'glm-5.4')).toHaveLength(3);
     expect(calls.some(call => call.url?.endsWith('/v1/messages'))).toBe(true);
     expect(calls.some(call => call.url?.includes(':streamGenerateContent?alt=sse'))).toBe(true);

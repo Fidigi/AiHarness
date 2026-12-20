@@ -5926,10 +5926,10 @@ it('dispatches native OpenCode Zen through installed A/G/C/R/T declarations and 
     });await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
     const baseUrl='http://127.0.0.1:'+server.address().port+'/owned%2Fzen';
     try{
-      assert.equal(OPENCODE_MODELS.length,84);assert.equal(OPENCODE_MODELS.filter(p=>p.pricing).length,73);assert.equal(OPENCODE_CLASSIFIER_MODELS.length,5);assert.equal(ProviderFactory.has('opencode'),false);
+      assert.equal(OPENCODE_MODELS.length,88);assert.equal(OPENCODE_MODELS.filter(p=>p.pricing).length,77);assert.equal(OPENCODE_CLASSIFIER_MODELS.length,5);assert.equal(ProviderFactory.has('opencode'),false);
       for(const[model,api,rates]of[['claude-haiku-5-5','anthropic-messages',[.1,.5,.01,.125]],['gemini-3.1-pro','google-generative-ai',[2,12,.2,0]],['glm-5.3','openai-completions',[1.4,4.4,.26,0]],['gpt-6-luna','openai-responses',[.1,.5,.01,.125]]]){
         const google=api==='google-generative-ai',provider=new OpenCodeProvider({type:'anthropic',apiKey:key,model,baseUrl}),options={model:'',thinking:'high',sessionId:'installed-zen',cacheRetention:'long'},cost=((google?6:5)*rates[0]+(google?5:2)*rates[1]+4*rates[2]+(google?0:rates[3]))/1e6;
-        assert.equal(provider.getModelApi(model),api);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,81);assert.equal(getProviderPublishedModel('anthropic',model,provider).api,api);
+        assert.equal(provider.getModelApi(model),api);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,85);assert.equal(getProviderPublishedModel('anthropic',model,provider).api,api);
         const first=await provider.chat([input],options);let final;await provider.streamChat([input],async()=>{await Promise.resolve();provider.setConfiguredModel(model==='glm-5.3'?'claude-haiku-5-5':'glm-5.3');},v=>{final=v;},undefined,options);
         for(const result of[first,final]){assert.equal(result.model,model);assert.equal(result.api,api);assert.equal(result.usage.costUsd,cost);assert.equal(result.content,'Ready');}
         for(const call of calls.slice(-2)){assert.equal(call.model,model);assert.equal(call.headers['x-opencode-session'],'installed-zen');assert.equal(call.headers['session-id'],undefined);if(google){assert.equal(call.url,'/owned%2Fzen/v1/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse');assert.equal(call.headers['x-goog-api-key'],key);}else assert.equal(call.url,'/owned%2Fzen/v1/'+(api==='anthropic-messages'?'messages':api==='openai-completions'?'chat/completions':'responses'));}
@@ -6026,6 +6026,15 @@ it('dispatches native OpenCode Zen through installed A/G/C/R/T declarations and 
       assert.equal(result.isError,false);assert.equal(result.details.usage.totalTokens,12);assert(!JSON.stringify(result).includes(id));
       assert.equal(calls.length,2235);assert.equal(calls.at(-1).url,'/owned%2Fzen/v1/systemone');assert.equal(calls.at(-1).headers.authorization,'Bearer '+key);
       assert.equal(calls.at(-1).headers['x-opencode-session'],id);assert(!JSON.stringify(calls.at(-1).body).includes(id));
+      for(const suffix of ['argon','carbon','hydrogen','neon']){
+        const model='gemini-4-'+suffix,zen=new OpenCodeProvider({type:'opencode',apiKey:key,baseUrl:baseUrl+'/v1beta',model});
+        assert(!zen.getSpecializedModels().some(row=>row.virtual));
+        const reply=await zen.chat([input],{thinking:'xhigh'}),call=calls.at(-1);
+        assert.equal(reply.api,'google-generative-ai');assert.equal(call.headers['x-goog-api-key'],key);
+        assert.equal(call.url,'/owned%2Fzen/v1beta/models/'+model+':streamGenerateContent?alt=sse');
+        assert.equal(call.body.generationConfig.thinkingConfig.thinkingLevel,['neon','hydrogen'].includes(suffix)?'XHIGH':'HIGH');
+      }
+      assert.equal(calls.length,2239);
       console.log('native opencode zen installed OK');
     }finally{await closeProviderNetworkDispatchers();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
   `);
