@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SessionManager } from '@ai-harness/core';
 import type { ShellCommandSummary, ShellCommandWriter, TerminalUI } from '../tui/terminal-ui.js';
 import { InteractiveShellController } from './shell-controller.js';
+import { fileURLToPath } from 'node:url';
+import { probeShellRetention } from '../../../../tests/functional-parity/shell-retention-probe.js';
 
 const temporaryDirectories: string[] = [];
 
@@ -46,6 +48,10 @@ afterEach(async () => {
 });
 
 describe('InteractiveShellController', () => {
+  it.each(['regular', 'fullscreen'] as const)('reports missing full shell output on the emitted %s PTY', async mode => {
+    await probeShellRetention(process.execPath, [fileURLToPath(new URL('../../dist/index.js', import.meta.url))], os.tmpdir(), process.env.PATH!, mode);
+  }, 30_000);
+
   it('only consumes shell syntax and validates command/trust before execution', async () => {
     const context = await setup({ retainFullOutput: false });
     await expect(context.controller.handle('normal prompt')).resolves.toBe(false);

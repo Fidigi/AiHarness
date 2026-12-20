@@ -86,6 +86,7 @@ export interface ShellCommandRecord {
   excludedFromContext?: boolean;
   truncated?: boolean;
   downloadPath?: string;
+  fullOutputError?: string;
 }
 
 /** A single message in a conversation. */

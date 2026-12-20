@@ -22,7 +22,7 @@ import { releaseStableLockPath } from '../security/stable-lock.js';
 import { redactProviderConfig as sanitizeProviderConfig } from './serialization.js';
 import {
   captureLegacyCompactionPrefix, completeContextToolGroups, contextBoundaryMessageIds, legacyCompactionPrefixApplies,
-  legacyContextEntries, legacyRootBoundary, projectContextPath, projectSessionContext, readLegacyCompactionPrefix,
+  legacyContextEntries, legacyRootBoundary, projectContextPath, projectSessionContext, readLegacyCompactionPrefix, shellContextText,
   sessionContextPath, sessionEntryParent, sessionEntryPath,
 } from './session-context.js';
 import { SIDE_CHAT_KEY, SIDE_CHAT_BOUNDARY, SIDE_CHAT_CONTEXT, readSideChat, readSideChatOwnEntries } from './side-chat.js';
@@ -94,6 +94,7 @@ export interface CommandEntry extends SessionEntryBase {
   excludedFromContext?: boolean;
   truncated?: boolean;
   downloadPath?: string;
+  fullOutputError?: string;
 }
 
 /** Append-only, branch-relative model projection; never a transcript or billing mutation. */
@@ -200,9 +201,15 @@ const committedSessionEntries = new WeakMap<Session, SessionEntry[]>();
 // persistent journal. Only the concrete built-in disabled store is memory-only.
 const sessionStoreKinds = new WeakMap<JsonlSessionStore, 'native' | 'memory'>();
 
+function validOutputError(command: Pick<ShellCommandRecord, 'truncated' | 'downloadPath' | 'fullOutputError'>): boolean {
+  return command.fullOutputError === undefined || (command.truncated === true && command.downloadPath === undefined
+    && typeof command.fullOutputError === 'string' && /^E[A-Z0-9]{1,23}$/u.test(command.fullOutputError));
+}
+
 function readSessionEntry(line: string): SessionEntry | undefined {
   const entry: unknown = JSON.parse(line);
   if (!isSessionEntry(entry)) return undefined;
+  if (entry.type === 'command' && !validOutputError(entry)) delete entry.fullOutputError;
   if (entry.type === 'message') {
     readCopilotOpaqueRow(entry);
     if (entry.usage && outputTokenSubset(entry.usage.reasoningTokens, entry.usage.outputTokens) === undefined) delete entry.usage.reasoningTokens;
@@ -1028,6 +1035,7 @@ export class JsonlSessionStore {
             excludedFromContext: entry.excludedFromContext,
             truncated: entry.truncated,
             downloadPath: entry.downloadPath,
+            ...(entry.fullOutputError ? { fullOutputError: entry.fullOutputError } : {}),
           });
         }
       } else if (entry.type === 'metadata') {
@@ -2197,7 +2205,7 @@ export class SessionManager {
         || !isBoundedSessionString(command.cwd, 4_096)
         || (command.parentEntryId !== undefined && !isValidEntryId(command.parentEntryId))
         || !['queued', 'running', 'completed', 'failed', 'cancelled'].includes(command.status)
-        || (command.output !== undefined && typeof command.output !== 'string')) {
+        || !validOutputError(command) || (command.output !== undefined && typeof command.output !== 'string')) {
         throw new Error('Session command is invalid.');
       }
       entryIds.add(command.id);
@@ -2391,7 +2399,7 @@ export class SessionManager {
         || !Number.isFinite(command.durationMs) || command.durationMs < 0))
       || (command.excludedFromContext !== undefined && typeof command.excludedFromContext !== 'boolean')
       || (command.truncated !== undefined && typeof command.truncated !== 'boolean')
-      || (command.downloadPath !== undefined && !isBoundedSessionString(command.downloadPath, 4_096))
+      || !validOutputError(command) || (command.downloadPath !== undefined && !isBoundedSessionString(command.downloadPath, 4_096))
       || !['queued', 'running', 'completed', 'failed', 'cancelled'].includes(command.status)) {
       throw new Error('Session command is invalid.');
     }
@@ -2618,7 +2626,7 @@ export class SessionManager {
           type: 'message' as const,
           version: SESSION_SCHEMA_VERSION,
           role: 'user' as const,
-          content: `[Shell command]\n$ ${command.command}\n${command.output ?? ''}\n[exit ${command.exitCode ?? 'unknown'}]`,
+          content: shellContextText(command),
           timestamp: command.timestamp.getTime(),
           blocks: [{
             type: 'command' as const,
@@ -3821,6 +3829,7 @@ export class SessionManager {
           excludedFromContext: entry.excludedFromContext,
           truncated: entry.truncated,
           downloadPath: entry.downloadPath,
+          ...(entry.fullOutputError ? { fullOutputError: entry.fullOutputError } : {}),
         }];
       });
       session.commands = commands.length ? commands : undefined;
@@ -3945,7 +3954,8 @@ export class SessionManager {
         } else if (entry.type === 'command') {
           commands.push({ id: base.id, parentEntryId: base.parentEntryId, command: entry.command, cwd: entry.cwd,
             timestamp: new Date(entry.timestamp), status: entry.status, output: entry.output, exitCode: entry.exitCode,
-            durationMs: entry.durationMs, excludedFromContext: entry.excludedFromContext, truncated: entry.truncated });
+            durationMs: entry.durationMs, excludedFromContext: entry.excludedFromContext, truncated: entry.truncated,
+            ...(entry.fullOutputError ? { fullOutputError: entry.fullOutputError } : {}) });
         } else if (entry.type === 'loadout' || entry.type === 'custom') {
           // Preserve the graph position, not source-private extension state or request configuration.
           extra.push({ ...base, type: 'custom', customType: 'aih.recovered-history' });

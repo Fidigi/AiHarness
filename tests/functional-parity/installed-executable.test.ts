@@ -10,6 +10,7 @@ import { fixtureRoot, loadManifest, normalizeFixture, readExpected } from './har
 import { compilerNodeArgs, run as runInstalled, type Result } from './installed-process.js';
 import { bedrockText } from '../fixtures/bedrock-event-stream.js';
 import { probeTerminalProgram } from './terminal-program-probe.js';
+import { probeShellRetention } from './shell-retention-probe.js';
 
 const checkout = fileURLToPath(new URL('../..', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -1645,6 +1646,10 @@ await sdk.newSession();`);
       await vi.waitFor(() => expect(exited).toMatchObject({ exitCode: 0 }), { timeout: 10_000 });
     } finally { if (!exited) terminal.kill(); }
   }, 60_000);
+
+  it('keeps bounded shell output on the installed PATH-bin when temp storage fails', async () => {
+    await probeShellRetention('ai-harness', [], consumer, environment.PATH!, 'regular');
+  }, 30_000);
 
   it('resumes the installed PATH-bin terminal program with the advertised restrictions', async () => {
     await probeTerminalProgram('ai-harness', [], consumer, environment.PATH!, 'regular');

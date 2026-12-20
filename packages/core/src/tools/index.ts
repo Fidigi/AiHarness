@@ -73,6 +73,7 @@ export {
   formatProcessOutput,
   ProcessAbortedError,
   createTemporaryProcessOutput,
+  createShellOutputCapture,
   cleanupExpiredProcessOutputs,
   DEFAULT_PROCESS_OUTPUT_PREFIX,
   DEFAULT_PROCESS_OUTPUT_RETENTION_MS,
@@ -85,6 +86,7 @@ export type {
   ProcessOutputStream,
   TemporaryProcessOutput,
   TemporaryProcessOutputOptions,
+  ShellOutputRetention,
 } from './process-execution.js';
 export { parseShellCommandInput } from './shell-input.js';
 export type { ParsedShellCommandInput } from './shell-input.js';

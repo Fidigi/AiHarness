@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { truncateToolTail } from './truncation.js';
 import { access, mkdtemp, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,6 +16,7 @@ vi.mock('node:child_process', () => ({
 
 import {
   cleanupExpiredProcessOutputs,
+  createShellOutputCapture,
   createTemporaryProcessOutput,
   executeProcess,
 } from './process-execution.js';
@@ -36,6 +38,15 @@ function uncooperativeChild(): EventEmitter & {
     kill: vi.fn(() => true),
   });
 }
+
+it('keeps the UTF-8 suffix of an oversized line before trailing blank lines only', () => {
+  const line = 'é'.repeat(30_000) + 'END';
+  const tail = truncateToolTail(line + '\n \n\n');
+  expect(tail).toMatchObject({ partialLine: true, truncated: true, truncatedBy: 'bytes', outputLines: 3 });
+  expect(tail.content).toMatch(/éEND\n \n$/); expect(tail.outputBytes).toBeLessThanOrEqual(50 * 1024);
+  expect(tail.content).not.toContain('�');
+  expect(truncateToolTail(line + '\nkept\n')).toMatchObject({ content: 'kept', partialLine: false });
+});
 
 describe('executeProcess forced completion', () => {
   beforeEach(() => childProcessMocks.spawn.mockReset());
@@ -60,7 +71,41 @@ describe('executeProcess forced completion', () => {
   }, 4_000);
 });
 
+const output = vi.hoisted(() => ({ handle: undefined as import('node:fs/promises').FileHandle | undefined, path: '' }));
+vi.mock('node:fs/promises', async importOriginal => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>();
+  return { ...actual, open: async (...args: Parameters<typeof actual.open>) => {
+    const handle = await actual.open(...args);
+    if (String(args[0]).endsWith('/output.log')) { output.handle = handle; output.path = String(args[0]); }
+    return handle;
+  } };
+});
+
 describe('temporary process output cleanup', () => {
+  it.each(['write', 'close'])('removes partial output and only returns a safe code on %s failure', async phase => {
+    const capture = await createShellOutputCapture({});
+    const handle = output.handle!, close = handle.close.bind(handle);
+    const failure = Object.assign(new Error(`private: ${output.path}`), { code: 'ENOSPC' });
+    await capture.write('prefix');
+    if (phase === 'write') vi.spyOn(handle, 'writeFile').mockRejectedValueOnce(failure);
+    else vi.spyOn(handle, 'close').mockImplementationOnce(async () => { await close(); throw failure; });
+    await capture.write('tail'); await capture.write('more');
+    expect(await capture.finalize(true)).toEqual({ fullOutputError: 'ENOSPC' });
+    await expect(access(path.dirname(output.path))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('still enforces capture limits and option validation without a working temp directory', async () => {
+    const tmp = vi.spyOn(os, 'tmpdir').mockReturnValue(path.join(os.tmpdir(), `missing-shell-${process.pid}`));
+    try {
+      await expect(createShellOutputCapture({ prefix: '../bad-' })).rejects.toThrow('prefix is invalid');
+      const capture = await createShellOutputCapture({}), chunk = 'x'.repeat(1024 * 1024);
+      await expect(capture.write(chunk + 'x')).rejects.toThrow('chunk is invalid');
+      for (let index = 0; index < 64; index++) await capture.write(chunk);
+      await expect(capture.write('x')).rejects.toThrow('exceeded its size limit');
+      expect(await capture.finalize(false)).toEqual({});
+    } finally { tmp.mockRestore(); }
+  });
+
   it('removes only expired owned directories and never follows a matching symlink', async () => {
     const prefix = `aih-output-test-${process.pid}-${Date.now()}-`;
     const retentionMs = 60_000;

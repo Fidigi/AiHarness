@@ -4,6 +4,7 @@ import { normalizeExtensionShortcut, type ExtensionShortcut } from './shortcuts.
 import { copyExtensionInput, type ExtensionInputEvent, type ExtensionInputPatch } from './input-hooks.js';
 import { copyShellReplacement, type ExtensionShellEvent } from './shell-hooks.js';
 import type { ShellCommandReplacement } from '../tools/shell-command-runtime.js';
+import type { ShellOutputRetention } from '../tools/process-execution.js';
 import { AgentAbortError } from '../agent/agent-errors.js';
 import { bindExtensionHostControl, type ExtensionHostControl } from './host-control.js';
 import type { TerminalComponentRequester, WebPanelRequester } from './terminal-component.js';
@@ -833,19 +834,26 @@ export class ExtensionRegistry {
     });
   }
 
-  private readonly operatorShellContexts = new WeakMap<ExtensionRuntimeContext, AbortSignal | undefined>();
+  private readonly operatorShellContexts = new WeakMap<ExtensionRuntimeContext, {
+    admissionSignal?: AbortSignal;
+    finishOutput?: (truncated: boolean) => Promise<ShellOutputRetention>;
+  }>();
 
   /** Explicit operator entry; guest tool arguments never select this admission path. */
   executeOperatorShell(input: {command: string; excludeFromContext?: boolean; timeout?: number}, context: ExtensionRuntimeContext,
-    signal?: AbortSignal, admissionSignal?: AbortSignal): Promise<ExtensionToolResult> {
+    signal?: AbortSignal, admissionSignal?: AbortSignal,
+    finishOutput?: (truncated: boolean) => Promise<ShellOutputRetention>): Promise<ExtensionToolResult> {
     if (signal?.aborted || admissionSignal?.aborted) return Promise.reject(new AgentAbortError());
     const owned = {...context};
-    this.operatorShellContexts.set(owned,admissionSignal);
+    this.operatorShellContexts.set(owned, { admissionSignal, finishOutput });
     return this.executeTool('bash', input, owned, signal);
   }
 
   isOperatorShellContext(context: ExtensionRuntimeContext): boolean { return this.operatorShellContexts.has(context); }
-  operatorShellAdmissionSignal(context: ExtensionRuntimeContext): AbortSignal | undefined { return this.operatorShellContexts.get(context); }
+  operatorShellAdmissionSignal(context: ExtensionRuntimeContext): AbortSignal | undefined { return this.operatorShellContexts.get(context)?.admissionSignal; }
+  finishOperatorOutput(context: ExtensionRuntimeContext, truncated: boolean) {
+    return this.operatorShellContexts.get(context)?.finishOutput?.(truncated);
+  }
 
   async executeTool(
     name: string,
@@ -890,11 +898,11 @@ export class ExtensionRegistry {
     const hostTerminalComponent = context.requestTerminalComponent;
     const hostControl = context.hostControl;
     const admission = toolAdmissions.get(context);
-    const operatorShell = this.operatorShellContexts.has(context);
+    const operatorShell = this.operatorShellContexts.get(context);
     const operatorContext = operatorShell ? {cwd:context.cwd,currentSessionId:context.currentSessionId,
       sessionManager:context.sessionManager,isProjectTrusted:context.isProjectTrusted,projectTrusted:context.projectTrusted,
       onProcessOutput:context.onProcessOutput,processOutputPath:context.processOutputPath,notify:context.notify} : undefined;
-    const operatorAdmission = this.operatorShellContexts.get(context);
+    const operatorAdmission = operatorShell?.admissionSignal;
     const operatorExclusion = operatorShell ? (input as {excludeFromContext?: boolean}).excludeFromContext : undefined;
     const beforeSignal = operatorAdmission ? AbortSignal.any([...(signal ? [signal] : []),operatorAdmission]) : signal;
     const {sessionManager, currentSessionId, cwd}=context;
@@ -928,7 +936,7 @@ export class ExtensionRegistry {
         requestTerminalComponent: hostTerminalComponent, openWebPanel: undefined, hostControl };
       if (operatorShell) {
         Object.assign(executionContext,operatorContext);
-        this.operatorShellContexts.set(executionContext,operatorAdmission);
+        this.operatorShellContexts.set(executionContext, operatorShell);
       }
       if (operatorAdmission?.aborted) throw new AgentAbortError();
       if (signal?.aborted) throw new Error(`Tool execution aborted: ${name}`);
@@ -980,7 +988,8 @@ export class ExtensionRegistry {
         } : undefined;
         const owned = {...context, ...(request ? {requestTerminalComponent:bound} : {}), openWebPanel,
           ...(control ? {hostControl:bindExtensionHostControl(control,{sessionId:context.currentSessionId??'',cwd:context.cwd??''},lifetime)} : {})};
-        if (this.operatorShellContexts.has(context)) this.operatorShellContexts.set(owned,this.operatorShellContexts.get(context));
+        const operator = this.operatorShellContexts.get(context);
+        if (operator) this.operatorShellContexts.set(owned, operator);
         return await invoke(owned);
       }
       finally { operation.abort(); }

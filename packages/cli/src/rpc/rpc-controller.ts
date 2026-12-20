@@ -37,7 +37,8 @@ import {
   cleanupExpiredProcessOutputs,
   createProtocolModelDescriptor,
   createProviderBranchSummarizer,
-  createTemporaryProcessOutput,
+  createShellOutputCapture,
+  type ShellOutputRetention,
   discoverProviderModelIds,
   getPublishedModelMetadata,
   getProviderPublishedModel,
@@ -327,6 +328,7 @@ function toRpcBashMessage(command: ShellCommandRecord): Record<string, unknown> 
     cancelled: command.status === 'cancelled',
     truncated: command.truncated ?? false,
     ...(command.downloadPath ? { fullOutputPath: command.downloadPath } : {}),
+    ...(command.fullOutputError ? { fullOutputError: command.fullOutputError } : {}),
     ...(command.excludedFromContext !== undefined ? { excludeFromContext: command.excludedFromContext } : {}),
     timestamp: command.timestamp.getTime(),
   };
@@ -917,15 +919,14 @@ export class RpcController {
           const controller = new AbortController(), admissionSignal = this.hostControlLifetime.signal;
           const operatorContext = {...this.context.toolContext,currentSessionId:this.currentSessionId,
             provider:this.context.provider,providerName:this.context.providerName,hostControl:this.createHostControl(controller.signal)};
-          const outputCapture = await createTemporaryProcessOutput({
+          const outputCapture = await createShellOutputCapture({
             prefix: BASH_OUTPUT_DIRECTORY_PREFIX,
             retentionMs: fullOutputRetentionMs(this.context),
           });
-          const fullOutputPath = outputCapture.filePath;
           const capturedChunks: Buffer[] = [];
           let capturedBytes = 0;
           let captureTruncated = false;
-          let retainFullOutput = false;
+          let retention: Promise<ShellOutputRetention> | undefined;
           let bashOutputTail = Promise.resolve();
           const bashRedactor = this.context.createTextRedactor?.();
           const capture = (delta: string): void => {
@@ -955,10 +956,14 @@ export class RpcController {
               delta,
             });
           };
-          const flushOutput = async (): Promise<void> => {
+          // The built-in tool journals inside executeOperatorShell. Close before publishing
+          // a path there; replacement tools and the RPC reply use the same receipt.
+          const finishOutput = (truncated?: boolean) => retention ??= (async () => {
+            await bashOutputTail;
             const finalDelta = bashRedactor?.flush() ?? '';
             if (finalDelta) await deliverOutput(finalDelta);
-          };
+            return outputCapture.finalize(truncated ?? (captureTruncated || truncateToolTail(capturedOutput()).truncated));
+          })();
           let finishBash!: () => void;
           const bashDone = new Promise<void>(resolve => { finishBash = resolve; });
           const activeBash: ActiveBash = { controller, done: bashDone };
@@ -969,42 +974,38 @@ export class RpcController {
               excludeFromContext: request.excludeFromContext === true,
             }, {
               ...operatorContext,
-              processOutputPath: fullOutputPath,
+              processOutputPath: undefined,
               onProcessOutput: delta => {
                 bashOutputTail = bashOutputTail.then(() => deliverOutput(
                   bashRedactor?.push(delta) ?? this.context.redactText?.(delta) ?? delta,
                 ));
                 return bashOutputTail;
               },
-            }, controller.signal, admissionSignal);
-            await bashOutputTail;
-            await flushOutput();
+            }, controller.signal, admissionSignal, finishOutput);
             const safeResult = this.context.redactJson?.(result) ?? result;
             const details = safeResult.details && typeof safeResult.details === 'object'
               ? safeResult.details as Record<string, unknown>
               : {};
             const truncated = details.truncated === true;
-            retainFullOutput = truncated;
+            const receipt = await finishOutput(truncated);
             return success(id, command, {
               output: safeResult.content,
               exitCode: typeof details.exitCode === 'number' ? details.exitCode : safeResult.isError ? 1 : 0,
               cancelled: false,
               truncated,
-              ...(truncated ? { fullOutputPath } : {}),
+              ...receipt,
             });
           } catch (error) {
             if (controller.signal.aborted || error instanceof ProcessAbortedError || error instanceof AgentAbortError) {
-              await bashOutputTail;
-              await flushOutput();
+              const receipt = await finishOutput();
               const truncation = truncateToolTail(capturedOutput());
               const truncated = captureTruncated || truncation.truncated;
-              retainFullOutput = truncated;
               return success(id, command, {
                 output: truncation.content,
                 exitCode: 130,
                 cancelled: true,
                 truncated,
-                ...(truncated ? { fullOutputPath } : {}),
+                ...receipt,
               });
             }
             throw error;
@@ -1012,7 +1013,7 @@ export class RpcController {
             if (this.activeBash === activeBash) this.activeBash = undefined;
             try {
               await bashOutputTail.catch(() => undefined);
-              await outputCapture.finalize(retainFullOutput).catch(() => undefined);
+              await outputCapture.finalize(false).catch(() => undefined);
             } finally {
               finishBash();
             }

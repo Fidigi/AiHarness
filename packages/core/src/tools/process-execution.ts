@@ -458,6 +458,47 @@ function scheduleOutputRemoval(
   timer.unref();
 }
 
+export interface ShellOutputRetention {
+  fullOutputPath?: string;
+  fullOutputError?: string;
+}
+
+// Only storage I/O can degrade to a bounded in-memory tail. Invalid options, unsafe
+// identities, collisions and resource-limit errors still stop the operation.
+function storageError(error: unknown): string {
+  const code = (error as NodeJS.ErrnoException)?.code;
+  if (code && ['ENOSPC', 'EDQUOT', 'EROFS', 'EACCES', 'EPERM', 'ENOENT', 'ENOTDIR', 'EIO', 'EFBIG'].includes(code)) return code;
+  throw error;
+}
+
+/** Operator shell capture. A path is publishable only after all writes and close succeed. */
+export async function createShellOutputCapture(options: TemporaryProcessOutputOptions) {
+  let file: TemporaryProcessOutput | undefined, failure: string | undefined, bytes = 0;
+  try { file = await createTemporaryProcessOutput(options); }
+  catch (error) { failure = storageError(error); }
+  let finished: Promise<ShellOutputRetention> | undefined;
+  async function finish(retain: boolean): Promise<ShellOutputRetention> {
+    let path: string | undefined;
+    try { path = await file?.finalize(retain && !failure); }
+    catch (error) { failure = storageError(error); }
+    if (!retain) return {};
+    return failure ? { fullOutputError: failure } : { fullOutputPath: path };
+  }
+  return {
+    async write(chunk: string): Promise<void> {
+      if (finished) throw new Error('Temporary process output is already closed.');
+      const size = Buffer.byteLength(chunk);
+      if (size > 1024 * 1024) throw new Error('Temporary process output chunk is invalid.');
+      bytes += size;
+      if (bytes > MAX_TEMPORARY_OUTPUT_BYTES) throw new Error('Temporary process output exceeded its size limit.');
+      if (failure) return;
+      try { await file!.write(chunk); }
+      catch (error) { failure = storageError(error); }
+    },
+    finalize(retain: boolean) { return finished ??= finish(retain); },
+  };
+}
+
 export async function createTemporaryProcessOutput(
   options: TemporaryProcessOutputOptions = {},
 ): Promise<TemporaryProcessOutput> {
@@ -505,8 +546,12 @@ export async function createTemporaryProcessOutput(
         await writeTail;
         const activeHandle = handle;
         handle = undefined;
-        await activeHandle?.close();
-        if (!retain) {
+        try { await activeHandle?.close(); }
+        catch (error) {
+          await removeIdentifiedOutputDirectory(outputDirectory, directoryIdentity);
+          throw error;
+        }
+        if (!retain || writeFailed) {
           await removeIdentifiedOutputDirectory(outputDirectory, directoryIdentity);
           return undefined;
         }

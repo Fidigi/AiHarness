@@ -818,6 +818,8 @@ export async function registerWorkspaceTools(
       const startedAt = Date.now();
       let result: ProcessResult;
       const operator = registry.isOperatorShellContext(context);
+      const finishOutput = (truncated: boolean) => registry.finishOperatorOutput(context, truncated)
+        ?? { fullOutputPath: truncated ? context.processOutputPath : undefined, fullOutputError: undefined };
       let operationSignal = signal, remainingTimeout = requestedTimeout, capturedBytes = 0, captureTruncated = false;
       const captured: Buffer[] = [];
       const capturedOutput = () => Buffer.concat(captured,capturedBytes).toString('utf8');
@@ -887,9 +889,7 @@ export async function registerWorkspaceTools(
       } catch (error) {
         const abortedResult = error instanceof ProcessAbortedError ? error.result : undefined;
         const partial = abortedResult ? processOutput(abortedResult) : undefined;
-        const fullOutputPath = partial?.details.truncated && context.processOutputPath
-          ? context.processOutputPath
-          : undefined;
+        const { fullOutputPath, fullOutputError } = await finishOutput(Boolean(partial?.details.truncated));
         if (context.currentSessionId) {
           await context.sessionManager.addCommand(context.currentSessionId, {
             command,
@@ -901,14 +901,13 @@ export async function registerWorkspaceTools(
             excludedFromContext,
             ...(partial ? { truncated: Boolean(partial.details.truncated) } : {}),
             ...(fullOutputPath ? { downloadPath: fullOutputPath } : {}),
+            ...(fullOutputError ? { fullOutputError } : {}),
           });
         }
         throw error;
       }
       const formatted = processOutput(result);
-      const fullOutputPath = formatted.details.truncated && context.processOutputPath
-        ? context.processOutputPath
-        : undefined;
+      const { fullOutputPath, fullOutputError } = await finishOutput(formatted.details.truncated);
       if (context.currentSessionId) {
         await context.sessionManager.addCommand(context.currentSessionId, {
           command,
@@ -920,6 +919,7 @@ export async function registerWorkspaceTools(
           excludedFromContext,
           truncated: Boolean(formatted.details.truncated),
           ...(fullOutputPath ? { downloadPath: fullOutputPath } : {}),
+          ...(fullOutputError ? { fullOutputError } : {}),
         });
       }
       return {
@@ -928,6 +928,7 @@ export async function registerWorkspaceTools(
         details: {
           ...formatted.details,
           ...(fullOutputPath ? { fullOutputPath } : {}),
+          ...(fullOutputError ? { fullOutputError } : {}),
         },
       };
     };

@@ -48,6 +48,7 @@ export interface ShellCommandSummary {
   exitCode?: number;
   truncated: boolean;
   fullOutputPath?: string;
+  fullOutputError?: string;
 }
 
 export interface ShellCommandWriter {
@@ -408,7 +409,9 @@ export class TerminalUI {
           ? 'cancelled'
           : `exit ${summary.exitCode ?? 'unknown'}`;
         process.stdout.write(chalk.dim(`[${status}${summary.truncated ? ' · truncated' : ''}]\n`));
-        if (summary.fullOutputPath) {
+        if (summary.fullOutputError) {
+          process.stdout.write(chalk.dim(`[Full output unavailable: ${this.safeText(summary.fullOutputError)}]\n`));
+        } else if (summary.fullOutputPath) {
           process.stdout.write(chalk.dim(`[full output: ${this.safeText(summary.fullOutputPath)}]\n`));
         }
         process.stdout.write('\n');

@@ -343,7 +343,8 @@ export class FullscreenUI extends TerminalUI {
         const status = summary.status === 'cancelled'
           ? 'annulée'
           : `code ${summary.exitCode ?? 'inconnu'}`;
-        const details = [status, summary.truncated ? 'tronquée' : undefined].filter(Boolean).join(' · ');
+        const details = [status, summary.truncated ? 'tronquée' : undefined,
+          summary.fullOutputError ? `sortie complète indisponible : ${this.safeText(summary.fullOutputError)}` : undefined].filter(Boolean).join(' · ');
         this.updateScreenEntry(
           entry,
           `$ ${safeCommand}\n(${policy})\n${outputBounded ? '[… sortie précédente masquée …]\n' : ''}${output || '(aucune sortie)'}\n[${details}]${summary.fullOutputPath ? `\n[sortie complète : ${this.safeText(summary.fullOutputPath)}]` : ''}`,
