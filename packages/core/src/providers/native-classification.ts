@@ -22,7 +22,7 @@ export interface NativeClassifierResult {
   provider: string;
   model: string;
   answers: Record<string, NativeClassifierAnswer>;
-  /** Bounded provider generation identifier when available on the direct OpenRouter SDK. */
+  /** Optional bounded System One generation identifier, not a continuation token. */
   responseId?: string;
   usage?: TokenUsage;
   stopReason: 'stop' | 'error' | 'aborted';

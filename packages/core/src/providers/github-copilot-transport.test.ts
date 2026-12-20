@@ -875,10 +875,11 @@ describe('Copilot Decisions', () => {
           expect(body).toMatchObject({ model, input: [{ role: 'user', content: [{ type: 'input_text', text: '{"probe":true}' },
             { type: 'input_image', image_url: image.url }] }], questions: [{ name: 'approved', type: 'predicate' }] });
         } else expect(body).toEqual({ model, state: { probe: true }, questions: { approved: { type: 'noul', instructions: 'Approved?', criteria: { true: 'true', false: 'false' } } } });
-        return Response.json({ answers: decisions ? [{ name: 'approved', type: 'predicate', probability: 0.75 }]
+        return Response.json({ id: 'gen-not-authorized', answers: decisions ? [{ name: 'approved', type: 'predicate', probability: 0.75 }]
           : { approved: { type: 'noul', noul: 0.75 } }, usage });
       });
       const result = await sdk.classifyQuestions({ model, state: { probe: true }, questions: question, ...(decisions ? { images } : {}) });
+      expect(result).not.toHaveProperty('responseId');
       expect(result.answers).toEqual(answer);
       expect(result.usage).toMatchObject({ inputTokens: 271996, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 272003 });
       expect(result.usage?.costUsd).toBeCloseTo(decisions ? 0.0544002 : 0.011423832, 12);

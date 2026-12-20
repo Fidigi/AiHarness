@@ -164,12 +164,13 @@ describe('native OpenAI Decisions', () => {
 
   it('keeps finite numeric choices distinct from native scores and authentic failed guest accounting once', async () => {
     let malformed = false;
-    const { provider, calls } = await fixture(response => response.end(JSON.stringify({ answers: malformed ? [] : [
+    const { provider, calls } = await fixture(response => response.end(JSON.stringify({ id: 'gen-not-authorized', answers: malformed ? [] : [
       { name: 'approved', type: 'predicate', probability: 0.5 },
       { name: 'severity', type: 'choice', choice: '2', confidence: 0.8, probabilities: [{ value: '1', probability: 0.2 }, { value: '2', probability: 0.8 }] },
     ], usage: { input_tokens: 10, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } })));
     const request = { model, state: false, questions: { approved: { type: 'boolean' as const, prompt: 'Approved?' }, severity: { type: 'score' as const, prompt: 'Severity?', values: [1, 2] } }, images: [png] };
     const result = await new SpecializedModels(provider).classifyQuestions(request);
+    expect(result).not.toHaveProperty('responseId');
     expect(result.answers).toEqual({ approved: { value: true, probabilities: [{ value: true, probability: 0.5 }, { value: false, probability: 0.5 }] },
       severity: { value: 2, probabilities: [{ value: 1, probability: 0.2 }, { value: 2, probability: 0.8 }] } });
     expect(calls[0].body).toMatchObject({ input: [{ role: 'user', content: [{ type: 'input_text', text: 'false' }, { type: 'input_image' }] }],

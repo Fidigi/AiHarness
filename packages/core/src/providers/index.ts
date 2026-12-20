@@ -77,7 +77,7 @@ import { isCopilotMessagesToolHistoryModel, prepareCopilotMessagesHistory, type 
 import { createMistralCapture, mistralReplayMessages } from './mistral-replay.js';
 import { MISTRAL_DEFAULT_MODEL } from './mistral-metadata.js';
 import { GITHUB_COPILOT_MODELS, GITHUB_COPILOT_CLASSIFIERS, githubCopilotClassifierAccount, githubCopilotModel, githubCopilotAccountModels, githubCopilotRoute, githubCopilotHeaders, githubCopilotCompletionsBody, githubCopilotResponsesBody, githubCopilotManagedResponsesEffort, githubCopilotMessagesEffortFraming, githubCopilotMessagesBody, githubCopilotMessageHeaders, githubCopilotCompletionsValidator, githubCopilotPromptCache, type GitHubCopilotChatOptions } from './github-copilot.js';
-import { subscriptionToolWitness, type ProviderOAuthCredential } from './credentials.js';
+import { redactCredentialText, subscriptionToolWitness, type ProviderOAuthCredential } from './credentials.js';
 import { OPENAI_CODEX_MODELS, OPENAI_CODEX_MODELS_URL, OPENAI_CODEX_RESPONSES_URL, openAICodexModel, openAICodexCredential, openAICodexHeaders, openAICodexBody, openAICodexAccountModels, openAICodexManagedEffort, type OpenAICodexChatOptions } from './openai-codex.js';
 import { providerSseFrames } from './sse-frames.js';
 import { OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, OPENCODE_DEFAULT_MODEL, type OpenCodeProfile, isZenGemini4, opencodeProfile, opencodeBase, opencodeHeaders, prepareOpenCodeMessage, prepareOpenCodeChat, prepareOpenCodeResponse, prepareOpenCodeOutputBudget, opencodeUsage, mergeOpenCodeUsage, opencodeReasoning, validateOpenCodeMessage, validateOpenCodeChat, opencodeMessageText, opencodeStreamValidator, opencodeFailure, opencodeGoogleBody, opencodeGoogleUsage, opencodeThinking } from './opencode.js';
@@ -134,7 +134,7 @@ import { googleResponseBlocks, appendGoogleResponseBlocks, googleReplayParts, ty
 import { assertGoogleResponseNotBlocked } from './google-response-error.js';
 import { applyGoogleNativeGenerationConfig, applyGoogleToolPolicy, applyGoogleToolHistory, googleModernTools, googlePublishedProfiles, hasGoogleProfile, googleProfileUsage, type GoogleNativeScope } from './google-profiles.js';
 import { captureNativeConfiguredModel, registerNativeOutputBudget } from './provider-output-budget.js';
-import { classifierSessionFor } from './classifier-affinity.js';
+import { classifierGenerations, classifierSessionFor } from './classifier-affinity.js';
 export type { ThinkingBudgets } from './thinking-budgets.js';
 import {
   validateClassificationRequest, validateImageGenerationRequest, validateGeneratedImages, SpecializedModelError,
@@ -2516,8 +2516,15 @@ export class CloudflareWorkersAiChatProvider extends OpenAiProvider {
 
 /** Shared bounded native questions/answers; service identity owns wire shape and pricing. */
 class NativeClassifierProvider extends AiProvider {
+  readonly #systemOneIds: boolean;
   constructor(config: ProviderConfig, private readonly service: 'TypeSafe' | 'Cloudflare Workers AI' | 'OpenAI Decisions' | 'OpenRouter classifiers' | 'System One' | 'Vercel AI Gateway classifiers', private readonly endpoint: string,
-    private readonly bound?: { profiles: readonly BoundClassifierProfile[]; stateImageUrls?: boolean; openCodeSessionId?: string }) { super(config); }
+    private readonly bound?: { profiles: readonly BoundClassifierProfile[]; stateImageUrls?: boolean; openCodeSessionId?: string }) {
+    super(config);
+    // Copilot also uses a TypeSafe-shaped delegate, but not the System One result contract.
+    const owner: Function = new.target;
+    this.#systemOneIds = owner === TypesafeProvider || owner === CloudflareWorkersAiProvider
+      || owner === OpenRouterClassifiersProvider || owner === StateImageClassifierProvider || owner === VercelGatewayClassifierDelegate;
+  }
   private profiles() {
     if (this.bound) return this.bound.profiles;
     if (this.service === 'TypeSafe') return [TYPESAFE_CLASSIFIER_MODEL];
@@ -2553,10 +2560,8 @@ class NativeClassifierProvider extends AiProvider {
       const questions = Object.fromEntries(Object.entries(request.questions).map(([id, question]) => [id,
         question.type === 'bool' ? { ...question, type: 'noul' } : question]));
       phase = 'dispatch';
-      const key = this.config.apiKey;
       const body = await this.classifyNative(request.model, request.state, questions, options.signal, images);
-      if (this.service === 'OpenRouter classifiers' && typeof body.id === 'string'
-        && /^[A-Za-z0-9][A-Za-z0-9._-]{0,255}(?![\s\S])/u.test(body.id) && (!key || !body.id.includes(key))) result.responseId = body.id;
+      if (body.responseId) result.responseId = body.responseId;
       const usage = this.usage(body.usage, request.model);
       if (usage) result.usage = usage;
       phase = 'answers';
@@ -2587,7 +2592,7 @@ class NativeClassifierProvider extends AiProvider {
   }
   private answers(value: unknown): unknown { return this.service === 'OpenAI Decisions' ? decisionsAnswers(value) : value; }
   private async classifyNative(model: string, state: unknown, questions: Record<string, NativeWireQuestion>, signal?: AbortSignal,
-    images?: import('./specialized-models.js').GeneratedImage[]): Promise<Record<string, unknown>> {
+    images?: import('./specialized-models.js').GeneratedImage[]): Promise<{ answers: unknown; usage: unknown; responseId?: string }> {
     if (signal?.aborted) throw new Error(`${this.errorLabel()} request cancelled.`);
     if (!this.validateConfig()) throw new Error(`${this.service} API key is required.`);
     if (!this.getSpecializedModels().some(profile => profile.id === model)) throw new Error('Classification model is not available.');
@@ -2627,16 +2632,32 @@ class NativeClassifierProvider extends AiProvider {
       else throw new Error('Invalid Cloudflare Workers AI response.');
     }
     if (signal?.aborted) throw new SpecializedModelError(`${this.errorLabel()} request cancelled.`, this.usage(result.usage, model));
-    return result;
+    const id = result.id;
+    let responseId: string | undefined;
+    if (this.#systemOneIds && typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,255}(?![\s\S])/u.test(id)
+      && (this.service === 'OpenRouter classifiers' || this.profiles().some(row => row.id === model))) {
+      const secrets = [headers.get('authorization')!.slice(7)];
+      headers.forEach((value, name) => { if (!['accept', 'content-type', 'authorization'].includes(name)) secrets.push(value); });
+      try { if (redactCredentialText(id, secrets) === id) responseId = id; }
+      catch { /* Optional metadata is withheld when it cannot be screened. */ }
+    }
+    return { answers: result.answers, usage: result.usage, responseId };
   }
-  private decode<T extends object>(result: Record<string, unknown>, model: string, count: number,
-    read: (answers: Record<string, unknown>) => T): T & { usage?: TokenUsage } {
-    const usage = this.usage(result.usage, model);
+  private decode<T extends object>(result: { answers: unknown; usage: unknown; responseId?: string }, model: string, count: number,
+    options: SpecializedModelOptions, read: (answers: Record<string, unknown>) => T): T & { usage?: TokenUsage; responseId?: string } {
+    const usage = this.usage(result.usage, model), id = result.responseId;
+    const identified = <R extends object>(value: R): R => {
+      if (id) {
+        Object.assign(value, { responseId: id });
+        classifierGenerations.set(value, { dispatch: options, id });
+      }
+      return value;
+    };
     try {
       const answers = this.answers(result.answers);
       if (!this.record(answers) || Object.keys(answers).length !== count) this.invalid();
-      return { ...read(answers), usage };
-    } catch { throw new SpecializedModelError(`Invalid ${this.errorLabel()} response.`, usage); }
+      return identified({ ...read(answers), usage });
+    } catch { throw identified(new SpecializedModelError(`Invalid ${this.errorLabel()} response.`, usage)); }
   }
   private record(value: unknown): value is Record<string, unknown> { return value !== null && typeof value === 'object' && !Array.isArray(value); }
   private invalid(): never { throw new Error(`Invalid ${this.errorLabel()} response.`); }
@@ -2692,7 +2713,7 @@ class NativeClassifierProvider extends AiProvider {
     request = { model: request.model, input: request.input, labels: [...request.labels] };
     const result = await this.classifyNative(request.model, { input: request.input }, { label: { type: 'choice', instructions: 'Select the label for the input.',
       criteria: Object.fromEntries(request.labels.map(label => [label, label])) } }, options.signal, images);
-    return this.decode(result, request.model, 1, answers => ({ label: this.choice(answers.label, request.labels).value }));
+    return this.decode(result, request.model, 1, options, answers => ({ label: this.choice(answers.label, request.labels).value }));
   }
   override async classifyQuestions(request: QuestionClassificationRequest, options: SpecializedModelOptions = {}): Promise<QuestionClassificationResult> {
     request = copyQuestionClassificationRequest(request);
@@ -2704,7 +2725,7 @@ class NativeClassifierProvider extends AiProvider {
     const state = this.service === 'OpenAI Decisions' || this.bound?.stateImageUrls
       || (this.service === 'OpenRouter classifiers' && images?.length) || this.record(request.state) ? request.state : { input: request.state };
     const result = await this.classifyNative(request.model, state, questions, options.signal, images);
-    return this.decode(result, request.model, Object.keys(questions).length, native => {
+    return this.decode(result, request.model, Object.keys(questions).length, options, native => {
       const answers = Object.fromEntries(Object.entries(request.questions).map(([id, question]) => {
         const value = native[id];
         if (question.type === 'boolean') {

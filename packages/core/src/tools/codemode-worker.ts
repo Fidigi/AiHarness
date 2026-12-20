@@ -78,6 +78,11 @@ const reportDeadline = () => parentPort.postMessage({ type: 'failed', error: 'Co
     if (!promise) return;
     pending.delete(message.id);
     const value = message.error ? guestError(message.error) : vm.newString(message.value);
+    if (message.error && message.responseId) {
+      const id = vm.newString(message.responseId);
+      vm.setProp(value, 'responseId', id);
+      id.dispose();
+    }
     if (message.error) promise.reject(value); else promise.resolve(value);
     value.dispose();
     promise.dispose();

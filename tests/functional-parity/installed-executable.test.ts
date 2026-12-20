@@ -3859,7 +3859,12 @@ it('dispatches native OpenRouter classifiers through installed declarations, nat
       // @ts-expect-error SDK prices are readonly too
       OPENROUTER_CLASSIFIER_MODELS[0].pricing.inputPerMillion = 999;
     }
-    void result.then(value => { const id: string | undefined = value.responseId; void id; }); void bridge;
+    void result.then(value => { const id: string | undefined = value.responseId; void id; });
+    function ids(label: import('@ai-harness/core').ClassificationResult, answers: import('@ai-harness/core').QuestionClassificationResult,
+      failure: import('@ai-harness/core').SpecializedModelError): Array<string | undefined> {
+      return [label.responseId, answers.responseId, failure.responseId];
+    }
+    void bridge; void ids;
   `);
   const types = await succeed(process.execPath, [compiler, '--noEmit', '--strict', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--types', 'node', 'router-classifiers-public.ts'], consumer, environment);
   expect(types.stdout).toBe(''); expect(types.stderr).toBe('');
@@ -3896,10 +3901,12 @@ it('dispatches native OpenRouter classifiers through installed declarations, nat
       assert.deepEqual(calls[0].body.state, [{ type: 'image_url', image_url: { url: 'data:image/png;base64,' + png } }, {}]);
       assert.deepEqual(result.usage, { inputTokens: 5, outputTokens: 2, totalTokens: 12, cacheReadTokens: 4, cacheWriteTokens: 1, costUsd: 0.004 });
       const finite = { model: request.model, state: {}, questions: { approved: { type: 'boolean', prompt: 'Approved?' } } };
-      assert.equal((await new SpecializedModels(provider).classifyQuestions(finite)).answers.approved.value, true);
+      const receipt = await new SpecializedModels(provider).classifyQuestions(finite);
+      assert.equal(receipt.answers.approved.value, true); assert.equal(receipt.responseId, 'gen-installed-usage');
       malformed = true;
       await assert.rejects(new SpecializedModels(provider).classifyQuestions(finite), error => {
-        assert.ok(error instanceof SpecializedModelError); assert.equal(error.usage.totalTokens, 12); return true;
+        assert.ok(error instanceof SpecializedModelError); assert.equal(error.usage.totalTokens, 12);
+        assert.equal(error.responseId, 'gen-installed-usage'); return true;
       });
       const failed = await runCodemode({ code: 'store("bad",true); await models.classifyQuestions(' + JSON.stringify(finite) + ')',
         context: { provider }, tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });

@@ -2,7 +2,7 @@ import type { AiProvider } from './index.js';
 import type { ModelPricing, TokenUsage } from '../types/index.js';
 import { copyQuestionClassificationRequest, copyQuestionAnswers, type QuestionClassificationRequest, type QuestionClassificationResult } from './classification-questions.js';
 import { calculatePublishedModelCost } from './model-metadata.js';
-import { codemodeClassifierAffinity } from './classifier-affinity.js';
+import { classifierGenerations, codemodeClassifierAffinity } from './classifier-affinity.js';
 import { withdrawnOperation } from './specialized-withdrawals.js';
 
 /** AiHarness-owned SDK contract. Descriptors never contain endpoints or credentials. */
@@ -10,7 +10,7 @@ export type SpecializedModelType = 'classifier' | 'image';
 export interface SpecializedModel { id: string; type: SpecializedModelType; provider: string; model: string; virtual?: boolean; imageInput?: boolean;
   name?: string; api?: string; contextWindow?: number; pricing?: ModelPricing }
 export interface ClassificationRequest { model: string; input: string; labels: string[]; images?: GeneratedImage[] }
-export interface ClassificationResult { label: string; usage?: TokenUsage }
+export interface ClassificationResult { label: string; usage?: TokenUsage; responseId?: string }
 export interface ImageGenerationRequest {
   model: string; prompt: string; count?: number; size?: '256x256' | '512x512' | '1024x1024';
   aspectRatio?: string; resolution?: '1K' | '2K' | '4K'; images?: GeneratedImage[];
@@ -19,14 +19,15 @@ export interface GeneratedImage { mediaType: 'image/png' | 'image/jpeg' | 'image
 export interface ImageGenerationResult { images: GeneratedImage[]; usage?: TokenUsage }
 /** The host SDK may bind an operation's physical API independently of its model ID. */
 export interface SpecializedModelOptions { signal?: AbortSignal; api?: string }
-function classifierDispatch(options: SpecializedModelOptions, signal: AbortSignal, { provider, model }: ResolvedSpecializedModel): SpecializedModelOptions {
-  const dispatch = { signal, ...(model.api ? { api: model.api } : {}) };
+function classifierDispatch(options: SpecializedModelOptions, dispatch: SpecializedModelOptions, { provider, model }: ResolvedSpecializedModel): SpecializedModelOptions {
+  if (model.api) dispatch.api = model.api;
   const binding = codemodeClassifierAffinity.get(options);
   if (binding && !binding.provider) codemodeClassifierAffinity.set(dispatch, { sessionId: binding.sessionId, provider });
   return dispatch;
 }
 /** Observed provider accounting may survive an invalid answer; no response body or cause is retained. */
 export class SpecializedModelError extends Error {
+  declare readonly responseId?: string;
   readonly usage?: Readonly<TokenUsage>;
   constructor(message: string, usage?: TokenUsage) {
     super(message);
@@ -182,41 +183,54 @@ export class SpecializedModels {
     } catch { /* Withdrawn or malformed live authority cannot publish a result. */ }
     throw new SpecializedModelError('Specialized model changed during execution.', usage);
   }
+  private generation(result: object, dispatch: SpecializedModelOptions): { responseId?: string } {
+    const source = classifierGenerations.get(result);
+    return source?.dispatch === dispatch && !dispatch.signal?.aborted && this.redact(source.id) === source.id
+      ? { responseId: source.id } : {};
+  }
+  private async currentClassification<T extends { usage?: TokenUsage }>(id: string, selected: ResolvedSpecializedModel, pending: Promise<T>): Promise<T> {
+    const result = await pending.catch(error => {
+      if (error instanceof SpecializedModelError) this.assertCurrent('classifier', id, selected, error.usage);
+      throw error;
+    });
+    this.assertCurrent('classifier', id, selected, result.usage);
+    return result;
+  }
   getModelOfType(type: SpecializedModelType): SpecializedModel | undefined { return this.getAvailableOfType(type)[0]; }
   async classify(request: ClassificationRequest, options: SpecializedModelOptions = {}): Promise<ClassificationResult> {
     request = copyClassificationRequest(request);
     const initialModel = this.resolve('classifier', request.model);
     if (request.images && initialModel.model.imageInput !== true) throw new Error('Classification model does not support image input.');
-    return this.bounded(options.signal, async signal => {
+    return this.bounded(options.signal, async (signal, dispatch) => {
       const transformed = this.before ? await this.before('classifier', request, signal) : request;
       validateClassificationRequest(transformed);
       if (signal.aborted) throw new Error('Cancelled.');
       request = copyClassificationRequest(transformed);
       const selected = this.resolve('classifier', request.model), model = selected.model;
       if (request.images && model.imageInput !== true) throw new Error('Classification model does not support image input.');
-      const result = await selected.provider.classify({ ...request, model: model.model }, classifierDispatch(options, signal, selected));
-      this.assertCurrent('classifier', request.model, selected, result.usage);
+      const result = await this.currentClassification(request.model, selected,
+        selected.provider.classify({ ...request, model: model.model }, classifierDispatch(options, dispatch, selected)));
       if (!object(result) || !request.labels.includes(result.label)) throw new Error('Invalid classification result.');
       const usage = safeUsage(result.usage);
       if (usage && usage.costUsd === undefined && usage.inputTokens !== undefined && usage.outputTokens !== undefined) {
         const costUsd = calculatePublishedModelCost(selected.pricingProvider, model.model, usage);
         if (costUsd !== undefined) usage.costUsd = costUsd;
       }
-      return { label: this.redact(result.label), usage };
+      return { label: this.redact(result.label), usage, ...this.generation(result, dispatch) };
     });
   }
   async classifyQuestions(request: QuestionClassificationRequest, options: SpecializedModelOptions = {}): Promise<QuestionClassificationResult> {
     request = copyQuestionClassificationRequest(request);
     const initial = this.resolve('classifier', request.model);
     if (request.images && initial.model.imageInput !== true) throw new Error('Classification model does not support image input.');
-    return this.bounded(options.signal, async signal => {
+    return this.bounded(options.signal, async (signal, dispatch) => {
       const transformed = this.before ? await this.before('classifier', request, signal) : request;
       if (signal.aborted) throw new Error('Cancelled.');
       request = copyQuestionClassificationRequest(transformed);
       const selected = this.resolve('classifier', request.model), model = selected.model;
       if (request.images && model.imageInput !== true) throw new Error('Classification model does not support image input.');
-      const result = await selected.provider.classifyQuestions({ ...request, model: model.model }, classifierDispatch(options, signal, selected));
-      this.assertCurrent('classifier', request.model, selected, result.usage);
+      const result = await this.currentClassification(request.model, selected,
+        selected.provider.classifyQuestions({ ...request, model: model.model }, classifierDispatch(options, dispatch, selected)));
       const answers = copyQuestionAnswers(result.answers, request.questions);
       const usage = safeUsage(result.usage);
       if (usage && usage.costUsd === undefined && usage.inputTokens !== undefined && usage.outputTokens !== undefined) {
@@ -226,7 +240,7 @@ export class SpecializedModels {
       const scrub = (value: string | number | boolean) => typeof value === 'string' ? this.redact(value) : value;
       return { answers: Object.fromEntries(Object.entries(answers).map(([id, answer]) => [this.redact(id), {
         value: scrub(answer.value), probabilities: answer.probabilities.map(item => ({ value: scrub(item.value), probability: item.probability })),
-      }])), usage };
+      }])), usage, ...this.generation(result, dispatch) };
     });
   }
   async generateImages(request: ImageGenerationRequest, options: SpecializedModelOptions = {}): Promise<ImageGenerationResult> {
@@ -254,7 +268,7 @@ export class SpecializedModels {
     if (!model) throw new Error('Specialized model is not available.');
     return model;
   }
-  private async bounded<T>(external: AbortSignal | undefined, operation: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  private async bounded<T>(external: AbortSignal | undefined, operation: (signal: AbortSignal, dispatch: SpecializedModelOptions) => Promise<T>): Promise<T> {
     const controller = new AbortController();
     const signal = external ? AbortSignal.any([controller.signal, external]) : controller.signal;
     const timer = setTimeout(() => controller.abort(), SPECIALIZED_MODEL_LIMITS.timeoutMs);
@@ -264,10 +278,12 @@ export class SpecializedModels {
       signal.addEventListener('abort', abort, { once: true });
       if (signal.aborted) abort();
     });
-    try { return await Promise.race([Promise.resolve().then(() => { if (signal.aborted) throw new Error('Cancelled.'); return operation(signal); }), cancelled]); }
+    const dispatch = { signal };
+    try { return await Promise.race([Promise.resolve().then(() => { if (signal.aborted) throw new Error('Cancelled.'); return operation(signal, dispatch); }), cancelled]); }
     catch (error) {
       const message = 'Specialized model operation failed or was cancelled.';
-      throw error instanceof SpecializedModelError ? new SpecializedModelError(message, error.usage) : new Error(message);
+      if (!(error instanceof SpecializedModelError)) throw new Error(message);
+      throw Object.assign(new SpecializedModelError(message, error.usage), this.generation(error, dispatch));
     }
     finally { clearTimeout(timer); signal.removeEventListener('abort', abort); controller.abort(); }
   }

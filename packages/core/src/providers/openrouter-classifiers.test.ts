@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OpenRouterClassifiersProvider, OpenRouterProvider, OPENROUTER_CLASSIFIER_MODELS, TypesafeProvider, OpenAiDecisionsProvider, MockProvider } from './index.js';
 import { SpecializedModelError, SpecializedModels } from './specialized-models.js';
 import { runCodemode } from '../tools/codemode.js';
-import type { ExtensionRuntimeContext } from '../extensions/extension-registry.js';
+import { SessionManager } from '../sessions/session-manager.js';
 
 const model = '~typesafe/jev-latest';
 const request = { model, state: { approved: true }, questions: {
@@ -135,20 +135,48 @@ describe('native OpenRouter System One classifiers', () => {
     expect(calls).toEqual([]);
   });
 
+  it('only publishes safe current System One IDs, even on a decoded failure', async () => {
+    let id = 'gen-witness', stale = false, malformed = false;
+    const sources = new Map<string, TypesafeProvider>();
+    const { baseUrl } = await fixture(response => {
+      if (stale) sources.clear();
+      response.end(JSON.stringify({ id, answers: malformed ? {} : { approved: { type: 'noul', noul: 1 } }, usage: { output_tokens: 2 } }));
+    });
+    const auxiliary = new TypesafeProvider({ type: 'operator', apiKey: 'synthetic-only', baseUrl, customHeaders: { 'x-private': 'header-value' } });
+    sources.set('aux', auxiliary);
+    const sdk = new SpecializedModels(new MockProvider({ type: 'mock' }), value => value.replace('other-secret', 'hidden'), undefined, () => sources);
+    const finite = { model: 'aux::jev-latest', state: {}, questions: { approved: { type: 'boolean' as const, prompt: 'OK?' } } };
+    expect(await sdk.classifyQuestions(finite)).toMatchObject({ responseId: id });
+    for (id of ['gen-synthetic-only', 'gen-header-value', 'gen-other-secret', 'bad\n', 'x'.repeat(257)]) {
+      expect(await sdk.classifyQuestions(finite)).not.toHaveProperty('responseId');
+    }
+    id = 'gen-rejected'; malformed = true;
+    const caught = await runCodemode({ code: `try { await models.classifyQuestions(${JSON.stringify(finite)}); } catch (e) { return e.responseId; }`,
+      context: { sessionManager: new SessionManager(), notify() {}, provider: new MockProvider({ type: 'mock' }), specializedProviders: () => sources },
+      tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });
+    expect(caught.content).toContain(id); expect(caught.details?.nestedCalls).toMatchObject([{ state: 'failed' }]);
+    expect(JSON.stringify(caught.details)).not.toContain(id);
+    stale = true;
+    const error = await sdk.classifyQuestions(finite).catch(error => error);
+    expect(error).toBeInstanceOf(SpecializedModelError); expect(error).not.toHaveProperty('responseId');
+    expect(error.usage).toEqual({ outputTokens: 2 });
+  });
+
   it('preserves decoded failure accounting through finite labels, questions and failed guest settlement', async () => {
     let malformed = false;
     const cost = 0.004;
     const { provider, calls } = await fixture(response => response.end(JSON.stringify({ id: 'gen-private-router-guest', answers: malformed ? {} : {
       label: { type: 'choice', choice: 'safe', confidence: 0.75, probabilities: { safe: 0.75, review: 0.25 } },
     }, usage: { input_tokens: 10, output_tokens: 2, cost, is_byok: false } })));
-    expect(await new SpecializedModels(provider).classify({ model, input: 'Reviewed', labels: ['safe', 'review'] })).toMatchObject({ label: 'safe', usage: { totalTokens: 12, costUsd: cost } });
+    expect(await new SpecializedModels(provider).classify({ model, input: 'Reviewed', labels: ['safe', 'review'] })).toMatchObject({ label: 'safe', responseId: 'gen-private-router-guest', usage: { totalTokens: 12, costUsd: cost } });
     malformed = true;
     const finite = { model, state: 7, questions: { approved: { type: 'boolean' as const, prompt: 'Approved?' } } };
     const failure = await new SpecializedModels(provider).classifyQuestions(finite).catch(error => error);
     expect(failure).toBeInstanceOf(SpecializedModelError); expect(failure.usage).toMatchObject({ totalTokens: 12, costUsd: cost });
+    expect(failure.responseId).toBe('gen-private-router-guest'); expect(failure.message).not.toContain(failure.responseId);
     expect(Object.isFrozen(failure.usage)).toBe(true); expect(calls.at(-1)?.body).toMatchObject({ state: { input: 7 } });
     const result = await runCodemode({ code: `store('bad',true); await models.classifyQuestions(${JSON.stringify(finite)})`,
-      context: { provider } as ExtensionRuntimeContext, tools: () => [], execute: async () => { throw new Error('Unexpected tool'); } });
+      context: { sessionManager: new SessionManager(), notify() {}, provider }, tools: () => [], execute: async () => { throw new Error('Unexpected tool'); } });
     expect(result.isError).toBe(true); expect(result.details?.store).toBeUndefined();
     expect(result.details).toMatchObject({ usage: { totalTokens: 12, costUsd: cost }, costComplete: true,
       nestedCalls: [{ state: 'failed', usage: { totalTokens: 12 } }] });

@@ -370,7 +370,11 @@ async function runAdmittedCodemode(options: RunCodemodeOptions, limits: Codemode
             if (!settled) {
               if (activity && activity.kind !== 'tool' && failure instanceof SpecializedModelError && failure.usage !== undefined) activity.usage = failure.usage;
               if (activity) { activity.state = 'failed'; activity.isError = true; activity.durationMs = Math.max(0, Math.round(performance.now() - callStarted)); progress(activity); }
-              worker.postMessage({ type: 'response', id: message.id, error });
+              const responseId = activity?.kind === 'classifier' && failure instanceof SpecializedModelError ? failure.responseId : undefined;
+              if (responseId && resultBytes + Buffer.byteLength(responseId) <= limits.resultBytes) {
+                resultBytes += Buffer.byteLength(responseId);
+                worker.postMessage({ type: 'response', id: message.id, error, responseId });
+              } else worker.postMessage({ type: 'response', id: message.id, error });
             }
           } finally {
             active--;

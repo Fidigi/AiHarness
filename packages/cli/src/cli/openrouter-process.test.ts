@@ -30,7 +30,7 @@ describe('emitted CLI explicit OpenRouter composition', () => {
       if (classifiers.some(row => row.id === '~z-ai/glm-latest:classifier' && row.imageInput)) throw Error('Unexpected virtual image grant');
       const descriptor = classifiers.find(model => model.id === ${JSON.stringify(decision)});
       if (!descriptor?.imageInput) throw Error('Missing vision classifier');
-      const label = await models.classify({model:descriptor.id,input:'Approved',labels:['safe','review'],images:[{mediaType:'image/png',data:${JSON.stringify(png)}}]}); store('label',label.label);
+      const label = await models.classify({model:descriptor.id,input:'Approved',labels:['safe','review'],images:[{mediaType:'image/png',data:${JSON.stringify(png)}}]}); if (label.responseId !== ['gen','private','cli','classifier'].join('-')) throw Error('Missing classifier ID'); store('label',label.label);
       const result = await models.generateImages({model:${JSON.stringify(imageModel)},prompt:'One pixel',resolution:'2K'}); await image(result.images[0]); store('generated',true);`;
     const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, unknown> }> = [];
     let fixtureError: unknown;

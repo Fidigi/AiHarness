@@ -24,7 +24,7 @@ export async function managedSystemOnePeer(auxiliaryZen = 'native-opencode') {
           || body.questions?.approved?.type !== 'noul' || request.headers['x-opencode-session'] || request.headers['x-api-key']) throw new Error('Unexpected Vercel classifier request');
         calls.push({ path: url, key: request.headers.authorization, model: body.model });
         response.setHeader('content-type', 'application/json');
-        response.end(JSON.stringify({ answers: { approved: { type: 'noul', noul: 0.75 } }, usage: { input_tokens: 10, output_tokens: 2 } }));
+        response.end(JSON.stringify({ id: 'gen-auxiliary-vercel', answers: { approved: { type: 'noul', noul: 0.75 } }, usage: { input_tokens: 10, output_tokens: 2 } }));
         return;
       }
       const owner = managedSystemOnePeers.find(row => url.startsWith(`/${row.dialect}/v1/`));
@@ -38,7 +38,7 @@ export async function managedSystemOnePeer(auxiliaryZen = 'native-opencode') {
           || request.headers['x-session-affinity'] || request.headers['typesafe-danger-zone-images']
           || (typeof affinity === 'string' && text.includes(affinity))) throw new Error('Unexpected classifier request');
         response.setHeader('content-type', 'application/json');
-        response.end(JSON.stringify({ answers: { approved: { type: 'noul', noul: 0.75 } }, usage: {
+        response.end(JSON.stringify({ id: `gen-managed-${owner.dialect}`, answers: { approved: { type: 'noul', noul: 0.75 } }, usage: {
           input_tokens: 10, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 },
         } }));
         return;
@@ -49,10 +49,11 @@ export async function managedSystemOnePeer(auxiliaryZen = 'native-opencode') {
       const model = auxiliary ? `${auxiliaryZen}::${managedSystemOnePeers[0].decision}` : owner.decision;
       const vercel = body.messages.some((item: { role: string; content?: string }) => item.role === 'user' && item.content === vercelAuxiliaryPrompt);
       const code = vercel ? `const result=await models.classifyQuestions({model:'native-vercel-ai-gateway::subquadratic/subq-snap-1.2',state:{sample:true},questions:{approved:{type:'boolean',prompt:'Approved?'}}});
-        if (result.answers.approved.value) text('classified');` : `const id=${JSON.stringify(model)};
+        if (result.answers.approved.value) text('classified ' + result.responseId);` : `const id=${JSON.stringify(model)};
         const descriptor=(await models.getAvailableOfType('classifier')).find(model=>model.id===id);
         if (!descriptor || descriptor.api!=='typesafe-system-one' || !descriptor.imageInput) throw Error('Missing native descriptor');
         const result=await models.classifyQuestions({model:id,state:{sample:true},questions:{approved:{type:'boolean',prompt:'Approved?'}},images:[{mediaType:'image/png',data:${JSON.stringify(png)}}]});
+        if (!result.responseId?.startsWith('gen-managed-')) throw Error('Missing generation ID');
         store('answer',result.answers.approved); text('classified');`;
       const delta = done ? { content: 'managed-system-one-ok' } : { tool_calls: [{ index: 0, id: 'guest-1', type: 'function',
         function: { name: 'codemode', arguments: JSON.stringify({ code }) } }] };

@@ -9,6 +9,7 @@ import { BasetenProvider, CloudflareWorkersAiProvider, OpenCodeGoProvider, OpenC
   TypesafeProvider, VercelAiGatewayProvider, SpecializedModels, closeProviderNetworkDispatchers, runCodemode } from '/app/packages/core/dist/index.js';
 import { createConfiguredProviders, getConfiguredSpecializedProviders } from '/app/packages/cli/dist/providers/configured-providers.js';
 
+const approved = process.argv.includes('--approved');
 const targets = [
   ['openrouter', '~typesafe/jev-latest', OpenRouterClassifiersProvider],
   ['typesafe', 'jev-latest', TypesafeProvider],
@@ -35,7 +36,7 @@ globalThis.fetch = async (target, init) => {
   const result = { id: generation, answers: label ? { label: { type: 'choice', choice: 'safe', confidence: 1, probabilities: { safe: 1, review: 0 } } }
     : { approved: { type: 'noul', noul: 0.75 } }, usage: { input_tokens: 10, output_tokens: 2 } };
   if (malformed) result.answers = {};
-  return Response.json(source === 'cloudflare-workers-ai' ? { success: true, result } : result);
+  return Response.json(source === 'cloudflare-workers-ai' ? { success: true, id: 'outer-not-authorized', result } : result);
 };
 try {
   const runtime = await ModelRuntime.create({ authPath: `${root}/auth.json`, modelsPath: null, allowModelNetwork: false });
@@ -70,13 +71,14 @@ try {
     assert(JSON.stringify(result.content).includes(generation), JSON.stringify(result.content));
     const adapter = new Adapter({ type: provider, apiKey: key(provider), accountId: process.env.CLOUDFLARE_ACCOUNT_ID });
     const direct = await adapter.classifyNativeQuestions({ model: id, ...context });
-    assert.equal(direct.stopReason, 'stop', direct.errorMessage); assert.equal(direct.responseId, provider === providerKey ? generation : undefined);
+    assert.equal(direct.stopReason, 'stop', direct.errorMessage); assert.equal(direct.responseId, approved || provider === providerKey ? generation : undefined);
     const finite = { model: id, state: context.state, questions: { approved: { type: 'boolean', prompt: 'Approved?' } } };
     const host = await new SpecializedModels(adapter).classifyQuestions(finite);
-    assert.equal(host.answers.approved.value, true); assert(!JSON.stringify(host).includes(generation));
+    assert.equal(host.answers.approved.value, true); assert.equal(host.responseId, approved ? generation : undefined);
     const guest = await native(`const r = await models.classifyQuestions(${JSON.stringify(finite)}); return r.answers.approved.value && (r.responseId ?? 'no-id');`, adapter);
-    assert(!guest.isError, guest.content); assert.match(guest.content, /no-id/); assert(!JSON.stringify(guest).includes(generation));
-    console.log(JSON.stringify({ provider, oldControl: !!prior, piGuest: true, direct: !!direct.responseId, finite: false, guest: false }));
+    assert(!guest.isError, guest.content); assert(guest.content.endsWith(approved ? generation : 'no-id'), guest.content);
+    assert(!JSON.stringify(guest.details).includes(generation));
+    console.log(JSON.stringify({ provider, oldControl: !!prior, piGuest: true, direct: !!direct.responseId, finite: !!host.responseId, guest: guest.content.endsWith(generation) }));
   }
   source = providerKey; generation = 'gen-auxiliary-synthetic';
   const providers = createConfiguredProviders({ OPENROUTER_API_KEY: key(source), DEEPSEEK_API_KEY: key('deepseek') });
@@ -86,7 +88,8 @@ try {
     const code = `const r = await models.classify(${JSON.stringify({ model: ref, input: 'probe', labels: ['safe', 'review'] })});
       if (r.label !== 'safe') throw Error('label'); return r.responseId ?? 'no-id';`;
     const guest = await native(code, providers.get(selected), sources);
-    assert(!guest.isError, guest.content); assert.match(guest.content, /no-id/); assert(!JSON.stringify(guest).includes(generation));
+    assert(!guest.isError, guest.content); assert(guest.content.endsWith(approved ? generation : 'no-id'), guest.content);
+    assert(!JSON.stringify(guest.details).includes(generation));
   }
   malformed = true; generation = 'gen-answered-invalid';
   const failure = await runPi(`const r = await models.classify(${JSON.stringify({ provider: source, id: model })}, ${JSON.stringify(context)});
@@ -94,5 +97,12 @@ try {
   assert(!failure.isError); assert(JSON.stringify(failure.content).includes(`error:${generation}`));
   const rejected = await native(`store('before', true); await models.classify(${JSON.stringify({ model: `openrouter::${model}`, input: 'probe', labels: ['safe', 'review'] })});`, providers.get('deepseek'), sources);
   assert(rejected.isError); assert(!JSON.stringify(rejected).includes(generation)); assert.equal(rejected.details.store, undefined);
-  assert.equal(calls.length, 36); console.log(JSON.stringify({ requests: calls.length, selectedAndAuxiliaryLabelControls: 2, malformedControls: 2 }));
+  if (approved) {
+    const caught = await native(`try { await models.classify(${JSON.stringify({ model: `openrouter::${model}`, input: 'probe', labels: ['safe', 'review'] })}); }
+      catch (error) { return error.responseId; }`, providers.get('deepseek'), sources);
+    assert(!caught.isError, caught.content); assert(caught.content.endsWith(generation));
+    assert(!JSON.stringify(caught.details).includes(generation)); assert.equal(caught.details.usage.totalTokens, 12);
+  }
+  assert.equal(calls.length, approved ? 37 : 36);
+  console.log(JSON.stringify({ requests: calls.length, selectedAndAuxiliaryLabelControls: 2, malformedControls: approved ? 3 : 2 }));
 } finally { await closeProviderNetworkDispatchers(); await rm(root, { force: true, recursive: true }); }

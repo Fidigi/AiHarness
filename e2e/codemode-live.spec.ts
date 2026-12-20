@@ -34,9 +34,12 @@ for (const vercel of [false, true]) test(vercel ? 'native auxiliary Vercel class
     const { run } = await started.json() as { run: { id: string; sessionId: string } };
     await expect.poll(async () => (await page.request.get(`${base}/api/agent/runs/${run.id}`).then(response => response.json())).phase).toBe('completed');
     await page.goto(`${base}/chat/${run.sessionId}?cwd=${encodeURIComponent(cwd)}`);
-    await expect(page.getByRole('region', { name: 'Code mode · QuickJS' })).toContainText('classified');
+    const panel = page.getByRole('region', { name: 'Code mode · QuickJS' });
+    await expect(panel).toContainText(vercel ? 'classified gen-auxiliary-vercel' : 'classified');
     await page.reload();
     await expect(page.locator('.message.assistant').last()).toContainText('managed-system-one-ok');
+    if (vercel) await expect(panel).toContainText('classified gen-auxiliary-vercel');
+    else await expect(page.locator('body')).not.toContainText('gen-managed-opencode');
     expect(wire.failure).toBeUndefined();
     expect(wire.calls).toEqual([
       { path: '/opencode-go/v1/chat/completions', key: 'Bearer disposable-browser-opencode-go', model: 'glm-5.3' },

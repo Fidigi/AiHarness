@@ -75,9 +75,10 @@ describe('credential-private specialized model SDK', () => {
     const original = new TypesafeProvider({ type: 'original', apiKey: 'synthetic-first' });
     const replacement = new TypesafeProvider({ type: 'replacement', apiKey: 'synthetic-second' });
     const source = new Map<string, AiProvider>([['typesafe', original]]);
-    const first = vi.spyOn(original, 'classify'), second = vi.spyOn(replacement, 'classify').mockResolvedValue({ label: 'yes' });
+    const first = vi.spyOn(original, 'classify'), second = vi.spyOn(replacement, 'classify').mockResolvedValue({ label: 'yes', responseId: 'gen-forged' });
     const bridge = new SpecializedModels(chat, undefined, async (_type, request) => { source.set('typesafe', replacement); return request; }, () => source);
-    await expect(bridge.classify({ model: 'typesafe::jev-latest', input: 'Approve', labels: ['yes'] })).resolves.toMatchObject({ label: 'yes' });
+    const result = await bridge.classify({ model: 'typesafe::jev-latest', input: 'Approve', labels: ['yes'] });
+    expect(result).toMatchObject({ label: 'yes' }); expect(result).not.toHaveProperty('responseId');
     expect(first).not.toHaveBeenCalled(); expect(second).toHaveBeenCalledTimes(1);
     const withdrawn = new SpecializedModels(chat, undefined, async (_type, request) => { source.delete('typesafe'); return request; }, () => source);
     await expect(withdrawn.classify({ model: 'typesafe::jev-latest', input: 'Approve', labels: ['yes'] })).rejects.toThrow('operation failed');
