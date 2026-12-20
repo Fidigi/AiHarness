@@ -29,7 +29,7 @@ test('explicit mixed OpenRouter is saved in Settings, routes native A/C and relo
         { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Native router wire received.' } },
         { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 2 } }, { type: 'message_stop' },
       ] : [{ model: body.model, choices: [{ index: 0, delta: { content: 'Native router wire received.' } }] },
-        { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } }];
+        { choices: [{ index: 0, delta: {}, finish_reason: 'stop', native_finish_reason: 'VENDOR_CODE_9' }], usage: { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } }];
       response.end(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + (request.url?.endsWith('/messages') ? '' : 'data: [DONE]\n\n'));
     } catch (error) { fixtureError = error; response.statusCode = 500; response.end('Invalid OpenRouter browser fixture'); }
   });
@@ -89,6 +89,7 @@ test('explicit mixed OpenRouter is saved in Settings, routes native A/C and relo
       else { expect(calls[index]?.headers.authorization).toBe(`Bearer ${key}`); expect(calls[index]?.headers['x-api-key']).toBeUndefined(); }
       await page.reload(); await expect(page.locator('.message.assistant')).toHaveCount(1);
       await expect(page.locator('.message.assistant')).toContainText('Native router wire received.'); expect(calls).toHaveLength(index + 1);
+      await expect(page.locator('.message.assistant')).not.toContainText('VENDOR_CODE_9');
     }
     expect(fixtureError).toBeUndefined();
     for (const file of ['providers.json', 'provider-secrets.enc']) expect(await readFile(path.join(dataDir, file), 'utf8')).not.toContain(key);

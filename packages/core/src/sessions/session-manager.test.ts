@@ -708,6 +708,18 @@ describe('SessionManager with JSONL Persistence', () => {
       expect((await store.loadSession(session.id))?.usage?.costUsd).toBeUndefined();
     });
 
+    it('restores a screened finish code but discards a malformed code without rewriting the journal', async () => {
+      const session = await manager.create();
+      await manager.addMessage(session.id, { role: 'assistant', api: 'openai-completions', content: 'Answer', metadata: { rawStopReason: 'stop.VENDOR_CODE_9' } });
+      const file = store.getSessionFilePath(session.id)!;
+      expect((await store.loadSession(session.id))?.messages[0]?.metadata?.rawStopReason).toBe('stop.VENDOR_CODE_9');
+      const malformed = (await fs.readFile(file, 'utf8')).replace('stop.VENDOR_CODE_9', 'stop.private note');
+      await fs.writeFile(file, malformed);
+      const restored = (await store.loadSession(session.id))?.messages[0];
+      expect(restored?.content).toBe('Answer'); expect(restored?.metadata?.rawStopReason).toBeUndefined();
+      expect(await fs.readFile(file, 'utf8')).toBe(malformed);
+    });
+
     it('keeps bounded reasoning usage per message and drops an invalid optional journal counter without dropping the reply', async () => {
       const session = await manager.create();
       const usage = { inputTokens: 10, outputTokens: 2, reasoningTokens: 1, totalTokens: 12 };

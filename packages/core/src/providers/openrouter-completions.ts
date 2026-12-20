@@ -3,6 +3,7 @@ import type { ChatOptions, ChatResponse } from './index.js';
 import { OPENROUTER_COMPLETION_MODELS, type OpenRouterCompletionProfile } from './openrouter-completions-metadata.js';
 import { PUBLISHED_THINKING_LEVELS, clampPublishedThinkingLevel } from './model-metadata.js';
 import { openRouterUsage } from './openrouter-usage.js';
+import type { OpenRouterFinish } from './openrouter-finish.js';
 import { openRouterUserPricing, type OpenRouterUserModel } from './openrouter-user-models.js';
 
 // This existing alias gained vision for native chat, not for virtual classifiers or derived adapters.
@@ -111,34 +112,33 @@ export function openRouterCompletionUsage(value: unknown, model: string, persona
   };
 }
 
-const validFinish = (value: unknown): boolean => ['stop', 'end', 'length', 'tool_calls', 'function_call'].includes(String(value));
-export const OPENROUTER_MALFORMED_STOP = 'OpenRouter returned an empty response (native_finish_reason: MALFORMED_RESPONSE).';
+function complete(finish: OpenRouterFinish, reason: unknown, visible: boolean): void {
+  if (typeof reason === 'string') {
+    const valid = ['stop', 'end', 'length', 'tool_calls', 'function_call'].includes(reason);
+    if (valid || ['error', 'network_error', 'content_filter'].includes(reason)) finish.complete(reason, visible, !valid);
+    if (valid) return;
+  }
+  throw new Error('Invalid OpenRouter chat response.');
+}
 const hasVisibleOutput = (message: Record<string, unknown>): boolean =>
   (typeof message.content === 'string' && message.content.trim().length > 0) || (Array.isArray(message.tool_calls) && message.tool_calls.length > 0);
-function malformedFinish(choice: Record<string, unknown>, previous = false): boolean {
-  const reason = choice.native_finish_reason;
-  return typeof reason === 'string' && reason ? reason.toLowerCase() === 'malformed_response' : previous;
-}
-function assertOpenRouterFinish(choice: Record<string, unknown>, visible: boolean, malformed = malformedFinish(choice)): void {
-  if (!visible && choice.finish_reason === 'stop' && malformed) throw new Error(OPENROUTER_MALFORMED_STOP);
-}
-export function validateOpenRouterCompletion(value: unknown, nativeReplay = false): void {
+export function validateOpenRouterCompletion(value: unknown, finish?: OpenRouterFinish): void {
   if (!record(value) || value.error || !Array.isArray(value.choices) || !record(value.choices[0]) || !record(value.choices[0].message)) {
     throw new Error('Invalid OpenRouter chat response.');
   }
   const choice = value.choices[0], message = value.choices[0].message;
   if (message.refusal || (message.content !== undefined && message.content !== null && typeof message.content !== 'string')
-    || (nativeReplay && !validFinish(choice.finish_reason))
     || (value.model !== undefined && (typeof value.model !== 'string' || Buffer.byteLength(value.model) > 500
       || /[\u0000-\u001f\u007f-\u009f]/u.test(value.model)))) throw new Error('Invalid OpenRouter chat response.');
-  if (nativeReplay) {
+  if (finish) {
     openRouterCompletionReasoning(message, true);
-    assertOpenRouterFinish(choice, hasVisibleOutput(message));
+    finish.observe(choice);
+    complete(finish, choice.finish_reason, hasVisibleOutput(message));
   }
 }
-export function openRouterCompletionStreamValidator(nativeReplay = false): (value?: unknown) => void {
-  if (!nativeReplay) return () => {};
-  let finished = false, visible = false, malformed = false;
+export function openRouterCompletionStreamValidator(finish?: OpenRouterFinish): (value?: unknown) => void {
+  if (!finish) return () => {};
+  let finished = false, visible = false;
   return value => {
     if (value === undefined) { if (!finished) throw new Error('Invalid OpenRouter chat response.'); return; }
     if (!record(value) || !Array.isArray(value.choices)) throw new Error('Invalid OpenRouter chat response.');
@@ -150,11 +150,9 @@ export function openRouterCompletionStreamValidator(nativeReplay = false): (valu
       if (delta.refusal) throw new Error('Invalid OpenRouter chat response.');
       visible ||= hasVisibleOutput(delta);
     }
-    // A native reason may precede the normalized finish. Retain the decision, not arbitrary peer text.
-    malformed = malformedFinish(choice, malformed);
+    finish.observe(choice);
     if (choice.finish_reason !== undefined && choice.finish_reason !== null) {
-      if (!validFinish(choice.finish_reason)) throw new Error('Invalid OpenRouter chat response.');
-      assertOpenRouterFinish(choice, visible, malformed);
+      complete(finish, choice.finish_reason, visible);
       finished = true;
     }
   };

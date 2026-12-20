@@ -3648,11 +3648,11 @@ it('dispatches native OpenRouter C through installed declarations, reasoning, to
       if (body.stream) {
         response.setHeader('content-type', 'text/event-stream');
         for (const value of [{ choices: [{ delta: { reasoning: 'Plan', content: 'Ready' } }] },
-          { choices: [{ delta: { tool_calls: [{ index: 0, id: 'call-1', function: { name: 'read', arguments: '{}' } }] }, finish_reason: 'tool_calls' }] },
+          { choices: [{ delta: { tool_calls: [{ index: 0, id: 'call-1', function: { name: 'read', arguments: '{}' } }] }, finish_reason: 'tool_calls', native_finish_reason: 'TOOL_STOP' }] },
           { choices: [], usage }]) response.write('data: ' + JSON.stringify(value) + '\\n\\n');
         response.end('data: [DONE]\\n\\n');
       } else response.end(JSON.stringify({ model: body.model, choices: [{ message: {
-        content: body.max_completion_tokens === 512 ? JSON.stringify({ label: 'yes' }) : 'Ready', reasoning: 'Plan' }, finish_reason: 'stop' }], usage }));
+        content: body.max_completion_tokens === 512 ? JSON.stringify({ label: 'yes' }) : 'Ready', reasoning: 'Plan' }, finish_reason: 'stop', native_finish_reason: 'VENDOR_CODE_9' }], usage }));
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
@@ -3662,13 +3662,14 @@ it('dispatches native OpenRouter C through installed declarations, reasoning, to
       assert.equal(OPENROUTER_COMPLETION_MODELS.length, 377); assert.equal(provider.canDiscoverModels(), false);
       assert.equal((await provider.getAvailableModels()).length, 355);
       const result = await provider.chat([], { thinking: 'max', sessionId: 'installed-session' });
-      assert.equal(result.api, 'openai-completions'); assert.equal(result.reasoning, 'Plan');
+      assert.equal(result.api, 'openai-completions'); assert.equal(result.reasoning, 'Plan'); assert.equal(result.rawStopReason, 'stop.VENDOR_CODE_9');
       assert.deepEqual(result.usage, { promptTokens: 5, completionTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12,
         costUsd: (5 * 10 + 2 * 50 + 4 * 0.25 + 12.5) / 1_000_000 });
       const events = []; let completion;
       await provider.streamChat([], async (_text, event) => { await Promise.resolve(); events.push(event.type); }, value => { completion = value; },
         error => { throw error; }, { thinking: 'max', sessionId: 'installed-session' });
       assert.deepEqual(events, ['reasoning_delta', 'text_delta', 'tool_call']); assert.equal(completion.api, 'openai-completions');
+      assert.equal(completion.rawStopReason, 'tool_calls.TOOL_STOP');
       assert.deepEqual(completion.toolCalls, [{ id: 'call-1', name: 'read', input: {} }]);
       assert.equal((await new SpecializedModels(provider).classify({ model: model + ':classifier', input: 'Approved', labels: ['yes', 'no'] })).label, 'yes');
       assert.equal(calls.length, 3);

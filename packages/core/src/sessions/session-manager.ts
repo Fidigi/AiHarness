@@ -36,6 +36,7 @@ import { copySessionCustomValue } from './session-custom-data.js';
 import { copyExternalUsageReceipt, EXTERNAL_USAGE_TYPE, readExternalUsageReceipt, type ExternalUsageReceipt } from './external-usage.js';
 import { getSessionAccounting } from './session-accounting.js';
 import { outputTokenSubset } from '../utils/token-usage.js';
+import { validChatFinish } from '../providers/openrouter-finish.js';
 import { copilotOpaqueCapsules, copilotOpaqueJournal, copilotOpaquePublication,
   readCopilotOpaqueRow, writeCopilotOpaqueRow } from '../providers/copilot-opaque-replay.js';
 import { ownMessageBlocks, type InputMessageBlock } from './message-blocks.js';
@@ -212,6 +213,8 @@ function readSessionEntry(line: string): SessionEntry | undefined {
   if (entry.type === 'command' && !validOutputError(entry)) delete entry.fullOutputError;
   if (entry.type === 'message') {
     readCopilotOpaqueRow(entry);
+    if (entry.metadata && Object.hasOwn(entry.metadata, 'rawStopReason') && (entry.role !== 'assistant'
+      || entry.api !== 'openai-completions' || !validChatFinish(entry.metadata.rawStopReason))) delete entry.metadata.rawStopReason;
     if (entry.usage && outputTokenSubset(entry.usage.reasoningTokens, entry.usage.outputTokens) === undefined) delete entry.usage.reasoningTokens;
   }
   return entry;

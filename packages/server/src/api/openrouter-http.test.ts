@@ -66,7 +66,7 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
         if (!finished) for (const reasoning_details of indexed.deltas) response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { reasoning_details } }] })}\n\n`);
         response.end([{ model: body.model, choices: [{ index: 0, delta: finished ? { content: 'native-router-http-ok' }
           : { tool_calls: [{ index: 0, id: 'script-1', type: 'function', function: { name: 'codemode', arguments: JSON.stringify({ code: code(i) }) } }] } }] },
-          { choices: [{ index: 0, delta: {}, finish_reason: finished ? 'stop' : 'tool_calls' }], usage },
+          { choices: [{ index: 0, delta: {}, finish_reason: finished ? 'stop' : 'tool_calls', native_finish_reason: finished ? 'VENDOR_CODE_9' : 'TOOL_STOP' }], usage },
         ].map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n');
       }
     } catch (error) { fixtureError = error; response.statusCode = 500; response.end('Invalid OpenRouter fixture'); }
@@ -148,6 +148,8 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
             '/proxy/api/v1/images', '/proxy/api/v1/chat/completions',
           ]);
           expect(calls[attemptStart + 1]?.body).toEqual(calls[attemptStart]?.body);
+          expect(state.session.messages.at(-1).metadata.rawStopReason).toBe('stop.VENDOR_CODE_9');
+          expect(JSON.stringify(calls[attemptStart + 4]?.body)).not.toContain('TOOL_STOP');
           expect(calls[attemptStart + 4]?.body.messages.find((message: { role: string }) => message.role === 'assistant')?.reasoning_details).toEqual(indexed.stream);
           const captured = state.session.messages.find((message: { role: string; toolCalls?: unknown[] }) => message.role === 'assistant' && message.toolCalls?.length);
           expect(JSON.parse(captured.blocks.find((block: { type: string }) => block.type === 'reasoning').thinkingSignature)).toEqual(indexed.stream);

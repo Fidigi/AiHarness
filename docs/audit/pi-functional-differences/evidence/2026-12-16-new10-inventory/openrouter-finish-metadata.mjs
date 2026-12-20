@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { SessionManager } from './node_modules/@earendil-works/pi-coding-agent/dist/core/session-manager.js';
 import { OpenRouterCompletionsProvider, OpenRouterImagesProvider, OpenRouterProvider } from '/app/packages/core/dist/index.js';
-const split = process.argv.includes('--split');
+const split = process.argv.includes('--split'), codes = process.argv.includes('--codes');
 const root = mkdtempSync('/tmp/stop-'), model = '~z-ai/glm-latest', apiKey = 'disposable-openrouter-stop';
 const user = { role: 'user', content: 'probe', timestamp: 0 };
 const cases = {
@@ -47,7 +47,15 @@ try {
       await provider.streamChat([{ ...user, timestamp: new Date(0), id: 'u' }], () => {}, value => { answer = value; }, error => { failure = error; });
       assert.equal(Boolean(failure), ['repeated', 'failure'].includes(name) || (split && name === 'split'), name);
       if (split && name === 'split') assert.equal(failure.message, 'OpenRouter returned an empty response (native_finish_reason: MALFORMED_RESPONSE).');
-      assert.equal(answer?.rawStopReason, undefined); assert.doesNotMatch(JSON.stringify(answer ?? failure.message), /private-peer-note|MALFORMED_FUNCTION_CALL/);
+      if (codes) {
+        const expected = { visible: 'stop.MALFORMED_RESPONSE', empty: 'stop.SAFETY', split: 'stop.malformed_response', changed: 'stop.OTHER',
+          repeated: 'error.MALFORMED_FUNCTION_CALL', arbitrary: 'stop', failure: undefined };
+        assert.equal((answer ?? failure).rawStopReason, expected[name], name);
+        if (name === 'repeated') assert.equal(failure.message, 'Provider finish_reason: error (native_finish_reason: MALFORMED_FUNCTION_CALL)');
+      } else {
+        assert.equal(answer?.rawStopReason, undefined); assert.doesNotMatch(JSON.stringify(answer ?? failure.message), /MALFORMED_FUNCTION_CALL/);
+      }
+      assert.doesNotMatch(JSON.stringify(answer ?? failure.message), /private-peer-note/);
     }
   }
   assert.equal(count, 28);
@@ -69,7 +77,8 @@ try {
       if (pin === 'new') { assert.deepEqual(answer.output, []); assert.equal(answer.errorMessage, `Provider finish_reason: error (native_finish_reason: ${reason})`); }
     }
     const answer = await new OpenRouterImagesProvider({ type: 'openrouter', apiKey, model: id }).generateNativeImages({ model: id, input });
-    assert.deepEqual(answer.output, []); assert.equal(answer.errorMessage, 'Invalid OpenRouter image response.');
+    assert.deepEqual(answer.output, []); assert.equal(answer.errorMessage, codes && reason === 'IMAGE_SAFETY'
+      ? 'Provider finish_reason: error (native_finish_reason: IMAGE_SAFETY)' : 'Invalid OpenRouter image response.');
   }
   assert.equal(count, 34); console.log(JSON.stringify({ cases: Object.keys(cases), imageErrors: 2, count }));
 } finally { rmSync(root, { recursive: true, force: true }); }

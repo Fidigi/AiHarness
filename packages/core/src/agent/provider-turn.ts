@@ -22,6 +22,7 @@ import { ProviderToolArgumentsError } from '../providers/tool-arguments.js';
 import { ProviderContextOverflowError } from '../providers/context-overflow.js';
 import { GoogleBlockedResponseError } from '../providers/google-response-error.js';
 import { captureNativeOutputBudget, ProviderOutputBudgetError } from '../providers/provider-output-budget.js';
+import { isOpenRouterFinishError, openRouterFinishReplies, validChatFinish } from '../providers/openrouter-finish.js';
 import { assertProviderRequestBudget, captureProviderRequestBudget, ProviderRequestContextError,
   type ProviderRequestBudget } from './provider-request-estimate.js';
 import { ProviderRequestOptionsError } from './provider-request-options.js';
@@ -304,6 +305,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
       value.message === new ProviderOutputBudgetError('thinking').message ? 'thinking' : undefined,
     );
     if (!redactText) return value;
+    if (isOpenRouterFinishError(value) && safeText(value.message) === value.message && safeText(value.rawStopReason) === value.rawStopReason) return value;
     const message = safeText(value instanceof Error ? value.message : String(value));
     const error = new Error(message);
     if (value instanceof Error && value.name && value.name !== 'Error') error.name = safeText(value.name);
@@ -621,6 +623,11 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
       if (finalContent) await options.onTextDelta?.(finalContent);
       if (finalReasoning) await options.onReasoningDelta?.(finalReasoning);
       response = safeJson(completedResponse ?? { content: streamedContent });
+      if (response.rawStopReason !== undefined && (!completedResponse || !validChatFinish(response.rawStopReason)
+        || openRouterFinishReplies.get(completedResponse) !== response.rawStopReason || safeText(response.rawStopReason) !== response.rawStopReason)) {
+        const { rawStopReason: _withheld, ...safe } = response;
+        response = safe;
+      }
       opaquePublication = completedResponse && copilotOpaqueReply.get(completedResponse);
       if (retrying) await options.onRetryEnd?.({ success: true, attempt });
       break;

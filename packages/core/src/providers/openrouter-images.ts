@@ -3,6 +3,7 @@ import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import { SPECIALIZED_MODEL_LIMITS, validImageGeometry, validateGeneratedImages, type GeneratedImage, type ImageGenerationRequest } from './specialized-models.js';
 import { OPENROUTER_DEDICATED_IMAGE_API, openRouterImageProfile, type OpenRouterImageApi } from './openrouter-images-metadata.js';
 import { openRouterReportedCost, openRouterUsage } from './openrouter-usage.js';
+import type { OpenRouterFinish } from './openrouter-finish.js';
 
 export type NativeImageContent = { type: 'text'; text: string } | ({ type: 'image' } & GeneratedImage);
 export interface NativeImageRequest extends Pick<ImageGenerationRequest, 'aspectRatio' | 'resolution'> { model: string; input: NativeImageContent[] }
@@ -57,7 +58,7 @@ function inlineImage(url: string): { mediaType: string; data: string } {
   if (separator < 0) invalid();
   return { mediaType: url.slice(5, separator), data: url.slice(separator + 8) };
 }
-export function openRouterImagesOutput(body: unknown, api: OpenRouterImageApi): { output: NativeImageContent[]; responseId?: string } {
+export function openRouterImagesOutput(body: unknown, api: OpenRouterImageApi, finish?: OpenRouterFinish): { output: NativeImageContent[]; responseId?: string } {
   if (api === OPENROUTER_DEDICATED_IMAGE_API) {
     if (!record(body) || body.error || !Array.isArray(body.data) || !body.data.length || body.data.length > SPECIALIZED_MODEL_LIMITS.images) invalid();
     const images = body.data.map(item => {
@@ -70,6 +71,11 @@ export function openRouterImagesOutput(body: unknown, api: OpenRouterImageApi): 
   }
   if (!record(body) || !Array.isArray(body.choices) || !record(body.choices[0])) invalid();
   const choice = body.choices[0], message = choice.message;
+  if (finish && !body.error && !choice.error && typeof choice.finish_reason === 'string'
+    && ['error', 'network_error', 'content_filter', 'length'].includes(choice.finish_reason)) {
+    finish.observe(choice);
+    finish.complete(choice.finish_reason, false, true);
+  }
   if (!record(message) || body.error || choice.error
     || (choice.finish_reason != null && choice.finish_reason !== 'stop' && choice.finish_reason !== 'end')
     || message.refusal || (Array.isArray(message.tool_calls) && message.tool_calls.length)) invalid();

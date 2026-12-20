@@ -121,12 +121,48 @@ describe('native OpenRouter Chat Completions', () => {
       events.C = [clean];
       expect(await turn()).toMatchObject({ content: '' });
       events.C = [{ choices: [{ ...malformed, delta: { content: 'Visible text' } }] }];
-      expect(await turn()).toMatchObject({ content: 'Visible text' });
+      expect(await turn()).toMatchObject({ content: 'Visible text', rawStopReason: 'stop.MALFORMED_RESPONSE' });
       events.C = [{ choices: [{ delta: { reasoning: 'Already delivered' } }] }, terminal];
       await expect(turn()).rejects.toThrow(failure);
       expect(calls).toHaveLength(9);
       expect(onRetryStart).not.toHaveBeenCalled();
       expect(onReasoningDelta.mock.calls).toEqual([['Already delivered']]);
+    } finally { await registry.shutdown(); }
+  });
+
+  it('screens unknown native finish codes in JSON, streams and errors without replaying diagnostics', async () => {
+    const events = { C: [] as unknown[] }, replies = { C: {} as unknown };
+    const { calls, baseUrl } = await fixture(events, replies);
+    const apiKey = 'synthetic-stop-key', config = { type: 'operator', apiKey, model, baseUrl, customHeaders: { 'x-private': 'private-stop-header' } };
+    const provider = new providers.OpenRouterCompletionsProvider(config);
+    for (const [native, expected] of [['UPSTREAM-v3.2', 'stop.UPSTREAM-v3.2'], ['stop', 'stop'], ['A'.repeat(64), `stop.${'A'.repeat(64)}`],
+      ['A'.repeat(65), 'stop'], ['free text', 'stop'], ['OK\n', 'stop'], [`note-${apiKey}`, 'stop'], ['private-stop-header', 'stop']] as const) {
+      replies.C = { choices: [{ message: { content: 'ok' }, finish_reason: 'stop', native_finish_reason: native }] };
+      expect(await provider.chat([message])).toMatchObject({ rawStopReason: expected });
+      events.C = [{ choices: [{ delta: { content: 'ok' }, native_finish_reason: native }] }, { choices: [{ finish_reason: 'stop', delta: {} }] }];
+      const complete = vi.fn(); await provider.streamChat([message], () => {}, complete, error => { throw error; });
+      expect(complete.mock.calls[0][0]).toMatchObject({ rawStopReason: expected });
+    }
+    const error = { finish_reason: 'error', native_finish_reason: 'UPSTREAM_REFUSED' };
+    replies.C = { choices: [{ ...error, message: {} }] };
+    await expect(provider.chat([message])).rejects.toMatchObject({ rawStopReason: 'error.UPSTREAM_REFUSED', message: expect.stringContaining('UPSTREAM_REFUSED') });
+    events.C = [{ choices: [{ ...error, delta: {} }] }];
+    const failure = vi.fn(); await provider.streamChat([message], () => {}, undefined, failure);
+    expect(failure.mock.calls[0][0]).toMatchObject({ rawStopReason: 'error.UPSTREAM_REFUSED', message: expect.stringContaining('UPSTREAM_REFUSED') });
+    expect(calls).toHaveLength(18);
+    const registry = new ExtensionRegistry();
+    try {
+      events.C = [{ choices: [{ delta: { content: 'ok' }, finish_reason: 'stop', native_finish_reason: 'host-private' }] }];
+      const turn = () => streamProviderTurn({ provider, providerName: 'operator', model, messages: [message], tools: [],
+        extensionRegistry: registry, maxRetries: 0, redactText: text => text.replace('host-private', '[REDACTED]') });
+      expect(await turn()).not.toHaveProperty('rawStopReason');
+      vi.spyOn(provider, 'streamChat').mockImplementationOnce(async (_messages, _chunk, done) => {
+        await done?.({ content: 'ok', api: 'openai-completions', rawStopReason: 'stop.FORGED' });
+      });
+      expect(await turn()).not.toHaveProperty('rawStopReason');
+      class Derived extends providers.OpenRouterCompletionsProvider {}
+      replies.C = { choices: [{ message: { content: 'ok' }, finish_reason: 'stop', native_finish_reason: 'UPSTREAM' }] };
+      expect(await new Derived(config).chat([message])).not.toHaveProperty('rawStopReason');
     } finally { await registry.shutdown(); }
   });
 

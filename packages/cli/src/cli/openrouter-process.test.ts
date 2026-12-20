@@ -62,7 +62,7 @@ describe('emitted CLI explicit OpenRouter composition', () => {
           expect(body.tools).toContainEqual(expect.objectContaining({ function: expect.objectContaining({ name: 'codemode' }) }));
           const tool = { index: 0, id: 'native-image', type: 'function', function: { name: 'codemode', arguments: JSON.stringify({ code }) } };
           for (const reasoning_details of indexed.deltas) response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { reasoning_details } }] })}\n\n`);
-          response.end(`data: ${JSON.stringify({ model, choices: [{ index: 0, delta: { tool_calls: [tool] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`);
+          response.end(`data: ${JSON.stringify({ model, choices: [{ index: 0, delta: { tool_calls: [tool] }, finish_reason: 'tool_calls', native_finish_reason: 'TOOL_STOP' }] })}\n\ndata: [DONE]\n\n`);
           return;
         }
         if (malformedFirst && calls.length === 1) {
@@ -76,7 +76,7 @@ describe('emitted CLI explicit OpenRouter composition', () => {
           { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'native-router-cli-ok' } },
           { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 2 } }, { type: 'message_stop' },
         ] : [{ model, choices: [{ index: 0, delta: { content: 'native-router-cli-ok' } }] },
-          { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } }];
+          { choices: [{ index: 0, delta: {}, finish_reason: 'stop', native_finish_reason: 'VENDOR_CODE_9' }], usage: { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } }];
         response.end(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + (api === 'openai-completions' ? 'data: [DONE]\n\n' : ''));
       } catch (error) { fixtureError = error; response.statusCode = 500; response.end('Invalid OpenRouter CLI fixture'); }
     });
@@ -105,6 +105,8 @@ describe('emitted CLI explicit OpenRouter composition', () => {
       if (mode !== 'print') {
         const records = result.stdout.trim().split('\n').map(line => JSON.parse(line));
         expect(records.find(record => record.type === 'message_end' && record.message?.role === 'assistant')?.message.api).toBe(api);
+        if (api === 'openai-completions') expect(records.filter(record => record.type === 'message_end' && record.message?.role === 'assistant')
+          .map(record => record.message.rawStopReason)).toEqual(imageRun ? ['tool_calls.TOOL_STOP', 'stop.VENDOR_CODE_9'] : ['stop.VENDOR_CODE_9']);
         if (malformedFirst) {
           expect(records.filter(record => record.type === 'auto_retry_start')).toHaveLength(1);
           expect(records.filter(record => record.type === 'auto_retry_end')).toEqual([expect.objectContaining({ success: true })]);
@@ -132,7 +134,10 @@ describe('emitted CLI explicit OpenRouter composition', () => {
         .flatMap(text => text.trim().split('\n').map(line => JSON.parse(line)));
       expect(entries).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider, model, api,
         usage: expect.objectContaining({ inputTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, outputTokens: 2, totalTokens: 12 }) }));
+      if (api === 'openai-completions') expect(entries.filter(entry => entry.role === 'assistant').map(entry => entry.metadata?.rawStopReason))
+        .toEqual(imageRun ? ['tool_calls.TOOL_STOP', 'stop.VENDOR_CODE_9'] : ['stop.VENDOR_CODE_9']);
       if (imageRun) {
+        expect(JSON.stringify(calls[3].body)).not.toContain('TOOL_STOP');
         expect(calls.map(call => call.url)).toEqual(['/proxy/api/v1/chat/completions', '/proxy/api/v1/systemone', '/proxy/api/v1/images', '/proxy/api/v1/chat/completions']);
         expect(calls.every(call => call.headers.authorization === `Bearer ${key}`)).toBe(true);
         const messages = calls[3].body.messages as Array<Record<string, unknown>>;

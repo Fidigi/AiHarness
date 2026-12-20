@@ -11,6 +11,11 @@ import type {
   ToolProgressSnapshot,
 } from '@ai-harness/core';
 
+function finishDiagnostic(value: unknown): { rawStopReason?: string } {
+  return typeof value === 'string' && /^(?:stop|end|length|tool_calls|function_call)(?:\.[A-Za-z0-9][A-Za-z0-9._-]{0,63})?(?![\s\S])/u.test(value)
+    ? { rawStopReason: value } : {};
+}
+
 function providerEffort(value: unknown): string | undefined {
   return typeof value === 'string' && ['none', 'low', 'medium', 'high', 'xhigh', 'max'].includes(value) ? value : undefined;
 }
@@ -197,6 +202,7 @@ export function toJsonProtocolMessage(message: Message): JsonMessage {
       provider: message.provider ?? 'unknown',
       model: message.model ?? 'unknown',
       ...(effort ? { providerThinkingLevel: effort } : {}),
+      ...finishDiagnostic(message.api === 'openai-completions' ? message.metadata?.rawStopReason : undefined),
       usage: persistedUsage(message),
       stopReason: failed ? 'error' : message.metadata?.stopReason === 'length'
         ? 'length' : message.toolCalls?.length ? 'toolUse' : 'stop',
@@ -653,6 +659,7 @@ export class JsonEventStream {
       provider,
       model: response?.model ?? state.model ?? 'unknown',
       ...(effort ? { providerThinkingLevel: effort } : {}),
+      ...finishDiagnostic(response?.rawStopReason),
       usage: usageOf(response?.usage, provider, response?.model ?? state.model),
       stopReason,
       ...(errorMessage ? { errorMessage } : {}),

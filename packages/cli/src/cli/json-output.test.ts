@@ -55,6 +55,10 @@ describe('JsonEventStream', () => {
     // Preserve the old compatibility projection, not a new claim about the historical wire.
     expect(toJsonProtocolMessage(message)).toMatchObject({ api: 'openai-completions' });
     expect(toJsonProtocolMessage({ ...message, metadata: { providerThinkingLevel: 'low' } })).toMatchObject({ providerThinkingLevel: 'low' });
+    const finished = { ...message, api: 'openai-completions', metadata: { rawStopReason: 'stop.VENDOR_CODE_9' } };
+    expect(toJsonProtocolMessage(finished)).toMatchObject({ rawStopReason: 'stop.VENDOR_CODE_9', stopReason: 'stop' });
+    expect(toJsonProtocolMessage({ ...finished, api: 'anthropic-messages' })).not.toHaveProperty('rawStopReason');
+    expect(toJsonProtocolMessage({ ...finished, metadata: { rawStopReason: 'stop.private note' } })).not.toHaveProperty('rawStopReason');
     expect(toJsonProtocolMessage({ ...message, provider: 'openai-codex', api: 'openai-codex-responses',
       metadata: { providerThinkingLevel: 'none' } })).toMatchObject({ providerThinkingLevel: 'none' });
     for (const metadata of [{ thinkingLevel: 'high' }, { providerThinkingLevel: 'PRIVATE-invalid' }, { providerThinkingLevel: { value: 'high' } }]) {

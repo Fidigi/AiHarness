@@ -119,6 +119,17 @@ describe('native OpenRouter images', () => {
     expect(calls[1].body).toMatchObject({ modalities: ['image'], messages: [{ content: [{ type: 'text', text: 'A pixel 🚀' }] }] });
   });
 
+  it('reports screened native chat-image refusal codes without exposing arbitrary provider text or credentials', async () => {
+    for (const reason of ['IMAGE_SAFETY', 'VENDOR_CODE_9', 'private note', 'disposable-images', 'X'.repeat(65)]) {
+      const valid = payload(), body = { ...valid, choices: [{ ...valid.choices[0], finish_reason: 'error', native_finish_reason: reason }] };
+      const { provider } = await fixture(response => response.end(JSON.stringify(body)));
+      const result = await provider.generateNativeImages({ model, input });
+      expect(result).toMatchObject({ output: [], stopReason: 'error', usage: { totalTokens: 102 } });
+      expect(result.errorMessage).toBe(['IMAGE_SAFETY', 'VENDOR_CODE_9'].includes(reason)
+        ? `Provider finish_reason: error (native_finish_reason: ${reason})` : 'Invalid OpenRouter image response.');
+    }
+  });
+
   it.each(['response error', 'choice error', 'error finish', 'length finish'])('refuses usable-looking images with %s and retains billed usage', async kind => {
     const valid = payload();
     const error = { message: 'disposable-private-upstream-diagnostic' };

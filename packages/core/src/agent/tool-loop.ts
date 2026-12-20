@@ -271,6 +271,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
     const drops = response.reasoningDrops;
     const metadata = {
       ...(response.stopReason === 'length' ? { stopReason: 'length' } : {}),
+      ...(response.rawStopReason ? { rawStopReason: response.rawStopReason } : {}),
       ...(response.providerThinkingLevel !== undefined ? { providerThinkingLevel: response.providerThinkingLevel } : {}),
       ...(response.selection ? { selection: response.selection, thinkingLevel: response.thinkingLevel } : {}),
       ...(typeof drops === 'number' && Number.isSafeInteger(drops) && drops > 0 && drops <= 4096 ? { reasoningDrops: drops } : {}),
@@ -279,7 +280,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
 
     if (toolCalls.length === 0) {
       let partialId:string|undefined;
-      if (response.content || originalContent || response.reasoning || response.blocks?.length || response.stopReason === 'length') {
+      if (response.content || originalContent || response.reasoning || response.blocks?.length || response.stopReason === 'length' || response.rawStopReason?.includes('.')) {
         partialId=await options.sessionManager.addMessageWithId(options.sessionId, ownedReply({
           role: 'assistant',
           content: response.content,

@@ -38,7 +38,8 @@ export { CLOUDFLARE_CHAT_MODELS } from './cloudflare-completions-metadata.js';
 import { cloudflareAiBase, cloudflareChatEndpoint, cloudflareChatProfile, cloudflareMixedBases, prepareCloudflareChat, cloudflareChatUsage, validateCloudflareChat, cloudflareNativeReasoning, cloudflareStreamValidator } from './cloudflare-completions.js';
 import { OPENROUTER_COMPLETION_MODELS } from './openrouter-completions-metadata.js';
 export { OPENROUTER_COMPLETION_MODELS } from './openrouter-completions-metadata.js';
-import { openRouterCompletionProfile, prepareOpenRouterCompletion, openRouterCompletionReasoning, openRouterCompletionUsage, validateOpenRouterCompletion, openRouterCompletionStreamValidator, OPENROUTER_CHAT_ONLY_VISION, OPENROUTER_MALFORMED_STOP } from './openrouter-completions.js';
+import { openRouterCompletionProfile, prepareOpenRouterCompletion, openRouterCompletionReasoning, openRouterCompletionUsage, validateOpenRouterCompletion, openRouterCompletionStreamValidator, OPENROUTER_CHAT_ONLY_VISION } from './openrouter-completions.js';
+import { OpenRouterFinish, isOpenRouterFinishError, openRouterFinishReplies } from './openrouter-finish.js';
 import { bindOpenRouterUserModel, openRouterUserModel, readOpenRouterUserModels, type OpenRouterUserModel } from './openrouter-user-models.js';
 import { FIREWORKS_MODELS, fireworksProfile, fireworksBase, fireworksHeaders, prepareFireworksMessage, prepareFireworksChat, prepareFireworksOutputBudget, fireworksUsage, mergeFireworksUsage, fireworksReasoning, validateFireworksMessage, validateFireworksChat, fireworksMessageText, fireworksStreamValidator, fireworksFailure } from './fireworks.js';
 export { FIREWORKS_MODELS } from './fireworks.js';
@@ -367,6 +368,8 @@ export interface ChatResponse {
   selection?: { provider: string; id: string; thinkingLevel: ThinkingLevel };
   /** Explicit provider length exhaustion; never inferred from prose or missing output. */
   stopReason?: 'length';
+  /** Screened OpenRouter diagnostic only; not a replay or recovery instruction. */
+  rawStopReason?: string;
   /** Provider-supplied visible reasoning summary/process text, when available. */
   reasoning?: string;
   /** Count of provider-reported dropped reasoning items. No raw diagnostics. */
@@ -805,7 +808,7 @@ function normalizeOpenAiUsage(
   };
 }
 
-const nativeCompletionsOwners = new WeakMap<Record<string, unknown>, { provider: string; api: string; model: string; normalizeReasoningMarker: boolean; invalidResponse: string }>();
+const nativeCompletionsOwners = new WeakMap<Record<string, unknown>, { provider: string; api: string; model: string; normalizeReasoningMarker: boolean; invalidResponse: string; finish?: OpenRouterFinish }>();
 
 export class OpenAiProvider extends AiProvider {
   override getModelApi(): string { return 'openai-completions'; }
@@ -966,7 +969,8 @@ export class OpenAiProvider extends AiProvider {
         tool_choice: 'auto',
       } : {}),
     }, options, messages), owner = nativeCompletionsOwners.get(body);
-    const response = await this.request(url, { method: 'POST', headers, body: await serializeProviderRequest(body), signal: options?.signal });
+    owner?.finish?.headers(headers);
+    const response = await this.request(url, { method: 'POST', headers, body: await serializeProviderRequest(body), signal: options?.signal }, undefined, owner?.finish?.headers);
 
     if (!response.ok) await rejectProviderHttpResponse(response, `OpenAI API error (${response.status}).`, openCodeGoHttpAdapters.has(this));
 
@@ -983,6 +987,7 @@ export class OpenAiProvider extends AiProvider {
     return {
       content: choice.message.content || '',
       ...lengthStop(choice.finish_reason),
+      ...(owner?.finish?.rawStopReason ? { rawStopReason: owner.finish.rawStopReason } : {}),
       ...(reasoning ? { reasoning } : {}),
       model: data.model,
       usage: data.usage ? this.responseUsage(data.usage, owner?.model ?? model) : undefined,
@@ -1039,12 +1044,11 @@ export class OpenAiProvider extends AiProvider {
       const serializedBody = opaque
         ? serializeProviderBody(opaque.body({ ...prepared }, await applyProviderRequest(prepared)))
         : await serializeProviderRequest(prepared);
+      const headers = this.getHeaders(options);
+      owner?.finish?.headers(headers);
       const response = await this.request(this.getChatUrl(), {
-        method: 'POST',
-        headers: this.getHeaders(options),
-        body: serializedBody,
-        signal: options?.signal,
-      });
+        method: 'POST', headers, body: serializedBody, signal: options?.signal,
+      }, undefined, owner?.finish?.headers);
 
       if (!response.ok) await rejectProviderHttpResponse(response, `OpenAI API error (${response.status}).`, openCodeGoHttpAdapters.has(this));
       if (!response.body) throw new Error('OpenAI streaming response has no body');
@@ -1070,7 +1074,9 @@ export class OpenAiProvider extends AiProvider {
         active(); const toolCalls = collectToolCalls();
         for (const call of toolCalls ?? []) { active(); await onChunk('', { type: 'tool_call', data: call }); active(); }
         const result: ChatResponse = { content: fullContent, ...(fullReasoning ? { reasoning: fullReasoning } : {}), model: streamModel,
+          ...(owner?.finish?.rawStopReason ? { rawStopReason: owner.finish.rawStopReason } : {}),
           ...(stopReason ? { stopReason } : {}), usage, toolCalls, ...(owner ? { provider: owner.provider, api: owner.api, model: owner.model, blocks: capture!.finish(toolCalls) } : {}) };
+        if (result.rawStopReason) openRouterFinishReplies.set(result, result.rawStopReason);
         active(); if (owner) await onComplete?.(result); else onComplete?.(result); active();
       };
       const reader = response.body.getReader();
@@ -2389,19 +2395,20 @@ export class OpenRouterCompletionsProvider extends OpenAiProvider {
   protected override prepareChatBody(body: Record<string, unknown>, options?: ChatOptions, messages: Message[] = []): Record<string, unknown> {
     if (!nativeOpenRouterCompletions.has(this)) return prepareOpenRouterCompletion(body, options, messages);
     const profile = openRouterCompletionProfile(String(body.model)), owner = { provider: this.config.type, api: profile.api, model: profile.id,
-      normalizeReasoningMarker: false, invalidResponse: 'Invalid OpenRouter chat response.' };
+      normalizeReasoningMarker: false, invalidResponse: 'Invalid OpenRouter chat response.', finish: new OpenRouterFinish() };
     applyCompletionHistory(body, messages, owner.provider, profile.compat?.requiresReasoningContentOnAssistantMessages === true, false);
     const prepared = prepareOpenRouterCompletion(body, options, messages, true, openRouterUserModel(this, String(body.model))); nativeCompletionsOwners.set(prepared, owner); return prepared;
   }
-  protected override validateChatResponse(value: unknown): void { validateOpenRouterCompletion(value, nativeOpenRouterCompletions.has(this)); }
-  protected override createStreamValidator(): (value?: unknown) => void { return openRouterCompletionStreamValidator(nativeOpenRouterCompletions.has(this)); }
+  protected override validateChatResponse(value: unknown, body?: Record<string, unknown>): void { validateOpenRouterCompletion(value, body && nativeCompletionsOwners.get(body)?.finish); }
+  protected override createStreamValidator(body?: Record<string, unknown>): (value?: unknown) => void { return openRouterCompletionStreamValidator(body && nativeCompletionsOwners.get(body)?.finish); }
   protected override responseReasoning(value: unknown): string | undefined { return openRouterCompletionReasoning(value, nativeOpenRouterCompletions.has(this)); }
   protected override responseUsage(value: unknown, model: string): ChatResponse['usage'] { return openRouterCompletionUsage(value, model, openRouterUserModel(this, model)); }
   private nativeFailure(error: unknown, signal?: AbortSignal): Error {
     if (signal?.aborted) return new Error('OpenRouter request aborted.');
     if (error instanceof ProviderContextOverflowError) return new ProviderContextOverflowError();
+    if (isOpenRouterFinishError(error)) return error;
     const fixed = ['OpenRouter API key is required.', 'OpenRouter chat model is not supported.', 'Invalid OpenRouter thinking level.',
-      'Invalid OpenRouter output limit.', 'OpenRouter chat model does not support images.', 'Invalid OpenRouter request headers.', 'Invalid OpenRouter chat response.', OPENROUTER_MALFORMED_STOP];
+      'Invalid OpenRouter output limit.', 'OpenRouter chat model does not support images.', 'Invalid OpenRouter request headers.', 'Invalid OpenRouter chat response.'];
     return new Error(error instanceof Error && fixed.includes(error.message) ? error.message : 'OpenRouter chat request failed.');
   }
   override async chat(messages: Message[], options?: ChatOptions): Promise<ChatResponse> {
@@ -2836,16 +2843,19 @@ export class OpenRouterImagesProvider extends AiProvider {
       // A retry can generate and bill a second image even when the first response was lost.
       disableProviderNetworkRetries(signal);
       const endpoint = this.explicitApi ? this.base : `${this.base}/${api === OPENROUTER_DEDICATED_IMAGE_API ? 'images' : 'chat/completions'}`;
-      const response = await this.request(endpoint, { method: 'POST', headers, signal, redirect: 'manual', body: await serializeProviderRequest(payload) });
+      const finish = profile && api === OPENROUTER_CHAT_IMAGE_API && specializedOwners.get(this) === 'openrouter' ? new OpenRouterFinish() : undefined;
+      finish?.headers(headers);
+      const response = await this.request(endpoint, { method: 'POST', headers, signal, redirect: 'manual', body: await serializeProviderRequest(payload) }, undefined, finish?.headers);
       if (!response.ok) rejectProviderResponse(response, 'OpenRouter image generation failed.');
       const body = await readProviderJson<unknown>(response);
       result.usage = openRouterImagesUsage(body && typeof body === 'object' ? (body as Record<string, unknown>).usage : undefined, request.model, api);
       if (signal.aborted) throw new Error('Cancelled.');
-      phase = 'output'; Object.assign(result, openRouterImagesOutput(body, api)); return result;
-    } catch {
+      phase = 'output'; Object.assign(result, openRouterImagesOutput(body, api, finish)); return result;
+    } catch (error) {
       result.output = []; result.stopReason = options.signal?.aborted ? 'aborted' : 'error';
       result.errorMessage = result.stopReason === 'aborted' ? 'OpenRouter image request cancelled.'
-        : phase === 'request' ? 'Invalid native image request.' : phase === 'output' ? 'Invalid OpenRouter image response.' : 'OpenRouter image generation failed.';
+        : phase === 'request' ? 'Invalid native image request.' : phase !== 'output' ? 'OpenRouter image generation failed.'
+          : isOpenRouterFinishError(error) ? error.message : 'Invalid OpenRouter image response.';
       return result;
     }
   }
@@ -7618,7 +7628,9 @@ export class OpenRouterProvider extends AiProvider {
   override async generateImages(request: ImageGenerationRequest, options?: SpecializedModelOptions): Promise<ImageGenerationResult> {
     validateImageGenerationRequest(request);
     if (!openRouterImageProfile(request.model)) throw new Error('Image model or options are not supported.');
-    return new OpenRouterImagesProvider({ ...this.config, baseUrl: this.imageBase, model: request.model }).generateImages(request, options);
+    const images = new OpenRouterImagesProvider({ ...this.config, baseUrl: this.imageBase, model: request.model });
+    if (!specializedOwners.has(this)) specializedOwners.delete(images);
+    return images.generateImages(request, options);
   }
 }
 
