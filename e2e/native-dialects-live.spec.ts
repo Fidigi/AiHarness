@@ -96,6 +96,8 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
     id: 'native-zen-seaglass', dialect: 'opencode', name: 'Native Zen Seaglass', model: 'seaglass-alpha-free', count: 86 },
   { title: 'Settings imports the Qwen CN Kimi cap and sends low effort on dated DeepSeek',
     id: 'native-qwen-cn', dialect: 'qwen-token-plan-cn', name: 'Native Qwen CN', model: 'deepseek-v4-pro-0813', count: 21 },
+  { title: 'Settings imports Vercel Gateway Sonnet Batch and clamps off to adaptive low',
+    id: 'native-vercel', dialect: 'vercel-ai-gateway', name: 'Native Vercel Gateway', model: 'anthropic/claude-sonnet-5.5-batch', count: 262 },
   { title: 'Settings saves native Cloudflare AI Gateway and preserves indexed Completions after tenant rotation',
     id: 'native-cf', dialect: 'cloudflare-ai-gateway', name: 'Native Cloudflare Gateway', model: 'workers-ai/@cf/openai/gpt-oss-120b', count: 49 },
   { title: 'Settings saves native OpenCode Go and sends its Hy4 Flash conversation without extension injection',
@@ -106,7 +108,7 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-settings-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), hy4 = model === 'hy4-flash', argon = model === 'gemini-4-argon';
   const key = 'synthetic-native-settings-key', gateway = nativeDialect === 'cloudflare-ai-gateway', qwen = nativeDialect === 'qwen-token-plan-cn';
-  const seaglass = model === 'seaglass-alpha-free';
+  const seaglass = model === 'seaglass-alpha-free', vercel = nativeDialect === 'vercel-ai-gateway';
   const ling = model === 'Ling-3.2-flash', png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
   const together = nativeDialect === 'together', baseten = nativeDialect === 'baseten';
   const completions = hy4 || gateway || qwen || seaglass || ling || together || baseten;
@@ -120,10 +122,17 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
   const wire = createServer(async (request, response) => {
     try {
       const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk));
-      calls.push({ url: request.url, key: gateway ? request.headers['cf-aig-authorization'] : completions ? request.headers.authorization : request.headers['x-goog-api-key'], body: JSON.parse(Buffer.concat(chunks).toString()) });
+      calls.push({ url: request.url, key: vercel ? request.headers['x-api-key'] : gateway ? request.headers['cf-aig-authorization'] : completions ? request.headers.authorization : request.headers['x-goog-api-key'], body: JSON.parse(Buffer.concat(chunks).toString()) });
       if (gateway && calls.length === 2) expect(request.headers['x-tenant']).toBe('second');
       if (argon) { expect(request.headers.authorization).toBeUndefined(); expect(request.headers['x-api-key']).toBeUndefined(); }
       response.writeHead(200, { 'content-type': 'text/event-stream' });
+      if (vercel) {
+        expect(request.headers.authorization).toBeUndefined();
+        const events = [{ type: 'message_start', message: { id: 'answer', model, usage: { input_tokens: 4, output_tokens: 0 } } },
+          { type: 'content_block_start', index: 0, content_block: { type: 'text', text: 'Native mixed Settings reply.' } },
+          { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 1 } }, { type: 'message_stop' }];
+        response.end(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('')); return;
+      }
       if (gateway && calls.length === 1) for (const detail of pair) response.write(`data: ${JSON.stringify({ choices: [{ delta: { reasoning_details: [detail] } }] })}\n\n`);
       const frame = completions ? { model, choices: [{ delta: { content: 'Native mixed Settings reply.' }, finish_reason: 'stop' }],
         usage: { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 } }
@@ -170,7 +179,7 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
     }
     if (hy4 || argon) expect(models).toContainEqual(expect.objectContaining({ id: model, contextWindow: 1048576, maxOutputTokens: 65536 }));
     if (qwen) expect(models).toContainEqual(expect.objectContaining({ id: 'kimi-k2.7-code', contextWindow: 262144, maxOutputTokens: 16384 }));
-    expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: id, model, thinking: qwen ? 'low' : 'high', toolPreset: 'chat-only' } } })).status()).toBe(200);
+    expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: id, model, thinking: vercel ? 'off' : qwen ? 'low' : 'high', toolPreset: 'chat-only' } } })).status()).toBe(200);
     await page.reload(); await closeSettings(page); await page.getByRole('button', { name: 'New chat', exact: true }).click();
     const composer = page.getByRole('textbox', { name: 'Message composer' });
     if (ling || together || baseten) await page.locator('input[type="file"][accept*="image"]').setInputFiles({ name: 'pixel.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
@@ -178,6 +187,7 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
     await expect(page.locator('.message.assistant')).toContainText('Native mixed Settings reply.');
     if (ling || together || baseten) expect(JSON.stringify(calls[0].body.messages)).toContain(`data:image/png;base64,${png}`);
     expect(calls).toHaveLength(1); expect(calls[0]).toMatchObject(ling ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, thinking: { type: 'enabled' } } }
+      : vercel ? { key, url: '/owned/v1/messages', body: { model, thinking: { type: 'adaptive' }, output_config: { effort: 'low' } } }
       : baseten ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, chat_template_args: { enable_thinking: true } } }
       : together ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, reasoning: { enabled: true } } }
       : qwen ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, enable_thinking: true, reasoning_effort: 'low' } }

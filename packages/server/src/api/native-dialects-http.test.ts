@@ -91,7 +91,9 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
     { dialect: 'zai-coding-cn', name: 'cn-glm54', model: 'glm-5.4', api: 'c', count: 3 },
     { dialect: 'cloudflare-ai-gateway', model: 'claude-fable-5', api: 'a', count: 49 },
     { dialect: 'cloudflare-ai-gateway', name: 'cf-completions', model: gatewayChat, api: 'c', count: 49 },
-    { dialect: 'vercel-ai-gateway', model: 'alibaba/qwen-3-14b', api: 'a', count: 244 },
+    { dialect: 'vercel-ai-gateway', model: 'alibaba/qwen-3-14b', api: 'a', count: 262 },
+    { dialect: 'cloudflare-ai-gateway', name: 'cf-opus', model: 'claude-opus-5-5', api: 'a', count: 49 },
+    { dialect: 'vercel-ai-gateway', name: 'vercel-sonnet', model: 'anthropic/claude-sonnet-5.5-batch', api: 'a', count: 262 },
   ];
   const calls: Array<{ model: string; key: string | undefined; url: string | undefined }> = [];
   const signatures = (model: string) => [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `private-http-${model}-${index}` }));
@@ -121,6 +123,9 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       }
       if (model === 'Ling-3.2-flash') { expect(body.thinking).toEqual({ type: 'disabled' }); expect(body).not.toHaveProperty('max_tokens'); }
       if (model === 'claude-sonnet-4-6') expect(body.max_tokens).toBe(128000);
+      if (profile.name === 'cf-opus' || profile.name === 'vercel-sonnet') {
+        expect(body).toMatchObject({ max_tokens: 128000, thinking: { type: 'adaptive', display: 'summarized' }, output_config: { effort: 'low' } });
+      }
       if (model === 'seaglass-alpha-free') expect(body.reasoning_effort).toBe('minimal');
       if (profile.model === 'hy4-flash') {
         expect(request.url).toBe('/owned/v1/chat/completions');
@@ -214,6 +219,8 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
           const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(response => response.json());
           const message = state.session.messages.at(-1);
           expect(message).toMatchObject({ content: 'native-http-ok', provider: id, model: profile.model });
+          if (profile.name === 'cf-opus') expect(message.usage.costUsd).toBeCloseTo(0.000036, 12);
+          if (profile.name === 'vercel-sonnet') expect(message.usage.costUsd).toBeCloseTo(0.000009, 12);
           if (profile.dialect === 'baseten') expect(message.usage.costUsd).toBeCloseTo(0.0000028, 12);
           if (profile.dialect === 'together') expect(message.usage.costUsd).toBeCloseTo(0.0000105, 12);
           if (profile.model === 'seaglass-alpha-free' || profile.model === 'Ling-3.2-flash' || profile.dialect === 'nvidia') { expect(message.usage.totalTokens).toBe(5); expect(message.usage).not.toHaveProperty('costUsd'); }
@@ -239,7 +246,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       }
       await stop();
     }
-    expect(calls).toHaveLength(72); expect(fixtureError).toBeUndefined();
+    expect(calls).toHaveLength(78); expect(fixtureError).toBeUndefined();
     expect(calls.filter(call => call.model === 'glm-5.4')).toHaveLength(3);
     expect(calls.some(call => call.url?.endsWith('/v1/messages'))).toBe(true);
     expect(calls.some(call => call.url?.includes(':streamGenerateContent?alt=sse'))).toBe(true);

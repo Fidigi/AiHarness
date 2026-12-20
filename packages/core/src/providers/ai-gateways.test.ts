@@ -8,6 +8,7 @@ import { CloudflareAiGatewayProvider, VercelAiGatewayProvider, CLOUDFLARE_AI_GAT
   VERCEL_AI_GATEWAY_CLASSIFIER_MODELS, ProviderFactory } from './index.js';
 import { captureNativeOutputBudget } from './provider-output-budget.js';
 import { gatewayModels, gatewayProfile, gatewayUsage } from './ai-gateways.js';
+import { getSupportedThinkingLevels } from './model-metadata.js';
 import { SessionManager, JsonlSessionStore } from '../sessions/session-manager.js';
 import { serializeSessionForExport } from '../sessions/serialization.js';
 import type { Message } from '../types/index.js';
@@ -63,25 +64,66 @@ const cfPlainR = CLOUDFLARE_AI_GATEWAY_MODELS.find(profile => profile.api === 'o
 const vcA = 'alibaba/qwen-3-14b';
 const vcAdaptive = VERCEL_AI_GATEWAY_MODELS.find(profile => profile.compat.forceAdaptiveThinking && profile.compat.supportsTemperature === false)!.id;
 
+const mandatory = ['claude-opus-5-5', 'claude-sonnet-5-5', 'anthropic/claude-opus-5.5', 'anthropic/claude-opus-5.5-fast',
+  'anthropic/claude-opus-5.5-batch', 'anthropic/claude-sonnet-5.5', 'anthropic/claude-sonnet-5.5-batch'];
+
 describe('explicit native AI gateways', () => {
+  it.each(mandatory)('clamps explicit gateway off but keeps omitted effort separate on %s', async model => {
+    const { baseUrl, calls } = await fixture();
+    const Adapter = model.startsWith('anthropic/') ? VercelAiGatewayProvider : CloudflareAiGatewayProvider;
+    const provider = new Adapter({ type: 'operator', apiKey: key, baseUrl, model });
+    expect(getSupportedThinkingLevels('operator', model, undefined, provider)).toEqual(['minimal', 'low', 'medium', 'high', 'xhigh', 'max']);
+    for (const thinking of [undefined, 'off', 'max'] as const) {
+      const answer = await provider.chat([user()], { thinking, temperature: 0.1, maxTokens: 4096 });
+      if (model === 'claude-sonnet-5-5') expect(answer.usage?.costUsd).toBeCloseTo((8 * 2 + 2 * 10 + 0.1 + 2.5) / 1e6, 12);
+    }
+    expect(calls[0].body).not.toHaveProperty('thinking'); expect(calls[0].body).not.toHaveProperty('output_config');
+    expect(calls.slice(1).map(call => call.body.output_config)).toEqual([{ effort: 'low' }, { effort: 'max' }]);
+    for (const { body } of calls.slice(1)) expect(body.thinking).toEqual({ type: 'adaptive', display: 'summarized' });
+    for (const { body } of calls) { expect(body.max_tokens).toBe(4096); expect(body).not.toHaveProperty('temperature'); }
+  });
+
+  it('keeps new gateway Messages profiles chat-only and uses the updated limits and disjoint prices', async () => {
+    const { baseUrl, calls } = await fixture();
+    const provider = new VercelAiGatewayProvider({ type: 'operator', baseUrl, apiKey: key, model: 'zai/glm-5.4' });
+    expect(provider.getSpecializedModels().some(row => row.virtual)).toBe(false);
+    expect(provider.getSpecializedModels()).toHaveLength(11);
+    await expect(provider.classify({ model: 'zai/glm-5.4', input: 'classify', labels: ['yes', 'no'] })).rejects.toThrow('Gateway classifier is not supported.');
+    expect(calls).toHaveLength(0);
+    const image: Message = { ...user(), blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,iVBORw0KGgo=' }] };
+    const reply = await provider.chat([image], { maxTokens: 4096 });
+    expect(reply.usage?.costUsd).toBeCloseTo((8 * 1.4 + 2 * 4.4 + 0.14) / 1e6, 12);
+    expect(calls[0].body.messages[0].content).toContainEqual(expect.objectContaining({ type: 'image' }));
+    await expect(provider.chat([image], { model: 'recursive/flint-v1.1' })).rejects.toThrow('Gateway request failed.');
+    await expect(provider.chat([user()], { model: 'alibaba/qwen3.8-27b', maxTokens: 262145 })).rejects.toThrow('Gateway request failed.');
+    expect(calls).toHaveLength(1);
+    const unknown = await provider.chat([user()], { model: 'scaledown/toolcall' });
+    expect(calls[1].body.max_tokens).toBe(4096); expect(unknown.usage).not.toHaveProperty('costUsd');
+    const qwen = await provider.chat([user()], { model: 'alibaba/qwen3.8-27b', maxTokens: 4096 });
+    expect(qwen.usage?.costUsd).toBeCloseTo((8 * 0.06 + 2 * 1.96 + 0.059) / 1e6, 12);
+  });
   it('owns pinned private A/C/R and A/T declarations without discovery/factory or zero-price borrowing', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network'));
     const cloud = new CloudflareAiGatewayProvider({ type: 'operator', apiKey: key, accountId: 'synthetic-account', gatewayId: 'synthetic-gateway' });
     const vercel = new VercelAiGatewayProvider({ type: 'operator-vercel', apiKey: key });
-    expect(cloud.getPublishedModels()).toHaveLength(57); expect(vercel.getPublishedModels()).toHaveLength(245);
+    expect(cloud.getPublishedModels()).toHaveLength(57); expect(vercel.getPublishedModels()).toHaveLength(263);
     expect(VERCEL_AI_GATEWAY_CLASSIFIER_MODELS).toHaveLength(11); expect(vercel.getSpecializedModels().filter(model => !model.virtual)).toHaveLength(11);
     for (const [gateway, hash] of [[cf, '388aefd2f1e5c5b0783673de1acda4a7ea8de853ebb5beeeede9646a90159a2a'], [vc, '06e7ea1513bdcd3697b1b71f2b42654f8529d2c4d1c67cba8849053c04735c54']] as const) {
       const bytes = await readFile(new URL(`./data/${gateway}.json`, import.meta.url)); expect(createHash('sha256').update(bytes).digest('hex')).toBe(hash);
       const original = Object.values(JSON.parse(bytes.toString()) as Record<string, Record<string, any>>).flatMap(rows => Object.values(rows));
       for (const raw of original) { const profile = gatewayProfile(gateway, raw.id);
-        expect(profile).toMatchObject({ api: raw.api, contextWindow: raw.contextWindow, declaredInput: raw.input, compat: raw.compat ?? {} });
-        expect(profile.maxOutputTokens).toBe(raw.maxTokens); expect(profile.thinkingLevelMap).toEqual(raw.thinkingLevelMap);
+        const [contextWindow, maximum] = raw.id === 'alibaba/qwen3.8-27b' ? [262144, 262144]
+          : raw.id === 'deepseek/deepseek-v4-pro-0813' ? [1048600, 1048600]
+          : raw.id === 'minimax/minimax-m2.7' ? [204800, 131072] : [raw.contextWindow, raw.maxTokens];
+        expect(profile).toMatchObject({ api: raw.api, contextWindow, declaredInput: raw.input, compat: raw.compat ?? {} });
+        expect(profile.maxOutputTokens).toBe(maximum);
+        expect(profile.thinkingLevelMap).toEqual(mandatory.includes(raw.id) ? { ...raw.thinkingLevelMap, off: null } : raw.thinkingLevelMap);
         expect(profile.declaredInputLimits).toEqual(raw.inputLimits); expect(Object.isFrozen(profile)).toBe(true);
         if (Object.values(raw.cost).every(value => value === 0)) expect(profile.pricing).toBeUndefined();
       }
       expect(ProviderFactory.has(gateway)).toBe(false);
     }
-    expect(await cloud.getAvailableModels()).toHaveLength(49); expect(await vercel.getAvailableModels()).toHaveLength(244); expect(cloud.canDiscoverModels()).toBe(false); expect(vercel.canDiscoverModels()).toBe(false);
+    expect(await cloud.getAvailableModels()).toHaveLength(49); expect(await vercel.getAvailableModels()).toHaveLength(262); expect(cloud.canDiscoverModels()).toBe(false); expect(vercel.canDiscoverModels()).toBe(false);
     expect(fetch).not.toHaveBeenCalled();
     expect(() => new CloudflareAiGatewayProvider({ type: cf, apiKey: key })).toThrow('account and gateway');
     expect(() => new VercelAiGatewayProvider({ type: vc, apiKey: key, model: 'unknown' })).toThrow('not supported');
@@ -262,6 +304,6 @@ describe('explicit native AI gateways', () => {
     expect(gatewayUsage(profile, { input_tokens: 100001, output_tokens: 2, cache_read_input_tokens: 4, cache_creation_input_tokens: 2, cache_creation: { ephemeral_1h_input_tokens: 1 } }))
       .toMatchObject({ promptTokens: 100001, completionTokens: 2, totalTokens: 100009, costUsd: (100001 * 0.5 + 2 * 2.5 + 4 * 0.05 + 0.625 + 1) / 1e6 });
     expect(gatewayUsage(gatewayProfile(cf, cfC), { prompt_tokens: 1, completion_tokens: 1, prompt_tokens_details: { cached_tokens: 2 } })).toBeUndefined();
-    expect(gatewayModels(vc).filter(profile => !profile.pricing)).toHaveLength(6);
+    expect(gatewayModels(vc).filter(profile => !profile.pricing)).toHaveLength(9);
   });
 });

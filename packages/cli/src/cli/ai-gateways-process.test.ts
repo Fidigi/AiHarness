@@ -13,6 +13,8 @@ const cases = [
   { provider: 'cloudflare-ai-gateway', model: 'gpt-4.1', api: 'r', mode: 'rpc', classifier: 'typesafe-ai/jev' },
   { provider: 'cloudflare-ai-gateway', model: 'gpt-4.1', api: 'r', mode: 'rpc', classifier: 'baseten/bison-1' },
   { provider: 'vercel-ai-gateway', model: 'alibaba/qwen-3-14b', api: 'a', mode: 'print' },
+  { provider: 'cloudflare-ai-gateway', model: 'claude-sonnet-5-5', api: 'a', mode: 'print' },
+  { provider: 'vercel-ai-gateway', model: 'anthropic/claude-opus-5.5-batch', api: 'a', mode: 'print' },
 ] as const;
 it.each(cases)('executes native $provider $api through $mode without compatible auth or auxiliary service borrowing (case %#)', async scenario => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-gateways-cli-')), cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
@@ -42,6 +44,9 @@ it.each(cases)('executes native $provider $api through $mode without compatible 
       let events: unknown[];
       if (scenario.api === 'a') {
         expect(request.url).toBe(scenario.provider === 'cloudflare-ai-gateway' ? '/gateway/anthropic/v1/messages' : '/gateway/v1/messages');
+        if (scenario.model === 'claude-sonnet-5-5' || scenario.model === 'anthropic/claude-opus-5.5-batch') {
+          expect(body.thinking).toEqual({ type: 'adaptive', display: 'summarized' }); expect(body.output_config).toEqual({ effort: 'low' });
+        }
         events = [{ type: 'message_start', message: { id: 'answer', model: body.model, usage: { input_tokens: 6, output_tokens: 0 } } },
           { type: 'content_block_start', index: 0, content_block: { type: 'text', text: 'native-gateway-cli-ok' } }, { type: 'content_block_stop', index: 0 },
           { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 2 } }, { type: 'message_stop' }];

@@ -387,6 +387,33 @@ await sdk.newSession();`);
     await succeed(process.execPath, ['withdrawn-defaults.mjs'], consumer, environment);
   });
 
+  it('distinguishes omitted and explicit gateway effort in the installed Messages SDK', async () => {
+    await writeFile(path.join(consumer, 'gateway-effort.mjs'), `
+      import assert from 'node:assert/strict';
+      import { CloudflareAiGatewayProvider, VercelAiGatewayProvider } from '@ai-harness/core';
+      const calls = [];
+      globalThis.fetch = async (url, init) => {
+        const body = JSON.parse(init.body);
+        calls.push(body);
+        const events = [{ type: 'message_start', message: { id: 'answer', model: body.model, usage: { input_tokens: 4, output_tokens: 0 } } },
+          { type: 'content_block_start', index: 0, content_block: { type: 'text', text: 'ok' } }, { type: 'content_block_stop', index: 0 },
+          { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 1 } }, { type: 'message_stop' }];
+        return new Response(events.map(event => 'data: ' + JSON.stringify(event) + '\\n\\n').join(''), { headers: { 'content-type': 'text/event-stream' } });
+      };
+      const user = { id: 'u', role: 'user', content: 'start', timestamp: new Date(0) };
+      for (const [Adapter, model, cost] of [[CloudflareAiGatewayProvider, 'claude-opus-5-5', 0.000036],
+        [VercelAiGatewayProvider, 'anthropic/claude-sonnet-5.5-batch', 0.000009]]) {
+        const provider = new Adapter({ type: 'installed', model, apiKey: 'synthetic-installed', baseUrl: 'http://127.0.0.1:49121' });
+        await provider.chat([user]); assert.equal(calls.at(-1).thinking, undefined);
+        const reply = await provider.chat([user], { thinking: 'off' });
+        assert.equal(calls.at(-1).output_config.effort, 'low'); assert.equal(calls.at(-1).thinking.type, 'adaptive');
+        assert(Math.abs(reply.usage.costUsd - cost) < 1e-12);
+      }
+      assert.equal(calls.length, 4);
+    `);
+    await succeed(process.execPath, ['gateway-effort.mjs'], consumer, environment);
+  });
+
   it('preserves indexed Qwen plan and Cloudflare gateway signatures within installed SDK request and stream limits', async () => {
     await writeFile(path.join(consumer, 'plan-indexes.mjs'), `
       import assert from 'node:assert/strict';

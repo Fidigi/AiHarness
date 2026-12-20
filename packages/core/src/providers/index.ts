@@ -7730,9 +7730,11 @@ abstract class AiGatewayProvider extends AiProvider {
   }
   override getSpecializedModels(): SpecializedModel[] {
     const profile = gatewayProfile(this.gateway, this.getConfiguredModel()!);
+    const classifiers = this.gateway === 'vercel-ai-gateway' ? new VercelGatewayClassifierDelegate({ ...this.config, customHeaders: this.gatewayHeaders, model: undefined },
+      gatewayEndpoint(this.gateway, this.root, 'typesafe-system-one')).getSpecializedModels() : [];
+    if (profile.chatOnly) return classifiers;
     return [{ id: `${profile.id}:classifier`, model: profile.id, name: profile.name, type: 'classifier', virtual: true, provider: this.getProviderType(), api: profile.api,
-      contextWindow: profile.contextWindow, imageInput: profile.declaredInput.includes('image'), ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}) },
-    ...(this.gateway === 'vercel-ai-gateway' ? new VercelGatewayClassifierDelegate({ ...this.config, customHeaders: this.gatewayHeaders, model: undefined }, gatewayEndpoint(this.gateway, this.root, 'typesafe-system-one')).getSpecializedModels() : [])];
+      contextWindow: profile.contextWindow, imageInput: profile.declaredInput.includes('image'), ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}) }, ...classifiers];
   }
   override async chat(messages: Message[], options?: ChatOptions): Promise<ChatResponse> {
     let response: ChatResponse | undefined, failure: Error | undefined;
@@ -7782,10 +7784,14 @@ abstract class AiGatewayProvider extends AiProvider {
   }
   async classifyNativeQuestions(request: NativeClassifierRequest, options?: SpecializedModelOptions): Promise<NativeClassifierResult> { return this.classifier(request.model).classifyNativeQuestions(request, options); }
   override async classify(request: ClassificationRequest, options?: SpecializedModelOptions): Promise<ClassificationResult> {
-    return gatewayProfile(this.gateway, request.model).type === 'classifier' ? this.classifier(request.model).classify(request, options) : super.classify(request, options);
+    const profile = gatewayProfile(this.gateway, request.model);
+    if (profile.chatOnly) throw new Error('Gateway classifier is not supported.');
+    return profile.type === 'classifier' ? this.classifier(request.model).classify(request, options) : super.classify(request, options);
   }
   override async classifyQuestions(request: QuestionClassificationRequest, options?: SpecializedModelOptions): Promise<QuestionClassificationResult> {
-    return gatewayProfile(this.gateway, request.model).type === 'classifier' ? this.classifier(request.model).classifyQuestions(request, options) : super.classifyQuestions(request, options);
+    const profile = gatewayProfile(this.gateway, request.model);
+    if (profile.chatOnly) throw new Error('Gateway classifier is not supported.');
+    return profile.type === 'classifier' ? this.classifier(request.model).classifyQuestions(request, options) : super.classifyQuestions(request, options);
   }
   override async generateImages(_request: ImageGenerationRequest, _options?: SpecializedModelOptions): Promise<ImageGenerationResult> { throw new Error('Gateway image models are not supported.'); }
 }

@@ -79,7 +79,7 @@ describe('ProviderRegistryService', () => {
     ['qwen-token-plan', QwenTokenPlanProvider, 21], ['qwen-token-plan-cn', QwenTokenPlanCnProvider, 21],
     ['qwen-token-plan-individual', QwenTokenPlanIndividualProvider, 10], ['xiaomi-token-plan-ams', XiaomiTokenPlanAmsProvider, 4],
     ['xiaomi-token-plan-cn', XiaomiTokenPlanCnProvider, 4], ['xiaomi-token-plan-sgp', XiaomiTokenPlanSgpProvider, 4], ['zai-coding-cn', ZaiCodingCnProvider, 5],
-    ['cloudflare-ai-gateway', CloudflareAiGatewayProvider, 57], ['vercel-ai-gateway', VercelAiGatewayProvider, 245],
+    ['cloudflare-ai-gateway', CloudflareAiGatewayProvider, 57], ['vercel-ai-gateway', VercelAiGatewayProvider, 263],
   ] as const)('composes %s through encrypted native registry lifecycle without discovery or borrowed model admission', async (dialect, Adapter, count) => {
     const { root, proxy, service } = await fixture();
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected discovery'));
@@ -93,7 +93,7 @@ describe('ProviderRegistryService', () => {
     const override = await service.upsertModel({ provider: id, id: model, name: 'Operator name', contextWindow: 777 });
     const imported = await service.importProviderModels(id);
     const availableCounts: Record<string, number> = { 'ant-ling': 5, baseten: 23, huggingface: 55, 'opencode-go': 33,
-      opencode: 86, together: 24, 'zai-coding-cn': 3, 'cloudflare-ai-gateway': 49, 'vercel-ai-gateway': 244 };
+      opencode: 86, together: 24, 'zai-coding-cn': 3, 'cloudflare-ai-gateway': 49, 'vercel-ai-gateway': 262 };
     expect(imported).toHaveLength(availableCounts[dialect] ?? count);
     expect(imported.find(row => row.id === model)).toEqual(override);
     expect(original.id).toBe(model);
