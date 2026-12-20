@@ -6296,7 +6296,7 @@ class FireworksMessagesProvider extends AnthropicProvider {
   protected override getMessagesUrl(): string { return `${this.config.baseUrl}/messages`; }
   protected override messageHeaders(options?: ChatOptions): Record<string, string> { return fireworksHeaders(this.config, options, 'anthropic-messages'); }
   protected override applyMessageThinking(_body: Record<string, unknown>, _options?: ChatOptions): void {}
-  protected override prepareMessageBody(body: Record<string, unknown>, options?: ChatOptions): Record<string, unknown> { return prepareFireworksMessage(body, options, this.ownsReplay); }
+  protected override prepareMessageBody(body: Record<string, unknown>, options?: ChatOptions, messages?: Message[]): Record<string, unknown> { return prepareFireworksMessage(body, options, this.ownsReplay, messages); }
   protected override permitsEmptyMessageSignature(_model: string): boolean { return true; }
   protected override validateMessageResponse(value: unknown, native = false): void { validateFireworksMessage(value, native); }
   protected override createMessageStreamValidator(native = false): (value?: unknown) => void { return fireworksStreamValidator('anthropic-messages', native); }
@@ -6324,7 +6324,7 @@ export class FireworksProvider extends AiProvider {
     const model = config.model ?? FIREWORKS_MODELS[0].id; fireworksProfile(model);
     super({ ...config, model, baseUrl: fireworksBase(config.baseUrl ?? 'https://api.fireworks.ai/inference') }); this.ownsReplay = new.target === FireworksProvider;
     if (new.target === FireworksProvider) nativeFireworksCompletions.add(this);
-    registerNativeOutputBudget(this, () => { const selected = captureNativeConfiguredModel(this.config, FIREWORKS_MODELS[0].id); return options => prepareFireworksOutputBudget(options, selected); });
+    registerNativeOutputBudget(this, () => { const selected = captureNativeConfiguredModel(this.config, FIREWORKS_MODELS[0].id); return (options, messages) => prepareFireworksOutputBudget(options, selected, messages); });
   }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override canDiscoverModels(): boolean { return false; }
@@ -6338,10 +6338,19 @@ export class FireworksProvider extends AiProvider {
   }
   override getSpecializedModels(): SpecializedModel[] {
     const profile = fireworksProfile(this.getConfiguredModel()!);
+    if (profile.chatOnly) return [];
     return [{ id: `${profile.id}:classifier`, model: profile.id, name: profile.name, provider: this.getProviderType(), type: 'classifier', virtual: true,
       api: profile.api, contextWindow: profile.contextWindow, pricing: { ...profile.pricing }, imageInput: profile.declaredInput.includes('image') }];
   }
   override async generateImages(_request: ImageGenerationRequest, _options?: SpecializedModelOptions): Promise<ImageGenerationResult> { throw new Error('Image model or options are not supported.'); }
+  override async classify(request: ClassificationRequest, options?: SpecializedModelOptions): Promise<ClassificationResult> {
+    if (fireworksProfile(request.model).chatOnly) throw new Error('Fireworks classifier is not supported.');
+    return super.classify(request, options);
+  }
+  override async classifyQuestions(request: QuestionClassificationRequest, options?: SpecializedModelOptions): Promise<QuestionClassificationResult> {
+    if (fireworksProfile(request.model).chatOnly) throw new Error('Fireworks classifier is not supported.');
+    return super.classifyQuestions(request, options);
+  }
   private conversation(messages: Message[], model: string): AiProvider {
     if (!this.validateConfig()) throw new Error('Fireworks API key is required.');
     const profile = fireworksProfile(model);

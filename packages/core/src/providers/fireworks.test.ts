@@ -20,7 +20,10 @@ import { SpecializedModels } from './specialized-models.js';
 import type { Message } from '../types/index.js';
 
 const prefix = 'accounts/fireworks/', flash = prefix + 'models/deepseek-v4p1-flash', ember = prefix + 'models/ember-1', numeric = prefix + 'models/inkling', qwen = prefix + 'models/qwen3p8-max', glm = prefix + 'models/glm-5p3', kimi = prefix + 'models/kimi-k3';
-const ids = ['models/deepseek-v4p1-flash','models/ember-1','models/gpt-oss-120b','models/inkling','models/minimax-m3','models/nemotron-3-ultra-nvfp4','models/nemotron-lightning-3p5-30b-a3b','models/qwen3p8-2p4t-a95b','models/qwen3p8-max','routers/deepseek-flash-latest','routers/kimi-fast-latest','routers/kimi-latest','routers/minimax-latest','routers/qwen-max-latest','models/glm-5p3','models/glm-5p3-flash','models/kimi-k3','routers/glm-5p3-fast','routers/glm-fast-latest','routers/glm-flash-latest','routers/glm-latest','routers/kimi-k3-fast'].map(id => prefix + id);
+const ids = ['models/deepseek-v4p1-flash','models/ember-1','models/gpt-oss-120b','models/inkling','models/minimax-m3','models/nemotron-3-ultra-nvfp4','models/nemotron-lightning-3p5-30b-a3b','models/qwen3p8-2p4t-a95b','models/qwen3p8-max','routers/deepseek-flash-latest','routers/kimi-fast-latest','routers/kimi-latest','routers/minimax-latest','routers/qwen-max-latest','models/glm-5p3','models/glm-5p3-flash','models/kimi-k3','routers/glm-5p3-fast','routers/glm-fast-latest','routers/glm-flash-latest','routers/glm-latest','routers/kimi-k3-fast',
+  'models/deepseek-v4p1-flash-1017','models/hy4-flash','models/inkling-2-mini','models/inkling-2-small','models/minimax-m3p1-flash','models/qwen4-max','models/ultramarine-1-flash-us',
+  'routers/deepseek-v4p1-flash-1017-flex','routers/deepseek-v4p1-flash-1017-us','routers/deepseek-v4p1-flash-us','routers/glm-5p3-flash-flex','routers/glm-5p3-flex','routers/glm-5p3-us',
+  'routers/kimi-k3-us','routers/kimi-k3p1-pro-ultrafast','routers/kimi-k3p1-pro-us'].map(id => prefix + id);
 const levels = ['off','minimal','low','medium','high','xhigh','max'] as const;
 const continuation = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/fireworks-continuation-reference.json', import.meta.url), 'utf8'));
 const continuationModels: string[] = continuation.rows.map((row: { model: string }) => row.model);
@@ -133,7 +136,7 @@ describe('explicit native mixed Fireworks A/C SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('Fireworks chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }], ...(profile.requiresReasoningContent ? { reasoning_content: '' } : {}) }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(8); expect(refusals).toBe(8);
+    expect(calls).toHaveLength(16); expect(refusals).toBe(12);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -159,7 +162,31 @@ describe('explicit native mixed Fireworks A/C SDK', () => {
     expect(signed.calls).toHaveLength(2); for (const call of signed.calls) expect(JSON.stringify(call.body.messages)).not.toContain('opaque-');
   });
 
-  it('publishes22 immutable profiles and defensive per-model APIs, windows, prices and thinking without a factory', async () => {
+  it.each(ids.slice(22))('admits %s for chat without granting virtual classification', async model => {
+    const { calls, baseUrl } = await fixture(), provider = new providers.FireworksProvider({ type: 'operator', apiKey: 'disposable', model, baseUrl });
+    const profile = providers.FIREWORKS_MODELS.find(row => row.id === model)!;
+    expect(provider.getSpecializedModels()).toEqual([]);
+    await expect(provider.classify({ model, input: 'x', labels: ['yes','no'] })).rejects.toThrow('classifier is not supported');
+    await expect(provider.classifyQuestions({ model, state: {}, questions: { ok: { type: 'boolean', prompt: 'OK?' } } })).rejects.toThrow('classifier is not supported');
+    await expect(provider.chat([message], { maxTokens: profile.maxOutputTokens + 1 })).rejects.toThrow('Invalid Fireworks output limit');
+    expect(calls).toHaveLength(0);
+    await provider.chat([message]);
+    await provider.chat([message], { thinking: 'off', maxTokens: 4096 });
+    const [implicit, off] = calls.map(call => call.body);
+    if (profile.api === 'anthropic-messages') {
+      expect(implicit.max_tokens).toBe(Math.min(profile.contextWindow - 4096 - 2, profile.maxOutputTokens));
+      expect(off.max_tokens).toBe(4096);
+      if (profile.thinkingLevelMap.off === null) {
+        expect(implicit).not.toHaveProperty('thinking'); expect(off.thinking.type).toBe('adaptive');
+        expect(off.output_config.effort).toBe(model.endsWith('inkling-2-mini') ? 'minimal' : 'low');
+      } else expect(off.thinking.type).toBe('disabled');
+    } else {
+      expect(implicit.max_completion_tokens).toBe(Math.min(profile.contextWindow - 4096 - 2, profile.maxOutputTokens));
+      expect(implicit).not.toHaveProperty('reasoning_effort'); expect(off).toMatchObject({ reasoning_effort: 'low', max_completion_tokens: 4096 });
+    }
+  });
+
+  it('publishes 38 immutable profiles and defensive per-model APIs, windows, prices and thinking without a factory', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.FireworksProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl });
     expect(providers.FIREWORKS_MODELS.map(profile => profile.id)).toEqual(ids); expect(Object.isFrozen(providers.FIREWORKS_MODELS)).toBe(true); expect(providers.FIREWORKS_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput) && Object.isFrozen(profile.thinkingLevelMap))).toBe(true);
     expect(await provider.getAvailableModels()).toEqual(ids); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(flash); expect(providers.ProviderFactory.has('fireworks')).toBe(false); expect(provider.getModelApi(flash)).toBe('anthropic-messages'); expect(provider.getModelApi(glm)).toBe('openai-completions'); expect(provider.getModelApi('future')).toBeUndefined();
@@ -263,7 +290,8 @@ describe('explicit native mixed Fireworks A/C SDK', () => {
     for (const facade of ['chat', 'stream']) {
       const provider = new providers.FireworksProvider({ type: 'fireworks', apiKey: 'disposable-fireworks-private', model, baseUrl });
       const options = { maxTokens: 4096, thinking: 'low' as const, cacheRetention: 'none' as const, systemPrompt: 'owned Fireworks reference system', tools: continuation.tools };
-      const expectedBody = (body: Record<string, any>) => ({ ...structuredClone(body), stream: facade === 'stream' });
+      const expectedBody = (body: Record<string, any>) => ({ ...structuredClone(body), stream: facade === 'stream',
+        ...(model === prefix + 'models/nemotron-3-ultra-nvfp4' ? { thinking: { type: 'adaptive', display: 'summarized' }, output_config: { effort: 'medium' } } : {}) });
       const invoke = async (messages: Message[], requestOptions: providers.ChatOptions = options) => { if (facade === 'chat') return provider.chat(messages, requestOptions); let complete: providers.ChatResponse | undefined;
         await provider.streamChat(messages, (text, event) => { expect(text).not.toContain('PRIVATE_FIREWORKS_HEADER'); expect(JSON.stringify(event ?? {})).not.toContain('PRIVATE_FIREWORKS_HEADER'); }, response => { complete = response; }, error => { throw error; }, requestOptions); expect(complete).toBeDefined(); return complete!; };
       events.A = continuation.seedEvents.map((event: Record<string, any>) => event.type === 'message_start' ? { ...event, message: { ...event.message, content: [{ type: 'text', text: 'PRIVATE_FIREWORKS_HEADER' }] } } : event); replies.A = seedReply;

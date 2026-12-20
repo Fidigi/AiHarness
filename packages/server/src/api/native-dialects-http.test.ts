@@ -63,12 +63,16 @@ it('runs selected Zen, Go, Baseten and auxiliary Zen classifiers after an authen
   } finally { await stop(); await wire.close(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30000);
 
-it.each(['A/G/C/R', 'Cloudflare PhoneLLM'])('uses newly composed %s dialects through authenticated HTTP, rotation and encrypted restart', async group => {
+it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks'])('uses newly composed %s dialects through authenticated HTTP, rotation and encrypted restart', async group => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-dialects-http-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
   const gatewayChat = 'workers-ai/@cf/openai/gpt-oss-120b';
   const phone = group === 'Cloudflare PhoneLLM';
-  const profiles = phone ? [
+  const fireworks = group === 'Fireworks';
+  const profiles = fireworks ? [
+    { dialect: 'fireworks', name: 'fw-mini', model: 'accounts/fireworks/models/inkling-2-mini', api: 'a', count: 38 },
+    { dialect: 'fireworks', name: 'fw-glm', model: 'accounts/fireworks/routers/glm-5p3-flex', api: 'c', count: 38 },
+  ] : phone ? [
     { dialect: 'cloudflare-ai-gateway', name: 'cf-phone', model: 'workers-ai/@cf/daily-co/phonellm-mini-alpha-2', api: 'c', count: 50 },
     { dialect: 'cloudflare-workers-ai', name: 'workers-phone', model: '@cf/daily-co/phonellm-mini-alpha-2', api: 'c', count: 11 },
   ] : [
@@ -127,6 +131,15 @@ it.each(['A/G/C/R', 'Cloudflare PhoneLLM'])('uses newly composed %s dialects thr
       }
       if (model === 'Ling-3.2-flash') { expect(body.thinking).toEqual({ type: 'disabled' }); expect(body).not.toHaveProperty('max_tokens'); }
       if (model === 'claude-sonnet-4-6') expect(body.max_tokens).toBe(128000);
+      if (fireworks) {
+        if (profile.api === 'a') {
+          expect(request.url).toBe('/owned/v1/messages'); expect(request.headers.authorization).toBeUndefined();
+          expect(body).toMatchObject({ max_tokens: 65536, thinking: { type: 'adaptive' }, output_config: { effort: 'minimal' } });
+        } else {
+          expect(request.url).toBe('/owned/v1/chat/completions'); expect(request.headers['x-api-key']).toBeUndefined();
+          expect(body).toMatchObject({ max_completion_tokens: 262144, reasoning_effort: 'low' });
+        }
+      }
       if (phone) {
         const gateway = profile.name === 'cf-phone';
         expect(request.url).toBe(gateway ? '/owned/compat/chat/completions' : '/owned/v1/chat/completions');
@@ -229,6 +242,7 @@ it.each(['A/G/C/R', 'Cloudflare PhoneLLM'])('uses newly composed %s dialects thr
           const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(response => response.json());
           const message = state.session.messages.at(-1);
           expect(message).toMatchObject({ content: 'native-http-ok', provider: id, model: profile.model });
+          if (fireworks) expect(message.usage.costUsd).toBeCloseTo(profile.api === 'a' ? 0.0000011 : 0.000005, 14);
           if (phone) expect(message.usage.costUsd).toBeCloseTo(0.00000048, 14);
           if (profile.name === 'cf-opus') expect(message.usage.costUsd).toBeCloseTo(0.000036, 12);
           if (profile.name === 'vercel-sonnet') expect(message.usage.costUsd).toBeCloseTo(0.000009, 12);
@@ -258,7 +272,7 @@ it.each(['A/G/C/R', 'Cloudflare PhoneLLM'])('uses newly composed %s dialects thr
       await stop();
     }
     expect(fixtureError).toBeUndefined();
-    if (phone) {
+    if (phone || fireworks) {
       expect(calls).toHaveLength(6);
       for (const profile of profiles) expect(calls.filter(call => call.model === profile.model)).toHaveLength(3);
     } else {

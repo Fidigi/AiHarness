@@ -71,7 +71,7 @@ describe('ProviderRegistryService', () => {
   });
 
   it.each([
-    ['ant-ling', AntLingProvider, 8], ['baseten', BasetenProvider, 29], ['fireworks', FireworksProvider, 22],
+    ['ant-ling', AntLingProvider, 8], ['baseten', BasetenProvider, 29], ['fireworks', FireworksProvider, 38],
     ['huggingface', HuggingFaceProvider, 78], ['kimi-coding', KimiCodingProvider, 4], ['meta', MetaProvider, 6],
     ['minimax', MiniMaxProvider, 3], ['minimax-cn', MiniMaxCnProvider, 3], ['opencode-go', OpenCodeGoProvider, 37],
     ['opencode', OpenCodeProvider, 89], ['together', TogetherProvider, 28], ['xai', XaiProvider, 4],

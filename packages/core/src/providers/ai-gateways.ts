@@ -4,8 +4,7 @@ import type { Message, ModelPricing, ProviderConfig } from '../types/index.js';
 import type { ChatOptions, ChatResponse } from './index.js';
 import { PUBLISHED_THINKING_LEVELS, clampPublishedThinkingLevel, type PublishedThinkingLevel } from './model-metadata.js';
 import { CLOUDFLARE_PHONE } from './cloudflare-completions-metadata.js';
-import { phoneOutput } from './cloudflare-completions.js';
-import { numericContextTokens } from './anthropic-thinking.js';
+import { contextOutputLimit, numericContextTokens } from './anthropic-thinking.js';
 import { copyThinkingBudgets } from './thinking-budgets.js';
 import { ProviderOutputBudgetError, type PreparedNativeOutputBudget } from './provider-output-budget.js';
 
@@ -141,7 +140,7 @@ const defaults = { minimal: 1024, low: 2048, medium: 8192, high: 16384 } as cons
 export function gatewayOutput(profile: AiGatewayProfile, options: ChatOptions = {}, messages: readonly Message[] = []): { maximum: number; budget?: number } {
   if (!profile.maxOutputTokens || profile.type !== 'chat') throw new Error('Gateway chat model is not supported.');
   if (options.maxTokens !== undefined && (!Number.isSafeInteger(options.maxTokens) || options.maxTokens < 1 || options.maxTokens > profile.maxOutputTokens)) throw new Error('Invalid gateway output limit.');
-  if (profile.id === phone.id) return { maximum: phoneOutput(profile.contextWindow, messages, options) };
+  if (profile.id === phone.id) return { maximum: contextOutputLimit(profile.contextWindow, messages, options) };
   const available = Math.max(1, profile.contextWindow - numericContextTokens(messages, options) - 4096);
   let maximum = Math.min(options.maxTokens ?? profile.maxOutputTokens, available), budget: number | undefined;
   const level = gatewayThinking(profile, options);
