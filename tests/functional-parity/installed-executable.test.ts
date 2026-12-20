@@ -2885,6 +2885,33 @@ it('dispatches original Google/Vertex schema/generation/choice/history/tool and 
     .toEqual({ code: 0, stdout: 'installed original Google policies/tool and user images OK\n', stderr: '' });
 }, 60_000);
 
+it('routes an installed Bedrock SSO profile via the ambient proxy but never on passive listing', async () => {
+  await writeFile(path.join(consumer, 'bedrock-sso.mjs'), `
+    import assert from 'node:assert/strict';
+    import { createHash } from 'node:crypto';
+    import { writeFile } from 'node:fs/promises';
+    import { createServer } from 'node:http';
+    import { BedrockProvider, closeProviderNetworkDispatchers } from '@ai-harness/core';
+    const hits = [], server = createServer();
+    server.on('connect', (req, socket) => { hits.push(req.url); socket.end('HTTP/1.1 502 Bad Gateway\\r\\nConnection: close\\r\\n\\r\\n'); });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const start = 'https://synthetic.awsapps.com/start';
+      await writeFile('sso-config', '[profile test]\\nsso_start_url=' + start + '\\nsso_region=us-east-1\\nsso_account_id=123456789012\\nsso_role_name=SyntheticAccess\\n');
+      await writeFile(createHash('sha1').update(start).digest('hex') + '.json', JSON.stringify({ accessToken: 'synthetic', expiresAt: new Date(Date.now() + 3600000).toISOString() }));
+      delete process.env.https_proxy; delete process.env.HTTPS_PROXY; process.env.no_proxy = 'unrelated.invalid';
+      process.env.all_proxy = 'http://127.0.0.1:' + server.address().port;
+      globalThis.fetch = async () => { throw new Error('Unexpected direct request'); };
+      const provider = new BedrockProvider({ type: 'bedrock', model: 'anthropic.claude-opus-4-6-v1',
+        bedrockProfile: { profile: 'test', configFile: 'sso-config', ssoCacheDirectory: process.cwd() } });
+      await provider.getAvailableModels(); assert.deepEqual(hits, []);
+      await assert.rejects(provider.chat([]), /Bedrock profile authentication failed/);
+      assert.deepEqual(hits, ['portal.sso.us-east-1.amazonaws.com:443']);
+    } finally { await closeProviderNetworkDispatchers(); server.close(); }
+  `);
+  await succeed(process.execPath, ['bedrock-sso.mjs'], consumer, environment);
+});
+
 it('dispatches native Bedrock binary streams through installed public declarations and runtime', async () => {
   await writeFile(path.join(consumer, 'bedrock-public.ts'), `
     import { BedrockProvider, ProviderFactory, bedrockCredentialConfig, getSupportedThinkingLevels, clampPublishedThinkingLevel, type AiProvider, type ChatOptions, type ChatResponse, type ProviderConfig } from '@ai-harness/core';

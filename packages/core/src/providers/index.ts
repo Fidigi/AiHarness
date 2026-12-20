@@ -95,6 +95,7 @@ import { META_MODELS, metaProfile, metaBase, prepareMetaResponse, metaUsage } fr
 import { vertexApiKeyBase } from './vertex-config.js';
 import { VertexAdc, hasVertexAuthHeaders, type VertexAdcConfig } from './vertex-adc.js';
 import { BedrockProfile, hasBedrockAuthHeaders, type BedrockProfileConfig, type BedrockProfileCredentials } from './bedrock-profile.js';
+import { bedrockSsoProxy } from './bedrock-sso.js';
 import { BedrockEcsCredentials, bedrockEcsEnvironment, type BedrockEcsConfig } from './bedrock-ecs.js';
 import { bedrockImdsEnvironment } from './bedrock-imds.js';
 import { BedrockWebIdentityCredentials, type BedrockWebIdentityConfig } from './bedrock-web-identity.js';
@@ -5277,6 +5278,7 @@ export class BedrockProvider extends AiProvider {
   private readonly endpointRegion?: string;
   readonly #ownsNativeProfiles: boolean;
   private readonly profile?: BedrockProfile | BedrockEcsCredentials | BedrockWebIdentityCredentials;
+  readonly #ssoProxy?: ReturnType<typeof bedrockSsoProxy>;
 
   constructor(config: BedrockProviderConfig) {
     super({
@@ -5302,6 +5304,7 @@ export class BedrockProvider extends AiProvider {
       && config.secretAccessKey === undefined && config.sessionToken === undefined
       && !hasBedrockAuthHeaders(config)) {
       if ([config.bedrockProfile, config.bedrockEcs, config.bedrockWebIdentity].filter(Boolean).length > 1) throw new Error('Only one Bedrock credential source is allowed.');
+      if (config.bedrockProfile && !this.config.httpProxy) this.#ssoProxy = bedrockSsoProxy(process.env, config.bedrockProfile.redactor);
       this.profile = config.bedrockProfile ? new BedrockProfile(config.bedrockProfile, this.configuredRegion, (url, init) => super.request(url, init), {
         accessKeyId: String(this.config.accessKeyId ?? ''), secretAccessKey: String(this.config.secretAccessKey ?? ''),
         sessionToken: this.config.sessionToken ? String(this.config.sessionToken) : undefined,
@@ -5419,10 +5422,22 @@ export class BedrockProvider extends AiProvider {
     return body;
   }
 
-  private async profileAuthentication(signal?: AbortSignal) {
+  private async profileAuthentication(target: (region?: string) => URL, signal?: AbortSignal) {
     if (!this.profile) return undefined;
-    const network = providerNetworkSettings(this.config), scope = providerNetworkScopeSignal(providerNetworkScope(this.config));
-    return this.profile.resolve(AbortSignal.any([scope, ...(signal ? [signal] : []), ...(network.requestTimeoutMs > 0 ? [AbortSignal.timeout(network.requestTimeoutMs)] : [])]));
+    const network = providerNetworkSettings(this.config), runtime = providerNetworkScope(this.config), scope = providerNetworkScopeSignal(runtime);
+    const caller = AbortSignal.any([scope, ...(signal ? [signal] : []), ...(network.requestTimeoutMs > 0 ? [AbortSignal.timeout(network.requestTimeoutMs)] : [])]);
+    let send: ((url: string | URL, init: RequestInit) => Promise<Response>) | undefined;
+    const authentication = this.profile instanceof BedrockProfile ? await this.profile.resolve(caller, region => {
+      if (!this.#ssoProxy || network.httpProxy) return undefined;
+      const httpProxy = this.#ssoProxy(target(region));
+      if (!httpProxy) return undefined;
+      send = async (url, init) => {
+        const response = await fetchProviderResponse(url, init, { ...network, httpProxy }, { scope: runtime });
+        return ownedSubscriptionResponse(response, init.signal ? AbortSignal.any([scope, init.signal]) : scope);
+      };
+      return send;
+    }) : await this.profile.resolve(caller);
+    return { ...authentication, send };
   }
 
   private async requestHeaders(url: URL, body: string, now = new Date(), credentials?: BedrockProfileCredentials, region = this.region): Promise<Record<string, string>> {
@@ -5440,15 +5455,18 @@ export class BedrockProvider extends AiProvider {
     const signed = native, owner = this.config.type;
     if (this.profile && native) prepareBedrockOutputBudget(options ?? {}, requestedModel, messages, this.region);
     const toolConfig = prepareBedrockTools(native ? requestedModel : undefined, options);
-    const authentication = this.profile ? await this.profileAuthentication(options?.signal) : undefined;
-    const arnRegion = this.modelArnRegion(requestedModel), region = arnRegion ?? this.configuredRegion ?? this.endpointRegion ?? authentication?.region ?? this.region;
-    const model = encodeURIComponent(requestedModel);
-    let url: URL;
-    try {
-      url = native || arnRegion ? this.streamEndpoint(requestedModel, region)
-        : new URL(String(this.config.baseUrl || `https://bedrock-runtime.${region}.amazonaws.com/model/${model}/converse`));
-      if (native || arnRegion) url.pathname = url.pathname.replace(/-stream$/u, '');
-    } catch { throw new Error('Invalid Bedrock endpoint.'); }
+    const arnRegion = this.modelArnRegion(requestedModel);
+    const effectiveRegion = (profile?: string) => arnRegion ?? this.configuredRegion ?? this.endpointRegion ?? profile ?? this.region;
+    const endpoint = (profile?: string) => {
+      const region = effectiveRegion(profile);
+      try {
+        if (!native && !arnRegion) return new URL(String(this.config.baseUrl || `https://bedrock-runtime.${region}.amazonaws.com/model/${encodeURIComponent(requestedModel)}/converse`));
+        const url = this.streamEndpoint(requestedModel, region);
+        url.pathname = url.pathname.replace(/-stream$/u, ''); return url;
+      } catch { throw new Error('Invalid Bedrock endpoint.'); }
+    };
+    const authentication = this.profile ? await this.profileAuthentication(endpoint, options?.signal) : undefined;
+    const region = effectiveRegion(authentication?.region), url = endpoint(authentication?.region);
     if (this.config.apiKey !== undefined && (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash)) {
       throw new Error('Invalid Bedrock endpoint.');
     }
@@ -5456,7 +5474,7 @@ export class BedrockProvider extends AiProvider {
     if (native) applyBedrockProfileSimplePolicy(requestedModel, prepared, options, messages, region);
     const body = await serializeProviderRequest(prepared), headers = await this.requestHeaders(url, body, new Date(), authentication?.credentials, region);
     await authentication?.assertCurrent();
-    const response = await this.request(url, {
+    const response = await (authentication?.send ?? this.request.bind(this))(url, {
       method: 'POST', headers, body, signal: authentication?.signal ?? options?.signal,
     });
     if (!response.ok) {
@@ -5518,14 +5536,15 @@ export class BedrockProvider extends AiProvider {
       const signed = native, owner = this.config.type;
       if (this.profile && native) prepareBedrockOutputBudget(options ?? {}, model, messages, this.region);
       const toolConfig = prepareBedrockTools(native ? model : undefined, options);
-      const authentication = this.profile ? await this.profileAuthentication(options?.signal) : undefined;
-      const region = this.modelArnRegion(model) ?? this.configuredRegion ?? this.endpointRegion ?? authentication?.region ?? this.region;
+      const effectiveRegion = (profile?: string) => this.modelArnRegion(model) ?? this.configuredRegion ?? this.endpointRegion ?? profile ?? this.region;
+      const authentication = this.profile ? await this.profileAuthentication(profile => this.streamEndpoint(model, effectiveRegion(profile)), options?.signal) : undefined;
+      const region = effectiveRegion(authentication?.region);
       const url = this.streamEndpoint(model, region);
       const prepared = this.requestBody(messages, options, this.#ownsNativeProfiles ? model : undefined, toolConfig);
       if (native) applyBedrockProfileSimplePolicy(model, prepared, options, messages, region);
       const body = await serializeProviderRequest(prepared), headers = await this.requestHeaders(url, body, new Date(), authentication?.credentials, region);
       await authentication?.assertCurrent();
-      const response = await this.request(url, {
+      const response = await (authentication?.send ?? this.request.bind(this))(url, {
         method: 'POST', headers: { accept: 'application/vnd.amazon.eventstream', ...headers },
         body, signal: authentication?.signal ?? options?.signal,
       });

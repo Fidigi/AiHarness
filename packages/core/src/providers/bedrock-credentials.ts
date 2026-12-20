@@ -1,6 +1,7 @@
 import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
 import type { BedrockProfileCredentials } from './bedrock-profile.js';
+import type { AwsStsSend } from './aws-sts.js';
 import type { CredentialRedactor } from './credentials.js';
 export interface BedrockCredentialIdentity { fingerprint: string }
 export interface BedrockVendedCredentials { credentials: BedrockProfileCredentials; expiresAt: number; region?: string }
@@ -29,17 +30,19 @@ export abstract class BedrockRefreshingCredentials<T extends BedrockCredentialId
   private sequence = 0;
   constructor(private readonly errorMessage: string, private readonly lifetime?: AbortSignal, protected readonly redactor?: Pick<CredentialRedactor, 'add'>) {}
   protected abstract identity(signal: AbortSignal): Promise<T>;
-  protected abstract acquire(identity: T, signal: AbortSignal): Promise<BedrockVendedCredentials>;
+  protected abstract acquire(identity: T, signal: AbortSignal, send?: AwsStsSend): Promise<BedrockVendedCredentials>;
   invalidate(credentials: BedrockProfileCredentials, status: number): void {
     if ((status === 401 || status === 403) && this.cached?.credentials === credentials) this.cached = undefined;
   }
-  async resolve(caller: AbortSignal): Promise<{ credentials: BedrockProfileCredentials; region?: string; signal: AbortSignal; assertCurrent(): Promise<void> }> {
+  async resolve(caller: AbortSignal, route?: (identity: T) => AwsStsSend | undefined): Promise<{ credentials: BedrockProfileCredentials; region?: string; signal: AbortSignal; assertCurrent(): Promise<void> }> {
     const signal = this.lifetime ? AbortSignal.any([caller, this.lifetime]) : caller;
     try {
       signal.throwIfAborted(); const authSignal = AbortSignal.any([signal, AbortSignal.timeout(15000)]), identity = await this.identity(authSignal);
+      // Even a cached role must select the current request's inference route.
+      const send = route?.(identity);
       let cached = this.cached;
       if (!cached || cached.identity !== identity.fingerprint || cached.expiresAt <= Date.now() + 300000) {
-        const sequence = ++this.sequence, result = await this.acquire(identity, authSignal);
+        const sequence = ++this.sequence, result = await this.acquire(identity, authSignal, send);
         if ((await this.identity(authSignal)).fingerprint !== identity.fingerprint) throw invalid(); authSignal.throwIfAborted();
         cached = { ...result, identity: identity.fingerprint, sequence }; if (!this.cached || sequence > this.cached.sequence) this.cached = cached;
       }

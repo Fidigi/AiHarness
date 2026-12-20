@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -13,6 +14,7 @@ const role = (key = 'SSOROLE') => Response.json({ roleCredentials: { accessKeyId
 const native = (url: unknown) => String(url).endsWith('/converse-stream') ? new Response(Buffer.concat([bedrockFrame('messageStart', { role: 'assistant' }), bedrockFrame('contentBlockDelta', { contentBlockIndex: 0, delta: { text: 'sso-ready' } }), bedrockFrame('contentBlockStop', { contentBlockIndex: 0 }), bedrockFrame('messageStop', { stopReason: 'end_turn' }), bedrockFrame('metadata', { usage: { inputTokens: 8, outputTokens: 2, totalTokens: 10 } })]), { headers: { 'content-type': 'application/vnd.amazon.eventstream' } }) : Response.json({ output: { message: { role: 'assistant', content: [{ text: 'sso-ready' }] } }, stopReason: 'end_turn', usage: { inputTokens: 8, outputTokens: 2, totalTokens: 10 } });
 afterEach(async () => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
 async function fixture(modern = true, leaf = false) {
+  for (const key of ['https_proxy', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY', 'no_proxy', 'NO_PROXY']) vi.stubEnv(key, undefined);
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-sso-profile-')); roots.push(root); vi.stubEnv('HOME', root); vi.stubEnv('AWS_REGION', ''); vi.stubEnv('AWS_DEFAULT_REGION', '');
   const configFile = path.join(root, 'config'), credentialsFile = path.join(root, 'credentials'), cacheDirectory = path.join(root, 'private-cache'); await mkdir(cacheDirectory);
   const selected = leaf ? 'source' : 'chosen', recipe = (leaf ? '[profile chosen]\nrole_arn=arn:aws:iam::123456789012:role/SsoTarget\nsource_profile=source\nregion=us-east-1\n' : '') + '[profile ' + selected + ']\nregion=us-east-1\nsso_account_id=123456789012\nsso_role_name=SyntheticAccess\n' + (modern ? 'sso_session=' + session + '\n[sso-session ' + session + ']\nsso_start_url=' + startUrl + '\nsso_region=eu-west-1\n' : 'sso_start_url=' + startUrl + '\nsso_region=eu-west-1\n');
@@ -21,6 +23,38 @@ async function fixture(modern = true, leaf = false) {
   const create = (extra: Partial<BedrockProfileConfig> = {}) => new BedrockProvider({ type: 'bedrock', model, customHeaders: { 'x-inference-only': 'private-inference' }, bedrockProfile: { profile: 'chosen', credentialsFile, configFile, ssoCacheDirectory: cacheDirectory, redactor, ...extra } });
   return { root, configFile, credentialsFile, cacheDirectory, cache, recipe, redactor, create, save };
 }
+it.each([false, true])('routes SSO leaf=%s using the Bedrock target even on cached credentials and concurrent requests', async leaf => {
+  const f = await fixture(true, leaf), tunnels: string[] = [];
+  const proxy = createServer();
+  proxy.on('connect', (request, socket) => { tunnels.push(request.url!); socket.end('HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n'); });
+  await new Promise<void>(resolve => proxy.listen(0, '127.0.0.1', resolve));
+  try {
+    vi.stubEnv('https_proxy', `http://127.0.0.1:${(proxy.address() as { port: number }).port}`);
+    vi.stubEnv('HTTPS_PROXY', 'socks://unsupported.invalid');
+    vi.stubEnv('no_proxy', 'portal.sso.eu-west-1.amazonaws.com,bedrock-runtime.us-east-1.amazonaws.com:443');
+    const direct = vi.fn(async url => String(url) === sso ? role() : String(url).startsWith('https://sts.')
+      ? new Response(syntheticAssumeRoleXml('SSOFINAL')) : native(url));
+    vi.stubGlobal('fetch', direct);
+    const provider = f.create(), arn = 'arn:aws:bedrock:us-west-2:123456789012:inference-profile/test';
+    await expect(provider.chat(messages, { model: arn })).rejects.toThrow('Bedrock profile authentication failed.');
+    expect(tunnels).toEqual(['portal.sso.eu-west-1.amazonaws.com:443']); expect(direct).not.toHaveBeenCalled();
+    await provider.chat(messages);
+    const [east, west] = await Promise.allSettled([provider.chat(messages), provider.chat(messages, { model: arn })]);
+    expect(east.status).toBe('fulfilled'); expect(west.status).toBe('rejected');
+    expect(tunnels).toEqual(['portal.sso.eu-west-1.amazonaws.com:443', 'bedrock-runtime.us-west-2.amazonaws.com:443']);
+    expect(direct).toHaveBeenCalledTimes(leaf ? 4 : 3);
+    await writeFile(f.configFile, '[profile chosen]\naws_access_key_id=STATIC\naws_secret_access_key=SyntheticSecret\n');
+    await provider.chat(messages, { model: arn }); expect(tunnels).toHaveLength(2);
+  } finally { proxy.close(); }
+});
+
+it('refuses an invalid ambient proxy without leaking it or falling back to direct SSO', async () => {
+  const f = await fixture(), direct = vi.fn(async () => role()); vi.stubGlobal('fetch', direct);
+  vi.stubEnv('https_proxy', 'socks://private-proxy.invalid'); vi.stubEnv('no_proxy', 'unrelated.invalid');
+  await expect(f.create().chat(messages)).rejects.toThrow(/^Bedrock profile authentication failed\.$/);
+  expect(direct).not.toHaveBeenCalled();
+});
+
 it.each([false, true])('resolves dedicated legacy/session=%s SSO cache identities to fixed isolated role credentials/native JSON-binary without disk writes', async modern => {
   const f = await fixture(modern), provider = f.create(), cacheBefore = await readFile(f.cache); let grants = 0;
   const fetch = vi.fn(async (url, init) => { const headers = new Headers(init?.headers); if (String(url) === sso) { grants++; expect(init?.method).toBe('GET'); expect(init?.redirect).toBe('manual'); expect(headers.get('x-amz-sso_bearer_token')).toBe(grants === 1 ? 'private-sso-access' : 'private-sso-rotated'); expect(headers.has('authorization')).toBe(false); expect(headers.has('x-inference-only')).toBe(false); expect(headers.has('x-amz-security-token')).toBe(false); return role(); } expect(String(url)).toContain('bedrock-runtime.us-east-1.amazonaws.com/'); expect(headers.get('authorization')).toContain('Credential=SSOROLE/'); expect(headers.get('x-amz-security-token')).toBe('SsoRoleSession'); expect(headers.has('x-amz-sso_bearer_token')).toBe(false); expect(headers.get('x-inference-only')).toBe('private-inference'); return native(url); }); vi.stubGlobal('fetch', fetch);

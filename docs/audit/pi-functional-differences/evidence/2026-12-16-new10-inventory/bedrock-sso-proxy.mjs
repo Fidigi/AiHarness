@@ -9,6 +9,7 @@ import { promisify } from 'node:util';
 import { BedrockProvider, closeProviderNetworkDispatchers } from '/app/packages/core/dist/index.js';
 
 assert(Object.values(networkInterfaces()).flat().every(address => address.internal));
+const approved = process.argv.includes('--approved');
 const root = mkdtempSync('/tmp/synthetic-sso-'), hits = [], servers = [];
 async function proxy(name) {
   const server = createServer((_, res) => res.writeHead(502).end());
@@ -63,13 +64,17 @@ try {
   const role = 'portal.sso.us-east-1.amazonaws.com:443', oidc = 'oidc.us-east-1.amazonaws.com:443';
   for (const renew of [false, true]) {
     const file = seed(renew), original = readFileSync(file);
-    for (const configured of [false, true]) {
+    for (const mode of approved ? ['ambient', 'explicit', 'issuer-excluded', 'runtime-excluded', 'all-excluded'] : ['ambient', 'explicit']) {
+      const configured = mode === 'explicit';
+      env.NO_PROXY = mode === 'all-excluded' || (configured && approved) ? '*' : mode === 'runtime-excluded' ? '.us-east-1.amazonaws.com:443'
+        : mode === 'issuer-excluded' ? (renew ? oidc : role) : '';
+      process.env.NO_PROXY = env.NO_PROXY;
       const provider = new BedrockProvider({ type: 'bedrock', model, providerMaxRetries: 0,
         bedrockProfile: { profile: 'chosen', configFile, credentialsFile, ssoCacheDirectory: cache }, ...(configured ? { httpProxy: explicit } : {}) });
-      const expected = configured ? [['explicit', renew ? oidc : role]] : [];
+      const expected = configured || (approved && ['issuer-excluded', 'ambient'].includes(mode)) ? [[configured ? 'explicit' : 'ambient', renew ? oidc : role]] : [];
       assert.equal(provider.getNetworkSettings().proxyConfigured, configured);
       await assert.rejects(provider.chat([{ ...user, id: 'u', timestamp: new Date(0) }]), /Bedrock profile authentication failed/);
-      check(`sdk:${renew}:${configured}`, expected);
+      check(`sdk:${renew}:${mode}`, expected);
       const agent = `${root}/agent`; mkdirSync(agent, { recursive: true });
       writeFileSync(`${agent}/settings.json`, JSON.stringify({ cacheWarming: 'off', retry: { enabled: false }, ...(configured ? { httpProxy: explicit } : {}) }));
       const pending = promisify(execFile)(process.execPath, ['/app/packages/cli/dist/index.js', '--approve', '--no-extensions', '--no-context-files',
@@ -79,7 +84,7 @@ try {
       const result = await pending.catch(error => error);
       assert.equal(result.code, 1); assert.match(result.stderr, /Bedrock profile authentication failed/);
       assert.doesNotMatch(result.stdout + result.stderr, /private-|127\.0\.0\.1|amazonaws\.com/);
-      check(`cli:${renew}:${configured}`, expected); assert.deepEqual(readFileSync(file), original);
+      check(`cli:${renew}:${mode}`, expected); assert.deepEqual(readFileSync(file), original);
     }
   }
 } finally {
