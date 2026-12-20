@@ -53,13 +53,15 @@ it('reloads encrypted explicit NVIDIA hosts and preserves native C policy across
       const before = calls.length;
       const fresh = await fetch(`${base}/api/models`, { headers }).then(result => result.json());
       const profiles = fresh.providers.find((provider: { provider: string }) => provider.provider === 'nv-native').models;
-      expect(profiles).toHaveLength(17);
+      expect(profiles).toHaveLength(20);
       expect(profiles).toContainEqual(expect.objectContaining({ id: chats[1], api: 'openai-completions', name: 'Nemotron 3 Super', contextWindow: 262144, maxOutputTokens: 262144,
         capabilities: { reasoning: true, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 0.2, outputPerMillion: 0.8, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } }));
       for (const id of ['future/private', 'kimi-k3']) expect((await post('/api/provider-registry/models', { provider: 'nv-native', id })).status).toBe(400);
       expect((await post('/api/provider-registry/auth/nv-native/test', {})).status).toBe(409);
       const imported = await post('/api/provider-registry/custom/nv-native/import-models', {}); expect(imported.status).toBe(200);
-      const importedModels = await imported.json(); expect(importedModels).toHaveLength(17);
+      const importedModels = await imported.json(); expect(importedModels).toHaveLength(20);
+      expect(importedModels).toContainEqual(expect.objectContaining({ id: 'moonshotai/kimi-k3.1-pro', contextWindow: 1048576, maxOutputTokens: 65536,
+        capabilities: expect.objectContaining({ imageInput: true }) }));
       expect(importedModels).toContainEqual(expect.objectContaining({ id: chats[0], name: 'DeepSeek V4.1 Flash', contextWindow: 1000000, maxOutputTokens: 384000,
         capabilities: { reasoning: true, imageInput: true, toolCalls: true } }));
       expect(importedModels).toContainEqual(expect.objectContaining({ id: chats[1], pricing: { inputPerMillion: 0.2, outputPerMillion: 0.8, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } }));

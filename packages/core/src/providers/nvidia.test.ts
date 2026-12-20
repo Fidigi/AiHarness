@@ -128,7 +128,7 @@ describe('explicit native NVIDIA C SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('Nvidia chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', ...(profile.requiresReasoningContent ? { reasoning_content: '' } : {}), tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }] }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(24); expect(refusals).toBe(18);
+    expect(calls).toHaveLength(28); expect(refusals).toBe(20);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -153,7 +153,7 @@ describe('explicit native NVIDIA C SDK', () => {
       await provider.chat([input], { model, maxTokens: 64 });
       await provider.streamChat([input], () => {}, undefined, undefined, { model, maxTokens: 64 });
     }
-    expect(calls).toHaveLength(42);
+    expect(calls).toHaveLength(48);
     for (const call of calls) {
       expect(call.headers['nvcf-poll-seconds']).toBe('3600');
       expect(call.headers.authorization).toBe('Bearer disposable');
@@ -179,15 +179,29 @@ describe('explicit native NVIDIA C SDK', () => {
     for (const call of calls) expect(call.headers).not.toHaveProperty('nvcf-poll-seconds');
   });
 
-  it('publishes 21 defensive profiles, two prices and nineteen unknown zero-only tables without discovery', async () => {
+  it.each([
+    ['mistralai/mistral-large-4-1t-a52b', 262144, 262144, true], ['moonshotai/kimi-k3.1-pro', 1048576, 65536, true],
+    ['nvidia/nemotron-3.5-bolt-e4b', 65536, 65536, false],
+  ] as const)('uses the native unpriced NVIDIA limit and no wire effort for %s', async (model, contextWindow, maxOutputTokens, imageInput) => {
+    const { calls, baseUrl } = await fixture(), provider = new NvidiaProvider({ type: 'nvidia', apiKey: 'disposable', model, baseUrl });
+    const row = getProviderPublishedModel('nvidia', model, provider)!;
+    expect(row).toMatchObject({ contextWindow, maxOutputTokens, capabilities: { reasoning: true, imageInput } });
+    expect(row.pricing).toBeUndefined();
+    await expect(provider.chat([input], { maxTokens: maxOutputTokens + 1 })).rejects.toThrow('Invalid Nvidia output limit');
+    const answer = await provider.chat([input], { thinking: 'high' });
+    expect(answer.usage?.totalTokens).toBe(12); expect(answer.usage?.costUsd).toBeUndefined();
+    expect(calls).toHaveLength(1); expect(calls[0].body.max_tokens).toBe(maxOutputTokens);
+    for (const key of ['thinking', 'reasoning', 'reasoning_effort']) expect(calls[0].body).not.toHaveProperty(key);
+  });
+  it('publishes 24 defensive profiles, two prices and 22 unknown zero-only tables without discovery', async () => {
     const { calls, baseUrl } = await fixture(), provider = new NvidiaProvider({ type: 'azure', apiKey: 'disposable', baseUrl });
-    expect(NVIDIA_MODELS).toHaveLength(21); expect(Object.isFrozen(NVIDIA_MODELS)).toBe(true);
+    expect(NVIDIA_MODELS).toHaveLength(24); expect(Object.isFrozen(NVIDIA_MODELS)).toBe(true);
     expect(NVIDIA_MODELS.every(row => Object.isFrozen(row) && Object.isFrozen(row.declaredPricing) && Object.isFrozen(row.declaredInput)
       && (!row.pricing || Object.isFrozen(row.pricing)) && (!row.thinkingLevelMap || Object.isFrozen(row.thinkingLevelMap))
       && (!row.declaredInputLimits || Object.isFrozen(row.declaredInputLimits.images.resize)))).toBe(true);
     expect(await provider.getAvailableModels()).toEqual(NVIDIA_MODELS.map(row => row.id).filter(id => ![
       'google/gemma-3-12b-it', 'google/gemma-3-4b-it', 'meta/muse-glimmer-30b', 'nvidia/cosmos-reason2-8b'].includes(id))); expect(provider.canDiscoverModels()).toBe(false); expect(ProviderFactory.has('nvidia')).toBe(false);
-    expect(NVIDIA_MODELS.filter(row => row.pricing)).toHaveLength(2); expect(NVIDIA_MODELS.filter(row => !row.pricing)).toHaveLength(19);
+    expect(NVIDIA_MODELS.filter(row => row.pricing)).toHaveLength(2); expect(NVIDIA_MODELS.filter(row => !row.pricing)).toHaveLength(22);
     const row = getProviderPublishedModel('azure', priced, provider)!;
     expect(row).toMatchObject({ contextWindow: 262144, maxOutputTokens: 262144, capabilities: { reasoning: true, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 0.2, outputPerMillion: 0.8 } });
     row.contextWindow = 1; row.pricing!.inputPerMillion = 99;

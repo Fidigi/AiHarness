@@ -21,6 +21,9 @@ import type { Message } from '../types/index.js';
 
 const flash = 'deepseek-ai/DeepSeek-V4-Flash-0731', pro = 'deepseek-ai/DeepSeek-V4-Pro-0813', mini = 'MiniMaxAI/MiniMax-M2.7', vision = 'MiniMaxAI/MiniMax-M3', gpt = 'openai/gpt-oss-120b';
 const ids = [flash, pro, 'deepseek-ai/DeepSeek-V4.1-Flash', 'meta-llama/Llama-3.3-70B-Instruct-Turbo', mini, vision, 'moonshotai/Kimi-K3', 'nvidia/nemotron-3-ultra-550b-a55b', gpt, 'Qwen/Qwen2.5-7B-Instruct-Turbo', 'Qwen/Qwen3.5-9B', 'Qwen/Qwen3.6-Plus', 'Qwen/Qwen3.7-Max', 'thinkingmachines/Inkling', 'zai-org/GLM-5.2', 'zai-org/GLM-5.3', 'zai-org/GLM-5.3-Flash'];
+const additions = ['deepseek-ai/DeepSeek-V4.1-Flash-1017', 'deepseek-ai/DeepSeek-V4.1-Flash-1017-fast', 'elorian-labs/glimpse-1.0',
+  'meta-models/Muse-Glimmer-30B', 'MiniMaxAI/MiniMax-M3.1-Flash', 'Qwen/Qwen3.7-Plus', 'Qwen/Qwen3.8-Flash', 'Qwen/Qwen4-Max',
+  'ricursive-ai/Ripple-65B-Preview', 'tencent/Hy4', 'thinkingmachines/Inkling-2-Small'];
 const levels = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
 import { indexedCapture } from '../../../../tests/fixtures/indexed-completion-capture.mjs';
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/together-continuation-reference-completions.json', import.meta.url), 'utf8'));
@@ -127,7 +130,7 @@ describe('explicit native Together C SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('Together chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }] }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(12); expect(refusals).toBe(22);
+    expect(calls).toHaveLength(30); expect(refusals).toBe(26);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -145,11 +148,21 @@ describe('explicit native Together C SDK', () => {
     expect(calls[0].body).toMatchObject({ max_tokens: 64, reasoning_effort: 'high' }); expect(calls[0].body).not.toHaveProperty('reasoning');
   });
 
-  it('publishes17 immutable known-priced profiles and defensive actual-adapter metadata without discovery or factory', async () => {
+  it.each(additions)('uses binary Together effort and refuses oversized caps on %s', async model => {
+    const { baseUrl, calls } = await fixture(), provider = new providers.TogetherProvider({ type: 'together', model, baseUrl, apiKey: 'synthetic-only' });
+    expect(getSupportedThinkingLevels('together', model, undefined, provider)).toEqual(['off', 'high']);
+    const row = getProviderPublishedModel('together', model, provider)!;
+    await expect(provider.chat([message], { maxTokens: row.maxOutputTokens! + 1 })).rejects.toThrow('Invalid Together output limit');
+    await provider.chat([message], { thinking: 'off' }); await provider.chat([message], { thinking: 'high', maxTokens: 64 });
+    expect(calls.map(call => call.body.reasoning)).toEqual([{ enabled: false }, { enabled: true }]);
+    expect(calls[0].body).not.toHaveProperty('max_tokens'); expect(calls[1].body.max_tokens).toBe(64);
+    for (const call of calls) expect(call.body).not.toHaveProperty('reasoning_effort');
+  });
+  it('publishes 28 immutable known-priced profiles and defensive actual-adapter metadata without discovery or factory', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.TogetherProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl });
-    expect(providers.TOGETHER_MODELS.map(profile => profile.id)).toEqual(ids); expect(Object.isFrozen(providers.TOGETHER_MODELS)).toBe(true);
+    expect(providers.TOGETHER_MODELS.map(profile => profile.id)).toEqual([...ids, ...additions]); expect(Object.isFrozen(providers.TOGETHER_MODELS)).toBe(true);
     expect(providers.TOGETHER_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput) && Object.isFrozen(profile.thinkingLevelMap))).toBe(true);
-    const available = ids.filter(id => !['deepseek-ai/DeepSeek-V4-Pro-0813', 'MiniMaxAI/MiniMax-M3', 'openai/gpt-oss-120b', 'thinkingmachines/Inkling'].includes(id));
+    const available = [...ids, ...additions].filter(id => !['deepseek-ai/DeepSeek-V4-Pro-0813', 'MiniMaxAI/MiniMax-M3', 'openai/gpt-oss-120b', 'thinkingmachines/Inkling'].includes(id));
     expect(await provider.getAvailableModels()).toEqual(available); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(flash); expect(providers.ProviderFactory.has('together')).toBe(false);
     const row = getProviderPublishedModel('anthropic', vision, provider)!;
     expect(row).toMatchObject({ name: 'MiniMax-M3', api: 'openai-completions', contextWindow: 524288, maxOutputTokens: 250000, capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.3, outputPerMillion: 1.2, cacheReadPerMillion: 0.06, cacheWritePerMillion: 0 } });

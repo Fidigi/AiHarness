@@ -6,7 +6,7 @@ import { start, stop } from '../packages/server/dist/index.js';
 import { expect, test } from './fixtures/test-budget';
 import { closeSettings, selectCustomModel } from './fixtures/settings-navigation';
 
-test('explicit NVIDIA is saved in Settings, imports 17 current native chats and reloads private native history', async ({ page }) => {
+test('explicit NVIDIA is saved in Settings, imports 20 current native chats and reloads private native history', async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-nv-web-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
   const model = 'deepseek-ai/deepseek-v4.1-flash', key = 'disposable-nv-web-key';
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
@@ -55,7 +55,8 @@ test('explicit NVIDIA is saved in Settings, imports 17 current native chats and 
     expect(connection.status()).toBe(409); expect(calls).toEqual([]);
     const [imported] = await Promise.all([page.waitForResponse(response => response.url().endsWith('/api/provider-registry/custom/nv-native/import-models')),
       card.getByRole('button', { name: 'Import models', exact: true }).click()]);
-    expect(imported.status()).toBe(200); expect(await imported.json()).toHaveLength(17); expect(calls).toEqual([]);
+    expect(imported.status()).toBe(200); const models = await imported.json(); expect(models).toHaveLength(20); expect(calls).toEqual([]);
+    expect(models).toContainEqual(expect.objectContaining({ id: 'nvidia/nemotron-3.5-bolt-e4b', maxOutputTokens: 65536, capabilities: expect.objectContaining({ imageInput: false }) }));
     await page.goto(`${base}/settings?cwd=${encodeURIComponent(cwd)}#custom-models`); await page.reload();
     await selectCustomModel(page, 'nv-native:deepseek-ai/deepseek-v4.1-flash');
     const modelSection = page.locator('#custom-models'), modelCard = modelSection.locator('[data-settings-selection="nv-native:deepseek-ai/deepseek-v4.1-flash"]');

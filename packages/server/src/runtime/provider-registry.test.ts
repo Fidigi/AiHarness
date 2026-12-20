@@ -74,7 +74,7 @@ describe('ProviderRegistryService', () => {
     ['ant-ling', AntLingProvider, 8], ['baseten', BasetenProvider, 22], ['fireworks', FireworksProvider, 22],
     ['huggingface', HuggingFaceProvider, 78], ['kimi-coding', KimiCodingProvider, 4], ['meta', MetaProvider, 6],
     ['minimax', MiniMaxProvider, 3], ['minimax-cn', MiniMaxCnProvider, 3], ['opencode-go', OpenCodeGoProvider, 37],
-    ['opencode', OpenCodeProvider, 89], ['together', TogetherProvider, 17], ['xai', XaiProvider, 4],
+    ['opencode', OpenCodeProvider, 89], ['together', TogetherProvider, 28], ['xai', XaiProvider, 4],
     ['xiaomi', XiaomiProvider, 6], ['moonshot-cn', MoonshotCnProvider, 4],
     ['qwen-token-plan', QwenTokenPlanProvider, 21], ['qwen-token-plan-cn', QwenTokenPlanCnProvider, 21],
     ['qwen-token-plan-individual', QwenTokenPlanIndividualProvider, 10], ['xiaomi-token-plan-ams', XiaomiTokenPlanAmsProvider, 4],
@@ -93,7 +93,7 @@ describe('ProviderRegistryService', () => {
     const override = await service.upsertModel({ provider: id, id: model, name: 'Operator name', contextWindow: 777 });
     const imported = await service.importProviderModels(id);
     const availableCounts: Record<string, number> = { 'ant-ling': 5, baseten: 16, huggingface: 55, 'opencode-go': 33,
-      opencode: 86, together: 13, 'zai-coding-cn': 3, 'cloudflare-ai-gateway': 49, 'vercel-ai-gateway': 244 };
+      opencode: 86, together: 24, 'zai-coding-cn': 3, 'cloudflare-ai-gateway': 49, 'vercel-ai-gateway': 244 };
     expect(imported).toHaveLength(availableCounts[dialect] ?? count);
     expect(imported.find(row => row.id === model)).toEqual(override);
     expect(original.id).toBe(model);
@@ -147,15 +147,16 @@ describe('ProviderRegistryService', () => {
     await rm(path.join(root, 'providers.json')); await service.reload();
     expect(service.getModels()).toEqual([]); expect(service.listProviders()).toEqual([]); expect(proxy.getAgentProvider('oa-profile')).toBeUndefined();
   });
-  it('restores explicit native NVIDIA hosts with21-profile admission and unknown prices before mutation', async () => {
+  it('restores explicit native NVIDIA hosts with 24-profile admission and unknown prices before mutation', async () => {
     const { root, proxy, service } = await fixture();
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network request'));
     const baseline = 'deepseek-ai/deepseek-v4.1-flash', large = 'moonshotai/kimi-k3', priced = 'nvidia/nemotron-3-super-120b-a12b', ultra = 'nvidia/nemotron-3-ultra-550b-a55b';
-    const ids = ["deepseek-ai/deepseek-v4.1-flash","google/diffusiongemma-26b-a4b-it","google/gemma-3-12b-it","google/gemma-3-4b-it","meta/llama-3.2-11b-vision-instruct","meta/llama-3.2-90b-vision-instruct","meta/muse-glimmer-30b","mistralai/mistral-7b-instruct-v0.3","moonshotai/kimi-k2.6","moonshotai/kimi-k3","nvidia/cosmos-reason2-8b","nvidia/llama-3.1-nemotron-70b-instruct","nvidia/llama-3.1-nemotron-ultra-253b-v1","nvidia/nemotron-3-nano-omni-30b-a3b-reasoning","nvidia/nemotron-3-super-120b-a12b","nvidia/nemotron-3-ultra-550b-a55b","nvidia/nemotron-3.5-lightning-30b-a3b","openai/gpt-oss-20b","poolside/laguna-xs-2.1","z-ai/glm-5.3","z-ai/glm-5.3-flash"];
+    const ids = ["deepseek-ai/deepseek-v4.1-flash","google/diffusiongemma-26b-a4b-it","google/gemma-3-12b-it","google/gemma-3-4b-it","meta/llama-3.2-11b-vision-instruct","meta/llama-3.2-90b-vision-instruct","meta/muse-glimmer-30b","mistralai/mistral-7b-instruct-v0.3","moonshotai/kimi-k2.6","moonshotai/kimi-k3","nvidia/cosmos-reason2-8b","nvidia/llama-3.1-nemotron-70b-instruct","nvidia/llama-3.1-nemotron-ultra-253b-v1","nvidia/nemotron-3-nano-omni-30b-a3b-reasoning","nvidia/nemotron-3-super-120b-a12b","nvidia/nemotron-3-ultra-550b-a55b","nvidia/nemotron-3.5-lightning-30b-a3b","openai/gpt-oss-20b","poolside/laguna-xs-2.1","z-ai/glm-5.3","z-ai/glm-5.3-flash",
+      'mistralai/mistral-large-4-1t-a52b', 'moonshotai/kimi-k3.1-pro', 'nvidia/nemotron-3.5-bolt-e4b'];
     await service.upsertProvider({ id: 'nv-native', name: 'Native NVIDIA', baseUrl: 'https://models.example/proxy%2Fowned/v1/chat/completions', dialect: 'nvidia', apiKey: 'disposable-nv-key' });
     const initial = proxy.getAgentProvider('nv-native')!;
     expect(initial).toBeInstanceOf(NvidiaProvider); expect(initial.getConfiguredModel()).toBe(baseline);
-    const published = initial.getPublishedModels?.()!; expect(published).toHaveLength(21); expect(published.filter(model => model.pricing !== undefined)).toHaveLength(2);
+    const published = initial.getPublishedModels?.()!; expect(published).toHaveLength(24); expect(published.filter(model => model.pricing !== undefined)).toHaveLength(2);
     const override = await service.upsertModel({ provider: 'nv-native', id: large, name: 'Operator Kimi', contextWindow: 777, maxOutputTokens: 44,
       capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 999 } });
     expect(proxy.getAgentProvider('nv-native')).toBe(initial); expect(initial.getConfiguredModel()).toBe(baseline);

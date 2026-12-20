@@ -1644,6 +1644,7 @@ export class TogetherProvider extends OpenAiProvider {
   }
   override getSpecializedModels(): SpecializedModel[] {
     const profile = togetherProfile(this.getConfiguredModel()!);
+    if (profile.chatOnly) return [];
     return [{ id: `${profile.id}:classifier`, model: profile.id, name: profile.name, provider: this.getProviderType(), type: 'classifier', virtual: true,
       api: profile.api, contextWindow: profile.contextWindow, pricing: { ...profile.pricing }, imageInput: profile.declaredInput.includes('image') }];
   }
@@ -2282,6 +2283,7 @@ export class NvidiaProvider extends OpenAiProvider {
   }
   override getSpecializedModels(): SpecializedModel[] {
     const profile = nvidiaProfile(this.getConfiguredModel()!);
+    if (profile.chatOnly) return [];
     return [{ id: `${profile.id}:classifier`, type: 'classifier', provider: this.getProviderType(), model: profile.id, virtual: true,
       name: profile.name, api: profile.api, contextWindow: profile.contextWindow, ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}),
       imageInput: profile.declaredInput.includes('image') }];

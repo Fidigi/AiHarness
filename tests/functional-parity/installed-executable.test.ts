@@ -5006,7 +5006,7 @@ it('dispatches native Together through installed public declarations and physica
     const calls=[],key='disposable-installed-together';const server=createServer(async(req,res)=>{let text='';for await(const b of req)text+=b;const body=JSON.parse(text);calls.push({url:req.url,headers:req.headers,body});if(privateReply){const {row,projection,raw}=privateReply,events=raw?row.rawSeed.responseEvents:projection?.responseEvents??row.seedResponseEvents,reply=raw?row.rawSeed.syntheticJsonResponse:projection?.syntheticJsonResponse??row.syntheticJsonResponse;if(body.stream){res.setHeader('content-type','text/event-stream');res.end(events.map(value=>'data: '+JSON.stringify(value)+'\\n\\n').join('')+'data: [DONE]\\n\\n');}else res.end(JSON.stringify(reply));return;}const usage={prompt_tokens:10,completion_tokens:2,prompt_tokens_details:{cached_tokens:4,cache_write_tokens:1}};if(body.stream){res.setHeader('content-type','text/event-stream');res.end([{choices:[{delta:{reasoning_content:'Thought',content:'Ready'},finish_reason:'stop'}]},{choices:[],usage}].map(v=>'data: '+JSON.stringify(v)+'\\n\\n').join('')+'data: [DONE]\\n\\n');}else res.end(JSON.stringify({choices:[{message:{content:body.max_tokens===512?'{"label":"safe"}':'Ready',reasoning_content:'Thought'},finish_reason:'stop'}],usage}));});await new Promise(r=>server.listen(0,'127.0.0.1',r));
     try {
       const provider=new TogetherProvider({type:'anthropic',apiKey:key,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Ftogether/v1',model:'deepseek-ai/DeepSeek-V4-Pro-0813'});
-      assert.equal(TOGETHER_MODELS.length,17);assert.equal(ProviderFactory.has('together'),false);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,13);assert.equal(Object.isFrozen(TOGETHER_MODELS),true);assert.equal(TOGETHER_MODELS.every(p=>Object.isFrozen(p)&&Object.isFrozen(p.pricing)&&Object.isFrozen(p.thinkingLevelMap)),true);
+      assert.equal(TOGETHER_MODELS.length,28);assert.equal(ProviderFactory.has('together'),false);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,24);assert.equal(Object.isFrozen(TOGETHER_MODELS),true);assert.equal(TOGETHER_MODELS.every(p=>Object.isFrozen(p)&&Object.isFrozen(p.pricing)&&Object.isFrozen(p.thinkingLevelMap)),true);
       assert.equal(getProviderPublishedModel('anthropic','gpt-4o',provider),undefined);assert.equal(getProviderPublishedModel('anthropic','MiniMaxAI/MiniMax-M2.7',provider).contextWindow,196608);assert.deepEqual(getSupportedThinkingLevels('anthropic','deepseek-ai/DeepSeek-V4-Pro-0813',undefined,provider),['off','high']);assert.deepEqual(getSupportedThinkingLevels('anthropic','MiniMaxAI/MiniMax-M2.7',undefined,provider),['high']);
       const first=await provider.chat([{id:'u',role:'user',content:'Hi',timestamp:new Date(0)}],{thinking:'off',maxTokens:64,sessionId:'installed-session',cacheRetention:'long',systemPrompt:'System',tools:[{name:'read',description:'Read',parameters:{type:'object'}}]});assert.equal(first.model,'deepseek-ai/DeepSeek-V4-Pro-0813');assert.equal(first.api,'openai-completions');assert.equal(first.usage.costUsd,(5*1.32+2*3.96+4*.13)/1e6);assert.deepEqual(calls[0].body.reasoning,{enabled:false});assert.equal(Object.hasOwn(calls[0].body,'reasoning_effort'),false);assert.equal(Object.hasOwn(calls[0].body.tools[0].function,'strict'),false);assert.equal(calls[0].body.messages[0].role,'system');
       const label=await new SpecializedModels(provider).classify({model:'deepseek-ai/DeepSeek-V4-Pro-0813:classifier',input:'Approve',labels:['safe','review']});assert.equal(label.label,'safe');assert.equal(calls[1].body.max_tokens,512);
@@ -5022,6 +5022,13 @@ it('dispatches native Together through installed public declarations and physica
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed Together C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
       assert.equal(calls.length,685);for(const call of calls.slice(5)){assert.equal(call.url,'/owned%2Ftogether/v1/chat/completions');assert.equal(call.headers.authorization,'Bearer '+key);for(const field of['x-api-key','anthropic-version','anthropic-beta','session_id','x-client-request-id','x-session-affinity'])assert.equal(call.headers[field],undefined);}
+      privateReply=undefined;
+      for(const row of TOGETHER_MODELS.slice(17)){
+        provider.setConfiguredModel(row.id);assert.deepEqual(provider.getSpecializedModels(),[]);
+        await provider.chat([{id:'u',role:'user',content:'probe',timestamp:new Date()}],{thinking:'high'});
+        assert.deepEqual(calls.at(-1).body.reasoning,{enabled:true});assert.equal(calls.at(-1).body.reasoning_effort,undefined);
+      }
+      assert.equal(calls.length,696);
       console.log('native together installed OK');
     }finally{await closeProviderNetworkDispatchers();server.closeAllConnections();await new Promise(r=>server.close(r));}
   `);
@@ -5471,7 +5478,7 @@ it('dispatches native Nvidia through installed public declarations and captured 
     try {
       const provider = new NvidiaProvider({ type: 'azure', apiKey: 'disposable-installed-nvidia', model,
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned%2Fnvidia/v1/chat/completions/' });
-      assert.equal(ProviderFactory.has('nvidia'), false); assert.equal(NVIDIA_MODELS.length, 21); assert.ok(Object.isFrozen(NVIDIA_MODELS));
+      assert.equal(ProviderFactory.has('nvidia'), false); assert.equal(NVIDIA_MODELS.length, 24); assert.ok(Object.isFrozen(NVIDIA_MODELS));
       for (const profile of NVIDIA_MODELS) { assert.ok(Object.isFrozen(profile)); assert.ok(Object.isFrozen(profile.declaredPricing)); assert.ok(Object.isFrozen(profile.declaredInput)); }
       assert.equal(getProviderPublishedModel('azure', model, provider).contextWindow, 262144);
       assert.equal(getProviderPublishedModel('azure', 'gpt-4o', provider), undefined);
@@ -5503,6 +5510,14 @@ it('dispatches native Nvidia through installed public declarations and captured 
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed NVIDIA C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
       assert.equal(calls.length,842); for (const call of calls.slice(2)) { assert.equal(call.url, '/owned%2Fnvidia/v1/chat/completions'); assert.equal(call.authorization, 'Bearer ' + key); assert.equal(call.pollSeconds, '3600'); assert.equal(call.apiKey, undefined); }
+      privateReply = undefined;
+      for (const row of NVIDIA_MODELS.slice(21)) {
+        provider.setConfiguredModel(row.id); assert.deepEqual(provider.getSpecializedModels(), []);
+        const answer = await provider.chat([{ id: 'u', role: 'user', content: 'probe', timestamp: new Date() }]);
+        assert.equal(answer.usage.costUsd, undefined); assert.equal(calls.at(-1).body.max_tokens, row.maxOutputTokens);
+        assert.equal(calls.at(-1).pollSeconds, '3600');
+      }
+      assert.equal(calls.length, 845);
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed Nvidia OK');
   `);

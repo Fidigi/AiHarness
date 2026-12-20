@@ -86,6 +86,8 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
     id: 'native-zen', dialect: 'opencode', name: 'Native Zen', model: 'gemini-3.1-pro', count: 86 },
   { title: 'Settings saves native OpenCode Zen and sends Gemini Argon without an invented version',
     id: 'native-zen-argon', dialect: 'opencode', name: 'Native Zen Argon', model: 'gemini-4-argon', count: 86 },
+  { title: 'Settings imports Together Qwen4 Max and sends a PNG with binary reasoning',
+    id: 'native-together', dialect: 'together', name: 'Native Together', model: 'Qwen/Qwen4-Max', count: 24 },
   { title: 'Settings imports Ant Ling vision and sends a PNG with unknown pricing',
     id: 'native-ling', dialect: 'ant-ling', name: 'Native Ling', model: 'Ling-3.2-flash', count: 5 },
   { title: 'Settings saves native OpenCode Zen and sends Seaglass without reporting a zero tariff',
@@ -104,7 +106,8 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
   const key = 'synthetic-native-settings-key', gateway = nativeDialect === 'cloudflare-ai-gateway', qwen = nativeDialect === 'qwen-token-plan-cn';
   const seaglass = model === 'seaglass-alpha-free';
   const ling = model === 'Ling-3.2-flash', png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
-  const completions = hy4 || gateway || qwen || seaglass || ling;
+  const together = nativeDialect === 'together';
+  const completions = hy4 || gateway || qwen || seaglass || ling || together;
   const pair = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `private-web-gateway-${index}` }));
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
   const previous = names.map(name => process.env[name]);
@@ -168,11 +171,12 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
     expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: id, model, thinking: qwen ? 'low' : 'high', toolPreset: 'chat-only' } } })).status()).toBe(200);
     await page.reload(); await closeSettings(page); await page.getByRole('button', { name: 'New chat', exact: true }).click();
     const composer = page.getByRole('textbox', { name: 'Message composer' });
-    if (ling) await page.locator('input[type="file"][accept*="image"]').setInputFiles({ name: 'ling.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    if (ling || together) await page.locator('input[type="file"][accept*="image"]').setInputFiles({ name: 'pixel.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
     await composer.fill('Native mixed request'); await composer.press('Enter');
     await expect(page.locator('.message.assistant')).toContainText('Native mixed Settings reply.');
-    if (ling) expect(JSON.stringify(calls[0].body.messages)).toContain(`data:image/png;base64,${png}`);
+    if (ling || together) expect(JSON.stringify(calls[0].body.messages)).toContain(`data:image/png;base64,${png}`);
     expect(calls).toHaveLength(1); expect(calls[0]).toMatchObject(ling ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, thinking: { type: 'enabled' } } }
+      : together ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, reasoning: { enabled: true } } }
       : qwen ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, enable_thinking: true, reasoning_effort: 'low' } }
       : gateway ? { key: `Bearer ${key}`, url: '/owned/compat/chat/completions', body: { model } } : hy4 || seaglass ? { key: `Bearer ${key}`, url: '/owned/v1/chat/completions', body: { model, reasoning_effort: 'high' } }
       : { key, url: `${argon ? '/owned' : '/owned/v1'}/models/${model}:streamGenerateContent?alt=sse`,
