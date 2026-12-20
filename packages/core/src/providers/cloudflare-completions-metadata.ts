@@ -19,6 +19,8 @@ export interface CloudflareChatProfile {
 
 export const CLOUDFLARE_DEFAULT_CHAT_MODEL = '@cf/zai-org/glm-5.3';
 
+export const CLOUDFLARE_PHONE = '@cf/daily-co/phonellm-mini-alpha-2';
+
 // Reviewed cloudflare-workers-ai.json C projection, not account access or an effective resizer.
 const rows: readonly (Omit<CloudflareChatProfile, 'api' | 'compat' | 'declaredInputLimits'> & { deepseek?: true; nonNullAssistant?: true })[] = [
   { id: '@cf/deepseek-ai/deepseek-v4-flash-0731', name: 'DeepSeek V4 Flash 0731', contextWindow: 1048576, maxOutputTokens: 1048576, reasoning: true, declaredInput: ['text'], pricing: { inputPerMillion: 0.44, outputPerMillion: 1.32, cacheReadPerMillion: 0.014, cacheWritePerMillion: 0 }, thinkingLevelMap: { minimal: null, low: null, medium: null, high: 'high', max: 'max' }, deepseek: true },
@@ -39,6 +41,7 @@ const rows: readonly (Omit<CloudflareChatProfile, 'api' | 'compat' | 'declaredIn
   { id: '@cf/zai-org/glm-5.2', name: 'Glm 5.2', contextWindow: 262144, maxOutputTokens: 256000, reasoning: true, declaredInput: ['text'], pricing: { inputPerMillion: 1.4, outputPerMillion: 4.4, cacheReadPerMillion: 0.26, cacheWritePerMillion: 0 }, thinkingLevelMap: { off: 'none', minimal: null, low: null, medium: null, high: 'high', xhigh: null, max: 'max' } },
   { id: CLOUDFLARE_DEFAULT_CHAT_MODEL, name: 'Glm 5.3', contextWindow: 1048576, maxOutputTokens: 1048576, reasoning: true, declaredInput: ['text'], pricing: { inputPerMillion: 1.4, outputPerMillion: 4.4, cacheReadPerMillion: 0.26, cacheWritePerMillion: 0 }, thinkingLevelMap: { off: null, minimal: null, low: 'low', medium: null, high: 'high', xhigh: null, max: 'max' } },
   { id: '@cf/zai-org/glm-5.3-flash', name: 'Glm 5.3 Flash', contextWindow: 1048576, maxOutputTokens: 1048576, reasoning: true, declaredInput: ['text', 'image'], pricing: { inputPerMillion: 0.15, outputPerMillion: 0.5, cacheReadPerMillion: 0.03, cacheWritePerMillion: 0 }, thinkingLevelMap: { off: null, minimal: null, low: 'low', medium: null, high: 'high', xhigh: null, max: 'max' } },
+  { id: CLOUDFLARE_PHONE, name: 'PhoneLLM Mini Alpha 2', contextWindow: 262140, maxOutputTokens: 262140, reasoning: false, declaredInput: ['text'], pricing: { inputPerMillion: 0.06, outputPerMillion: 0.24, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } },
 ];
 const declaredInputLimits = Object.freeze({ images: Object.freeze({ resize: Object.freeze({ maxWidth: 2000, maxHeight: 2000, maxBytes: 4718592, jpegQuality: 80 }) }) });
 export const CLOUDFLARE_CHAT_MODELS: readonly CloudflareChatProfile[] = Object.freeze(rows.map(({ deepseek, nonNullAssistant, ...row }) => Object.freeze({

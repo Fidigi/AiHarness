@@ -452,6 +452,9 @@ await sdk.newSession();`);
       assert.equal(calls.length, 5); assert.equal(calls[4].url, 'http://127.0.0.1:49122/compat/chat/completions');
       assert.equal(calls[4].gateway, 'Bearer synthetic-gateway-2'); assert.equal(calls[4].tenant, 'tenant-2'); assert.equal(calls[4].auth, null);
       assert.deepEqual(calls[4].body.messages[1].reasoning_details, signatures.map(detail => ({ ...detail, text: '' })));
+      const phone = gateway(1); phone.setConfiguredModel('workers-ai/@cf/daily-co/phonellm-mini-alpha-2');
+      assert.deepEqual(phone.getSpecializedModels(), []); await phone.chat([user]);
+      assert.equal(calls.length, 6); assert.equal(calls[5].body.max_tokens, 258042); assert.equal(calls[5].auth, null);
     `);
     await succeed(process.execPath, ['plan-indexes.mjs'], consumer, environment);
   });
@@ -4108,8 +4111,9 @@ it('dispatches mixed Cloudflare C/S through one installed SDK without changing n
     try {
       const provider = new CloudflareWorkersAiMixedProvider({ type: 'azure', apiKey: key, model: chat, baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned/ai/v1/chat/completions' });
       const message = { id: 'input', role: 'user', content: 'Hello', timestamp: new Date(0) }, sdk = new SpecializedModels(provider);
-      assert.equal(ProviderFactory.has('cloudflare-workers-ai'), false); assert.equal((await provider.getAvailableModels()).length, 10); assert.equal(provider.canDiscoverModels(), false);
-      const profiles = getProviderPublishedModels(provider); assert.equal(profiles.length, 11); assert.equal(profiles.filter(model => model.capabilities.imageInput).length, 4);
+      assert.equal(ProviderFactory.has('cloudflare-workers-ai'), false); assert.equal((await provider.getAvailableModels()).length, 11); assert.equal(provider.canDiscoverModels(), false);
+      const profiles = getProviderPublishedModels(provider); assert.equal(profiles.length, 12); assert.equal(profiles.filter(model => model.capabilities.imageInput).length, 4);
+      assert.equal(profiles.find(row => row.id === '@cf/daily-co/phonellm-mini-alpha-2').maxOutputTokens, 262140);
       const profile = profiles.find(model => model.id === vision); assert.equal(profile.name, 'Gemma 4 26B A4B IT'); assert.equal(profile.contextWindow, 256000);
       assert.equal(profile.api, 'openai-completions'); assert.deepEqual(profile.pricing, { inputPerMillion: 0.1, outputPerMillion: 0.3, cacheReadPerMillion: 0.05, cacheWritePerMillion: 0 });
       assert.equal(calls.length, 0); profile.pricing.inputPerMillion = 999; assert.equal(getProviderPublishedModels(provider).find(model => model.id === vision).pricing.inputPerMillion, 0.1);
@@ -4183,8 +4187,8 @@ it('dispatches native Cloudflare C through installed public declarations, reason
     try {
       const provider = new CloudflareWorkersAiChatProvider({ type: 'azure', model, apiKey: key, baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned/ai/v1/chat/completions' });
       const message = { id: 'input', role: 'user', content: 'Hello', timestamp: new Date(0) };
-      assert.equal(ProviderFactory.has('cloudflare-workers-ai'), false); assert.equal(CLOUDFLARE_CHAT_MODELS.length, 18); assert.ok(Object.isFrozen(CLOUDFLARE_CHAT_MODELS[0].pricing));
-      assert.equal((await provider.getAvailableModels()).length, 10); assert.equal(provider.canDiscoverModels(), false); assert.equal(calls.length, 0);
+      assert.equal(ProviderFactory.has('cloudflare-workers-ai'), false); assert.equal(CLOUDFLARE_CHAT_MODELS.length, 19); assert.ok(Object.isFrozen(CLOUDFLARE_CHAT_MODELS[0].pricing));
+      assert.equal((await provider.getAvailableModels()).length, 11); assert.equal(provider.canDiscoverModels(), false); assert.equal(calls.length, 0);
       const result = await provider.chat([message], { thinking: 'max', sessionId: 'installed-affinity' });
       assert.equal(result.provider, 'azure'); assert.equal(result.api, 'openai-completions'); assert.equal(result.reasoning, 'Thought');
       assert.deepEqual(result.usage, { promptTokens: 5, completionTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12, costUsd: (5 * 0.44 + 2 * 1.32 + 4 * 0.014) / 1_000_000 });
@@ -4216,6 +4220,9 @@ it('dispatches native Cloudflare C through installed public declarations, reason
         { role: 'assistant', content: '', tool_calls: [{ id: 'call', type: 'function', function: { name: 'echo', arguments: '{}' } }] },
         { role: 'tool', content: 'result', tool_call_id: 'call' }]);
       assert.equal(calls.length, 725);
+      provider.setConfiguredModel('@cf/daily-co/phonellm-mini-alpha-2'); assert.deepEqual(provider.getSpecializedModels(), []);
+      const phone = await provider.chat([message]); assert(Math.abs(phone.usage.costUsd - 0.00000078) < 1e-14);
+      assert.equal(calls.length, 726); assert.equal(calls.at(-1).body.max_completion_tokens, 258042);
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed Cloudflare C OK');
   `);

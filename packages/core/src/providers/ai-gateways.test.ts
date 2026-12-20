@@ -106,7 +106,7 @@ describe('explicit native AI gateways', () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network'));
     const cloud = new CloudflareAiGatewayProvider({ type: 'operator', apiKey: key, accountId: 'synthetic-account', gatewayId: 'synthetic-gateway' });
     const vercel = new VercelAiGatewayProvider({ type: 'operator-vercel', apiKey: key });
-    expect(cloud.getPublishedModels()).toHaveLength(57); expect(vercel.getPublishedModels()).toHaveLength(263);
+    expect(cloud.getPublishedModels()).toHaveLength(58); expect(vercel.getPublishedModels()).toHaveLength(263);
     expect(VERCEL_AI_GATEWAY_CLASSIFIER_MODELS).toHaveLength(11); expect(vercel.getSpecializedModels().filter(model => !model.virtual)).toHaveLength(11);
     for (const [gateway, hash] of [[cf, '388aefd2f1e5c5b0783673de1acda4a7ea8de853ebb5beeeede9646a90159a2a'], [vc, '06e7ea1513bdcd3697b1b71f2b42654f8529d2c4d1c67cba8849053c04735c54']] as const) {
       const bytes = await readFile(new URL(`./data/${gateway}.json`, import.meta.url)); expect(createHash('sha256').update(bytes).digest('hex')).toBe(hash);
@@ -123,7 +123,7 @@ describe('explicit native AI gateways', () => {
       }
       expect(ProviderFactory.has(gateway)).toBe(false);
     }
-    expect(await cloud.getAvailableModels()).toHaveLength(49); expect(await vercel.getAvailableModels()).toHaveLength(262); expect(cloud.canDiscoverModels()).toBe(false); expect(vercel.canDiscoverModels()).toBe(false);
+    expect(await cloud.getAvailableModels()).toHaveLength(50); expect(await vercel.getAvailableModels()).toHaveLength(262); expect(cloud.canDiscoverModels()).toBe(false); expect(vercel.canDiscoverModels()).toBe(false);
     expect(fetch).not.toHaveBeenCalled();
     expect(() => new CloudflareAiGatewayProvider({ type: cf, apiKey: key })).toThrow('account and gateway');
     expect(() => new VercelAiGatewayProvider({ type: vc, apiKey: key, model: 'unknown' })).toThrow('not supported');

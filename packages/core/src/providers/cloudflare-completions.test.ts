@@ -158,7 +158,7 @@ describe('explicit Cloudflare Workers AI C SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('Cloudflare chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', ...(profile.compat.requiresReasoningContentOnAssistantMessages ? { reasoning_content: '' } : {}), tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }] }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(28); expect(refusals).toBe(44);
+    expect(calls).toHaveLength(28); expect(refusals).toBe(48);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -171,9 +171,34 @@ describe('explicit Cloudflare Workers AI C SDK', () => {
   });
 
 
-  it('publishes eighteen reviewed chat profiles, not classifier/image models or a factory reservation', async () => {
+  it.each([CloudflareWorkersAiChatProvider, providers.CloudflareWorkersAiMixedProvider, providers.CloudflareAiGatewayProvider])(
+    'keeps PhoneLLM chat-only with route-specific caps, tools and affinity on %s', async Adapter => {
+      const { calls, baseUrl } = await fixture(), gateway = Adapter === providers.CloudflareAiGatewayProvider;
+      const model = (gateway ? 'workers-ai/' : '') + '@cf/daily-co/phonellm-mini-alpha-2';
+      const provider = new Adapter({ type: 'operator', apiKey: 'synthetic-phone', model, baseUrl });
+      expect(await provider.getAvailableModels()).toContain(model);
+      expect(provider.getSpecializedModels().some(row => row.virtual)).toBe(false);
+      await expect(provider.classify({ model, input: 'x', labels: ['yes', 'no'] })).rejects.toThrow('classifier is not supported');
+      await expect(provider.classifyQuestions({ model, state: {}, questions: { ok: { type: 'boolean', prompt: 'OK?' } } })).rejects.toThrow('classifier is not supported');
+      await expect(provider.chat([message], { maxTokens: 262141 })).rejects.toThrow();
+      await expect(provider.chat([{ ...message, blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,aGVsbG8=' }] }])).rejects.toThrow();
+      expect(calls).toHaveLength(0);
+      const reply = await provider.chat([message], { thinking: 'max', sessionId: 'phone' });
+      expect(reply.usage).toMatchObject({ promptTokens: 5, completionTokens: 2, totalTokens: 12, costUsd: expect.closeTo(0.00000078, 14) });
+      const field = gateway ? 'max_tokens' : 'max_completion_tokens';
+      expect(calls[0].body[field]).toBe(258042);
+      expect(calls[0].headers).toMatchObject({ session_id: 'phone', 'x-client-request-id': 'phone', 'x-session-affinity': 'phone' });
+      await provider.chat([message], { maxTokens: 64, sessionId: 'phone', cacheRetention: 'none',
+        tools: [{ name: 'echo', description: 'echo', parameters: { type: 'object', properties: {} } }] });
+      expect(calls[1].body[field]).toBe(64);
+      expect(calls[1].body.tools[0].function.strict).toBe(gateway ? undefined : false);
+      for (const header of ['session_id', 'x-client-request-id', 'x-session-affinity']) expect(calls[1].headers[header]).toBeUndefined();
+      for (const { body } of calls) for (const key of ['thinking', 'reasoning_effort', gateway ? 'max_completion_tokens' : 'max_tokens']) expect(body).not.toHaveProperty(key);
+    });
+
+  it('publishes nineteen reviewed chat profiles, not classifier/image models or a factory reservation', async () => {
     const { provider, calls } = await fixture();
-    expect(CLOUDFLARE_CHAT_MODELS).toHaveLength(18); expect(Object.isFrozen(CLOUDFLARE_CHAT_MODELS)).toBe(true);
+    expect(CLOUDFLARE_CHAT_MODELS).toHaveLength(19); expect(Object.isFrozen(CLOUDFLARE_CHAT_MODELS)).toBe(true);
     expect(CLOUDFLARE_CHAT_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput))).toBe(true);
     expect(await provider.getAvailableModels()).toEqual(CLOUDFLARE_CHAT_MODELS.map(profile => profile.id).filter(id => ![
       first, second, '@cf/moonshotai/kimi-k2.6', '@cf/moonshotai/kimi-k2.7-code', '@cf/nvidia/nemotron-3-120b-a12b',

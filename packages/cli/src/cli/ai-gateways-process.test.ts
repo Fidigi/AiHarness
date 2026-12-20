@@ -10,6 +10,7 @@ const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 const cases = [
   { provider: 'cloudflare-ai-gateway', model: 'claude-fable-5', api: 'a', mode: 'print' },
   { provider: 'cloudflare-ai-gateway', model: 'workers-ai/@cf/deepseek-ai/deepseek-v4-flash-0731', api: 'c', mode: 'json' },
+  { provider: 'cloudflare-ai-gateway', model: 'workers-ai/@cf/daily-co/phonellm-mini-alpha-2', api: 'c', mode: 'json' },
   { provider: 'cloudflare-ai-gateway', model: 'gpt-4.1', api: 'r', mode: 'rpc', classifier: 'typesafe-ai/jev' },
   { provider: 'cloudflare-ai-gateway', model: 'gpt-4.1', api: 'r', mode: 'rpc', classifier: 'baseten/bison-1' },
   { provider: 'vercel-ai-gateway', model: 'alibaba/qwen-3-14b', api: 'a', mode: 'print' },
@@ -52,7 +53,10 @@ it.each(cases)('executes native $provider $api through $mode without compatible 
           { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 2 } }, { type: 'message_stop' }];
       } else if (scenario.api === 'c') {
         expect(request.url).toBe(resumed ? '/replacement/compat/chat/completions' : '/gateway/compat/chat/completions');
-        expect(body).toMatchObject({ thinking: { type: 'disabled' } }); expect(body.store).toBeUndefined();
+        if (scenario.model === 'workers-ai/@cf/daily-co/phonellm-mini-alpha-2') {
+          expect(body.max_tokens).toBeGreaterThan(0); expect(body.thinking).toBeUndefined(); expect(body.reasoning_effort).toBeUndefined();
+        } else expect(body).toMatchObject({ thinking: { type: 'disabled' } });
+        expect(body.store).toBeUndefined();
         events = [...(resumed ? [] : pair.map(detail => ({ choices: [{ delta: { reasoning_details: [detail] } }] }))),
           { model: body.model, choices: [{ delta: { content: 'native-gateway-cli-ok' }, finish_reason: 'stop' }], usage: { prompt_tokens: 6, completion_tokens: 2 } }];
       } else {

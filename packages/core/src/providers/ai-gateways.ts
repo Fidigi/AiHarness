@@ -3,6 +3,8 @@ import vercel from './data/vercel-ai-gateway.json' with { type: 'json' };
 import type { Message, ModelPricing, ProviderConfig } from '../types/index.js';
 import type { ChatOptions, ChatResponse } from './index.js';
 import { PUBLISHED_THINKING_LEVELS, clampPublishedThinkingLevel, type PublishedThinkingLevel } from './model-metadata.js';
+import { CLOUDFLARE_PHONE } from './cloudflare-completions-metadata.js';
+import { phoneOutput } from './cloudflare-completions.js';
 import { numericContextTokens } from './anthropic-thinking.js';
 import { copyThinkingBudgets } from './thinking-budgets.js';
 import { ProviderOutputBudgetError, type PreparedNativeOutputBudget } from './provider-output-budget.js';
@@ -34,7 +36,7 @@ function profiles(data: unknown): readonly AiGatewayProfile[] {
     reasoning: row.reasoning === true, contextWindow: row.contextWindow, ...(row.maxTokens === undefined ? {} : { maxOutputTokens: row.maxTokens }),
     declaredInput: [...row.input], ...(row.thinkingLevelMap ? { thinkingLevelMap: { ...row.thinkingLevelMap,
       ...(mandatoryAdaptive.has(row.id) ? { off: null } : {}) } } : {}), compat: { ...row.compat },
-    ...(newVercelChats.has(row.id) ? { chatOnly: true as const } : {}),
+    ...(newVercelChats.has(row.id) || row.id === phone.id ? { chatOnly: true as const } : {}),
     ...(Object.values(price(row.cost)).some(value => value > 0) ? { pricing: price(row.cost) } : {}),
     pricingTiers: (row.cost.tiers ?? []).map(tier => ({ inputTokensAbove: tier.inputTokensAbove, ...price(tier) })),
     ...(row.inputLimits ? { declaredInputLimits: structuredClone(row.inputLimits) } : {}) })));
@@ -91,7 +93,10 @@ const updates = [
 const newVercelChats = new Set(updates.filter(row => !Object.hasOwn(archived, `chat:${row.id}`)).map(row => row.id));
 const messages = { ...archived, ...Object.fromEntries(updates.map(row => [`chat:${row.id}`, row])) };
 const sonnet = cloudflare['anthropic-messages']['chat:claude-sonnet-5-5'];
-const cf = profiles({ ...cloudflare, 'anthropic-messages': { ...cloudflare['anthropic-messages'],
+const phone: Raw = { id: `workers-ai/${CLOUDFLARE_PHONE}`, name: 'PhoneLLM Mini Alpha 2', type: 'chat', api: 'openai-completions',
+  input: ['text'], contextWindow: 262140, maxTokens: 262140, cost: { input: 0.06, output: 0.24, cacheRead: 0, cacheWrite: 0 },
+  compat: { supportsStore: false, supportsReasoningEffort: false, maxTokensField: 'max_tokens', supportsLongCacheRetention: false, sendSessionAffinityHeaders: true } };
+const cf = profiles({ ...cloudflare, additions: [phone], 'anthropic-messages': { ...cloudflare['anthropic-messages'],
   'chat:claude-sonnet-5-5': { ...sonnet, cost: { ...sonnet.cost, cacheRead: 0.1 } } } });
 const vc = profiles({ ...vercel, 'anthropic-messages': messages, additions });
 export const CLOUDFLARE_AI_GATEWAY_MODELS = Object.freeze(cf.filter(model => model.type === 'chat'));
@@ -136,6 +141,7 @@ const defaults = { minimal: 1024, low: 2048, medium: 8192, high: 16384 } as cons
 export function gatewayOutput(profile: AiGatewayProfile, options: ChatOptions = {}, messages: readonly Message[] = []): { maximum: number; budget?: number } {
   if (!profile.maxOutputTokens || profile.type !== 'chat') throw new Error('Gateway chat model is not supported.');
   if (options.maxTokens !== undefined && (!Number.isSafeInteger(options.maxTokens) || options.maxTokens < 1 || options.maxTokens > profile.maxOutputTokens)) throw new Error('Invalid gateway output limit.');
+  if (profile.id === phone.id) return { maximum: phoneOutput(profile.contextWindow, messages, options) };
   const available = Math.max(1, profile.contextWindow - numericContextTokens(messages, options) - 4096);
   let maximum = Math.min(options.maxTokens ?? profile.maxOutputTokens, available), budget: number | undefined;
   const level = gatewayThinking(profile, options);
@@ -186,7 +192,10 @@ export function prepareGatewayCompletion(body: Record<string, unknown>, profile:
   body.max_tokens = gatewayOutput(profile, options, messages).maximum;
   if (profile.compat.thinkingFormat === 'deepseek') body.thinking = { type: level === 'off' ? 'disabled' : 'enabled' };
   if (body.stream) body.stream_options = { include_usage: true };
-  if (Array.isArray(body.tools)) for (const tool of body.tools) if (record(tool) && record(tool.function)) tool.function.strict = false;
+  if (Array.isArray(body.tools)) for (const tool of body.tools) if (record(tool) && record(tool.function)) {
+    if (profile.id === phone.id) delete tool.function.strict;
+    else tool.function.strict = false;
+  }
   if (Array.isArray(body.messages)) for (const message of body.messages) if (record(message) && message.role === 'developer') message.role = 'system';
   return body;
 }

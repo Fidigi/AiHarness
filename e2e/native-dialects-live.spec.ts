@@ -99,7 +99,7 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
   { title: 'Settings imports Vercel Gateway Sonnet Batch and clamps off to adaptive low',
     id: 'native-vercel', dialect: 'vercel-ai-gateway', name: 'Native Vercel Gateway', model: 'anthropic/claude-sonnet-5.5-batch', count: 262 },
   { title: 'Settings saves native Cloudflare AI Gateway and preserves indexed Completions after tenant rotation',
-    id: 'native-cf', dialect: 'cloudflare-ai-gateway', name: 'Native Cloudflare Gateway', model: 'workers-ai/@cf/openai/gpt-oss-120b', count: 49 },
+    id: 'native-cf', dialect: 'cloudflare-ai-gateway', name: 'Native Cloudflare Gateway', model: 'workers-ai/@cf/openai/gpt-oss-120b', count: 50 },
   { title: 'Settings saves native OpenCode Go and sends its Hy4 Flash conversation without extension injection',
     id: 'native-go', dialect: 'opencode-go', name: 'Native Go', model: 'hy4-flash', count: 33 },
   { title: 'Settings saves native OpenCode Go and sends its Gemini Argon conversation without extension injection',
@@ -171,6 +171,8 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
     const [imported] = await Promise.all([page.waitForResponse(response => response.url().endsWith(`/api/provider-registry/custom/${id}/import-models`)),
       card.getByRole('button', { name: 'Import models', exact: true }).click()]);
     expect(imported.status()).toBe(200); const models = await imported.json(); expect(models).toHaveLength(count); expect(calls).toEqual([]);
+    if (gateway) expect(models).toContainEqual(expect.objectContaining({ id: 'workers-ai/@cf/daily-co/phonellm-mini-alpha-2', contextWindow: 262140,
+      maxOutputTokens: 262140, pricing: { inputPerMillion: 0.06, outputPerMillion: 0.24, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } }));
     if (seaglass || ling) {
       const row = models.find((entry: { id: string }) => entry.id === model);
       expect(row).toMatchObject(ling ? { contextWindow: 1000000, maxOutputTokens: 32768, capabilities: { imageInput: true } }

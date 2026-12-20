@@ -79,7 +79,7 @@ describe('ProviderRegistryService', () => {
     ['qwen-token-plan', QwenTokenPlanProvider, 21], ['qwen-token-plan-cn', QwenTokenPlanCnProvider, 21],
     ['qwen-token-plan-individual', QwenTokenPlanIndividualProvider, 10], ['xiaomi-token-plan-ams', XiaomiTokenPlanAmsProvider, 4],
     ['xiaomi-token-plan-cn', XiaomiTokenPlanCnProvider, 4], ['xiaomi-token-plan-sgp', XiaomiTokenPlanSgpProvider, 4], ['zai-coding-cn', ZaiCodingCnProvider, 5],
-    ['cloudflare-ai-gateway', CloudflareAiGatewayProvider, 57], ['vercel-ai-gateway', VercelAiGatewayProvider, 263],
+    ['cloudflare-ai-gateway', CloudflareAiGatewayProvider, 58], ['vercel-ai-gateway', VercelAiGatewayProvider, 263],
   ] as const)('composes %s through encrypted native registry lifecycle without discovery or borrowed model admission', async (dialect, Adapter, count) => {
     const { root, proxy, service } = await fixture();
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected discovery'));
@@ -93,7 +93,7 @@ describe('ProviderRegistryService', () => {
     const override = await service.upsertModel({ provider: id, id: model, name: 'Operator name', contextWindow: 777 });
     const imported = await service.importProviderModels(id);
     const availableCounts: Record<string, number> = { 'ant-ling': 5, baseten: 23, huggingface: 55, 'opencode-go': 33,
-      opencode: 86, together: 24, 'zai-coding-cn': 3, 'cloudflare-ai-gateway': 49, 'vercel-ai-gateway': 262 };
+      opencode: 86, together: 24, 'zai-coding-cn': 3, 'cloudflare-ai-gateway': 50, 'vercel-ai-gateway': 262 };
     expect(imported).toHaveLength(availableCounts[dialect] ?? count);
     expect(imported.find(row => row.id === model)).toEqual(override);
     expect(original.id).toBe(model);
@@ -495,7 +495,7 @@ describe('ProviderRegistryService', () => {
     expect(proxy.getAgentProvider('cf-native')?.getSpecializedModels()).toHaveLength(6);
     await expect(service.testProvider('cf-native')).rejects.toMatchObject({ status: 409, message: 'Provider does not support connection discovery.' });
     const beforeImport = service.getModels().find(entry => entry.provider === 'cf-native' && entry.id === model);
-    const imported = await service.importProviderModels('cf-native'); expect(imported).toHaveLength(10);
+    const imported = await service.importProviderModels('cf-native'); expect(imported).toHaveLength(11);
     expect(imported.some(entry => entry.id === model)).toBe(false);
     expect(service.getModels().find(entry => entry.provider === 'cf-native' && entry.id === model)).toEqual(beforeImport);
     expect(imported.find(entry => entry.id === '@cf/google/gemma-4-26b-a4b-it')).toMatchObject({ name: 'Gemma 4 26B A4B IT', contextWindow: 256000, maxOutputTokens: 16384,
@@ -517,8 +517,15 @@ describe('ProviderRegistryService', () => {
     await writeFile(path.join(root, 'providers.json'), metadata); await restored.load();
     await restored.renameProvider('cf-native', 'cf-renamed', restored.getRevision(), async commit => commit());
     expect(await readFile(path.join(root, 'secrets.enc'), 'utf8')).toBe(secrets);
-    expect(restored.getModels().filter(model => model.provider === 'cf-renamed')).toHaveLength(11);
-    expect(restoredProxy.getAgentProvider('cf-native')).toBeUndefined(); expect(restoredProxy.getAgentProvider('cf-renamed')?.getSpecializedModels()).toHaveLength(6);
+    expect(restored.getModels().filter(model => model.provider === 'cf-renamed')).toHaveLength(12);
+    expect(restoredProxy.getAgentProvider('cf-native')).toBeUndefined();
+    const renamed = restoredProxy.getAgentProvider('cf-renamed')!;
+    expect(renamed.getConfiguredModel()).toBe('@cf/daily-co/phonellm-mini-alpha-2');
+    expect(renamed.getSpecializedModels()).toEqual(proxy.getAgentProvider('cf-native')!.getSpecializedModels()
+      .filter(row => !row.virtual).map(row => ({ ...row, provider: 'cf-renamed' })));
+    renamed.setConfiguredModel(model);
+    expect(renamed.getSpecializedModels()).toHaveLength(6);
+    expect(renamed.getSpecializedModels().find(row => row.virtual)?.model).toBe(model);
     await restored.disconnect('cf-renamed'); await restored.load(); expect(restoredProxy.getAgentProvider('cf-renamed')).toBeUndefined();
     await restored.upsertProvider({ apiKey: 'disposable-cf-reconnected' }, 'cf-renamed');
     expect(restoredProxy.getAgentProvider('cf-renamed')?.getModelApi?.(model)).toBe('openai-completions'); expect(fetch).not.toHaveBeenCalled();

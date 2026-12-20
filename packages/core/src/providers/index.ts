@@ -33,7 +33,7 @@ import { registerResponsesToolHistory, copyResponsesToolHistory, projectResponse
   registerSubscriptionToolHistory, prepareSubscriptionToolHistory, hasSubscriptionToolStage, responsesToolHistoryAdmission } from './responses-tool-history.js';
 import { applyResponsesReplay, applyResponsesWholeIdHistory, applyResponsesSplitIdHistory, createResponsesReplayCapture,
   applyResponsesEffort, responsesRequestEffort, type ResponsesReplayOwner } from './responses-replay.js';
-import { CLOUDFLARE_CHAT_MODELS, CLOUDFLARE_DEFAULT_CHAT_MODEL } from './cloudflare-completions-metadata.js';
+import { CLOUDFLARE_CHAT_MODELS, CLOUDFLARE_DEFAULT_CHAT_MODEL, CLOUDFLARE_PHONE } from './cloudflare-completions-metadata.js';
 export { CLOUDFLARE_CHAT_MODELS } from './cloudflare-completions-metadata.js';
 import { cloudflareAiBase, cloudflareChatEndpoint, cloudflareChatProfile, cloudflareMixedBases, prepareCloudflareChat, cloudflareChatUsage, validateCloudflareChat, cloudflareNativeReasoning, cloudflareStreamValidator } from './cloudflare-completions.js';
 import { OPENROUTER_COMPLETION_MODELS } from './openrouter-completions-metadata.js';
@@ -2437,6 +2437,16 @@ export class OpenRouterCompletionsProvider extends OpenAiProvider {
 
 const nativeCloudflareReplay = new WeakSet<AiProvider>();
 
+function cloudflareAffinity(headers: Headers, options?: ChatOptions): void {
+  for (const name of ['session_id', 'x-client-request-id', 'x-session-affinity']) {
+    if (options?.cacheRetention === 'none') headers.delete(name);
+    else if (options?.sessionId) {
+      if (typeof options.sessionId !== 'string' || Buffer.byteLength(options.sessionId) > 500) throw new Error('Invalid Cloudflare request headers.');
+      headers.set(name, options.sessionId);
+    }
+  }
+}
+
 /** Explicit Workers AI C SDK; the native S classifier and gateway remain separate services. */
 export class CloudflareWorkersAiChatProvider extends OpenAiProvider {
   private readonly endpoint: string;
@@ -2454,6 +2464,7 @@ export class CloudflareWorkersAiChatProvider extends OpenAiProvider {
   override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('cloudflare-workers-ai', CLOUDFLARE_CHAT_MODELS).map(profile => profile.id); }
   override getSpecializedModels(): SpecializedModel[] {
     const profile = cloudflareChatProfile(this.getConfiguredModel()!);
+    if (profile.id === CLOUDFLARE_PHONE) return [];
     return [{ id: `${profile.id}:classifier`, type: 'classifier', provider: this.getProviderType(), model: profile.id, virtual: true,
       name: profile.name, api: profile.api, contextWindow: profile.contextWindow,
       ...(profile.declaredInput.includes('image') ? { imageInput: true } : {}), pricing: { ...profile.pricing } }];
@@ -2461,18 +2472,20 @@ export class CloudflareWorkersAiChatProvider extends OpenAiProvider {
   override async generateImages(_request: ImageGenerationRequest, _options?: SpecializedModelOptions): Promise<ImageGenerationResult> {
     throw new Error('Image model or options are not supported.');
   }
+  override async classify(request: ClassificationRequest, options?: SpecializedModelOptions): Promise<ClassificationResult> {
+    if (request.model === CLOUDFLARE_PHONE) throw new Error('Cloudflare classifier is not supported.');
+    return super.classify(request, options);
+  }
+  override async classifyQuestions(request: QuestionClassificationRequest, options?: SpecializedModelOptions): Promise<QuestionClassificationResult> {
+    if (request.model === CLOUDFLARE_PHONE) throw new Error('Cloudflare classifier is not supported.');
+    return super.classifyQuestions(request, options);
+  }
   protected override getChatUrl(): string { return this.endpoint; }
   protected override getHeaders(options?: ChatOptions): Record<string, string> {
     try {
       const headers = new Headers(configuredHeaders(this.config));
       headers.set('content-type', 'application/json'); headers.set('authorization', `Bearer ${this.config.apiKey}`);
-      for (const name of ['session_id', 'x-client-request-id', 'x-session-affinity']) {
-        if (options?.cacheRetention === 'none') headers.delete(name);
-        else if (options?.sessionId) {
-          if (typeof options.sessionId !== 'string' || Buffer.byteLength(options.sessionId) > 500) throw new Error();
-          headers.set(name, options.sessionId);
-        }
-      }
+      cloudflareAffinity(headers, options);
       return Object.fromEntries(headers.entries());
     } catch { throw new Error('Invalid Cloudflare request headers.'); }
   }
@@ -7659,7 +7672,8 @@ function aiGatewayHeaders(config: ProviderConfig, gateway: AiGatewayId, profile:
     headers.set('anthropic-version', AnthropicProvider.API_VERSION);
     if (gatewayThinking(profile, options) !== 'off' && !profile.compat.forceAdaptiveThinking) headers.set('anthropic-beta', 'interleaved-thinking-2025-05-14');
   }
-  if (profile.compat.sendSessionAffinityHeaders && options?.sessionId) headers.set('x-session-affinity', options.sessionId);
+  if (profile.id === `workers-ai/${CLOUDFLARE_PHONE}`) cloudflareAffinity(headers, options);
+  else if (profile.compat.sendSessionAffinityHeaders && options?.sessionId) headers.set('x-session-affinity', options.sessionId);
   return Object.fromEntries(headers);
 }
 class AiGatewayCompletionsDelegate extends OpenAiProvider {

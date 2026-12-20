@@ -10,12 +10,13 @@ const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 const core = fileURLToPath(new URL('../../../core/dist/index.js', import.meta.url));
 
 describe('emitted CLI explicit Cloudflare composition', () => {
-  it.each((['print', 'json', 'rpc'] as const).flatMap(mode => [false, true].map(native => ({ mode, native }))))('$mode/native=$native preserves C provenance and explicit credential composition', async ({ mode, native }) => {
+  it.each([...(['print', 'json', 'rpc'] as const).flatMap(mode => [false, true].map(native => ({ mode, native, phone: false }))),
+    { mode: 'json', native: true, phone: true }])('$mode/native=$native/phone=$phone preserves C provenance and explicit credential composition', async ({ mode, native, phone }) => {
     const provider = native ? 'cloudflare-workers-ai' : 'cf-native';
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-cf-cli-'));
     const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
     const checkReplay = native && mode === 'rpc';
-    const key = 'disposable-cli-cf-key', model = checkReplay ? '@cf/openai/gpt-oss-20b' : '@cf/deepseek-ai/deepseek-v4-flash-0731', api = 'openai-completions';
+    const key = 'disposable-cli-cf-key', model = phone ? '@cf/daily-co/phonellm-mini-alpha-2' : checkReplay ? '@cf/openai/gpt-oss-20b' : '@cf/deepseek-ai/deepseek-v4-flash-0731', api = 'openai-completions';
     const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, unknown> }> = [];
     let fixtureError: unknown;
     const wire = createServer(async (request, response) => {
@@ -65,7 +66,7 @@ describe('emitted CLI explicit Cloudflare composition', () => {
             : { name: 'DeepSeek V4 Flash 0731', contextWindow: 1048576, maxTokens: 1048576, cost: { input: 0.44, output: 1.32, cacheRead: 0.014, cacheWrite: 0 } }) };
           expect(records.find(record => record.id === 'cf-state')?.data.model).toMatchObject(profile);
           const models = records.find(record => record.id === 'cf-models')?.data.models;
-          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(checkReplay ? 10 : 11);
+          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(checkReplay ? 11 : 12);
           expect(models).toContainEqual(expect.objectContaining({ provider, ...profile }));
         }
       }
@@ -86,6 +87,11 @@ describe('emitted CLI explicit Cloudflare composition', () => {
         .flatMap(text => text.trim().split('\n').map(line => JSON.parse(line)));
       expect(entries).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider, model, api,
         usage: expect.objectContaining({ inputTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, outputTokens: 2, totalTokens: 12 }) }));
+      if (phone) {
+        expect(calls[0].body.max_completion_tokens).toBeGreaterThan(0);
+        expect(calls[0].body).not.toHaveProperty('reasoning_effort');
+        expect(entries.find(entry => entry.role === 'assistant').usage.costUsd).toBeCloseTo(0.00000078, 14);
+      }
       expect(JSON.stringify(entries)).not.toContain(key);
     } finally { wire.closeAllConnections(); await new Promise<void>(resolve => wire.close(() => resolve())); await rm(root, { recursive: true, force: true }); }
   }, 30_000);

@@ -65,7 +65,7 @@ it('reloads encrypted explicit Cloudflare hosts and executes native C with S gue
       if (!index) {
         const fresh = await fetch(`${base}/api/models`, { headers }).then(result => result.json());
         const profiles = fresh.providers.find((provider: { provider: string }) => provider.provider === 'cf-native').models;
-        expect(profiles).toHaveLength(10); expect(profiles).toContainEqual(expect.objectContaining({ id: chats[1], name: 'Gemma 4 26B A4B IT',
+        expect(profiles).toHaveLength(11); expect(profiles).toContainEqual(expect.objectContaining({ id: chats[1], name: 'Gemma 4 26B A4B IT',
           contextWindow: 256000, maxOutputTokens: 16384, capabilities: { reasoning: true, imageInput: true, toolCalls: true } }));
         expect(calls).toHaveLength(0);
       }
@@ -75,7 +75,7 @@ it('reloads encrypted explicit Cloudflare hosts and executes native C with S gue
       const before = calls.length;
       expect((await post('/api/provider-registry/auth/cf-native/test', {})).status).toBe(409);
       const imported = await post('/api/provider-registry/custom/cf-native/import-models', {}); expect(imported.status).toBe(200);
-      const importedModels = await imported.json(); expect(importedModels).toHaveLength(10);
+      const importedModels = await imported.json(); expect(importedModels).toHaveLength(11);
       expect(importedModels).toContainEqual(expect.objectContaining({ id: '@cf/ibm-granite/granite-4.0-h-micro', name: 'Granite 4.0 H Micro', contextWindow: 131000, maxOutputTokens: 131000,
         capabilities: { reasoning: false, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 0.017, outputPerMillion: 0.112, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } }));
       for (const id of chats) expect(importedModels).toContainEqual(expect.objectContaining({ id, contextWindow: 128000, maxOutputTokens: 2048 }));

@@ -42,9 +42,9 @@ async function fixture() {
 }
 
 describe('explicit mixed Cloudflare Workers AI SDK', () => {
-  it('composes eighteen C chats and five native S classifiers without changing factory authority', async () => {
+  it('composes nineteen C chats and five native S classifiers without changing factory authority', async () => {
     const provider = new providers.CloudflareWorkersAiMixedProvider({ type: 'operator-cloudflare', apiKey: 'disposable-mixed-cloudflare', accountId: 'explicit' });
-    expect(provider.getConfiguredModel()).toBe(defaultChat); expect(await provider.getAvailableModels()).toHaveLength(10); expect(provider.canDiscoverModels()).toBe(false);
+    expect(provider.getConfiguredModel()).toBe(defaultChat); expect(await provider.getAvailableModels()).toHaveLength(11); expect(provider.canDiscoverModels()).toBe(false);
     expect(provider.getModelApi(chat)).toBe('openai-completions'); expect(provider.getModelApi(native)).toBe('cloudflare-workers-ai-system-one'); expect(provider.getModelApi('future')).toBeUndefined();
     const models = new SpecializedModels(provider);
     expect(models.getModelsOfType('classifier')).toHaveLength(6); expect(models.getModelsOfType('image')).toEqual([]); expect(SPECIALIZED_MODEL_LIMITS.models).toBe(100);

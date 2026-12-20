@@ -1,6 +1,7 @@
 import type { Message } from '../types/index.js';
 import type { ChatOptions, ChatResponse, CloudflareWorkersAiConfig } from './index.js';
-import { CLOUDFLARE_CHAT_MODELS, type CloudflareChatProfile } from './cloudflare-completions-metadata.js';
+import { numericContextTokens } from './anthropic-thinking.js';
+import { CLOUDFLARE_CHAT_MODELS, CLOUDFLARE_PHONE, type CloudflareChatProfile } from './cloudflare-completions-metadata.js';
 import { PUBLISHED_THINKING_LEVELS, clampPublishedThinkingLevel } from './model-metadata.js';
 
 const profiles = new Map(CLOUDFLARE_CHAT_MODELS.map(profile => [profile.id, profile]));
@@ -43,6 +44,13 @@ export function cloudflareMixedBases(config: CloudflareWorkersAiConfig): { chat:
   } catch { throw new Error('Invalid Cloudflare Workers AI endpoint.'); }
 }
 
+/** Both PhoneLLM routes reserve 15% above the fixed margin while at least 32K output fits. */
+export function phoneOutput(contextWindow: number, messages: readonly Message[], options?: ChatOptions): number {
+  const input = numericContextTokens(messages, options), remaining = contextWindow - input;
+  const room = remaining - Math.max(4096, Math.ceil(input * 0.15));
+  return Math.min(options?.maxTokens ?? contextWindow, Math.max(1, room < 32768 ? Math.min(32768, remaining - 4096) : room));
+}
+
 /** Cloudflare's reviewed C compatibility is independent of operator ID and proxy hostname. */
 export function prepareCloudflareChat(body: Record<string, unknown>, options?: ChatOptions, messages: Message[] = [], nativeReplay = false): Record<string, unknown> {
   const profile = cloudflareChatProfile(String(body.model)), requested = options?.thinking ?? 'off';
@@ -72,6 +80,7 @@ export function prepareCloudflareChat(body: Record<string, unknown>, options?: C
   }
   if (Array.isArray(body.tools)) for (const tool of body.tools) if (record(tool) && record(tool.function)) tool.function.strict = false;
   if (options?.maxTokens !== undefined && (!Number.isSafeInteger(options.maxTokens) || options.maxTokens < 1 || options.maxTokens > profile.maxOutputTokens)) throw new Error('Invalid Cloudflare output limit.');
+  if (profile.id === CLOUDFLARE_PHONE) body.max_tokens = phoneOutput(profile.contextWindow, messages, options);
   if (nativeReplay) { if (body.max_tokens !== undefined) body.max_completion_tokens = body.max_tokens; delete body.max_tokens; }
   return body;
 }

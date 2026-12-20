@@ -63,11 +63,15 @@ it('runs selected Zen, Go, Baseten and auxiliary Zen classifiers after an authen
   } finally { await stop(); await wire.close(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30000);
 
-it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation and encrypted restart', async () => {
+it.each(['A/G/C/R', 'Cloudflare PhoneLLM'])('uses newly composed %s dialects through authenticated HTTP, rotation and encrypted restart', async group => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-dialects-http-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
   const gatewayChat = 'workers-ai/@cf/openai/gpt-oss-120b';
-  const profiles = [
+  const phone = group === 'Cloudflare PhoneLLM';
+  const profiles = phone ? [
+    { dialect: 'cloudflare-ai-gateway', name: 'cf-phone', model: 'workers-ai/@cf/daily-co/phonellm-mini-alpha-2', api: 'c', count: 50 },
+    { dialect: 'cloudflare-workers-ai', name: 'workers-phone', model: '@cf/daily-co/phonellm-mini-alpha-2', api: 'c', count: 11 },
+  ] : [
     { dialect: 'minimax', model: 'MiniMax-M2.7', api: 'a', count: 3 },
     { dialect: 'ant-ling', model: 'Ling-3.2-flash', api: 'c', count: 5 },
     { dialect: 'nvidia', model: 'nvidia/nemotron-3.5-bolt-e4b', api: 'c', count: 20 },
@@ -89,10 +93,10 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
     { dialect: 'xiaomi-token-plan-cn', model: 'mimo-v2.5', api: 'c', count: 4 },
     { dialect: 'zai-coding-cn', model: 'glm-5.3', api: 'c', count: 3 },
     { dialect: 'zai-coding-cn', name: 'cn-glm54', model: 'glm-5.4', api: 'c', count: 3 },
-    { dialect: 'cloudflare-ai-gateway', model: 'claude-fable-5', api: 'a', count: 49 },
-    { dialect: 'cloudflare-ai-gateway', name: 'cf-completions', model: gatewayChat, api: 'c', count: 49 },
+    { dialect: 'cloudflare-ai-gateway', model: 'claude-fable-5', api: 'a', count: 50 },
+    { dialect: 'cloudflare-ai-gateway', name: 'cf-completions', model: gatewayChat, api: 'c', count: 50 },
     { dialect: 'vercel-ai-gateway', model: 'alibaba/qwen-3-14b', api: 'a', count: 262 },
-    { dialect: 'cloudflare-ai-gateway', name: 'cf-opus', model: 'claude-opus-5-5', api: 'a', count: 49 },
+    { dialect: 'cloudflare-ai-gateway', name: 'cf-opus', model: 'claude-opus-5-5', api: 'a', count: 50 },
     { dialect: 'vercel-ai-gateway', name: 'vercel-sonnet', model: 'anthropic/claude-sonnet-5.5-batch', api: 'a', count: 262 },
   ];
   const calls: Array<{ model: string; key: string | undefined; url: string | undefined }> = [];
@@ -123,6 +127,12 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       }
       if (model === 'Ling-3.2-flash') { expect(body.thinking).toEqual({ type: 'disabled' }); expect(body).not.toHaveProperty('max_tokens'); }
       if (model === 'claude-sonnet-4-6') expect(body.max_tokens).toBe(128000);
+      if (phone) {
+        const gateway = profile.name === 'cf-phone';
+        expect(request.url).toBe(gateway ? '/owned/compat/chat/completions' : '/owned/v1/chat/completions');
+        expect(body[gateway ? 'max_tokens' : 'max_completion_tokens']).toBeGreaterThan(0);
+        expect(body).not.toHaveProperty('reasoning_effort');
+      }
       if (profile.name === 'cf-opus' || profile.name === 'vercel-sonnet') {
         expect(body).toMatchObject({ max_tokens: 128000, thinking: { type: 'adaptive', display: 'summarized' }, output_config: { effort: 'low' } });
       }
@@ -219,6 +229,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
           const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(response => response.json());
           const message = state.session.messages.at(-1);
           expect(message).toMatchObject({ content: 'native-http-ok', provider: id, model: profile.model });
+          if (phone) expect(message.usage.costUsd).toBeCloseTo(0.00000048, 14);
           if (profile.name === 'cf-opus') expect(message.usage.costUsd).toBeCloseTo(0.000036, 12);
           if (profile.name === 'vercel-sonnet') expect(message.usage.costUsd).toBeCloseTo(0.000009, 12);
           if (profile.dialect === 'baseten') expect(message.usage.costUsd).toBeCloseTo(0.0000028, 12);
@@ -246,12 +257,18 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       }
       await stop();
     }
-    expect(calls).toHaveLength(78); expect(fixtureError).toBeUndefined();
-    expect(calls.filter(call => call.model === 'glm-5.4')).toHaveLength(3);
-    expect(calls.some(call => call.url?.endsWith('/v1/messages'))).toBe(true);
-    expect(calls.some(call => call.url?.includes(':streamGenerateContent?alt=sse'))).toBe(true);
-    expect(calls.some(call => call.url?.endsWith('/chat/completions'))).toBe(true);
-    expect(calls.some(call => call.url?.endsWith('/responses'))).toBe(true);
+    expect(fixtureError).toBeUndefined();
+    if (phone) {
+      expect(calls).toHaveLength(6);
+      for (const profile of profiles) expect(calls.filter(call => call.model === profile.model)).toHaveLength(3);
+    } else {
+      expect(calls).toHaveLength(78);
+      expect(calls.filter(call => call.model === 'glm-5.4')).toHaveLength(3);
+      expect(calls.some(call => call.url?.endsWith('/v1/messages'))).toBe(true);
+      expect(calls.some(call => call.url?.includes(':streamGenerateContent?alt=sse'))).toBe(true);
+      expect(calls.some(call => call.url?.endsWith('/chat/completions'))).toBe(true);
+      expect(calls.some(call => call.url?.endsWith('/responses'))).toBe(true);
+    }
     for (const file of ['providers.json', 'provider-secrets.enc']) for (const secret of secrets) expect(await readFile(path.join(dataDir, file), 'utf8')).not.toContain(secret);
   } finally {
     await stop(); wire.closeAllConnections(); await new Promise<void>(resolve => wire.close(() => resolve()));
