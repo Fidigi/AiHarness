@@ -20,7 +20,9 @@ import { SpecializedModels } from './specialized-models.js';
 import type { Message } from '../types/index.js';
 
 const flash = 'deepseek-ai/DeepSeek-V4-Flash-0731', kimi = 'moonshotai/Kimi-K2.6', combined = 'zai-org/GLM-5.2';
-const ids = [flash, 'deepseek-ai/DeepSeek-V4-Pro', 'deepseek-ai/DeepSeek-V4-Pro-0813', 'deepseek-ai/DeepSeek-V4.1-Flash', 'deepseek-ai/DeepSeek-V4.1-Flash-Fast', 'moonshotai/Kimi-K2.5', kimi, 'moonshotai/Kimi-K2.7-Code', 'moonshotai/Kimi-K3', 'nvidia/Nemotron-120B-A12B', 'nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B', 'openai/gpt-oss-120b', 'thinkingmachines/inkling', 'thinkingmachines/inkling-small', 'zai-org/GLM-4.7', 'zai-org/GLM-5', 'zai-org/GLM-5.1', combined, 'zai-org/GLM-5.2-Fast', 'zai-org/GLM-5.3', 'zai-org/GLM-5.3-Fast', 'zai-org/GLM-5.3-Flash'];
+const additions = ['deepseek-ai/DeepSeek-V4.1-Flash-1017', 'deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast', 'meta-models/muse-spark-open',
+  'moonshotai/Kimi-K3.1-Pro', 'nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B', 'reflection/Beam-1.0', 'zai-org/GLM-5.4'];
+const ids = [flash, 'deepseek-ai/DeepSeek-V4-Pro', 'deepseek-ai/DeepSeek-V4-Pro-0813', 'deepseek-ai/DeepSeek-V4.1-Flash', 'deepseek-ai/DeepSeek-V4.1-Flash-Fast', 'moonshotai/Kimi-K2.5', kimi, 'moonshotai/Kimi-K2.7-Code', 'moonshotai/Kimi-K3', 'nvidia/Nemotron-120B-A12B', 'nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B', 'openai/gpt-oss-120b', 'thinkingmachines/inkling', 'thinkingmachines/inkling-small', 'zai-org/GLM-4.7', 'zai-org/GLM-5', 'zai-org/GLM-5.1', combined, 'zai-org/GLM-5.2-Fast', 'zai-org/GLM-5.3', 'zai-org/GLM-5.3-Fast', 'zai-org/GLM-5.3-Flash', ...additions];
 const levels = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
 import { indexedCapture } from '../../../../tests/fixtures/indexed-completion-capture.mjs';
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/baseten-continuation-reference-completions.json', import.meta.url), 'utf8'));
@@ -127,7 +129,7 @@ describe('explicit native Baseten C SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('Baseten chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }] }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(22); expect(refusals).toBe(22);
+    expect(calls).toHaveLength(34); expect(refusals).toBe(24);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -145,7 +147,28 @@ describe('explicit native Baseten C SDK', () => {
     expect(calls[0].body).toMatchObject({ max_tokens: 64, reasoning_effort: 'high' }); expect(calls[0].body).not.toHaveProperty('chat_template_args');
   });
 
-  it('publishes22 immutable priced profiles and defensive actual-adapter metadata without factory or discovery', async () => {
+  it.each(additions)('admits %s only as a chat with exact sparse effort and cap', async model => {
+    const { calls, baseUrl } = await fixture(), provider = new providers.BasetenProvider({ type: 'baseten', apiKey: 'disposable', baseUrl, model });
+    const profile = providers.BASETEN_MODELS.find(row => row.id === model)!;
+    expect(provider.getSpecializedModels()).toHaveLength(5);
+    expect(provider.getSpecializedModels().every(item => item.id.startsWith('decision-models/baseten-'))).toBe(true);
+    await expect(new SpecializedModels(provider).classify({ model: `${model}:classifier`, input: 'probe', labels: ['a', 'b'] })).rejects.toThrow('Specialized model is not available.');
+    await expect(provider.chat([message], { maxTokens: profile.maxOutputTokens + 1 })).rejects.toThrow('Invalid Baseten output limit.');
+    expect(calls).toEqual([]);
+    await provider.chat([message]);
+    await provider.chat([message], { thinking: 'off', maxTokens: profile.maxOutputTokens });
+    await provider.chat([message], { thinking: 'xhigh', maxTokens: 64 });
+    expect(calls.map(call => call.body.max_tokens)).toEqual([undefined, profile.maxOutputTokens, 64]);
+    const index = additions.indexOf(model);
+    expect(calls.map(call => call.body.reasoning_effort)).toEqual([
+      ['none', 'none', undefined, 'none', undefined, undefined, undefined][index],
+      ['none', 'none', 'low', 'none', undefined, 'minimal', 'low'][index],
+      ['xhigh', 'xhigh', 'xhigh', 'max', undefined, 'xhigh', 'max'][index],
+    ]);
+    expect(calls.map(call => call.body.chat_template_args?.enable_thinking)).toEqual(model.startsWith('nvidia/') ? [false, false, true] : [undefined, undefined, undefined]);
+  });
+
+  it('publishes 29 immutable priced profiles and defensive actual-adapter metadata without factory or discovery', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.BasetenProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl });
     expect(providers.BASETEN_MODELS.map(profile => profile.id)).toEqual(ids); expect(Object.isFrozen(providers.BASETEN_MODELS)).toBe(true);
     expect(providers.BASETEN_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput) && Object.isFrozen(profile.thinkingLevelMap))).toBe(true);

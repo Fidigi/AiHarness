@@ -72,6 +72,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
     { dialect: 'ant-ling', model: 'Ling-3.2-flash', api: 'c', count: 5 },
     { dialect: 'nvidia', model: 'nvidia/nemotron-3.5-bolt-e4b', api: 'c', count: 20 },
     { dialect: 'together', model: 'Qwen/Qwen4-Max', api: 'c', count: 24 },
+    { dialect: 'baseten', model: 'reflection/Beam-1.0', api: 'c', count: 23 },
     { dialect: 'opencode', model: 'gemini-3.1-pro', api: 'g', count: 86 },
     { dialect: 'opencode', name: 'zen-carbon', model: 'gemini-4-carbon', api: 'g', count: 86 },
     { dialect: 'opencode', name: 'zen-sonnet', model: 'claude-sonnet-4-6', api: 'a', count: 86 },
@@ -111,6 +112,9 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       if (profile.dialect === 'nvidia') {
         expect(request.headers['nvcf-poll-seconds']).toBe('3600'); expect(body.max_tokens).toBe(65536);
         expect(body).not.toHaveProperty('thinking'); expect(body).not.toHaveProperty('reasoning_effort');
+      }
+      if (profile.dialect === 'baseten') {
+        expect(body.reasoning_effort).toBe('minimal'); expect(body).not.toHaveProperty('max_tokens'); expect(body).not.toHaveProperty('chat_template_args');
       }
       if (profile.dialect === 'together') {
         expect(body.reasoning).toEqual({ enabled: false }); expect(body).not.toHaveProperty('reasoning_effort'); expect(body).not.toHaveProperty('max_tokens');
@@ -210,6 +214,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
           const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(response => response.json());
           const message = state.session.messages.at(-1);
           expect(message).toMatchObject({ content: 'native-http-ok', provider: id, model: profile.model });
+          if (profile.dialect === 'baseten') expect(message.usage.costUsd).toBeCloseTo(0.0000028, 12);
           if (profile.dialect === 'together') expect(message.usage.costUsd).toBeCloseTo(0.0000105, 12);
           if (profile.model === 'seaglass-alpha-free' || profile.model === 'Ling-3.2-flash' || profile.dialect === 'nvidia') { expect(message.usage.totalTokens).toBe(5); expect(message.usage).not.toHaveProperty('costUsd'); }
           if (profile.model === 'deepseek-v4.1-flash') expect(message.usage.costUsd).toBeCloseTo(0.00000096, 12);
@@ -234,7 +239,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       }
       await stop();
     }
-    expect(calls).toHaveLength(69); expect(fixtureError).toBeUndefined();
+    expect(calls).toHaveLength(72); expect(fixtureError).toBeUndefined();
     expect(calls.filter(call => call.model === 'glm-5.4')).toHaveLength(3);
     expect(calls.some(call => call.url?.endsWith('/v1/messages'))).toBe(true);
     expect(calls.some(call => call.url?.includes(':streamGenerateContent?alt=sse'))).toBe(true);

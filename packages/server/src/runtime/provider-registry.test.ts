@@ -71,7 +71,7 @@ describe('ProviderRegistryService', () => {
   });
 
   it.each([
-    ['ant-ling', AntLingProvider, 8], ['baseten', BasetenProvider, 22], ['fireworks', FireworksProvider, 22],
+    ['ant-ling', AntLingProvider, 8], ['baseten', BasetenProvider, 29], ['fireworks', FireworksProvider, 22],
     ['huggingface', HuggingFaceProvider, 78], ['kimi-coding', KimiCodingProvider, 4], ['meta', MetaProvider, 6],
     ['minimax', MiniMaxProvider, 3], ['minimax-cn', MiniMaxCnProvider, 3], ['opencode-go', OpenCodeGoProvider, 37],
     ['opencode', OpenCodeProvider, 89], ['together', TogetherProvider, 28], ['xai', XaiProvider, 4],
@@ -92,7 +92,7 @@ describe('ProviderRegistryService', () => {
     expect(provider.getPublishedModels?.()).toHaveLength(count);
     const override = await service.upsertModel({ provider: id, id: model, name: 'Operator name', contextWindow: 777 });
     const imported = await service.importProviderModels(id);
-    const availableCounts: Record<string, number> = { 'ant-ling': 5, baseten: 16, huggingface: 55, 'opencode-go': 33,
+    const availableCounts: Record<string, number> = { 'ant-ling': 5, baseten: 23, huggingface: 55, 'opencode-go': 33,
       opencode: 86, together: 24, 'zai-coding-cn': 3, 'cloudflare-ai-gateway': 49, 'vercel-ai-gateway': 244 };
     expect(imported).toHaveLength(availableCounts[dialect] ?? count);
     expect(imported.find(row => row.id === model)).toEqual(override);

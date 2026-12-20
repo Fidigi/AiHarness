@@ -1716,6 +1716,7 @@ export class BasetenProvider extends OpenAiProvider {
   }
   override getSpecializedModels(): SpecializedModel[] {
     const profile = basetenProfile(this.getConfiguredModel()!);
+    if (profile.chatOnly) return this.classifiers().getSpecializedModels();
     return [...this.classifiers().getSpecializedModels(), { id: `${profile.id}:classifier`, model: profile.id, name: profile.name, provider: this.getProviderType(), type: 'classifier', virtual: true,
       api: profile.api, contextWindow: profile.contextWindow, pricing: { ...profile.pricing }, imageInput: profile.declaredInput.includes('image') }];
   }
