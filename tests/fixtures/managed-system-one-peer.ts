@@ -9,6 +9,7 @@ export const managedSystemOnePeers = [
 
 export const managedSystemOneAuxiliaryPrompt = 'classify with the named auxiliary Zen';
 export const vercelAuxiliaryPrompt = 'classify text with the named auxiliary Vercel';
+export const imageRefusalPrompt = 'report the auxiliary image refusal';
 
 /** Synthetic wire peer shared by the emitted host consumers. Never calls a vendor. */
 export async function managedSystemOnePeer(auxiliaryZen = 'native-opencode') {
@@ -19,6 +20,13 @@ export async function managedSystemOnePeer(auxiliaryZen = 'native-opencode') {
     try {
       let text = ''; for await (const chunk of request) { text += chunk; if (text.length > 200000) throw new Error('Oversized fixture body'); }
       const body = JSON.parse(text), url = request.url ?? '';
+      if (url === '/openrouter/v1/chat/completions') {
+        if (request.method !== 'POST' || body.model !== 'google/gemini-2.5-flash-image' || body.stream !== false) throw new Error('Unexpected image request');
+        calls.push({ path: url, key: request.headers.authorization, model: body.model });
+        response.setHeader('content-type', 'application/json');
+        response.end(JSON.stringify({ choices: [{ finish_reason: 'error', native_finish_reason: 'VENDOR_CODE_9', message: {} }], usage: { prompt_tokens: 4, completion_tokens: 1 } }));
+        return;
+      }
       if (url === '/vercel-ai-gateway/typesafe/v1/systemone') {
         if (request.method !== 'POST' || body.model !== 'subquadratic/subq-snap-1.2' || body.state?.sample !== true
           || body.questions?.approved?.type !== 'noul' || request.headers['x-opencode-session'] || request.headers['x-api-key']) throw new Error('Unexpected Vercel classifier request');
@@ -48,7 +56,9 @@ export async function managedSystemOnePeer(auxiliaryZen = 'native-opencode') {
       const auxiliary = body.messages.some((item: { role: string; content?: string }) => item.role === 'user' && item.content === managedSystemOneAuxiliaryPrompt);
       const model = auxiliary ? `${auxiliaryZen}::${managedSystemOnePeers[0].decision}` : owner.decision;
       const vercel = body.messages.some((item: { role: string; content?: string }) => item.role === 'user' && item.content === vercelAuxiliaryPrompt);
-      const code = vercel ? `const result=await models.classifyQuestions({model:'native-vercel-ai-gateway::subquadratic/subq-snap-1.2',state:{sample:true},questions:{approved:{type:'boolean',prompt:'Approved?'}}});
+      const image = body.messages.some((item: { role: string; content?: string }) => item.role === 'user' && item.content === imageRefusalPrompt);
+      const code = image ? `try { await models.generateImages({model:'native-openrouter::google/gemini-2.5-flash-image',prompt:'pixel'}); } catch (e) { text(e.message); }`
+        : vercel ? `const result=await models.classifyQuestions({model:'native-vercel-ai-gateway::subquadratic/subq-snap-1.2',state:{sample:true},questions:{approved:{type:'boolean',prompt:'Approved?'}}});
         if (result.answers.approved.value) text('classified ' + result.responseId);` : `const id=${JSON.stringify(model)};
         const descriptor=(await models.getAvailableOfType('classifier')).find(model=>model.id===id);
         if (!descriptor || descriptor.api!=='typesafe-system-one' || !descriptor.imageInput) throw Error('Missing native descriptor');

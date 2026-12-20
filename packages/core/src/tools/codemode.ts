@@ -3,7 +3,7 @@ import { codemodeClassifierAffinity } from '../providers/classifier-affinity.js'
 import { isValidSessionId } from '../sessions/session-manager.js';
 import { Worker } from 'node:worker_threads';
 import { randomUUID } from 'node:crypto';
-import { SpecializedModelError, SpecializedModels, validateGeneratedImages, type ClassificationRequest, type ImageGenerationRequest, type SpecializedModelType } from '../providers/specialized-models.js';
+import { SPECIALIZED_FAILURE, SpecializedModelError, SpecializedModels, validateGeneratedImages, type ClassificationRequest, type ImageGenerationRequest, type SpecializedModelType } from '../providers/specialized-models.js';
 import type { CodemodeCall, CodemodeDetails, MessageContentBlock, TokenUsage } from '../types/index.js';
 export type { CodemodeDetails } from '../types/index.js';
 import { createRequire } from 'node:module';
@@ -370,6 +370,11 @@ async function runAdmittedCodemode(options: RunCodemodeOptions, limits: Codemode
             if (!settled) {
               if (activity && activity.kind !== 'tool' && failure instanceof SpecializedModelError && failure.usage !== undefined) activity.usage = failure.usage;
               if (activity) { activity.state = 'failed'; activity.isError = true; activity.durationMs = Math.max(0, Math.round(performance.now() - callStarted)); progress(activity); }
+              if (activity?.kind === 'image' && failure instanceof SpecializedModelError && error !== SPECIALIZED_FAILURE) {
+                const bytes = Buffer.byteLength(error);
+                if (resultBytes + bytes > limits.resultBytes) error = SPECIALIZED_FAILURE;
+                else resultBytes += bytes;
+              }
               const responseId = activity?.kind === 'classifier' && failure instanceof SpecializedModelError ? failure.responseId : undefined;
               if (responseId && resultBytes + Buffer.byteLength(responseId) <= limits.resultBytes) {
                 resultBytes += Buffer.byteLength(responseId);

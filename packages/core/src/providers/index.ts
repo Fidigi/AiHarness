@@ -39,7 +39,7 @@ import { cloudflareAiBase, cloudflareChatEndpoint, cloudflareChatProfile, cloudf
 import { OPENROUTER_COMPLETION_MODELS } from './openrouter-completions-metadata.js';
 export { OPENROUTER_COMPLETION_MODELS } from './openrouter-completions-metadata.js';
 import { openRouterCompletionProfile, prepareOpenRouterCompletion, openRouterCompletionReasoning, openRouterCompletionUsage, validateOpenRouterCompletion, openRouterCompletionStreamValidator, OPENROUTER_CHAT_ONLY_VISION } from './openrouter-completions.js';
-import { OpenRouterFinish, isOpenRouterFinishError, openRouterFinishReplies } from './openrouter-finish.js';
+import { OpenRouterFinish, isOpenRouterFinishError, openRouterFinishReplies, openRouterImageDispatch } from './openrouter-finish.js';
 import { bindOpenRouterUserModel, openRouterUserModel, readOpenRouterUserModels, type OpenRouterUserModel } from './openrouter-user-models.js';
 import { FIREWORKS_MODELS, fireworksProfile, fireworksBase, fireworksHeaders, prepareFireworksMessage, prepareFireworksChat, prepareFireworksOutputBudget, fireworksUsage, mergeFireworksUsage, fireworksReasoning, validateFireworksMessage, validateFireworksChat, fireworksMessageText, fireworksStreamValidator, fireworksFailure } from './fireworks.js';
 export { FIREWORKS_MODELS } from './fireworks.js';
@@ -2856,6 +2856,11 @@ export class OpenRouterImagesProvider extends AiProvider {
       result.errorMessage = result.stopReason === 'aborted' ? 'OpenRouter image request cancelled.'
         : phase === 'request' ? 'Invalid native image request.' : phase !== 'output' ? 'OpenRouter image generation failed.'
           : isOpenRouterFinishError(error) ? error.message : 'Invalid OpenRouter image response.';
+      const dispatch = openRouterImageDispatch.get(options);
+      if (dispatch?.provider === this && dispatch.model === result.model && phase === 'output'
+        && result.stopReason === 'error' && isOpenRouterFinishError(error)) {
+        dispatch.refusal = result; dispatch.message = error.message;
+      }
       return result;
     }
   }
@@ -2867,7 +2872,12 @@ export class OpenRouterImagesProvider extends AiProvider {
       ...(request.aspectRatio === undefined ? {} : { aspectRatio: request.aspectRatio }),
       ...(request.resolution === undefined ? {} : { resolution: request.resolution }),
     }, options);
-    if (result.stopReason !== 'stop') throw new SpecializedModelError(result.errorMessage!, result.usage);
+    if (result.stopReason !== 'stop') {
+      const failure = new SpecializedModelError(result.errorMessage!, result.usage);
+      const dispatch = openRouterImageDispatch.get(options);
+      if (dispatch?.refusal === result) dispatch.refusal = failure;
+      throw failure;
+    }
     try { return { images: validateGeneratedImages(result.output.filter(part => part.type === 'image'), 1), usage: result.usage }; }
     catch { throw new SpecializedModelError('Invalid OpenRouter image response.', result.usage); }
   }
@@ -7630,6 +7640,8 @@ export class OpenRouterProvider extends AiProvider {
     if (!openRouterImageProfile(request.model)) throw new Error('Image model or options are not supported.');
     const images = new OpenRouterImagesProvider({ ...this.config, baseUrl: this.imageBase, model: request.model });
     if (!specializedOwners.has(this)) specializedOwners.delete(images);
+    const dispatch = options && openRouterImageDispatch.get(options);
+    if (dispatch?.provider === this) dispatch.provider = images;
     return images.generateImages(request, options);
   }
 }

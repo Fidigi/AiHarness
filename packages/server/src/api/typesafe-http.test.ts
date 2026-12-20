@@ -12,6 +12,9 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
   const gatewayKey = 'synthetic-http-vercel-gateway-key';
   const imageKey = 'synthetic-http-images-key', imageModel = 'google/gemini-2.5-flash-image';
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=';
+  let refused = false;
+  const refusalCode = `try { await models.generateImages({model:'images-native::${imageModel}',prompt:'pixel'}); }
+    catch (error) { store('denied',true); return error.message; }`;
   const imageCode = `const model = (await models.getAvailableOfType('image')).find(model => model.id === 'images-native::${imageModel}');
     const result = await models.generateImages({model:model.id,prompt:'pixel'}); store('mediaType',result.images[0].mediaType); return result.images[0].mediaType;`;
   const glmCode = `const model = (await models.getAvailableOfType('classifier')).find(model => model.id === 'images-native::~z-ai/glm-latest:classifier');
@@ -36,6 +39,8 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
       if (request.url === '/images%2Fowner/v1/chat/completions') {
         expect(body).toMatchObject({ model: imageModel, stream: false, modalities: ['image', 'text'], messages: [{ role: 'user', content: [{ type: 'text', text: 'pixel' }] }] });
         response.writeHead(200, { 'content-type': 'application/json' });
+        if (refused) { response.end(JSON.stringify({ usage: { prompt_tokens: 10, completion_tokens: 2 },
+          choices: [{ finish_reason: 'error', native_finish_reason: 'VENDOR_CODE_9', message: {} }] })); return; }
         response.end(JSON.stringify({ usage: { prompt_tokens: 10, completion_tokens: 2 }, choices: [{ message: { images: [{ image_url: { url: `data:image/png;base64,${png}` } }] } }] })); return;
       }
       if (request.url === '/typesafe%2Fowner/v1/systemone' || request.url === '/gateway%2Fowner/typesafe/v1/systemone') {
@@ -49,9 +54,9 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
       const gateway = body.messages.some((message: { role: string; content: unknown }) => message.role === 'user' && message.content === 'Review gateway');
       const glm = body.messages.some((message: { role: string; content: unknown }) => message.role === 'user' && message.content === 'Check GLM');
       const withdrawn = tool?.content.includes(glm ? 'does not support image input' : 'TypeSafe unavailable');
-      if (tool && !withdrawn) expect(tool.content).toContain(generating ? 'image/png' : '"label":"safe"');
+      if (tool && !withdrawn) expect(tool.content).toContain(generating ? (refused ? 'native_finish_reason: VENDOR_CODE_9' : 'image/png') : '"label":"safe"');
       const delta = tool ? { content: withdrawn ? 'auxiliary-unavailable' : 'native-typesafe-http-ok' }
-        : { tool_calls: [{ index: 0, id: 'specialized', type: 'function', function: { name: 'codemode', arguments: JSON.stringify({ code: generating ? imageCode : gateway ? gatewayCode() : glm ? glmCode : classifyCode }) } }] };
+        : { tool_calls: [{ index: 0, id: 'specialized', type: 'function', function: { name: 'codemode', arguments: JSON.stringify({ code: generating ? (refused ? refusalCode : imageCode) : gateway ? gatewayCode() : glm ? glmCode : classifyCode }) } }] };
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       response.end([{ choices: [{ delta }] }, { choices: [{ delta: {}, finish_reason: tool ? 'stop' : 'tool_calls' }], usage: { prompt_tokens: 6, completion_tokens: 2 } }]
         .map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n');
@@ -98,8 +103,9 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
         if (available) {
           expect(tool.isError).not.toBe(true); expect(tool.usage?.totalTokens).toBe(12);
           const cost = kind === 'image' ? expect.closeTo((10 * 0.3 + 2 * 30) / 1e6, 12) : kind === 'gateway' ? expect.closeTo(restart ? 0.0000004 : 0.00000042, 12) : 0;
-          expect(details).toMatchObject({ store: kind === 'image' ? { mediaType: 'image/png' } : { label: 'safe' }, costComplete: true, usage: { totalTokens: 12, costUsd: cost },
-            nestedCalls: [{ kind: kind === 'gateway' ? 'classifier' : kind, state: 'completed', usage: { totalTokens: 12, costUsd: cost } }] });
+          expect(details).toMatchObject({ store: refused ? { denied: true } : kind === 'image' ? { mediaType: 'image/png' } : { label: 'safe' }, costComplete: true, usage: { totalTokens: 12, costUsd: cost },
+            nestedCalls: [{ kind: kind === 'gateway' ? 'classifier' : kind, state: refused ? 'failed' : 'completed', usage: { totalTokens: 12, costUsd: cost } }] });
+          if (refused) { expect(tool.content).toContain('VENDOR_CODE_9'); expect(JSON.stringify(details)).not.toContain('VENDOR_CODE_9'); }
           expect(state.session.usage?.totalTokens).toBe(28);
         } else { expect(tool.isError).toBe(true); expect(details?.store).toBeUndefined(); expect(state.session.usage?.totalTokens).toBe(16); }
         expect(state.session.messages.at(-1)).toMatchObject({ provider: 'chat-native', model: 'deepseek-flash', api: 'openai-completions', content: available ? 'native-typesafe-http-ok' : 'auxiliary-unavailable' });
@@ -121,6 +127,7 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
           baseUrl: `http://127.0.0.1:${(wire.address() as { port: number }).port}/gateway%2Fowner` })).status).toBe(201);
         await run(true, 'gateway');
       } else {
+        refused = true; await run(true, 'image'); refused = false;
         gatewayModel = 'nace-ai/drex-max-v1.2';
         await run(true, 'gateway');
         expect((await fetch(base + '/api/provider-registry/auth/safe-native', { method: 'DELETE', headers })).status).toBe(200);
@@ -129,7 +136,7 @@ it('executes native auxiliary classifiers/images across guarded configuration, r
       await run(false, 'glm');
       await stop();
     }
-    expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(24);
+    expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(27);
     for (const file of ['providers.json', 'provider-secrets.enc']) for (const secret of [chatKey, ...keys, imageKey, gatewayKey]) expect(await readFile(path.join(dataDir, file), 'utf8')).not.toContain(secret);
   } finally { await stop(); wire.closeAllConnections(); await new Promise<void>(resolve => wire.close(() => resolve())); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30_000);

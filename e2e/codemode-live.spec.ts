@@ -5,10 +5,13 @@ import { MockProvider, type Message, type ChatResponse, type StreamChunkCallback
 import { start, stop } from '../packages/server/dist/index.js';
 import { createRuntimeServices } from '../packages/server/dist/runtime/services.js';
 import { expect, test } from './fixtures/test-budget';
-import { managedSystemOneAuxiliaryPrompt, managedSystemOnePeer, vercelAuxiliaryPrompt } from '../tests/fixtures/managed-system-one-peer';
+import { imageRefusalPrompt, managedSystemOneAuxiliaryPrompt, managedSystemOnePeer, vercelAuxiliaryPrompt } from '../tests/fixtures/managed-system-one-peer';
 
-for (const vercel of [false, true]) test(vercel ? 'native auxiliary Vercel classifier uses its own key and survives browser replay'
+for (const auxiliary of ['opencode', 'vercel-ai-gateway', 'openrouter']) test(auxiliary === 'openrouter'
+  ? 'native auxiliary OpenRouter image refusal returns the screened code through browser replay'
+  : auxiliary === 'vercel-ai-gateway' ? 'native auxiliary Vercel classifier uses its own key and survives browser replay'
   : 'native auxiliary Zen classifier uses the host session while browser replay remains unchanged', async ({ page }) => {
+  const vercel = auxiliary === 'vercel-ai-gateway', image = auxiliary === 'openrouter';
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-affinity-browser-')), cwd = path.join(root, 'work');
   const wire = await managedSystemOnePeer();
   const values = { AI_HARNESS_AUTH_TOKEN: 'affinity-browser-user', AI_HARNESS_ADMIN_TOKEN: 'affinity-browser-admin',
@@ -24,26 +27,28 @@ for (const vercel of [false, true]) test(vercel ? 'native auxiliary Vercel class
     expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd, confirm: true } })).status()).toBe(200);
     expect((await page.request.patch(`${base}/api/tools`, { data: { enabledTools: ['codemode'], toolPreset: 'default', powershellEnabled: false,
       codemodeEnabled: true, codemodeMode: 'only' } })).status()).toBe(200);
-    for (const dialect of [vercel ? 'vercel-ai-gateway' : 'opencode', 'opencode-go']) {
+    for (const dialect of [auxiliary, 'opencode-go']) {
       expect((await page.request.post(`${base}/api/provider-registry/custom`, { data: { id: `native-${dialect}`, name: `Native ${dialect}`,
         dialect, baseUrl: `${wire.origin}/${dialect}${dialect === 'vercel-ai-gateway' ? '' : '/v1'}`, apiKey: `disposable-browser-${dialect}` } })).status()).toBe(201);
     }
     const started = await page.request.post(`${base}/api/agent/runs`, { data: { cwd, provider: 'native-opencode-go', model: 'glm-5.3',
-      input: vercel ? vercelAuxiliaryPrompt : managedSystemOneAuxiliaryPrompt, autoCompaction: false } });
+      input: image ? imageRefusalPrompt : vercel ? vercelAuxiliaryPrompt : managedSystemOneAuxiliaryPrompt, autoCompaction: false } });
     expect(started.status(), await started.text()).toBe(202);
     const { run } = await started.json() as { run: { id: string; sessionId: string } };
     await expect.poll(async () => (await page.request.get(`${base}/api/agent/runs/${run.id}`).then(response => response.json())).phase).toBe('completed');
     await page.goto(`${base}/chat/${run.sessionId}?cwd=${encodeURIComponent(cwd)}`);
     const panel = page.getByRole('region', { name: 'Code mode · QuickJS' });
-    await expect(panel).toContainText(vercel ? 'classified gen-auxiliary-vercel' : 'classified');
+    const printed = image ? 'native_finish_reason: VENDOR_CODE_9' : vercel ? 'classified gen-auxiliary-vercel' : 'classified';
+    await expect(panel).toContainText(printed);
     await page.reload();
     await expect(page.locator('.message.assistant').last()).toContainText('managed-system-one-ok');
-    if (vercel) await expect(panel).toContainText('classified gen-auxiliary-vercel');
+    if (vercel || image) await expect(panel).toContainText(printed);
     else await expect(page.locator('body')).not.toContainText('gen-managed-opencode');
     expect(wire.failure).toBeUndefined();
     expect(wire.calls).toEqual([
       { path: '/opencode-go/v1/chat/completions', key: 'Bearer disposable-browser-opencode-go', model: 'glm-5.3' },
-      vercel ? { path: '/vercel-ai-gateway/typesafe/v1/systemone', key: 'Bearer disposable-browser-vercel-ai-gateway', model: 'subquadratic/subq-snap-1.2' }
+      image ? { path: '/openrouter/v1/chat/completions', key: 'Bearer disposable-browser-openrouter', model: 'google/gemini-2.5-flash-image' }
+        : vercel ? { path: '/vercel-ai-gateway/typesafe/v1/systemone', key: 'Bearer disposable-browser-vercel-ai-gateway', model: 'subquadratic/subq-snap-1.2' }
         : { path: '/opencode/v1/systemone', key: 'Bearer disposable-browser-opencode', model: 'jev-1.13', affinity: run.sessionId },
       { path: '/opencode-go/v1/chat/completions', key: 'Bearer disposable-browser-opencode-go', model: 'glm-5.3' },
     ]);

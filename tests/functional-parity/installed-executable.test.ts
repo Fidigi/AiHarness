@@ -3454,7 +3454,7 @@ it('dispatches native OpenRouter images through installed declarations, output b
     import { fileURLToPath } from 'node:url';
     import { OpenRouterImagesProvider, OPENROUTER_IMAGE_MODELS, SpecializedModels, SpecializedModelError, runCodemode, closeProviderNetworkDispatchers } from '@ai-harness/core';
     assert.ok(fileURLToPath(import.meta.resolve('@ai-harness/core')).startsWith(${JSON.stringify(path.join(consumer, 'node_modules', '@ai-harness', 'core') + path.sep)}));
-    const calls = []; let multiple = false;
+    const calls = []; let multiple = false, refused = false;
     const png = { mediaType: 'image/png', data: Buffer.from([137,80,78,71,13,10,26,10]).toString('base64') };
     const usage = { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 3, cache_write_tokens: 1 } };
     const server = createServer(async (request, response) => {
@@ -3462,7 +3462,8 @@ it('dispatches native OpenRouter images through installed declarations, output b
       calls.push({ url: request.url, authorization: request.headers.authorization, body: JSON.parse(text) });
       const image = { image_url: 'data:image/png;base64,' + png.data };
       response.setHeader('content-type', 'application/json'); response.end(JSON.stringify({ id: 'image-response', usage,
-        choices: [{ message: { content: 'A pixel.', images: multiple ? [image, image] : [image] } }] }));
+        choices: [{ message: { content: 'A pixel.', images: multiple ? [image, image] : [image] },
+          ...(refused ? { finish_reason: 'error', native_finish_reason: 'VENDOR_CODE_9' } : {}) }] }));
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
@@ -3491,7 +3492,12 @@ it('dispatches native OpenRouter images through installed declarations, output b
         context: { provider }, tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });
       assert.equal(shown.isError, false); assert.equal(shown.details.store.shown, true); assert.equal(shown.blocks.length, 1);
       assert.equal(shown.blocks[0].url, 'data:image/png;base64,' + png.data); assert.equal(shown.details.usage.totalTokens, 12);
-      assert.equal(calls.length, 5);
+      refused = true;
+      const denied = await runCodemode({ code: 'try { await models.generateImages(' + JSON.stringify(request) + '); } catch (e) { return e.message; }',
+        context: { provider }, tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });
+      assert.equal(denied.isError, false); assert.match(denied.content, /native_finish_reason: VENDOR_CODE_9/);
+      assert.equal(denied.blocks, undefined); assert.equal(denied.details.usage.totalTokens, 12); assert.equal(denied.details.nestedCalls[0].state, 'failed');
+      assert.equal(calls.length, 6);
       for (const call of calls) { assert.equal(call.url, '/proxy/api/v1/chat/completions'); assert.equal(call.authorization, 'Bearer disposable-installed-key'); assert.deepEqual(call.body.modalities, ['image', 'text']); }
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed OpenRouter images OK');

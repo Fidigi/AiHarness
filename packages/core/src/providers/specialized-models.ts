@@ -3,7 +3,8 @@ import type { ModelPricing, TokenUsage } from '../types/index.js';
 import { copyQuestionClassificationRequest, copyQuestionAnswers, type QuestionClassificationRequest, type QuestionClassificationResult } from './classification-questions.js';
 import { calculatePublishedModelCost } from './model-metadata.js';
 import { classifierGenerations, codemodeClassifierAffinity } from './classifier-affinity.js';
-import { withdrawnOperation } from './specialized-withdrawals.js';
+import { specializedOwners, withdrawnOperation } from './specialized-withdrawals.js';
+import { openRouterImageDispatch } from './openrouter-finish.js';
 
 /** AiHarness-owned SDK contract. Descriptors never contain endpoints or credentials. */
 export type SpecializedModelType = 'classifier' | 'image';
@@ -25,6 +26,7 @@ function classifierDispatch(options: SpecializedModelOptions, dispatch: Speciali
   if (binding && !binding.provider) codemodeClassifierAffinity.set(dispatch, { sessionId: binding.sessionId, provider });
   return dispatch;
 }
+export const SPECIALIZED_FAILURE = 'Specialized model operation failed or was cancelled.';
 /** Observed provider accounting may survive an invalid answer; no response body or cause is retained. */
 export class SpecializedModelError extends Error {
   declare readonly responseId?: string;
@@ -188,12 +190,12 @@ export class SpecializedModels {
     return source?.dispatch === dispatch && !dispatch.signal?.aborted && this.redact(source.id) === source.id
       ? { responseId: source.id } : {};
   }
-  private async currentClassification<T extends { usage?: TokenUsage }>(id: string, selected: ResolvedSpecializedModel, pending: Promise<T>): Promise<T> {
+  private async currentOperation<T extends { usage?: TokenUsage }>(id: string, selected: ResolvedSpecializedModel, pending: Promise<T>): Promise<T> {
     const result = await pending.catch(error => {
-      if (error instanceof SpecializedModelError) this.assertCurrent('classifier', id, selected, error.usage);
+      if (error instanceof SpecializedModelError) this.assertCurrent(selected.model.type, id, selected, error.usage);
       throw error;
     });
-    this.assertCurrent('classifier', id, selected, result.usage);
+    this.assertCurrent(selected.model.type, id, selected, result.usage);
     return result;
   }
   getModelOfType(type: SpecializedModelType): SpecializedModel | undefined { return this.getAvailableOfType(type)[0]; }
@@ -208,7 +210,7 @@ export class SpecializedModels {
       request = copyClassificationRequest(transformed);
       const selected = this.resolve('classifier', request.model), model = selected.model;
       if (request.images && model.imageInput !== true) throw new Error('Classification model does not support image input.');
-      const result = await this.currentClassification(request.model, selected,
+      const result = await this.currentOperation(request.model, selected,
         selected.provider.classify({ ...request, model: model.model }, classifierDispatch(options, dispatch, selected)));
       if (!object(result) || !request.labels.includes(result.label)) throw new Error('Invalid classification result.');
       const usage = safeUsage(result.usage);
@@ -229,7 +231,7 @@ export class SpecializedModels {
       request = copyQuestionClassificationRequest(transformed);
       const selected = this.resolve('classifier', request.model), model = selected.model;
       if (request.images && model.imageInput !== true) throw new Error('Classification model does not support image input.');
-      const result = await this.currentClassification(request.model, selected,
+      const result = await this.currentOperation(request.model, selected,
         selected.provider.classifyQuestions({ ...request, model: model.model }, classifierDispatch(options, dispatch, selected)));
       const answers = copyQuestionAnswers(result.answers, request.questions);
       const usage = safeUsage(result.usage);
@@ -248,15 +250,18 @@ export class SpecializedModels {
     const initial = this.resolve('image', request.model);
     if (request.images && !initial.model.imageInput) throw new Error('Image model does not support reference images.');
     request = { ...request, ...(request.images ? { images: validateGeneratedImages(request.images) } : {}) };
-    return this.bounded(options.signal, async signal => {
+    return this.bounded(options.signal, async (signal, dispatch) => {
       const transformed = this.before ? await this.before('image', request, signal) : request;
       validateImageGenerationRequest(transformed);
       if (signal.aborted) throw new Error('Cancelled.');
       request = transformed;
       const selected = this.resolve('image', request.model), model = selected.model;
       if (request.images && !model.imageInput) throw new Error('Image model does not support reference images.');
-      const result = await selected.provider.generateImages({ ...request, model: model.model }, { signal });
-      this.assertCurrent('image', request.model, selected, result.usage);
+      if (specializedOwners.get(selected.provider) === 'openrouter') {
+        openRouterImageDispatch.set(dispatch, { provider: selected.provider, model: model.model });
+      }
+      const result = await this.currentOperation(request.model, selected,
+        selected.provider.generateImages({ ...request, model: model.model }, dispatch));
       return { images: validateGeneratedImages(result.images, request.count ?? 1), usage: safeUsage(result.usage) };
     });
   }
@@ -281,8 +286,10 @@ export class SpecializedModels {
     const dispatch = { signal };
     try { return await Promise.race([Promise.resolve().then(() => { if (signal.aborted) throw new Error('Cancelled.'); return operation(signal, dispatch); }), cancelled]); }
     catch (error) {
-      const message = 'Specialized model operation failed or was cancelled.';
-      if (!(error instanceof SpecializedModelError)) throw new Error(message);
+      if (!(error instanceof SpecializedModelError)) throw new Error(SPECIALIZED_FAILURE);
+      const image = openRouterImageDispatch.get(dispatch);
+      const message = image?.refusal === error && image.message && !signal.aborted && this.redact(image.message) === image.message
+        ? image.message : SPECIALIZED_FAILURE;
       throw Object.assign(new SpecializedModelError(message, error.usage), this.generation(error, dispatch));
     }
     finally { clearTimeout(timer); signal.removeEventListener('abort', abort); controller.abort(); }

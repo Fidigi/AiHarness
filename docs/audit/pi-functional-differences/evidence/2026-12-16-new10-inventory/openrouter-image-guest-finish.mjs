@@ -6,6 +6,7 @@ import { executeCodemode } from './node_modules/@earendil-works/pi-coding-agent/
 import { closeProviderNetworkDispatchers, runCodemode } from '/app/packages/core/dist/index.js';
 import { createConfiguredProviders, getConfiguredSpecializedProviders } from '/app/packages/cli/dist/providers/configured-providers.js';
 const root = await mkdtemp('/tmp/aih-finish-guest-'), key = 'synthetic-only-router', chatKey = 'synthetic-only-deepseek';
+const approved = process.argv.includes('--approved');
 const id = 'google/gemini-2.5-flash-image';
 let calls = 0, reason;
 globalThis.fetch = async (target, init) => {
@@ -28,9 +29,12 @@ try {
       const model = owner === 'deepseek' ? `openrouter::${id}` : id;
       const guest = await runCodemode({ code: `try {await models.generateImages({model:'${model}',prompt:'pixel'});}catch(e){return e.message;}`,
         context: { provider: providers.get(owner), specializedProviders: sources }, tools: () => [], execute: async () => { throw Error('unexpected tool'); } });
-      assert(!guest.isError, guest.content); assert.match(guest.content, /Specialized model operation failed or was cancelled/);
-      assert(!JSON.stringify(guest).includes(reason)); assert.equal(guest.details.usage.totalTokens, 5);
+      assert(!guest.isError, guest.content);
+      if (approved && reason !== 'private peer note') assert(guest.content.endsWith(`Provider finish_reason: error (native_finish_reason: ${reason})`), guest.content);
+      else { assert.match(guest.content, /Specialized model operation failed or was cancelled/); assert(!guest.content.includes(reason)); }
+      assert(!JSON.stringify(guest.details).includes(reason)); assert.equal(guest.details.usage.totalTokens, 5);
+      assert.equal(guest.details.nestedCalls.length, 1); assert.equal(guest.details.nestedCalls[0].state, 'failed'); assert.equal(guest.blocks, undefined);
     }
   }
-  assert.equal(calls, 9); console.log({ calls, piAuxiliaryCodes: 3, nativeSelectedCodes: 0, nativeAuxiliaryCodes: 0 });
+  assert.equal(calls, 9); console.log({ calls, piAuxiliaryCodes: 3, nativeSelectedCodes: approved ? 2 : 0, nativeAuxiliaryCodes: approved ? 2 : 0 });
 } finally { await closeProviderNetworkDispatchers(); await rm(root, { recursive: true, force: true }); }

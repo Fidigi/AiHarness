@@ -8,7 +8,7 @@ import { expect, it } from 'vitest';
 
 const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=';
-it.each([{ mode: 'print', kind: 'classifier' }, { mode: 'rpc', kind: 'classifier' }, { mode: 'print', kind: 'image' }] as const)(
+it.each([{ mode: 'print', kind: 'classifier' }, { mode: 'rpc', kind: 'classifier' }, { mode: 'print', kind: 'image' }, { mode: 'rpc', kind: 'image' }] as const)(
   'uses native auxiliary $kind through $mode codemode without changing conversation identity', async ({ mode, kind }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-typesafe-cli-'));
   const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
@@ -16,9 +16,10 @@ it.each([{ mode: 'print', kind: 'classifier' }, { mode: 'rpc', kind: 'classifier
   const nativeModel = kind === 'image' ? 'google/gemini-2.5-flash-image' : 'jev-latest';
   const sourcePath = `/${source}%2Fowner/v1/${kind === 'image' ? 'chat/completions' : 'systemone'}`;
   const chatKey = 'synthetic-deepseek-chat-key', classifierKey = `synthetic-${source}-auxiliary-key`;
-  const vision = kind === 'classifier' && mode === 'rpc';
+  const vision = kind === 'classifier' && mode === 'rpc', denied = kind === 'image' && mode === 'rpc';
   const code = `const model = (await models.getAvailableOfType(${JSON.stringify(kind)})).find(model => model.id === ${JSON.stringify(`${source}::${nativeModel}`)});
-    ${kind === 'image' ? `const result = await models.generateImages({model:model.id,prompt:'pixel'}); store('mediaType',result.images[0].mediaType); return result.images[0].mediaType;`
+    ${denied ? `try { await models.generateImages({model:model.id,prompt:'pixel'}); } catch (error) { store('denied',true); return error.message; }`
+      : kind === 'image' ? `const result = await models.generateImages({model:model.id,prompt:'pixel'}); store('mediaType',result.images[0].mediaType); return result.images[0].mediaType;`
       : `if (${vision} && model.imageInput !== true) throw Error('missing image capability');
         const result = await models.classify({model:model.id,input:'reviewed',labels:['safe','review']${vision ? `,images:[{mediaType:'image/png',data:${JSON.stringify(png)}}]` : ''}}); store('label',result.label); return result;`}`;
   const calls: Array<{ url?: string; auth?: string; body: Record<string, any> }> = [];
@@ -30,14 +31,15 @@ it.each([{ mode: 'print', kind: 'classifier' }, { mode: 'rpc', kind: 'classifier
       expect(request.headers['typesafe-danger-zone-images']).toBe(request.url === sourcePath && vision ? 'true' : undefined);
       if (request.url === sourcePath) {
         response.writeHead(200, { 'content-type': 'application/json' });
-        response.end(JSON.stringify(kind === 'image'
+        response.end(JSON.stringify(denied ? { usage: { prompt_tokens: 10, completion_tokens: 2 }, choices: [{ message: {}, finish_reason: 'error', native_finish_reason: 'VENDOR_CODE_9' }] }
+          : kind === 'image'
           ? { usage: { prompt_tokens: 10, completion_tokens: 2 }, choices: [{ message: { images: [{ image_url: { url: `data:image/png;base64,${png}` } }] } }] }
           : { answers: { label: { type: 'choice', choice: 'safe', confidence: 0.8, probabilities: { safe: 0.8, review: 0.2 } } }, usage: { input_tokens: 10, output_tokens: 2 } }));
         return;
       }
       expect(request.url).toBe('/chat%2Fowner/v1/chat/completions');
       const tool = body.messages.find((message: { role: string }) => message.role === 'tool');
-      if (tool) expect(tool.content).toContain(kind === 'image' ? 'image/png' : '"label":"safe"');
+      if (tool) expect(tool.content).toContain(denied ? 'native_finish_reason: VENDOR_CODE_9' : kind === 'image' ? 'image/png' : '"label":"safe"');
       const delta = tool ? { content: 'native-typesafe-cli-ok' } : { tool_calls: [{ index: 0, id: 'specialized', type: 'function', function: { name: 'codemode', arguments: JSON.stringify({ code }) } }] };
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       response.end([{ choices: [{ delta }] }, { choices: [{ delta: {}, finish_reason: tool ? 'stop' : 'tool_calls' }], usage: { prompt_tokens: 6, completion_tokens: 2 } }]
@@ -73,8 +75,9 @@ it.each([{ mode: 'print', kind: 'classifier' }, { mode: 'rpc', kind: 'classifier
     const entries = (await readFile(path.join(sessions, 'typesafe.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
     const tool = entries.find(entry => entry.type === 'message' && entry.role === 'tool');
     const cost = kind === 'image' ? expect.closeTo((10 * 0.3 + 2 * 30) / 1e6, 12) : 0;
-    expect(tool?.metadata?.codemode).toMatchObject({ store: kind === 'image' ? { mediaType: 'image/png' } : { label: 'safe' }, costComplete: true, usage: { totalTokens: 12, costUsd: cost },
-      nestedCalls: [{ kind, state: 'completed', usage: { totalTokens: 12, costUsd: cost } }] });
+    expect(tool?.metadata?.codemode).toMatchObject({ store: denied ? { denied: true } : kind === 'image' ? { mediaType: 'image/png' } : { label: 'safe' }, costComplete: true, usage: { totalTokens: 12, costUsd: cost },
+      nestedCalls: [{ kind, state: denied ? 'failed' : 'completed', usage: { totalTokens: 12, costUsd: cost } }] });
+    if (denied) { expect(tool.content).toContain('VENDOR_CODE_9'); expect(JSON.stringify(tool.metadata)).not.toContain('VENDOR_CODE_9'); }
     expect(entries.filter(entry => entry.role === 'assistant').every(entry => entry.provider === 'deepseek' && entry.model === 'deepseek-flash')).toBe(true);
     for (const secret of [chatKey, classifierKey]) expect(JSON.stringify(entries)).not.toContain(secret);
   } finally { wire.closeAllConnections(); await new Promise<void>(resolve => wire.close(() => resolve())); await rm(root, { recursive: true, force: true }); }

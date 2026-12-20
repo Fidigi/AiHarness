@@ -2,6 +2,8 @@ import { redactCredentialText } from './credentials.js';
 
 const code = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}(?![\s\S])/u;
 export const openRouterFinishReplies = new WeakMap<object, string>();
+// Only the selected adapter and its own per-call delegate may attest an image refusal.
+export const openRouterImageDispatch = new WeakMap<object, { provider: object; model: string; refusal?: object; message?: string }>();
 export function validChatFinish(value: unknown): value is string {
   return typeof value === 'string' && /^(?:stop|end|length|tool_calls|function_call)(?:\.[A-Za-z0-9][A-Za-z0-9._-]{0,63})?(?![\s\S])/u.test(value);
 }

@@ -159,6 +159,42 @@ describe('native OpenRouter images', () => {
     expect(calls).toHaveLength(invalid.length + 1);
   });
 
+  it('reveals only current, screened native image refusals to the finite SDK and bounded guest', async () => {
+    const detail = 'Provider finish_reason: error (native_finish_reason: VENDOR_CODE_9)';
+    const generic = 'Specialized model operation failed or was cancelled.';
+    let retire = false, cancel: AbortController | undefined;
+    const { provider, calls } = await fixture(response => {
+      cancel?.abort();
+      if (retire) sources.delete('images');
+      response.end(JSON.stringify({ usage, choices: [{ finish_reason: 'error', native_finish_reason: 'VENDOR_CODE_9', message: {} }] }));
+    });
+    const request = { model, prompt: 'Pixel' }, sources = new Map([['images', provider]]);
+    await expect(new SpecializedModels(provider).generateImages(request)).rejects.toMatchObject({ message: detail, usage: { totalTokens: 102 } });
+    const redacted = new SpecializedModels(provider, text => text.replace('VENDOR_CODE_9', '[REDACTED]'));
+    await expect(redacted.generateImages(request)).rejects.toThrow(generic);
+    const context = { provider } as unknown as ExtensionRuntimeContext;
+    const code = `try { await models.generateImages(${JSON.stringify(request)}); } catch (error) { return error.message; }`;
+    for (const resultBytes of [1, 1024]) {
+      const guest = await runCodemode({ code, context, limits: { resultBytes }, tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });
+      expect(guest.isError).toBe(false); expect(guest.content).toContain(resultBytes === 1 ? generic : detail);
+      expect(guest.details?.usage?.totalTokens).toBe(102); expect(guest.blocks).toBeUndefined();
+      expect(JSON.stringify(guest.details)).not.toContain('VENDOR_CODE_9');
+    }
+    const failed = await runCodemode({ code: `store('draft',true); await models.generateImages(${JSON.stringify(request)})`, context,
+      tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });
+    expect(failed.isError).toBe(true); expect(failed.details?.store).toBeUndefined(); expect(failed.blocks).toBeUndefined();
+    expect(failed.details?.usage?.totalTokens).toBe(102);
+    cancel = new AbortController();
+    await expect(new SpecializedModels(provider).generateImages(request, { signal: cancel.signal })).rejects.toThrow(generic);
+    cancel = undefined;
+    retire = true;
+    const bridge = new SpecializedModels(new OpenAiProvider({ type: 'chat' }), undefined, undefined, () => sources);
+    await expect(bridge.generateImages({ ...request, model: `images::${model}` })).rejects.toMatchObject({ message: generic, usage: { totalTokens: 102 } });
+    vi.spyOn(provider, 'generateImages').mockRejectedValueOnce(new SpecializedModelError(detail));
+    await expect(new SpecializedModels(provider).generateImages(request)).rejects.toThrow(generic);
+    expect(calls).toHaveLength(7);
+  });
+
   it('bridges bounded SDK/guest image results and attributes decoded image failures once without publishing store/images', async () => {
     let multiple = false;
     const { provider, calls } = await fixture(response => { const body = payload(); if (multiple) body.choices[0].message.images.push(body.choices[0].message.images[0]); response.end(JSON.stringify(body)); });
