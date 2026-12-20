@@ -72,6 +72,7 @@ export { MINIMAX_MODELS, MINIMAX_MODELS as MINIMAX_CN_MODELS } from './minimax.j
 import { OPENCODE_GO_MODELS, opencodeGoProfile, opencodeGoBase, opencodeGoDefaultBase, opencodeGoHeaders, opencodeGoThinking, type OpenCodeGoProfile, prepareOpenCodeGoMessage, prepareOpenCodeGoChat, prepareOpenCodeGoResponse, prepareOpenCodeGoOutputBudget, opencodeGoUsage, mergeOpenCodeGoUsage, opencodeGoReasoning, validateOpenCodeGoMessage, validateOpenCodeGoChat, opencodeGoMessageText, opencodeGoStreamValidator, opencodeGoFailure } from './opencode-go.js';
 export { OPENCODE_GO_MODELS } from './opencode-go.js';
 import { applyCompletionHistory, createCompletionCapture } from './completions-replay.js';
+import { applyKimiCompletionHistory, copyKimiToolHistory } from './kimi-tool-history.js';
 import { copilotOpaqueOwners, copilotOpaqueStages, prepareCopilotOpaque } from './copilot-opaque-replay.js';
 import { copilotCacheWarmAttempt, stageCopilotCacheWarm, type CopilotCacheWarmPlan } from './copilot-cache-warming.js';
 import { isCopilotMessagesToolHistoryModel, prepareCopilotMessagesHistory, type CopilotMessagesToolHistory } from './copilot-messages-tool-history.js';
@@ -5639,6 +5640,11 @@ const nativeOpenRouterReplay = new WeakSet<AiProvider>();
 const nativeOpenCodeGoReplay = new WeakSet<AiProvider>();
 const openCodeGoHttpAdapters = new WeakSet<AiProvider>();
 const nativeOpenCodeReplay = new WeakSet<AiProvider>();
+export function supportsNativeKimiToolHistory(provider: AiProvider, model: string): boolean {
+  return nativeOpenCodeReplay.has(provider) && model === 'kimi-k3.1-pro'
+    || nativeFireworksCompletions.has(provider) && ['accounts/fireworks/routers/kimi-k3-us',
+      'accounts/fireworks/routers/kimi-k3p1-pro-ultrafast', 'accounts/fireworks/routers/kimi-k3p1-pro-us'].includes(model);
+}
 const nativeAiGatewayProviders = new WeakSet<AiProvider>();
 const nativeKimiOAuthProviders = new WeakSet<AiProvider>();
 const nativeAnthropicOAuthProviders = new WeakSet<AiProvider>();
@@ -6280,7 +6286,7 @@ class FireworksCompletionsProvider extends OpenAiProvider {
     if (nativeFireworksCompletions.has(this)) {
       const profile = fireworksProfile(String(prepared.model)); if (profile.api !== 'openai-completions') throw new Error('Fireworks chat model is not supported.');
       const owner = { provider: this.getProviderType(), api: 'openai-completions', model: profile.id, normalizeReasoningMarker: false, invalidResponse: 'Invalid Fireworks chat response.' };
-      applyCompletionHistory(prepared, messages, owner.provider, profile.requiresReasoningContent, false); nativeCompletionsOwners.set(prepared, owner);
+      applyKimiCompletionHistory(prepared, messages, owner.provider, profile.requiresReasoningContent, options); nativeCompletionsOwners.set(prepared, owner);
     }
     return prepared;
   }
@@ -6363,6 +6369,7 @@ export class FireworksProvider extends AiProvider {
   }
   private conversationOptions(messages: Message[], model: string, options?: ChatOptions): ChatOptions {
     const owned = { ...options, model };
+    copyKimiToolHistory(this, options, owned);
     if (fireworksProfile(model).api === 'anthropic-messages' && !this.ownsReplay && owned.systemPrompt === undefined) { const system = messages.filter(message => message.role === 'system').map(message => message.content).join('\n'); if (system) owned.systemPrompt = system; }
     return owned;
   }
@@ -6805,7 +6812,7 @@ class OpenCodeCompletionsProvider extends OpenAiProvider {
     if (nativeOpenCodeReplay.has(this)) {
       const profile = opencodeProfile(String(prepared.model)); if (profile.api !== 'openai-completions') throw new Error('OpenCode chat model is not supported.');
       const owner = { provider: this.getProviderType(), api: 'openai-completions', model: profile.id, normalizeReasoningMarker: false, invalidResponse: 'Invalid OpenCode chat response.' };
-      applyCompletionHistory(prepared, messages, owner.provider, profile.requiresReasoningContent, false); nativeCompletionsOwners.set(prepared, owner);
+      applyKimiCompletionHistory(prepared, messages, owner.provider, profile.requiresReasoningContent, options); nativeCompletionsOwners.set(prepared, owner);
     }
     return prepared;
   }
@@ -7013,7 +7020,9 @@ export class OpenCodeProvider extends AiProvider {
     return profile.api === 'anthropic-messages' ? new OpenCodeMessagesProvider(config, native) : new OpenCodeCompletionsProvider(config, native);
   }
   private conversationOptions(messages: Message[], model: string, options?: ChatOptions): ChatOptions {
-    const owned = { ...options, model }; if (opencodeProfile(model).api === 'anthropic-messages' && !nativeOpenCodeReplay.has(this) && owned.systemPrompt === undefined) { const system = messages.filter(message => message.role === 'system').map(message => message.content).join('\n'); if (system) owned.systemPrompt = system; } return owned;
+    const owned = { ...options, model };
+    copyKimiToolHistory(this, options, owned);
+    if (opencodeProfile(model).api === 'anthropic-messages' && !nativeOpenCodeReplay.has(this) && owned.systemPrompt === undefined) { const system = messages.filter(message => message.role === 'system').map(message => message.content).join('\n'); if (system) owned.systemPrompt = system; } return owned;
   }
   override async chat(messages: Message[], options?: ChatOptions): Promise<ChatResponse> {
     const model = options?.model || this.getConfiguredModel()!, providerName = this.getProviderType();

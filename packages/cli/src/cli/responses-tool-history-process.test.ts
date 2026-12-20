@@ -1,5 +1,6 @@
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createServer } from 'node:https';
+import { promisify } from 'node:util';
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
@@ -7,6 +8,47 @@ import path from 'node:path';
 import { expect, it } from 'vitest';
 import { createLocalTLSFixture } from './fixtures/oauth-local-tls.mjs';
 const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
+it.each([['opencode', 'kimi-k3.1-pro'], ['fireworks', 'accounts/fireworks/routers/kimi-k3p1-pro-ultrafast']])(
+  'replays only current Kimi tool additions across CLI restart and replacement on %s', async (provider, model) => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'aih-kimi-history-')), calls: Array<Record<string, any>> = [];
+    const server = createServer(await createLocalTLSFixture(root), async (request, response) => {
+      let text = ''; for await (const chunk of request) text += chunk;
+      calls.push({ url: request.url, key: request.headers.authorization, body: JSON.parse(text) });
+      const delta = calls.length === 4 ? { tool_calls: [{ index: 0, id: 'withdrawn', type: 'function',
+        function: { name: 'read', arguments: '{"path":"private.txt"}' } }] } : { content: 'Kimi reply' };
+      const frame = { choices: [{ index: 0, delta, finish_reason: 'tool_calls' in delta ? 'tool_calls' : 'stop' }], usage: { prompt_tokens: 4, completion_tokens: 1 } };
+      response.writeHead(200, { 'content-type': 'text/event-stream' }); response.end(`data: ${JSON.stringify(frame)}\n\ndata: [DONE]\n\n`);
+    });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    try {
+      await writeFile(path.join(root, 'private.txt'), 'synthetic-not-for-model');
+      for (const [index, tools] of ['read', 'read,grep', 'read,grep', 'grep'].entries()) {
+        const slot = index < 2 ? 'original' : 'replacement';
+        const child = promisify(execFile)(process.execPath, [cli, '--offline', '--approve', '--no-extensions', '--no-context-files',
+          '--tools', tools, '--session-dir', root, '--session-id', 'kimi-tools', '--model', `${provider}/${model}`, '--mode', 'json', 'probe'],
+        { cwd: root, timeout: 15000, env: { PATH: process.env.PATH, HOME: root, AI_HARNESS_AGENT_DIR: root, NODE_EXTRA_CA_CERTS: path.join(root, 'cert.pem'),
+          [`${provider.toUpperCase()}_API_KEY`]: `synthetic-kimi-${slot}`, [`${provider.toUpperCase()}_BASE_URL`]: `https://127.0.0.1:${(server.address() as { port: number }).port}/${slot}/v1` } });
+        child.child.stdin?.end();
+        const { stdout, stderr } = await child;
+        expect(stdout).toContain('Kimi reply'); expect(stdout + stderr).not.toContain('synthetic-kimi-');
+      }
+      expect(calls).toHaveLength(5);
+      for (const [index, { url, key, body }] of calls.entries()) {
+        const slot = index < 2 ? 'original' : 'replacement';
+        expect(url).toBe(`/${slot}/v1/chat/completions`); expect(key).toBe(`Bearer synthetic-kimi-${slot}`); expect(body.model).toBe(model);
+        expect(body.tools.map((tool: any) => tool.function.name)).toEqual([index < 3 ? 'read' : 'grep']);
+        const additions = body.messages.filter((row: any) => row.tools);
+        expect(additions).toHaveLength(index === 1 || index === 2 ? 1 : 0);
+        if (additions.length) {
+          expect(additions[0]).toMatchObject({ role: 'system', tools: [{ function: { name: 'grep', strict: false } }] });
+          expect(body.messages.at(index === 1 ? -1 : -3)).toEqual(additions[0]);
+        }
+      }
+      expect(calls[4].body.messages.at(-1)).toMatchObject({ role: 'tool', content: expect.stringContaining('Tool is not enabled for this run: read') });
+      const journal = await readFile(path.join(root, 'kimi-tools.jsonl'), 'utf8');
+      expect(journal).not.toMatch(/synthetic-kimi-|synthetic-not-for-model/);
+    } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); await rm(root, { force: true, recursive: true }); }
+  }, 30000);
 it.each(['gpt-5.4', 'gpt-6.2-sol'])('anchors builtin OpenAI additions for %s across CLI restart/offline and executes only the current extension', async model => {
   const inline = model === 'gpt-6.2-sol';
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-r-history-cli-')), cwd = path.join(root, 'work'), home = path.join(root, 'home'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions'), extension = path.join(root, 'tools.mjs'), effect = path.join(root, 'effect.txt'); await mkdir(cwd); await mkdir(home); await mkdir(agent); await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ cacheWarming: 'off', transport: 'sse' }));

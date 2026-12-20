@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import { estimateCanonicalProviderRequest } from '../../dist/agent/provider-request-estimate.js';
-import { OpenAiMixedProvider, OpenAiResponsesProvider, AzureProvider, SessionManager, JsonlSessionStore, ExtensionRegistry, streamProviderTurn, type AiProvider, type ChatResponse, type ChatToolDefinition, type ResponsesChatOptions, type Message } from '../../dist/index.js';
+import { FireworksProvider, OpenCodeProvider, OpenAiMixedProvider, OpenAiResponsesProvider, AzureProvider, SessionManager, JsonlSessionStore, ExtensionRegistry, streamProviderTurn, type AiProvider, type ChatResponse, type ChatToolDefinition, type ResponsesChatOptions, type Message } from '../../dist/index.js';
 const model = 'gpt-5.4', owner = 'native-response-history', roots: string[] = [];
 const echo: ChatToolDefinition = { name: 'echo', description: 'Echo', parameters: { type: 'object', properties: { x: { type: 'number' } }, required: ['x'] } };
 const added: NonNullable<ResponsesChatOptions['tools']>[number] = { name: 'added', description: 'Grammar addition', parameters: { type: 'object', properties: { value: { type: 'string' } }, required: ['value'] }, constrainedSampling: { type: 'grammar', variants: { openai_regex: '[a-z]+' } } };
@@ -14,6 +14,52 @@ function reply(index: number, grammar = false) { const output = grammar ? [{ typ
 async function turn(manager: SessionManager, id: string, provider: AiProvider, tools: ChatToolDefinition[], registry = new ExtensionRegistry(), extra: Partial<Parameters<typeof streamProviderTurn>[0]> = {}) { return streamProviderTurn({ provider, providerName: owner, model, tools, messages: messages(manager, id), sessionManager: manager, sessionId: id, extensionRegistry: registry, systemPrompt: 'guard', maxTokens: 64, cacheWarming: 'off', ...extra }); }
 async function append(manager: SessionManager, id: string, result: ChatResponse) { await manager.addMessage(id, { role: 'assistant', content: result.content, blocks: result.blocks, toolCalls: result.toolCalls, provider: result.provider, api: result.api, model: result.model, usage: { inputTokens: 8, outputTokens: 2, totalTokens: 10 } }); }
 afterEach(async () => { vi.restoreAllMocks(); vi.unstubAllGlobals(); await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
+it.each([[OpenCodeProvider, 'kimi-k3.1-pro'], [FireworksProvider, 'accounts/fireworks/routers/kimi-k3-us'],
+  [FireworksProvider, 'accounts/fireworks/routers/kimi-k3p1-pro-ultrafast'], [FireworksProvider, 'accounts/fireworks/routers/kimi-k3p1-pro-us']] as const)(
+  'folds through the last non-additive boundary and anchors only current Kimi tools (%s, %s)', async (Adapter, model) => {
+    const manager = new SessionManager(), { id } = await manager.create(), provider = new Adapter(config(model));
+    const bodies: Array<Record<string, any>> = [];
+    vi.stubGlobal('fetch', async (_target: unknown, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      const delta = bodies.length === 2 ? { tool_calls: [{ index: 0, id: 'tool', type: 'function', function: { name: 'added', arguments: '{}' } }] } : { content: 'ok' };
+      const frame = { choices: [{ index: 0, delta, finish_reason: 'tool_calls' in delta ? 'tool_calls' : 'stop' }] };
+      return new Response('data: ' + JSON.stringify(frame) + '\n\ndata: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
+    });
+    const next = async (tools: ChatToolDefinition[]) => {
+      await manager.addMessage(id, { role: 'user', content: 'next' });
+      await append(manager, id, await turn(manager, id, provider, tools, undefined, { model }));
+      return bodies.at(-1)!;
+    };
+    const late = { ...echo, name: 'added' }, final = { ...echo, name: 'final' }, changed = { ...echo, description: 'Replacement' };
+    const declaration = (tool: ChatToolDefinition) => ({ type: 'function', function: { ...tool, strict: false } });
+    const update = (tool: ChatToolDefinition) => ({ role: 'system', tools: [declaration(tool)] });
+    await next([]);
+    const second = await next([late]); expect(second.tools).toBeUndefined(); expect(second.messages.at(-1)).toEqual(update(late));
+    await manager.addMessage(id, { role: 'tool', name: 'added', toolCallId: 'tool', content: 'done' });
+    const third = await next([late, echo]);
+    expect(third.messages.slice(-5)).toMatchObject([update(late), { role: 'assistant', tool_calls: [{ id: 'tool' }] },
+      { role: 'tool', tool_call_id: 'tool' }, { role: 'user' }, update(echo)]);
+    for (const tools of [[echo], [echo, late], [changed, late]]) {
+      const folded = await next(tools); expect(folded.tools).toEqual(tools.map(declaration));
+      expect(folded.messages.some((item: any) => item.tools)).toBe(false);
+    }
+    const current = [changed, late, final], body = await next(current);
+    expect(body.tools).toEqual([declaration(changed), declaration(late)]);
+    expect(body.messages.filter((item: any) => item.tools)).toEqual([update(final)]);
+    expect(JSON.stringify(body)).not.toContain('"name":"echo","description":"Echo"');
+    await manager.addMessage(id, { role: 'user', content: 'budget' });
+    const bare = estimateCanonicalProviderRequest(messages(manager, id), { systemPrompt: 'guard', tools: current }).estimatedTokens;
+    await expect(turn(manager, id, provider, current, undefined, { model, contextBudget: { contextWindow: bare + 64, reserveTokens: 10 } })).rejects.toThrow('owned context budget');
+    expect(bodies).toHaveLength(7);
+    class DerivedZen extends OpenCodeProvider {}
+    class DerivedFireworks extends FireworksProvider {}
+    const Derived = Adapter === OpenCodeProvider ? DerivedZen : DerivedFireworks;
+    for (const source of [new Derived(config(model)), new OpenCodeProvider(config('kimi-k3')), new FireworksProvider(config('accounts/fireworks/models/kimi-k3'))]) {
+      await turn(manager, id, source, current, undefined, { model: source.getConfiguredModel() });
+      expect(bodies.at(-1)!.tools).toEqual(current.map(declaration));
+    }
+  });
+
 it.each([[false, model], [true, model], [true, 'gpt-6.2-sol']] as const)(
   'anchors post-hook additions, opaque/grammar replay and actual cold continuation (durable=%s, model=%s)', async (durable, selected) => {
   const inline = selected !== model, scoped = { model: selected };

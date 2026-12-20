@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { stream } from './node_modules/@earendil-works/pi-ai/dist/api/openai-completions.js';
 import { FireworksProvider, OpenCodeProvider, JsonlSessionStore, SessionManager, ExtensionRegistry, streamProviderTurn } from '/app/packages/core/dist/index.js';
-const api = 'openai-completions', calls = [];
+const api = 'openai-completions', calls = [], approved = process.argv.includes('--approved');
 const tool = name => ({ name, description: name, parameters: { type: 'object', properties: {}, required: [] } });
 const read = tool('inspect'), write = tool('publish'), current = [read, write];
 const route = slot => ({ apiKey: `synthetic-key-${slot}`, baseUrl: `https://synthetic-${slot}.invalid/v1` });
@@ -14,6 +14,10 @@ globalThis.fetch = async (target, init) => {
   assert.equal(String(target), route(slot).baseUrl + '/chat/completions');
   assert.equal(headers.get('authorization'), `Bearer ${route(slot).apiKey}`);
   assert(!JSON.stringify(body).includes('synthetic-key-'));
+  if (body.messages.some(row => row.content === 'replace')) {
+    assert.equal(body.tools.find(t => t.function.name === 'publish').function.description, 'replacement');
+    assert.equal(JSON.stringify(body).includes('"description":"publish"'), false);
+  }
   const names = tools => (tools ?? []).map(t => t.function.name);
   calls.push({ slot, model: body.model, root: names(body.tools), transcript: body.messages.map(m => m.tools ? [m.role, names(m.tools)] : [m.role, m.content]) });
   const event = { model: body.model, choices: [{ index: 0, delta: { content: 'ok' }, finish_reason: 'stop' }], usage: { prompt_tokens: 4, completion_tokens: 1 } };
@@ -37,7 +41,7 @@ try {
         messages.push(await pi('a'), user('next'));
         if (later) messages.push({ role: 'system', content: '', timestamp: 1, toolsAdded: [write] });
         messages.push(await pi('a'), user('after replacement'));
-        await pi('b'); const reference = calls.at(-1);
+        messages.push(await pi('b')); const reference = calls.at(-1);
         assert.deepEqual(reference.root, later ? ['inspect'] : ['inspect','publish']);
         const transcript = [['system','guard'], ['user','first'], ['assistant','ok'], ['user','next']];
         const tail = [['assistant','ok'], ['user','after replacement']];
@@ -59,10 +63,29 @@ try {
         const loadouts = (await manager.getActiveBranchEntries(id)).filter(e => e.type === 'loadout');
         assert.deepEqual(loadouts[0].changes.tools.map(t => t.name), initial.map(t => t.name));
         await turn('b', 'after replacement', current);
-        assert.deepEqual(calls.at(-1), { slot: 'b', model, root: ['inspect','publish'], transcript: [...transcript, ...tail] });
+        assert.deepEqual(calls.at(-1), approved ? reference : { slot: 'b', model, root: ['inspect','publish'], transcript: [...transcript, ...tail] });
+        if (approved && later) {
+          const replacement = { ...write, description: 'replacement' }, extra = tool('later');
+          for (const [content, tools, toolsRemoved, toolsAdded] of [
+            ['remove', [read], [{ name: 'publish' }], []], ['restore', current, [], [write]],
+            ['replace', [read, replacement], [{ name: 'publish' }], [replacement]],
+            ['append', [read, replacement, extra], [], [extra]],
+          ]) {
+            if (content === 'remove') {
+              messages.push({ role: 'system', content: 'late guidance', timestamp: 2 });
+              await manager.addMessage(id, { role: 'system', content: 'late guidance' });
+            }
+            messages.push(user(content), { role: 'system', content: '', timestamp: 3, toolsRemoved, toolsAdded });
+            messages.push(await pi('b')); const expected = calls.at(-1);
+            assert.deepEqual(expected.root, content === 'remove' ? ['inspect'] : ['inspect','publish']);
+            assert.deepEqual(expected.transcript.filter(([role, value]) => role === 'system' && Array.isArray(value)),
+              content === 'append' ? [['system',['later']]] : []);
+            await turn('b', content, tools); assert.deepEqual(calls.at(-1), expected);
+          }
+        }
       }
-      console.log({ provider, model, piDistinguishesAddition: true, nativeDistinguishesAddition: false });
+      console.log({ provider, model, piDistinguishesAddition: true, nativeDistinguishesAddition: approved });
     }
   }
-  assert.equal(calls.length, 48); console.log({ requests: calls.length });
+  assert.equal(calls.length, approved ? 80 : 48); console.log({ requests: calls.length });
 } finally { await rm(root, { force: true, recursive: true }); }

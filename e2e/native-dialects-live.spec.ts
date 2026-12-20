@@ -92,6 +92,8 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
     id: 'native-together', dialect: 'together', name: 'Native Together', model: 'Qwen/Qwen4-Max', count: 24 },
   { title: 'Settings imports Ant Ling vision and sends a PNG with unknown pricing',
     id: 'native-ling', dialect: 'ant-ling', name: 'Native Ling', model: 'Ling-3.2-flash', count: 5 },
+  { title: 'Settings sends a Kimi tool addition at the preset change and preserves its position after reload',
+    id: 'native-zen-kimi', dialect: 'opencode', name: 'Native Zen Kimi', model: 'kimi-k3.1-pro', count: 86 },
   { title: 'Settings saves native OpenCode Zen and sends Seaglass without reporting a zero tariff',
     id: 'native-zen-seaglass', dialect: 'opencode', name: 'Native Zen Seaglass', model: 'seaglass-alpha-free', count: 86 },
   { title: 'Settings imports the Qwen CN Kimi cap and sends low effort on dated DeepSeek',
@@ -113,7 +115,8 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
   const seaglass = model === 'seaglass-alpha-free', fireworks = nativeDialect === 'fireworks', messages = fireworks || nativeDialect === 'vercel-ai-gateway';
   const ling = model === 'Ling-3.2-flash', png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
   const together = nativeDialect === 'together', baseten = nativeDialect === 'baseten';
-  const completions = hy4 || gateway || qwen || seaglass || ling || together || baseten;
+  const kimi = model === 'kimi-k3.1-pro';
+  const completions = hy4 || gateway || qwen || seaglass || ling || together || baseten || kimi;
   const pair = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `private-web-gateway-${index}` }));
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
   const previous = names.map(name => process.env[name]);
@@ -195,17 +198,35 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
       : baseten ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, chat_template_args: { enable_thinking: true } } }
       : together ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, reasoning: { enabled: true } } }
       : qwen ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, enable_thinking: true, reasoning_effort: 'low' } }
-      : gateway ? { key: `Bearer ${key}`, url: '/owned/compat/chat/completions', body: { model } } : hy4 || seaglass ? { key: `Bearer ${key}`, url: '/owned/v1/chat/completions', body: { model, reasoning_effort: 'high' } }
+      : gateway ? { key: `Bearer ${key}`, url: '/owned/compat/chat/completions', body: { model } } : hy4 || seaglass || kimi ? { key: `Bearer ${key}`, url: '/owned/v1/chat/completions', body: { model, reasoning_effort: 'high' } }
       : { key, url: `${argon ? '/owned' : '/owned/v1'}/models/${model}:streamGenerateContent?alt=sse`,
         body: { generationConfig: { thinkingConfig: { thinkingLevel: 'HIGH', includeThoughts: true }, ...(argon ? { maxOutputTokens: 65536 } : {}) } } });
     await page.reload(); await expect(page.locator('.message.assistant')).toContainText('Native mixed Settings reply.'); expect(calls).toHaveLength(1);
-    if (gateway) {
-      await expect(page.locator('.message.assistant')).not.toContainText('private-web-gateway-');
-      expect((await page.request.put(`${base}/api/provider-registry/custom/${id}`, { data: { headers: { 'x-tenant': 'second' } } })).status()).toBe(200);
+    const selectAgain = async () => {
       await page.locator('.sidebar').getByRole('button', { name: 'Settings', exact: true }).click();
       await selectModelSettings(page, 'providers'); await page.getByLabel('Select the AI Provider').selectOption(id);
       await selectModelSettings(page, 'model'); await page.getByLabel('Select the model', { exact: true }).selectOption(model);
-      await closeSettings(page); await composer.fill('Continue'); await composer.press('Enter');
+      await closeSettings(page);
+    };
+    if (kimi) {
+      for (const count of [2, 3]) {
+        await selectAgain();
+        await page.getByLabel('Tool preset', { exact: true }).selectOption('read-only');
+        await composer.fill('Continue'); await composer.press('Enter');
+        await expect(page.locator('.message.assistant')).toHaveCount(count);
+        await expect(page.locator('.message.assistant').last()).toContainText('Native mixed Settings reply.');
+        const body = calls[count - 1].body, rows = body.messages as Array<{ tools?: unknown }>;
+        expect(body.tools).toBeUndefined(); expect(rows.filter(row => row.tools)).toHaveLength(1);
+        expect(rows.at(count === 2 ? -1 : -3)).toMatchObject({ role: 'system', tools: expect.arrayContaining([
+          expect.objectContaining({ function: expect.objectContaining({ name: 'read' }) }),
+        ]) });
+        if (count === 2) await page.reload();
+      }
+    }
+    if (gateway) {
+      await expect(page.locator('.message.assistant')).not.toContainText('private-web-gateway-');
+      expect((await page.request.put(`${base}/api/provider-registry/custom/${id}`, { data: { headers: { 'x-tenant': 'second' } } })).status()).toBe(200);
+      await selectAgain(); await composer.fill('Continue'); await composer.press('Enter');
       await expect(page.locator('.message.assistant')).toHaveCount(2);
       await expect(page.locator('.message.assistant').last()).toContainText('Native mixed Settings reply.');
       expect(calls).toHaveLength(2); expect(calls[1]?.key).toBe(`Bearer ${key}`);

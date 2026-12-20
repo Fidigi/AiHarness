@@ -6,6 +6,7 @@ import {
   nativeCopilotMessagesEffortForBudget,
   prepareNativeCopilotCacheWarm,
   supportsNativeCopilotMessagesToolHistory,
+  supportsNativeKimiToolHistory,
   type AiProvider,
   type ChatResponse,
   type ChatToolDefinition,
@@ -38,6 +39,7 @@ import { DEFAULT_CACHE_WARMING_MODE, getSessionCacheWarmer, type CacheWarmReques
 import { projectAssistantReplay } from '../providers/message-replay.js';
 import { hasBedrockProfile } from '../providers/bedrock-profiles.js';
 import { blockMessageImages } from '../media/message-images.js';
+import { attachKimiToolHistory } from '../providers/kimi-tool-history.js';
 import { supportsAnthropicToolHistory, attachAnthropicToolHistory } from '../providers/anthropic-tool-history.js';
 import { supportsResponsesToolHistory, attachResponsesToolHistory, responsesInitialToolFraming,
   supportsSubscriptionToolHistory, stageSubscriptionToolHistory } from '../providers/responses-tool-history.js';
@@ -486,7 +488,8 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
           current();
           if (sessionManager.get(sessionId) !== sourceSession) throw new Error('Request session changed.');
           const captureHistory = supportsAnthropicToolHistory(provider, requestOptions.model ?? '') ? attachAnthropicToolHistory
-            : supportsResponsesToolHistory(provider, requestOptions.model ?? '') ? attachResponsesToolHistory : undefined;
+            : supportsResponsesToolHistory(provider, model) ? attachResponsesToolHistory
+              : !options.prepareDispatch && supportsNativeKimiToolHistory(provider, model) ? attachKimiToolHistory : undefined;
           const captureOpaque = options.providerName === 'github-copilot' && loadout.provider === 'github-copilot' && copilotOpaqueOwners.has(provider)
             && GITHUB_COPILOT_MODELS.some(row => row.id === model && row.api === 'openai-completions');
           if (captureHistory || captureSubscription || captureOpaque) {

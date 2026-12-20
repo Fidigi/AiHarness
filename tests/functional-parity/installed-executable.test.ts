@@ -4970,6 +4970,36 @@ it('dispatches native Hugging Face through installed declarations and owned C po
   expect(await run(process.execPath, ['huggingface-public.mjs'], consumer, environment)).toEqual({ code: 0, stdout: 'native huggingface installed OK\n', stderr: '' });
 }, 60_000);
 
+it('places Kimi additions through the installed Core agent after a credential change', async () => {
+  await writeFile(path.join(consumer, 'kimi-placement.mjs'), `
+    import assert from 'node:assert/strict';
+    import { OpenCodeProvider, FireworksProvider, SessionManager, ExtensionRegistry, streamProviderTurn } from '@ai-harness/core';
+    const calls = [];
+    globalThis.fetch = async (target, init) => {
+      calls.push({ body: JSON.parse(init.body), auth: new Headers(init.headers).get('authorization') });
+      return new Response('data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\\n\\ndata: [DONE]\\n\\n', { headers: { 'content-type': 'text/event-stream' } });
+    };
+    for (const [Adapter, model] of [[OpenCodeProvider, 'kimi-k3.1-pro'], [FireworksProvider, 'accounts/fireworks/routers/kimi-k3-us']]) {
+      const manager = new SessionManager(), extensionRegistry = new ExtensionRegistry(), { id } = await manager.create();
+      const echo = { name: 'echo', description: 'Echo', parameters: { type: 'object' } };
+      for (const [index, tools] of [[], [echo], [echo]].entries()) {
+        const apiKey = index < 2 ? 'synthetic-initial' : 'synthetic-replacement';
+        const provider = new Adapter({ type: 'installed', apiKey, model, baseUrl: 'http://127.0.0.1:49121' });
+        await manager.addMessage(id, { role: 'user', content: 'next' });
+        const messages = manager.getEffectiveContext(id).filter(e => e.type === 'message').map(e => ({ ...e, timestamp: new Date(e.timestamp) }));
+        const result = await streamProviderTurn({ provider, providerName: 'installed', model, tools, messages, sessionManager: manager, sessionId: id, extensionRegistry, maxTokens: 64 });
+        await manager.addMessage(id, { role: 'assistant', content: result.content, api: result.api, provider: result.provider, model });
+        const { body, auth } = calls.at(-1);
+        assert.equal(auth, 'Bearer ' + apiKey); assert.equal(body.tools, undefined);
+        assert.equal(body.messages.filter(row => row.tools).length, index ? 1 : 0);
+        if (index) assert.equal(body.messages.at(index === 1 ? -1 : -3).tools[0].function.name, 'echo');
+      }
+    }
+    assert.equal(calls.length, 6);
+  `);
+  await succeed(process.execPath, ['kimi-placement.mjs'], consumer, environment);
+});
+
 it('dispatches mixed native Fireworks through installed declarations and owned A/C policies', async () => {
   await writeFile(path.join(consumer, 'fireworks-public.ts'), `
     import { FireworksProvider, FIREWORKS_MODELS, AI_HARNESS_CORE_API_VERSION, type FireworksProfile } from '@ai-harness/core';

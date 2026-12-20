@@ -63,13 +63,17 @@ it('runs selected Zen, Go, Baseten and auxiliary Zen classifiers after an authen
   } finally { await stop(); await wire.close(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30000);
 
-it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks'])('uses newly composed %s dialects through authenticated HTTP, rotation and encrypted restart', async group => {
+it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks', 'Kimi'])('uses newly composed %s dialects through authenticated HTTP, rotation and encrypted restart', async group => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-dialects-http-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
   const gatewayChat = 'workers-ai/@cf/openai/gpt-oss-120b';
   const phone = group === 'Cloudflare PhoneLLM';
   const fireworks = group === 'Fireworks';
-  const profiles = fireworks ? [
+  const kimi = group === 'Kimi';
+  const profiles = kimi ? [
+    { dialect: 'opencode', name: 'zen-kimi', model: 'kimi-k3.1-pro', api: 'c', count: 86 },
+    { dialect: 'fireworks', name: 'fw-kimi', model: 'accounts/fireworks/routers/kimi-k3p1-pro-us', api: 'c', count: 38 },
+  ] : fireworks ? [
     { dialect: 'fireworks', name: 'fw-mini', model: 'accounts/fireworks/models/inkling-2-mini', api: 'a', count: 38 },
     { dialect: 'fireworks', name: 'fw-glm', model: 'accounts/fireworks/routers/glm-5p3-flex', api: 'c', count: 38 },
   ] : phone ? [
@@ -131,6 +135,17 @@ it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks'])('uses newly composed %s
       }
       if (model === 'Ling-3.2-flash') { expect(body.thinking).toEqual({ type: 'disabled' }); expect(body).not.toHaveProperty('max_tokens'); }
       if (model === 'claude-sonnet-4-6') expect(body.max_tokens).toBe(128000);
+      if (kimi) {
+        const prior = calls.filter(call => call.model === model).length;
+        expect(request.url).toBe(`/${prior ? 'replacement' : 'owned'}/v1/chat/completions`);
+        expect(body.tools).toBeUndefined();
+        const additions = body.messages.filter((row: { tools?: unknown }) => row.tools);
+        expect(additions).toHaveLength(prior ? 1 : 0);
+        if (prior) {
+          expect(additions[0]).toMatchObject({ role: 'system', tools: expect.arrayContaining([expect.objectContaining({ function: expect.objectContaining({ name: 'read' }) })]) });
+          expect(body.messages.indexOf(additions[0])).toBe(body.messages.length - (prior === 1 ? 1 : 3));
+        }
+      }
       if (fireworks) {
         if (profile.api === 'a') {
           expect(request.url).toBe('/owned/v1/messages'); expect(request.headers.authorization).toBeUndefined();
@@ -234,7 +249,8 @@ it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks'])('uses newly composed %s
         const chat = async () => {
           // The retired raw maxTokens option is not an agent HTTP capability.
           const result = await post('/api/agent/runs', { cwd, provider: id, model: profile.model,
-            sessionId: sessions.get(profile.model), input: 'Native probe', thinking: profile.model === 'qwen4-max' ? 'high' : 'off', toolPreset: 'chat-only', autoCompaction: false });
+            sessionId: sessions.get(profile.model), input: 'Native probe', thinking: profile.model === 'qwen4-max' ? 'high' : 'off',
+            toolPreset: kimi && sessions.has(profile.model) ? 'read-only' : 'chat-only', autoCompaction: false });
           expect(result.status).toBe(202);
           const { run } = await result.json() as { run: { id: string; sessionId: string } };
           await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(response => response.json()))
@@ -253,7 +269,7 @@ it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks'])('uses newly composed %s
           if (profile.model === 'glm-5.4') expect(message.usage).toMatchObject({ totalTokens: 5, costUsd: expect.closeTo((4 * 1.4 + 4.4) / 1e6, 12) });
           if (profile.model === 'hy4-flash') expect(message.usage).toMatchObject({ totalTokens: 5, costUsd: expect.closeTo((4 * 0.07 + 0.281) / 1e6, 12) });
           if (profile.model === 'gemini-4-argon' || profile.model === 'gemini-4-carbon') expect(message.usage).toMatchObject({ inputTokens: 5, cacheReadTokens: 4, outputTokens: 2, totalTokens: 11, costUsd: expect.closeTo(0.0000608, 12) });
-          if (profile.model === 'qwen4-max' || profile.model === gatewayChat) {
+          if (kimi || profile.model === 'qwen4-max' || profile.model === gatewayChat) {
             if (!sessions.has(profile.model)) sessions.set(profile.model, run.sessionId);
             expect(run.sessionId).toBe(sessions.get(profile.model)); expect(message.usage).toMatchObject({ totalTokens: 5 });
             if (profile.model === 'qwen4-max') expect(message.usage).not.toHaveProperty('costUsd');
@@ -272,7 +288,7 @@ it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks'])('uses newly composed %s
       await stop();
     }
     expect(fixtureError).toBeUndefined();
-    if (phone || fireworks) {
+    if (phone || fireworks || kimi) {
       expect(calls).toHaveLength(6);
       for (const profile of profiles) expect(calls.filter(call => call.model === profile.model)).toHaveLength(3);
     } else {
