@@ -192,7 +192,7 @@ describe('explicit native OpenCode Zen A/G/C/R/T SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('OpenCode chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }], ...(profile.requiresReasoningContent ? { reasoning_content: '' } : {}) }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(32); expect(refusals).toBe(26);
+    expect(calls).toHaveLength(32); expect(refusals).toBe(28);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -584,9 +584,36 @@ describe('explicit native OpenCode Zen A/G/C/R/T SDK', () => {
       expect(wire).toHaveBeenCalledWith('https://opencode.ai/inference/google/v1beta/models/gemini-4-argon:streamGenerateContent?alt=sse', expect.objectContaining({ redirect: 'manual' }));
     } finally { wire.mockRestore(); }
   });
-  it('publishes 88 frozen chat profiles and five native classifier declarations without borrowing alias metadata or zero-only prices', async () => {
+  it('sends the refreshed Zen Sonnet ceiling and preserves smaller explicit limits', async () => {
+    const { baseUrl, calls } = await fixture(), model = 'claude-sonnet-4-6';
+    const zen = new providers.OpenCodeProvider({ type: 'opencode', apiKey: 'zen-key', model, baseUrl });
+    expect(captureNativeOutputBudget(zen)!({}).maxTokens).toBe(128000);
+    for (const maxTokens of [undefined, 64000, 128000]) await zen.chat([input], { maxTokens });
+    await expect(zen.chat([input], { maxTokens: 128001 })).rejects.toThrow('Invalid OpenCode output limit');
+    expect(calls.map(call => call.body.max_tokens)).toEqual([128000, 64000, 128000]);
+  });
+  it.each([['deepseek-v4.1-flash', 0.0000015696], ['glm-5.3', 0.000006736]] as const)('uses the refreshed Zen %s rate for newly observed usage', async (model, cost) => {
+    const { baseUrl } = await fixture(), zen = new providers.OpenCodeProvider({ type: 'opencode', apiKey: 'zen-key', model, baseUrl });
+    expect((await zen.chat([input])).usage?.costUsd).toBeCloseTo(cost, 12);
+  });
+  it('keeps Zen Seaglass text-only with unknown price and distinguishes omitted effort from off', async () => {
+    const { baseUrl, calls } = await fixture(), model = 'seaglass-alpha-free';
+    const zen = new providers.OpenCodeProvider({ type: 'opencode', apiKey: 'zen-key', model, baseUrl });
+    expect(zen.getSpecializedModels().some(row => row.virtual)).toBe(false);
+    await expect(zen.chat([{ ...input, blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,YQ==' }] }])).rejects.toThrow('does not support images');
+    await expect(zen.chat([input], { maxTokens: 131073 })).rejects.toThrow('Invalid OpenCode output limit');
+    expect(calls).toHaveLength(0);
+    for (const thinking of [undefined, 'off', 'high', 'max'] as const) {
+      const answer = await zen.chat([input], { thinking });
+      expect(answer.usage?.totalTokens).toBe(12); expect(answer.usage?.costUsd).toBeUndefined();
+      expect(calls.at(-1)?.url).toBe('/owned%2Fzen/v1/chat/completions');
+      expect(calls.at(-1)?.body.reasoning_effort).toBe(thinking === 'off' ? 'minimal' : thinking);
+      expect(calls.at(-1)?.body).not.toHaveProperty('max_tokens');
+    }
+  });
+  it('publishes 89 frozen chat profiles and five native classifier declarations without borrowing alias metadata or zero-only prices', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.OpenCodeProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl }), profiles = providers.OPENCODE_MODELS;
-    expect(profiles).toHaveLength(88); expect(new Set(profiles.map(p => p.id)).size).toBe(88); expect(profiles.filter(p => p.pricing)).toHaveLength(77); expect(profiles.filter(p => p.api === 'anthropic-messages')).toHaveLength(18); expect(profiles.filter(p => p.api === 'google-generative-ai')).toHaveLength(11); expect(profiles.filter(p => p.api === 'openai-completions')).toHaveLength(29); expect(profiles.filter(p => p.api === 'openai-responses')).toHaveLength(30);
+    expect(profiles).toHaveLength(89); expect(new Set(profiles.map(p => p.id)).size).toBe(89); expect(profiles.filter(p => p.pricing)).toHaveLength(77); expect(profiles.filter(p => p.api === 'anthropic-messages')).toHaveLength(18); expect(profiles.filter(p => p.api === 'google-generative-ai')).toHaveLength(11); expect(profiles.filter(p => p.api === 'openai-completions')).toHaveLength(30); expect(profiles.filter(p => p.api === 'openai-responses')).toHaveLength(30);
     expect(Object.isFrozen(profiles)).toBe(true); for (const p of profiles) expect(Object.isFrozen(p) && Object.isFrozen(p.declaredInput) && Object.isFrozen(p.declaredPricing) && Object.isFrozen(p.thinkingLevelMap)).toBe(true);
     expect(providers.OPENCODE_CLASSIFIER_MODELS).toHaveLength(5); expect(Object.isFrozen(providers.OPENCODE_CLASSIFIER_MODELS)).toBe(true); expect(await provider.getAvailableModels()).toEqual(profiles.map(p => p.id).filter(id => !['kimi-k2.5', 'kimi-k2.6', 'kimi-k2.7-code'].includes(id))); expect(provider.canDiscoverModels()).toBe(false); expect(providers.ProviderFactory.has('opencode')).toBe(false);
     const row = getProviderPublishedModel('anthropic', g, provider)!; expect(row).toMatchObject({ contextWindow: 1048576, maxOutputTokens: 65536, pricing: { inputPerMillion: 2, outputPerMillion: 12, cacheReadPerMillion: 0.2 } }); row.contextWindow = 1; row.pricing!.inputPerMillion = 999; row.thinkingLevelMap!.high = 'foreign'; expect(getProviderPublishedModel('anthropic', g, provider)?.pricing?.inputPerMillion).toBe(2); expect(getProviderPublishedModel('anthropic', g, provider)?.thinkingLevelMap?.high).toBe('high'); expect(getProviderPublishedModel('anthropic', 'space-bunny-free', provider)?.pricing).toBeUndefined(); expect(getSupportedThinkingLevels('anthropic', g, undefined, provider)).toEqual(['low', 'medium', 'high']); expect(provider.getModelApi('jev-1.13')).toBe('typesafe-system-one'); expect(provider.getModelApi('future')).toBeUndefined(); expect(calls).toEqual([]);
@@ -597,7 +624,7 @@ describe('explicit native OpenCode Zen A/G/C/R/T SDK', () => {
     for (const p of providers.OPENCODE_MODELS) { const options = { model: p.id, thinking: 'high' as const, sessionId: 'zen-session', systemPrompt: 'System', tools: [{ name: 'read', description: 'Read', parameters: { type: 'object', properties: {}, required: [] } }] }, done = vi.fn(), answer = await provider.chat([input], options); await provider.streamChat([input], () => {}, done, error => { throw error; }, options); const google = p.api === 'google-generative-ai', prompt = google ? 6 : 5, completion = google ? 5 : 2, write = google ? 0 : 1, cost = p.pricing ? (prompt * p.pricing.inputPerMillion + completion * p.pricing.outputPerMillion + 4 * p.pricing.cacheReadPerMillion + write * p.pricing.cacheWritePerMillion) / 1e6 : undefined;
       for (const result of [answer, done.mock.calls[0][0]]) { expect(result).toMatchObject({ provider: 'operator-zen', model: p.id, api: p.api, content: 'Ready', usage: { promptTokens: prompt, completionTokens: completion, cacheReadTokens: 4, totalTokens: google ? 15 : 12 } }); expect(result.usage.costUsd).toBe(cost); }
       for (const call of calls.slice(-2)) { expect(call.model).toBe(p.id); expect(call.headers['x-opencode-session']).toBe('zen-session'); expect(call.headers['session-id']).toBeUndefined(); if (google) { expect(call.url).toBe((p.id.startsWith('gemini-4-') ? '/owned%2Fzen/models/' : '/owned%2Fzen/v1/models/') + encodeURIComponent(p.id) + ':streamGenerateContent?alt=sse'); expect(call.headers['x-goog-api-key']).toBe('disposable'); expect(call.headers.authorization).toBeUndefined(); expect(call.body.generationConfig.thinkingConfig).toEqual({ includeThoughts: true, thinkingLevel: 'HIGH' }); expect(call.body.tools[0].functionDeclarations[0].parametersJsonSchema).toEqual(options.tools[0].parameters); expect(call.body).not.toHaveProperty('toolConfig'); } else if (p.api === 'anthropic-messages') { expect(call.headers['x-api-key']).toBe('disposable'); expect(call.body.max_tokens).toBe(p.maxOutputTokens); expect(call.body.tools[0].eager_input_streaming).toBe(true); expect(call.body.tools[0]).not.toHaveProperty('strict'); } else { expect(call.headers.authorization).toBe('Bearer disposable'); expect(call.body).not.toHaveProperty('max_completion_tokens'); if (p.api === 'openai-completions') { expect(call.body).not.toHaveProperty('store'); expect(call.body.tools[0].function.strict).toBe(false); } else { expect(call.body.store).toBe(false); expect(call.body.tools[0]).not.toHaveProperty('strict'); expect(call.body.input[0].role).toBe('developer'); expect(call.body).not.toHaveProperty('instructions'); } } }
-    } expect(calls).toHaveLength(176);
+    } expect(calls).toHaveLength(178);
   });
 
   it('owns per-model A temperature/numeric budgets,C cache/effort exceptions,R effort omission and mandatory Google levels', async () => {

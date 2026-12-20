@@ -6850,6 +6850,7 @@ class OpenCodeGoogleProvider extends AiProvider {
 }
 
 const OPENCODE_ZEN_BASE = 'https://opencode.ai/zen/v1';
+const zenChatOnly = (model: string) => isZenGemini4(model) || model === 'seaglass-alpha-free';
 
 /** Supplied-key mixed OpenCode SDK; no ambient auth or unrequested host selection. */
 export class OpenCodeProvider extends AiProvider {
@@ -6857,7 +6858,7 @@ export class OpenCodeProvider extends AiProvider {
   readonly #gemini4Base: string;
   constructor(config: ProviderConfig) {
     const model = config.model ?? OPENCODE_DEFAULT_MODEL; if (!OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === model)) opencodeProfile(model);
-    if (new.target !== OpenCodeProvider && isZenGemini4(model)) throw new Error('OpenCode chat model is not supported.');
+    if (new.target !== OpenCodeProvider && zenChatOnly(model)) throw new Error('OpenCode chat model is not supported.');
     // Host reconstruction must retain the exact Google prefix, not its legacy /v1 projection.
     const baseUrl = config.baseUrl === undefined ? undefined : opencodeBase(config.baseUrl, true);
     super({ ...config, model, baseUrl });
@@ -6869,7 +6870,7 @@ export class OpenCodeProvider extends AiProvider {
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
   override canDiscoverModels(): boolean { return false; }
   #chatProfiles(): readonly OpenCodeProfile[] {
-    return nativeOpenCodeReplay.has(this) ? OPENCODE_MODELS : OPENCODE_MODELS.filter(profile => !isZenGemini4(profile.id));
+    return nativeOpenCodeReplay.has(this) ? OPENCODE_MODELS : OPENCODE_MODELS.filter(profile => !zenChatOnly(profile.id));
   }
   override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('opencode', this.#chatProfiles()).map(profile => profile.id); }
   override setConfiguredModel(model: string): void {
@@ -6887,27 +6888,27 @@ export class OpenCodeProvider extends AiProvider {
     return new StateImageClassifierProvider(this.config, this.#legacyBase ?? 'https://opencode.ai/inference/systemone/v1', OPENCODE_CLASSIFIER_MODELS, sessionId);
   }
   override getSpecializedModels(): SpecializedModel[] {
-    const native = this.classifiers().getSpecializedModels(), model = this.getConfiguredModel(); if (!model || isZenGemini4(model)) return native;
+    const native = this.classifiers().getSpecializedModels(), model = this.getConfiguredModel(); if (!model || zenChatOnly(model)) return native;
     const profile = opencodeProfile(model); return [...native, { id: `${profile.id}:classifier`, model: profile.id, name: profile.name, provider: this.getProviderType(), type: 'classifier', virtual: true, api: profile.api,
       contextWindow: profile.contextWindow, ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}), imageInput: profile.declaredInput.includes('image') }];
   }
   async classifyNativeQuestions(request: NativeClassifierRequest, options?: SpecializedModelOptions): Promise<NativeClassifierResult> { return this.classifiers().classifyNativeQuestions(request, options); }
   override async classify(request: ClassificationRequest, options?: SpecializedModelOptions): Promise<ClassificationResult> {
-    if (isZenGemini4(request.model)) throw new Error('OpenCode chat model is not supported.');
+    if (zenChatOnly(request.model)) throw new Error('OpenCode chat model is not supported.');
     return OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers(options).classify(request, options) : super.classify(request, options);
   }
   override async classifyQuestions(request: QuestionClassificationRequest, options?: SpecializedModelOptions): Promise<QuestionClassificationResult> {
-    if (isZenGemini4(request.model)) throw new Error('OpenCode chat model is not supported.');
+    if (zenChatOnly(request.model)) throw new Error('OpenCode chat model is not supported.');
     return OPENCODE_CLASSIFIER_MODELS.some(profile => profile.id === request.model) ? this.classifiers(options).classifyQuestions(request, options) : super.classifyQuestions(request, options);
   }
   private conversation(messages: Message[], model: string, options?: ChatOptions): AiProvider {
     if (!this.validateConfig()) throw new Error('OpenCode API key is required.'); const profile = opencodeProfile(model);
     for (const message of messages) for (const image of messageImages(message)) { if (!profile.declaredInput.includes('image')) throw new Error('OpenCode chat model does not support images.'); if (!parseDataImage(image.url)) throw new Error('Invalid OpenCode image input.'); }
     const native = nativeOpenCodeReplay.has(this), gemini4 = isZenGemini4(model);
+    if (!native && zenChatOnly(model)) throw new Error('OpenCode chat model is not supported.');
     const baseUrl = gemini4 ? this.#gemini4Base
-      : this.#legacyBase ?? (model === OPENCODE_DEFAULT_MODEL ? 'https://opencode.ai/inference/openai/v1' : OPENCODE_ZEN_BASE);
+      : this.#legacyBase ?? (model === OPENCODE_DEFAULT_MODEL || model === 'seaglass-alpha-free' ? 'https://opencode.ai/inference/openai/v1' : OPENCODE_ZEN_BASE);
     if (gemini4) {
-      if (!native) throw new Error('OpenCode chat model is not supported.');
       const host = new URL(baseUrl).hostname.replace(/\.+$/u, '');
       if (host === 'googleapis.com' || host.endsWith('.googleapis.com')) throw new Error('Invalid OpenCode endpoint.');
     }

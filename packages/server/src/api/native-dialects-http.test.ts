@@ -69,8 +69,11 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
   const gatewayChat = 'workers-ai/@cf/openai/gpt-oss-120b';
   const profiles = [
     { dialect: 'minimax', model: 'MiniMax-M2.7', api: 'a', count: 3 },
-    { dialect: 'opencode', model: 'gemini-3.1-pro', api: 'g', count: 85 },
-    { dialect: 'opencode', name: 'zen-carbon', model: 'gemini-4-carbon', api: 'g', count: 85 },
+    { dialect: 'opencode', model: 'gemini-3.1-pro', api: 'g', count: 86 },
+    { dialect: 'opencode', name: 'zen-carbon', model: 'gemini-4-carbon', api: 'g', count: 86 },
+    { dialect: 'opencode', name: 'zen-sonnet', model: 'claude-sonnet-4-6', api: 'a', count: 86 },
+    { dialect: 'opencode', name: 'zen-seaglass', model: 'seaglass-alpha-free', api: 'c', count: 86 },
+    { dialect: 'opencode', name: 'zen-flash', model: 'deepseek-v4.1-flash', api: 'c', count: 86 },
     { dialect: 'opencode-go', model: 'hy4-flash', api: 'c', count: 33 },
     { dialect: 'opencode-go', name: 'go-argon', model: 'gemini-4-argon', api: 'g', count: 33 },
     { dialect: 'huggingface', model: 'Qwen/Qwen3.8-2.4T-A95B', api: 'c', count: 55 },
@@ -102,6 +105,8 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
         expect(body).toMatchObject({ model, enable_thinking: false, max_completion_tokens: 16384 });
         expect(body).not.toHaveProperty('reasoning_effort');
       } else if (profile.dialect === 'qwen-token-plan') expect(body).toMatchObject({ enable_thinking: true, reasoning_effort: 'low' });
+      if (model === 'claude-sonnet-4-6') expect(body.max_tokens).toBe(128000);
+      if (model === 'seaglass-alpha-free') expect(body.reasoning_effort).toBe('minimal');
       if (profile.model === 'hy4-flash') {
         expect(request.url).toBe('/owned/v1/chat/completions');
         expect(body).toMatchObject({ reasoning_effort: 'none' }); expect(body).not.toHaveProperty('store');
@@ -190,6 +195,8 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
           const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(response => response.json());
           const message = state.session.messages.at(-1);
           expect(message).toMatchObject({ content: 'native-http-ok', provider: id, model: profile.model });
+          if (profile.model === 'seaglass-alpha-free') { expect(message.usage.totalTokens).toBe(5); expect(message.usage).not.toHaveProperty('costUsd'); }
+          if (profile.model === 'deepseek-v4.1-flash') expect(message.usage.costUsd).toBeCloseTo(0.00000096, 12);
           if (profile.model === 'glm-5.4') expect(message.usage).toMatchObject({ totalTokens: 5, costUsd: expect.closeTo((4 * 1.4 + 4.4) / 1e6, 12) });
           if (profile.model === 'hy4-flash') expect(message.usage).toMatchObject({ totalTokens: 5, costUsd: expect.closeTo((4 * 0.07 + 0.281) / 1e6, 12) });
           if (profile.model === 'gemini-4-argon' || profile.model === 'gemini-4-carbon') expect(message.usage).toMatchObject({ inputTokens: 5, cacheReadTokens: 4, outputTokens: 2, totalTokens: 11, costUsd: expect.closeTo(0.0000608, 12) });
@@ -211,7 +218,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       }
       await stop();
     }
-    expect(calls).toHaveLength(51); expect(fixtureError).toBeUndefined();
+    expect(calls).toHaveLength(60); expect(fixtureError).toBeUndefined();
     expect(calls.filter(call => call.model === 'glm-5.4')).toHaveLength(3);
     expect(calls.some(call => call.url?.endsWith('/v1/messages'))).toBe(true);
     expect(calls.some(call => call.url?.includes(':streamGenerateContent?alt=sse'))).toBe(true);

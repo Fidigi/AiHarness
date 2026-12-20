@@ -83,9 +83,11 @@ test('new chats without a model use the current Baseten, Hugging Face and Z.ai C
 
 for (const { title, id, dialect: nativeDialect, name, model, count } of [
   { title: 'Settings saves a native mixed dialect and sends its Google conversation without extension injection',
-    id: 'native-zen', dialect: 'opencode', name: 'Native Zen', model: 'gemini-3.1-pro', count: 85 },
+    id: 'native-zen', dialect: 'opencode', name: 'Native Zen', model: 'gemini-3.1-pro', count: 86 },
   { title: 'Settings saves native OpenCode Zen and sends Gemini Argon without an invented version',
-    id: 'native-zen-argon', dialect: 'opencode', name: 'Native Zen Argon', model: 'gemini-4-argon', count: 85 },
+    id: 'native-zen-argon', dialect: 'opencode', name: 'Native Zen Argon', model: 'gemini-4-argon', count: 86 },
+  { title: 'Settings saves native OpenCode Zen and sends Seaglass without reporting a zero tariff',
+    id: 'native-zen-seaglass', dialect: 'opencode', name: 'Native Zen Seaglass', model: 'seaglass-alpha-free', count: 86 },
   { title: 'Settings imports the Qwen CN Kimi cap and sends low effort on dated DeepSeek',
     id: 'native-qwen-cn', dialect: 'qwen-token-plan-cn', name: 'Native Qwen CN', model: 'deepseek-v4-pro-0813', count: 21 },
   { title: 'Settings saves native Cloudflare AI Gateway and preserves indexed Completions after tenant rotation',
@@ -98,7 +100,8 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-settings-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), hy4 = model === 'hy4-flash', argon = model === 'gemini-4-argon';
   const key = 'synthetic-native-settings-key', gateway = nativeDialect === 'cloudflare-ai-gateway', qwen = nativeDialect === 'qwen-token-plan-cn';
-  const completions = hy4 || gateway || qwen;
+  const seaglass = model === 'seaglass-alpha-free';
+  const completions = hy4 || gateway || qwen || seaglass;
   const pair = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `private-web-gateway-${index}` }));
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
   const previous = names.map(name => process.env[name]);
@@ -151,6 +154,11 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
     const [imported] = await Promise.all([page.waitForResponse(response => response.url().endsWith(`/api/provider-registry/custom/${id}/import-models`)),
       card.getByRole('button', { name: 'Import models', exact: true }).click()]);
     expect(imported.status()).toBe(200); const models = await imported.json(); expect(models).toHaveLength(count); expect(calls).toEqual([]);
+    if (seaglass) {
+      const row = models.find((entry: { id: string }) => entry.id === model);
+      expect(row).toMatchObject({ contextWindow: 1048576, maxOutputTokens: 131072, capabilities: { imageInput: false } });
+      expect(row).not.toHaveProperty('pricing');
+    }
     if (hy4 || argon) expect(models).toContainEqual(expect.objectContaining({ id: model, contextWindow: 1048576, maxOutputTokens: 65536 }));
     if (qwen) expect(models).toContainEqual(expect.objectContaining({ id: 'kimi-k2.7-code', contextWindow: 262144, maxOutputTokens: 16384 }));
     expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: id, model, thinking: qwen ? 'low' : 'high', toolPreset: 'chat-only' } } })).status()).toBe(200);
@@ -159,7 +167,7 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
     await composer.fill('Native mixed request'); await composer.press('Enter');
     await expect(page.locator('.message.assistant')).toContainText('Native mixed Settings reply.');
     expect(calls).toHaveLength(1); expect(calls[0]).toMatchObject(qwen ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, enable_thinking: true, reasoning_effort: 'low' } }
-      : gateway ? { key: `Bearer ${key}`, url: '/owned/compat/chat/completions', body: { model } } : hy4 ? { key: `Bearer ${key}`, url: '/owned/v1/chat/completions', body: { model, reasoning_effort: 'high' } }
+      : gateway ? { key: `Bearer ${key}`, url: '/owned/compat/chat/completions', body: { model } } : hy4 || seaglass ? { key: `Bearer ${key}`, url: '/owned/v1/chat/completions', body: { model, reasoning_effort: 'high' } }
       : { key, url: `${argon ? '/owned' : '/owned/v1'}/models/${model}:streamGenerateContent?alt=sse`,
         body: { generationConfig: { thinkingConfig: { thinkingLevel: 'HIGH', includeThoughts: true }, ...(argon ? { maxOutputTokens: 65536 } : {}) } } });
     await page.reload(); await expect(page.locator('.message.assistant')).toContainText('Native mixed Settings reply.'); expect(calls).toHaveLength(1);
