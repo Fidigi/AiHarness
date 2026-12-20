@@ -68,7 +68,7 @@ export { GITHUB_COPILOT_MODELS } from './providers/github-copilot.js';
 export type { GitHubCopilotApi, GitHubCopilotModel, GitHubCopilotChatOptions } from './providers/github-copilot.js';
 export type { MetaProfile } from './providers/meta.js';
 export type { XaiProfile } from './providers/xai.js';
-export type { AntLingProfile } from './providers/ant-ling.js';
+export type { AntLingProfile, AntLingChatProfile } from './providers/ant-ling.js';
 export type { HuggingFaceProfile } from './providers/huggingface.js';
 export type { XiaomiProfile } from './providers/xiaomi.js';
 export type { TokenPlanId, TokenPlanProfile } from './providers/token-plans.js';
@@ -120,6 +120,7 @@ export {
   BASETEN_MODELS,
   AntLingProvider,
   ANT_LING_MODELS,
+  ANT_LING_CHAT_MODELS,
   CerebrasProvider,
   CEREBRAS_MODELS,
   DeepSeekProvider,

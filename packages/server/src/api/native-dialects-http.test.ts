@@ -69,6 +69,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
   const gatewayChat = 'workers-ai/@cf/openai/gpt-oss-120b';
   const profiles = [
     { dialect: 'minimax', model: 'MiniMax-M2.7', api: 'a', count: 3 },
+    { dialect: 'ant-ling', model: 'Ling-3.2-flash', api: 'c', count: 5 },
     { dialect: 'opencode', model: 'gemini-3.1-pro', api: 'g', count: 86 },
     { dialect: 'opencode', name: 'zen-carbon', model: 'gemini-4-carbon', api: 'g', count: 86 },
     { dialect: 'opencode', name: 'zen-sonnet', model: 'claude-sonnet-4-6', api: 'a', count: 86 },
@@ -105,6 +106,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
         expect(body).toMatchObject({ model, enable_thinking: false, max_completion_tokens: 16384 });
         expect(body).not.toHaveProperty('reasoning_effort');
       } else if (profile.dialect === 'qwen-token-plan') expect(body).toMatchObject({ enable_thinking: true, reasoning_effort: 'low' });
+      if (model === 'Ling-3.2-flash') { expect(body.thinking).toEqual({ type: 'disabled' }); expect(body).not.toHaveProperty('max_tokens'); }
       if (model === 'claude-sonnet-4-6') expect(body.max_tokens).toBe(128000);
       if (model === 'seaglass-alpha-free') expect(body.reasoning_effort).toBe('minimal');
       if (profile.model === 'hy4-flash') {
@@ -173,6 +175,10 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
         const before = calls.length;
         const imported = await post(`/api/provider-registry/custom/${id}/import-models`, {});
         expect(imported.status).toBe(200); const models = await imported.json(); expect(models).toHaveLength(profile.count);
+        if (profile.dialect === 'ant-ling') {
+          expect(models).toContainEqual(expect.objectContaining({ id: 'Ling-3.0-flash-VL', pricing: expect.objectContaining({ inputPerMillion: 0.075 }), capabilities: expect.objectContaining({ imageInput: true }) }));
+          expect(models).toContainEqual(expect.objectContaining({ id: 'Ling-3.0-tiny', contextWindow: 131072, capabilities: expect.objectContaining({ imageInput: false }) }));
+        }
         if (profile.dialect === 'opencode-go') expect(models).toContainEqual(expect.objectContaining({ id: 'hy4-flash', contextWindow: 1048576, maxOutputTokens: 65536,
           capabilities: expect.objectContaining({ imageInput: true }), pricing: expect.objectContaining({ inputPerMillion: 0.07, outputPerMillion: 0.281, cacheReadPerMillion: 0.003 }) }));
         if (profile.model === 'gemini-4-argon' || profile.model === 'gemini-4-carbon') expect(models).toContainEqual(expect.objectContaining({ id: profile.model, contextWindow: 1048576, maxOutputTokens: 65536,
@@ -195,7 +201,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
           const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(response => response.json());
           const message = state.session.messages.at(-1);
           expect(message).toMatchObject({ content: 'native-http-ok', provider: id, model: profile.model });
-          if (profile.model === 'seaglass-alpha-free') { expect(message.usage.totalTokens).toBe(5); expect(message.usage).not.toHaveProperty('costUsd'); }
+          if (profile.model === 'seaglass-alpha-free' || profile.model === 'Ling-3.2-flash') { expect(message.usage.totalTokens).toBe(5); expect(message.usage).not.toHaveProperty('costUsd'); }
           if (profile.model === 'deepseek-v4.1-flash') expect(message.usage.costUsd).toBeCloseTo(0.00000096, 12);
           if (profile.model === 'glm-5.4') expect(message.usage).toMatchObject({ totalTokens: 5, costUsd: expect.closeTo((4 * 1.4 + 4.4) / 1e6, 12) });
           if (profile.model === 'hy4-flash') expect(message.usage).toMatchObject({ totalTokens: 5, costUsd: expect.closeTo((4 * 0.07 + 0.281) / 1e6, 12) });
@@ -218,7 +224,7 @@ it('uses newly composed A/G/C/R dialects through authenticated HTTP, rotation an
       }
       await stop();
     }
-    expect(calls).toHaveLength(60); expect(fixtureError).toBeUndefined();
+    expect(calls).toHaveLength(63); expect(fixtureError).toBeUndefined();
     expect(calls.filter(call => call.model === 'glm-5.4')).toHaveLength(3);
     expect(calls.some(call => call.url?.endsWith('/v1/messages'))).toBe(true);
     expect(calls.some(call => call.url?.includes(':streamGenerateContent?alt=sse'))).toBe(true);

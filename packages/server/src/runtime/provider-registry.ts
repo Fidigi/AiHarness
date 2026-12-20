@@ -27,7 +27,7 @@ import {
   MOONSHOT_MODELS,
   NvidiaProvider,
   NVIDIA_MODELS,
-  AntLingProvider, ANT_LING_MODELS,
+  AntLingProvider, ANT_LING_CHAT_MODELS,
   BasetenProvider, BASETEN_MODELS,
   FireworksProvider, FIREWORKS_MODELS,
   HuggingFaceProvider, HUGGINGFACE_MODELS,
@@ -143,7 +143,7 @@ function baseUrl(value: unknown): string {
 
 // One composition table binds each newly admitted dialect to its owning chat whitelist.
 const NATIVE_DIALECTS = {
-  'ant-ling': { Adapter: AntLingProvider, models: ANT_LING_MODELS },
+  'ant-ling': { Adapter: AntLingProvider, models: ANT_LING_CHAT_MODELS },
   baseten: { Adapter: BasetenProvider, models: BASETEN_MODELS },
   fireworks: { Adapter: FireworksProvider, models: FIREWORKS_MODELS },
   huggingface: { Adapter: HuggingFaceProvider, models: HUGGINGFACE_MODELS },

@@ -52,8 +52,8 @@ import { TOKEN_PLAN_MODELS, TOKEN_PLAN_BASE_URLS, tokenPlanProfile, prepareToken
   validateTokenPlanResponse, tokenPlanStreamValidator, tokenPlanUsage, tokenPlanHistory, type TokenPlanId } from './token-plans.js';
 import { BASETEN_MODELS, basetenProfile, prepareBasetenChat, basetenUsage, basetenReasoning, validateBasetenChat, basetenStreamValidator } from './baseten.js';
 export { BASETEN_MODELS } from './baseten.js';
-import { ANT_LING_MODELS, ANT_LING_DEFAULT_MODEL, antLingProfile, prepareAntLingChat, antLingUsage, antLingReasoning, validateAntLingChat, antLingStreamValidator } from './ant-ling.js';
-export { ANT_LING_MODELS } from './ant-ling.js';
+import { ANT_LING_MODELS, ANT_LING_CHAT_MODELS, ANT_LING_DEFAULT_MODEL, antLingProfile, prepareAntLingChat, antLingUsage, antLingReasoning, validateAntLingChat, antLingStreamValidator } from './ant-ling.js';
+export { ANT_LING_MODELS, ANT_LING_CHAT_MODELS } from './ant-ling.js';
 import { CEREBRAS_MODELS, cerebrasProfile, prepareCerebrasChat, cerebrasUsage, cerebrasReasoning, validateCerebrasChat, cerebrasStreamValidator } from './cerebras.js';
 export { CEREBRAS_MODELS } from './cerebras.js';
 import { DEEPSEEK_MODELS, deepSeekProfile, prepareDeepSeekChat, deepSeekUsage, deepSeekReasoning, validateDeepSeekChat, deepSeekStreamValidator } from './deepseek.js';
@@ -1780,24 +1780,26 @@ const nativeAntLingReplay = new WeakSet<AiProvider>();
 export class AntLingProvider extends OpenAiProvider {
   private readonly endpoint: string;
   constructor(config: ProviderConfig) {
-    const model = config.model ?? ANT_LING_DEFAULT_MODEL; antLingProfile(model);
+    const model = config.model ?? ANT_LING_DEFAULT_MODEL; antLingProfile(model, new.target === AntLingProvider);
     const endpoint = systemOneEndpoint(config.baseUrl ?? 'https://api.ant-ling.com/v1', 'chat/completions', 'Ant Ling');
     super({ ...config, model, baseUrl: endpoint }); this.endpoint = endpoint;
     if (new.target === AntLingProvider) { nativeAntLingReplay.add(this); bindChatCatalogue(this, 'ant-ling'); }
   }
   override getModelApi(_model?: string): string { return 'openai-completions'; }
   override validateConfig(): boolean { return validBearerApiKey(this.config.apiKey); }
-  override setConfiguredModel(model: string): void { antLingProfile(model); super.setConfiguredModel(model); }
+  override setConfiguredModel(model: string): void { antLingProfile(model, nativeAntLingReplay.has(this)); super.setConfiguredModel(model); }
   override canDiscoverModels(): boolean { return false; }
-  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('ant-ling', ANT_LING_MODELS).map(profile => profile.id); }
+  #profiles(): typeof ANT_LING_CHAT_MODELS { return nativeAntLingReplay.has(this) ? ANT_LING_CHAT_MODELS : ANT_LING_MODELS; }
+  override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('ant-ling', this.#profiles()).map(profile => profile.id); }
   override getPublishedModels(): readonly PublishedModelMetadata[] {
-    return ANT_LING_MODELS.map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow,
-      maxOutputTokens: profile.maxOutputTokens, pricing: { ...profile.pricing },
+    return this.#profiles().map(profile => ({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow,
+      maxOutputTokens: profile.maxOutputTokens, ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}),
       ...(profile.thinkingLevelMap ? { thinkingLevelMap: { ...profile.thinkingLevelMap } } : {}),
-      capabilities: { reasoning: profile.reasoning, imageInput: false, toolCalls: true } }));
+      capabilities: { reasoning: profile.reasoning, imageInput: profile.declaredInput.includes('image'), toolCalls: true } }));
   }
   override getSpecializedModels(): SpecializedModel[] {
-    const profile = antLingProfile(this.getConfiguredModel()!);
+    const profile = ANT_LING_MODELS.find(row => row.id === this.getConfiguredModel());
+    if (!profile) return [];
     return [{ id: `${profile.id}:classifier`, model: profile.id, name: profile.name, provider: this.getProviderType(), type: 'classifier', virtual: true,
       api: profile.api, contextWindow: profile.contextWindow, pricing: { ...profile.pricing }, imageInput: false }];
   }
@@ -1808,7 +1810,7 @@ export class AntLingProvider extends OpenAiProvider {
     catch { throw new Error('Invalid Ant Ling request headers.'); }
   }
   protected override prepareChatBody(body: Record<string, unknown>, options?: ChatOptions, messages: Message[] = []): Record<string, unknown> {
-    const prepared = prepareAntLingChat(body, options);
+    const prepared = prepareAntLingChat(body, options, nativeAntLingReplay.has(this));
     if (nativeAntLingReplay.has(this)) {
       const profile = antLingProfile(String(prepared.model)), owner = { provider: this.config.type, api: profile.api, model: profile.id, normalizeReasoningMarker: false, invalidResponse: 'Invalid Ant Ling chat response.' };
       applyCompletionHistory(prepared, messages, owner.provider, false, false); nativeCompletionsOwners.set(prepared, owner);

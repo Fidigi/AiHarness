@@ -5596,8 +5596,11 @@ it('dispatches native DeepSeek through installed public declarations and capture
 
 it('dispatches native Ant Ling through installed public declarations and captured C policies', async () => {
   await writeFile(path.join(consumer, 'ant-ling-public.ts'), `
-    import { AntLingProvider, ANT_LING_MODELS, type AntLingProfile, type AiProvider, type ProviderDialect, AI_HARNESS_CORE_API_VERSION } from '@ai-harness/core';
+    import { AntLingProvider, ANT_LING_MODELS, ANT_LING_CHAT_MODELS, type AntLingProfile, type AntLingChatProfile, type AiProvider, type ProviderDialect, AI_HARNESS_CORE_API_VERSION } from '@ai-harness/core';
     const profile: AntLingProfile = ANT_LING_MODELS[2];
+    const text: readonly 'text'[] = profile.declaredInput, rate: number = profile.pricing.inputPerMillion;
+    const current: AntLingChatProfile = ANT_LING_CHAT_MODELS[4];
+    const maybeRate: number | undefined = current.pricing?.inputPerMillion; void [text, rate, maybeRate];
     const provider: AiProvider = new AntLingProvider({ type: 'operator-ant-ling', apiKey: 'disposable' });
     const version: 2 = AI_HARNESS_CORE_API_VERSION;
     const dialect: ProviderDialect = 'ant-ling';
@@ -5625,7 +5628,7 @@ it('dispatches native Ant Ling through installed public declarations and capture
     import { createServer } from 'node:http';
     import { fileURLToPath } from 'node:url';
     import { readFile } from 'node:fs/promises';
-    import { AntLingProvider, ANT_LING_MODELS, SpecializedModels, getProviderPublishedModel, getSupportedThinkingLevels, ProviderFactory, closeProviderNetworkDispatchers } from '@ai-harness/core';
+    import { AntLingProvider, ANT_LING_MODELS, ANT_LING_CHAT_MODELS, SpecializedModels, getProviderPublishedModel, getSupportedThinkingLevels, ProviderFactory, closeProviderNetworkDispatchers } from '@ai-harness/core';
     assert.ok(fileURLToPath(import.meta.resolve('@ai-harness/core')).startsWith(${JSON.stringify(path.join(consumer, 'node_modules', '@ai-harness', 'core') + path.sep)}));
     const calls = [], model = 'Ring-2.6-1T', key = 'disposable-installed-ant-ling';
     const completions = JSON.parse(await readFile(new URL('./ant-ling-continuation-reference-completions.json', import.meta.url), 'utf8')); let privateReply;
@@ -5672,6 +5675,16 @@ it('dispatches native Ant Ling through installed public declarations and capture
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed Ant Ling C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
       assert.equal(calls.length,124);for(const call of calls.slice(4)){assert.equal(call.url,'/owned%2Fant-ling/v1/chat/completions');assert.equal(call.authorization,'Bearer '+key);for(const field of['x-api-key','anthropic-version','anthropic-beta','session_id','x-client-request-id','x-session-affinity'])assert.equal(call.headers[field],undefined);}
+      privateReply = undefined;
+      assert.equal(ANT_LING_CHAT_MODELS.length, 8); assert.ok(Object.isFrozen(ANT_LING_CHAT_MODELS));
+      for (const row of ANT_LING_CHAT_MODELS.slice(4)) {
+        const blocks = row.declaredInput.includes('image') ? [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,YQ==' }] : [];
+        const answer = await provider.chat([{ id: 'u', role: 'user', content: 'hello', blocks, timestamp: new Date() }], { model: row.id, thinking: 'high' });
+        assert.equal(calls.at(-1).body.thinking.type, 'enabled');
+        if (row.id.startsWith('Ling-3.0-flash')) assert(Math.abs(answer.usage.costUsd - 0.000000883) < 1e-12);
+        else assert.equal(answer.usage.costUsd, undefined);
+      }
+      assert.equal(calls.length, 128);
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed Ant Ling OK');
   `);

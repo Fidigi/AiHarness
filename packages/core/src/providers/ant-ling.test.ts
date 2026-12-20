@@ -143,12 +143,43 @@ describe('explicit native Ant Ling C SDK', () => {
     expect(calls[0].body.max_tokens).toBe(64); expect(calls[0].body).not.toHaveProperty('reasoning');
   });
 
-  it('publishes the new immutable default and the three earlier text-only profiles without discovery', async () => {
+  it.each([
+    ['Ling-3.0-flash', 262144, false, true], ['Ling-3.0-flash-VL', 262144, true, true],
+    ['Ling-3.0-tiny', 131072, false, false], ['Ling-3.2-flash', 1000000, true, false],
+  ] as const)('owns %s binary thinking, input policy and disjoint current estimates', async (model, contextWindow, vision, priced) => {
+    const { calls, baseUrl } = await fixture(), config = { type: 'ant-ling', apiKey: 'synthetic-only', baseUrl, model };
+    const owner = new providers.AntLingProvider(config);
+    const row = getProviderPublishedModel('ant-ling', model, owner)!;
+    expect(row).toMatchObject({ contextWindow, maxOutputTokens: 32768, capabilities: { reasoning: true, imageInput: vision } });
+    expect(row.pricing).toEqual(priced ? { inputPerMillion: 0.075, outputPerMillion: 0.224, cacheReadPerMillion: 0.015, cacheWritePerMillion: 0 } : undefined);
+    expect(getSupportedThinkingLevels('ant-ling', model, undefined, owner)).toEqual(['off', 'high']);
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
+    const image: Message = { ...message, blocks: [{ type: 'image', mediaType: 'image/png', url: `data:image/png;base64,${png}` }] };
+    const remote: Message = { ...message, blocks: [{ type: 'image', mediaType: 'image/png', url: 'https://other.invalid/image.png' }] };
+    await expect(owner.chat([remote])).rejects.toThrow('does not support images');
+    class Derived extends providers.AntLingProvider {}
+    expect(() => new Derived(config)).toThrow('not supported');
+    if (!vision) await expect(owner.chat([image])).rejects.toThrow('does not support images');
+    await expect(owner.chat([message], { maxTokens: 32769 })).rejects.toThrow('Invalid Ant Ling output limit');
+    await expect(owner.classify({ model, input: 'check', labels: ['a', 'b'], images: [{ mediaType: 'image/png', data: png }] })).rejects.toThrow('does not support image');
+    expect(calls).toHaveLength(0);
+    const first = await owner.chat([vision ? image : message], { thinking: 'off' });
+    const done = vi.fn(); await owner.streamChat([message], vi.fn(), done, error => { throw error; }, { thinking: 'high', maxTokens: 32768 });
+    expect(calls[0].body.thinking).toEqual({ type: 'disabled' }); expect(calls[0].body).not.toHaveProperty('max_tokens');
+    if (vision) expect(calls[0].body.messages[0].content[1]).toEqual({ type: 'image_url', image_url: { url: `data:image/png;base64,${png}` } });
+    expect(calls[1].body).toMatchObject({ model, thinking: { type: 'enabled' }, max_tokens: 32768 });
+    for (const result of [first, done.mock.calls[0][0]]) {
+      expect(result.usage).toMatchObject({ promptTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, completionTokens: 2, totalTokens: 12 });
+      if (priced) expect(result.usage.costUsd).toBeCloseTo(0.000000883, 12); else expect(result.usage.costUsd).toBeUndefined();
+    }
+  });
+  it('publishes the current immutable profiles without discovery and retains the four text-only SDK declarations', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.AntLingProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl });
     const model = 'Ling-3.1-flash', catalogue = [...ids, model];
     expect(providers.ANT_LING_MODELS.map(profile => profile.id)).toEqual(catalogue); expect(Object.isFrozen(providers.ANT_LING_MODELS)).toBe(true);
     expect(providers.ANT_LING_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput))).toBe(true);
-    expect(await provider.getAvailableModels()).toEqual([model]); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(model); expect(providers.ProviderFactory.has('ant-ling')).toBe(false);
+    const available = [model, 'Ling-3.0-flash', 'Ling-3.0-flash-VL', 'Ling-3.0-tiny', 'Ling-3.2-flash'];
+    expect(await provider.getAvailableModels()).toEqual(available); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(model); expect(providers.ProviderFactory.has('ant-ling')).toBe(false);
     expect(getProviderPublishedModel('anthropic', model, provider)).toMatchObject({ contextWindow: 1_000_000, maxOutputTokens: 32_768,
       pricing: { inputPerMillion: 0.3, outputPerMillion: 0.9, cacheReadPerMillion: 0.06, cacheWritePerMillion: 0 } });
     expect(getSupportedThinkingLevels('anthropic', model, undefined, provider)).toEqual(['off', 'high']);
@@ -158,7 +189,7 @@ describe('explicit native Ant Ling C SDK', () => {
     expect(getProviderPublishedModel('anthropic', ids[2], provider)).toMatchObject({ contextWindow: 262144, thinkingLevelMap: { high: 'high', xhigh: 'xhigh' } });
     expect(getProviderPublishedModel('anthropic', 'claude-sonnet-4-6', provider)).toBeUndefined(); expect(getSupportedThinkingLevels('anthropic', ids[2], undefined, provider)).toEqual(['high', 'xhigh']);
     expect(getSupportedThinkingLevels('anthropic', ids[0], undefined, provider)).toEqual(['off']); expect(getSupportedThinkingLevels('anthropic', 'gpt-4o', undefined, provider)).toEqual(['off']);
-    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual([model]); expect(calls).toEqual([]);
+    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(available); expect(calls).toEqual([]);
   });
 
   it('owns system roles, nested Ring effort, supported non-strict tools and explicit output independently of aliases', async () => {
