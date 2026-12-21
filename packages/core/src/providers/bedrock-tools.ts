@@ -1,7 +1,8 @@
 import type { BedrockChatOptions } from './index.js';
 import { makeStrictToolSchema, UnsupportedStrictToolSchema } from './strict-tool-schema.js';
-// Exact supportsStrictMode=true declarations in approved amazon-bedrock.json (Pi06a4669), not model-name inference.
+// Exact supportsStrictMode=true declarations, not model-name inference.
 const strictModels = new Set([
+  'au.anthropic.claude-sonnet-5-5', 'ca.anthropic.claude-haiku-5-5', 'ca.anthropic.claude-sonnet-5-5', 'global.amazon.ergo-1.0', 'us.amazon.ergo-1.0',
   'anthropic.claude-haiku-4-5-20251001-v1:0', 'anthropic.claude-opus-4-5-20251101-v1:0', 'anthropic.claude-opus-4-6-v1', 'anthropic.claude-sonnet-4-5-20250929-v1:0', 'anthropic.claude-sonnet-4-6',
   'au.anthropic.claude-haiku-4-5-20251001-v1:0', 'au.anthropic.claude-opus-4-6-v1', 'au.anthropic.claude-sonnet-4-5-20250929-v1:0', 'au.anthropic.claude-sonnet-4-6', 'deepseek.v3-v1:0', 'deepseek.v3.2',
   'eu.anthropic.claude-haiku-4-5-20251001-v1:0', 'eu.anthropic.claude-opus-4-5-20251101-v1:0', 'eu.anthropic.claude-opus-4-6-v1', 'eu.anthropic.claude-sonnet-4-5-20250929-v1:0', 'eu.anthropic.claude-sonnet-4-6',

@@ -9,12 +9,14 @@ import { getProxy, start, stop } from '../index.js';
 import { bedrockFrame as frame, bedrockText } from '../../../../tests/fixtures/bedrock-event-stream.js';
 
 it.each([['sigv4', 'fixture:0'], ['bearer', 'fixture:0'], ['bearer', 'in.moonshotai.kimi-k3.1'], ['bearer', 'us.zai.glm-5.3'],
-  ['bearer', 'openai.gpt-5.5'], ['bearer', 'anthropic.claude-opus-5-5']] as const)(
+  ['bearer', 'openai.gpt-5.5'], ['bearer', 'anthropic.claude-opus-5-5'], ['bearer', 'ca.anthropic.claude-haiku-5-5'], ['bearer', 'us.amazon.ergo-1.0']] as const)(
   'routes built-in Bedrock %s/%s settings through actual binary HTTP and reloads encrypted credentials and native history', async (auth, model) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-bedrock-http-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'private');
   const kimi = model === 'in.moonshotai.kimi-k3.1', nativeProfile = model !== 'fixture:0';
   const gpt = model === 'openai.gpt-5.5', opus = model === 'anthropic.claude-opus-5-5';
+  const haiku = model === 'ca.anthropic.claude-haiku-5-5', rotate = haiku || model === 'us.amazon.ergo-1.0';
+  const signature = rotate ? 'synthetic-bedrock-http' : 'synthetic-kimi-http', replacement = 'synthetic-rotated-bearer';
   const calls: Array<{ url?: string; authorization?: string; token?: string; authHeaders: string[]; body: unknown }> = [];
   const keyFile = path.join(root, 'loopback.key'), certFile = path.join(root, 'loopback.crt');
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=127.0.0.1',
@@ -29,13 +31,15 @@ it.each([['sigv4', 'fixture:0'], ['bearer', 'fixture:0'], ['bearer', 'in.moonsho
       response.writeHead(200, { 'content-type': 'application/vnd.amazon.eventstream' });
       response.end(auth === 'sigv4' && calls.length === 1
         ? frame('throttlingException', { message: 'Too many tokens, please wait before trying again. private-bedrock-throttle' }, 'exception')
-        : kimi ? Buffer.concat([
+        : kimi || rotate ? Buffer.concat([
           frame('messageStart', { role: 'assistant' }),
           frame('contentBlockDelta', { contentBlockIndex: 0, delta: { reasoningContent: { text: 'consider' } } }),
-          frame('contentBlockDelta', { contentBlockIndex: 0, delta: { reasoningContent: { signature: 'synthetic-kimi-http' } } }),
+          frame('contentBlockDelta', { contentBlockIndex: 0, delta: { reasoningContent: { signature } } }),
           frame('contentBlockStop', { contentBlockIndex: 0 }),
-          frame('contentBlockDelta', { contentBlockIndex: 1, delta: { text: 'native-bedrock-http-ok' } }),
-          frame('contentBlockStop', { contentBlockIndex: 1 }), frame('messageStop', { stopReason: 'end_turn' }),
+          frame('contentBlockDelta', { contentBlockIndex: 1, delta: { reasoningContent: { redactedContent: 'AP8B' } } }),
+          frame('contentBlockStop', { contentBlockIndex: 1 }),
+          frame('contentBlockDelta', { contentBlockIndex: 2, delta: { text: 'native-bedrock-http-ok' } }),
+          frame('contentBlockStop', { contentBlockIndex: 2 }), frame('messageStop', { stopReason: 'end_turn' }),
           frame('metadata', { usage: { inputTokens: 7, outputTokens: 2, cacheReadInputTokens: 3, totalTokens: 12 } }),
         ]) : bedrockText('native-bedrock-http-ok', 'end_turn', gpt
           ? { inputTokens: 271996 + calls.length, outputTokens: 2, cacheReadInputTokens: 3, totalTokens: 272001 + calls.length }
@@ -66,7 +70,9 @@ it.each([['sigv4', 'fixture:0'], ['bearer', 'fixture:0'], ['bearer', 'in.moonsho
         expect((restored as unknown as { config: { apiKey: string } }).config.apiKey).toBe(privateValue);
       }
       const post = (route: string, body: unknown, token = 'bedrock-admin') => fetch(`${base}${route}`, { method: 'POST', headers: { ...headers, Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
-      const definition = { type: 'bedrock', apiKey: credential, model, baseUrl: `https://127.0.0.1:${(upstream.address() as { port: number }).port}/proxy` };
+      const rotated = rotate && index === 1;
+      const definition = { type: 'bedrock', apiKey: rotated ? replacement : credential, model,
+        baseUrl: `https://127.0.0.1:${(upstream.address() as { port: number }).port}/${rotated ? 'replacement' : 'proxy'}` };
       if (!index) {
         expect((await post('/api/config', definition, 'bedrock-user')).status).toBe(403);
         expect((await post('/api/config', { ...definition, baseUrl: definition.baseUrl.replace('https:', 'http:') })).status).toBe(400);
@@ -105,12 +111,15 @@ it.each([['sigv4', 'fixture:0'], ['bearer', 'fixture:0'], ['bearer', 'in.moonsho
         usage: expect.objectContaining({ inputTokens: 7, outputTokens: 2, cacheReadTokens: 3, totalTokens: 12 }) }));
       expect(text + journal + JSON.stringify(catalog)).not.toContain(privateValue);
       expect(text + journal).not.toContain('private-bedrock-throttle');
-      if (kimi) {
+      if (rotate) expect(text + journal + JSON.stringify(catalog) + await readFile(path.join(dataDir, 'credentials.enc'), 'utf8')).not.toContain(replacement);
+      if (kimi || rotate) {
         // Authenticated state is the native history; ordinary JSON export is not.
         expect((await fetch(`${base}/api/agent/sessions/${sessionId}/state`)).status).toBe(401);
-        expect(text).toContain('synthetic-kimi-http'); expect(journal).toContain('synthetic-kimi-http');
         const exported = await fetch(`${base}/api/sessions/${sessionId}/export?format=json`, { headers });
-        expect(exported.status).toBe(200); expect(await exported.text()).not.toContain('synthetic-kimi-http');
+        expect(exported.status).toBe(200); const ordinary = await exported.text();
+        for (const value of [signature, 'AP8B']) {
+          expect(text).toContain(value); expect(journal).toContain(value); expect(ordinary).not.toContain(value);
+        }
       }
       await stop();
       if (auth === 'bearer') vi.stubEnv('AWS_BEARER_TOKEN_BEDROCK', undefined);
@@ -119,7 +128,16 @@ it.each([['sigv4', 'fixture:0'], ['bearer', 'fixture:0'], ['bearer', 'in.moonsho
     if (auth === 'sigv4') expect(calls[1]).toMatchObject({ body: calls[0].body, url: calls[0].url, authorization: expect.stringContaining('Credential=DISPOSABLEHTTP/') });
     expect(calls[0]).toMatchObject({ url: `/proxy/model/${encodeURIComponent(model)}/converse-stream`, authorization: auth === 'sigv4' ? expect.stringContaining('Credential=DISPOSABLEHTTP/') : `Bearer ${privateValue}`, token: auth === 'sigv4' ? 'disposablehttpsession' : undefined, body: { messages: expect.any(Array) } });
     if (auth === 'bearer') expect(calls[0].authHeaders).toEqual([]);
-    if (nativeProfile) {
+    if (rotate) {
+      expect(calls[1]).toMatchObject({ authorization: `Bearer ${replacement}`, url: `/replacement/model/${model}/converse-stream`,
+        body: { messages: expect.arrayContaining([{ role: 'assistant', content: [
+          { reasoningContent: { reasoningText: { text: 'consider', ...(haiku ? { signature } : {}) } } },
+          { reasoningContent: { redactedContent: 'AP8B' } }, { text: 'native-bedrock-http-ok' },
+        ] }]) } });
+      expect(JSON.stringify(calls[1])).not.toContain(privateValue);
+      if (haiku) expect(calls[1].body).toMatchObject({ additionalModelRequestFields: { output_config: { effort: 'max' } } });
+      else expect(calls[1].body).not.toHaveProperty('additionalModelRequestFields');
+    } else if (nativeProfile) {
       expect(calls[0].body).toMatchObject({ additionalModelRequestFields: opus ? { output_config: { effort: 'low' } }
         : gpt ? { reasoning: { effort: 'xhigh' } } : { reasoning_effort: kimi ? 'none' : 'xhigh' } });
       expect(calls[1].body).toMatchObject({ additionalModelRequestFields: opus ? { output_config: { effort: 'max' } }

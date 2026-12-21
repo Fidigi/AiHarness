@@ -2966,13 +2966,15 @@ it('dispatches native Bedrock binary streams through installed public declaratio
     const privateReplay = ${JSON.stringify(JSON.parse(await readFile(path.join(checkout, 'tests/fixtures/bedrock-profile-continuation-reference.json'), 'utf8')))};
     const calls = []; let selectedSimple = false, selectedReplay = false;
     const kimi = 'global.moonshotai.kimi-k3.1';
+    const addedProfiles = ['au.anthropic.claude-sonnet-5-5', 'ca.anthropic.claude-sonnet-5-5', 'ca.anthropic.claude-haiku-5-5',
+      'global.amazon.ergo-1.0', 'us.amazon.ergo-1.0'];
     const glm = ['global.zai.glm-5.3', 'us.zai.glm-5.3'];
     const server = createServer(async (request, reply) => {
       let body = ''; for await (const chunk of request) body += chunk;
       calls.push({ path: request.url, headers: request.headers, body: JSON.parse(body) });
       const native = originals.some(model => request.url.startsWith('/proxy/model/' + encodeURIComponent(model.id) + '/'));
       if (selectedReplay) {
-        assert.ok(native || request.url.startsWith('/proxy/model/' + encodeURIComponent(kimi) + '/'));
+        assert.ok(native || [kimi, ...addedProfiles].some(id => request.url.startsWith('/proxy/model/' + encodeURIComponent(id) + '/')));
         if (request.url.endsWith('/converse')) {
           reply.writeHead(200, { 'content-type': 'application/json' });
           reply.end(JSON.stringify({ output: { message: { role: 'assistant', content: privateReplay.syntheticJsonContent } },
@@ -3263,7 +3265,9 @@ it('dispatches native Bedrock binary streams through installed public declaratio
       assert.deepEqual(privateReplay.rows.map(row => row.model), originals.map(row => row.id));
       assert.equal(privateReplay.replayProjections, 1930); assert.equal(privateReplay.freshSdkRequests, 2123);
       selectedReplay = true;
-      for (const row of privateReplay.rows) for (const binary of [false, true]) {
+      const extraReplay = addedProfiles.map(model => ({ ...privateReplay.rows.find(row => row.model ===
+        (model.includes('anthropic') ? 'us.anthropic.claude-sonnet-5-5' : 'amazon.nova-2-lite-v1:0')), model }));
+      for (const row of [...privateReplay.rows, ...extraReplay]) for (const binary of [false, true]) {
         assert.deepEqual(row.cases.map(row => row.case), ['same', 'foreign-provider', 'foreign-api', 'foreign-model',
           'failed-error', 'failed-aborted', 'unsigned', 'empty-thinking', 'blank-thinking', 'blank-signature']);
         const before = calls.length, input = [{ id: 'u', role: 'user', content: 'probe', timestamp: new Date(0) }];
@@ -3306,7 +3310,7 @@ it('dispatches native Bedrock binary streams through installed public declaratio
           assert.deepEqual(Object.keys(call.headers).filter(name => name.startsWith('x-amz-')), []);
         }
       }
-      assert.equal(calls.length, 11041);
+      assert.equal(calls.length, 11041 + 5 * 22);
       const user = { id: 'kimi-user', role: 'user', content: 'probe', timestamp: new Date(0) };
       const first = await native.chat([user], { model: kimi, maxTokens: 64 });
       assert.deepEqual(first.blocks, privateReplay.expectedBlocks);
@@ -3319,7 +3323,7 @@ it('dispatches native Bedrock binary streams through installed public declaratio
       assert.deepEqual(calls.at(-1).body.messages[1], { role: 'assistant', content: [{ text: 'before' }, { text: 'answer' },
         { toolUse: { toolUseId: 'call_1', name: 'fixture_tool', input: { value: 'seed' } } }],
       });
-      assert.equal(calls.length, 11043);
+      assert.equal(calls.length, 11153);
       console.log('installed Bedrock ConverseStream OK');
     } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
   `);

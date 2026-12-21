@@ -9,7 +9,8 @@ import { bedrockText } from '../tests/fixtures/bedrock-event-stream.js';
 import { expect, test } from './fixtures/test-budget';
 import { closeSettings } from './fixtures/settings-navigation';
 
-for (const [auth, model] of [['sigv4', 'fixture:0'], ['bearer', 'fixture:0'], ['bearer', 'us.anthropic.claude-sonnet-5-5']] as const) {
+for (const [auth, model] of [['sigv4', 'fixture:0'], ['bearer', 'fixture:0'], ['bearer', 'us.anthropic.claude-sonnet-5-5'],
+  ['bearer', 'au.anthropic.claude-sonnet-5-5'], ['bearer', 'global.amazon.ergo-1.0']] as const) {
 test(`configured built-in Bedrock ${auth} reaches binary HTTPS from the browser and survives transcript reload (${model})`, async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-bedrock-web-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
@@ -50,7 +51,10 @@ test(`configured built-in Bedrock ${auth} reaches binary HTTPS from the browser 
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.locator('.message.assistant')).toContainText('Bedrock native wire received.');
     expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(1);
-    if (model !== 'fixture:0') expect(calls[0].body).toMatchObject({ additionalModelRequestFields: { output_config: { effort: 'low' } } });
+    if (model === 'global.amazon.ergo-1.0') {
+      expect(calls[0].body).toMatchObject({ inferenceConfig: { maxTokens: 131072 } });
+      expect(calls[0].body).not.toHaveProperty('additionalModelRequestFields');
+    } else if (model !== 'fixture:0') expect(calls[0].body).toMatchObject({ additionalModelRequestFields: { output_config: { effort: 'low' } } });
     expect(calls[0]).toMatchObject({ path: `/proxy/model/${encodeURIComponent(model)}/converse-stream`, authorization: auth === 'sigv4' ? expect.stringContaining('Credential=DISPOSABLEWEB/') : 'Bearer disposableweb:opaque:bearer', body: { messages: expect.any(Array) } });
     if (auth === 'bearer') expect(calls[0].authHeaders).toEqual([]);
     await page.reload(); await expect(page.locator('.message.assistant')).toHaveCount(1);

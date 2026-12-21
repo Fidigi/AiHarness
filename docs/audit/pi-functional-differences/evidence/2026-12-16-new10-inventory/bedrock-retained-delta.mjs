@@ -61,14 +61,15 @@ try {
       } else assert.deepEqual(project(native.at(-1)), project(aws.at(-1)));
     }
   }
-  assert.equal(mandatory, 10); assert.equal(prices, 2); assert.equal(aws.length, 46); assert.equal(native.length, 46);
+  const pairs = before ? 46 : 50; // AU Sonnet existed on both pins; CA Sonnet only on 1.8.
+  assert.equal(mandatory, before ? 10 : 11); assert.equal(prices, 2); assert.equal(aws.length, pairs); assert.equal(native.length, pairs);
   console.log({ before, mandatory, prices, pairs: aws.length, calls: aws.length + native.length });
   if (!before) {
     class Derived extends BedrockProvider {}
     const derived = new Derived({ type: 'bedrock', apiKey: token, region: 'us-east-1' });
     const messages = [{ ...user, id: 'public', timestamp: new Date(0) }];
     const models = rows.filter(row => row.id.endsWith('5-5') && row.thinkingLevelMap?.off === null);
-    assert.equal(models.length, 10);
+    assert.equal(models.length, 12);
     for (const { id } of models) {
       for (const [source, thinking, contextBudget] of [[provider, 'off'], [provider, 'off', { contextWindow: 1000000, reserveTokens: 4096 }],
         [provider, undefined], [derived, 'off']]) {
@@ -79,6 +80,6 @@ try {
       await provider.streamChat(messages, () => {}, undefined, undefined, { model: id, thinking: 'off', maxTokens: 64 });
       assert.equal(native.at(-1).additionalModelRequestFields, undefined);
     }
-    assert.equal(native.length, 96); console.log({ hostAndRawControls: native.length - 46 });
+    assert.equal(native.length, 110); console.log({ hostAndRawControls: native.length - pairs });
   }
 } finally { await closeProviderNetworkDispatchers(); }

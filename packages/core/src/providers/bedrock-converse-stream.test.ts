@@ -37,6 +37,8 @@ async function stream(bytes: Uint8Array) {
   return { chunks, tools, complete, error };
 }
 
+const regionalClaude = ['au.anthropic.claude-sonnet-5-5', 'ca.anthropic.claude-sonnet-5-5', 'ca.anthropic.claude-haiku-5-5'];
+const additionalProfiles = [...regionalClaude, 'global.amazon.ergo-1.0', 'us.amazon.ergo-1.0'];
 const profileReplayBytes = readFileSync(new URL('../../../../tests/fixtures/bedrock-profile-continuation-reference.json', import.meta.url));
 const profileReplay = JSON.parse(profileReplayBytes.toString()) as {
   pinnedCommit: string; captureSha256: string; modelProjections: number; replayProjections: number; freshSdkRequests: number;
@@ -252,12 +254,12 @@ describe('native Bedrock ConverseStream', () => {
     }
   });
 
-  it.each(profileReplay.rows.flatMap(({ model }) => [false, true].map(useStream => ({ model, useStream }))))(
+  it.each([...profileReplay.rows.map(row => row.model), ...additionalProfiles].flatMap(model => [false, true].map(useStream => ({ model, useStream }))))(
     'retains $model signed blocks through both append paths, durable reload and safe projections (stream=$useStream)', async ({ model, useStream }) => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-bedrock-signed-'));
     const foreignModel = model === 'anthropic.claude-sonnet-4-5-20250929-v1:0' ? signedReference.rows[0].model : 'anthropic.claude-sonnet-4-5-20250929-v1:0';
-    const replaysSignature = JSON.stringify(profileReplay.rows.find(row => row.model === model)!.cases[0].expectedMessages)
-      .includes('"signature":"owned-synthetic-signature"');
+    const replaysSignature = additionalProfiles.includes(model) ? regionalClaude.includes(model)
+      : JSON.stringify(profileReplay.rows.find(row => row.model === model)!.cases[0].expectedMessages).includes('"signature":"owned-synthetic-signature"');
     const redactor = new CredentialRedactor(['disposable-signed-secret']);
     const redactText = (value: string) => redactor.redact(value), redactJson = <T>(value: T): T => redactor.redactJson(value);
     const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson });
@@ -670,6 +672,38 @@ async function bindSelectedSimple(input: Message[], options: ChatOptions, body: 
 }
 
 describe('owned original Bedrock declarations, observed accounting and explicit ceilings', () => {
+  it.each(additionalProfiles)('publishes %s with exact ceilings, strict tools, effort and disjoint cache pricing', async model => {
+    const provider = create({ model }), claude = regionalClaude.includes(model), haiku = model.includes('haiku');
+    const maxTokens = claude ? 128000 : 131072;
+    expect(provider.getPublishedModels()?.find(row => row.id === model)).toMatchObject({
+      contextWindow: claude ? 1000000 : 1048576, maxOutputTokens: maxTokens,
+      capabilities: { reasoning: true, imageInput: claude, toolCalls: true },
+    });
+    expect(getSupportedThinkingLevels('bedrock', model, undefined, provider)).toEqual([
+      ...(!claude || haiku ? ['off'] : []), 'minimal', 'low', 'medium', 'high', ...(claude ? ['xhigh', 'max'] : []),
+    ]);
+    for (const gross of [100000, 100001]) for (const binary of [false, true]) {
+      const usage = { inputTokens: gross - 4, cacheReadInputTokens: 3, cacheWriteInputTokens: 1, outputTokens: 2, totalTokens: gross + 2 };
+      const fetch = vi.fn(async (_url: unknown, _init?: RequestInit) => observedResponse(usage, binary));
+      vi.stubGlobal('fetch', fetch);
+      const options = { thinking: 'high' as const, cacheRetention: 'long' as const, tools: [{ name: 'probe', description: 'Probe',
+        parameters: { type: 'object', properties: {} }, constrainedSampling: { type: 'json_schema' as const, strict: 'require' as const } }] };
+      let reply: ChatResponse | undefined;
+      if (binary) await provider.streamChat(messages, () => {}, value => { reply = value; }, undefined, options);
+      else reply = await provider.chat(messages, options);
+      const body = JSON.parse(String(fetch.mock.calls[0]![1]!.body));
+      expect(body.inferenceConfig.maxTokens).toBe(maxTokens);
+      expect(body.toolConfig.tools[0].toolSpec.strict).toBe(true);
+      expect(body.additionalModelRequestFields?.output_config?.effort).toBe(claude ? 'high' : undefined);
+      expect(body.messages[0].content.at(-1).cachePoint).toEqual(claude ? { type: 'default', ttl: '1h' } : undefined);
+      const [input, output, read, write] = haiku ? (gross > 100000 ? [0.55, 2.75, 0.055, 0.6875] : [0.11, 0.55, 0.011, 0.1375])
+        : claude ? [2.2, 11, 0.11, 2.75] : model.startsWith('us.') ? [1.1, 3.3, 0.033, 1.375] : [1, 3, 0.03, 1.25];
+      expect(reply?.usage?.costUsd).toBeCloseTo(((gross - 4) * input + 2 * output + 3 * read + write) / 1e6, 12);
+      await expect(provider.chat(messages, { maxTokens: maxTokens + 1 })).rejects.toThrow('Invalid Bedrock output limit.');
+      expect(fetch).toHaveBeenCalledOnce();
+    }
+  });
+
   it.each(['openai.gpt-5.4', 'openai.gpt-5.5'])('prices %s strictly above 272000 gross input tokens, not total tokens', async model => {
     const provider = create({ model }), scale = model === 'openai.gpt-5.4' ? 1 : 2;
     for (const gross of [271999, 272000, 272001]) for (const binary of [false, true]) {

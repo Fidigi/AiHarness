@@ -94,11 +94,13 @@ describe('emitted CLI native Bedrock stream', () => {
   }, 30_000);
 
   it.each([['print', 'anthropic.claude-opus-4-6-v1'], ['json', 'anthropic.claude-opus-4-6-v1'], ['rpc', 'anthropic.claude-opus-4-6-v1'],
-    ['json', 'global.moonshotai.kimi-k3.1']] as const)('%s projects %s signed history through native built-in composition', async (mode, model) => {
+    ['json', 'global.moonshotai.kimi-k3.1'], ['json', 'ca.anthropic.claude-sonnet-5-5']] as const)('%s projects %s signed history through native built-in composition', async (mode, model) => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-bedrock-signed-cli-'));
     const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
     const journal = path.join(sessions, 'native-continuation.jsonl'), effects = path.join(root, 'effects'), preload = path.join(root, 'network.mjs');
     const kimi = model === 'global.moonshotai.kimi-k3.1', foreignModel = 'anthropic.claude-sonnet-4-6', key = 'emitted-continuation-disposable-key';
+    const rotate = model === 'ca.anthropic.claude-sonnet-5-5';
+    const token = (run: number) => rotate && run === 2 ? 'rotated-continuation-disposable-key' : key;
     type NativeBlock = { text?: string; reasoningContent?: { reasoningText?: { text: string; signature: string }; redactedContent?: string };
       toolUse?: { toolUseId: string; name: string; input: { value: number } } };
     const content = (turn: number, foreign = false): NativeBlock[] => [
@@ -127,7 +129,7 @@ describe('emitted CLI native Bedrock stream', () => {
             delta({ toolUse: { input: '{"value":' } }); delta({ toolUse: { input: '1}' } });
           } else if (block.reasoningContent!.reasoningText) {
             delta({ reasoningContent: { text: block.reasoningContent!.reasoningText.text } });
-            for (const signature of ['opaque-', `${key}-tail`]) delta({ reasoningContent: { signature } });
+            for (const signature of ['opaque-', `${token(turn === 3 ? 2 : 1)}-tail`]) delta({ reasoningContent: { signature } });
           } else for (const redactedContent of ['AP8=', 'AYAC']) delta({ reasoningContent: { redactedContent } });
           frames.push(frame('contentBlockStop', { contentBlockIndex }));
         }
@@ -156,7 +158,7 @@ describe('emitted CLI native Bedrock stream', () => {
           return original(input instanceof Request ? new Request(target, input) : target, init);
         };`);
       for (const run of mode === 'rpc' ? [1] : [1, 2]) {
-        const child = spawn(process.execPath, ['--import', preload, cli, '--no-approve', '--offline', '--api-key', key,
+        const child = spawn(process.execPath, ['--import', preload, cli, '--no-approve', '--offline', '--api-key', token(run),
           '--session-dir', sessions, '--session-id', 'native-continuation', '--model', `bedrock/${model}`, '--thinking', kimi ? run === 1 ? 'off' : 'xhigh' : 'low', '--tools', 'continuation_echo',
           ...(mode === 'print' ? ['--print'] : ['--mode', mode]), ...(mode === 'rpc' ? [] : ['Continue native history.'])], {
           cwd, env: { PATH: process.env.PATH, HOME: path.join(root, 'home'), TMPDIR: root, NO_COLOR: '1', AWS_REGION: 'us-east-1', AI_HARNESS_AGENT_DIR: agent },
@@ -203,7 +205,7 @@ describe('emitted CLI native Bedrock stream', () => {
             expect(retained.filter(entry => entry.type === 'context_edit')).toHaveLength(1);
           }
           child.stdin.end(); expect(await ended, stderr).toEqual({ code: 0, signal: null }); expect(stderr).toBe(''); expect(buffer).toBe('');
-          for (const value of [key, 'opaque-', 'AP8BgAI=']) expect(stdout + stderr).not.toContain(value);
+          for (const value of [key, token(run), 'opaque-', 'AP8BgAI=']) expect(stdout + stderr).not.toContain(value);
           if (mode === 'print') expect(stdout).toBe(`native-${run + 1}-leftnative-${run + 1}-right\n`);
           else {
             expect(records.filter(record => record.type === 'agent_settled')).toHaveLength(mode === 'rpc' ? 4 : 1);
@@ -219,12 +221,13 @@ describe('emitted CLI native Bedrock stream', () => {
             Array.from({ length: mode === 'rpc' ? 5 : run + 1 }, (_, index) => blocks(index + 1)));
           saved.forEach((entry, index) => expect(entry).toMatchObject({ provider: 'bedrock', api: 'bedrock-converse-stream', model: mode === 'rpc' && index === 3 ? foreignModel : model }));
           expect((await stat(journal)).mode & 0o777).toBe(0o600); expect(await readFile(journal, 'utf8')).not.toContain(key);
+          expect(await readFile(journal, 'utf8')).not.toContain(token(run));
         } finally { clearTimeout(timer); if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL'); }
       }
       expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(mode === 'rpc' ? 5 : 3);
       calls.forEach((call, index) => {
         expect(call.url).toBe(`/model/${encodeURIComponent(mode === 'rpc' && index === 3 ? foreignModel : model)}/converse-stream`);
-        expect(call.authorization).toBe(`Bearer ${key}`);
+        expect(call.authorization).toBe(`Bearer ${token(index === 2 ? 2 : 1)}`);
       });
       const replay = (turn: number) => kimi ? content(turn).filter(block => !block.reasoningContent) : content(turn);
       expect(assistants(0)).toEqual([]); expect(assistants(1)).toEqual([replay(1)]); expect(assistants(2)).toEqual([replay(1), replay(2)]);
