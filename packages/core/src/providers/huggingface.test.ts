@@ -126,7 +126,7 @@ describe('explicit native Hugging Face C SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('Hugging Face chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }] }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(58); expect(refusals).toBe(98);
+    expect(calls).toHaveLength(104); expect(refusals).toBe(128);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -145,12 +145,12 @@ describe('explicit native Hugging Face C SDK', () => {
     expect(getProviderPublishedModel('huggingface', first, generic)).toBeUndefined();
   });
 
-  it('publishes78 immutable profiles with defensive owned metadata and one unknown zero-only price table', async () => {
+  it('publishes 116 immutable profiles with defensive owned metadata and an updated Flash rate table', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.HuggingFaceProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl });
     const profiles = providers.HUGGINGFACE_MODELS, ids = profiles.map(profile => profile.id);
-    expect(ids).toHaveLength(78); expect(ids[0]).toBe(first); expect(ids.at(-1)).toBe('zai-org/GLM-5.3-Flash'); expect(Object.isFrozen(profiles)).toBe(true);
+    expect(ids).toHaveLength(116); expect(ids[0]).toBe(first); expect(ids[77]).toBe('zai-org/GLM-5.3-Flash'); expect(ids.at(-1)).toBe('XiaomiMiMo/MiMo-V2.6-Pro-RL'); expect(Object.isFrozen(profiles)).toBe(true);
     expect(profiles.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.declaredPricing) && (!profile.pricing || Object.isFrozen(profile.pricing)) && Object.isFrozen(profile.declaredInput) && Object.isFrozen(profile.thinkingLevelMap))).toBe(true);
-    expect(profiles.filter(profile => !profile.pricing).map(profile => profile.id)).toEqual([unknown]); expect(profiles.filter(profile => profile.reasoning)).toHaveLength(60); expect(profiles.filter(profile => profile.declaredInput.includes('image'))).toHaveLength(29);
+    expect(profiles.filter(profile => !profile.pricing)).toEqual([]); expect(profiles.filter(profile => profile.reasoning)).toHaveLength(90); expect(profiles.filter(profile => profile.declaredInput.includes('image'))).toHaveLength(52);
     const available = ids.filter(id => ![first, 'deepseek-ai/DeepSeek-V3-0324', 'MiniMaxAI/MiniMax-M1-80k', 'MiniMaxAI/MiniMax-M2',
       'MiniMaxAI/MiniMax-M2.1', 'moonshotai/Kimi-K2-Instruct', 'moonshotai/Kimi-K2-Instruct-0905', 'moonshotai/Kimi-K2-Thinking',
       'Qwen/Qwen3-235B-A22B', 'Qwen/Qwen3-235B-A22B-Thinking-2507', 'Qwen/Qwen3-VL-235B-A22B-Thinking', 'Qwen/Qwen3.5-122B-A10B',
@@ -158,12 +158,32 @@ describe('explicit native Hugging Face C SDK', () => {
       'XiaomiMiMo/MiMo-V2.5-Pro', 'zai-org/GLM-4.5', 'zai-org/GLM-4.5-Air', 'zai-org/GLM-4.5V', 'zai-org/GLM-4.6V-Flash', 'zai-org/GLM-5.1'].includes(id));
     expect(await provider.getAvailableModels()).toEqual(available); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe('moonshotai/Kimi-K2.7-Code'); expect(providers.ProviderFactory.has('huggingface')).toBe(false);
     const row = getProviderPublishedModel('anthropic', mini, provider)!;
-    expect(row).toMatchObject({ name: 'MiniMax-M3', api: 'openai-completions', contextWindow: 524288, maxOutputTokens: 512000, capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.3, outputPerMillion: 1.2, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } });
+    expect(row).toMatchObject({ name: 'MiniMax-M3', api: 'openai-completions', contextWindow: 1048576, maxOutputTokens: 512000, capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.23, outputPerMillion: 0.96, cacheReadPerMillion: 0.05, cacheWritePerMillion: 0 } });
     row.contextWindow = 1; row.pricing!.inputPerMillion = 99; row.thinkingLevelMap!.high = 'foreign';
-    expect(getProviderPublishedModel('anthropic', mini, provider)).toMatchObject({ contextWindow: 524288, maxOutputTokens: 512000, thinkingLevelMap: { off: 'off', high: 'high', xhigh: null, max: null } });
-    expect(getProviderPublishedModel('anthropic', unknown, provider)?.pricing).toBeUndefined(); expect(getProviderPublishedModel('anthropic', 'thinkingmachines/Inkling-Small', provider)).toMatchObject({ contextWindow: 524288, maxOutputTokens: 1048576 });
+    expect(getProviderPublishedModel('anthropic', mini, provider)).toMatchObject({ contextWindow: 1048576, maxOutputTokens: 512000, thinkingLevelMap: { off: 'off', high: 'high', xhigh: null, max: null } });
+    expect(getProviderPublishedModel('anthropic', unknown, provider)?.pricing).toMatchObject({ inputPerMillion: 0.0605, outputPerMillion: 0.4 }); expect(getProviderPublishedModel('anthropic', 'thinkingmachines/Inkling-Small', provider)).toMatchObject({ contextWindow: 524288, maxOutputTokens: 1048576 });
     expect(getProviderPublishedModel('anthropic', 'claude-sonnet-4-6', provider)).toBeUndefined(); expect(getSupportedThinkingLevels('anthropic', sparse, undefined, provider)).toEqual(['low','medium','xhigh']);
     expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(available); expect(calls).toEqual([]);
+  });
+
+  it('keeps new Hugging Face profiles chat-only and distinguishes absent effort, mandatory off clamps and explicit none', async () => {
+    const { calls, baseUrl } = await fixture(), provider = new providers.HuggingFaceProvider({ type: 'huggingface', apiKey: 'disposable', baseUrl });
+    const added = providers.HUGGINGFACE_MODELS.slice(78);
+    expect(added).toHaveLength(38);
+    for (const { id: model } of added) {
+      provider.setConfiguredModel(model);
+      expect(provider.getSpecializedModels()).toEqual([]);
+      await expect(provider.classify({ model, input: 'probe', labels: ['safe', 'other'] })).rejects.toThrow('Hugging Face classifier is not supported.');
+      await expect(provider.classifyQuestions({ model, state: {}, questions: { ok: { type: 'boolean', prompt: 'OK?' } } })).rejects.toThrow('Hugging Face classifier is not supported.');
+    }
+    expect(calls).toEqual([]);
+    for (const model of ['Amazon-FMR/Ergo', 'tencent/Hy4', 'Qwen/Qwen3.8-Flash-Next']) {
+      for (const thinking of [undefined, 'off', 'high'] as const) await provider.chat([message], { model, thinking });
+    }
+    expect(calls.map(call => call.body.reasoning_effort)).toEqual([undefined, 'low', 'high', 'none', 'none', 'high', undefined, 'low', 'xhigh']);
+    await provider.chat([message], { model: 'MiniMaxAI/MiniMax-M2.5', maxTokens: 65536 });
+    await expect(provider.chat([message], { model: 'MiniMaxAI/MiniMax-M2.5', maxTokens: 65537 })).rejects.toThrow('Invalid Hugging Face output limit.');
+    expect(calls).toHaveLength(10);
   });
 
   it('owns system/store/effort/non-strict tools/max-completion fields regardless of aliases or shared vendor names', async () => {
@@ -223,10 +243,10 @@ describe('explicit native Hugging Face C SDK', () => {
     expect(provider.getConfiguredModel()).toBe(operation === 'stream' ? unknown : first);
   });
 
-  it('captures physical model and known or unknown prices before awaited callbacks and withdrawal', async () => {
+  it('captures physical model and updated prices before awaited callbacks and withdrawal', async () => {
     const { baseUrl } = await fixture(), provider = new providers.HuggingFaceProvider({ type: 'operator', apiKey: 'disposable', baseUrl }); const seen: string[] = []; let completed: unknown;
     await provider.streamChat([message],async (_text,event) => { await Promise.resolve(); seen.push(event!.type); provider.setConfiguredModel(unknown); },value => { completed = value; }); expect(seen).toEqual(['reasoning_delta','text_delta']); expect(completed).toMatchObject({ model: 'moonshotai/Kimi-K2.7-Code', api: 'openai-completions', usage: { costUsd: (5 * 0.6 + 2 * 3 + 4 * 0.12) / 1e6 } });
-    const unpriced = await provider.chat([message]); expect(unpriced.usage).toMatchObject({ promptTokens: 5, completionTokens: 2, totalTokens: 12 }); expect(unpriced.usage?.costUsd).toBeUndefined();
+    const flash = await provider.chat([message]); expect(flash.usage).toMatchObject({ promptTokens: 5, completionTokens: 2, totalTokens: 12 }); expect(flash.usage?.costUsd).toBeCloseTo((5 * 0.0605 + 2 * 0.4) / 1e6, 12);
     const abort = new AbortController(), done = vi.fn(), failed = vi.fn(), withdrawn: string[] = []; await provider.streamChat([message],async (_text,event) => { withdrawn.push(event!.type); await Promise.resolve(); abort.abort(); },done,failed,{ signal: abort.signal }); expect(withdrawn).toEqual(['reasoning_delta']); expect(done).not.toHaveBeenCalled(); expect(failed).toHaveBeenCalledOnce(); expect(failed.mock.calls[0][0].message).toBe('Hugging Face request aborted.');
   });
 

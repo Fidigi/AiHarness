@@ -88,6 +88,8 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
     id: 'native-zen-argon', dialect: 'opencode', name: 'Native Zen Argon', model: 'gemini-4-argon', count: 86 },
   { title: 'Settings imports Baseten Nemotron VL and sends a PNG with template thinking',
     id: 'native-baseten', dialect: 'baseten', name: 'Native Baseten', model: 'nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B', count: 23 },
+  { title: 'Settings imports Hugging Face Flash Next and sends a PNG with xhigh effort',
+    id: 'native-hf', dialect: 'huggingface', name: 'Native Hugging Face', model: 'Qwen/Qwen3.8-Flash-Next', count: 93 },
   { title: 'Settings imports Together Qwen4 Max and sends a PNG with binary reasoning',
     id: 'native-together', dialect: 'together', name: 'Native Together', model: 'Qwen/Qwen4-Max', count: 24 },
   { title: 'Settings imports Ant Ling vision and sends a PNG with unknown pricing',
@@ -116,7 +118,8 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
   const ling = model === 'Ling-3.2-flash', png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
   const together = nativeDialect === 'together', baseten = nativeDialect === 'baseten';
   const kimi = model === 'kimi-k3.1-pro';
-  const completions = hy4 || gateway || qwen || seaglass || ling || together || baseten || kimi;
+  const hf = nativeDialect === 'huggingface';
+  const completions = hy4 || gateway || qwen || seaglass || ling || together || baseten || kimi || hf;
   const pair = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `private-web-gateway-${index}` }));
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
   const previous = names.map(name => process.env[name]);
@@ -189,13 +192,14 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
     expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: id, model, thinking: messages ? 'off' : qwen ? 'low' : 'high', toolPreset: 'chat-only' } } })).status()).toBe(200);
     await page.reload(); await closeSettings(page); await page.getByRole('button', { name: 'New chat', exact: true }).click();
     const composer = page.getByRole('textbox', { name: 'Message composer' });
-    if (ling || together || baseten) await page.locator('input[type="file"][accept*="image"]').setInputFiles({ name: 'pixel.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    if (ling || together || baseten || hf) await page.locator('input[type="file"][accept*="image"]').setInputFiles({ name: 'pixel.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
     await composer.fill('Native mixed request'); await composer.press('Enter');
     await expect(page.locator('.message.assistant')).toContainText('Native mixed Settings reply.');
-    if (ling || together || baseten) expect(JSON.stringify(calls[0].body.messages)).toContain(`data:image/png;base64,${png}`);
+    if (ling || together || baseten || hf) expect(JSON.stringify(calls[0].body.messages)).toContain(`data:image/png;base64,${png}`);
     expect(calls).toHaveLength(1); expect(calls[0]).toMatchObject(ling ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, thinking: { type: 'enabled' } } }
       : messages ? { key, url: '/owned/v1/messages', body: { model, thinking: { type: 'adaptive' }, output_config: { effort: fireworks ? 'minimal' : 'low' } } }
       : baseten ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, chat_template_args: { enable_thinking: true } } }
+      : hf ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, store: false, reasoning_effort: 'xhigh' } }
       : together ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, reasoning: { enabled: true } } }
       : qwen ? { key: `Bearer ${key}`, url: '/owned/chat/completions', body: { model, enable_thinking: true, reasoning_effort: 'low' } }
       : gateway ? { key: `Bearer ${key}`, url: '/owned/compat/chat/completions', body: { model } } : hy4 || seaglass || kimi ? { key: `Bearer ${key}`, url: '/owned/v1/chat/completions', body: { model, reasoning_effort: 'high' } }

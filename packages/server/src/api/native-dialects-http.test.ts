@@ -63,14 +63,18 @@ it('runs selected Zen, Go, Baseten and auxiliary Zen classifiers after an authen
   } finally { await stop(); await wire.close(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30000);
 
-it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks', 'Kimi'])('uses newly composed %s dialects through authenticated HTTP, rotation and encrypted restart', async group => {
+it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks', 'Kimi', 'Hugging Face'])('uses newly composed %s dialects through authenticated HTTP, rotation and encrypted restart', async group => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-dialects-http-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
   const gatewayChat = 'workers-ai/@cf/openai/gpt-oss-120b';
   const phone = group === 'Cloudflare PhoneLLM';
   const fireworks = group === 'Fireworks';
   const kimi = group === 'Kimi';
-  const profiles = kimi ? [
+  const hf = group === 'Hugging Face';
+  const profiles = hf ? [
+    { dialect: 'huggingface', name: 'hf-flash-next', model: 'Qwen/Qwen3.8-Flash-Next', api: 'c', count: 93 },
+    { dialect: 'huggingface', name: 'hf-hy4', model: 'tencent/Hy4', api: 'c', count: 93 },
+  ] : kimi ? [
     { dialect: 'opencode', name: 'zen-kimi', model: 'kimi-k3.1-pro', api: 'c', count: 86 },
     { dialect: 'fireworks', name: 'fw-kimi', model: 'accounts/fireworks/routers/kimi-k3p1-pro-us', api: 'c', count: 38 },
   ] : fireworks ? [
@@ -92,7 +96,7 @@ it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks', 'Kimi'])('uses newly com
     { dialect: 'opencode', name: 'zen-flash', model: 'deepseek-v4.1-flash', api: 'c', count: 86 },
     { dialect: 'opencode-go', model: 'hy4-flash', api: 'c', count: 33 },
     { dialect: 'opencode-go', name: 'go-argon', model: 'gemini-4-argon', api: 'g', count: 33 },
-    { dialect: 'huggingface', model: 'Qwen/Qwen3.8-2.4T-A95B', api: 'c', count: 55 },
+    { dialect: 'huggingface', model: 'Qwen/Qwen3.8-2.4T-A95B', api: 'c', count: 93 },
     { dialect: 'meta', model: 'muse-spark-1.3', api: 'r', count: 6 },
     { dialect: 'qwen-token-plan', model: 'qwen3.8-flash', api: 'c', count: 21 },
     { dialect: 'qwen-token-plan-cn', model: 'deepseek-v4-flash-0731', api: 'c', count: 21 },
@@ -123,6 +127,10 @@ it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks', 'Kimi'])('uses newly com
         expect(body).toMatchObject({ model, enable_thinking: false, max_completion_tokens: 16384 });
         expect(body).not.toHaveProperty('reasoning_effort');
       } else if (profile.dialect === 'qwen-token-plan') expect(body).toMatchObject({ enable_thinking: true, reasoning_effort: 'low' });
+      if (profile.dialect === 'huggingface') {
+        expect(body).toMatchObject({ store: false, reasoning_effort: model === 'tencent/Hy4' ? 'none' : 'low' });
+        expect(body).not.toHaveProperty('max_completion_tokens');
+      }
       if (profile.dialect === 'nvidia') {
         expect(request.headers['nvcf-poll-seconds']).toBe('3600'); expect(body.max_tokens).toBe(65536);
         expect(body).not.toHaveProperty('thinking'); expect(body).not.toHaveProperty('reasoning_effort');
@@ -259,6 +267,8 @@ it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks', 'Kimi'])('uses newly com
           const message = state.session.messages.at(-1);
           expect(message).toMatchObject({ content: 'native-http-ok', provider: id, model: profile.model });
           if (fireworks) expect(message.usage.costUsd).toBeCloseTo(profile.api === 'a' ? 0.0000011 : 0.000005, 14);
+          if (profile.dialect === 'huggingface') expect(message.usage.costUsd).toBeCloseTo(
+            (profile.name === 'hf-hy4' ? 5.837 : profile.name === 'hf-flash-next' ? 1.1 : 14) / 1e6, 14);
           if (phone) expect(message.usage.costUsd).toBeCloseTo(0.00000048, 14);
           if (profile.name === 'cf-opus') expect(message.usage.costUsd).toBeCloseTo(0.000036, 12);
           if (profile.name === 'vercel-sonnet') expect(message.usage.costUsd).toBeCloseTo(0.000009, 12);
@@ -288,7 +298,7 @@ it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks', 'Kimi'])('uses newly com
       await stop();
     }
     expect(fixtureError).toBeUndefined();
-    if (phone || fireworks || kimi) {
+    if (phone || fireworks || kimi || hf) {
       expect(calls).toHaveLength(6);
       for (const profile of profiles) expect(calls.filter(call => call.model === profile.model)).toHaveLength(3);
     } else {

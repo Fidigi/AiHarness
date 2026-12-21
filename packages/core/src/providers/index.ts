@@ -1584,10 +1584,19 @@ export class HuggingFaceProvider extends OpenAiProvider {
   }
   override getSpecializedModels(): SpecializedModel[] {
     const profile = huggingfaceProfile(this.getConfiguredModel()!);
+    if (profile.chatOnly) return [];
     return [{ id: `${profile.id}:classifier`, model: profile.id, name: profile.name, provider: this.getProviderType(), type: 'classifier', virtual: true,
       api: profile.api, contextWindow: profile.contextWindow, ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}), imageInput: profile.declaredInput.includes('image') }];
   }
   override async generateImages(_request: ImageGenerationRequest, _options?: SpecializedModelOptions): Promise<ImageGenerationResult> { throw new Error('Image model or options are not supported.'); }
+  override async classify(request: ClassificationRequest, options?: SpecializedModelOptions): Promise<ClassificationResult> {
+    if (huggingfaceProfile(request.model).chatOnly) throw new Error('Hugging Face classifier is not supported.');
+    return super.classify(request, options);
+  }
+  override async classifyQuestions(request: QuestionClassificationRequest, options?: SpecializedModelOptions): Promise<QuestionClassificationResult> {
+    if (huggingfaceProfile(request.model).chatOnly) throw new Error('Hugging Face classifier is not supported.');
+    return super.classifyQuestions(request, options);
+  }
   protected override getChatUrl(): string { return this.endpoint; }
   protected override getHeaders(): Record<string, string> {
     try { const headers = new Headers(configuredHeaders(this.config)); headers.set('content-type', 'application/json'); headers.set('authorization', `Bearer ${this.config.apiKey}`); return Object.fromEntries(headers.entries()); }

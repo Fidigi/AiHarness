@@ -54,13 +54,14 @@ describe('emitted CLI HuggingFace composition', () => {
         const records = result.stdout.trim().split('\n').map(line => JSON.parse(line));
         expect(records.find(record => record.type === 'message_end' && record.message?.role === 'assistant')?.message.api).toBe(api);
         if (mode === 'rpc') {
-          const profile = { id: model, api, name: 'Qwen3.8 2.4T A95B', reasoning: true, input: ['text'], contextWindow: 262144, maxTokens: 131072,
-            cost: { input: 2.5, output: 6.25, cacheRead: 0, cacheWrite: 0 } };
+          const profile = { id: model, api, name: 'Qwen3.8 2.4T A95B', reasoning: true, input: ['text'], contextWindow: 1000000, maxTokens: 131072,
+            cost: { input: 2, output: 6, cacheRead: 0.25, cacheWrite: 0 } };
           expect(records.find(record => record.id === 'huggingface-state')?.data.model).toMatchObject(profile);
           expect(records.find(record => record.id === 'huggingface-state')?.data.thinkingLevel).toBe(thinking === 'off' ? 'low' : 'xhigh');
           expect(records.find(record => record.id === 'huggingface-levels')?.data.levels).toEqual(['low', 'medium', 'xhigh']);
           const models = records.find(record => record.id === 'huggingface-models')?.data.models;
-          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(55);
+          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(93);
+          expect(models).toContainEqual(expect.objectContaining({ provider, id: 'Qwen/Qwen3.8-Flash-Next', input: ['text', 'image'], maxTokens: 131072 }));
           expect(models).toContainEqual(expect.objectContaining({ provider, ...profile }));
         }
       }
@@ -73,7 +74,7 @@ describe('emitted CLI HuggingFace composition', () => {
       const entries = (await Promise.all((await readdir(sessions)).filter(name => name.endsWith('.jsonl')).map(name => readFile(path.join(sessions, name), 'utf8'))))
         .flatMap(text => text.trim().split('\n').map(line => JSON.parse(line)));
       expect(entries).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider, model, api,
-        usage: expect.objectContaining({ inputTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, outputTokens: 2, totalTokens: 12 }) }));
+        usage: expect.objectContaining({ inputTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, outputTokens: 2, totalTokens: 12, costUsd: expect.closeTo(0.000023, 12) }) }));
       expect(JSON.stringify(entries)).not.toContain(key);
     } finally { wire.closeAllConnections(); await new Promise<void>(resolve => wire.close(() => resolve())); await rm(root, { recursive: true, force: true }); }
   }, 30_000);
