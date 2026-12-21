@@ -25,7 +25,8 @@ export function prepareOpenRouterCompletion(body: Record<string, unknown>, optio
     : profile.thinkingLevelMap?.[level] !== null && (!['xhigh', 'max'].includes(level) || profile.thinkingLevelMap?.[level] !== undefined));
   const selected = clampPublishedThinkingLevel(requested, levels);
   delete body.reasoning_effort;
-  if (profile.reasoning) body.reasoning = { effort: profile.thinkingLevelMap?.[selected] ?? (selected === 'off' ? 'none' : selected) };
+  if (profile.chatOnly && options?.thinking === undefined && profile.thinkingLevelMap?.off === null) delete body.reasoning;
+  else if (profile.reasoning) body.reasoning = { effort: profile.thinkingLevelMap?.[selected] ?? (selected === 'off' ? 'none' : selected) };
   if (body.stream) body.stream_options = { include_usage: true };
   if (Array.isArray(body.messages)) {
     const history = messages.filter(message => message.role === 'assistant'); let assistant = 0;

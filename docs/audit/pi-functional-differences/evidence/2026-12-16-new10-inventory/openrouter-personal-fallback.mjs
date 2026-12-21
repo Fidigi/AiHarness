@@ -46,7 +46,8 @@ for (offers of [[previous, added], [added, previous]]) for (const explicit of [f
   const providers = createConfiguredProviders({ OPENROUTER_API_KEY: key });
   const { provider } = await resolveStartupProvider(providers, explicit ? { provider: 'openrouter', model: previous } : {},
     { AI_HARNESS_DEFAULT_PROVIDER: 'openrouter' });
-  requested = previous; assert.equal(provider.getConfiguredModel(), requested);
+  requested = process.argv.includes('--approved') && !explicit ? added : previous;
+  assert.equal(provider.getConfiguredModel(), requested);
   let result;
   await provider.streamChat([{ ...user, id: 'u', timestamp: new Date(0) }], () => {}, value => { result = value; }, e => { throw e; }, { maxTokens: 64 });
   assert.equal(result.model, requested); assert.equal(result.content, 'done');

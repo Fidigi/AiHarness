@@ -547,7 +547,7 @@ describe('ProviderRegistryService', () => {
     expect(proxy.getAgentProvider('router-native')?.getModelApi?.(c)).toBe('openai-completions');
     await expect(service.testProvider('router-native')).rejects.toMatchObject({ status: 409 });
     const beforeImport = service.getModels().filter(entry => entry.provider === 'router-native');
-    const imported = await service.importProviderModels('router-native'); expect(imported).toHaveLength(371);
+    const imported = await service.importProviderModels('router-native'); expect(imported).toHaveLength(405);
     for (const entry of beforeImport) expect(imported.find(model => model.id === entry.id)).toEqual(entry);
     expect(imported.find(entry => entry.id === 'openai/gpt-4o')).toMatchObject({ name: 'OpenAI: GPT-4o', contextWindow: 128000, maxOutputTokens: 16384,
       capabilities: { reasoning: false, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 2.5, outputPerMillion: 10, cacheReadPerMillion: 1.25, cacheWritePerMillion: 0 } });
@@ -572,7 +572,7 @@ describe('ProviderRegistryService', () => {
     expect(await readFile(path.join(root, 'secrets.enc'), 'utf8')).toBe(secrets);
     expect(restoredProxy.getAgentProvider('router-native')).toBeUndefined();
     expect(restoredProxy.getAgentProvider('router-renamed')?.getModelApi?.(a)).toBe('anthropic-messages');
-    expect(restored.getModels().filter(model => model.provider === 'router-renamed')).toHaveLength(371);
+    expect(restored.getModels().filter(model => model.provider === 'router-renamed')).toHaveLength(405);
     await restored.disconnect('router-renamed'); await restored.load();
     expect(restoredProxy.getAgentProvider('router-renamed')).toBeUndefined();
     expect(restored.listProviders()).toContainEqual(expect.objectContaining({ id: 'router-renamed', configured: false }));

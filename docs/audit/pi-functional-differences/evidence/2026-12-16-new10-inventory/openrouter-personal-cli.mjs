@@ -32,5 +32,5 @@ try {
     const { stdout, stderr } = await invocation;
     assert.equal(stdout.trim(), 'done'); assert.equal(stderr, '');
   }
-  assert.deepEqual(calls, ['list', previous, 'list', previous]); console.log('OpenRouter personal fallback CLI OK');
+  assert.deepEqual(calls, ['list', process.argv.includes('--approved') ? added : previous, 'list', previous]); console.log('OpenRouter personal fallback CLI OK');
 } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); await rm(root, { force: true, recursive: true }); }

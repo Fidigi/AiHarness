@@ -265,7 +265,7 @@ describe('native OpenRouter Chat Completions', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('OpenRouter chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', ...(profile.compat?.requiresReasoningContentOnAssistantMessages ? { reasoning_content: '' } : {}), tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }] }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(1032); expect(refusals).toBe(476);
+    expect(calls).toHaveLength(1136); expect(refusals).toBe(508);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -277,13 +277,29 @@ describe('native OpenRouter Chat Completions', () => {
     expect(calls).toHaveLength(6);
   });
 
-  it('owns 377 C projections without inheriting A/I/T or ambiguous zero prices', async () => {
+  it('keeps new OpenRouter chats out of direct and virtual classification on both adapters', async () => {
+    const { baseUrl, calls } = await fixture();
+    const additions = providers.OPENROUTER_COMPLETION_MODELS.slice(377);
+    expect(additions).toHaveLength(34);
+    for (const Ctor of [providers.OpenRouterCompletionsProvider, providers.OpenRouterProvider]) {
+      const provider = new Ctor({ type: 'operator-router', apiKey: 'disposable-router', baseUrl });
+      for (const { id: model } of additions) {
+        provider.setConfiguredModel(model);
+        expect(provider.getSpecializedModels().some(row => row.virtual)).toBe(false);
+        await expect(provider.classify({ model, input: 'probe', labels: ['safe', 'other'] })).rejects.toThrow('OpenRouter classifier is not supported.');
+        await expect(provider.classifyQuestions({ model, state: {}, questions: { ok: { type: 'boolean', prompt: 'OK?' } } })).rejects.toThrow('OpenRouter classifier is not supported.');
+      }
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it('owns 411 C projections without inheriting A/I/T or ambiguous zero prices', async () => {
     expect(providers).toHaveProperty('OpenRouterCompletionsProvider');
     const provider = new providers.OpenRouterCompletionsProvider({ type: 'operator-router', apiKey: 'disposable-router' });
-    expect(providers.OPENROUTER_COMPLETION_MODELS).toHaveLength(377);
+    expect(providers.OPENROUTER_COMPLETION_MODELS).toHaveLength(411);
     expect(Object.isFrozen(providers.OPENROUTER_COMPLETION_MODELS)).toBe(true);
-    expect(providers.OPENROUTER_COMPLETION_MODELS.filter(profile => profile.pricing === undefined)).toHaveLength(21);
-    expect(await provider.getAvailableModels()).toHaveLength(355); expect(provider.canDiscoverModels()).toBe(false);
+    expect(providers.OPENROUTER_COMPLETION_MODELS.filter(profile => profile.pricing === undefined)).toHaveLength(25);
+    expect(await provider.getAvailableModels()).toHaveLength(389); expect(provider.canDiscoverModels()).toBe(false);
     expect(provider.getModelApi()).toBe('openai-completions');
     expect(provider.getSpecializedModels().filter(profile => profile.type === 'image')).toEqual([]);
     expect(provider.getSpecializedModels()[0]).toMatchObject({ api: 'openai-completions', virtual: true });
@@ -333,7 +349,7 @@ describe('native OpenRouter Chat Completions', () => {
       expect(Object.isFrozen(profile.declaredInput)).toBe(true); expect(Object.isFrozen(profile.declaredPricing)).toBe(true);
       for (const tier of profile.declaredPricing.tiers ?? []) expect(Object.isFrozen(tier)).toBe(true);
     }
-    expect(calls).toHaveLength(377);
+    expect(calls).toHaveLength(411);
     const before = provider.getConfiguredModel(); expect(() => provider.setConfiguredModel('future/unknown')).toThrow('OpenRouter chat model is not supported.');
     expect(provider.getConfiguredModel()).toBe(before);
   });

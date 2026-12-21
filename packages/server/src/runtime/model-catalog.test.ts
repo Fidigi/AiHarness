@@ -145,7 +145,7 @@ describe('ModelCatalogService', () => {
   });
 
   it.each([
-    { kind: 'OpenRouter', create: () => new OpenRouterProvider({ type: 'mistral', apiKey: 'private-profile-token' }), count: 371,
+    { kind: 'OpenRouter', create: () => new OpenRouterProvider({ type: 'mistral', apiKey: 'private-profile-token' }), count: 405,
       id: 'anthropic/claude-sonnet-4.6', name: 'Anthropic: Claude Sonnet 4.6', api: 'anthropic-messages', contextWindow: 1000000, maxOutputTokens: 128000,
       pricing: { inputPerMillion: 3, outputPerMillion: 15, cacheReadPerMillion: 0.3, cacheWritePerMillion: 3.75 } },
     { kind: 'Cloudflare', create: () => new CloudflareWorkersAiMixedProvider({ type: 'mistral', apiKey: 'private-profile-token', accountId: 'explicit' }), count: 10,
@@ -175,7 +175,7 @@ describe('ModelCatalogService', () => {
     proxy.setCustomProvider('router-review', provider);
     const custom: CustomModelDefinition[] = [], catalog = new ModelCatalogService(proxy, () => custom);
     const models = async (refresh = false) => (await catalog.getCatalog(refresh)).find(row => row.provider === 'router-review')!.models;
-    expect(await models(true)).toHaveLength(371); expect(fetch).not.toHaveBeenCalled();
+    expect(await models(true)).toHaveLength(405); expect(fetch).not.toHaveBeenCalled();
     await provider.refreshUserModels();
     expect(await models()).toMatchObject([{ id, available: true, contextWindow: 64000, maxOutputTokens: 9000, pricing: { inputPerMillion: 3, outputPerMillion: 15 } }]);
     custom.push({ key: `router-review:${id}`, provider: 'router-review', id, name: 'Operator metadata', contextWindow: 777,
@@ -189,7 +189,7 @@ describe('ModelCatalogService', () => {
     expect(fetch).toHaveBeenCalledTimes(2); expect(fetch.mock.calls.every(([url]) => String(url) === 'https://openrouter.ai/api/v1/models/user')).toBe(true);
     expect(JSON.stringify(await models())).not.toContain('synthetic-catalogue-key');
     proxy.setCustomProvider('router-review', new OpenRouterProvider({ type: 'router-review', apiKey: 'synthetic-replacement' }));
-    expect(await models()).toHaveLength(371); expect(fetch).toHaveBeenCalledTimes(2);
+    expect(await models()).toHaveLength(405); expect(fetch).toHaveBeenCalledTimes(2);
     expect((await models()).find(row => row.id === id)).toMatchObject({ source: 'custom', name: 'Operator metadata', available: true, contextWindow: 777 });
   });
 

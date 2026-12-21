@@ -40,7 +40,7 @@ import { OPENROUTER_COMPLETION_MODELS } from './openrouter-completions-metadata.
 export { OPENROUTER_COMPLETION_MODELS } from './openrouter-completions-metadata.js';
 import { openRouterCompletionProfile, prepareOpenRouterCompletion, openRouterCompletionReasoning, openRouterCompletionUsage, validateOpenRouterCompletion, openRouterCompletionStreamValidator, OPENROUTER_CHAT_ONLY_VISION } from './openrouter-completions.js';
 import { OpenRouterFinish, isOpenRouterFinishError, openRouterFinishReplies, openRouterImageDispatch } from './openrouter-finish.js';
-import { bindOpenRouterUserModel, openRouterUserModel, readOpenRouterUserModels, type OpenRouterUserModel } from './openrouter-user-models.js';
+import { bindOpenRouterUserModel, openRouterPersonalFallback, openRouterUserModel, readOpenRouterUserModels, type OpenRouterUserModel } from './openrouter-user-models.js';
 import { FIREWORKS_MODELS, fireworksProfile, fireworksBase, fireworksHeaders, prepareFireworksMessage, prepareFireworksChat, prepareFireworksOutputBudget, fireworksUsage, mergeFireworksUsage, fireworksReasoning, validateFireworksMessage, validateFireworksChat, fireworksMessageText, fireworksStreamValidator, fireworksFailure } from './fireworks.js';
 export { FIREWORKS_MODELS } from './fireworks.js';
 import { TOGETHER_MODELS, togetherProfile, prepareTogetherChat, togetherUsage, togetherReasoning, validateTogetherChat, togetherStreamValidator } from './together.js';
@@ -2379,6 +2379,7 @@ export class OpenRouterCompletionsProvider extends OpenAiProvider {
   override async getAvailableModels(): Promise<string[]> { return currentChatProfiles('openrouter', OPENROUTER_COMPLETION_MODELS).map(profile => profile.id); }
   override getSpecializedModels(): SpecializedModel[] {
     const profile = openRouterCompletionProfile(this.getConfiguredModel()!);
+    if (profile.chatOnly) return [];
     return [{ id: `${profile.id}:classifier`, type: 'classifier', provider: this.getProviderType(), model: profile.id, virtual: true,
       name: profile.name, api: profile.api, contextWindow: profile.contextWindow,
       ...(profile.id !== OPENROUTER_CHAT_ONLY_VISION && profile.declaredInput.includes('image') ? { imageInput: true } : {}),
@@ -2388,6 +2389,14 @@ export class OpenRouterCompletionsProvider extends OpenAiProvider {
   }
   override async generateImages(_request: ImageGenerationRequest, _options?: SpecializedModelOptions): Promise<ImageGenerationResult> {
     throw new Error('Image model or options are not supported.');
+  }
+  override async classify(request: ClassificationRequest, options?: SpecializedModelOptions): Promise<ClassificationResult> {
+    if (openRouterCompletionProfile(request.model).chatOnly) throw new Error('OpenRouter classifier is not supported.');
+    return super.classify(request, options);
+  }
+  override async classifyQuestions(request: QuestionClassificationRequest, options?: SpecializedModelOptions): Promise<QuestionClassificationResult> {
+    if (openRouterCompletionProfile(request.model).chatOnly) throw new Error('OpenRouter classifier is not supported.');
+    return super.classifyQuestions(request, options);
   }
   protected override getChatUrl(): string { return this.endpoint; }
   protected override getHeaders(options?: ChatOptions): Record<string, string> {
@@ -7593,7 +7602,7 @@ export class OpenRouterProvider extends AiProvider {
   override getConfiguredModel(): string | undefined {
     const configured = super.getConfiguredModel(), current = this.currentUserModels();
     if (!current || configured && current.has(configured)) return configured;
-    return this.explicitModel ? undefined : this.getPublishedModels()[0]?.id;
+    return this.explicitModel ? undefined : openRouterPersonalFallback(current);
   }
   override getPublishedModels(): readonly PublishedModelMetadata[] { return this.#publishedModels(); }
   #publishedModels(model?: string): readonly PublishedModelMetadata[] {
@@ -7634,7 +7643,8 @@ export class OpenRouterProvider extends AiProvider {
     const images = () => new OpenRouterImagesProvider({ ...native, baseUrl: this.imageBase }).getSpecializedModels();
     if (type === 'image') return images();
     const model = this.getConfiguredModel(), profile = model ? this.getPublishedModels().find(profile => profile.id === model) : undefined;
-    const virtual: SpecializedModel[] = profile ? [{ id: `${profile.id}:classifier`, type: 'classifier', provider: this.getProviderType(), model: profile.id, virtual: true,
+    const chatOnly = OPENROUTER_COMPLETION_MODELS.some(row => row.id === model && row.chatOnly);
+    const virtual: SpecializedModel[] = profile && !chatOnly ? [{ id: `${profile.id}:classifier`, type: 'classifier', provider: this.getProviderType(), model: profile.id, virtual: true,
       name: profile.name, api: profile.api, contextWindow: profile.contextWindow, ...(profile.id !== OPENROUTER_CHAT_ONLY_VISION && profile.capabilities.imageInput ? { imageInput: true } : {}), ...(profile.pricing ? { pricing: { ...profile.pricing } } : {}) }] : [];
     const classifiers = new OpenRouterClassifiersProvider(native).getSpecializedModels();
     if (type === 'classifier') return [...virtual, ...classifiers];

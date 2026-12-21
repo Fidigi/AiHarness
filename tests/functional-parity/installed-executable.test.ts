@@ -3621,8 +3621,18 @@ it('dispatches native OpenAI Decisions through installed declarations, images an
 }, 60_000);
 
 // Keep archived payloads and seeds; new replies use the current tariff, not the capture date's price.
-const openRouterChatRows = `completions.rows.map(row => row.model !== '~z-ai/glm-latest' ? row :
-  { ...row, published: { ...row.published, cost: { input: 0.7, output: 2.2, cacheRead: 0.13, cacheWrite: 0 } } })`;
+const openRouterChatRows = `(() => {
+  const rates = new Map(OPENROUTER_COMPLETION_MODELS.map(row => [row.id, row.declaredPricing]));
+  const rows = completions.rows.map(row => {
+    const { inputPerMillion: input, outputPerMillion: output, cacheReadPerMillion: cacheRead, cacheWritePerMillion: cacheWrite } = rates.get(row.model);
+    return { ...row, published: { ...row.published, cost: { input, output, cacheRead, cacheWrite } } };
+  });
+  // Archived order, replacing only the pinned 1.8 delta's base rates.
+  const tuples = rows.map(row => [row.model, ...Object.values(row.published.cost)]);
+  assert.equal(process.getBuiltinModule('node:crypto').createHash('sha256').update(JSON.stringify(tuples)).digest('hex'),
+    '8b8dd48be63748b72820f307e37375fe23ca0737bd073a7d0e208a86d4c7ee8c');
+  return rows;
+})()`;
 
 it('dispatches native OpenRouter C through installed declarations, reasoning, tools and virtual classification', async () => {
   await writeFile(path.join(consumer, 'router-completions-public.ts'), `
@@ -3674,8 +3684,8 @@ it('dispatches native OpenRouter C through installed declarations, reasoning, to
       const model = '~anthropic/claude-fable-latest';
       const provider = new OpenRouterCompletionsProvider({ type: 'azure', apiKey: 'disposable-installed-key', model,
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/proxy/api/v1/chat/completions' });
-      assert.equal(OPENROUTER_COMPLETION_MODELS.length, 377); assert.equal(provider.canDiscoverModels(), false);
-      assert.equal((await provider.getAvailableModels()).length, 355);
+      assert.equal(OPENROUTER_COMPLETION_MODELS.length, 411); assert.equal(provider.canDiscoverModels(), false);
+      assert.equal((await provider.getAvailableModels()).length, 389);
       const result = await provider.chat([], { thinking: 'max', sessionId: 'installed-session' });
       assert.equal(result.api, 'openai-completions'); assert.equal(result.reasoning, 'Plan'); assert.equal(result.rawStopReason, 'stop.VENDOR_CODE_9');
       assert.deepEqual(result.usage, { promptTokens: 5, completionTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12,
@@ -3844,7 +3854,7 @@ it('dispatches mixed OpenRouter A/C/I/T through one installed SDK without overla
     import { readFile } from 'node:fs/promises';
     import { createServer } from 'node:http';
     import { fileURLToPath } from 'node:url';
-    import { OpenRouterProvider, SpecializedModels, ProviderFactory, getProviderPublishedModels, closeProviderNetworkDispatchers } from '@ai-harness/core';
+    import { OpenRouterProvider, OPENROUTER_COMPLETION_MODELS, SpecializedModels, ProviderFactory, getProviderPublishedModels, closeProviderNetworkDispatchers } from '@ai-harness/core';
     assert.ok(fileURLToPath(import.meta.resolve('@ai-harness/core')).startsWith(${JSON.stringify(path.join(consumer, 'node_modules', '@ai-harness', 'core') + path.sep)}));
     const calls = [], overlap = 'google/gemini-3-pro-image', a = 'anthropic/claude-sonnet-4.6'; let privateReply;
     const completions = JSON.parse(await readFile(new URL('./openrouter-continuation-reference-completions.json', import.meta.url), 'utf8'));
@@ -3865,8 +3875,8 @@ it('dispatches mixed OpenRouter A/C/I/T through one installed SDK without overla
     try {
       const provider = new OpenRouterProvider({ type: 'azure', apiKey: 'disposable-installed-key', model: overlap,
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/proxy/api/v1' });
-      assert.equal(provider.canDiscoverModels(), false); assert.equal((await provider.getAvailableModels()).length, 371);
-      const profiles = getProviderPublishedModels(provider); assert.equal(profiles.length, 371); assert.equal(profiles.filter(model => model.pricing === undefined).length, 20);
+      assert.equal(provider.canDiscoverModels(), false); assert.equal((await provider.getAvailableModels()).length, 405);
+      const profiles = getProviderPublishedModels(provider); assert.equal(profiles.length, 405); assert.equal(profiles.filter(model => model.pricing === undefined).length, 24);
       const profile = profiles.find(model => model.id === a); assert.equal(profile.name, 'Anthropic: Claude Sonnet 4.6'); assert.equal(profile.contextWindow, 1000000);
       assert.equal(profile.api, 'anthropic-messages'); assert.deepEqual(profile.pricing, { inputPerMillion: 3, outputPerMillion: 15, cacheReadPerMillion: 0.3, cacheWritePerMillion: 3.75 });
       assert.ok(profiles.every(model => !model.pricing || !('tiers' in model.pricing))); assert.equal(calls.length, 0);

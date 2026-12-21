@@ -60,7 +60,9 @@ test('explicit mixed OpenRouter is saved in Settings, routes native A/C and relo
     expect((await page.request.post(`${base}/api/provider-registry/auth/router-native/test`, { data: {} })).status()).toBe(409); expect(calls).toEqual([]);
     const [imported] = await Promise.all([page.waitForResponse(response => response.url().endsWith('/api/provider-registry/custom/router-native/import-models')),
       card.getByRole('button', { name: 'Import models', exact: true }).click()]);
-    expect(imported.status()).toBe(200); const catalogue = await imported.json(); expect(catalogue).toHaveLength(371); expect(calls).toEqual([]);
+    expect(imported.status()).toBe(200); const catalogue = await imported.json(); expect(catalogue).toHaveLength(405); expect(calls).toEqual([]);
+    expect(catalogue).toContainEqual(expect.objectContaining({ id: 'amazon/ergo-1.0', contextWindow: 1048568, maxOutputTokens: 131072,
+      capabilities: { reasoning: true, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 1, outputPerMillion: 3, cacheReadPerMillion: 0.03, cacheWritePerMillion: 0 } }));
     expect(catalogue).toContainEqual(expect.objectContaining({ id: glm, capabilities: expect.objectContaining({ imageInput: true }),
       pricing: { inputPerMillion: 0.7, outputPerMillion: 2.2, cacheReadPerMillion: 0.13, cacheWritePerMillion: 0 } }));
     await page.goto(`${base}/settings?cwd=${encodeURIComponent(cwd)}#custom-models`); await page.reload();

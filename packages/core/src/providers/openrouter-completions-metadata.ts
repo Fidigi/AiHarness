@@ -9,6 +9,7 @@ export interface OpenRouterCompletionProfile {
   readonly contextWindow: number;
   readonly maxOutputTokens: number;
   readonly reasoning: boolean;
+  readonly chatOnly?: true;
   readonly declaredInput: readonly ('text' | 'image')[];
   readonly thinkingLevelMap?: Readonly<Partial<Record<PublishedThinkingLevel, string | null>>>;
   readonly declaredPricing: Readonly<Required<ModelPricing> & { tiers?: readonly OpenRouterCompletionTier[] }>;
@@ -400,7 +401,103 @@ const rows: readonly OpenRouterCompletionProfile[] = [
   {"id":"z-ai/glm-5v-turbo","name":"Z.ai: GLM 5V Turbo","api":"openai-completions","contextWindow":202752,"maxOutputTokens":131072,"reasoning":true,"declaredInput":["text","image"],"declaredPricing":{"inputPerMillion":1.2,"outputPerMillion":4,"cacheReadPerMillion":0.24,"cacheWritePerMillion":0},"compat":{"supportsDeveloperRole":false,"thinkingFormat":"openrouter","supportsStrictMode":true,"sendSessionAffinityHeaders":true},"declaredInputLimits":{"images":{"resize":{"maxWidth":2000,"maxHeight":2000,"maxBytes":4718592,"jpegQuality":80}}}},
 ];
 
-export const OPENROUTER_COMPLETION_MODELS: readonly OpenRouterCompletionProfile[] = Object.freeze(rows.map(row => {
+function prices(inputPerMillion: number, outputPerMillion: number, cacheReadPerMillion: number, cacheWritePerMillion = 0) {
+  return { inputPerMillion, outputPerMillion, cacheReadPerMillion, cacheWritePerMillion };
+}
+const sol = { ...prices(5, 30, 0.5, 6.25), tiers: [{ inputTokensAbove: 272000, ...prices(10, 45, 1, 12.5) }] };
+const solBatch = { ...prices(2.5, 15, 0.25, 3.125), tiers: [{ inputTokensAbove: 272000, ...prices(5, 22.5, 0.5, 6.25) }] };
+// A rate update alone does not change a retained model's native capacity.
+const updates = new Map<string, Partial<Pick<OpenRouterCompletionProfile, 'declaredPricing' | 'contextWindow' | 'maxOutputTokens'>>>([
+  ['~deepseek/deepseek-flash-latest', { declaredPricing: prices(0.02, 0.2, 0.001), maxOutputTokens: 384000 }],
+  ['~deepseek/deepseek-pro-latest', { declaredPricing: prices(0.2863, 4.4, 0.29) }],
+  ['~deepseek/deepseek-v4-flash-latest', { declaredPricing: prices(0.0456, 0.27, 0.035) }],
+  ['~google/gemini-pro-latest', { declaredPricing: prices(4, 20, 0.2, 0.375) }],
+  ['~moonshotai/kimi-latest', { declaredPricing: prices(0.1453, 12.2894, 0.14) }],
+  ['~z-ai/glm-flash-latest', { declaredPricing: prices(0.0356, 0.0815, 0.03) }],
+  ['deepseek/deepseek-chat-v3-0324', { declaredPricing: prices(0.25, 1, 0), contextWindow: 163840, maxOutputTokens: 147456 }],
+  ['deepseek/deepseek-v4-flash-0731', { declaredPricing: prices(0.0456, 0.27, 0.035) }],
+  ['deepseek/deepseek-v4-pro', { declaredPricing: prices(0.888188, 1.5082, 0.2) }],
+  ['deepseek/deepseek-v4-pro-0813', { declaredPricing: prices(0.2863, 4.4, 0.29) }],
+  ['deepseek/deepseek-v4.1-flash', { declaredPricing: prices(0.051, 0.48, 0.018) }],
+  ['inclusionai/ling-3.1-flash', { declaredPricing: prices(0.075, 0.225, 0.015), contextWindow: 1048576 }],
+  ['meta-llama/llama-3.3-70b-instruct', { declaredPricing: prices(0.59, 0.79, 0.295), maxOutputTokens: 32768 }],
+  ['meta/muse-glimmer-30b', { declaredPricing: prices(0.25, 1.1, 0.03) }],
+  ['minimax/minimax-m2.5', { declaredPricing: prices(0.3, 1.2, 0.06), contextWindow: 65536, maxOutputTokens: 58982 }],
+  ['minimax/minimax-m2.7', { declaredPricing: prices(0.6, 1.8, 0), maxOutputTokens: 131072 }],
+  ['moonshotai/kimi-k2.7-code', { declaredPricing: prices(0.63, 3.5, 0.15) }],
+  ['nvidia/nemotron-3-ultra-550b-a55b', { declaredPricing: prices(0.5, 2.15, 0.1), maxOutputTokens: 235929 }],
+  ['nvidia/nemotron-3.5-lightning', { declaredPricing: prices(0.05, 0.16, 0.01), contextWindow: 1048576, maxOutputTokens: 943718 }],
+  ['openai/gpt-5.6-sol', { declaredPricing: sol }], ['openai/gpt-5.6-sol-pro', { declaredPricing: sol }],
+  ['openai/gpt-5.6-sol:batch', { declaredPricing: solBatch }], ['openai/gpt-5.6-sol-pro:batch', { declaredPricing: solBatch }],
+  ['openai/gpt-oss-120b', { declaredPricing: prices(0.03, 0.187, 0.03) }],
+  ['openai/gpt-oss-20b', { declaredPricing: prices(0.17, 0.36, 0.09), maxOutputTokens: 65536 }],
+  ['openai/gpt-oss-safeguard-20b', { declaredPricing: prices(0.17, 0.36, 0.09) }],
+  ['qwen/qwen3.5-397b-a17b', { declaredPricing: prices(0.5, 3.6, 0.3) }],
+  ['qwen/qwen3.5-9b', { declaredPricing: prices(0.085, 0.125, 0.0765), maxOutputTokens: 40960 }],
+  ['qwen/qwen3.6-27b', { declaredPricing: prices(0.25, 2, 0.025), maxOutputTokens: 65536 }],
+  ['qwen/qwen3.6-35b-a3b', { declaredPricing: prices(0.107, 0.804, 0.096) }],
+  ['qwen/qwen3.8-2.4t-a95b', { maxOutputTokens: 900000 }],
+  ['qwen/qwen3.8-27b', { declaredPricing: prices(0.06, 1.96, 0.059) }],
+  ['z-ai/glm-4.5-air', { declaredPricing: prices(0.2, 1.1, 0.03) }],
+  ['z-ai/glm-5.1', { declaredPricing: prices(1.4, 4.4, 0.26), contextWindow: 202752 }],
+  ['z-ai/glm-5.2', { declaredPricing: prices(0.007, 5.8, 0.006) }],
+  ['z-ai/glm-5.3', { declaredPricing: prices(0.0697, 1.4, 0.0689) }],
+  ['z-ai/glm-5.3-flash', { declaredPricing: prices(0.15, 0.5, 0.03) }],
+]);
+const lowHighMax = { off: null, minimal: null, low: 'low', medium: null, high: 'high', xhigh: null, max: 'max' };
+const noneLowHighMax = { ...lowHighMax, off: 'none' };
+const lowHigh = { ...lowHighMax, medium: 'medium', max: null };
+const lowXhigh = { ...lowHigh, xhigh: 'xhigh' };
+const lowMax = { ...lowXhigh, max: 'max' };
+const minimalMax = { ...lowMax, minimal: 'minimal' };
+const noneMax = { ...minimalMax, off: 'none' };
+const mandatory = { off: null };
+function chat(id: string, name: string, contextWindow: number, maxOutputTokens: number, vision: boolean,
+  declaredPricing: OpenRouterCompletionProfile['declaredPricing'], levels?: OpenRouterCompletionProfile['thinkingLevelMap'] | false): OpenRouterCompletionProfile {
+  return { id, name, api: 'openai-completions', chatOnly: true, contextWindow, maxOutputTokens, declaredPricing,
+    reasoning: levels !== false, ...(levels ? { thinkingLevelMap: levels } : {}), declaredInput: vision ? ['text', 'image'] : ['text'],
+    ...(vision ? { declaredInputLimits: { images: { resize: { maxWidth: 2000, maxHeight: 2000, maxBytes: 4718592, jpegQuality: 80 } } } } : {}),
+    compat: { thinkingFormat: 'openrouter', supportsStrictMode: true, sendSessionAffinityHeaders: true,
+      ...(['deepseek/deepseek-v4.1-flash-1017', 'deepseek/deepseek-v4.1-flash-1017:tee'].includes(id) ? { requiresReasoningContentOnAssistantMessages: true } : {}) } };
+}
+const additions = [
+  chat('~deepseek/deepseek-flash-latest:tee', 'DeepSeek: DeepSeek Flash Latest (TEE)', 1048576, 943718, true, prices(0.3, 1.2, 0.006), noneLowHighMax),
+  chat('~google/gemini-carbon-latest', 'Google: Gemini Carbon Latest', 1048576, 943718, true, prices(4, 20, 0.2, 0.375), lowHigh),
+  chat('~google/gemini-hydrogen-latest', 'Google: Gemini Hydrogen Latest', 1048576, 943718, true, prices(1.5, 7.5, 0.075, 0.083333), lowXhigh),
+  chat('~google/gemini-neon-latest', 'Google: Gemini Neon Latest', 1048576, 65536, true, prices(3, 15, 0.15, 0.083333), lowXhigh),
+  chat('~moonshotai/kimi-pro-latest', 'MoonshotAI: Kimi Pro Latest', 1048576, 943718, true, prices(0.2403, 8.1523, 0.2), noneLowHighMax),
+  chat('~recursive/flint-latest:free', 'Recursive: Flint Latest (free)', 262144, 235929, false, prices(0, 0, 0), mandatory),
+  chat('~z-ai/glm-flash-latest:tee', 'Z.ai: GLM Flash Latest (TEE)', 1048576, 943718, true, prices(0.08, 0.5, 0.012), lowHighMax),
+  chat('amazon/ergo-1.0', 'Amazon Ergo', 1048568, 131072, false, prices(1, 3, 0.03), mandatory),
+  chat('baidu/ernie-5.5-flash-preview:free', 'Baidu: ERNIE-5.5-Flash-Preview (free)', 1024000, 921600, false, prices(0, 0, 0), { ...lowHigh, off: 'none' }),
+  chat('deepseek/deepseek-v4.1-flash-1017', 'DeepSeek: DeepSeek V4.1 Flash 1017', 1048576, 384000, true, prices(0.02, 0.2, 0.001), noneLowHighMax),
+  chat('deepseek/deepseek-v4.1-flash-1017:tee', 'DeepSeek: DeepSeek V4.1 Flash 1017 (TEE)', 1048576, 943718, true, prices(0.3, 1.2, 0.006), noneLowHighMax),
+  chat('google/gemini-4-argon', 'Google: Gemini 4 Argon', 1048576, 943718, true, prices(4, 20, 0.2, 0.375), lowHigh),
+  chat('google/gemini-4-argon:batch', 'Google: Gemini 4 Argon (batch)', 1048576, 943718, true, prices(2, 10, 0.1, 0.375), lowHigh),
+  chat('google/gemini-4-carbon', 'Google: Gemini 4 Carbon', 1048576, 943718, true, prices(4, 20, 0.2, 0.375), lowHigh),
+  chat('google/gemini-4-carbon:batch', 'Google: Gemini 4 Carbon (batch)', 1048576, 943718, true, prices(2, 10, 0.1, 0.375), lowHigh),
+  chat('inclusionai/ling-3.2-air', 'inclusionAI: Ling 3.2 Air', 262144, 32768, true, prices(0.5, 1, 0.05)),
+  chat('inclusionai/lingsante-3.1-air-vl', 'inclusionAI: LingSante 3.1 Air VL', 131072, 32768, true, prices(0.06, 0.18, 0.012)),
+  chat('meta/muse-ember', 'Meta: Muse Ember', 1048576, 524288, true, prices(0.1, 0.5, 0.004), minimalMax),
+  chat('nvidia/nemotron-3.5-super-vl', 'NVIDIA: Nemotron 3.5 Super VL', 1048576, 943718, true, prices(0.15, 0.47, 0.02)),
+  chat('particle-ai/particle-1', 'Particle AI: Particle-1', 1048576, 943718, true, prices(0.07, 0.5, 0.03), noneMax),
+  chat('particle-ai/particle-1:free', 'Particle AI: Particle-1 (free)', 1048576, 943718, true, prices(0, 0, 0), noneMax),
+  chat('radixark/daisyrose-27b', 'RadixArk: DaisyRose 27B', 262144, 235929, true, prices(0.15, 1.875, 0.0375), { ...lowXhigh, off: 'none', high: null }),
+  chat('recursive/flint-v1.1:free', 'Recursive: Flint 1.1 (free)', 262144, 235929, false, prices(0, 0, 0), mandatory),
+  chat('reflection/beam-1.0-501b-a23b', 'Reflection: Beam 1.0 501B A23B', 1048576, 943718, false, prices(0.3, 1, 0.04), lowMax),
+  chat('scaledown/toolcall:free', 'ScaleDown: Toolcall (free)', 1000000, 900000, false, prices(0, 0, 0), false),
+  chat('stepfun/step-5', 'StepFun: Step 5', 1000000, 64000, true, prices(1, 2.7, 0.1), lowMax),
+  chat('tencent/hy4-flash', 'Tencent: Hy4 flash', 1048576, 65536, true, prices(0.07, 0.281, 0.003)),
+  chat('thinkingmachines/inkling-2-mini', 'Thinking Machines: Inkling 2 Mini', 1048576, 65536, true, prices(0.06, 0.24, 0.012), { ...noneMax, xhigh: null }),
+  chat('thinkingmachines/inkling-2-small', 'Thinking Machines: Inkling 2 Small', 1048576, 943718, true, prices(0.15, 0.5, 0.03), { ...minimalMax, xhigh: null }),
+  chat('upstage/solar-mini-4-5', 'Upstage: Solar Mini 4.5', 524288, 131072, false, prices(0.01, 0.04, 0.001), noneMax),
+  chat('upstage/solar-pro-4-contributor', 'Upstage: Solar Pro 4 Contributor', 524288, 131072, false, prices(0.09, 0.36, 0.018), noneMax),
+  chat('xiaomi/mimo-v2.6-flash-mopd', 'Xiaomi: MiMo-V2.6-Flash-MOPD', 1048576, 32768, true, prices(0.25, 0.5, 0.025)),
+  chat('z-ai/glm-5.3-flash:tee', 'Z.ai: GLM 5.3 Flash (TEE)', 1048576, 943718, true, prices(0.08, 0.5, 0.012), lowHighMax),
+  chat('z-ai/glm-5.4', 'Z.ai: GLM 5.4', 1048576, 943718, true, prices(1.4, 4.4, 0.26), lowHighMax),
+];
+export const OPENROUTER_COMPLETION_MODELS: readonly OpenRouterCompletionProfile[] = Object.freeze([...rows, ...additions].map(original => {
+  const row = { ...original, ...updates.get(original.id) };
   const declaredPricing = Object.freeze({ ...row.declaredPricing, ...(row.declaredPricing.tiers ? {
     tiers: Object.freeze(row.declaredPricing.tiers.map(tier => Object.freeze({ ...tier }))),
   } : {}) });

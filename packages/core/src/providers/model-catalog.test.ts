@@ -127,7 +127,7 @@ describe('shared model catalogue and resolution', () => {
     } finally { fetch.mockRestore(); }
   });
   it.each([
-    { kind: 'OpenRouter', create: () => new OpenRouterProvider({ type: 'mistral', apiKey: 'fixture-private' }), count: 371, images: 260, reasoning: 299,
+    { kind: 'OpenRouter', create: () => new OpenRouterProvider({ type: 'mistral', apiKey: 'fixture-private' }), count: 405, images: 287, reasoning: 332,
       id: 'anthropic/claude-sonnet-4.6', name: 'Anthropic: Claude Sonnet 4.6', api: 'anthropic-messages', contextWindow: 1000000, maxOutputTokens: 128000,
       pricing: { inputPerMillion: 3, outputPerMillion: 15, cacheReadPerMillion: 0.3, cacheWritePerMillion: 3.75 }, specialized: 98 },
     { kind: 'Cloudflare', create: () => new CloudflareWorkersAiMixedProvider({ type: 'mistral', apiKey: 'fixture-private', accountId: 'explicit' }), count: 10, images: 4, reasoning: 6,
@@ -146,7 +146,7 @@ describe('shared model catalogue and resolution', () => {
       expect(models.find(model => model.id === scenario.id)?.pricing).toEqual(scenario.pricing);
       expect(models.every(model => !model.pricing || !('tiers' in model.pricing))).toBe(true);
       if (scenario.kind === 'OpenRouter') {
-        expect(models.filter(model => model.pricing === undefined)).toHaveLength(20);
+        expect(models.filter(model => model.pricing === undefined)).toHaveLength(24);
         expect(models.find(model => model.id === 'openrouter/auto')?.pricing).toBeUndefined();
         expect(models.find(model => model.id === 'google/gemini-3-pro-image')?.api).toBe('openai-completions');
       }

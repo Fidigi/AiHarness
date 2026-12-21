@@ -12,7 +12,7 @@ describe('explicit mixed OpenRouter SDK', () => {
   it('composes bounded native catalogues without confusing overlapping operations or reserving a host', async () => {
     expect(providers).toHaveProperty('OpenRouterProvider');
     const provider = new providers.OpenRouterProvider({ type: 'operator-router', apiKey: 'disposable-mixed-key', model: overlap });
-    expect(await provider.getAvailableModels()).toHaveLength(371);
+    expect(await provider.getAvailableModels()).toHaveLength(405);
     expect(provider.canDiscoverModels()).toBe(false);
     expect(provider.getModelApi(a)).toBe('anthropic-messages'); expect(provider.getModelApi(overlap)).toBe('openai-completions');
     expect(provider.getModelApi(t)).toBe('typesafe-system-one');
