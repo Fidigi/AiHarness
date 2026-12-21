@@ -8,6 +8,7 @@ import { spawn as spawnPty } from 'node-pty';
 import { JsonlSessionStore } from '@ai-harness/core';
 import { describe, expect, it, vi } from 'vitest';
 import { TERMINAL_ACTIONS } from '../utils/terminal-actions.js';
+import { plainLinuxKeys, probeWslTerminal } from '../../../../tests/functional-parity/wsl-terminal-probe.js';
 
 const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 const sequences = { f1: '\u001bOP', f2: '\u001bOQ', f3: '\u001bOR' };
@@ -44,7 +45,7 @@ export default api=>{
 };`);
   const editor = path.join(root, 'editor.mjs');
   await file(editor, `import{readFileSync,writeFileSync}from'node:fs';writeFileSync(${JSON.stringify(marker)},'executed');const f=process.argv[2];writeFileSync(f,readFileSync(f,'utf8')+'-edited');`);
-  const env = { ...process.env, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent,
+  const env = { ...process.env, ...plainLinuxKeys, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent,
     AI_HARNESS_SESSIONS_DIR: sessions, AI_HARNESS_KEYBINDINGS: source === 'global' ? '' : path.relative(cwd, target),
     AI_HARNESS_OFFLINE: '1', AI_HARNESS_THEME: 'dark', AI_HARNESS_EXTENSIONS: '', NO_COLOR: '1', TERM: 'xterm-256color',
     EDITOR: `${process.execPath} ${JSON.stringify(editor)}`, VISUAL: '' };
@@ -99,6 +100,25 @@ async function interactive(test: Awaited<ReturnType<typeof fixture>>, mode: Mode
 
 describe('actual emitted CLI keybinding hosts', () => {
   for (const mode of ['regular', 'fullscreen'] as const) {
+    it.each([true, false])(`${mode}: WSL clipboard import stays in the draft (trusted: %s)`, async trusted => {
+      await probeWslTerminal(process.execPath, [cli], os.tmpdir(), process.env.PATH!, mode, trusted);
+    }, 30_000);
+    it(`${mode}: explicit WSL chords override paste and undo defaults`, async () => {
+      const test = await fixture();
+      try {
+        test.env.WSL_INTEROP = 'fixture';
+        await test.file(test.target, JSON.stringify([
+          { id: 'keep-redo', keys: ['alt+z'], action: 'editor.redo' },
+          { id: 'left', keys: ['alt+v'], action: 'editor.left' },
+          { id: 'home', keys: ['ctrl+v'], action: 'editor.home' },
+        ]));
+        await interactive(test, mode, async io => {
+          io.write('\x1b[200~alpha\x1b[201~\x1a\x1bz\x1bvX\x16Y\r'); await io.wait('[Mock AI Response]'); await io.exit();
+          expect(io.visible()).not.toContain('Clipboard paste');
+        }, false);
+        expect(await users(test)).toEqual(['YalphXa']);
+      } finally { await rm(test.root, { recursive: true, force: true }); }
+    }, 30_000);
     for (const source of ['global', 'explicit'] as const) {
       it(`${mode}: ${source} source opens all passive actions and preserves the exact draft/caret`, async () => {
         const test = await fixture(source);

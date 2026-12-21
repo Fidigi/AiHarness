@@ -255,7 +255,8 @@ export class FullscreenUI extends TerminalUI {
       '↑/↓ historique · Alt+↓ transcript · Ctrl+L rafraîchir',
       'F1 / Alt+K : actions et raccourcis · filtre + Entrée · Escape pour revenir',
       'Alt+J : nouvelle ligne · Ctrl+←/→ ou Alt+B/F : mots · Alt+Backspace/D : supprimer un mot',
-      'Ctrl+Z / Alt+Z : annuler/rétablir le brouillon (historique borné, pas les messages envoyés)',
+      this.wsl ? 'Ctrl+Z / Alt+Z : annuler · Alt+Q : restaurer la file · Alt+V / Ctrl+V : coller le presse-papiers'
+        : 'Ctrl+Z / Alt+Z : annuler/rétablir le brouillon (historique borné, pas les messages envoyés)',
       'Collage bracketed paste : inerte avant Entrée, maximum 64 Kio ; sinon saisie ordinaire.',
       'Molette et barre : défiler · glisser : sélectionner · Ctrl+X : copier si la copie automatique est désactivée.',
       'Clavier enrichi, liens et images d’outil : disponibles selon le terminal, sinon repli natif ou texte.',

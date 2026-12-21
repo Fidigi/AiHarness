@@ -10,7 +10,8 @@ const dist = './node_modules/@earendil-works/pi-coding-agent/dist';
 assert(self === '/reference/probe.mjs' && fs.existsSync('/.dockerenv'), 'Run only in a fresh disposable Docker container');
 const scenario = process.env.KERNEL_FIXTURE;
 const head = '/mnt/c/test/.git/HEAD';
-const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+sL2QAAAAASUVORK5CYII=';
+const approved = process.argv.includes('--approved');
+const png = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAD0lEQVR4nGNgYPgPRmAKABf2A/1+6zfzAAAAAElFTkSuQmCC';
 if (scenario) {
   const { readFileSync, watchFile } = fs, polls = [];
   fs.readFileSync = (name, ...args) => {
@@ -43,6 +44,17 @@ if (scenario) {
       assert.deepEqual(polls, enabled ? [[head, 1000]] : []);
       console.log(scenario, prefix, enabled, polls.length, keys['tui.editor.undo']);
     }
+    if (approved) {
+      const { isWsl, mountedBranch } = await import('/app/packages/cli/dist/utils/wsl-terminal.js');
+      const { defaultTerminalBindings } = await import('/app/packages/cli/dist/utils/terminal-actions.js');
+      const enabled = !['linux','absent'].includes(scenario);
+      assert.equal(isWsl(), enabled);
+      const chord = key => defaultTerminalBindings(isWsl()).find(row => row.keys.join('+') === key)?.action;
+      assert.equal(chord('alt+z'), enabled ? 'editor.undo' : 'editor.redo');
+      assert.equal(chord('ctrl+q'), 'input.followUp'); assert.equal(chord('alt+q'), enabled ? 'input.dequeue' : undefined);
+      assert.equal(await mountedBranch('/mnt/c/test'), 'fixture-branch');
+      for (const dir of ['/mnt/other/test','/tmp/test']) assert.equal(await mountedBranch(dir), undefined);
+    }
     if (scenario === 'kernel') {
       const { InteractiveMode } = await import(`${dist}/modes/interactive/interactive-mode.js`);
       for (const source of ['wayland', 'windows']) {
@@ -63,6 +75,18 @@ if (scenario) {
     fs.mkdirSync(dir); fs.mkdirSync(`${dir}/.git`);
     fs.writeFileSync(`${dir}/.git/HEAD`, 'ref: refs/heads/fixture-branch\n');
   }
+  if (approved) {
+    const { mountedBranch } = await import('/app/packages/cli/dist/utils/wsl-terminal.js');
+    const repo = '/mnt/c/linked'; fs.mkdirSync(repo);
+    fs.symlinkSync('/tmp/test/.git', `${repo}/.git`); assert.equal(await mountedBranch(repo), undefined);
+    fs.unlinkSync(`${repo}/.git`); fs.writeFileSync(`${repo}/.git`, 'gitdir: /tmp/test/.git'); assert.equal(await mountedBranch(repo), undefined);
+    fs.unlinkSync(`${repo}/.git`); fs.mkdirSync(`${repo}/.git`);
+    fs.symlinkSync(head, `${repo}/.git/HEAD`); assert.equal(await mountedBranch(repo), undefined); fs.unlinkSync(`${repo}/.git/HEAD`);
+    for (const invalid of ['x'.repeat(1025), 'ref: refs/heads/escape\x1b[2J','ref: refs/heads/a\nb']) {
+      fs.writeFileSync(`${repo}/.git/HEAD`, invalid); assert.equal(await mountedBranch(repo), undefined);
+    }
+    fs.writeFileSync(`${repo}/.git/HEAD`, 'f'.repeat(40)); assert.equal(await mountedBranch(repo),'detached');
+  }
   for (const command of ['wl-paste','xclip','powershell.exe','wslpath']) {
     fs.writeFileSync(`/tmp/helpers/${command}`, `#!/bin/sh
       echo ${command} >> /tmp/helper-log
@@ -76,7 +100,7 @@ if (scenario) {
   }
   const env = { PATH:'/tmp/helpers', HOME:'/tmp/home', TERM:'xterm-256color', PI_OFFLINE:'1', NO_COLOR:'1' };
   for (const [id, markers] of Object.entries({ linux:{}, absent:{}, distro:{WSL_DISTRO_NAME:'test'}, interop:{WSL_INTEROP:'test'}, wslenv:{WSLENV:'test'}, kernel:{} })) {
-    const child = spawnSync(process.execPath, [self], { env: { ...env, KERNEL_FIXTURE:id, ...markers }, stdio:'inherit', timeout:12000 });
+    const child = spawnSync(process.execPath, [self, ...process.argv.slice(2)], { env: { ...env, KERNEL_FIXTURE:id, ...markers }, stdio:'inherit', timeout:12000 });
     assert.equal(child.status, 0, String(child.error ?? child.signal));
   }
   assert.equal(fs.readFileSync('/tmp/helper-log', 'utf8'), 'wl-paste\nwl-paste\nwl-paste\nwslpath\npowershell.exe\n');
@@ -85,6 +109,7 @@ if (scenario) {
   const { JsonlSessionStore } = await import('/app/packages/core/dist/index.js');
   for (const mode of ['regular','fullscreen']) {
     const cwd = '/mnt/c/test', sessions = `/tmp/sessions-${mode}`;
+    fs.writeFileSync(head, 'ref: refs/heads/fixture-branch\n');
     const tty = spawn(process.execPath, ['--import',self,'/app/packages/cli/dist/index.js','--offline','--approve','--no-context-files','--no-extensions',
       '--no-tools','--theme','dark','--tui-mode',mode,'--session-id','wsl','--session-dir',sessions,'--model','mock/mock-model'],
       {cwd,cols:90,rows:24,env:{...env,KERNEL_FIXTURE:'kernel',AI_HARNESS_AGENT_DIR:`/tmp/agent-${mode}`}});
@@ -96,16 +121,27 @@ if (scenario) {
     };
     try {
       await wait(() => output.includes('editor ready'));
-      tty.write('\x1bv'); await delay(150); tty.write('\x15\x1b[200~REDO-PROOF\x1b[201~');
+      if (approved) {
+        await wait(() => output.includes('fixture-branch'));
+        fs.writeFileSync(head, 'ref: refs/heads/changed-branch\n');
+        if (mode === 'fullscreen') await wait(() => output.includes('changed-branch')); else await delay(1300);
+        tty.write('\x1bv'); await wait(() => output.includes('.png'));
+        const image = output.match(/\/tmp\/ai-harness-clipboard-[a-f0-9-]+\.png/u)[0];
+        assert.equal(fs.readFileSync(image).toString('base64'), png);
+        assert.equal(fs.readFileSync('/tmp/helper-log', 'utf8'), 'wl-paste\nwl-paste\n'); fs.unlinkSync('/tmp/helper-log');
+        tty.write('\x1bz');
+      } else { tty.write('\x1bv'); await delay(150); tty.write('\x15'); }
+      tty.write('\x1b[200~REDO-PROOF\x1b[201~');
       await wait(() => output.includes('REDO-PROOF'));
       tty.write('\x1b[200~DROP\x1b[201~'); await wait(() => output.includes('DROP'));
-      tty.write('\x1a\x1a\x1bz\r'); await wait(() => output.includes('[Mock AI Response]'));
+      tty.write(approved ? '\x1bz\r' : '\x1a\x1a\x1bz\r'); await wait(() => output.includes('[Mock AI Response]'));
+      if (approved) await wait(() => output.includes('changed-branch'));
       await delay(100); tty.write('/quit\r'); await wait(() => exit);
-      assert.equal(exit.exitCode, 0); assert(!output.includes('fixture-branch'));
+      assert.equal(exit.exitCode, 0); assert.equal(output.includes('fixture-branch'), approved);
       assert.equal(fs.readFileSync('/tmp/native-polls','utf8'),'[]'); assert(!fs.existsSync('/tmp/helper-log'));
       const saved = await new JsonlSessionStore(sessions).loadSession('wsl');
       assert.deepEqual(saved.messages.filter(row => row.role === 'user').map(row => row.content), ['REDO-PROOF']);
-      console.log(mode, 'native Alt+Z redo, no clipboard helper or HEAD poll');
+      console.log(mode, approved ? 'native Alt+Z undo, PNG draft and changed HEAD' : 'native Alt+Z redo, no clipboard helper or HEAD poll');
     } finally { if (!exit) tty.kill('SIGKILL'); }
   }
 }

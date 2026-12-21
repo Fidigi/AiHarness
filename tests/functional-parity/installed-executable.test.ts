@@ -11,6 +11,7 @@ import { compilerNodeArgs, run as runInstalled, type Result } from './installed-
 import { bedrockText } from '../fixtures/bedrock-event-stream.js';
 import { probeTerminalProgram } from './terminal-program-probe.js';
 import { probeShellRetention } from './shell-retention-probe.js';
+import { plainLinuxKeys, probeWslTerminal } from './wsl-terminal-probe.js';
 
 const checkout = fileURLToPath(new URL('../..', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -1678,6 +1679,10 @@ await sdk.newSession();`);
     } finally { if (!exited) terminal.kill(); }
   }, 60_000);
 
+  it.each(['regular', 'fullscreen'] as const)('pastes from a synthetic WSL clipboard through the installed PATH-bin (%s)', async mode => {
+    await probeWslTerminal('ai-harness', [], consumer, environment.PATH!, mode);
+  }, 30_000);
+
   it('keeps bounded shell output on the installed PATH-bin when temp storage fails', async () => {
     await probeShellRetention('ai-harness', [], consumer, environment.PATH!, 'regular');
   }, 30_000);
@@ -1801,7 +1806,7 @@ await sdk.newSession();`);
     await writeFile(editor, `import{writeFileSync}from'node:fs';writeFileSync(${JSON.stringify(editorMarker)},'executed');`);
     await writeFile(probe, `import{appendFileSync}from'node:fs';export default api=>{api.before('before:provider',data=>appendFileSync(${JSON.stringify(capture)},JSON.stringify(data.messages.filter(x=>x.role==='user').map(x=>x.content))+'\\n'));api.on('agent:end',()=>{setImmediate(()=>appendFileSync(${JSON.stringify(ends)},'end\\n'));});};`);
     const terminal = spawnPty('ai-harness', ['--approve', '--no-session', '--no-extensions', '-e', probe, '--model', 'mock/mock-model', '--tui-mode', mode, '--name', 'installed-keys'], {
-      cwd, cols: 140, rows: 35, env: { ...environment, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: data,
+      cwd, cols: 140, rows: 35, env: { ...environment, ...plainLinuxKeys, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: data,
         AI_HARNESS_KEYBINDINGS: '', AI_HARNESS_OFFLINE: '1', AI_HARNESS_THEME: 'dark', TERM: 'xterm-256color',
         EDITOR: `${process.execPath} ${JSON.stringify(editor)}`, VISUAL: '' },
     });

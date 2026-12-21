@@ -117,6 +117,7 @@ import { createTerminalStatus } from './tui/status.js';
 import { PromptBoundaryRefresh } from './tui/status-prompt-refresh.js';
 import { terminalText } from './tui/terminal-text.js';
 import { copyToClipboard, editInExternalEditor } from './utils/system-integration.js';
+import { isWsl, mountedBranch, readWslClipboard, saveClipboardImage } from './utils/wsl-terminal.js';
 import { runRpcMode } from './rpc/rpc-server.js';
 import { resolveVirtualModelFallback } from '@ai-harness/core';
 import {
@@ -675,7 +676,9 @@ async function main(): Promise<void> {
     const protocol = terminalTitleEnabled && terminalPresentation(process.env, settings).images;
     return protocol ? { protocol, cells: settings?.imageWidthCells ?? 60 } : undefined;
   };
+  const wsl = terminalTitleEnabled && isWsl();
   const terminalOptions = {
+    wsl,
     title: `AiHarness CLI v${cliVersion()}`,
     startupDetails: startupDisplay.details,
     theme,
@@ -730,7 +733,7 @@ async function main(): Promise<void> {
   let nextTurnScope: {session: Session; cwd: string} | undefined;
   let systemThemeProbe: SystemThemeProbe | undefined;
   let filteredTerminalInput: KeypressFilteredInput | undefined;
-  const keyBindings = new KeyBindingManager(redactOutput);
+  const keyBindings = new KeyBindingManager(redactOutput, wsl);
   let hotkeyView: HotkeyView | undefined;
   let terminalInteractions: TerminalInteractions | undefined;
   let componentResizeListener: (() => void) | undefined;
@@ -1417,6 +1420,7 @@ async function main(): Promise<void> {
     return saved && ctx.providers.get(saved)===provider ? saved : provider.getProviderType();
   };
   let statusRevision = 0;
+  let gitBranch: string | undefined;
   let effectiveStatusModel: { provider: string; model?: string } | undefined;
   const refreshTerminalStatus = async (): Promise<void> => {
     if (printMode || shuttingDown) return;
@@ -1439,6 +1443,7 @@ async function main(): Promise<void> {
           + instructionDiagnosticCount + settingsResolution.diagnostics.length,
       },
     });
+    if (gitBranch && isProjectTrusted()) snapshot.gitBranch = redactOutput(gitBranch);
     if (revision === statusRevision && sessionId === currentSessionId && !shuttingDown) terminal.setStatus(snapshot);
   };
   const onTerminalSessionUpdate = async ({ sessionId }: { sessionId: string }): Promise<void> => {
@@ -3292,6 +3297,21 @@ async function main(): Promise<void> {
     process.on('SIGHUP', hangup);
     if (process.platform === 'win32') process.on('SIGBREAK', hangup);
   }
+  const trustedWorkspace = async () => await workspaceManager.resolve(workspaceCwd, { kind: 'directory' }) === workspaceCwd
+    && await checkProjectTrust(workspaceCwd);
+  if (wsl && /^\/mnt\/[a-z](?:\/|$)/i.test(workspaceCwd)) {
+    const poll = async (): Promise<void> => {
+      if (shuttingDown) return;
+      const branch = await trustedWorkspace().catch(() => false) ? await mountedBranch(workspaceCwd) : undefined;
+      if (shuttingDown) return;
+      if (branch !== gitBranch) {
+        gitBranch = branch;
+        await refreshTerminalStatus().catch(() => {});
+      }
+      if (!shuttingDown) setTimeout(poll, 1000).unref();
+    };
+    await poll();
+  }
   dialogStatus?.update();
   componentResizeListener = () => terminalInteractions?.resize();
   if (terminalInteractions) process.stdout.on('resize', componentResizeListener);
@@ -3311,6 +3331,38 @@ async function main(): Promise<void> {
   };
   process.once('exit', () => { keyInput.stopKeyboard(); terminalProgress.set(false); });
   const ownsEditorFocus=()=>!shuttingDown&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&!activeSessionNavigation;
+  if (wsl) {
+    const paste = async (): Promise<void> => {
+      const driver = inputDriver, draft = driver.getValue(), cursor = driver.getCursor?.(), revision = driver.getRevision?.();
+      const id = currentSessionId, source = sessionManager.get(id);
+      if (cursor === undefined || revision === undefined || source?.cwd !== workspaceCwd) return;
+      const controller = new AbortController();
+      pasteController = controller;
+      const signal = AbortSignal.any([controller.signal, hostControlLifetime.signal, providerHost.signal]);
+      const current = () => !signal.aborted && ownsEditorFocus() && currentSessionId === id && ctx.currentSessionId === id
+        && sessionManager.get(id) === source && driver === inputDriver && driver.getRevision?.() === revision
+        && driver.getValue() === draft && driver.getCursor?.() === cursor;
+      try {
+        if (!await trustedWorkspace()) {
+          if (current()) reportError('Clipboard paste requires a trusted workspace.');
+          return;
+        }
+        if (!current()) return;
+        const value = await readWslClipboard(signal);
+        if (!current() || !await trustedWorkspace() || !current()) return;
+        const remaining = 65_536 - Buffer.byteLength(draft);
+        if (!value || (typeof value === 'string' && (Buffer.byteLength(value) > remaining || redactOutput(value) !== value))) {
+          reportError('Clipboard paste unavailable.'); return;
+        }
+        const text = typeof value === 'string' ? value : saveClipboardImage(value, remaining);
+        driver.replaceValue(draft.slice(0, cursor) + text + draft.slice(cursor), cursor + text.length);
+      } catch { if (current()) reportError('Clipboard paste unavailable.'); }
+      finally { if (pasteController === controller) pasteController = undefined; controller.abort(); }
+    };
+    for (const modifier of ['alt', 'ctrl']) keyBindings.registerHandler({
+      keys: [modifier, 'v'], description: 'Paste clipboard into draft', when: ownsEditorFocus, handler: paste,
+    });
+  }
   const newKeyQueue=()=>({tail:Promise.resolve(),size:0,lifetime:new AbortController()});
   let keyQueue=newKeyQueue(), replayingKey=false;
   const stopEditorKeys=()=>{keyQueue.lifetime.abort();keyQueue=newKeyQueue();};

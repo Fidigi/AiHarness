@@ -23,6 +23,7 @@ interface TerminalTextRedactor {
 
 export interface TerminalOptions {
   title?: string;
+  wsl?: boolean;
   /** Hide the initial status snapshot until the first submitted nonempty input. */
   startupDetails?: boolean;
   theme?: 'dark' | 'light' | TerminalTheme;
@@ -145,7 +146,9 @@ export class TerminalUI {
   protected multiLineBuffer: string[] = [];
   protected readonly maxMultiLineLines = 100;
 
+  protected readonly wsl: boolean;
   constructor(options: TerminalOptions = {}) {
+    this.wsl = options.wsl === true;
     this.redact = options.redactText ?? (value => value);
     this.createTextRedactor = options.createTextRedactor;
     this.terminalLinks = options.terminalLinks;
@@ -508,7 +511,7 @@ ${chalk.bold('Input')}
   ${chalk.cyan('Alt+J')}                         Insert a newline; Enter submits the whole draft
   ${chalk.cyan('Ctrl+Left/Right / Alt+B/F')}      Move by whitespace-delimited word
   ${chalk.cyan('Alt+Backspace / Alt+D')}          Delete previous/next word
-  ${chalk.cyan('Ctrl+Z / Alt+Z')}                Undo/redo draft edits (bounded, not submitted messages)
+  ${chalk.cyan('Ctrl+Z / Alt+Z')}                ${this.wsl ? 'Undo draft edits · Alt+Q restore queue · Alt+V / Ctrl+V paste clipboard' : 'Undo/redo draft edits (bounded, not submitted messages)'}
   Bracketed paste is inert until Enter (64 KiB maximum); unbracketed input is ordinary typing.
   Native terminal selection only; no application mouse, inline images or custom terminal component protocol.
   Stored unsupported preferences are reported by /settings, not silently applied.
