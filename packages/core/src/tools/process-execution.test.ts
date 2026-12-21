@@ -4,7 +4,7 @@ import { access, mkdtemp, rm, symlink, utimes, writeFile } from 'node:fs/promise
 import os from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const childProcessMocks = vi.hoisted(() => ({
   spawn: vi.fn(),
@@ -18,7 +18,9 @@ import {
   cleanupExpiredProcessOutputs,
   createShellOutputCapture,
   createTemporaryProcessOutput,
+  executeBashCommand,
   executeProcess,
+  executeShellCommand,
 } from './process-execution.js';
 
 function uncooperativeChild(): EventEmitter & {
@@ -71,14 +73,101 @@ describe('executeProcess forced completion', () => {
   }, 4_000);
 });
 
+const installed = vi.hoisted(() => new Set<string>());
 const output = vi.hoisted(() => ({ handle: undefined as import('node:fs/promises').FileHandle | undefined, path: '' }));
 vi.mock('node:fs/promises', async importOriginal => {
   const actual = await importOriginal<typeof import('node:fs/promises')>();
-  return { ...actual, open: async (...args: Parameters<typeof actual.open>) => {
+  return { ...actual, access: async (file: string) => {
+    if (installed.has(file)) return;
+    if (process.platform === 'win32' && installed.size) throw new Error('Missing fixture');
+    return actual.access(file);
+  }, open: async (...args: Parameters<typeof actual.open>) => {
     const handle = await actual.open(...args);
     if (String(args[0]).endsWith('/output.log')) { output.handle = handle; output.path = String(args[0]); }
     return handle;
   } };
+});
+
+describe('Windows Bash dispatch', () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
+  const git = 'D:\\Tools\\git.exe', bash = 'D:\\Apps\\Git\\bin\\bash.exe', wsl = 'C:\\Windows\\System32\\bash.exe';
+  const input = { cwd: '/synthetic', command: 'true\nfalse', timeoutMs: 2000 };
+  let gitOutput: string, stdin: string;
+  beforeEach(() => {
+    Object.defineProperty(process, 'platform', { value: 'win32' });
+    vi.stubEnv('PATH', '.;D:\\Tools;C:\\Windows\\System32'); vi.stubEnv('SystemRoot', 'C:\\Windows');
+    vi.stubEnv('ProgramFiles', 'C:\\Program Files'); vi.stubEnv('COMSPEC', 'cmd.exe');
+    vi.stubEnv('AI_HARNESS_TEST_SECRET', 'synthetic-only');
+    installed.add(git); installed.add(bash); installed.add(wsl);
+    gitOutput = 'D:/Apps/Git/usr/bin/sh.exe\r\n'; stdin = '';
+    childProcessMocks.spawn.mockReset().mockImplementation((file: string) => {
+      const child = Object.assign(uncooperativeChild(), { stdin: new PassThrough(), unref: vi.fn() });
+      child.stdin.on('data', chunk => { stdin += String(chunk); });
+      queueMicrotask(() => { if (file === git) child.stdout.write(gitOutput); child.emit('close', 0); });
+      return child;
+    });
+  });
+  afterEach(() => { Object.defineProperty(process, 'platform', platform); installed.clear(); vi.unstubAllEnvs(); });
+
+  it('finds Git before WSL without sending the command or secrets to the probe', async () => {
+    const result = await executeBashCommand({ ...input, commandPrefix: 'prefix', agentEnvironment: true });
+    const calls = childProcessMocks.spawn.mock.calls;
+    expect(calls).toHaveLength(2); expect(calls[0]!.slice(0, 2)).toEqual([git, ['var', 'GIT_SHELL_PATH']]);
+    expect(calls[0]![2].env).not.toHaveProperty('AI_HARNESS_BASH_COMMAND');
+    expect(calls[1]![0]).toBe(bash); expect(calls[1]![1][0]).toBe('-c');
+    expect(calls[1]![1][1]).toContain('unset AI_HARNESS_BASH_COMMAND');
+    expect(calls[1]![2].env).toMatchObject({ AI_HARNESS_BASH_COMMAND: 'prefix\ntrue\nfalse', AI_HARNESS_AGENT: '1' });
+    for (const call of calls) expect(call[2].env).not.toHaveProperty('AI_HARNESS_TEST_SECRET');
+    expect(result.output).toBe(''); expect(stdin).toBe('');
+  });
+
+  it('prefers explicit and Program Files shells; leaves generic command callers on COMSPEC', async () => {
+    const standard = 'C:\\Program Files\\Git\\bin\\bash.exe', alias = 'C:\\User\\WindowsApps\\bash.exe';
+    installed.add(standard);
+    await executeBashCommand({ ...input, shellPath: bash }); await executeBashCommand(input);
+    await executeBashCommand({ ...input, shellPath: alias }); await executeBashCommand({ ...input, shellPath: 'custom.exe' });
+    await executeShellCommand(input);
+    const calls = childProcessMocks.spawn.mock.calls;
+    expect(calls.map(call => call[0])).toEqual([bash, standard, alias, 'custom.exe', 'cmd.exe']);
+    expect(calls[2]![1]).toEqual(['-c', input.command]); expect(calls[3]![1]).toEqual(['-lc', input.command]);
+    expect(calls[4]![1]).toEqual(['/d', '/s', '/c', input.command]);
+    for (const call of calls.slice(2)) expect(call[2].env).not.toHaveProperty('AI_HARNESS_BASH_COMMAND');
+  });
+
+  it.each(['D:/Other/usr/bin/sh.exe', 'relative/usr/bin/sh.exe', 'D:/Tools/sh.exe', 'x\nD:/Apps/Git/usr/bin/sh.exe'])(
+    'falls back to legacy WSL stdin on an unusable Git reply: %s', async reply => {
+      gitOutput = reply;
+      await executeBashCommand(input);
+      expect(childProcessMocks.spawn.mock.calls.map(call => call.slice(0, 2))).toEqual([[git, ['var', 'GIT_SHELL_PATH']], [wsl, ['-s']]]);
+      expect(stdin).toBe(input.command);
+    });
+
+  it('never launches the script after cancellation or an exhausted discovery budget', async () => {
+    const controller = new AbortController();
+    childProcessMocks.spawn.mockImplementationOnce(() => {
+      const child = uncooperativeChild();
+      queueMicrotask(() => { child.stderr.write('private Git diagnostic'); controller.abort(); child.emit('close', 1); });
+      return child;
+    });
+    await expect(executeBashCommand({ ...input, signal: controller.signal })).rejects.toMatchObject({ name: 'AbortError', result: { output: '' } });
+    expect(childProcessMocks.spawn.mock.calls.map(call => call.slice(0, 2))).toEqual([
+      [git, ['var', 'GIT_SHELL_PATH']], ['taskkill.exe', ['/PID', '42424', '/T']],
+    ]);
+    childProcessMocks.spawn.mockClear();
+    const clock = vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValue(input.timeoutMs);
+    try { expect(await executeBashCommand(input)).toMatchObject({ exitCode: 124, timedOut: true }); }
+    finally { clock.mockRestore(); }
+    expect(childProcessMocks.spawn).not.toHaveBeenCalled();
+  });
+
+  it('refuses missing Bash, cancelled and invalid requests without a fallback process', async () => {
+    await expect(executeBashCommand({ ...input, command: 'x'.repeat(1024 * 1024) })).rejects.toThrow('Process invocation is invalid.');
+    await expect(executeBashCommand({ ...input, command: 'x\0y' })).rejects.toThrow('Process invocation is invalid.');
+    await expect(executeBashCommand({ ...input, signal: AbortSignal.abort() })).rejects.toMatchObject({ name: 'AbortError' });
+    installed.delete(git); installed.delete(wsl); installed.add('git.exe');
+    await expect(executeBashCommand(input)).rejects.toThrow('No Bash executable');
+    expect(childProcessMocks.spawn).not.toHaveBeenCalled();
+  });
 });
 
 describe('temporary process output cleanup', () => {

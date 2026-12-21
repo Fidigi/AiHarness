@@ -279,7 +279,7 @@ describe('shared workspace tools', () => {
     context.projectTrusted = true;
     const outputChunks: string[] = [];
     context.onProcessOutput = chunk => outputChunks.push(chunk);
-    const command = process.platform === 'win32' ? 'Write-Output shared-output' : 'printf shared-output';
+    const command = 'printf shared-output';
 
     const result = await registry.executeTool('bash', { command, timeout: 2 }, context);
 
@@ -309,9 +309,7 @@ describe('shared workspace tools', () => {
     context.projectTrusted = true;
     context.processOutputPath = path.join(root, 'full-output.log');
     const executable = process.execPath.replace(/"/g, '\\"');
-    const command = process.platform === 'win32'
-      ? `& "${executable}" -e "process.stdout.write('x'.repeat(60000))"`
-      : `"${executable}" -e "process.stdout.write('x'.repeat(60000))"`;
+    const command = `"${executable}" -e "process.stdout.write('x'.repeat(60000))"`;
 
     const result = await registry.executeTool('bash', { command, timeout: 2 }, context);
 
@@ -332,7 +330,7 @@ describe('shared workspace tools', () => {
       markOutputStarted();
       await outputGate;
     };
-    const command = process.platform === 'win32' ? 'Write-Output backpressure' : 'printf backpressure';
+    const command = 'printf backpressure';
     const execution = registry.executeTool('bash', { command, timeout: 2 }, context);
 
     await outputStarted;
@@ -353,9 +351,7 @@ describe('shared workspace tools', () => {
     process.env.AI_HARNESS_TEST_SECRET = 'must-not-leak';
     process.env.AWS_ACCESS_KEY_ID = 'must-not-leak-either';
     try {
-      const command = process.platform === 'win32'
-        ? 'Write-Output "$env:AI_HARNESS_TEST_SECRET$env:AWS_ACCESS_KEY_ID"'
-        : 'printf %s "$AI_HARNESS_TEST_SECRET$AWS_ACCESS_KEY_ID"';
+      const command = 'printf %s "$AI_HARNESS_TEST_SECRET$AWS_ACCESS_KEY_ID"';
       const result = await registry.executeTool('bash', { command, timeout: 2 }, context);
       expect(result.content).not.toContain('must-not-leak');
     } finally {
@@ -372,9 +368,7 @@ describe('shared workspace tools', () => {
     context.currentSessionId = session.id;
     context.projectTrusted = true;
     const controller = new AbortController();
-    const command = process.platform === 'win32'
-      ? 'Write-Output partial; Start-Sleep -Seconds 5'
-      : 'printf partial; sleep 5';
+    const command = 'printf partial; sleep 5';
     const execution = registry.executeTool('bash', { command, timeout: 10 }, context, controller.signal);
     setTimeout(() => controller.abort(), 25);
 

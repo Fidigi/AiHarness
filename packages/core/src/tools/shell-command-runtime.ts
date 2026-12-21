@@ -5,7 +5,7 @@ import type { SessionManager } from '../sessions/session-manager.js';
 import type { CredentialRedactionStream } from '../providers/credentials.js';
 import {
   createShellOutputCapture,
-  executeShellCommand,
+  executeBashCommand,
   ProcessAbortedError,
   type ProcessOutputStream,
   type ShellOutputRetention,
@@ -303,7 +303,7 @@ export class ShellCommandRuntime {
           || replacement.output !== undefined && typeof replacement.output !== 'string') throw new Error('Invalid shell replacement.');
         if (replacement.output) await stream(replacement.output, 'stdout');
         return {exitCode: replacement.exitCode, durationMs: Date.now() - new Date(active.snapshot.startedAt).getTime(), captureTruncated: false, timedOut: false};
-      })() : await executeShellCommand({
+      })() : await executeBashCommand({
         command: active.executionCommand,
         cwd: active.executionCwd,
         signal: active.controller.signal,

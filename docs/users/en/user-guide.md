@@ -326,6 +326,8 @@ Prefix input with `!` to run a command directly in the trusted workspace. Its pr
 
 `Escape` or `Ctrl+C` stops the active process tree. Displayed and persisted output is bounded; when truncated, the CLI shows an owner-only complete-output file that expires after 24 hours. Commands reject an untrusted workspace (`/trust allow`), and child processes do not inherit environment variables whose names look like credentials. Direct CLI and Web commands use the same Core runtime; this path remains separate from the model-invoked `bash` tool.
 
+**Windows:** these commands and RPC bash now use Bash by default. Check existing CMD or PowerShell scripts before running them. Install Git for Windows or configure a trusted shell path. See [Windows executable selection](./cli-security.md#windows-and-terminal-security-matrix).
+
 ### Conversation and Session Commands
 
 | Command | Description |

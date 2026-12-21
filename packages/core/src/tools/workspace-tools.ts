@@ -28,7 +28,7 @@ import {
 import {
   executeProcess,
   boundedUtf8Tail,
-  executeShellCommand,
+  executeBashCommand,
   formatProcessOutput as processOutput,
   ProcessAbortedError,
   type ProcessExecutionResult as ProcessResult,
@@ -813,7 +813,6 @@ export async function registerWorkspaceTools(
         ? options.shellPath() : options.shellPath;
       const commandPrefix = typeof options.shellCommandPrefix === 'function'
         ? options.shellCommandPrefix() : options.shellCommandPrefix;
-      const powershell = shell === 'powershell' || (process.platform === 'win32' && !configuredShellPath);
       await requireTrust(context, workspaceManager, signal);
       const startedAt = Date.now();
       let result: ProcessResult;
@@ -864,7 +863,7 @@ export async function registerWorkspaceTools(
         else if (replacement) {
           if (replacement.output) await output(replacement.output);
           result = snapshot(replacement.exitCode);
-        } else result = powershell
+        } else result = shell === 'powershell'
           ? await executeProcess({
             executable: 'powershell.exe',
             args: ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command],
@@ -875,7 +874,7 @@ export async function registerWorkspaceTools(
             onOutput: operator ? output : context.onProcessOutput,
             agentEnvironment: true,
           })
-          : await executeShellCommand({
+          : await executeBashCommand({
             command,
             commandPrefix,
             shellPath: configuredShellPath,

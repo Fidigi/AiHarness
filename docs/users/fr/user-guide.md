@@ -326,6 +326,8 @@ Pour exécuter directement une commande dans le workspace approuvé, préfixez-l
 
 `Escape` ou `Ctrl+C` arrête l’arbre de processus actif. La sortie affichée et persistée est bornée ; si elle est tronquée, le CLI indique le chemin d’un fichier complet privé qui expire après 24 heures. Les commandes refusent un workspace non approuvé (`/trust allow`) et leurs processus n’héritent pas des variables d’environnement dont le nom ressemble à un credential. Cette exécution directe et la commande Web reposent sur le même runtime Core ; elle reste distincte de l’outil `bash` appelé par le modèle.
 
+**Windows :** ces commandes et le bash RPC utilisent désormais Bash par défaut. Vérifiez vos scripts CMD ou PowerShell avant de les lancer. Installez Git pour Windows ou configurez le chemin d’un shell de confiance. Voir [le choix de l’exécutable sous Windows](./cli-security.md#matrice-windows-et-terminal).
+
 ### Commandes de conversation et de session
 
 | Commande | Description |
