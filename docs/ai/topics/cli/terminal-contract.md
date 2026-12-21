@@ -45,6 +45,12 @@ The Linux Docker PTYs use `TERM=xterm-256color`; Unicode is injected as actual U
 
 Terminal graphics project only the first image of a successful visible tool result: one bounded Core worker re-encodes a byte-backed PNG/JPEG/GIF/WebP as a metadata-free PNG (4 MiB encoded input, 8 million input pixels, 480×480 maximum dimensions, 256 KiB base64 output, three seconds). Kitty uses direct chunks and deletion by its own ID; iTerm graphics use native inline OSC 1337 with cell geometry. The fullscreen view keeps one scoped preview, avoids resending it on an unchanged placement, retires it on withdrawal and leaves a text marker for exit/copy. Images are not stored anew, included in transcript export, decoded from URLs, or made available to machine output. This does not alter model image preparation.
 
+## Terminal loss
+
+[WARNING] Only the interactive TTY host treats `EIO`, `EPIPE`, `ENOTCONN` or `ENOTTY` emitted by a TTY standard stream as terminal loss. `cli/lifecycle.ts` silences terminal writes and starts one five-second timer. Main cancels the active run and shell and joins its usual shutdown, including admitted saves. Exit 129 follows settlement or the timer, whichever comes first. The deadline can interrupt a save or extension teardown. A shutdown already in progress is bounded, not restarted. `/quit`, `SIGTERM`, `SIGHUP` and Windows `SIGBREAK` alone do not start that timer. Never infer terminal loss from an unrelated exception or a machine-output pipe.
+
+Fresh loss can create a private, empty `.terminal-lost` in the trusted agent directory. The next interactive start consumes the marker once and displays fixed guidance if at most seven days old. No session data, raw error, stack, crash history or `/bug` attachment. Storage is best effort. Print, JSON and RPC do not consume it.
+
 ## Program resume and dialog status
 
 On local direct Unix TTYs, a supporting terminal can supply `OSC7577_TOKEN` for OSC 7577. Main removes it before dispatching commands or loading extensions, including when reporting is disabled. `AI_HARNESS_PROGRAM_RESUME=0` disables publication. The terminal, not AiHarness, decides whether the advertised command is trusted and when to run it. No shell is used to construct the advertised argv.
@@ -126,6 +132,8 @@ Each configured unsupported field produces a fixed value-free warning on interac
 5. Fullscreen command-output redraws show `editor busy` until the host releases foreground input ownership; output alone is not settlement. Active provider streaming retains steering/follow-up hints, and interrupt/concurrent-input admission stays unchanged.
 
 ## Associated tests
+
+- `packages/cli/src/cli/{lifecycle,interactive-settlement-process,headless-signal-process}.test.ts` and `tests/functional-parity/installed-executable.test.ts`: private marker, held append, shutdown receipt, duplicate stream failures, one-shot notice and independent headless settlement.
 
 - `packages/cli/src/cli/package-release-notes.test.ts` and the `release-notes` variants in `cli/terminal-interactions-process.test.ts`: awaited output-before-ack, failed output leaves unread, condensation, silent initial baseline, empty-session resume suppression, real regular/fullscreen updates and unchanged seen state/valid machine output across print/JSON/RPC. Core owns persistent scope/highest-seen semantics; see [publisher notes](../extensions/events-and-packages.md#publisher-release-notes-and-owned-acknowledgement).
 

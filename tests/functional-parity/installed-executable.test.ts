@@ -906,10 +906,11 @@ await sdk.newSession();`);
       .toEqual({ code: 0, stdout: 'CODEX_REPLAY_PUBLIC_OK 75\n', stderr: '' });
   });
 
-  it.each(['regular', 'fullscreen'])('joins an admitted append before installed TTY shutdown (%s)', async mode => {
+  it.each(['regular', 'fullscreen'].flatMap(mode => ['SIGTERM', 'lost'].map(trigger => ({ mode, trigger }))))(
+    'joins an admitted append before installed TTY shutdown ($mode/$trigger)', async ({ mode, trigger }) => {
     const probe = path.join(consumer, `interactive-settlement-${mode}.mjs`);
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/interactive-settlement-probe.mjs'), probe);
-    const result = await run(process.execPath, [probe, mode], consumer, { ...environment,
+    const result = await run(process.execPath, [probe, mode, trigger], consumer, { ...environment,
       AIH_SETTLEMENT_COMMAND: 'ai-harness', AIH_TEST_PTY_MODULE: require.resolve('node-pty') });
     expect(result).toEqual({ code: 0, stdout: 'INTERACTIVE_SETTLEMENT_OK\n', stderr: '' });
   });

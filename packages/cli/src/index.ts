@@ -151,7 +151,7 @@ import {
 } from './providers/configured-providers.js';
 import { createCliProviderRuntime } from './providers/provider-runtime.js';
 import { reserveProcessStdoutForJson, toJsonProtocolUsage } from './cli/json-output.js';
-import { cleanupCliEarlyExit } from './cli/lifecycle.js';
+import { cleanupCliEarlyExit, recordTerminalLoss, takeTerminalLoss, watchTerminalLoss } from './cli/lifecycle.js';
 import { InteractiveShellController } from './cli/shell-controller.js';
 import { formatConfiguredModelList } from './cli/model-list.js';
 import { resolvePackageNpmOptions, runPackageCommand } from './cli/package-command.js';
@@ -700,6 +700,8 @@ async function main(): Promise<void> {
   let isStreaming = false;
   let isMultiLineMode = false;
   let shuttingDown = false;
+  let terminalLost = false;
+  let shutdownWork: Promise<void> | undefined;
   let conversationRunning = false;
   const refreshTerminalProgress = (): void => terminalProgress.set(terminalTitleEnabled && !shuttingDown && !externalEditorOpen
     && conversationRunning && settingsResolution.settings.terminal?.showTerminalProgress === true);
@@ -1793,16 +1795,16 @@ async function main(): Promise<void> {
     activeAbortController?.abort();
     shellController.abort();
     streamWriter?.cancel();
-    if (fullscreenTerminal) {
+    if (!terminalLost && fullscreenTerminal) {
       const file = store.getSessionFilePath(id);
       const quote = (argument: string) => `'${argument.replace(/'/gu, "'\\''")}'`;
       const resume = file && [file, explicitSessionDirectory ?? ''].every(value => !/[\x00-\x1f\x7f-\x9f]/u.test(value)) && existsSync(file)
         ? `ai-harness --session ${quote(file)}${explicitSessionDirectory ? ` --session-dir ${quote(explicitSessionDirectory)}` : ''}` : undefined;
       fullscreenTerminal.exitMessage(message, settingsResolution.settings.fullscreenExitOutput, resume);
-    } else terminal.exitMessage(message);
+    } else if (!terminalLost) terminal.exitMessage(message);
     // A TTY exit owns the same durable barrier as headless execution. In
     // particular, /quit must not force-exit across an admitted journal append.
-    void Promise.allSettled([...inputWork]).then(async () => {
+    shutdownWork = Promise.allSettled([...inputWork]).then(async () => {
       try {
         if (current()) await extensionRegistry.emitScoped('session:deactivate',{cwd,current,
           authorize:async()=>await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd),
@@ -3272,6 +3274,24 @@ async function main(): Promise<void> {
     inputDriver.setPrompt(lines ? terminalInteractions!.selectingSession ? 'Session> ' : 'Extension> ' : sessionPrompt());
     inputDriver.prompt(true);
   }, redactOutput) : undefined;
+  const hangup = () => shutdown('Arrêt en cours…', 0, true);
+  process.on('SIGINT', interrupt);
+  process.on('SIGTERM', hangup);
+  process.on('exit', () => { if (!terminalLost) fullscreenTerminal?.leave(); });
+  const previousLoss = terminalTitleEnabled && settingsResolution.agentDirTrusted && takeTerminalLoss(settingsResolution.agentDir);
+  if (terminalTitleEnabled) {
+    watchTerminalLoss(async () => {
+      terminalLost = true;
+      const agentDir = !shuttingDown && settingsResolution.agentDirTrusted && settingsResolution.agentDir;
+      shutdown('', 129, true);
+      // A failure during startup must not consume its own notice.
+      await previousLoss;
+      if (agentDir) await recordTerminalLoss(agentDir);
+      await shutdownWork;
+    });
+    process.on('SIGHUP', hangup);
+    if (process.platform === 'win32') process.on('SIGBREAK', hangup);
+  }
   dialogStatus?.update();
   componentResizeListener = () => terminalInteractions?.resize();
   if (terminalInteractions) process.stdout.on('resize', componentResizeListener);
@@ -3279,7 +3299,9 @@ async function main(): Promise<void> {
     process.stdout.columns ?? 80, Math.max(1, (process.stdout.rows ?? 24) - 8),
   ));
   await refreshTerminalStatus();
+  if (shuttingDown) return;
   await activateSystemThemeProbe();
+  if (shuttingDown) return;
   const keyInput = new KeypressFilteredInput(process.stdin);
   filteredTerminalInput = keyInput;
   const startTerminalKeyboard = (): void => {
@@ -3650,7 +3672,11 @@ async function main(): Promise<void> {
   }
 
   warnAboutAnthropicSubscription();
-  if (applicationMode === 'interactive' && process.stdout.isTTY && process.stdin.isTTY) {
+  if (await previousLoss && !shuttingDown) {
+    reportOutput('Terminal connection lost during a previous session. Use /resume to continue.');
+  }
+  if (shuttingDown) return;
+  if (terminalTitleEnabled) {
     try {
       await presentPackageReleaseNotes({ service: pluginService, cwd: workspaceCwd, projectTrusted: cliArguments.projectTrust ?? sessionProjectTrust,
         fresh: startupSession.messages.length === 0 && !(cliArguments.session || cliArguments.continueSession || cliArguments.resume || cliArguments.fork),
@@ -3661,6 +3687,7 @@ async function main(): Promise<void> {
         } });
     } catch { reportError('Package release notes could not be presented or acknowledged.'); }
   }
+  if (shuttingDown) return;
   process.stdout.write('\x1b[?2004h');
   startTerminalKeyboard();
 
@@ -3674,10 +3701,6 @@ async function main(): Promise<void> {
       }
     })().catch(error => reportError(error instanceof Error ? error.message : String(error)));
   }
-
-  process.on('SIGINT', interrupt);
-  process.on('SIGTERM', () => shutdown('Arrêt en cours…', 0, true));
-  process.on('exit', () => fullscreenTerminal?.leave());
 }
 
 main().catch(error => {
