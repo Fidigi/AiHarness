@@ -7,6 +7,8 @@ import {
 } from 'undici';
 import type { AgentProviderNetworkSettings } from '../config/agent-settings.js';
 import { AgentAbortError } from '../agent/agent-errors.js';
+import { specializedResponse } from './specialized-response.js';
+import type { SpecializedModelOptions } from './specialized-models.js';
 import { interceptProviderHeaders, hasExtensionProviderTransport, observeProviderResponse, bindProviderResponseSignal, ExtensionProviderTransportError } from '../extensions/provider-transport-hooks.js';
 
 const RETRYABLE_STATUSES = new Set([408, 409, 425, 429, 500, 502, 503, 504, 520, 524, 525]);
@@ -69,6 +71,7 @@ const WEBSOCKET_IDLE_TTL_MS = 5 * 60_000;
 const WEBSOCKET_MAX_AGE_MS = 55 * 60_000;
 
 export interface ProviderFetchOptions {
+  [specializedResponse]?: SpecializedModelOptions['onResponse'];
   fetcher?: typeof fetch;
   /** Trusted per-acquisition TLS lease; caller owns disposal, never shared/cache/config authority. */
   dispatcher?: Dispatcher;
@@ -421,6 +424,24 @@ function wait(milliseconds: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+function notifySpecializedResponse(observe: NonNullable<SpecializedModelOptions['onResponse']>, response: Response,
+  original: RequestInit['headers'], sent: RequestInit['headers']): void {
+  try {
+    const status = response.status;
+    if (!Number.isInteger(status) || status < 100 || status > 599) return;
+    const value = response.headers.get('retry-after');
+    const delay = value && /^\d{1,5}$/u.test(value) ? Number(value) : undefined;
+    // Never pass a header string, including a numeric credential echoed as a delay.
+    const safe = delay !== undefined && delay <= MAX_RETRY_AFTER_MS / 1000 && ![original, sent].some(headers =>
+      [...new Headers(headers).values()].some(header => {
+        const token = header.replace(/^Bearer /iu, '');
+        return /^\d+$/u.test(token) && Number(token) === delay;
+      }));
+    const event = Object.freeze(safe ? { status, retryAfterSeconds: delay } : { status });
+    void Promise.resolve(observe(event)).catch(() => undefined);
+  } catch { /* An observer cannot cause a retry or replace the provider outcome. */ }
+}
+
 function retryAfterMs(response: Response, now: () => number): number | undefined {
   const value = response.headers.get('retry-after');
   if (!value) return undefined;
@@ -560,6 +581,8 @@ export async function fetchProviderResponse(
       intercepted.current();
       const response = await abortable(fetcher(endpoint.toString(), requestInit), timeout.signal);
       await observeProviderResponse(response, timeout.signal ?? requestSignal);
+      const observe = options[specializedResponse];
+      if (observe && !requestSignal.aborted && !timeout.signal?.aborted) notifySpecializedResponse(observe, response, init.headers, requestInit.headers);
       if (options.noRetryStatuses?.includes(response.status) || !RETRYABLE_STATUSES.has(response.status) || attempt >= maxRetries) {
         const bounded = idleTimeoutResponse(response, policy.httpIdleTimeoutMs);
         bindProviderResponseSignal(bounded, timeout.signal ?? requestSignal);

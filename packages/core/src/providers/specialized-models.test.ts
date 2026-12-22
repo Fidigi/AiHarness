@@ -77,7 +77,9 @@ describe('credential-private specialized model SDK', () => {
     const source = new Map<string, AiProvider>([['typesafe', original]]);
     const first = vi.spyOn(original, 'classify'), second = vi.spyOn(replacement, 'classify').mockResolvedValue({ label: 'yes', responseId: 'gen-forged' });
     const bridge = new SpecializedModels(chat, undefined, async (_type, request) => { source.set('typesafe', replacement); return request; }, () => source);
-    const result = await bridge.classify({ model: 'typesafe::jev-latest', input: 'Approve', labels: ['yes'] });
+    const onResponse = vi.fn();
+    const result = await bridge.classify({ model: 'typesafe::jev-latest', input: 'Approve', labels: ['yes'] }, { onResponse });
+    expect(second.mock.calls[0]?.[1]).not.toHaveProperty('onResponse'); expect(onResponse).not.toHaveBeenCalled();
     expect(result).toMatchObject({ label: 'yes' }); expect(result).not.toHaveProperty('responseId');
     expect(first).not.toHaveBeenCalled(); expect(second).toHaveBeenCalledTimes(1);
     const withdrawn = new SpecializedModels(chat, undefined, async (_type, request) => { source.delete('typesafe'); return request; }, () => source);
@@ -109,7 +111,9 @@ describe('credential-private specialized model SDK', () => {
     const provider = new MockProvider({ type: 'mock', model: 'virtual-chat' }, ['{"label":"yes"}']);
     const bridge = new SpecializedModels(provider);
     expect(bridge.getModelOfType('classifier')).toEqual({ id: 'virtual-chat:classifier', model: 'virtual-chat', provider: 'mock', type: 'classifier', virtual: true });
-    const result = await bridge.classify({ model: 'virtual-chat:classifier', input: 'Is this safe?', labels: ['yes', 'no'] });
+    const onResponse = vi.fn();
+    const result = await bridge.classify({ model: 'virtual-chat:classifier', input: 'Is this safe?', labels: ['yes', 'no'] }, { onResponse });
+    expect(onResponse).not.toHaveBeenCalled();
     expect(result).toMatchObject({ label: 'yes', usage: { totalTokens: expect.any(Number) } });
     expect(provider.getConfiguredModel()).toBe('virtual-chat');
     expect(await bridge.generateImages({ model: 'mock-image', prompt: 'pixel' })).toMatchObject({ images: [{ mediaType: 'image/png', data: png }] });
@@ -304,7 +308,9 @@ describe('credential-private specialized model SDK', () => {
       const provider = new OpenAiProvider({ type: 'openai', model: 'gpt-4o', apiKey: 'disposable-test-key' });
       const bridge = new SpecializedModels(provider);
       expect(JSON.stringify(bridge.getModelsOfType('image'))).not.toContain('disposable-test-key');
-      expect(await bridge.generateImages({ model: 'dall-e-2', prompt: 'pixel', size: '256x256' })).toMatchObject({ images: [{ data: png }] });
+      const onResponse = vi.fn();
+      expect(await bridge.generateImages({ model: 'dall-e-2', prompt: 'pixel', size: '256x256' }, { onResponse })).toMatchObject({ images: [{ data: png }] });
+      expect(onResponse).toHaveBeenCalledExactlyOnceWith({ status: 200 });
       expect(fetcher).toHaveBeenCalledTimes(1);
       expect(fetcher.mock.calls[0]?.[0]).toBe('https://api.openai.com/v1/images/generations');
       expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))).toEqual({ model: 'dall-e-2', prompt: 'pixel', n: 1, size: '256x256', response_format: 'b64_json' });

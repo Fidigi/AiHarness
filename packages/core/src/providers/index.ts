@@ -148,6 +148,7 @@ import { copyQuestionClassificationRequest, copyQuestionAnswers, questionValues,
   type QuestionClassificationRequest, type QuestionClassificationResult } from './classification-questions.js';
 import type { AgentProviderNetworkSettings } from '../config/agent-settings.js';
 import { createHash, randomUUID } from 'node:crypto';
+import { specializedObserver, specializedResponse } from './specialized-response.js';
 import {
   acquireProviderWebSocket,
   disableProviderNetworkRetries,
@@ -506,11 +507,12 @@ export abstract class AiProvider {
 
   /** Shared request path for proxy, timeout, idle and provider-level retry policy. */
   protected request(url: string | URL, init: RequestInit = {}, noRetryStatuses?: readonly number[],
-    checkHeaders?: (headers: RequestInit['headers']) => void): Promise<Response> {
+    checkHeaders?: (headers: RequestInit['headers']) => void, specialized?: SpecializedModelOptions): Promise<Response> {
     const scopeSignal = nativeSubscriptionStreamConsumers.has(this) ? providerNetworkScopeSignal(providerNetworkScope(this.config)) : undefined;
     const lifetime = scopeSignal && init.signal ? AbortSignal.any([init.signal, scopeSignal]) : scopeSignal;
     const response = fetchProviderResponse(url, init, providerNetworkSettings(this.config), {
       scope: providerNetworkScope(this.config), noRetryStatuses, checkHeaders,
+      [specializedResponse]: specialized && specializedObserver(specialized),
     });
     return lifetime ? response.then(value => ownedSubscriptionResponse(value, lifetime)) : response;
   }
@@ -841,7 +843,7 @@ export class OpenAiProvider extends AiProvider {
       method: 'POST', headers: this.getHeaders(), signal: options.signal,
       body: await serializeProviderRequest({ model: request.model, prompt: request.prompt, n: request.count ?? 1,
         size: request.size ?? '1024x1024', response_format: 'b64_json' }),
-    });
+    }, undefined, undefined, options);
     if (!response.ok) rejectProviderResponse(response, 'Image generation failed.');
     const data = await readProviderJson<{ data?: Array<{ b64_json?: unknown }> }>(response);
     return { images: validateGeneratedImages(data.data?.map(image => ({ mediaType: 'image/png', data: image.b64_json })), request.count ?? 1) };
@@ -2600,7 +2602,7 @@ class NativeClassifierProvider extends AiProvider {
       const questions = Object.fromEntries(Object.entries(request.questions).map(([id, question]) => [id,
         question.type === 'bool' ? { ...question, type: 'noul' } : question]));
       phase = 'dispatch';
-      const body = await this.classifyNative(request.model, request.state, questions, options.signal, images);
+      const body = await this.classifyNative(request.model, request.state, questions, options, images);
       if (body.responseId) result.responseId = body.responseId;
       const usage = this.usage(body.usage, request.model);
       if (usage) result.usage = usage;
@@ -2631,8 +2633,9 @@ class NativeClassifierProvider extends AiProvider {
     return this.service === 'TypeSafe' || (this.service === 'Cloudflare Workers AI' && model.startsWith('typesafe/'));
   }
   private answers(value: unknown): unknown { return this.service === 'OpenAI Decisions' ? decisionsAnswers(value) : value; }
-  private async classifyNative(model: string, state: unknown, questions: Record<string, NativeWireQuestion>, signal?: AbortSignal,
+  private async classifyNative(model: string, state: unknown, questions: Record<string, NativeWireQuestion>, options: SpecializedModelOptions,
     images?: import('./specialized-models.js').GeneratedImage[]): Promise<{ answers: unknown; usage: unknown; responseId?: string }> {
+    const { signal } = options;
     if (signal?.aborted) throw new Error(`${this.errorLabel()} request cancelled.`);
     if (!this.validateConfig()) throw new Error(`${this.service} API key is required.`);
     if (!this.getSpecializedModels().some(profile => profile.id === model)) throw new Error('Classification model is not available.');
@@ -2659,7 +2662,7 @@ class NativeClassifierProvider extends AiProvider {
     const payload = this.service === 'OpenAI Decisions' ? decisionsBody(model, state, questions, images)
       : this.service === 'Cloudflare Workers AI' ? { model, input } : { model, ...input };
     const response = await this.request(this.endpoint, { method: 'POST', headers, signal, body: await serializeProviderRequest(payload) },
-      this.service === 'OpenAI Decisions' ? [504] : undefined);
+      this.service === 'OpenAI Decisions' ? [504] : undefined, undefined, options);
     if (!response.ok) rejectProviderResponse(response, `${this.errorLabel()} API error (${response.status}).`);
     const body = await readProviderJson<unknown>(response);
     if (!this.record(body)) this.invalid();
@@ -2752,7 +2755,7 @@ class NativeClassifierProvider extends AiProvider {
     const images = request.images ? this.images(request.model, request.images) : undefined;
     request = { model: request.model, input: request.input, labels: [...request.labels] };
     const result = await this.classifyNative(request.model, { input: request.input }, { label: { type: 'choice', instructions: 'Select the label for the input.',
-      criteria: Object.fromEntries(request.labels.map(label => [label, label])) } }, options.signal, images);
+      criteria: Object.fromEntries(request.labels.map(label => [label, label])) } }, options, images);
     return this.decode(result, request.model, 1, options, answers => ({ label: this.choice(answers.label, request.labels).value }));
   }
   override async classifyQuestions(request: QuestionClassificationRequest, options: SpecializedModelOptions = {}): Promise<QuestionClassificationResult> {
@@ -2764,7 +2767,7 @@ class NativeClassifierProvider extends AiProvider {
     }]));
     const state = this.service === 'OpenAI Decisions' || this.bound?.stateImageUrls
       || (this.service === 'OpenRouter classifiers' && images?.length) || this.record(request.state) ? request.state : { input: request.state };
-    const result = await this.classifyNative(request.model, state, questions, options.signal, images);
+    const result = await this.classifyNative(request.model, state, questions, options, images);
     return this.decode(result, request.model, Object.keys(questions).length, options, native => {
       const answers = Object.fromEntries(Object.entries(request.questions).map(([id, question]) => {
         const value = native[id];
@@ -2877,7 +2880,8 @@ export class OpenRouterImagesProvider extends AiProvider {
       const endpoint = this.explicitApi ? this.base : `${this.base}/${api === OPENROUTER_DEDICATED_IMAGE_API ? 'images' : 'chat/completions'}`;
       const finish = profile && api === OPENROUTER_CHAT_IMAGE_API && specializedOwners.get(this) === 'openrouter' ? new OpenRouterFinish() : undefined;
       finish?.headers(headers);
-      const response = await this.request(endpoint, { method: 'POST', headers, signal, redirect: 'manual', body: await serializeProviderRequest(payload) }, undefined, finish?.headers);
+      const response = await this.request(endpoint, { method: 'POST', headers, signal, redirect: 'manual', body: await serializeProviderRequest(payload) },
+        undefined, finish?.headers, options);
       if (!response.ok) rejectProviderResponse(response, 'OpenRouter image generation failed.');
       const body = await readProviderJson<unknown>(response);
       result.usage = openRouterImagesUsage(body && typeof body === 'object' ? (body as Record<string, unknown>).usage : undefined, request.model, api);
@@ -6572,7 +6576,7 @@ export class GitHubCopilotProvider extends AiProvider {
         pricing: { ...pricing }, provider: 'github-copilot' }));
   }
   async #classify<T extends { usage?: TokenUsage }>(model: string, options: SpecializedModelOptions,
-    run: (delegate: NativeClassifierProvider, signal: AbortSignal) => Promise<T>): Promise<T> {
+    run: (delegate: NativeClassifierProvider, dispatch: SpecializedModelOptions) => Promise<T>): Promise<T> {
     const profile = GITHUB_COPILOT_CLASSIFIERS.find(row => row.id === model);
     if (!profile || (options.api !== undefined && options.api !== profile.api)) throw new Error('Classification model is not available.');
     const previous = this.#classifierSnapshot;
@@ -6590,7 +6594,11 @@ export class GitHubCopilotProvider extends AiProvider {
       decisions ? 'OpenAI Decisions' : 'TypeSafe', `${account.origin}/v1/${decisions ? 'decisions' : 'systemone'}`, { profiles: [profile] });
     nativeSubscriptionStreamConsumers.add(delegate);
     disableProviderNetworkRetries(signal);
-    const result = await run(delegate, signal);
+    const observe = specializedObserver(options);
+    const result = await run(delegate, { signal, onResponse: observe && (event => {
+      const current = this.#classifierSnapshot;
+      if (current?.owner === selected?.owner && current?.ids.has(model) && current.expiresAt > Date.now()) return observe(event);
+    }) });
     const current = this.#classifierSnapshot;
     if (signal.aborted || current?.owner !== selected?.owner || !current?.ids.has(model)) {
       throw new SpecializedModelError('GitHub Copilot classification authority changed during execution.', result.usage);
@@ -6598,10 +6606,10 @@ export class GitHubCopilotProvider extends AiProvider {
     return result;
   }
   override async classify(request: ClassificationRequest, options: SpecializedModelOptions = {}): Promise<ClassificationResult> {
-    return this.#classify(request.model, options, (delegate, signal) => delegate.classify(request, { signal }));
+    return this.#classify(request.model, options, (delegate, dispatch) => delegate.classify(request, dispatch));
   }
   override async classifyQuestions(request: QuestionClassificationRequest, options: SpecializedModelOptions = {}): Promise<QuestionClassificationResult> {
-    return this.#classify(request.model, options, (delegate, signal) => delegate.classifyQuestions(request, { signal }));
+    return this.#classify(request.model, options, (delegate, dispatch) => delegate.classifyQuestions(request, dispatch));
   }
   override async getAvailableModels(): Promise<string[]> {
     const lifetime = providerNetworkScopeSignal(providerNetworkScope(this.config));

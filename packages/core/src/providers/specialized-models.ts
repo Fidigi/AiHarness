@@ -5,6 +5,7 @@ import { calculatePublishedModelCost } from './model-metadata.js';
 import { classifierGenerations, codemodeClassifierAffinity } from './classifier-affinity.js';
 import { specializedOwners, withdrawnOperation } from './specialized-withdrawals.js';
 import { openRouterImageDispatch } from './openrouter-finish.js';
+import { specializedObserver, specializedObservers } from './specialized-response.js';
 
 /** AiHarness-owned SDK contract. Descriptors never contain endpoints or credentials. */
 export type SpecializedModelType = 'classifier' | 'image';
@@ -19,7 +20,12 @@ export interface ImageGenerationRequest {
 export interface GeneratedImage { mediaType: 'image/png' | 'image/jpeg' | 'image/webp'; data: string }
 export interface ImageGenerationResult { images: GeneratedImage[]; usage?: TokenUsage }
 /** The host SDK may bind an operation's physical API independently of its model ID. */
-export interface SpecializedModelOptions { signal?: AbortSignal; api?: string }
+export interface SpecializedModelOptions {
+  signal?: AbortSignal;
+  api?: string;
+  /** Per physical HTTP response, before retry or decoding. No raw headers; listener failures are isolated. */
+  onResponse?: (event: Readonly<{ status: number; retryAfterSeconds?: number }>) => void;
+}
 function classifierDispatch(options: SpecializedModelOptions, dispatch: SpecializedModelOptions, { provider, model }: ResolvedSpecializedModel): SpecializedModelOptions {
   if (model.api) dispatch.api = model.api;
   const binding = codemodeClassifierAffinity.get(options);
@@ -185,6 +191,17 @@ export class SpecializedModels {
     } catch { /* Withdrawn or malformed live authority cannot publish a result. */ }
     throw new SpecializedModelError('Specialized model changed during execution.', usage);
   }
+  private bindObserver(options: SpecializedModelOptions, dispatch: SpecializedModelOptions, selected: ResolvedSpecializedModel): void {
+    const observe = specializedObserver(options);
+    if (!observe || selected.model.virtual) return;
+    specializedObservers.set(dispatch, event => {
+      this.assertCurrent(selected.model.type, selected.model.id, selected);
+      if (dispatch.signal?.aborted) return;
+      const delay = event.retryAfterSeconds;
+      return observe(delay !== undefined && this.redact(String(delay)) !== String(delay)
+        ? Object.freeze({ status: event.status }) : event);
+    });
+  }
   private generation(result: object, dispatch: SpecializedModelOptions): { responseId?: string } {
     const source = classifierGenerations.get(result);
     return source?.dispatch === dispatch && !dispatch.signal?.aborted && this.redact(source.id) === source.id
@@ -210,6 +227,7 @@ export class SpecializedModels {
       request = copyClassificationRequest(transformed);
       const selected = this.resolve('classifier', request.model), model = selected.model;
       if (request.images && model.imageInput !== true) throw new Error('Classification model does not support image input.');
+      this.bindObserver(options, dispatch, selected);
       const result = await this.currentOperation(request.model, selected,
         selected.provider.classify({ ...request, model: model.model }, classifierDispatch(options, dispatch, selected)));
       if (!object(result) || !request.labels.includes(result.label)) throw new Error('Invalid classification result.');
@@ -231,6 +249,7 @@ export class SpecializedModels {
       request = copyQuestionClassificationRequest(transformed);
       const selected = this.resolve('classifier', request.model), model = selected.model;
       if (request.images && model.imageInput !== true) throw new Error('Classification model does not support image input.');
+      this.bindObserver(options, dispatch, selected);
       const result = await this.currentOperation(request.model, selected,
         selected.provider.classifyQuestions({ ...request, model: model.model }, classifierDispatch(options, dispatch, selected)));
       const answers = copyQuestionAnswers(result.answers, request.questions);
@@ -260,6 +279,7 @@ export class SpecializedModels {
       if (specializedOwners.get(selected.provider) === 'openrouter') {
         openRouterImageDispatch.set(dispatch, { provider: selected.provider, model: model.model });
       }
+      this.bindObserver(options, dispatch, selected);
       const result = await this.currentOperation(request.model, selected,
         selected.provider.generateImages({ ...request, model: model.model }, dispatch));
       return { images: validateGeneratedImages(result.images, request.count ?? 1), usage: safeUsage(result.usage) };

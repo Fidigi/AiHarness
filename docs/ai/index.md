@@ -46,7 +46,7 @@ Provider execution, physical model policy, credentials and issuer-specific hosts
 | Provider Tests | [provider-tests.md](./topics/providers/provider-tests.md) | ~109 lines |
 | AI Providers and Models | [providers.md](./topics/providers/providers.md) | ~158 lines |
 | Request Admission | [request-admission.md](./topics/providers/request-admission.md) | ~76 lines |
-| Specialized Services | [specialized-services.md](./topics/providers/specialized-services.md) | ~150 lines |
+| Specialized Services | [specialized-services.md](./topics/providers/specialized-services.md) | ~168 lines |
 | Subscription Providers | [subscription-providers.md](./topics/providers/subscription-providers.md) | ~90 lines |
 | Vertex Authentication | [vertex-authentication.md](./topics/providers/vertex-authentication.md) | ~134 lines |
 | xAI | [xai.md](./topics/providers/xai.md) | ~78 lines |

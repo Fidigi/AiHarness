@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { TypesafeProvider, OpenRouterImagesProvider, SpecializedModels, closeProviderNetworkDispatchers } from '/app/packages/core/dist/index.js';
 import { createConfiguredProviders, getConfiguredSpecializedProviders } from '/app/packages/cli/dist/providers/configured-providers.js';
+const approved=process.argv.includes('--approved');
 const key='synthetic-key-for-transport-only';
 const root='/node_modules/@earendil-works/pi-ai/dist/api/';
 const configured=createConfiguredProviders({OPENROUTER_API_KEY:key,DEEPSEEK_API_KEY:'synthetic-deepseek'});
@@ -50,7 +51,9 @@ try {
           const models=host==='selected'?new SpecializedModels(adapter):auxiliary;
           await assert.rejects(classifier?models.classify({model:id,input:'sample',labels:['yes','no']},options):models.generateImages({model:host==='selected'?id:`openrouter::${id}`,prompt:'pixel'},options));
         }
-        assert.equal(calls,before+1,host);assert.deepEqual(seen,[]);
+        assert.equal(calls,before+1,host);
+        assert.deepEqual(seen,approved?[{status,retryAfterSeconds:7}]:[]);
+        if(approved)assert(Object.isFrozen(seen[0]));
         console.log({host,api,status,observations:seen.length});
       }
     }

@@ -4363,7 +4363,12 @@ it('dispatches native TypeSafe classifiers through installed public declarations
     if (failure.usage) failure.usage.inputTokens = 0;
     const nativeQuestion: NativeClassifierQuestion = { type: 'score', instructions: 'Severity?', criteria: ['Low', 'High'] };
     const nativeRequest: NativeClassifierRequest = { model: 'jev-latest', state: {}, questions: { level: nativeQuestion } };
-    const nativeResult: Promise<NativeClassifierResult> = native.classifyNativeQuestions(nativeRequest);
+    const nativeResult: Promise<NativeClassifierResult> = native.classifyNativeQuestions(nativeRequest, { onResponse(event) {
+      const status: number = event.status, delay: number | undefined = event.retryAfterSeconds;
+      // @ts-expect-error raw response headers are not host SDK metadata
+      void event.headers;
+      void [status, delay];
+    } });
     function checkAnswer(answer: NativeClassifierAnswer) {
       if (answer.type === 'score') {
         const score: number = answer.score; const confidence: number = answer.confidence;
@@ -4427,7 +4432,9 @@ it('dispatches native TypeSafe classifiers through installed public declarations
       scalar = false; malformed = false;
       const gateway = new VercelAiGatewayProvider({ type: 'operator-vercel', apiKey: 'synthetic-installed-gateway', baseUrl: 'http://127.0.0.1:' + server.address().port + '/gateway' });
       const auxiliary = new SpecializedModels(provider, undefined, undefined, () => new Map([['second', gateway]]));
-      const routed = await auxiliary.classifyQuestions({ ...request, model: 'second::baseten/groundhog-1' });
+      const seen = [];
+      const routed = await auxiliary.classifyQuestions({ ...request, model: 'second::baseten/groundhog-1' }, { onResponse: event => seen.push(event) });
+      assert.deepEqual(seen, [{ status: 200 }]);
       assert.equal(routed.answers.approved.value, true); assert.equal(routed.usage.costUsd, 10 * 0.035 / 1e6);
       assert.equal(calls[6].body.model, 'baseten/groundhog-1'); assert.equal(calls[6].url, '/gateway/typesafe/v1/systemone');
       assert.equal(calls[6].authorization, 'Bearer synthetic-installed-gateway');

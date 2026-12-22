@@ -878,7 +878,9 @@ describe('Copilot Decisions', () => {
         return Response.json({ id: 'gen-not-authorized', answers: decisions ? [{ name: 'approved', type: 'predicate', probability: 0.75 }]
           : { approved: { type: 'noul', noul: 0.75 } }, usage });
       });
-      const result = await sdk.classifyQuestions({ model, state: { probe: true }, questions: question, ...(decisions ? { images } : {}) });
+      const onResponse = vi.fn();
+      const result = await sdk.classifyQuestions({ model, state: { probe: true }, questions: question, ...(decisions ? { images } : {}) }, { onResponse });
+      expect(onResponse).toHaveBeenCalledExactlyOnceWith({ status: 200 });
       expect(result).not.toHaveProperty('responseId');
       expect(result.answers).toEqual(answer);
       expect(result.usage).toMatchObject({ inputTokens: 271996, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 272003 });

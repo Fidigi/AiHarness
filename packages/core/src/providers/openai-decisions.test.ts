@@ -208,14 +208,26 @@ describe('native OpenAI Decisions', () => {
 
   it('does not retry 504, preserves other configured retries, and cancels held reads without invented usage', async () => {
     let status = 504, attempts = 0;
-    const { baseUrl, calls } = await fixture(response => { attempts++; response.statusCode = status; response.end('private disposable-decisions'); });
+    const seen: unknown[] = [];
+    const { baseUrl, calls } = await fixture(response => {
+      response.setHeader('retry-after', ['0', '7', '86401', 'Wed, 21 Oct 2037 07:28:00 GMT'][attempts++]);
+      response.setHeader('set-cookie', 'private-cookie'); response.setHeader('x-echo', 'disposable');
+      response.statusCode = status; response.end('private disposable-decisions');
+    });
+    const onResponse = (event: unknown) => {
+      seen.push([attempts, event, Object.isFrozen(event)]);
+      if (attempts === 1) throw Error('Ignored observer');
+      return Promise.reject(Error('Ignored asynchronous observer'));
+    };
     const provider = new OpenAiDecisionsProvider({ type: 'openai', apiKey: 'disposable', baseUrl, providerMaxRetries: 2, providerMaxRetryDelayMs: 0 });
-    const gateway = await provider.classifyNativeQuestions(native);
+    const gateway = await provider.classifyNativeQuestions(native, { onResponse });
     expect(gateway).toMatchObject({ answers: {}, stopReason: 'error', errorMessage: 'OpenAI Decisions classification failed.' });
     expect(gateway.usage).toBeUndefined(); expect(attempts).toBe(1);
-    status = 503; await provider.classifyNativeQuestions(native); expect(attempts).toBe(4);
+    status = 503; await provider.classifyNativeQuestions(native, { onResponse }); expect(attempts).toBe(4);
     const withdrawn = new AbortController(); withdrawn.abort();
-    expect((await provider.classifyNativeQuestions(native, { signal: withdrawn.signal })).stopReason).toBe('aborted'); expect(calls).toHaveLength(4);
+    expect((await provider.classifyNativeQuestions(native, { signal: withdrawn.signal, onResponse })).stopReason).toBe('aborted'); expect(calls).toHaveLength(4);
+    expect(seen).toEqual([[1, { status: 504, retryAfterSeconds: 0 }, true], [2, { status: 503, retryAfterSeconds: 7 }, true],
+      [3, { status: 503 }, true], [4, { status: 503 }, true]]);
     const controller = new AbortController();
     const held = await fixture(response => { response.write('{"answers":'); controller.abort(); });
     const cancelled = await held.provider.classifyNativeQuestions(native, { signal: controller.signal });

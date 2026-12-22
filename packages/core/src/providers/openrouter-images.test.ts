@@ -73,9 +73,11 @@ describe('native OpenRouter images', () => {
     const { provider, calls } = await fixture(response => {
       response.writeHead(status, status === 307 ? { location: '/must-not-follow' } : {}); response.end();
     });
+    const seen: unknown[] = [];
     for (status of [503, 307]) {
-      expect((await provider.generateNativeImages({ model, input })).stopReason).toBe('error');
+      expect((await provider.generateNativeImages({ model, input }, { onResponse: event => { seen.push(event); } })).stopReason).toBe('error');
     }
+    expect(seen).toEqual([{ status: 503 }, { status: 307 }]);
     const operation = model === dedicatedModel ? 'images' : 'chat/completions';
     expect(calls.map(call => call.url)).toEqual(Array(2).fill(`/proxy%2Ftenant/api/v1/${operation}`));
   });
@@ -184,12 +186,14 @@ describe('native OpenRouter images', () => {
       tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });
     expect(failed.isError).toBe(true); expect(failed.details?.store).toBeUndefined(); expect(failed.blocks).toBeUndefined();
     expect(failed.details?.usage?.totalTokens).toBe(102);
+    const onResponse = vi.fn();
     cancel = new AbortController();
-    await expect(new SpecializedModels(provider).generateImages(request, { signal: cancel.signal })).rejects.toThrow(generic);
+    await expect(new SpecializedModels(provider).generateImages(request, { signal: cancel.signal, onResponse })).rejects.toThrow(generic);
     cancel = undefined;
     retire = true;
     const bridge = new SpecializedModels(new OpenAiProvider({ type: 'chat' }), undefined, undefined, () => sources);
-    await expect(bridge.generateImages({ ...request, model: `images::${model}` })).rejects.toMatchObject({ message: generic, usage: { totalTokens: 102 } });
+    await expect(bridge.generateImages({ ...request, model: `images::${model}` }, { onResponse })).rejects.toMatchObject({ message: generic, usage: { totalTokens: 102 } });
+    expect(onResponse).not.toHaveBeenCalled();
     vi.spyOn(provider, 'generateImages').mockRejectedValueOnce(new SpecializedModelError(detail));
     await expect(new SpecializedModels(provider).generateImages(request)).rejects.toThrow(generic);
     expect(calls).toHaveLength(7);

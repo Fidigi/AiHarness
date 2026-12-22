@@ -290,6 +290,23 @@ describe('native TypeSafe System One classifier', () => {
     expect(calls).toEqual([]);
   });
 
+  it('exposes only numeric response metadata, not an echoed key, even before decoding a failed answer', async () => {
+    const { baseUrl, calls } = await fixture(response => {
+      response.setHeader('Retry-After', ['01234', '1.5', '00042', '86400', '42'][calls.length - 1]);
+      response.end('{}');
+    });
+    const provider = new TypesafeProvider({ type: 'typesafe', apiKey: '1234', baseUrl });
+    const seen: unknown[] = [];
+    const bridge = new SpecializedModels(provider);
+    for (let i = 0; i < 4; i++) {
+      await expect(bridge.classifyQuestions(request, { onResponse(event) { seen.push(event); } })).rejects.toThrow();
+    }
+    const filtered = new SpecializedModels(provider, text => text.replace('42', '[REDACTED]'));
+    await expect(filtered.classifyQuestions(request, { onResponse(event) { seen.push(event); } })).rejects.toThrow();
+    expect(seen).toEqual([{ status: 200 }, { status: 200 }, { status: 200, retryAfterSeconds: 42 },
+      { status: 200, retryAfterSeconds: 86400 }, { status: 200 }]);
+  });
+
   it('refuses endpoint secrets and keeps HTTP/error bodies out of diagnostics', async () => {
     for (const baseUrl of ['ftp://host/v1', 'https://user:private@host/v1', 'https://host/v1?token=private', 'https://host/v1#private']) {
       expect(() => new TypesafeProvider({ type: 'typesafe', baseUrl })).toThrow('Invalid TypeSafe endpoint');
