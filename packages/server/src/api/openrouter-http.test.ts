@@ -31,7 +31,7 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
         } })); return;
       }
       const usage = { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } };
-      const imageUsage = { ...usage, completion_tokens_details: { reasoning_tokens: 1 } };
+      const imageUsage = { ...usage, completion_tokens_details: { reasoning_tokens: 1, image_tokens: 1 } };
       if (request.url === '/proxy/api/v1/images') {
         expect(body).toEqual({ model: i, prompt: 'Generate', response_format: 'b64_json', aspect_ratio: '1:1', resolution: '1K' });
         expect(request.headers['x-session-id']).toBeUndefined();
@@ -134,7 +134,8 @@ it('reloads encrypted mixed OpenRouter configuration and executes native A/C plu
         expect(tool.metadata.codemode.nestedCalls[0]).toMatchObject({ state: 'completed', usage: {
           totalTokens: 12, inputTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, costUsd: index ? 0.005 : 0.003,
         } });
-        expect(tool.metadata.codemode.nestedCalls[1]).toMatchObject({ state: 'completed', usage: { outputTokens: 2, reasoningTokens: 1, totalTokens: 12 } });
+        expect(tool.metadata.codemode.nestedCalls[1]).toMatchObject({ state: 'completed', usage: { outputTokens: 2, reasoningTokens: 1, imageOutputTokens: 1, totalTokens: 12 } });
+        expect(tool.metadata.codemode.usage).toMatchObject({ outputTokens: 4, reasoningTokens: 1, imageOutputTokens: 1, totalTokens: 24 });
         expect(JSON.stringify(state)).not.toContain('gen-private-http-classifier');
         expect(state.session.usage.totalTokens).toBe(48);
         if (model === glm) {

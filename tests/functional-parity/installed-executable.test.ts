@@ -3496,7 +3496,8 @@ it('dispatches native OpenRouter images through installed declarations, output b
     assert.ok(fileURLToPath(import.meta.resolve('@ai-harness/core')).startsWith(${JSON.stringify(path.join(consumer, 'node_modules', '@ai-harness', 'core') + path.sep)}));
     const calls = []; let multiple = false, refused = false;
     const png = { mediaType: 'image/png', data: Buffer.from([137,80,78,71,13,10,26,10]).toString('base64') };
-    const usage = { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 3, cache_write_tokens: 1 } };
+    const usage = { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 3, cache_write_tokens: 1 },
+      completion_tokens_details: { image_tokens: 2, reasoning_tokens: 0 } };
     const server = createServer(async (request, response) => {
       let text = ''; for await (const chunk of request) text += chunk;
       calls.push({ url: request.url, authorization: request.headers.authorization, body: JSON.parse(text) });
@@ -3532,6 +3533,9 @@ it('dispatches native OpenRouter images through installed declarations, output b
         context: { provider }, tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });
       assert.equal(shown.isError, false); assert.equal(shown.details.store.shown, true); assert.equal(shown.blocks.length, 1);
       assert.equal(shown.blocks[0].url, 'data:image/png;base64,' + png.data); assert.equal(shown.details.usage.totalTokens, 12);
+      for (const { details } of [failed, shown]) {
+        assert.equal(details.usage.imageOutputTokens, 2); assert.equal(details.usage.reasoningTokens, 0);
+      }
       refused = true;
       const denied = await runCodemode({ code: 'try { await models.generateImages(' + JSON.stringify(request) + '); } catch (e) { return e.message; }',
         context: { provider }, tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });

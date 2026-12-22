@@ -375,7 +375,13 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
         const result = await execute(call.name, call.input, nested.context);
         // Execution capabilities still come from the original identity, not plugin details.
         resultMetadata = options.getToolResultMetadata?.(call.name, result);
-        resultUsage = result.usage ?? (resultMetadata?.codemode as CodemodeDetails | undefined)?.usage;
+        resultUsage = result.usage;
+        const measured = (resultMetadata?.codemode as CodemodeDetails | undefined)?.usage;
+        if (!resultUsage && measured) {
+          // Output subsets stay in authenticated Codemode details, not the general tool usage contract.
+          const { reasoningTokens: _reasoning, imageOutputTokens: _images, ...totals } = measured;
+          resultUsage = totals;
+        }
         const resultHook = await options.extensionRegistry.runBefore('before:tool:result', {
           sessionId: options.sessionId, tool: call.name, result: copyExtensionResult({ ...result, ...(resultUsage ? { usage: resultUsage } : {}) }), signal: hookSignal,
         }, hookSignal, hookWorkspace);

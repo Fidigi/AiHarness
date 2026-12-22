@@ -309,6 +309,18 @@ describe('bounded QuickJS codemode', () => {
     expect(new Set(progress.map(event => event.call.id)).size).toBe(3);
   });
 
+  it('combines only measured image and reasoning subsets without counting them again', async () => {
+    const provider = new MockProvider({ type: 'mock', model: 'virtual-chat' });
+    const generate = provider.generateImages.bind(provider);
+    const splits = [{ imageOutputTokens: 0 }, { imageOutputTokens: 2, reasoningTokens: 1 }, { imageOutputTokens: 1 }, {}];
+    vi.spyOn(provider, 'generateImages').mockImplementation(async (...args) => ({ ...await generate(...args),
+      usage: { outputTokens: 3, totalTokens: 3, ...splits.shift() } }));
+    const call = 'await models.generateImages({model:"mock-image",prompt:"pixel"});';
+    const invoke = async (count: number) => (await run(call.repeat(count), { context: { ...context, provider } })).details?.usage;
+    expect(await invoke(1)).toEqual({ outputTokens: 3, totalTokens: 3, imageOutputTokens: 0 });
+    expect(await invoke(3)).toEqual({ outputTokens: 9, totalTokens: 9, imageOutputTokens: 3, reasoningTokens: 1 });
+  });
+
   it('presents validated guest images under the shared output budget without duplicating model usage', async () => {
     const provider = new MockProvider({ type: 'mock', model: 'virtual-chat' });
     const generate = provider.generateImages.bind(provider);

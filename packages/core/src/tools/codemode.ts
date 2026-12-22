@@ -193,7 +193,8 @@ async function runAdmittedCodemode(options: RunCodemodeOptions, limits: Codemode
     const measured = nestedCalls.filter(call => call.usage);
     const costComplete = modelCalls.every(call => call.usage?.costUsd !== undefined);
     const usage: TokenUsage = {};
-    for (const call of measured) for (const key of ['inputTokens', 'outputTokens', 'cacheReadTokens', 'cacheWriteTokens', 'totalTokens', 'costUsd'] as const) {
+    for (const call of measured) for (const key of ['inputTokens', 'outputTokens', 'reasoningTokens', 'imageOutputTokens',
+      'cacheReadTokens', 'cacheWriteTokens', 'totalTokens', 'costUsd'] as const) {
       const amount = call.usage?.[key];
       if (amount !== undefined) usage[key] = Math.min(Number.MAX_SAFE_INTEGER, (usage[key] ?? 0) + amount);
     }
