@@ -91,7 +91,7 @@ CLI startup, resource administration, automation protocols and terminal assets.
 | Automation Contracts | [automation-contracts.md](./topics/cli/automation-contracts.md) | ~86 lines |
 | CLI Invocation Contract | [cli-invocation-contract.md](./topics/cli/cli-invocation-contract.md) | ~134 lines |
 | CLI Interface | [cli-reference.md](./topics/cli/cli-reference.md) | ~188 lines |
-| Native Configuration Editor Schemas | [editor-schemas.md](./topics/cli/editor-schemas.md) | ~83 lines |
+| Native Configuration Editor Schemas | [editor-schemas.md](./topics/cli/editor-schemas.md) | ~92 lines |
 | Resources And Settings | [resources-and-settings.md](./topics/cli/resources-and-settings.md) | ~133 lines |
 | Startup And Authentication | [startup-and-authentication.md](./topics/cli/startup-and-authentication.md) | ~144 lines |
 | Native terminal editor and settings contract | [terminal-contract.md](./topics/cli/terminal-contract.md) | ~152 lines |

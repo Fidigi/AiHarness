@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ProjectTrustManager } from '../security/project-trust.js';
 import {
   inspectMcpConfig,
+  readMcpServerTestTarget,
   MCP_CONFIG_MAX_BYTES,
   MCP_CONFIG_MAX_SERVERS,
 } from './config-inventory.js';
@@ -30,6 +31,25 @@ afterEach(async () => {
 });
 
 describe('inspectMcpConfig', () => {
+  it('admits only inert bounded root schema metadata and never projects it into an operational target', async () => {
+    const { agentDir, project, trustManager } = await fixture();
+    const target = { agentDir, scope: 'global' as const, defaultCwd: project, trustManager, name: 'docs' };
+    const config = { command: 'node' };
+    const write = (fields: object) => writeFile(path.join(agentDir, 'mcp.json'), JSON.stringify({ ...fields, mcpServers: { docs: config } }));
+    for (const $schema of ['https://schema.invalid/private-marker', 'é'.repeat(8192)]) {
+      await write({ $schema });
+      const inventory = await inspectMcpConfig({ agentDir });
+      expect(inventory.files[0]?.problems).toEqual([]);
+      expect(JSON.stringify(inventory)).not.toContain($schema);
+      expect((await readMcpServerTestTarget(target)).config).toEqual(config);
+    }
+    for (const fields of [{ $schema: null }, { $schema: {} }, { $schema: ' ' }, { $schema: 'bad\nname' },
+      { $schema: 'é'.repeat(8193) }, { $schema: 'mcp.schema.json', extra: true }, { $schema: 'local', version: 2 }]) {
+      await write(fields);
+      await expect(readMcpServerTestTarget(target)).rejects.toMatchObject({ code: 'config-unavailable' });
+    }
+  });
+
   it('reads JSONC files only, validates entries, masks literals, and reports shadowing', async () => {
     const { agentDir, project, trustManager } = await fixture();
     await writeFile(path.join(agentDir, 'mcp.json'), `{

@@ -723,7 +723,7 @@ await sdk.newSession();`);
 
   it('ships native editor schemas and public declarations outside the checkout', async () => {
     const cli = inventory.find(item => item.name === '@ai-harness/cli')!;
-    for (const name of ['settings', 'project-settings', 'models', 'keybindings', 'theme']) {
+    for (const name of ['settings', 'project-settings', 'models', 'mcp', 'project-mcp', 'keybindings', 'theme']) {
       const file = `dist/schemas/${name}.schema.json`;
       expect(cli.files.some(item => item.path === file), file).toBe(true);
       const installed = path.join(consumer, 'node_modules', '@ai-harness', 'cli', file);
@@ -735,11 +735,12 @@ await sdk.newSession();`);
     expect(await run(process.execPath, [probe], consumer, environment, '', 20_000))
       .toEqual({ code: 0, stdout: 'native editor schemas OK\n', stderr: '' });
     await writeFile(path.join(consumer, 'editor-schema-public.ts'), `
-      import { getAgentSettingsEditorSchema, getCustomModelEditorSchema, AI_HARNESS_CORE_API_VERSION, type AgentSettingsScope } from '@ai-harness/core';
+      import { getAgentSettingsEditorSchema, getCustomModelEditorSchema, getMcpConfigEditorSchema, AI_HARNESS_CORE_API_VERSION, type AgentSettingsScope } from '@ai-harness/core';
       const scope: AgentSettingsScope = 'project';
       const global: Record<string, unknown> = getAgentSettingsEditorSchema();
       const project: Record<string, unknown> = getAgentSettingsEditorSchema(scope);
       const model: Record<string, unknown> = getCustomModelEditorSchema();
+      const mcp: Record<string, unknown> = getMcpConfigEditorSchema('project'); void mcp;
       const version: 2 = AI_HARNESS_CORE_API_VERSION; void global; void project; void model; void version;
       // @ts-expect-error session files are not an agent-settings file scope
       getAgentSettingsEditorSchema('session');

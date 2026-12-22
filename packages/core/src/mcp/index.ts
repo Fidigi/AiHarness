@@ -90,6 +90,7 @@ export type {
 } from './config-inventory.js';
 export { McpServerTargetError } from './config-inventory.js';
 export type { McpProtocolVersion } from './protocol-version.js';
+export { getMcpConfigEditorSchema } from './config-editor-schema.js';
 
 export {
   connectMcpServerForTest,

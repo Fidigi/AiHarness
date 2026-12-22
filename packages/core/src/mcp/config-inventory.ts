@@ -15,15 +15,15 @@ export const MCP_CONFIG_MAX_BYTES = 1024 * 1024;
 /** A bounded response prevents a repository from expanding a small file into a very large inventory. */
 export const MCP_CONFIG_MAX_SERVERS = 200;
 const MCP_CONFIG_MAX_DEPTH = 64;
-const MCP_CONFIG_MAX_STRING_BYTES = 16 * 1024;
-const MCP_CONFIG_MAX_COLLECTION_ENTRIES = 128;
+export const MCP_CONFIG_MAX_STRING_BYTES = 16 * 1024;
+export const MCP_CONFIG_MAX_COLLECTION_ENTRIES = 128;
 export const MCP_CONFIG_MAX_MUTATIONS = 100;
 const MCP_CONFIG_LOCK_TIMEOUT_MS = 2_000;
 const MCP_CONFIG_LOCK_STALE_MS = 30_000;
 const MCP_CONFIG_LOCK_HEARTBEAT_MS = 5_000;
 /** Per-process key makes browser revisions useful for equality but not offline secret guessing. */
 const MCP_CONFIG_REVISION_KEY = randomBytes(32);
-const CONTROL_OR_HIDDEN = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f]/u;
+export const CONTROL_OR_HIDDEN = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f]/u;
 const VARIABLE_ONLY = /^\$(?:\{[A-Za-z_][A-Za-z0-9_]*\}|[A-Za-z_][A-Za-z0-9_]*)$/;
 const SAFE_COMMAND_NAMES = new Set([
   'bash', 'bun', 'cmd', 'deno', 'docker', 'java', 'node', 'npx', 'powershell', 'pwsh', 'python', 'python3', 'sh', 'uvx',
@@ -624,8 +624,12 @@ function parseConfig(file: McpConfigFileInventory, text: string): Array<[string,
     file.problems.push(problem('invalid-shape', 'The MCP configuration must be an object.'));
     return [];
   }
-  if (Object.keys(parsed).some(key => key !== 'mcpServers' && key !== 'version')) {
+  if (Object.keys(parsed).some(key => key !== 'mcpServers' && key !== 'version' && key !== '$schema')) {
     file.problems.push(problem('invalid-shape', 'The MCP configuration contains unsupported root properties.'));
+  }
+  // Editor metadata only. Never resolve a path, URL, command or variable here.
+  if (parsed.$schema !== undefined && (!boundedString(parsed.$schema) || !parsed.$schema.trim() || CONTROL_OR_HIDDEN.test(parsed.$schema))) {
+    file.problems.push(problem('invalid-shape', 'The MCP configuration $schema must be a non-empty bounded string without hidden characters.'));
   }
   if (parsed.version !== undefined && parsed.version !== 1) {
     file.problems.push(problem('invalid-shape', 'The MCP configuration version must be 1.'));

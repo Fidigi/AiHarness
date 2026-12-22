@@ -7,6 +7,7 @@ import { loadMcpConfig, updateMcpServerConfig } from './node_modules/@earendil-w
 import { McpConfigSchema } from './node_modules/@earendil-works/pi-coding-agent/dist/core/mcp-config-schema.js';
 import { Compile } from 'typebox/compile';
 
+const approved=process.argv.includes('--approved');
 const schema='https://pi.dev/schemas/mcp.schema.json';
 const root=await mkdtemp('/tmp/aih-schema-'), cwd=`${root}/workspace`, agentDir=`${root}/profile`;
 const cli='/app/packages/cli/dist/index.js', fixture='/app/packages/core/src/mcp/fixtures/test-server.mjs';
@@ -23,7 +24,8 @@ try {
   assert.deepEqual(JSON.parse(await readFile(piFile,'utf8')),{$schema:schema,mcpServers:{docs:{command:'server',enabled:false}}});
   console.log('Pi schema, passive load and edit passed');
   const documents=await readdir('/app/packages/cli/dist/schemas');
-  assert.equal(documents.length,5); assert(!documents.includes('mcp.schema.json'));
+  assert.equal(documents.length,approved?7:5);
+  for(const name of ['mcp.schema.json','project-mcp.schema.json']) assert.equal(documents.includes(name),approved);
   const trustManager=new ProjectTrustManager(`${agentDir}/trust.json`);await trustManager.load();
   const exec=args=>{
     const result=spawnSync(process.execPath,[cli,'mcp',...args],{env:{PATH:process.env.PATH,HOME:root,AI_HARNESS_AGENT_DIR:agentDir,AI_HARNESS_OFFLINE:'1'},cwd,encoding:'utf8',timeout:10000});
@@ -32,11 +34,11 @@ try {
   for(const scope of ['global','project']) {
     const directory=scope==='global'?agentDir:`${cwd}/.ai-harness`;
     await mkdir(directory,{recursive:true}); const file=`${directory}/mcp.json`;
-    for (const kind of ['schema','plain']) {
+    for (const kind of ['schema','plain',...(approved?['invalid','extra']:[])]) {
       const log=`${root}/${scope}-${kind}.jsonl`;
       const methods=async()=> (await readFile(log,'utf8').catch(error=>{if(error.code==='ENOENT') return ''; throw error;})).trim().split('\n').filter(Boolean).map(line=>JSON.parse(line).method);
       const config={command:process.execPath,args:[fixture,'--stateless'],protocolVersion:'2026-07-28',env:{MCP_TEST_WIRE_LOG:log}};
-      const doc={...(kind==='schema'?{$schema:schema}:{}),mcpServers:{docs:config}};
+      const doc={...(kind==='plain'?{}:{$schema:kind==='invalid'?42:schema}),...(kind==='extra'?{extra:true}:{}),mcpServers:{docs:config}};
       await writeFile(file,JSON.stringify(doc));
       if(scope==='project') {
         await trustManager.setDecision(cwd,false);
@@ -61,7 +63,7 @@ try {
       console.log(JSON.stringify({scope,kind,problems,target,tools,automatic,explicit,test:tested.status,edit:edit.status,enabled:saved.mcpServers.docs.enabled}));
       assert.equal(saved.$schema,doc.$schema);
       assert.equal(edit.status,0); assert.equal(saved.mcpServers.docs.enabled,false);
-      const admitted=kind==='plain';
+      const admitted=kind==='plain'||(approved&&kind==='schema');
       assert.deepEqual(problems,admitted?[]:['invalid-shape']);
       assert.equal(target,admitted?'ready':'config-unavailable');
       assert.equal(tested.status,admitted?0:1);
