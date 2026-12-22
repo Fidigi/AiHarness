@@ -47,10 +47,11 @@ afterEach(async () => {
 });
 
 describe('MCP server connection tests', () => {
-  it.each([undefined, '2026-07-28', '2025-11-25'] as const)('handles explicit and refused stdio handshake with protocol %s', async protocolVersion => {
+  it.each([undefined, '2026-07-28', '2025-11-25', 'decimal'] as const)('handles explicit and refused stdio handshake with protocol %s', async mode => {
+    const protocolVersion = mode === 'decimal' ? undefined : mode;
     const { root, project, agentDir } = await workspace();
     const log = path.join(root, 'wire.jsonl');
-    await writeConfig(agentDir, { peer: { command: process.execPath, args: [fixturePath, '--stateless'],
+    await writeConfig(agentDir, { peer: { command: process.execPath, args: [fixturePath, '--stateless', ...(mode === 'decimal' ? ['--decimal-echo'] : [])],
       ...(protocolVersion ? { protocolVersion } : {}), env: { MCP_TEST_WIRE_LOG: log } } });
     const target = await readMcpServerTestTarget({ agentDir, scope: 'global', name: 'peer', defaultCwd: project });
     const result = await connectMcpServerForTest(target, new AbortController().signal, { requestTimeoutMs: 2_000, closeWaitMs: 500 });

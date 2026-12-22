@@ -22,6 +22,13 @@ lines.on('line', line => {
   }
   if (stateless && process.env.MCP_TEST_WIRE_LOG) appendFileSync(process.env.MCP_TEST_WIRE_LOG, `${JSON.stringify(request)}\n`);
   if (request.id === undefined) return;
+  if (process.argv.includes('--decimal-echo')) {
+    // These are not echoes of the outstanding request, even though Number() would match.
+    for (const id of [`0${request.id}`, ` ${request.id}`, `+${request.id}`, `${request.id}.0`, `${request.id}e0`]) {
+      send({ jsonrpc: '2.0', id, error: { code: -32603, message: 'Not this request' } });
+    }
+    request.id = String(request.id);
+  }
   if (stateless && request.params?._meta?.[`${meta}protocolVersion`] !== version && request.method !== 'initialize') {
     send({ jsonrpc: '2.0', id: request.id, error: { code: -32022, message: 'Fixture requires stateless metadata' } });
     return;

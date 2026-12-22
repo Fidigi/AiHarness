@@ -40,7 +40,8 @@ afterEach(async () => {
 });
 
 describe('McpSessionHost', () => {
-  it('authenticates stateless HTTP discovery and retires a same-name tool on its subscribed change', async () => {
+  it.each(['number', 'decimal'])('authenticates stateless HTTP discovery and retires a same-name tool on its subscribed change (%s)', async format => {
+    const echo = (id: number) => format === 'decimal' ? String(id) : id;
     const { agentDir, project, trust } = await workspace();
     const wire: Array<{ method: string; version: unknown; name: unknown; routing: unknown; meta: unknown }> = [];
     const version = '2026-07-28', prefix = 'io.modelcontextprotocol/';
@@ -56,10 +57,10 @@ describe('McpSessionHost', () => {
       const { id, method, params } = message;
       wire.push({ method, version: request.headers['mcp-protocol-version'], routing: request.headers['mcp-method'], name: request.headers['mcp-name'], meta: params?._meta });
       const reply = (result: unknown) => response.writeHead(200, { 'Content-Type': 'application/json' })
-        .end(JSON.stringify({ jsonrpc: '2.0', id, result }));
+        .end(JSON.stringify({ jsonrpc: '2.0', id: echo(id), result }));
       if (method === 'initialize') {
         response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-          jsonrpc: '2.0', id, error: { code: -32601, message: 'Fixture refuses initialize' },
+          jsonrpc: '2.0', id: echo(id), error: { code: -32601, message: 'Fixture refuses initialize' },
         }));
       } else if (method === 'server/discover') {
         reply({ supportedVersions: [version], capabilities: { tools: { listChanged: true } } });
@@ -67,7 +68,7 @@ describe('McpSessionHost', () => {
         subscription = { id, response };
         response.writeHead(200, { 'Content-Type': 'text/event-stream' });
         if (ack) response.write(`data: ${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/subscriptions/acknowledged', params: {
-          notifications: { toolsListChanged: true }, _meta: { [`${prefix}subscriptionId`]: id },
+          notifications: { toolsListChanged: true }, _meta: { [`${prefix}subscriptionId`]: echo(id) },
         } })}\n\n`);
         else response.flushHeaders();
       } else if (method === 'tools/list') {
@@ -95,10 +96,10 @@ describe('McpSessionHost', () => {
       expect(wire.at(-1)?.name).toBe('lookup');
       expect(subscription).toBeDefined();
       generation = 2;
-      const notify = (id: number) => `data: ${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/tools/list_changed',
+      const notify = (id: number | string) => `data: ${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/tools/list_changed',
         params: { _meta: { [`${prefix}subscriptionId`]: id } },
       })}\n\n`;
-      subscription!.response.write(notify(-1) + notify(subscription!.id));
+      subscription!.response.write(notify(-1) + notify(`0${subscription!.id}`) + notify(echo(subscription!.id)));
       await vi.waitFor(() => expect(wire.filter(entry => entry.method === 'tools/list')).toHaveLength(2));
       await expect(first.execute(name, {}, context)).rejects.toThrow('no longer available');
       expect(wire.filter(entry => entry.method === 'tools/call')).toHaveLength(1);
@@ -109,7 +110,9 @@ describe('McpSessionHost', () => {
       expect((await fresh.execute(name, {}, context)).content).toBe('catalogue:2');
       expect(wire.filter(entry => entry.method === 'tools/list')).toHaveLength(2);
       expect(wire.filter(entry => entry.method === 'tools/call')).toHaveLength(2);
-      subscription!.response.end();
+      if (format === 'decimal') subscription!.response.write(`data: ${JSON.stringify({ jsonrpc: '2.0',
+        method: 'notifications/cancelled', params: { requestId: echo(subscription!.id) } })}\n\n`);
+      else subscription!.response.end();
       await vi.waitFor(() => expect(host.getPreparedTools('stateless').tools).toEqual([]));
       await expect(fresh.execute(name, {}, context)).rejects.toThrow('not connected');
 

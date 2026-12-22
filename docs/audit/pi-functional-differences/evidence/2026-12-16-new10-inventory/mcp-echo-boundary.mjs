@@ -17,6 +17,7 @@ const sse = data => new Response(new ReadableStream({ start(controller) {
   for (let i=0; i<bytes.length; i+=1024) controller.enqueue(bytes.subarray(i,i+1024));
   controller.close();
 } }), { headers: { 'content-type': 'text/event-stream' } });
+const approved = process.argv.includes('--approved');
 let calls = 0;
 for (const scenario of ['normal', 'decimal', 'padded', 'string-400', 'string-ack', 'string-change', 'string-cancel', 'number-change', 'number-cancel']) {
   for (const pi of [true,false]) {
@@ -71,21 +72,59 @@ for (const scenario of ['normal', 'decimal', 'padded', 'string-400', 'string-ack
     } catch (error) {
       if (error.code==='ERR_ASSERTION') throw error;
       outcome=`failed-${stage}`;
-      assert.match(error.message, /stream ended without a response|Streamable HTTP error|mcp-subscription-ended/);
+      assert.match(error.message, /stream ended without a response|Streamable HTTP error|mcp-subscription-ended|Request timed out/);
     } finally {
       observed = {scenario,owner:pi?'Pi':'native',outcome,changed,ended,wire:[...wire]};
       abort.abort(); channel?.close(); await client.close();
     }
     console.log(JSON.stringify(observed));
-    const failure = pi ? {padded:'failed-list'} : {'string-400':'failed-connect','string-ack':'failed-listen'};
+    const failure = pi || approved ? {padded:'failed-list'} : {'string-400':'failed-connect','string-ack':'failed-listen'};
     assert.equal(outcome, failure[scenario] ?? 'ok');
     assert.deepEqual(observed.wire, outcome==='failed-connect' ? ['initialize'] : ['initialize','server/discover', stage==='listen'?'subscriptions/listen':'tools/list']);
-    assert.equal(observed.changed, Number(scenario==='number-change'||(pi&&scenario==='string-change')));
-    if (outcome==='ok') assert.equal(observed.ended, scenario==='number-cancel'||(pi&&scenario==='string-cancel'));
+    assert.equal(observed.changed, Number(scenario==='number-change'||((pi||approved)&&scenario==='string-change')));
+    if (outcome==='ok') assert.equal(observed.ended, scenario==='number-cancel'||((pi||approved)&&scenario==='string-cancel'));
   }
 }
-assert.equal(calls,52);
+assert.equal(calls,approved ? 54 : 52);
 console.log({calls});
+
+if (approved) {
+  // Only an exact echo can reclassify a structured HTTP refusal for automatic discovery.
+  const client = new McpProtocolClient(identity);
+  for (const id of [0, '0', '00', ' 0', '+0', '0.0', '0e0', '', null, undefined, '1']) {
+    const request = {method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({jsonrpc:'2.0',method:'initialize',id:0})};
+    const response = await client.fetcher(url, async () => Response.json({jsonrpc:'2.0',id,
+      error:{code:-32601,message:'fixture'}},{status:400}))(url,request);
+    assert.equal(response.status,id===0||id==='0'?200:400);
+    await response.body.cancel();
+  }
+  const replies = [], progress = [];
+  const transport = {
+    async start() {}, async close() { this.onclose(); },
+    async send(message) {
+      if (!('method' in message)) { replies.push(message.id); return; }
+      if (message.method==='initialize') this.onmessage({jsonrpc:'2.0',id:String(message.id),result:{
+        protocolVersion:message.params.protocolVersion,capabilities:{},serverInfo:identity}});
+      if (message.method==='ping') {
+        const token = message.params._meta.progressToken;
+        for (const progressToken of [`0${token}`,String(token)]) this.onmessage({jsonrpc:'2.0',method:'notifications/progress',params:{progressToken,progress:1}});
+        await delay(0); // The SDK dispatches progress asynchronously, before the final reply retires the handler.
+        this.onmessage({jsonrpc:'2.0',id:`0${message.id}`,result:{}});
+        this.onmessage({jsonrpc:'2.0',id:String(message.id),error:{code:-32603,message:'expected refusal'}});
+      }
+    },
+  };
+  await client.connect(transport,{timeout:1000});
+  try {
+    await assert.rejects(client.ping({onprogress:value=>progress.push(value.progress),timeout:1000}), /expected refusal/);
+    assert.deepEqual(progress,[1]);
+    transport.onmessage({jsonrpc:'2.0',method:'ping',id:'01'});
+    await delay(0);
+    assert.deepEqual(replies,['01']);
+    console.log({refusalChecks:11,progress,replies});
+  } finally { await client.close(); }
+}
 
 // A numeric notification following a decimal echo is the same-stream control.
 const root = await mkdtemp('/tmp/echo-'), agentDir = `${root}/agent`, cwd = `${root}/workspace`;
@@ -121,12 +160,15 @@ try {
   const names = () => host.getPreparedTools(sessionId).tools.map(t=>t.name);
   await host.prepareForPrompt({sessionId,cwd});
   assert.deepEqual(names(),['mcp__peer__catalogue_1']);
-  revision=2; updates(true); await delay(200);
-  const afterString=names(); assert.deepEqual(afterString,['mcp__peer__catalogue_1']);
+  revision=2; updates(true);
+  if (approved) {
+    for(let i=0;i<100&&!names().includes('mcp__peer__catalogue_2');i++) await delay(20);
+  } else await delay(200);
+  const afterString=names(); assert.deepEqual(afterString,[approved?'mcp__peer__catalogue_2':'mcp__peer__catalogue_1']);
   revision=3; updates(false);
   for(let i=0;i<100&&!names().includes('mcp__peer__catalogue_3');i++) await delay(20);
   assert.deepEqual(names(),['mcp__peer__catalogue_3']);
-  assert.deepEqual(wire,['server/discover','subscriptions/listen','tools/list','tools/list']);
+  assert.deepEqual(wire,['server/discover','subscriptions/listen','tools/list','tools/list',...(approved?['tools/list']:[])]);
   console.log({afterString,afterNumber:names(),wire});
 } finally {
   await host.shutdown(); server.closeAllConnections(); server.close(); await rm(root,{recursive:true,force:true});

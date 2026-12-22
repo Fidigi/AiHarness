@@ -17,6 +17,15 @@ const discoveryRefusals = new Set([-32600, -32601, -32020, -32021, -32022]);
 const record = (value: unknown): Record<string, unknown> | undefined => value && typeof value === 'object'
   && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
 
+// The SDK issues nonnegative integer IDs but coerces inbound IDs with Number().
+// Accept only the same integer or its exact decimal spelling, never a numeric alias.
+function ownRequestId(value: unknown): number | undefined {
+  if (typeof value === 'string' && value.length > 16) return undefined;
+  const id = typeof value === 'string' ? Number(value) : value;
+  return typeof id === 'number' && Number.isSafeInteger(id) && id >= 0
+    && (value === id || value === String(id)) ? id : undefined;
+}
+
 function headerValue(value: string): string {
   return /^[\x20-\x7e]*$/u.test(value) && value === value.trim() && !/^=\?base64\?/u.test(value)
     ? value : `=?base64?${Buffer.from(value, 'utf8').toString('base64')}?=`;
@@ -56,14 +65,22 @@ export class McpProtocolClient extends Client {
       const subscription = this.#subscription;
       if (!subscription || subscription.id === undefined || !('method' in message) || 'id' in message) return;
       const params = record(message.params);
-      const id = record(params?._meta)?.[`${META}subscriptionId`];
+      const id = ownRequestId(record(params?._meta)?.[`${META}subscriptionId`]);
       if (message.method === 'notifications/subscriptions/acknowledged' && id === subscription.id
         && record(params?.notifications)?.toolsListChanged === true) subscription.ready();
       else if (message.method === 'notifications/tools/list_changed' && id === subscription.id
         && subscription.acknowledged) subscription.changed();
-      else if (message.method === 'notifications/cancelled' && params?.requestId === subscription.id) subscription.ended();
+      else if (message.method === 'notifications/cancelled' && ownRequestId(params?.requestId) === subscription.id) subscription.ended();
     };
     await Protocol.prototype.connect.call(this, transport);
+    // Guard the SDK receiver before the first request. Server-initiated request IDs are opaque.
+    const receive = transport.onmessage!;
+    transport.onmessage = (message, extra) => {
+      if (!('method' in message) && ownRequestId(message.id) === undefined) return;
+      if ('method' in message && message.method === 'notifications/progress' && !('id' in message)
+        && ownRequestId(message.params?.progressToken) === undefined) return;
+      receive(message, extra);
+    };
     if (this.selected !== MCP_STATELESS_VERSION) {
       try {
         const result = await this.request({ method: 'initialize', params: {
@@ -157,7 +174,8 @@ export class McpProtocolClient extends Client {
         try {
           const parsed = record(JSON.parse(text));
           const error = record(parsed?.error);
-          refused = parsed?.jsonrpc === '2.0' && parsed.id === request.id && typeof error?.code === 'number'
+          refused = parsed?.jsonrpc === '2.0' && typeof request.id === 'number' && ownRequestId(parsed.id) === request.id
+            && typeof error?.code === 'number'
             && discoveryRefusals.has(error.code) && typeof error.message === 'string';
         } catch { /* A non-protocol HTTP failure has no discovery fallback. */ }
         return new Response(text, { status: refused ? 200 : 400, headers: response.headers });

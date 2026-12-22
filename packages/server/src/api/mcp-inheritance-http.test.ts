@@ -46,10 +46,10 @@ afterAll(async () => {
 });
 
 describe('authenticated native HTTP targetless MCP inheritance', () => {
-  it('tests an explicitly selected stateless dialect only after project trust and operator admission', async () => {
+  it.each(['number', 'decimal'])('tests an explicitly selected stateless dialect only after project trust and operator admission (%s)', async format => {
     const f = await fixture();
-    const wire = path.join(root, 'stateless-wire.jsonl');
-    await writeFile(f.globalFile, JSON.stringify({ mcpServers: { shared: { command: process.execPath, args: [peer, '--stateless'],
+    const wire = path.join(root, `stateless-${format}-wire.jsonl`);
+    await writeFile(f.globalFile, JSON.stringify({ mcpServers: { shared: { command: process.execPath, args: [peer, '--stateless', ...(format === 'decimal' ? ['--decimal-echo'] : [])],
       protocolVersion: '2026-07-28', env: { MCP_TEST_WIRE_LOG: wire } } } }));
     const target = { cwd: f.cwd, scope: 'project', name: 'shared' };
     await f.inventory();
