@@ -89,7 +89,8 @@ export class TerminalUI {
     if (this.mermaidMode() === 'off') return text;
     return this.mermaid.project(this.safeText(text), Math.max(1, (process.stdout.columns ?? 80) - 4), signal, true);
   }
-  protected nextImageId(): number { return randomInt(1, 2 ** 32); }
+  // Konsole parses Kitty IDs as signed 32-bit integers. Zero is not an owned placement.
+  protected nextImageId(): number { return randomInt(1, 2 ** 31); }
   protected terminalStatus?: TerminalStatus;
 
   /** Composition owns snapshots; rendering never reads journals or contacts providers. */

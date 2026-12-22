@@ -144,6 +144,24 @@ describe('actual emitted CLI keybinding hosts', () => {
         } finally { await rm(test.root, { recursive: true, force: true }); }
       }, 30_000);
     }
+    it(`${mode}: Up moves a repeated prompt to the front without dropping the repeated turn`, async () => {
+      const test = await fixture();
+      try {
+        await interactive(test, mode, async io => {
+          for (const [index, line] of ['first', 'second', 'third', 'second', '\x1b[A\x1b[A\x1b[A-recalled'].entries()) {
+            io.clear(); io.write(line + '\r');
+            await vi.waitFor(async () => expect(await users(test)).toHaveLength(index + 1), { timeout: 5000 });
+            await vi.waitFor(() => {
+              const text = io.visible();
+              expect(text).toContain('[Mock AI Response]');
+              expect(text.lastIndexOf('editor ready · Enter send')).toBeGreaterThan(text.lastIndexOf('[Mock AI Response]'));
+            }, { timeout: 5000 });
+          }
+          await io.exit();
+        });
+        expect(await users(test)).toEqual(['first', 'second', 'third', 'second', 'first-recalled']);
+      } finally { await rm(test.root, { recursive: true, force: true }); }
+    }, 30_000);
     it(`${mode}: Unicode/multiline paste stays inert, grapheme edits undo and draft/history survive resize`, async () => {
       const test = await fixture();
       const content = '界 e\u0301👩🏽‍💻\nsecond';

@@ -96,7 +96,7 @@ import { FullscreenUI } from './tui/fullscreen-ui.js';
 import { FullscreenInput } from './tui/fullscreen-input.js';
 import { TerminalInteractions } from './tui/terminal-interactions.js';
 import { SessionSelector } from './tui/session-selector.js';
-import { EditorState } from './tui/editor-state.js';
+import { EditorState, rememberPrompt } from './tui/editor-state.js';
 import { boundedCompletionCandidates, unsupportedCliSettings } from './tui/terminal-settings.js';
 import { cliCacheNotices, formatCliCacheNotices } from './tui/cache-notices.js';
 import { KeypressFilteredInput } from './utils/keypress-gate.js';
@@ -3652,9 +3652,7 @@ async function main(): Promise<void> {
     const regularHistory: string[] = [];
     let historyIndex = 0, historyDraft = '';
     const rememberRegularLine = (value: string): void => {
-      if (!hotkeyView && value.trim()) {
-        regularHistory.push(value); if (regularHistory.length > 100) regularHistory.shift();
-      }
+      if (!hotkeyView) rememberPrompt(regularHistory, value);
       historyIndex = regularHistory.length; historyDraft = '';
     };
     let regularClosed = false;

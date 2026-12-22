@@ -119,6 +119,7 @@ export default async api=>{
       paste('STALE_PASTE');return 'DRAFT_HELD_SETTLED';
     }
     retainedPaste=paste;
+    await trace({event:'draft-async'});
     set('/DRAFT_ONLY');paste('\\n!DO_NOT_EXECUTE');paste('');
     return 'DRAFT_WRITTEN';
   }});
