@@ -1893,6 +1893,20 @@ Native `app.interrupt` is reserved Ctrl+C. Both emitted PTYs failed the missing 
 - The experimental Pi first-run analytics dialogue no longer asks for a theme. Both pins already fall back to `SYSTEM_THEME_NAME` in `cli/startup-ui.ts`. Native has no such opt-in dialogue or install reporting. Preserve `auto` without implicitly requesting palette data; explicit `system` still handles fragmented and late palette responses. Extension editor Ctrl+S, Enter for single-line input and Escape are native modal actions, not configurable composer keys. See [physical presentation](#physical-terminal-presentation), [recall and asynchronous drafts](#terminal-recall-kitty-ids-and-asynchronous-drafts) and [shell interrupt](#operator-shell-interrupt-hint). #12426 does not introduce folded operator output: [AUDIT-1's tool-output contract](../../AUDIT-1.md) folds completed model tools only, not operator commands.
 - [NEW-05](../2026-12-15-new05-closure/README.md) specifically qualifies discovery on the same connection and retirement at subscription EOF. Pi can instead restart stdio and reopen a subscription after 1, 5 and 30 seconds. The native subset never infers another process start or background request from that loss; the next prompt can reconnect. [Decimal echoes](#approved-mcp-request-echoes) do not change this. Pi's foreign proxy `streamProxy` has no imported client; native framing evidence covers [RPC and journals](#large-sessions-and-framing), [MCP HTTP](#mcp-request-echo-policy-boundary) and the separate provider decoders, not Pi's proxy protocol.
 
+## Terminal notice defaults and legacy preference boundary
+
+[NEW-07](../2026-12-15-new07-closure/README.md) qualifies Web settings, **not** the interactive CLI preference. The coding-agent 1.6.1 breaking change also affects terminal history (`core/settings-manager.ts`, `modes/interactive/{interactive-mode,components/settings-selector}.ts`). `new10-cli-notices-v1` on `c3d0f85c`, same `new10-residual-v1` image, 15 verified inputs. [Offline probe](./cli-notice-boundary.mjs) `c6d1212eef7f2174187fa737c79e075a2a1e236c0fef9f64be86f9a55d3f520d` in `/app`, released installs under `/old` and `/reference`. Ten released `SettingsManager.create` loads, ten emitted native PTYs over one synthetic cold journal with warming disabled, no agent settings rewrite. The Core projection detects all four events; `formatCliCacheNotices` only derives the cache pair. Separate `new10-residual-v1-tests-notices`: 12 passes across Core, CLI projection and PTYs, authenticated HTTP restart. No product change.
+
+| Explicit CLI settings | Pi 1.6 single preference | Pi 1.8 effective flags: miss / warm / summary cost / dropped reasoning | Native regular and fullscreen history: miss / warm |
+|---|---|---|---|
+| Absent | off | 0000 | 11 |
+| `showCacheMissNotices: true` | on | 1111 | 11 |
+| `showCacheMissNotices: false` | off | 0000 | 00 |
+| Legacy true, global miss false and trusted project warm false | on | 0011 | 11 |
+| Only `notices.cacheWarming: true` | off | 0100 | 11 |
+
+**Pending CLI policy:** preserve the existing cache-only default-on contract, or follow Pi's four independent default-off notices, including filling missing flags from an explicit legacy boolean. Following Pi suppresses both cache notices for users with no choice, but an existing explicit `true` can also expose historical summary spending and reasoning-drop counts in the terminal. Display is independent of the warming scheduler, provider charges, raw reasoning data, Web settings and journal contents. No approval inferred from the Web decision.
+
 ## Qualification gate
 
 Use the pinned sources/tests as wire and behavior references. Run the new owner regressions and affected neighbors in Docker, then actual emitted CLI and authenticated native HTTP for every host-visible effect where that boundary exists. Verify requested and persisted identity, bounded recovery and unchanged authority. Record failed, unavailable and non-applicable cases separately. Report unmapped behavior explicitly; do not mark NEW-10 `DONE` or count QA-01 credit from this inventory or from one isolated passing regression.
