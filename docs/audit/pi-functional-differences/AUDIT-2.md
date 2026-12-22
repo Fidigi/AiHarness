@@ -1,8 +1,8 @@
 # Audit Report — Pi / Pi Web Functional Differences and AiHarness Web UX
 
-> **Status: IN PROGRESS** (2026-12-16)
+> **Status: IN PROGRESS** (2026-12-22)
 >
-> Local implementation verifies VIS-01–10, SES-01–06, WT-01–05, PAR-01–04, NEW-01–09 and EXT-01. The latest candidate verifies native extension authoring and isolation across colliding installed packages. NEW-10 and integrated QA-01 remain open.
+> Local implementation verifies VIS-01–10, SES-01–06, WT-01–05, PAR-01–04, NEW-01–10 and EXT-01. The [pinned model and runtime reconciliation](./evidence/2026-12-16-new10-inventory/CLOSURE.md) closes NEW-10. Integrated QA-01 remains partial.
 
 ## 1. Audit Reference
 
@@ -53,14 +53,14 @@ States describe the **remaining integration/qualification work**, not whether th
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 35 | VIS-01–10 — compact shell, icon-first toolbar, top-panel exclusivity, composer, transcript utilities, shared workspace tabs, Settings, explorer and reader, terminal integration, constrained layouts and accessible feedback; SES-01–06 — grouped library, row titles/actions, pin/archive and library views, scoped search, large libraries, history branch selection and previewed conversation quotes; WT-01–05 — identity, draft transfer, contextual worktrees, recovery and occupied-removal safety; PAR-01–04 — family navigation and activity, side tab/draft restoration, native side-chat presentation and independent worktree runs; NEW-01–09 — bounded text editing and explorer management, isolated Web cards/panels, external usage receipts, stateless MCP, terminal resume/dialog status, independent transcript notices, Web extension argument completion and queue delivery through compaction; EXT-01 — native extension authoring and host integration |
+| `DONE` | 36 | VIS-01–10 — compact shell, icon-first toolbar, top-panel exclusivity, composer, transcript utilities, shared workspace tabs, Settings, explorer and reader, terminal integration, constrained layouts and accessible feedback; SES-01–06 — grouped library, row titles/actions, pin/archive and library views, scoped search, large libraries, history branch selection and previewed conversation quotes; WT-01–05 — identity, draft transfer, contextual worktrees, recovery and occupied-removal safety; PAR-01–04 — family navigation and activity, side tab/draft restoration, native side-chat presentation and independent worktree runs; NEW-01–10 — bounded text editing and explorer management, isolated Web cards/panels, external usage receipts, stateless MCP, terminal resume/dialog status, independent transcript notices, Web extension argument completion, queue delivery through compaction and the pinned model/runtime changes; EXT-01 — native extension authoring and host integration |
 | `PARTIAL` | 1 | Integrated qualification: QA-01 |
 | `ABSENT` | 0 | No remaining criterion in this state |
 | `TO BE DEFINED` | 0 | No remaining criterion has undefined scope |
 | `BLOCKED` | 0 | No audit-wide external blocker |
-| `IN PROGRESS` | 1 | NEW-10: broad pinned model, provider, session and runtime delta |
+| `IN PROGRESS` | 0 | No remaining criterion in this state |
 | `GAP ACCEPTED` | 0 | No new exclusion is accepted by this report |
-| **Total** | **37** | **94.6% closed: (35 + 0) / 37 × 100** |
+| **Total** | **37** | **97.3% closed: (36 + 0) / 37 × 100** |
 
 This is **not a functional-parity score**. The denominator contains new improvement/verification criteria, not all existing AiHarness features.
 
@@ -70,10 +70,10 @@ This is **not a functional-parity score**. The denominator contains new improvem
 | Conversations, SES-01–06 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Worktrees, WT-01–05 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 5 |
 | Parallel conversations, PAR-01–04 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
-| New functional deltas, NEW-01–10 | 9 | 0 | 0 | 0 | 0 | 1 | 0 | 10 |
+| New functional deltas, NEW-01–10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 |
 | Plugin UI insertion, EXT-01 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | Integrated qualification, QA-01 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| **Total** | **35** | **1** | **0** | **0** | **0** | **1** | **0** | **37** |
+| **Total** | **36** | **1** | **0** | **0** | **0** | **0** | **0** | **37** |
 
 ## 3. Traceability by Surface
 
@@ -141,7 +141,7 @@ These findings do not make all old `DONE` rows false. They identify changed upst
 | NEW-07 | DONE | P2 | **Independent transcript-notice controls.** Verified in the [native notice acceptance](./evidence/2026-12-15-new07-closure/README.md). As in pinned Pi Web (W3/W7), cache misses, cache warming, summary costs and provider-reported reasoning drops are independently hidden by default. Per-key project values override global choices, and an explicitly stored legacy boolean fills missing keys. The Server derives notices from owned ancestry; reload/reconnect and older pages restore them beside their exact messages, with [bounded tab caching](./evidence/2026-12-15-new07-bounded-notices/README.md). No UI change to billing, warming or summary dispatch; no Pi file-format compatibility or CLI preference migration. |
 | NEW-08 | DONE | P2 | **Web extension argument completion.** W asks the command's argument-completion callback after `/<name> ` and retires stale replies (W3–W4). Verified at `1d63bb24` in the [installed foreground acceptance](./evidence/2026-12-13-new08-closure/README.md): A's native `registerCommand` opt-in exposes a named explicit completion action for a trusted saved conversation. The Server binds the exact registration and returns one inert insertion; the Web checks draft, caret and view, with keyboard/IME/Escape and late-response retirement. No command handler, submission or model call. No automatic typing callback, side or child API, Pi command objects or package browser JS. |
 | NEW-09 | DONE | P2 | **Queue delivery controls and compaction input.** Verified at `e48bb5d2` in the [native queue acceptance](./evidence/2026-12-15-new09-closure/README.md). Two server defaults independently select steering/follow-up batch sizes without replacing the existing queue engine. A trusted saved foreground conversation can enqueue plain prompts with images during manual compaction. Its server-owned inbox survives Web reload and recalls exact messages into the draft without sending them. After physical settlement, including failure or exact compaction Stop, remaining prompts transfer in arrival order to a native run. Browser/HTTP tests verify effective batch boundaries, exact recall and journal order. No crash-durable inbox or change to ordinary run Stop. |
-| NEW-10 | IN PROGRESS | P3 | **Post-1.6 model and runtime changes.** Follow the broadest native behavioral match for the [pinned 1.6.0–1.8.0 delta](./evidence/2026-12-16-new10-inventory/README.md) (P1–P4), including effective defaults and retired IDs, temporary errors and context recovery, classifier/image routes and accounting, tool schemas and reasoning continuation, CLI session/directory/options and branch behavior, and remaining user-observable runtime changes. DONE: reconcile every inventoried effect against the native owner, implement missing equivalents or document governing native differences, and qualify them with synthetic Core plus actual CLI/API consumers where applicable. No live-account, foreign journal/API or whole-provider certification. |
+| NEW-10 | DONE | P3 | **Post-1.6 model and runtime changes.** The [Pi 1.6.0–1.8.0 reconciliation](./evidence/2026-12-16-new10-inventory/CLOSURE.md) maps P1–P4 to [native evidence and decisions](./evidence/2026-12-16-new10-inventory/README.md) through `50006b77`. Covers effective defaults and retired IDs, transient failures and context recovery, classifier/image dispatch and accounting, schemas, effort and reasoning replay, CLI placement, options, branches and other user-visible runtime changes. Synthetic Core, emitted CLI, authenticated HTTP, installed packages and browser controls are qualified at their respective boundaries. No live-account, foreign journal/API or whole-provider certification. |
 
 ### Upstream-aligned plugin integration without foreign package compatibility
 
@@ -193,7 +193,6 @@ Closure is `(DONE + GAP ACCEPTED) / 37`. Assessment delivery and integration com
 | Installed Web extension UI | The user selects Pi Web-style admission (NEW-03): no second switch for an enabled, trusted installed package's explicitly declared UI | An isolated frame with no direct host DOM, credential, network or storage authority. Bind messages to the exact component, session/workspace and live owner. Reload may reattach to that same live Server state only; no disk persistence of UI state. |
 | Post-1.6 runtime scope | 2026-12-16: the user chooses the broadest native behavioral match for NEW-10 | Include the tool schema, reasoning replay and session effects alongside the model/runtime deltas. Preserve earlier native trust, compatibility and provider decisions. The user approves Pi's CLI journal placement: opening an explicit file does not change where new sessions are written. |
 | OpenRouter image placement | 2026-12-16: the user chooses B for custom proxies | Apply the released image route by model on official and proxy API roots. An explicit full image route stays explicit; no automatic retry or fallback between routes. |
-| OpenRouter image placement | Pending for NEW-10: the 1.8.0 release adds a dedicated `/images` route and reassigns some existing model IDs | Decide whether pre-existing custom OpenRouter proxy bases follow the official mapping automatically or opt in to `/images`. Preserve explicit endpoint intent and do not silently retry on another route. |
 | Terminal tree selection | 2026-12-17: the user chooses A for physical `/tree` (NEW-10) | Enter on a user or visible custom message returns to its parent and recalls text without submission. Preserve exact `/navigate`/RPC, existing branch and trust admission, safe draft ownership and undisclosed custom state. The summary on a rewind includes the abandoned selected message when applicable. |
 
 | Responses tool changes | 2026-12-17: the user chooses A for NEW-10 | Follow Pi's inline declarations and textual withdrawal notices on admitted native tool-change paths. A removed declaration can still be sent to the provider, but never restores host execution permission. Keep the current schema/grammar mapping, active-ancestry and budget guards. |
@@ -238,7 +237,7 @@ The batches overlap (notably NEW-03); only unique §3 criteria count toward clos
 | 3 — worktree workflow | WT-02–05 done (§6). No pending recovery or occupied-removal decision. | Carry empty draft intentionally, branch-first creation with safe path, main/dirty/removed/work-in-progress cases; actual temporary Git repository plus browser. |
 | 4 — parallel workspace | PAR-01–04 and VIS-05/08 done: shared file/PTY/child/side navigation, exact drafts, full-width terminal and independent Stop verified. The wider QA-01 journey remains partial. | Shared panel model, family switcher, retained tabs/drafts and two concurrent checkouts with independent Stop/reconnect. |
 | 5 — complete Web refinement | VIS-06/07, SES-06 and NEW-07–09 done. | All Settings/explorer secondary controls and chosen composer/reference behavior; focused owner regression rather than a new test framework. |
-| 6 — custom Web cards and separately chosen platform deltas | NEW-01–06 done; NEW-10 in progress. | NEW-03 delivers the required richer plugin UI through the isolated native adapter. Its author/owner integration is qualified separately in EXT-01; neither closes QA-01. Qualify remaining SDK/CLI/HTTP/browser boundaries actually crossed. |
+| 6 — custom Web cards and separately chosen platform deltas | NEW-01–06 and NEW-10 done. | NEW-03 delivers the isolated plugin UI. EXT-01 qualifies its author/owner integration separately. NEW-10 reconciles the pinned model and runtime changes, not integrated QA. |
 | Final — reconciliation | QA-01 partial; candidate-specific checks do not qualify the whole product. | Reviewed captures and requirement-to-evidence closure, without silently accepting remaining rows. |
 
 No duration or performance gain is estimated. A layout prototype should be reviewed before repeatedly extending the old delivery journal with small cosmetic patches.
@@ -784,6 +783,7 @@ No duration or performance gain is estimated. A layout prototype should be revie
 | 2026-12-22 | NEW-10 | IN PROGRESS → IN PROGRESS | [CLI notice policy](./evidence/2026-12-16-new10-inventory/README.md#terminal-notice-defaults-and-legacy-preference-boundary) | `c3d0f85c`: ten released settings loads, ten emitted PTYs and twelve native controls. Unset preferences show both cache notices natively; Pi 1.8 defaults all four off. | Decide terminal defaults and legacy visibility separately from NEW-07 Web controls. |
 | 2026-12-22 | NEW-10 | IN PROGRESS → IN PROGRESS | [Approved terminal notices](./evidence/2026-12-16-new10-inventory/README.md#approved-terminal-notices) | B: 127 tests in eight files, ten native PTYs against both released settings loaders, ten installed PATH-bin sessions and two Chromium controls. | Preserve explicit overrides, project trust and passive notice projection; no automatic settings writes. |
 | 2026-12-22 | NEW-10 | IN PROGRESS → IN PROGRESS | [Codemode output subsets](./evidence/2026-12-16-new10-inventory/README.md#codemode-output-subsets) | Combine measured image and reasoning tokens on authenticated Codemode details; seven mock calls, real emitted CLI and authenticated HTTP accounting. | Do not add subsets to totals or change general tool-hook acceptance. Preserve unrelated TypeSafe failure and worker signals. |
+| 2026-12-22 | NEW-10 | IN PROGRESS → DONE | [Final source-to-evidence review](./evidence/2026-12-16-new10-inventory/CLOSURE.md) through `50006b77` | Reconciled 126 changed source paths and 191 release bullets against the applicable owner receipts. Repeated the 650-key catalogue comparison on the final product image; result byte-identical. | Native policies and limits remain explicit. No aggregate suite, live vendor, physical Windows or QA-01 credit. |
 
 ### Initial assessment validation (historical)
 
@@ -1039,4 +1039,4 @@ Recommend an opaque-origin script frame with no direct host DOM, credentials, na
 
 - NEW-02's decision is resolved: the four explorer actions have independent filesystem, watch, concurrent-agent and browser evidence in the [closure receipt](./evidence/2026-12-15-new02-closure/README.md). They do not inherit mutation admission from the NEW-01 editor.
 - SES-03, proposed (not approved): remember the pin while archived, omit idle archived rows from the ordinary pinned view and show the pin again on explicit restore. Surface active work without silently clearing the archive flag on a new message. Pi Web instead unpins on archive (§12).
-- NEW-10 scope is decided. The [working matrix](./evidence/2026-12-16-new10-inventory/README.md) records the remaining native placements and qualifications. The user chose Pi's rule for CLI journal placement: reopen the original file in place, keep the ordinary destination for new journals. Automated proof remains synthetic.
+- NEW-10 is resolved in the [native reconciliation](./evidence/2026-12-16-new10-inventory/CLOSURE.md). Explicit journals reopen in place; new journals use ordinary or configured storage. Automated proof remains synthetic.
