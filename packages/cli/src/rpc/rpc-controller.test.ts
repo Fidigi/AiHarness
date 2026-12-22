@@ -1093,12 +1093,12 @@ describe('RPC command controller', () => {
       const { controller, context } = createController();
       context.toolContext.cwd = directory;
       await controller.initialize();
-      await context.sessionManager.addMessage('rpc-test-session', { role: 'user', content: '<unsafe>' });
+      await context.sessionManager.addMessage('rpc-test-session', { role: 'user', content: '<unsafe> $5.00 $$ $& $1' });
 
       const response = await controller.handle({ type: 'export_html', outputPath: 'exports/review.html' });
       expect(response).toMatchObject({ success: true, data: { path: path.join(directory, 'exports/review.html'), warnings: [EXPORT_PRIVACY_WARNING] } });
       const exportedPath = path.join(directory, 'exports/review.html');
-      expect(await readFile(exportedPath, 'utf8')).toContain('&lt;unsafe&gt;');
+      expect(await readFile(exportedPath, 'utf8')).toContain('&lt;unsafe&gt; $5.00 $$ $&amp; $1');
       await chmod(exportedPath, 0o644);
       await controller.handle({ type: 'export_html', outputPath: 'exports/review.html' });
       expect((await stat(exportedPath)).mode & 0o777).toBe(0o600);

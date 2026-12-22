@@ -815,7 +815,7 @@ await sdk.newSession();`);
       import { JsonlSessionStore, serializeSessionForExport, SESSION_EXPORT_CONTINUATION_WARNING } from '@ai-harness/core';
       const date = new Date('2025-01-01T00:00:00Z');
       const session = {id:'privacy-installed',title:'private fixture',cwd:${JSON.stringify(cwd)},createdAt:date,updatedAt:date,
-        messages:[{id:'m1',role:'user',content:${JSON.stringify(unknown+' '+secret)},timestamp:date},
+        messages:[{id:'m1',role:'user',content:${JSON.stringify(unknown+' $5.00 $$ $& $1 '+secret)},timestamp:date},
           {id:'m2',role:'assistant',content:'Visible answer',timestamp:date,
             blocks:[{type:'text',text:'Visible answer',textSignature:'opaque-text'},
               {type:'reasoning',text:'Visible summary',thinkingSignature:'opaque-thinking'}],
@@ -839,6 +839,7 @@ await sdk.newSession();`);
         expect(result.stderr.split('\n').slice(1).join('\n')).toBe(['json','jsonl'].includes(format) ? continuationWarning+'\n' : '');
         for (const value of [secret, unknown, cwd, sessions]) expect(result.stderr).not.toContain(value);
         const body = await readFile(path.join(cwd,name),'utf8'); expect(body).toContain(unknown); expect(body).not.toContain(secret);
+        if (format === 'html') expect(body).toContain('$5.00 $$ $&amp; $1 [REDACTED]');
         expect(body).not.toContain('opaque-');
       }
       const complete = await run('ai-harness', ['export','--session','privacy-installed','--session-dir',sessions,

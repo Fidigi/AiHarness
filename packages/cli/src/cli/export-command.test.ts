@@ -38,7 +38,7 @@ beforeEach(async () => {
   const session: Session = {
     id: 'selected-session', title: '<private-title> export', cwd,
     createdAt: new Date('2025-01-01T00:00:00Z'), updatedAt: new Date('2025-01-01T00:00:01Z'),
-    messages: [{ id: 'm1', role: 'user', content: `<script>bad()</script> ${secret}`, timestamp: new Date('2025-01-01T00:00:00Z') },
+    messages: [{ id: 'm1', role: 'user', content: `<script>bad()</script> $5.00 $$ $& $1 ${secret}`, timestamp: new Date('2025-01-01T00:00:00Z') },
       { id: 'm2', parentEntryId: 'm1', role: 'tool', name: '<img src=x onerror=bad()>', content: 'tool content', timestamp: new Date('2025-01-01T00:00:01Z') } as Session['messages'][number] & { parentEntryId: string }],
     activeLeafId: 'm2', metadata: { secretCopy: secret }, providerConfig: { type: 'openai', apiKey: secret },
   };
@@ -76,6 +76,7 @@ describe('actual top-level export CLI', () => {
     expect((await stat(output)).mode & 0o777).toBe(0o600);
     if (format === 'html') {
       expect(bytes).toContain('<!doctype html>'); expect(bytes).toContain('&lt;script&gt;');
+      expect(bytes).toContain('$5.00 $$ $&amp; $1 [REDACTED]');
       expect(bytes).not.toContain('<img src=x'); expect(bytes).toContain('&lt;img src=x');
     } else if (format === 'jsonl') {
       const lines = bytes.trim().split('\n').map(line => JSON.parse(line));

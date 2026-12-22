@@ -28,9 +28,15 @@ it.each([undefined, 'resume-hint'] as const)('prints the configured fullscreen e
     await manager.appendCustomMessage(session.id, 'private', 'PRIVATE_EXIT_CONTEXT', { display: false });
     await manager.addMessage(session.id, { role: 'assistant', content: 'VISIBLE_EXIT_ANSWER\n[safe](https://example.invalid/docs) [blocked](file:///tmp/test)' });
     const file = store.getSessionFilePath(session.id)!, before = await readFile(file);
+    // Capture the Wayland request, then refuse it to exercise the existing OSC 52 fallback.
+    const copy = path.join(root, 'clipboard.json');
+    await writeFile(path.join(agent, 'wl-copy'), `#!${process.execPath}
+      const fs = require('node:fs');
+      fs.writeFileSync(${JSON.stringify(copy)}, JSON.stringify([process.argv.slice(2), fs.readFileSync(0, 'utf8')]));
+      process.exitCode = 1;`, { mode: 0o700 });
     terminal = spawnPty(process.execPath, [cli, '--offline', '--no-approve', '--no-extensions', '--no-context-files', '--model', 'mock/mock-model',
       '--session-dir', sessions, '--session-id', session.id, '--verbose', '--tui-mode', 'fullscreen', '--theme', 'dark'], {
-      cwd, cols: 120, rows: 24, env: { PATH: process.env.PATH, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent, TERM: 'xterm-256color', NO_COLOR: '1' },
+      cwd, cols: 120, rows: 24, env: { PATH: agent, WAYLAND_DISPLAY: 'synthetic-only', HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent, TERM: 'xterm-256color', NO_COLOR: '1' },
     });
     terminal.onData(chunk => { output += chunk; }); terminal.onExit(event => { exited = event.exitCode; });
     const wait = (marker: string) => vi.waitFor(() => expect(output, `exit: ${exited}`).toContain(marker), { timeout: 2_000 });
@@ -73,6 +79,7 @@ it.each([undefined, 'resume-hint'] as const)('prints the configured fullscreen e
       terminal.write('\x18'); // Ctrl+X copies the selection rather than editing the draft.
     }
     await wait(payload);
+    expect(JSON.parse(await readFile(copy, 'utf8'))).toEqual([['-t', 'text/plain'], 'VISIBLE_EXIT_ANSWER']);
     expect(visible()).toContain('UNSENT_EXIT_DRAFT');
     terminal.kill('SIGTERM');
     await vi.waitFor(() => expect(exited, output.slice(-1000)).toBe(0), { timeout: 2_000 });
