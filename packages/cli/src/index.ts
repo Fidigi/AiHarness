@@ -53,6 +53,7 @@ import {
   normalizeProviderUsage,
   PluginService,
   resolveInstructionPrompt,
+  resolveAgentDirectory,
   resolvePreTrustAgentDirectory,
   resolveAgentCompactionContextWindow,
   resolveAgentCompactionSettings,
@@ -137,6 +138,7 @@ import {
   completeCliOptions,
   formatCliHelp,
   parseCliArguments,
+  parseStandaloneArguments,
   readPipedStdin,
   resolveCliApplicationMode,
   type CliThinkingLevel,
@@ -274,25 +276,32 @@ async function main(): Promise<void> {
   const terminalResumeToken = takeTerminalResumeToken(process.env);
   outputCredentialRedactor.add(terminalResumeToken);
   const rawArguments = process.argv.slice(2);
-  if (rawArguments[0] === 'mcp') {
-    process.exitCode = await runMcpCommand(rawArguments.slice(1));
+  let standalone: ReturnType<typeof parseStandaloneArguments>;
+  try {
+    standalone = parseStandaloneArguments(rawArguments);
+    if (standalone?.agentDir !== undefined) {
+      if (standalone.agentDir !== standalone.agentDir.trim()) throw new CliArgumentError('Invalid --agent-dir.');
+      const selected = resolveAgentDirectory(standalone.agentDir);
+      // A refused explicit profile must never redirect a mutation to the fallback profile.
+      if (resolvePreTrustAgentDirectory(process.cwd(), selected) !== selected) throw new CliArgumentError('Unsafe --agent-dir.');
+      process.env.AI_HARNESS_AGENT_DIR = selected;
+    }
+  } catch (error) {
+    process.stderr.write(`Error: ${error instanceof CliArgumentError ? error.message : 'Invalid --agent-dir.'}\n`);
+    process.exitCode = 2;
     return;
   }
-  const packageCommand = rawArguments[0] === 'package' || rawArguments[0] === 'packages';
-  const directPackageCommand = ['install', 'remove', 'uninstall', 'update', 'list', 'config'].includes(rawArguments[0] ?? '');
-  if (packageCommand || directPackageCommand) {
-    const packageArguments = packageCommand ? rawArguments.slice(1) : rawArguments;
-    process.exitCode = await runPackageCommand(packageArguments);
-    return;
-  }
-  if (rawArguments[0] === 'auth') {
-    const { runProviderAuthCommand } = await import('./cli/provider-auth-command.js');
-    process.exitCode = await runProviderAuthCommand(rawArguments.slice(1));
-    return;
-  }
-  if (rawArguments[0] === 'export') {
-    const { runExportCommand } = await import('./cli/export-command.js');
-    process.exitCode = await runExportCommand(rawArguments.slice(1));
+  if (standalone) {
+    const { command, args } = standalone;
+    if (command === 'mcp') process.exitCode = await runMcpCommand(args);
+    else if (command === 'package') process.exitCode = await runPackageCommand(args);
+    else if (command === 'auth') {
+      const { runProviderAuthCommand } = await import('./cli/provider-auth-command.js');
+      process.exitCode = await runProviderAuthCommand(args);
+    } else {
+      const { runExportCommand } = await import('./cli/export-command.js');
+      process.exitCode = await runExportCommand(args);
+    }
     return;
   }
   let cliArguments: ReturnType<typeof parseCliArguments>;

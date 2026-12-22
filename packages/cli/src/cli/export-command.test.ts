@@ -122,14 +122,15 @@ describe('actual top-level export CLI', () => {
     await expect(readFile(path.join(cwd, 'extension-ran'))).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
-  it('redacts stored-only credentials using genuine encrypted Core state without refresh or commands', async () => {
+  it.each(['environment', 'flag'])('redacts stored-only credentials using genuine encrypted Core state without refresh or commands (%s)', async selection => {
     const master = 'disposable-export-master-key-at-least-32-bytes';
     const stored = 'disposable-stored-only-token-918';
     const service = new ProviderCredentialService({ store: new EncryptedCredentialStore(path.join(agent, 'credentials.enc'), master) });
     await service.load(); await service.setOAuth('openai', { accessToken: stored, refreshToken: 'disposable-stored-refresh', expiresAt: 1 });
     await writeFile(source, (await readFile(source, 'utf8')).replaceAll(secret, stored));
     const before = await readFile(source);
-    const result = await invoke(args('json'), { OPENAI_API_KEY: '', AI_HARNESS_MASTER_KEY: master });
+    const result = await invoke(selection === 'flag' ? [`--agent-dir=${agent}`, ...args('json')] : args('json'),
+      { OPENAI_API_KEY: '', AI_HARNESS_MASTER_KEY: master, AI_HARNESS_AGENT_DIR: selection === 'flag' ? path.join(root, 'other') : agent, AI_HARNESS_OFFLINE: '1' });
     expect(result).toEqual({ code: 0, signal: null, stdout: 'Session export published.\n', stderr: EXPORT_PRIVACY_WARNING+'\n' });
     const output = await readFile(path.join(cwd, 'out.json'), 'utf8');
     expect(output).not.toContain(stored); expect(output).toContain('[REDACTED]');

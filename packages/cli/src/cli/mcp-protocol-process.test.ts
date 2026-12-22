@@ -9,6 +9,20 @@ import { expect, it } from 'vitest';
 const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 const peer = fileURLToPath(new URL('../../../core/src/mcp/fixtures/test-server.mjs', import.meta.url));
 
+it('keeps the explicit standalone profile separate from literal MCP child arguments', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-mcp-profile-'));
+  try {
+    const cwd = path.join(root, 'work'), selected = path.join(root, 'selected'), other = path.join(root, 'other');
+    await mkdir(cwd); await mkdir(selected);
+    const result = await promisify(execFile)(process.execPath, [cli, 'mcp', '--agent-dir', selected, 'add', 'peer', '--',
+      process.execPath, peer, '--agent-dir', other], { cwd, timeout: 15_000,
+      env: { PATH: process.env.PATH, HOME: root, AI_HARNESS_AGENT_DIR: other } });
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(await readFile(path.join(selected, 'mcp.json'), 'utf8')).mcpServers.peer.args).toEqual([peer, '--agent-dir', other]);
+    await expect(readFile(path.join(other, 'mcp.json'))).rejects.toMatchObject({ code: 'ENOENT' });
+  } finally { await rm(root, { force: true, recursive: true }); }
+});
+
 it.each(['number', 'decimal'])('imports and tests an explicit stateless server from the emitted CLI (%s)', async format => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-mcp-dialect-'));
   try {

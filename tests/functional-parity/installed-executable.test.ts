@@ -51,7 +51,8 @@ Options:
   --session-id <id>              Open or create an exact session ID
   --fork <path|id>               Fork a stored session before startup
   --session-dir <dir>            Override the session storage directory
-  --agent-dir <dir>              Select the native profile for this invocation
+  --agent-dir <dir>              Select a profile, including for standalone commands
+                                Use -- before literal prompt words like auth or install
   -n, --name <name>              Name or rename the startup session
   --no-session                   Keep the session in memory only
   --tui-mode <mode>              fullscreen or regular
@@ -803,6 +804,21 @@ await sdk.newSession();`);
       const invalid = await invoke(['--contract-option-does-not-exist']);
       expect(invalid).toEqual({ code: 2, stdout: '', stderr: await readExpected('goldens/cli-invalid-option.stderr.txt') });
     } finally { await rm(extension); }
+  });
+
+  it('routes standalone profile flags before agent startup through the installed PATH bin', async () => {
+    const profile = await mkdtemp(path.join(consumer, 'command profile '));
+    const marker = path.join(profile, 'ran');
+    await mkdir(path.join(profile, 'extensions'));
+    await writeFile(path.join(profile, 'extensions', 'marker.cjs'), `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'ran');`);
+    await writeFile(path.join(profile, 'mcp.json'), JSON.stringify({ mcpServers: { selected: { command: 'never-start' } } }));
+    const inventory = await invoke(['--agent-dir', profile, 'mcp', 'list', '--json']);
+    expect(inventory).toMatchObject({ code: 0, stderr: '' });
+    expect(JSON.parse(inventory.stdout).servers.map((server: { name: string }) => server.name)).toEqual(['selected']);
+    const packages = await invoke(['list', '--json', `--agent-dir=${profile}`]);
+    expect(packages).toMatchObject({ code: 0, stderr: '' });
+    expect(JSON.parse(packages.stdout).packages).toEqual([]);
+    await expect(readFile(marker)).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
   it('warns about all four installed PATH-bin exports on stderr without disclosing conversation or credential values', async () => {
