@@ -491,6 +491,10 @@ async function main(): Promise<void> {
     path.join(resolvePreTrustAgentDirectory(workspaceCwd), 'trust.json'),
   );
   await trustManager.load();
+  const terminalTitleEnabled=applicationMode==='interactive' && process.stdin.isTTY===true && process.stdout.isTTY===true;
+  const programOutput = terminalTitleEnabled && process.platform !== 'win32' && directProgramTerminal(process.env);
+  const dialogStatus = programOutput && process.env.AI_HARNESS_PROGRAM_STATUS === '1'
+    ? new TerminalDialogStatus(sequence => process.stdout.write(sequence)) : undefined;
   let projectTrusted = false;
   let projectResourcesTrusted = false;
   let sessionProjectTrust: boolean | undefined;
@@ -502,7 +506,11 @@ async function main(): Promise<void> {
       override: cliArguments.projectTrust ?? sessionProjectTrust,
       defaultProjectTrust: bootstrapSettings.settings.defaultProjectTrust,
       includeContextFiles: !cliArguments.noContextFiles,
-      ...(allowPrompt && applicationMode === 'interactive' ? { prompt: promptForProjectTrust } : {}),
+      ...(allowPrompt && applicationMode === 'interactive' ? { prompt: async request => {
+        dialogStatus?.update('permission');
+        try { return await promptForProjectTrust(request); }
+        finally { dialogStatus?.clear(); }
+      } } : {}),
     });
     if (allowPrompt && trust.source === 'prompt' && trust.decision === null) {
       sessionProjectTrust = trust.trusted;
@@ -666,18 +674,14 @@ async function main(): Promise<void> {
     settingsResolution.settings.tuiMode,
   );
   const startupDisplay = resolveStartupDisplay(settingsResolution.settings.quietStartup, cliArguments.verbose);
-  const terminalTitleEnabled=applicationMode==='interactive' && process.stdin.isTTY===true && process.stdout.isTTY===true;
   // GNU screen can inherit the outer terminal's truecolor hint without forwarding RGB.
   const term = process.env.TERM?.toLowerCase();
   if (terminalTitleEnabled && term?.startsWith('screen') && !term.endsWith('-direct') && !process.env.TMUX
     && process.env.FORCE_COLOR === undefined && chalk.level === 3) chalk.level = 2;
   const terminalProgress = new TerminalProgress(sequence => process.stdout.write(sequence));
-  const programOutput = terminalTitleEnabled && process.platform !== 'win32' && directProgramTerminal(process.env);
   const programResume = programOutput && terminalResumeToken && process.env.AI_HARNESS_PROGRAM_RESUME !== '0'
     ? new TerminalProgramResume(terminalResumeToken, sequence => process.stdout.write(sequence)) : undefined;
   const resumeFlags = programResume && !process.execArgv.length ? terminalResumeFlags(cliArguments, offline, process.env) : undefined;
-  const dialogStatus = programOutput && process.env.AI_HARNESS_PROGRAM_STATUS === '1'
-    ? new TerminalDialogStatus(sequence => process.stdout.write(sequence)) : undefined;
   const terminalImage = () => {
     const settings = settingsResolution.settings.terminal;
     const protocol = terminalTitleEnabled && terminalPresentation(process.env, settings).images;

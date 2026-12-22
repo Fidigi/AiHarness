@@ -128,6 +128,21 @@ export default api => api.registerCommand('resume-probe', { description: 'Exerci
     await relaunched.stop();
     expect(decode(relaunched.reports().at(-1)!).fields.clear).toBe('1');
     expect(relaunched.output()).not.toContain(statusHeader);
+
+    await mkdir(path.join(cwd, '.ai-harness'));
+    await writeFile(path.join(cwd, '.ai-harness', 'settings.json'), '{}');
+    for (const enabled of [false, true]) {
+      const startup = start(['--offline', '--model', 'mock/mock-model', '--tui-mode', mode],
+        { AI_HARNESS_AGENT_DIR: agent, ...(enabled ? { AI_HARNESS_PROGRAM_STATUS: '1' } : {}) });
+      const states = () => [...startup.output().matchAll(/\x1b\]7501;([^\x1b]+)\x1b\\/gu)].map(match => match[1]);
+      await startup.wait('Select an option [5]:');
+      const blocked = 'state=blocked:app=ai-harness:kind=permission';
+      expect(states()).toEqual(enabled ? [blocked] : []);
+      startup.pty.write('5\r');
+      await startup.wait('editor ready · Enter send');
+      await startup.stop();
+      expect(states()).toEqual(enabled ? [blocked, 'state=clear', 'state=idle:app=ai-harness', 'state=clear'] : []);
+    }
   } finally {
     for (const child of launches) if (!child.exited) child.pty.kill();
     await rm(root, { force: true, recursive: true });
