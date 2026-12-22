@@ -1,4 +1,5 @@
 import type { Message, ModelPricing, ProviderConfig } from '../types/index.js';
+import { applyCliAttribution } from './cli-attribution.js';
 import type { ChatOptions, ChatResponse } from './index.js';
 import { PUBLISHED_THINKING_LEVELS, clampPublishedThinkingLevel, type PublishedThinkingLevel } from './model-metadata.js';
 import { copyThinkingBudgets, resolveThinkingBudget } from './thinking-budgets.js';
@@ -147,6 +148,7 @@ export function opencodeGoHeaders(config: ProviderConfig, options: ChatOptions |
         for (const [name, value] of entries) { if (!('value' in value) || typeof value.value !== 'string' || value.value.length > 8000 || /[\r\n]/u.test(value.value) || !/^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,100}$/u.test(name)) throw new Error(); bytes += Buffer.byteLength(name) + Buffer.byteLength(value.value); if (bytes > 64 * 1024) throw new Error(); headers.set(name, value.value); }
       }
     }
+    applyCliAttribution(headers, config, options);
     const identity = options?.sessionId;
     for (const name of ['x-opencode-session', ...(api === 'openai-responses' && options?.cacheRetention !== 'none' ? ['x-client-request-id'] : [])]) if (identity && !headers.has(name)) { if (typeof identity !== 'string' || identity.length > 500 || /[^\u0020-\u007e]/u.test(identity)) throw new Error(); headers.set(name, identity); }
     headers.set('content-type', 'application/json'); headers.delete('api-key');

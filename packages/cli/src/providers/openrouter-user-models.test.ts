@@ -6,6 +6,7 @@ afterEach(() => vi.restoreAllMocks());
 it('personalizes only foreground native OpenRouter selection with real effective C body and usage, not passive catalogues', async () => {
   const providers = createConfiguredProviders({ OPENROUTER_API_KEY: key, OPENROUTER_BASE_URL: base }), fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
     expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${key}`);
+    expect(new Headers(init?.headers).get('x-openrouter-title')).toBe(String(url).endsWith('/models/user') ? null : 'AiHarness');
     if (String(url).endsWith('/models/user')) { expect(String(url)).toBe(base + '/v1/models/user'); return Response.json({ data: [{ id: c, top_provider: { context_length: 5000, max_completion_tokens: 64 }, pricing: { prompt: '0.000003', completion: '0.000015' } }] }); }
     expect(JSON.parse(String(init?.body)).max_completion_tokens).toBe(64); return Response.json({ choices: [{ message: { role: 'assistant', content: 'cli-user-models' }, finish_reason: 'stop' }], usage: { prompt_tokens: 8, completion_tokens: 2 } });
   });

@@ -104,7 +104,9 @@ export function getConfiguredSpecializedProviders(providers: ReadonlyMap<string,
 function createProvider(config: ProviderConfig): AiProvider {
   if (ProviderFactory.has(config.type)) return ProviderFactory.create(config);
   const Adapter = NATIVE_PROVIDERS[config.type as keyof typeof NATIVE_PROVIDERS];
-  return Adapter ? new Adapter(config) : ProviderFactory.create(config);
+  if (!Adapter) return ProviderFactory.create(config);
+  return new Adapter(['opencode', 'opencode-go', 'openrouter', 'nvidia'].includes(config.type)
+    ? { ...config, cliAttribution: true } : config);
 }
 
 function attempt(

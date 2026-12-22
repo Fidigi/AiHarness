@@ -40,11 +40,12 @@ it.each([...managedSystemOnePeers.map(row => ({ ...row, auxiliary: false })), { 
     const zen = managedSystemOnePeers[0];
     expect(tool.usage.costUsd).toBeCloseTo(auxiliary ? zen.cost : cost, 14);
     expect(wire.failure).toBeUndefined();
+    const attribution = dialect === 'baseten' ? {} : { client: 'AiHarness' };
     expect(wire.calls).toEqual([
-      { path: `/${dialect}/v1/chat/completions`, model: chat, key: `Bearer ${key}` },
+      { path: `/${dialect}/v1/chat/completions`, model: chat, key: `Bearer ${key}`, ...attribution },
       { path: `/${auxiliary ? zen.dialect : dialect}/v1/systemone`, model: auxiliary ? zen.decision : decision, key: `Bearer ${auxiliary ? auxKey : key}`,
         ...(dialect !== 'baseten' ? { affinity: 'managed-decision' } : {}) },
-      { path: `/${dialect}/v1/chat/completions`, model: chat, key: `Bearer ${key}` },
+      { path: `/${dialect}/v1/chat/completions`, model: chat, key: `Bearer ${key}`, ...attribution },
     ]);
     for (const secret of [key, auxKey]) expect(journal + result.stdout + result.stderr).not.toContain(secret);
   } finally { await wire.close(); await rm(root, { recursive: true, force: true }); }
@@ -86,6 +87,7 @@ describe('emitted CLI mixed OpenCode Zen composition', () => {
       });
       expect(result, result.stderr).toMatchObject({ code: 0, signal: null }); expect(result.stdout).toContain('native-opencode-cli-ok'); expect(result.stdout + result.stderr).not.toContain(key);
       if (mode !== 'print') { const records = result.stdout.trim().split('\n').map(line => JSON.parse(line)); expect(records.find(record => record.type === 'message_end' && record.message?.role === 'assistant')?.message.api).toBe(api); if (mode === 'rpc') { expect(records.find(record => record.id === 'zen-state')?.data.model).toMatchObject({ ...profile, reasoning: true }); expect(records.find(record => record.id === 'zen-state')?.data.thinkingLevel).toBe(selected); expect(records.find(record => record.id === 'zen-levels')?.data.levels).toEqual(a ? ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] : g ? model === 'gemini-4-neon' ? ['low', 'medium', 'high', 'xhigh'] : ['low', 'medium', 'high'] : r ? ['off', 'low', 'medium', 'high', 'xhigh', 'max'] : model === 'seaglass-alpha-free' ? ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'] : ['low', 'high', 'max']); expect(records.find(record => record.id === 'zen-models')?.data.models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(86); } }
+      expect(calls[0]?.headers['x-opencode-client']).toBe(native ? 'AiHarness' : undefined);
       expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(1); expect(calls[0].url).toBe((model === 'gemini-4-neon' ? '/owned%2Fzen/' : '/owned%2Fzen/v1/') + (a ? 'messages' : g ? 'models/' + encodeURIComponent(model) + ':streamGenerateContent?alt=sse' : r ? 'responses' : 'chat/completions')); if (!g) expect(calls[0].body).toMatchObject({ model, stream: true }); expect(calls[0].headers['x-opencode-session']).toEqual(expect.any(String)); expect(calls[0].headers['session-id']).toBeUndefined();
       if (a) { expect(calls[0].headers['x-api-key']).toBe(key); expect(calls[0].body).toMatchObject({ max_tokens: 128000, thinking: thinking === 'off' ? { type: 'disabled' } : { type: 'adaptive', display: 'summarized' } }); expect(calls[0].body.output_config).toEqual(thinking === 'off' ? undefined : { effort: 'high' }); }
       else if (g) { expect(calls[0].headers['x-goog-api-key']).toBe(key); expect(calls[0].headers.authorization).toBeUndefined(); expect(calls[0].body.generationConfig.thinkingConfig).toEqual({ includeThoughts: true, thinkingLevel: selected.toUpperCase() }); if (model === 'gemini-4-neon') expect(calls[0].body.generationConfig.maxOutputTokens).toBe(65536); else expect(calls[0].body.generationConfig).not.toHaveProperty('maxOutputTokens'); }

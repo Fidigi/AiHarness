@@ -10,6 +10,30 @@ import {
 } from './configured-providers.js';
 
 describe('configured CLI providers', () => {
+  it.each([
+    ['openrouter', OpenRouterProvider, 'openai/gpt-4o', 'X-OpenRouter-Title'],
+    ['nvidia', NvidiaProvider, 'nvidia/nemotron-3.5-lightning-30b-a3b', 'X-Billing-Invoke-Origin'],
+    ['opencode', OpenCodeProvider, 'deepseek-v4-pro', 'X-OpenCode-Client'],
+    ['opencode-go', OpenCodeGoProvider, 'deepseek-v4-pro', 'X-OpenCode-Client'],
+  ] as const)('attributes scoped CLI chat only on %s and preserves explicit headers', async (type, Adapter, model, header) => {
+    const apiKey = 'synthetic-only', observed: Array<string | null> = [];
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      observed.push(new Headers(init?.headers).get(header));
+      return new Response(null, { status: 400 });
+    });
+    try {
+      const providers = createConfiguredProviders({}, { credentials: new Map([[type, 'synthetic-stored']]) });
+      const { provider } = await resolveStartupProvider(providers, { models: [`${type}/${model}`], apiKey, offline: true }, {});
+      await expect(provider.chat([], { model })).rejects.toThrow();
+      await expect(provider.classify({ model, input: 'Choose', labels: ['yes', 'no'] })).rejects.toThrow();
+      await expect(provider.classifyQuestions({ model, state: {}, questions: { ok: { type: 'boolean', prompt: 'OK?' } } })).rejects.toThrow();
+      await expect(new Adapter({ type, model, apiKey }).chat([], { model })).rejects.toThrow();
+      const explicit = new Adapter({ type, model, apiKey, cliAttribution: true, customHeaders: { [header]: 'operator' } });
+      await expect(explicit.chat([], { model })).rejects.toThrow();
+      expect(observed).toEqual(['AiHarness', null, null, null, 'operator']);
+    } finally { fetch.mockRestore(); }
+  });
+
   it.each([['cloudflare-ai-gateway', 'CLOUDFLARE_AI_GATEWAY', 'CLOUDFLARE_API_KEY', CloudflareAiGatewayProvider, 'gpt-4.1'],
     ['vercel-ai-gateway', 'VERCEL_AI_GATEWAY', 'AI_GATEWAY_API_KEY', VercelAiGatewayProvider, 'alibaba/qwen-3-14b']] as const)(
     'composes native %s gateway hints/aliases without vendor credentials, discovery or factory reservation', async (name, prefix, alias, Adapter, model) => {

@@ -126,6 +126,8 @@ export interface ProviderConfig {
   /** Explicit Azure protocol or native per-model v1 dispatch; absence preserves legacy endpoints and recognizes /openai/v1. */
   azureApi?: 'completions' | 'responses' | 'native';
   azureDeploymentMap?: Readonly<Record<string, string>>;
+  /** Identify AiHarness CLI on OpenRouter, OpenCode Zen/Go and NVIDIA chat requests only. */
+  cliAttribution?: boolean;
   /** Read the llama.cpp inference catalogue on an explicit, direct loopback LocalProvider. */
   llamaCppRouter?: boolean;
   /** Shared network settings resolved from agent settings. */

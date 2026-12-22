@@ -14,7 +14,7 @@ export const imageRefusalPrompt = 'report the auxiliary image refusal';
 /** Synthetic wire peer shared by the emitted host consumers. Never calls a vendor. */
 export async function managedSystemOnePeer(auxiliaryZen = 'native-opencode') {
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jC1sAAAAASUVORK5CYII=';
-  const calls: { path: string; key?: string; model: string; affinity?: string }[] = [];
+  const calls: { path: string; key?: string; model: string; affinity?: string; client?: string }[] = [];
   let failure: unknown;
   const wire = createServer(async (request, response) => {
     try {
@@ -39,7 +39,8 @@ export async function managedSystemOnePeer(auxiliaryZen = 'native-opencode') {
       if (!owner || request.method !== 'POST') throw new Error('Unexpected fixture request');
       const classifier = url.endsWith('/systemone'), affinity = request.headers['x-opencode-session'];
       calls.push({ path: url, key: request.headers.authorization, model: body.model,
-        ...(classifier && typeof affinity === 'string' ? { affinity } : {}) });
+        ...(classifier && typeof affinity === 'string' ? { affinity } : {}),
+        ...(request.headers['x-opencode-client'] ? { client: String(request.headers['x-opencode-client']) } : {}) });
       if (classifier) {
         if (body.model !== owner.decision || body.state?.[0]?.image_url?.url !== `data:image/png;base64,${png}` || body.state?.[1]?.sample !== true
           || body.questions?.approved?.type !== 'noul' || (owner.dialect === 'baseten' && affinity !== undefined) || Array.isArray(affinity)

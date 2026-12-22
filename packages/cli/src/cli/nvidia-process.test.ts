@@ -74,6 +74,7 @@ describe('emitted CLI Nvidia composition', () => {
       if (kimi) expect(calls[0].body).not.toHaveProperty('thinking');
       expect(calls[0].body.messages).toEqual(expect.arrayContaining([expect.objectContaining({ role: 'system' })]));
       expect(calls[0]?.headers.authorization).toBe(`Bearer ${key}`); expect(calls[0]?.headers['nvcf-poll-seconds']).toBe('3600');
+      expect(calls[0]?.headers['x-billing-invoke-origin']).toBe(native ? 'AiHarness' : undefined);
       for (const name of ['x-api-key', 'api-key', 'anthropic-version']) expect(calls[0]?.headers[name]).toBeUndefined();
       const entries = (await Promise.all((await readdir(sessions)).filter(name => name.endsWith('.jsonl')).map(name => readFile(path.join(sessions, name), 'utf8'))))
         .flatMap(text => text.trim().split('\n').map(line => JSON.parse(line)));

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 
+const approved=process.argv.includes('--approved');
 const root=await mkdtemp('/tmp/identity-');
 const preload=`${root}/wire.mjs`;
 const cases=[['opencode','deepseek-v4-pro'],['opencode-go','deepseek-v4-pro'],['nvidia','nvidia/nemotron-3.5-lightning-30b-a3b'],['openrouter','deepseek/deepseek-v4-flash']];
@@ -40,7 +41,9 @@ try {
     assert.equal(rows[0].model,model);assert.equal(rows[0].auth,true);assert.match(rows[0].path,/\/chat\/completions$/);
     const attribution=provider==='openrouter'?{'http-referer':'https://pi.dev','x-openrouter-title':'pi','x-openrouter-categories':'cli-agent'}:
       provider==='nvidia'?{'x-billing-invoke-origin':'Pi'}:{'x-opencode-client':'pi'};
-    assert.deepEqual(rows[0].headers,host==='reference'?attribution:{});
+    const expected=provider==='openrouter'?{'http-referer':'https://github.com/Fidigi/AiHarness','x-openrouter-title':'AiHarness','x-openrouter-categories':'cli-agent'}:
+      provider==='nvidia'?{'x-billing-invoke-origin':'AiHarness'}:{'x-opencode-client':'AiHarness'};
+    assert.deepEqual(rows[0].headers,host==='reference'?attribution:native&&approved?expected:{});
   }
   assert.equal(count,24);
 }finally{await rm(root,{recursive:true,force:true});}

@@ -126,6 +126,12 @@ describe('emitted CLI explicit OpenRouter composition', () => {
         }
       }
       expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(imageRun ? 4 : malformedFirst ? 2 : 1);
+      for (const call of calls) {
+        const attributed = native && call.body.stream === true;
+        expect(call.headers['http-referer']).toBe(attributed ? 'https://github.com/Fidigi/AiHarness' : undefined);
+        expect(call.headers['x-openrouter-title']).toBe(attributed ? 'AiHarness' : undefined);
+        expect(call.headers['x-openrouter-categories']).toBe(attributed ? 'cli-agent' : undefined);
+      }
       if (malformedFirst) expect(calls[1]).toMatchObject({ url: calls[0]?.url, body: calls[0]?.body, headers: { authorization: `Bearer ${key}` } });
       expect(calls[0]).toMatchObject({ url: `/proxy/api/v1/${api === 'anthropic-messages' ? 'messages' : 'chat/completions'}`, body: { model, stream: true } });
       if (api === 'anthropic-messages') { expect(calls[0]?.headers['x-api-key']).toBe(key); expect(calls[0]?.headers.authorization).toBeUndefined(); }
