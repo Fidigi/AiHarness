@@ -426,7 +426,7 @@ export class FullscreenUI extends TerminalUI {
   async rememberMermaid(content: string, signal: AbortSignal, current: () => boolean): Promise<void> {
     if (this.mermaidMode() === 'off' || !current() || !/mermaid/iu.test(content)) return;
     const raw = this.safeText(content), width = this.diagramWidth();
-    const text = await this.mermaid.project(raw, width, signal);
+    const text = await this.mermaid.project(raw, width, signal, true);
     if (text === raw || signal.aborted || !current()) return;
     this.diagramFrames.set(raw, { text, width });
     if (this.diagramFrames.size > 16) this.diagramFrames.delete(this.diagramFrames.keys().next().value!);

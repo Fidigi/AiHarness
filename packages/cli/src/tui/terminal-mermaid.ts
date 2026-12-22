@@ -15,12 +15,13 @@ export class TerminalMermaid {
   private readonly cache = new Map<string, string[] | null>();
   private working = false;
 
-  async project(text: string, width: number, signal?: AbortSignal): Promise<string> {
+  async project(text: string, width: number, signal?: AbortSignal, settled = false): Promise<string> {
     if (!/mermaid/iu.test(text) || signal?.aborted) return text;
-    return new MermaidStream('streaming', this, () => width, signal).feed(text, true);
+    return new MermaidStream('streaming', this, () => width, signal).feed(text, true, settled);
   }
 
-  async diagram(source: string, width: number, signal?: AbortSignal): Promise<string | undefined> {
+  /** Only a successful drawing can report the required width. */
+  async diagram(source: string, width: number, signal?: AbortSignal): Promise<string | { required: number } | undefined> {
     if (width < 12 || width > 400 || !source.trim() || Buffer.byteLength(source) > MAX_SOURCE
       || source.split('\n').length > 64 || signal?.aborted) return undefined;
     let rows = this.cache.get(source);
@@ -34,8 +35,9 @@ export class TerminalMermaid {
         if (this.cache.size > 24) this.cache.delete(this.cache.keys().next().value!);
       }
     }
-    if (!rows?.length || signal?.aborted || rows.some(line => terminalWidth(line) > width)) return undefined;
-    return rows.join('\n');
+    if (!rows?.length || signal?.aborted) return undefined;
+    const required = Math.max(...rows.map(terminalWidth));
+    return required > width ? { required } : rows.join('\n');
   }
 
   private async render(source: string, caller?: AbortSignal): Promise<string[] | null> {
@@ -71,6 +73,7 @@ export class MermaidStream {
   private atLineStart = true;
   private opaqueFence?: string;
   private rendered = 0;
+  private warnings = '';
   private disabled = false;
 
   constructor(private readonly mode: MermaidMode, private readonly renderer: TerminalMermaid,
@@ -78,7 +81,7 @@ export class MermaidStream {
 
   cancel(): string { const text = this.pending; this.pending = ''; this.disabled = true; return text; }
 
-  async feed(chunk: string, final = false): Promise<string> {
+  async feed(chunk: string, final = false, settled = final): Promise<string> {
     let input = this.pending + chunk;
     this.pending = '';
     if (this.disabled) return input;
@@ -96,8 +99,12 @@ export class MermaidStream {
         if (this.mode !== 'off' && /^mermaid(?:\s|$)/iu.test(fence[2]!.trim()) && nl >= 0 && this.rendered < MAX_DIAGRAMS) {
           const match = this.findEnd(input, end, run, final);
           if (match && (this.mode === 'streaming' || final)) {
-            const diagram = await this.renderer.diagram(input.slice(end, match.start), this.width(), this.signal);
-            parts.push(diagram === undefined ? input.slice(0, match.end) : `${diagram}${input[match.end - 1] === '\n' ? '\n' : ''}`);
+            const width = this.width();
+            const diagram = await this.renderer.diagram(input.slice(end, match.start), width, this.signal);
+            if (typeof diagram === 'object') {
+              this.warnings += `\nMermaid diagram not rendered: needs ${diagram.required} columns, ${width} available at render time.`;
+            }
+            parts.push(typeof diagram !== 'string' ? input.slice(0, match.end) : `${diagram}${input[match.end - 1] === '\n' ? '\n' : ''}`);
             this.rendered++;
             input = input.slice(match.end); this.atLineStart = true;
             continue;
@@ -111,6 +118,7 @@ export class MermaidStream {
       this.atLineStart = nl >= 0;
     }
     this.pending = input;
+    if (settled && !this.signal?.aborted) { parts.push(this.warnings); this.warnings = ''; }
     return parts.join('');
   }
 

@@ -87,7 +87,7 @@ export class TerminalUI {
 
   async projectMermaid(text: string, signal?: AbortSignal): Promise<string> {
     if (this.mermaidMode() === 'off') return text;
-    return this.mermaid.project(this.safeText(text), Math.max(1, (process.stdout.columns ?? 80) - 4), signal);
+    return this.mermaid.project(this.safeText(text), Math.max(1, (process.stdout.columns ?? 80) - 4), signal, true);
   }
   protected nextImageId(): number { return randomInt(1, 2 ** 32); }
   protected terminalStatus?: TerminalStatus;

@@ -140,6 +140,10 @@ describe.each(['regular', 'fullscreen'] as const)('real %s terminal session sele
       send('\x1b'); await ready();
       expect((await readFile(file)).equals(before)).toBe(true);
       send('/tree\r'); await wait('Session tree [no-tools]');
+      if (action === 'tree') {
+        send('\x1b[27;2;65~\x1b[39:34;2u\x1b[27;2;58~'); await wait('Search: A":');
+        send('\x1b[127;2u\x1b[27;2;127~\x1b[127;2u'); await wait('Search: ');
+      }
       send('inactive branch'); await wait('Search: inactive branch');
       send('\r'); await wait('Summarize branch?');
       send('\x1b'); await wait('Search: inactive branch');
