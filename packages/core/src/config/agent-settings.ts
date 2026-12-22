@@ -2,6 +2,7 @@ import { constants as fsConstants } from 'node:fs';
 import { lstat, open } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { compileFileGlob } from '../security/file-glob.js';
 import { CONFIGURABLE_CODEMODE_LIMITS, type ConfiguredCodemodeLimits } from './codemode-limits.js';
 import type { AiProvider, ThinkingBudgets, ThinkingLevel } from '../providers/index.js';
 import { getProviderPublishedModel } from '../providers/provider-model-metadata.js';
@@ -921,14 +922,9 @@ export function selectAgentResourcePaths(entries: readonly string[]): string[] {
     const value = marker ? entry.slice(1) : entry;
     if (!value) continue;
     if (marker === '-' || marker === '!') {
+      const matches = marker === '!' ? compileFileGlob(value) : (candidate: string) => candidate === value;
       for (let index = selected.length - 1; index >= 0; index--) {
-        const candidate = selected[index]!;
-        let matches = marker === '-' ? candidate === value : false;
-        if (marker === '!') {
-          try { matches = path.matchesGlob(candidate, value); }
-          catch { matches = false; }
-        }
-        if (matches) selected.splice(index, 1);
+        if (matches(selected[index]!)) selected.splice(index, 1);
       }
     } else if (!selected.includes(value)) {
       selected.push(value);

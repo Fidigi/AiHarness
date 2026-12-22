@@ -147,7 +147,7 @@ async function copyDependency(name: string, from: string, destination: string): 
     catch { /* Try the next ordinary Node package location. */ }
   }
   if (!source) throw new Error(`Missing offline installed dependency: ${name}`);
-  const sourceRoot = [path.join(checkout, 'packages', 'cli', 'node_modules'), installedModules]
+  const sourceRoot = [path.join(checkout, 'packages', 'cli', 'node_modules'), path.join(checkout, 'packages', 'core', 'node_modules'), installedModules]
     .find(root => !outside(source!, root));
   if (!sourceRoot) throw new Error(`Dependency outside real installed modules: ${source}`);
   const relative = path.relative(sourceRoot, source);
@@ -1579,7 +1579,9 @@ await sdk.newSession();`);
     expect(types.stdout).toBe(''); expect(types.stderr).toBe('');
     await writeFile(path.join(consumer, 'resource-public.mjs'), `
       import assert from 'node:assert/strict';
-      import { ResourceManager, createAgentResourceLoader } from '@ai-harness/core';
+      import { ResourceManager, createAgentResourceLoader, selectAgentResourcePaths } from '@ai-harness/core';
+      assert.deepEqual(selectAgentResourcePaths(['item1', 'item100001', 'item100002', '!item{1..100001}']), ['item100002']);
+      assert.throws(() => selectAgentResourcePaths(['item1', '!item{1..200001..2}']), /glob/i);
       const sources = Object.freeze([Object.freeze({ pattern: '*.md', baseDir: ${JSON.stringify(directory)} })]);
       const manager = new ResourceManager({ cwd: ${JSON.stringify(workspace)}, agentDir: ${JSON.stringify(agent)}, globalPromptSelectors: sources });
       assert.equal((await manager.loadAll()).errors.length, 0);

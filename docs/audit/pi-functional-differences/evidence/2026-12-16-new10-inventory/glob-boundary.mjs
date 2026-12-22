@@ -25,3 +25,29 @@ for(const n of [10,100,1000]) {
   console.log('native small range',n,match,Math.round(performance.now()-start),'ms');
   assert(match);
 }
+if (process.argv.includes('--compiled')) {
+  const {compileFileGlob} = await import('/app/packages/core/dist/security/file-glob.js');
+  const names = ['foo','!foo','#foo','bar.md','.dot','src/a.ts','src/.a.ts','src/a.js','src/one.md','src/nested/a.ts',
+    'src/[x].ts','a/b','a/c','a/../b','tmp/data-01','tmp/data-02','tmp/data-05','tmp/data-10','x/y/z','x/.y/z','foo/bar','foo/x/bar'];
+  const patterns = ['*','!foo','#foo','*.{ts,md}','**/*.ts','**/*.{js,ts}','src/?[.]ts','src/@(a|b).ts','src/[!b].ts',
+    'src/.*','src/[[]x[]].ts','src\\*.ts','a/{b,c}','a/**/b','tmp/data-{01..10..2}','tmp/data-{10..01}','{src/{a,b},tmp/c}.ts',
+    'x/*/z','foo/**/bar','{foo,bar}/**','**/../bar','foo/**','{a,b}{1,2}','[bad','{literal}'];
+  let pairs=0;
+  for(const pattern of patterns) {
+    const test=compileFileGlob(pattern,'posix');
+    for(const name of names){assert.equal(test(name),path.posix.matchesGlob(name,pattern),JSON.stringify({name,pattern}));pairs++;}
+  }
+  for(const pattern of ['item{1..100001}','item{100001..1}','item{1..100001}.{ts,js}','{a,b}/item{1..100001}']) {
+    const test=compileFileGlob(pattern);
+    for(const prefix of ['', 'a/','b/'])for(const suffix of ['','.ts','.js'])for(const n of [0,1,100000,100001,100002]) {
+      const name=`${prefix}item${n}${suffix}`;
+      assert.equal(test(name),minimatch(name,pattern),JSON.stringify({name,pattern}));pairs++;
+    }
+  }
+  for(const pattern of ['{1..200001..2}', '{a,b}'.repeat(17),'{a,b}'.repeat(10)+'x'.repeat(4000)]) {
+    assert.throws(()=>compileFileGlob(pattern),/glob/);
+    assert.throws(()=>selectAgentResourcePaths(['safe','!'+pattern]),/glob/);
+    assert.throws(()=>resolveBuiltinExtensionPolicy({global:[`!builtin:{${pattern},mcp}`]}),/glob/);
+  }
+  console.log({pairs});
+}

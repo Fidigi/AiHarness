@@ -10,6 +10,7 @@ import type {
   ExtensionToolResult,
 } from '../extensions/extension-registry.js';
 import type { ExtensionRegistry } from '../extensions/extension-registry.js';
+import { compileFileGlob } from '../security/file-glob.js';
 import { readStableDirectoryEntries } from '../security/stable-directory.js';
 import { atomicWriteStableFile } from '../security/stable-file.js';
 import { withWorkspaceFileMutation } from '../security/file-mutation.js';
@@ -365,13 +366,9 @@ async function searchFiles(
   return { root: target, isSingleFile: false, files };
 }
 
-function globMatches(relativePath: string, pattern: string): boolean {
-  try {
-    const candidate = pattern.includes('/') ? relativePath : nodePath.posix.basename(relativePath);
-    return nodePath.posix.matchesGlob(candidate, pattern);
-  } catch {
-    throw new Error(`Invalid glob pattern: ${pattern}`);
-  }
+function searchGlob(pattern: string): (relativePath: string) => boolean {
+  const match = compileFileGlob(pattern, 'posix');
+  return pattern.includes('/') ? match : file => match(nodePath.posix.basename(file));
 }
 
 function normalizeEditInput(raw: unknown): { path: string; edits: Array<{ oldText: string; newText: string }> } {
@@ -653,12 +650,12 @@ export async function registerWorkspaceTools(
       const pattern = stringInput(input, 'pattern', { max: 1_000 });
       const limit = boundedInteger(input.limit, 1_000, 1, 5_000, 'limit');
       // Validate before walking a potentially large tree.
-      globMatches('validation-path', pattern);
+      const match = searchGlob(pattern);
       const source = await searchFiles(workspaceManager, context, optionalString(input, 'path') ?? '.', signal);
       const matches: string[] = [];
       for (const file of source.files) {
         throwIfAborted(signal);
-        if (!globMatches(file.relativePath, pattern)) continue;
+        if (!match(file.relativePath)) continue;
         matches.push(file.relativePath);
         if (matches.length >= limit) break;
       }
@@ -700,7 +697,7 @@ export async function registerWorkspaceTools(
       const input = objectInput(raw);
       const pattern = stringInput(input, 'pattern', { max: 20_000, allowEmpty: true });
       const glob = optionalString(input, 'glob', 1_000);
-      if (glob) globMatches('validation-path', glob);
+      const matchFile = glob && searchGlob(glob);
       const ignoreCase = input.ignoreCase === true;
       const literal = input.literal === true;
       const contextLines = boundedInteger(input.context, 0, 0, 20, 'context');
@@ -721,7 +718,7 @@ export async function registerWorkspaceTools(
       let scannedBytes = 0;
       for (const file of source.files) {
         throwIfAborted(signal);
-        if (glob && !globMatches(file.relativePath, glob)) continue;
+        if (matchFile && !matchFile(file.relativePath)) continue;
         const safeFile = await workspacePath(workspaceManager, context, file.absolutePath, { kind: 'file' });
         let text: string;
         try {

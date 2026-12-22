@@ -244,6 +244,20 @@ describe('shared workspace tools', () => {
     expect(listing.content).toBe('other.md\nvisible.ts');
   });
 
+  it('compiles large ranges for find and grep and refuses incomplete expansions before walking', async () => {
+    const { root, registry, context } = await setup();
+    await mkdir(path.join(root, 'nested'));
+    for (const n of [1, 100001, 100002]) await writeFile(path.join(root, `nested/item${n}.ts`), 'needle');
+    await expect(registry.executeTool('find', { pattern: 'item{1..100001}.ts' }, context))
+      .resolves.toMatchObject({ content: 'nested/item1.ts\nnested/item100001.ts' });
+    const grep = await registry.executeTool('grep', { pattern: 'needle', glob: 'nested/item{100001..1}.{ts,js}' }, context);
+    expect(grep.content).toContain('nested/item100001.ts');
+    expect(grep.content).not.toContain('item100002');
+    const over = '{1..1001..1}/{1..101..1}';
+    await expect(registry.executeTool('find', { pattern: over, path: 'absent' }, context)).rejects.toThrow(/glob/i);
+    await expect(registry.executeTool('grep', { glob: over, pattern: 'x', path: 'absent' }, context)).rejects.toThrow(/glob/i);
+  });
+
   it('terminates catastrophic regular expressions at the shared grep deadline', async () => {
     const { root, registry, context } = await setup();
     await writeFile(path.join(root, 'hostile.txt'), `${'a'.repeat(100_000)}!\n`);

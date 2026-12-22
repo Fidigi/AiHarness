@@ -22,6 +22,12 @@ Configured skill and prompt paths resolve relative to the declaring agent direct
 
 Template command parsing preserves explicit `""`/`''` positions without invoking a shell. AiHarness `${1:-fallback}` defaults only a missing position, not an explicit empty value; `${@:-fallback}` uses the joined argument string. Slices and replacements preserve existing semantics and are not recursively expanded. RPC/interactive slash input expands templates; print/JSON positional slash text remains literal. The public SDK resource loader takes already parsed string arrays.
 
+### File glob limits
+
+Core `security/file-glob.ts` compiles each file pattern once per operation with `minimatch` 11.0.9 and Node-compatible path options. This covers `find`, the file filter of `grep` (not its search expression), Markdown, extension and theme selectors, built-in exclusions and `selectAgentResourcePaths`. It does not change model scopes, package filters, tool-name patterns, literal bases or exact `+`/`-` operations. For example, `item{1..100001}.ts` matches both endpoints without enumerating the integers.
+
+[IMPORTANT] A truncated exclusion could activate a resource. Reject excessive eager expansion before matching: at most 100,000 alternatives and a conservative four-million-character estimate, 1,000 groups and 100 levels of nesting. Simple safe integer ranges of at least 100 values can use a compact matcher; explicit steps and ambiguous contexts such as character classes are budgeted as materialized ranges. Over-budget queries fail before workspace traversal. Do not convert a selector compilation error to `false`: reject the candidate instead of partially replacing a valid selection. Test via `core/src/{extensions/extension-selectors,resources/resource-selector-boundaries,tools/workspace-tools}.test.ts` and `cli/src/cli/extension-selectors-process.test.ts` under `packages/`.
+
 ### Markdown discovery suppression
 
 `--no-skills` / `-ns` and `--no-prompt-templates` / `-np` map to Core's additive `discoverSkills: false` / `discoverPrompts: false`, not legacy all-loading denials. Automatic roots, settings selectors and package candidates are omitted for that kind, while repeatable explicit `--skill` / `--prompt-template` paths retain normal exact/glob ordering, deduplication and trust. `/reload` retains CLI policy, refreshes explicit bytes and ignores newly configured automatic candidates; RPC retains its startup snapshot. This does not suppress settings/trust diagnostics, instruction loading, tools, extensions or theme policy.

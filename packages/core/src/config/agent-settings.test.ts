@@ -14,6 +14,12 @@ import {
 
 const temporaryDirectories: string[] = [];
 
+it('rejects a partial brace exclusion before it can silently leave a path enabled', () => {
+  expect(() => selectAgentResourcePaths(['!src/{1..200001..2}.ts'])).toThrow(/glob/i);
+  expect(selectAgentResourcePaths(['src/1.ts', 'src/100001.ts', 'src/100002.ts', '!src/{1..100001}.ts']))
+    .toEqual(['src/100002.ts']);
+});
+
 async function fixture(): Promise<{ root: string; cwd: string; agentDir: string }> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-agent-settings-'));
   temporaryDirectories.push(root);
