@@ -4870,7 +4870,7 @@ const nativeOpenAiPublishedModels = OpenAiMixedProvider.prototype.getPublishedMo
 
 interface GeminiResponse {
   candidates?: Array<{ content?: { parts?: GoogleResponsePart[] }; finishReason?: string }>;
-  promptFeedback?: { blockReason?: unknown };
+  promptFeedback?: { blockReason?: unknown; safetyRatings?: unknown };
   usageMetadata?: {
     promptTokenCount?: number;
     candidatesTokenCount?: number;
@@ -5023,7 +5023,7 @@ export class GeminiProvider extends AiProvider {
       const candidateContent = candidates?.[0]?.content;
       if (candidateContent !== undefined && (!candidateContent || typeof candidateContent !== 'object' || Array.isArray(candidateContent))) throw new Error('Invalid Google response.');
       const finish = candidates?.[0]?.finishReason;
-      assertGoogleResponseNotBlocked(response.promptFeedback?.blockReason, finish);
+      assertGoogleResponseNotBlocked(response.promptFeedback?.blockReason, finish, response.promptFeedback?.safetyRatings);
       if (finish === 'MALFORMED_RESPONSE') throw new Error('Provider stopped with: MALFORMED_RESPONSE');
       if ((complete || finish !== undefined) && finish !== 'STOP' && finish !== 'MAX_TOKENS') throw new Error('Invalid Google response.');
     }
@@ -6932,7 +6932,7 @@ class OpenCodeGoogleProvider extends AiProvider {
       let value: unknown; try { value = JSON.parse(data); } catch { invalid(); }
       await observeProviderStreamEvent(value, { api: 'google-generative-ai', transport: 'http', response });
       if (!record(value) || value.error !== undefined) invalid();
-      if (currentGoogle && record(value.promptFeedback)) assertGoogleResponseNotBlocked(value.promptFeedback.blockReason, undefined);
+      if (currentGoogle && record(value.promptFeedback)) assertGoogleResponseNotBlocked(value.promptFeedback.blockReason, undefined, value.promptFeedback.safetyRatings);
       if (Object.hasOwn(value, 'usageMetadata')) rawUsage = value.usageMetadata;
       if (value.candidates === undefined) return; if (!Array.isArray(value.candidates) || value.candidates.length > 1 || finished && value.candidates.length) invalid();
       for (const candidate of value.candidates) {

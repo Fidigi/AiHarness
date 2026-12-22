@@ -5,7 +5,7 @@ import { copyThinkingBudgets, resolveThinkingBudget } from './thinking-budgets.j
 import { ProviderOutputBudgetError, type PreparedNativeOutputBudget } from './provider-output-budget.js';
 import { ProviderContextOverflowError } from './context-overflow.js';
 import { googleReplayParts } from './google-replay.js';
-import { GoogleBlockedResponseError } from './google-response-error.js';
+import { isGoogleResponseError } from './google-response-error.js';
 import { projectAssistantReplay } from './message-replay.js';
 
 export interface OpenCodeProfile {
@@ -280,7 +280,7 @@ export function opencodeStreamValidator(api: OpenCodeProfile['api'], nativeRepla
 
 export function opencodeFailure(error: unknown, signal?: AbortSignal): Error {
   if (signal?.aborted) return new Error('OpenCode request aborted.'); if (error instanceof ProviderContextOverflowError) return new ProviderContextOverflowError();
-  if (error instanceof GoogleBlockedResponseError) return new GoogleBlockedResponseError(error.phase, error.reason);
+  if (isGoogleResponseError(error)) return error;
   const fixed = ['Invalid OpenCode endpoint.', 'OpenCode API key is required.', 'OpenCode chat model is not supported.', 'Invalid OpenCode thinking level.', 'Invalid OpenCode output limit.', 'OpenCode chat model does not support images.', 'Invalid OpenCode image input.', 'Invalid OpenCode request headers.', 'Invalid OpenCode chat response.', 'Unsupported OpenCode reasoning replay.'];
   return new Error(error instanceof Error && fixed.includes(error.message) ? error.message : 'OpenCode chat request failed.');
 }

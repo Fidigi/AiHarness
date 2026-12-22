@@ -8,6 +8,7 @@ const events = { blocked:{ promptFeedback:{blockReason:'SAFETY', blockReasonMess
 for(const finishReason of ['MISSING_THOUGHT_SIGNATURE','MALFORMED_RESPONSE','ESCALATION','PUP_LIMITED_DISABLED','MODEL_ARMOR','STOP']) {
   events[finishReason]={candidates:[{index:0,finishReason,content:{role:'model',parts:finishReason==='STOP'?[{text:'success'}]:[]}}]};
 }
+const approved=process.argv.includes('--approved');
 const flows=[];
 for (const [scope,Adapter] of [['google',GeminiProvider],['google-vertex',VertexGeminiProvider],['opencode',OpenCodeProvider],['opencode-go',OpenCodeGoProvider]]) {
   const name=scope==='google-vertex'?'vertex':scope, apiKey=`synthetic-${name}-only`;
@@ -53,15 +54,16 @@ for (const [scope,Adapter] of [['google',GeminiProvider],['google-vertex',Vertex
     const expected = kind==='STOP' ? Array(3).fill([1,undefined,0])
       : kind==='blocked' ? [[2,oldIncomplete,1],
         [1,`${prefix} prompt blocked: SAFETY. sensitive-prose. Safety rating: HARM_CATEGORY_HARASSMENT (HIGH)`,0],
-        [1,'Google prompt blocked: SAFETY.',0]]
+        [1,approved?'Google prompt blocked: SAFETY. Safety rating: HARM_CATEGORY_HARASSMENT (HIGH)':'Google prompt blocked: SAFETY.',0]]
       : kind==='incomplete' ? [[2,oldIncomplete,1],[2,`${oldIncomplete} after receiving 1 chunk`,0],[2,invalid,0]]
       : [[1,`Unhandled stop reason: ${kind}`,0],[kind==='MALFORMED_RESPONSE'?2:1,stopped,0],
-        kind==='MODEL_ARMOR' ? [1,'Google response blocked: MODEL_ARMOR.',0] : [2,kind==='MALFORMED_RESPONSE'&&direct?stopped:invalid,0]];
+        kind==='MODEL_ARMOR' ? [1,'Google response blocked: MODEL_ARMOR.',0]
+          : approved&&kind!=='MALFORMED_RESPONSE' ? [1,stopped,0] : [2,kind==='MALFORMED_RESPONSE'&&direct?stopped:invalid,0]];
     console.log(scope,kind,JSON.stringify(test));
     assert.deepEqual(test,expected,`${scope}/${kind}`);
   }
   await registry.shutdown(); flows.push(outcomes);
 }
 const triples=flows.flatMap(Object.values), requests=triples.flat().reduce((n,[count])=>n+count,0);
-assert.equal(triples.length,32);assert.equal(requests,132);
+assert.equal(triples.length,32);assert.equal(requests,approved?120:132);
 console.log({triples:triples.length,requests});

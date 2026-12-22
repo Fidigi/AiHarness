@@ -4,7 +4,7 @@ import { PUBLISHED_THINKING_LEVELS, clampPublishedThinkingLevel, type PublishedT
 import { copyThinkingBudgets, resolveThinkingBudget } from './thinking-budgets.js';
 import { ProviderOutputBudgetError, type PreparedNativeOutputBudget } from './provider-output-budget.js';
 import { ProviderContextOverflowError } from './context-overflow.js';
-import { GoogleBlockedResponseError } from './google-response-error.js';
+import { isGoogleResponseError } from './google-response-error.js';
 
 export interface OpenCodeGoProfile {
   readonly id: string; readonly name: string; readonly api: 'anthropic-messages' | 'openai-completions' | 'openai-responses' | 'google-generative-ai';
@@ -214,7 +214,7 @@ export function opencodeGoStreamValidator(api: OpenCodeGoProfile['api'], nativeR
 
 export function opencodeGoFailure(error: unknown, signal?: AbortSignal): Error {
   if (signal?.aborted) return new Error('OpenCode Go request aborted.'); if (error instanceof ProviderContextOverflowError) return new ProviderContextOverflowError();
-  if (error instanceof GoogleBlockedResponseError) return new GoogleBlockedResponseError(error.phase, error.reason);
+  if (isGoogleResponseError(error)) return error;
   const fixed = ['OpenCode Go API key is required.', 'OpenCode Go chat model is not supported.', 'Invalid OpenCode Go endpoint.', 'Invalid OpenCode Go thinking level.', 'Invalid OpenCode Go output limit.', 'OpenCode Go chat model does not support images.', 'Invalid OpenCode Go image input.', 'Invalid OpenCode Go request headers.', 'Invalid OpenCode Go chat response.', 'Unsupported OpenCode Go reasoning replay.'];
   return new Error(error instanceof Error && fixed.includes(error.message) ? error.message : 'OpenCode Go chat request failed.');
 }

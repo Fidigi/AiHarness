@@ -941,6 +941,42 @@ describe('native original Google/Vertex signed durability', () => {
 
 describe('original Google/Vertex through the shared physical turn', () => {
   for (const scope of ['google', 'google-vertex'] as const) {
+    it(`${scope}: limits prompt ratings to known labels and keeps terminal stops out of retries`, async () => {
+      const model = 'gemini-4-argon', providerName = scope === 'google' ? 'google' : 'vertex';
+      const f = fixture(scope, model), registry = new ExtensionRegistry(), onRetryStart = vi.fn(), onProviderEvent = vi.fn();
+      const blocked = { promptFeedback: { blockReason: 'SAFETY', blockReasonMessage: 'private-prose', safetyRatings: [
+        null, { category: 'private-category', probability: 'HIGH' },
+        { category: 'HARM_CATEGORY_HARASSMENT', probability: 'HIGH', severity: 'private-severity' },
+        { category: 'HARM_CATEGORY_HARASSMENT', probability: 'LOW' },
+        { category: 'HARM_CATEGORY_HATE_SPEECH', probability: 'private-probability' },
+        ...Array(10).fill({}), { category: 'HARM_CATEGORY_JAILBREAK', probability: 'HIGH' },
+      ] } };
+      const diagnostic = 'Google prompt blocked: SAFETY. Safety ratings: HARM_CATEGORY_HARASSMENT (HIGH), HARM_CATEGORY_HATE_SPEECH';
+      const frame = (event: unknown) => new Response(`data: ${JSON.stringify(event)}\n\n`);
+      const options = { provider: f.provider, providerName, model, messages: input, tools: [], extensionRegistry: registry,
+        maxRetries: 1, retryDelayMs: 0, onRetryStart, onProviderEvent };
+      registry.virtualModels.register({ provider: 'router', id: 'auto', route: () => ({ provider: providerName, id: model }) });
+      try {
+        f.fetch.mockImplementationOnce(async () => Response.json(blocked));
+        await expect(f.call(false)).rejects.toMatchObject({ message: diagnostic });
+        for (const finishReason of [undefined, 'ESCALATION', 'PUP_LIMITED_DISABLED', 'MISSING_THOUGHT_SIGNATURE']) {
+          const event = finishReason ? { candidates: [{ finishReason, content: { parts: [
+            { functionCall: { name: 'echo', args: {} } },
+          ] } }] } : blocked;
+          const message = finishReason ? `Provider stopped with: ${finishReason}` : diagnostic;
+          f.fetch.mockImplementationOnce(async () => frame(event)).mockImplementationOnce(async () => frame(event));
+          await expect(streamProviderTurn(options)).rejects.toMatchObject({ message });
+          await expect(streamProviderTurn({ ...options, provider: registry.getVirtualProvider('router')!, providerName: 'router',
+            model: 'auto', resolveProvider: name => name === providerName ? f.provider : undefined })).rejects.toMatchObject({ message });
+        }
+        f.fetch.mockImplementationOnce(async () => frame(blocked));
+        await expect(streamProviderTurn({ ...options, provider: registry.getVirtualProvider('router')!, providerName: 'router',
+          model: 'auto', resolveProvider: name => name === providerName ? f.provider : undefined,
+          redactText: text => text.replace('HARM_CATEGORY_HARASSMENT', '[REDACTED]') })).rejects.toThrow('Google request refused.');
+        expect(f.fetch).toHaveBeenCalledTimes(10);
+        expect(onRetryStart).not.toHaveBeenCalled(); expect(onProviderEvent).not.toHaveBeenCalled();
+      } finally { await registry.shutdown(); }
+    });
     it(`${scope}: distinguishes a blocked prompt from malformed output before or after publication`, async () => {
       const model = 'gemini-3.8-flash', providerName = scope === 'google' ? 'google' : 'vertex';
       const f = fixture(scope, model), registry = new ExtensionRegistry(), onRetryStart = vi.fn(), onTextDelta = vi.fn(), onProviderEvent = vi.fn();

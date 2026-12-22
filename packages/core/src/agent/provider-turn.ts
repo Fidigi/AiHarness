@@ -21,7 +21,7 @@ import type { CredentialRedactionStream } from '../providers/credentials.js';
 import { copyThinkingBudgets } from '../providers/thinking-budgets.js';
 import { ProviderToolArgumentsError } from '../providers/tool-arguments.js';
 import { ProviderContextOverflowError } from '../providers/context-overflow.js';
-import { GoogleBlockedResponseError } from '../providers/google-response-error.js';
+import { isGoogleResponseError, redactGoogleResponseError } from '../providers/google-response-error.js';
 import { captureNativeOutputBudget, ProviderOutputBudgetError } from '../providers/provider-output-budget.js';
 import { isOpenRouterFinishError, openRouterFinishReplies, validChatFinish } from '../providers/openrouter-finish.js';
 import { assertProviderRequestBudget, captureProviderRequestBudget, ProviderRequestContextError,
@@ -260,7 +260,7 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
     } catch (error) {
       if (producedOutput || options.signal?.aborted || options.retrySignal?.aborted || attempt >= maxRetries
         || error instanceof ExtensionProviderTransportError || error instanceof AgentAbortError
-        || error instanceof ProviderRequestContextError || error instanceof ProviderContextOverflowError || error instanceof GoogleBlockedResponseError
+        || error instanceof ProviderRequestContextError || error instanceof ProviderContextOverflowError || isGoogleResponseError(error)
         || error instanceof ProviderToolArgumentsError || error instanceof ProviderOutputBudgetError || error instanceof VirtualModelRoutingError) {
         if (attempt) await options.onRetryEnd?.({ success: false, attempt: attempt + 1, finalError: error });
         await options.onError?.(error); throw error;
@@ -300,7 +300,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
   const safeJson = <T>(value: T): T => redactJson ? Reflect.apply(redactJson, options, [value]) as T ?? value : value;
   const safeError = (value: unknown): unknown => {
     if (value instanceof ProviderContextOverflowError) return new ProviderContextOverflowError();
-    if (value instanceof GoogleBlockedResponseError) return new GoogleBlockedResponseError(value.phase, value.reason);
+    if (isGoogleResponseError(value)) return redactGoogleResponseError(value, safeText);
     if (value instanceof ProviderRequestContextError) return new ProviderRequestContextError(value.kind);
     if (value instanceof VirtualModelRoutingError) return new VirtualModelRoutingError();
     if (value instanceof ProviderToolArgumentsError) return new ProviderToolArgumentsError();
@@ -646,7 +646,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
       const canRetry = !attemptProducedOutput
         && !(error instanceof ProviderRequestContextError)
         && !(error instanceof ProviderContextOverflowError)
-        && !(error instanceof GoogleBlockedResponseError)
+        && !isGoogleResponseError(error)
         && !(error instanceof ProviderOutputBudgetError)
         && !(error instanceof ExtensionProviderTransportError)
         && !(error instanceof AgentAbortError)

@@ -56,7 +56,8 @@ it.each(['vertex', 'google'] as const)('does not retry a blocked %s prompt, but 
   for (const [name, value] of Object.entries({ ...(provider === 'google' ? { GEMINI_API_KEY: key, GEMINI_MODEL: model }
     : { GOOGLE_CLOUD_API_KEY: key, VERTEX_BASE_URL: endpoint, VERTEX_MODEL: model }),
     AI_HARNESS_AUTH_TOKEN: 'synthetic-vertex-client', AI_HARNESS_ADMIN_TOKEN: 'synthetic-vertex-admin' })) vi.stubEnv(name, value);
-  let scenario: 'blocked' | 'malformed' = 'blocked', calls = 0;
+  const lanes = ['blocked', 'MALFORMED_RESPONSE', 'ESCALATION', 'PUP_LIMITED_DISABLED', 'MISSING_THOUGHT_SIGNATURE'] as const;
+  let scenario: typeof lanes[number] = 'blocked', calls = 0;
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
     if (String(url).startsWith('http://127.0.0.1:')) return original(url, init);
     const prefix = provider === 'google' ? 'https://generativelanguage.googleapis.com/v1beta' : `${endpoint}/v1/publishers/google`;
@@ -64,8 +65,9 @@ it.each(['vertex', 'google'] as const)('does not retry a blocked %s prompt, but 
     if (provider === 'google') expect(JSON.parse(String(init?.body)).generationConfig.maxOutputTokens).toBe(32768);
     expect(new Headers(init?.headers).get('x-goog-api-key')).toBe(key);
     calls++;
-    const event = scenario === 'blocked' ? { promptFeedback: { blockReason: 'SAFETY', blockReasonMessage: diagnostic } }
-      : calls === 1 ? { candidates: [{ finishReason: 'MALFORMED_RESPONSE' }] }
+    const event = scenario === 'blocked' ? { promptFeedback: { blockReason: 'SAFETY', blockReasonMessage: diagnostic,
+      safetyRatings: [{ category: 'HARM_CATEGORY_HARASSMENT', probability: 'HIGH' }, { category: diagnostic }] } }
+      : calls === 1 ? { candidates: [{ finishReason: scenario }] }
       : { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'Recovered Vertex answer' }] } }],
         usageMetadata: { promptTokenCount: 8, candidatesTokenCount: 2, totalTokenCount: 10 } };
     return new Response(`data: ${JSON.stringify(event)}\n\n`, { headers: { 'content-type': 'text/event-stream' } });
@@ -75,7 +77,8 @@ it.each(['vertex', 'google'] as const)('does not retry a blocked %s prompt, but 
     const base = `http://127.0.0.1:${server.port}`;
     const headers = { Authorization: 'Bearer synthetic-vertex-admin', Origin: base, 'Content-Type': 'application/json' };
     expect((await original(`${base}/api/workspaces/trust`, { method: 'POST', headers, body: JSON.stringify({ cwd, confirm: true }) })).status).toBe(200);
-    for (const lane of ['blocked', 'malformed'] as const) {
+    for (const lane of lanes) {
+      const recover = lane === 'MALFORMED_RESPONSE';
       scenario = lane; calls = 0;
       const response = await original(`${base}/api/agent/runs`, { method: 'POST', headers, body: JSON.stringify({ cwd,
         provider, model, input: 'Synthetic Google outcome', toolPreset: 'chat-only', autoCompaction: false, maxRetries: 1 }) });
@@ -83,15 +86,16 @@ it.each(['vertex', 'google'] as const)('does not retry a blocked %s prompt, but 
       const { run } = await response.json() as { run: { id: string; sessionId: string } };
       const state = await vi.waitFor(async () => {
         const snapshot = await original(`${base}/api/agent/runs/${run.id}`, { headers }).then(result => result.json());
-        expect(snapshot).toMatchObject({ phase: lane === 'blocked' ? 'failed' : 'completed' });
+        expect(snapshot).toMatchObject({ phase: recover ? 'completed' : 'failed' });
         return snapshot;
       }, { timeout: 5000 });
-      expect(calls).toBe(lane === 'blocked' ? 1 : 2);
+      expect(calls).toBe(recover ? 2 : 1);
       const journal = await readFile(path.join(dataDir, 'sessions', run.sessionId + '.jsonl'), 'utf8');
       const entries = journal.trim().split('\n').map(line => JSON.parse(line));
       const assistants = entries.filter(row => row.role === 'assistant');
-      if (lane === 'blocked') {
-        expect(JSON.stringify(state)).toContain('Google prompt blocked: SAFETY.');
+      if (!recover) {
+        expect(JSON.stringify(state)).toContain(lane === 'blocked'
+          ? 'Google prompt blocked: SAFETY. Safety rating: HARM_CATEGORY_HARASSMENT (HIGH)' : `Provider stopped with: ${lane}`);
         expect(assistants).toEqual([]);
       } else {
         expect(assistants).toMatchObject([{ provider, model, content: 'Recovered Vertex answer', usage: { totalTokens: 10,
