@@ -20,6 +20,7 @@ const names = {
 test.describe.configure({ timeout: 60_000 });
 for (const locale of ['en', 'fr'] as const) test(`${locale}: manages a configured llama.cpp router and cancels an explicitly chosen GGUF`, async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-browser-llama-'));
+  const query = locale === 'fr' ? 'typed/other-GGUF' : 'example';
   let loaded = false, downloading = false;
   const upstreamCalls: Array<{ method?: string; path?: string; auth?: string; model?: string }> = [];
   const upstream = createServer(async (request, response) => {
@@ -49,7 +50,10 @@ for (const locale of ['en', 'fr'] as const) test(`${locale}: manages a configure
     const target = new URL(input instanceof Request ? input.url : String(input));
     if (target.origin === 'https://huggingface.co') {
       hubCalls.push({ path: target.pathname, auth: new Headers(init?.headers).get('authorization') });
-      if (target.pathname === '/api/models') return Response.json([{ id: repository }]);
+      if (target.pathname === '/api/models') {
+        expect(target.searchParams.get('search')).toBe(query);
+        return Response.json([{ id: repository }]);
+      }
       if (target.pathname === `/api/models/${repository}`) return Response.json({ id: repository, gated: 'manual',
         siblings: [{ rfilename: 'only-Q4_K_M.gguf', size: 123 }], internals: hubKey });
       return new Response(null, { status: 404 });
@@ -75,7 +79,7 @@ for (const locale of ['en', 'fr'] as const) test(`${locale}: manages a configure
     await button(text.load).click(); await button(text.confirm).click();
     await button(text.unload).click(); await button(text.confirm).click();
     await expect(button(text.load)).toBeEnabled();
-    await panel.getByLabel(text.input, { exact: true }).fill('example');
+    await panel.getByLabel(text.input, { exact: true }).fill(query);
     expect(hubCalls).toEqual([]);
     await button(text.search).click(); await button(repository).click();
     await expect(panel).toContainText(text.gated);

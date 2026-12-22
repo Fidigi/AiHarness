@@ -5,7 +5,8 @@ const messages = ['The provider is temporarily unavailable. Retry shortly.',
   'The provider ended the response before it was complete.', 'The connection to the provider was reset. Retry shortly.',
   'The provider reported a failure while generating the response.', 'Provider returned an empty response',
   'Upstream error from Relace: The model stopped before completing the response.',
-  'upstream_error: upstream SSE stream failed', 'Your request rate increased too quickly'];
+  'upstream_error: upstream SSE stream failed', 'Your request rate increased too quickly',
+  'Waited in queue, reaching this model’s admission ceiling.', 'Repeat the request later.'];
 for (const dir of ['/old','/reference']) {
   const { retryAssistantCall } = await import(`${dir}/node_modules/@earendil-works/pi-ai/dist/utils/retry.js`);
   const counts = [];
@@ -16,7 +17,7 @@ for (const dir of ['/old','/reference']) {
     counts.push(attempts);
   }
   console.log(dir,counts);
-  assert.deepEqual(counts,dir==='/old'?[1,1,1,1,1,1,1,1,1]:[2,2,2,2,2,2,2,2,1]);
+  assert.deepEqual(counts,[...messages.map(()=>dir==='/old'?1:2),1]);
 }
 const model='~z-ai/glm-latest', apiKey='synthetic-retry-key';
 const provider = new OpenRouterCompletionsProvider({type:'openrouter',model,apiKey});
@@ -40,4 +41,4 @@ for(const message of messages) for(const visible of [false,true]) {
   for(const attempt of attempts) assert.deepEqual(attempt,{url:'https://openrouter.ai/api/v1/chat/completions',model,key:`Bearer ${apiKey}`});
   total+=attempts.length;
 }
-assert.equal(total,24); console.log('native intercepted attempts',total);
+assert.equal(total,30); console.log('native intercepted attempts',total);
