@@ -115,7 +115,8 @@ import { streamProviderTurn } from './agent/provider-turn.js';
 import { parseResourceCommandLine, ResourceManager } from './resources/resource-manager.js';
 import { createTerminalStatus } from './tui/status.js';
 import { PromptBoundaryRefresh } from './tui/status-prompt-refresh.js';
-import { terminalText } from './tui/terminal-text.js';
+import { clipTerminalText, terminalText } from './tui/terminal-text.js';
+import { fileSuggestions, fileToken, ordinaryFile } from './tui/file-completion.js';
 import { copyToClipboard, editInExternalEditor } from './utils/system-integration.js';
 import { isWsl, mountedBranch, readWslClipboard, saveClipboardImage } from './utils/wsl-terminal.js';
 import { runRpcMode } from './rpc/rpc-server.js';
@@ -177,6 +178,7 @@ interface InputDriver {
   getCursor?(): number;
   getRevision?(): number;
   suspendDraft?(): () => void;
+  showFiles?(rows: string[]): void;
   performAction?(action: TerminalActionId, event?: readline.Key): boolean | Promise<boolean>;
 }
 
@@ -533,11 +535,12 @@ async function main(): Promise<void> {
   };
   const isProjectTrusted = (): boolean => currentProjectTrust(projectTrusted);
   const mayLoadProjectResources = (): boolean => currentProjectTrust(projectResourcesTrusted);
-  const checkProjectTrust = async (cwd = workspaceCwd): Promise<boolean> => (await resolveProjectTrust({
+  const projectTrustAt = (cwd: string) => resolveProjectTrust({
     cwd, trustManager, override: cliArguments.projectTrust ?? sessionProjectTrust,
     defaultProjectTrust: settingsResolution.settings.defaultProjectTrust,
     includeContextFiles: !cliArguments.noContextFiles,
-  })).trusted;
+  });
+  const checkProjectTrust = async (cwd = workspaceCwd): Promise<boolean> => (await projectTrustAt(cwd)).trusted;
   const sessionDirectory = resolveStartupSessionDirectory(
     cliArguments,
     workspaceCwd,
@@ -3255,6 +3258,7 @@ async function main(): Promise<void> {
       when: () => !shuttingDown && Boolean(inputDriver.performAction)
         && (action.id !== 'app.exit' || inputDriver.getValue().length === 0),
       handler: async context => {
+        if (fileAction(action.id)) return;
         if (action.id === 'app.hotkeys') { toggleHotkeys(); return; }
         if (action.id === 'app.help') { terminal.displayUserMessage('/help'); terminal.showHelp(); inputDriver.prompt(true); return; }
         if (action.id === 'editor.complete' && completeDraft()) return;
@@ -3365,7 +3369,7 @@ async function main(): Promise<void> {
   }
   const newKeyQueue=()=>({tail:Promise.resolve(),size:0,lifetime:new AbortController()});
   let keyQueue=newKeyQueue(), replayingKey=false;
-  const stopEditorKeys=()=>{keyQueue.lifetime.abort();keyQueue=newKeyQueue();};
+  const stopEditorKeys=()=>{closeFiles();keyQueue.lifetime.abort();keyQueue=newKeyQueue();};
   const enqueueEditorInput=(work:(current:()=>boolean,signal:AbortSignal)=>Promise<void>):void=>{
     const queue=keyQueue, driver=inputDriver,id=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(id),workspace=source?.workspaceId;
     if(queue.size>=256)return;
@@ -3376,7 +3380,86 @@ async function main(): Promise<void> {
     queue.tail=queue.tail.then(async()=>{if(current())await work(current,signal);})
       .catch(()=>{/* The native editor must survive unusable events. */}).finally(()=>{queue.size--;});
   };
+  let files: { controller: AbortController; current(): boolean; items: string[]; selected: number; accept(name: string): void } | undefined;
+  function closeFiles(): void {
+    const previous = files;
+    files = undefined;
+    previous?.controller.abort();
+    if (previous?.items.length && !shuttingDown) inputDriver.showFiles?.([]);
+  }
+  function showFiles(): void {
+    if (!files) return;
+    const { items, selected } = files;
+    const count = settingsResolution.settings.autocompleteMaxVisible ?? 5;
+    const start = Math.max(0, selected - count + 1);
+    inputDriver.showFiles?.(items.slice(start, start + count).map((name, i) => `${start + i === selected ? '>' : ' '} ${name}`));
+  }
+  function fileAction(action: TerminalActionId): boolean {
+    if (!files && action !== 'editor.complete') return false;
+    if (files && !files.current()) closeFiles();
+    if (files?.items.length) {
+      if (action === 'editor.previous' || action === 'editor.next') {
+        files.selected = (files.selected + (action === 'editor.next' ? 1 : -1) + files.items.length) % files.items.length;
+        showFiles(); return true;
+      }
+      if (action === 'editor.complete' || action === 'input.submit' || action === 'input.followUp') {
+        files.accept(files.items[files.selected]!); return true;
+      }
+    }
+    closeFiles();
+    return action === 'editor.complete' && searchFiles(true);
+  }
+  function searchFiles(explicit = false): boolean {
+    if (!explicit && files?.current()) return true;
+    closeFiles();
+    if (!terminalTitleEnabled || !ownsEditorFocus()) return false;
+    const driver = inputDriver, draft = driver.getValue(), cursor = driver.getCursor?.(), revision = driver.getRevision?.();
+    const id = currentSessionId, source = sessionManager.get(id), cwd = workspaceCwd;
+    if (cursor === undefined || revision === undefined || source?.cwd !== cwd) return false;
+    const token = fileToken(draft, cursor);
+    if (!token || extensionRegistry.captureDraftCompletion(token) || redactOutput(draft) !== draft) return false;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, hostControlLifetime.signal, providerHost.signal]);
+    const current = () => !signal.aborted && ownsEditorFocus() && currentSessionId === id && ctx.currentSessionId === id
+      && sessionManager.get(id) === source && source.cwd === cwd && workspaceCwd === cwd && inputDriver === driver
+      && driver.getRevision?.() === revision && driver.getValue() === draft && driver.getCursor?.() === cursor;
+    let root: { dev: number; ino: number } | undefined;
+    const authorized = async () => {
+      if (await workspaceManager.resolve(cwd, { kind: 'directory' }) !== cwd || !(await projectTrustAt(cwd)).resourceTrusted) return false;
+      const identity = await lstat(cwd);
+      root ??= identity;
+      return identity.isDirectory() && identity.dev === root.dev && identity.ino === root.ino;
+    };
+    const accept = (name: string) => {
+      closeFiles();
+      enqueueEditorInput(async (active, lifetime) => {
+        const same = () => active() && driver.getRevision?.() === revision && driver.getValue() === draft && driver.getCursor?.() === cursor;
+        if (!same() || !await authorized() || !same() || !await ordinaryFile(cwd, name, lifetime)) return;
+        const mention = /\s/u.test(name) ? `@"${name}" ` : `@${name} `;
+        const before = draft.slice(0, cursor - token.length) + mention, next = before + draft.slice(cursor);
+        if (Buffer.byteLength(next) <= 65_536 && await authorized() && same() && redactOutput(next) === next) {
+          driver.replaceValue(next, before.length);
+        }
+      });
+    };
+    const search = { controller, current, items: [] as string[], selected: 0, accept };
+    files = search;
+    const load = async () => {
+      if (!current() || !await authorized() || !current()) return;
+      const items = await fileSuggestions(cwd, token, signal, redactOutput);
+      if (!items.length || !current() || !await authorized() || !current()) return;
+      if (explicit && items.length === 1) { accept(items[0]!); return; }
+      search.items = items; showFiles();
+    };
+    const timer = setTimeout(() => { void load().catch(() => {}).finally(() => {
+      if (files === search && !search.items.length) closeFiles();
+    }); }, explicit ? 0 : 20);
+    signal.addEventListener('abort', () => { clearTimeout(timer); if (files === search) closeFiles(); }, { once: true });
+    return true;
+  }
   function deferEditorKey(text:string,key:readline.Key):boolean {
+    if (files && key.name === 'escape' && !key.ctrl && !key.shift) { closeFiles(); return true; }
+    if (files && key.ctrl && (key.name === 'c' || key.name === 'd')) closeFiles();
     if(replayingKey)return false;
     if(!ownsEditorFocus()||key.name==='escape'||key.ctrl&&key.name==='c'){if(keyQueue.size)stopEditorKeys();return false;}
     const entry=process.stdout.isTTY&&process.stdin.isTTY?extensionRegistry.captureEditorInput():undefined;
@@ -3522,6 +3605,7 @@ async function main(): Promise<void> {
       prompt: () => fullscreenInput.prompt(),
       close: () => { stopEditorKeys(); process.stdout.off('resize', resize); releaseGate(); fullscreenInput.close(); },
       setPrompt: prompt => fullscreenInput.setPrompt(prompt),
+      showFiles: rows => rows.length ? fullscreenTerminal.showCompletions(rows) : fullscreenTerminal.clearCompletions(),
       getValue: () => fullscreenInput.getValue(),
       getCursor: () => fullscreenInput.getCursor(),
       getRevision: () => fullscreenInput.getRevision(),
@@ -3529,7 +3613,8 @@ async function main(): Promise<void> {
       replaceValue: (value, cursor) => fullscreenInput.replaceValue(value, cursor),
       performAction: action => fullscreenInput.performAction(action),
     };
-    fullscreenTerminal.onDraftChange=captureEditorFrames(frame=>fullscreenTerminal.setEditorFrame(frame));
+    const updateFrame = captureEditorFrames(frame=>fullscreenTerminal.setEditorFrame(frame));
+    fullscreenTerminal.onDraftChange = (text, cursor) => { searchFiles(); updateFrame(text, cursor); };
     // The operational screen must exist even when the welcome is suppressed.
     fullscreenTerminal.enter();
     if (startupDisplay.header) terminal.welcome();
@@ -3546,6 +3631,7 @@ async function main(): Promise<void> {
       // Node 24's native history normalizes/reverses multiline entries. Own exact drafts instead.
       historySize: 0,
     });
+    let regularPrompt = sessionPrompt(), filePrompt = '';
     const regularHistory: string[] = [];
     let historyIndex = 0, historyDraft = '';
     const rememberRegularLine = (value: string): void => {
@@ -3581,7 +3667,7 @@ async function main(): Promise<void> {
         frameQueued=false;
         if(regularClosed||shuttingDown)return;
         if(frameDraft!==rl.line||frameCursor!==rl.cursor) {
-          frameDraft=rl.line;frameCursor=rl.cursor;updateFrame(frameDraft,frameCursor);
+          frameDraft=rl.line;frameCursor=rl.cursor;searchFiles();updateFrame(frameDraft,frameCursor);
         } else if(editorFrame)drawPrompt();
       });
     };
@@ -3650,7 +3736,14 @@ async function main(): Promise<void> {
     inputDriver = {
       prompt: (preserveCursor = false) => drawPrompt(preserveCursor),
       close: () => { regularClosed = true; stopEditorKeys(); process.stdout.off('resize',resizeEditor); releaseGate(); escapeSequence.cancel(); rl.close(); },
-      setPrompt: prompt => rl.setPrompt(padPrompt(prompt)),
+      setPrompt: prompt => { regularPrompt = prompt; rl.setPrompt(padPrompt(filePrompt + prompt)); },
+      showFiles: rows => {
+        // Keep the selected item visible even when the other suggestions exceed one line.
+        const selected = rows.findIndex(row => row.startsWith('>'));
+        const visible = [...rows.slice(selected), ...rows.slice(0, selected)];
+        filePrompt = rows.length ? clipTerminalText(visible.join('  '), Math.max(20, (process.stdout.columns ?? 80) - 30)) + '  ' : '';
+        rl.setPrompt(padPrompt(filePrompt + regularPrompt)); drawPrompt();
+      },
       getValue: () => rl.line,
       getCursor: () => rl.cursor,
       getRevision: () => editor.revision,

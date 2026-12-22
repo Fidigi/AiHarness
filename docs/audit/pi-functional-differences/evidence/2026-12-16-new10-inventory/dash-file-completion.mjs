@@ -10,6 +10,7 @@ import { JsonlSessionStore, ProjectTrustManager } from '/app/packages/core/dist/
 const { spawn } = createRequire('/app/package.json')('node-pty');
 const root = await mkdtemp('/tmp/dash-complete-'), cwd = `${root}/work`, sessions = `${root}/sessions`;
 const env = { PATH:`${root}:/usr/bin:/bin`, HOME:root, TERM:'xterm-256color', NO_COLOR:'1', AI_HARNESS_AGENT_DIR:`${root}/agent` };
+const approved = process.argv.includes('--approved');
 const queries = ['-test','-u'];
 const calls = async () => (await readFile(`${root}/args`,'utf8')).trim().split('\n').map(line=>JSON.parse(line));
 async function physical(mode) {
@@ -19,9 +20,22 @@ async function physical(mode) {
   const wait=async ready=>{for(let i=0;i<500;i++){if(ready(stripVTControlCharacters(out)))return;await delay(10)}assert.fail(JSON.stringify({exit,out:out.slice(-500)}));};
   try {
     await wait(s=>s.includes('editor ready · Enter send'));
+    if (approved) {
+      out=''; tty.write('@'); await wait(s=>s.includes('-test.txt') && s.includes('-u.txt'));
+      assert(!out.includes('ignored.txt'));
+      tty.write('\x15'); await delay(100);
+    }
     for (const q of queries) {
-      out=''; tty.write(`@${q}`); await wait(s=>s.includes(`@${q}`)); tty.write('\t'); await delay(350);
-      assert(!out.includes(`${q}.txt`) && !out.includes('ignored.txt'));
+      out=''; tty.write(`@${q}`); await wait(s=>s.includes(`@${q}`));
+      if (approved) {
+        await wait(s=>s.includes(`> ${q}.txt`));
+        assert(!out.includes('ignored.txt') && !out.includes('NOT_PROMPT_CONTENT'));
+        tty.write(q==='-test'?'\t':'\r'); await wait(s=>s.includes(`@${q}.txt `));
+        assert.equal((await new JsonlSessionStore(sessions).loadSession(mode))?.messages.length ?? 0,queries.indexOf(q)*2);
+      } else {
+        tty.write('\t'); await delay(350);
+        assert(!out.includes(`${q}.txt`) && !out.includes('ignored.txt'));
+      }
       out=''; tty.write('\r');
       const store = new JsonlSessionStore(sessions);
       const count = queries.indexOf(q)+1;
@@ -35,8 +49,8 @@ async function physical(mode) {
     tty.write('/quit\r');await wait(()=>exit); assert.equal(exit.exitCode,0);
   } finally { if (!exit) tty.kill('SIGKILL'); }
   const session = await new JsonlSessionStore(sessions).loadSession(mode);
-  assert.deepEqual(session.messages.filter(m=>m.role==='user').map(m=>m.content),['@-test','@-u']);
-  console.log(mode,'two unchanged literal prompts');
+  assert.deepEqual(session.messages.filter(m=>m.role==='user').map(m=>m.content),approved?['@-test.txt','@-u.txt']:['@-test','@-u']);
+  console.log(mode,approved?'two completed prompts after separate submits':'two unchanged literal prompts');
 }
 try {
   await mkdir(cwd); await mkdir(env.AI_HARNESS_AGENT_DIR); await mkdir(`${root}/data`);

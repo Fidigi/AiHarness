@@ -11,6 +11,7 @@ import { compilerNodeArgs, run as runInstalled, type Result } from './installed-
 import { bedrockText } from '../fixtures/bedrock-event-stream.js';
 import { probeTerminalProgram } from './terminal-program-probe.js';
 import { probeShellRetention } from './shell-retention-probe.js';
+import { probeFileCompletion } from './file-completion-probe.js';
 import { plainLinuxKeys, probeWslTerminal } from './wsl-terminal-probe.js';
 
 const checkout = fileURLToPath(new URL('../..', import.meta.url));
@@ -1679,6 +1680,10 @@ await sdk.newSession();`);
       await vi.waitFor(() => expect(exited).toMatchObject({ exitCode: 0 }), { timeout: 10_000 });
     } finally { if (!exited) terminal.kill(); }
   }, 60_000);
+
+  it.each(['regular', 'fullscreen'] as const)('completes files in the installed PATH-bin draft (%s)', async mode => {
+    await probeFileCompletion('ai-harness', [], consumer, environment.PATH!, mode);
+  }, 30_000);
 
   it.each(['regular', 'fullscreen'] as const)('pastes from a synthetic WSL clipboard through the installed PATH-bin (%s)', async mode => {
     await probeWslTerminal('ai-harness', [], consumer, environment.PATH!, mode);

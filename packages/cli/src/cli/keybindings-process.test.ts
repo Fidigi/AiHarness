@@ -8,6 +8,7 @@ import { spawn as spawnPty } from 'node-pty';
 import { JsonlSessionStore } from '@ai-harness/core';
 import { describe, expect, it, vi } from 'vitest';
 import { TERMINAL_ACTIONS } from '../utils/terminal-actions.js';
+import { probeFileCompletion } from '../../../../tests/functional-parity/file-completion-probe.js';
 import { plainLinuxKeys, probeWslTerminal } from '../../../../tests/functional-parity/wsl-terminal-probe.js';
 
 const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
@@ -100,6 +101,9 @@ async function interactive(test: Awaited<ReturnType<typeof fixture>>, mode: Mode
 
 describe('actual emitted CLI keybinding hosts', () => {
   for (const mode of ['regular', 'fullscreen'] as const) {
+    it.each([true, false])(`${mode}: file completion edits without submitting (trusted: %s)`, async trusted => {
+      await probeFileCompletion(process.execPath, [cli], os.tmpdir(), process.env.PATH!, mode, trusted);
+    }, 30_000);
     it.each([true, false])(`${mode}: WSL clipboard import stays in the draft (trusted: %s)`, async trusted => {
       await probeWslTerminal(process.execPath, [cli], os.tmpdir(), process.env.PATH!, mode, trusted);
     }, 30_000);
