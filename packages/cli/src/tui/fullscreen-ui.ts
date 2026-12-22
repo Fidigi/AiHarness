@@ -324,7 +324,7 @@ export class FullscreenUI extends TerminalUI {
     const redactor = this.createSafeTextRedactor();
     let output = '';
     let outputBounded = false;
-    this.status = 'Commande en cours…';
+    this.status = 'Commande en cours… · Ctrl+C pour annuler';
     this.render();
     const append = (chunk: string): void => {
       output += chunk;

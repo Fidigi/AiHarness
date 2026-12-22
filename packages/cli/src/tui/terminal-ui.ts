@@ -388,7 +388,7 @@ export class TerminalUI {
   /** Stream a direct `!`/`!!` command without buffering unbounded terminal output. */
   startShellCommand(command: string, excludedFromContext: boolean): ShellCommandWriter {
     const policy = excludedFromContext ? 'excluded from model context' : 'included in model context';
-    process.stdout.write(`${chalk.hex(this.theme.colors.bashMode)(`[shell] $ ${this.safeText(command)}`)} ${chalk.hex(this.theme.colors.dim)(`(${policy})`)}\n`);
+    process.stdout.write(`${chalk.hex(this.theme.colors.bashMode)(`[shell] $ ${this.safeText(command)}`)} ${chalk.hex(this.theme.colors.dim)(`(${policy}) · Ctrl+C to cancel`)}\n`);
     const redactor = this.createSafeTextRedactor();
     let wroteOutput = false;
     let endedWithNewline = true;

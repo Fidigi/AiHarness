@@ -20,15 +20,25 @@ export async function probeShellRetention(command: string, prefix: string[], dir
     terminal.onData(chunk => { output += chunk; }); terminal.onExit(result => { exited = result; });
     const wait = (text: string) => vi.waitFor(() => expect(stripVTControlCharacters(output).includes(text), text).toBe(true), { timeout: 10000 });
     await wait('editor ready');
-    terminal.write('!node probe.cjs\r');
+    await writeFile(path.join(cwd, 'hold.cjs'), `require('node:fs').writeFileSync('running', 'yes'); setTimeout(() => {}, 15000);`);
+    output = '';
+    terminal.write('!!node hold.cjs\r');
+    await vi.waitFor(async () => expect(await readFile(path.join(cwd, 'running'), 'utf8')).toBe('yes'));
+    await wait(mode === 'regular' ? 'Ctrl+C to cancel' : 'Ctrl+C pour annuler');
+    output = ''; terminal.write('\x03');
+    await wait(mode === 'regular' ? '[cancelled]' : '[annulée]');
+    await wait('editor ready');
+    output = ''; terminal.write('!node probe.cjs\r');
     await wait(mode === 'regular' ? 'Full output unavailable: ENOTDIR' : 'sortie complète indisponible : ENOTDIR');
     expect(output).not.toContain(tmp); expect(output.includes('TAIL_PROOF')).toBe(true);
     terminal.write('/quit\r');
     await vi.waitFor(() => expect(exited).toMatchObject({ exitCode: 0 }), { timeout: 10000 });
     expect(await readFile(path.join(cwd, 'marker'), 'utf8')).toBe('x');
     const journal = await new JsonlSessionStore(journals).loadSession('shell-proof');
-    expect(journal?.commands).toMatchObject([{ exitCode: 0, status: 'completed', truncated: true, fullOutputError: 'ENOTDIR' }]);
-    expect(journal?.commands?.[0].downloadPath).toBeUndefined();
+    expect(journal?.commands).toMatchObject([{ status: 'cancelled', excludedFromContext: true },
+      { exitCode: 0, status: 'completed', truncated: true, fullOutputError: 'ENOTDIR' }]);
+    expect(journal?.commands?.[1].downloadPath).toBeUndefined();
+    expect(JSON.stringify(journal)).not.toContain('Ctrl+C');
   } finally {
     if (!exited) terminal?.kill('SIGKILL');
     await rm(root, { force: true, recursive: true });
