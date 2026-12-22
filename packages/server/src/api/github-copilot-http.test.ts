@@ -20,6 +20,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
   let fableSessionId: string | undefined;
   const effortMarker = (effort: string) => ({ role: 'system', content: [], output_config: { effort } });
   const models = [surviving[0], newFable, ...surviving.slice(1), ...baselineModels.slice(2), ...maiModels];
+  const retired = ['claude-opus-5', 'gpt-5.6-terra'], account = [...retired, ...models];
   const fixtureModel = (model: string) => model === newFable ? 'claude-fable-5.1' : model === newGemini ? 'gemini-3.5-flash' : model === addedModel ? toolHistoryModel : maiModels.includes(model) ? 'gpt-5-mini' : model;
   const fixture = JSON.parse(await readFile(new URL('../../../../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8')) as {
     rows: Array<{ model: string; api: string; case: string; expectedPath: string; responseEvents: Array<{ type?: string }> }>;
@@ -77,7 +78,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       expect(target).toBe(endpoint + '/models');
       expect(init?.method).toBe('GET');
       expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${token}`);
-      return Response.json({ data: models.map(id => ({ id, model_picker_enabled: true, ...(disableResponses && !surviving.includes(id) ? { policy: { state: 'disabled' } } : {}) })) });
+      return Response.json({ data: account.map(id => ({ id, model_picker_enabled: true, ...(disableResponses && !surviving.includes(id) ? { policy: { state: 'disabled' } } : {}) })) });
     }
     if (!['api.individual.githubcopilot.com', 'api.business.githubcopilot.com'].includes(new URL(target).hostname)) return originalFetch(url, init);
     expect(new URL(target).origin).toBe(endpoint);
@@ -167,7 +168,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         }, { timeout: 2500 });
         const reader = new ProviderCredentialService({ store: new EncryptedCredentialStore(file, master) }); await reader.load();
         expect((await reader.resolve('github-copilot', { env: {}, subscriptionProvider: 'github-copilot' }))?.credential).toMatchObject({
-          accessToken: token, refreshToken: 'disposable-github-grant', subscription: { provider: 'github-copilot', availableModelIds: models },
+          accessToken: token, refreshToken: 'disposable-github-grant', subscription: { provider: 'github-copilot', availableModelIds: account },
         });
       }
       if (generation === 2) {
@@ -180,6 +181,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       if (generation === 2) expect(endpoint).toBe('https://api.business.githubcopilot.com');
       expect(copilot).toBeDefined();
       expect(copilot.models.filter((row: { available: boolean }) => row.available).map((row: { id: string }) => row.id)).toEqual(models);
+      expect(copilot.models.some(row => retired.includes(row.id))).toBe(false);
       expect(JSON.stringify(copilot)).not.toContain(token);
       const auth = await fetch(base + '/api/provider-registry/auth', { headers }).then(response => response.json());
       expect(auth).toContainEqual(expect.objectContaining({ type: 'github-copilot', method: 'oauth', configured: true, connected: true }));
@@ -189,7 +191,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         baseUrl: 'https://unrelated.example', apiKey: 'disposable-forbidden-api-key' })).status).toBe(400);
       expect((await fetch(base + '/api/provider-registry/auth/github-copilot', { method: 'DELETE', headers: { ...headers, authorization: 'Bearer copilot-user' } })).status).toBe(403);
       expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
-      if (generation < 2) for (const model of baselineModels) {
+      if (generation < 2) for (const model of [...baselineModels, ...retired]) {
         expect(await chat(model)).toContain('ok');
         expect(calls.at(-1)).toMatchObject({ url: 'https://api.individual.githubcopilot.com' + fixture.rows.find(row => row.model === fixtureModel(model))!.expectedPath,
           authorization: `Bearer ${token}`, apiKey: null, body: { model, stream: true } });
@@ -405,7 +407,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       }
       await stop();
     }
-    expect(calls).toHaveLength(37);
+    expect(calls).toHaveLength(41);
     expect(oauthRequests).toEqual(['https://github.com/login/device/code', 'https://github.com/login/oauth/access_token',
       'https://api.github.com/copilot_internal/v2/token', 'https://api.individual.githubcopilot.com/models',
       ...Array(2).fill(['https://api.github.com/copilot_internal/v2/token', 'https://api.business.githubcopilot.com/models']).flat()]);

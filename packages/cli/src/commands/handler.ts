@@ -15,7 +15,8 @@ import {
   flattenModelCatalog,
   getSupportedThinkingLevels,
   getGitHubCopilotOAuthConfig,
-  GITHUB_COPILOT_MODELS,
+  GitHubCopilotProvider,
+  githubCopilotAccountSelection,
   OPENAI_CODEX_MODELS,
   getSessionAccounting,
   readSideChat,
@@ -595,6 +596,9 @@ export async function selectCommandModel(
 ): Promise<void> {
   const provider = ctx.providers.get(model.provider);
   if (!provider) throw new Error(`Provider unavailable: ${model.provider}`);
+  if (provider instanceof GitHubCopilotProvider && (!await provider.isAccountModelEnabled(model.id) || ctx.providers.get(model.provider) !== provider)) {
+    throw new Error('GitHub Copilot subscription or model is unavailable.');
+  }
   provider.setConfiguredModel(model.id);
   ctx.provider = provider;ctx.providerKey=model.provider;
   if (thinkingLevel) {
@@ -796,7 +800,7 @@ const commands: CommandEntry[] = [
       if (!activeProvider) return chalk.yellow('No active provider configured.');
       const activeProviderName = String((activeProvider as unknown as { config?: { type?: string } }).config?.type ?? 'unknown');
       const available = await availableCommandModels(ctx);
-      if (!available.length) return chalk.yellow('No models available for configured providers.');
+      if (!available.length && !args.length) return chalk.yellow('No models available for configured providers.');
 
       if (args[0]?.toLowerCase() === 'cycle' || args[0]?.toLowerCase() === '--cycle') {
         const scope = ctx.modelPatterns?.length
@@ -975,10 +979,11 @@ const commands: CommandEntry[] = [
           await publish(credential);
           signal.throwIfAborted();
           // Explicit login makes the canonical adapter available, not selected.
-          const model = GITHUB_COPILOT_MODELS.find(model => credential.subscription?.provider === 'github-copilot' && credential.subscription.availableModelIds.includes(model.id));
-          if (providerName === 'github-copilot' && model) {
+          const selection = credential.subscription?.provider === 'github-copilot'
+            ? githubCopilotAccountSelection(credential.subscription.availableModelIds) : undefined;
+          if (providerName === 'github-copilot' && selection) {
             const provider = createConfiguredProviders({}, { network: ctx.providerNetwork, githubCopilot: {
-              model: model.id, credentialSource: cliGitHubCopilotCredentialSource(credentialService, ctx.providerLifetime),
+              ...selection, credentialSource: cliGitHubCopilotCredentialSource(credentialService, ctx.providerLifetime),
             } }).get('github-copilot')!;
             ctx.providers.set(providerName, provider);
           }

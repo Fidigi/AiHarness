@@ -1,6 +1,7 @@
 import type { Message } from '../types/index.js';
 import type { ChatOptions, ResponsesChatOptions } from './index.js';
 import { resolveThinkingBudget } from './thinking-budgets.js';
+import { currentChatProfiles } from './chat-withdrawals.js';
 import { clampPublishedThinkingLevel, PUBLISHED_THINKING_LEVELS } from './model-metadata.js';
 import type { ProviderOAuthCredential } from './credentials.js';
 import { getGitHubCopilotBaseUrl } from './github-copilot-oauth.js';
@@ -116,6 +117,12 @@ export function githubCopilotModel(id: string): GitHubCopilotModel {
 export function githubCopilotAccountModels(availableModelIds: readonly string[]): readonly GitHubCopilotModel[] {
   const available = new Set(availableModelIds);
   return models.filter(model => available.has(model.id));
+}
+
+/** An account with only withdrawn profiles can still mount for an explicit ID, never as a default. */
+export function githubCopilotAccountSelection(ids: readonly string[]): { model: string | undefined } | undefined {
+  const enabled = githubCopilotAccountModels(ids);
+  return enabled.length ? { model: currentChatProfiles('github-copilot', enabled)[0]?.id } : undefined;
 }
 
 /** Resolve only an explicit subscription and an account-visible, pinned model. */

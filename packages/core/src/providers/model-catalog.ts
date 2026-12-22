@@ -1,6 +1,6 @@
 import type { AiProvider } from './index.js';
 import { getProviderPublishedModels, getProviderPublication, readPublishedProviderApi } from './provider-model-metadata.js';
-import { currentChatProfiles } from './chat-withdrawals.js';
+import { chatCatalogueOwner, currentChatProfiles } from './chat-withdrawals.js';
 import type { VirtualModelRegistry } from './virtual-models.js';
 import {
   getPublishedModelMetadata,
@@ -276,7 +276,8 @@ export async function collectProviderModelCatalog(
     return {
       provider: providerName,
       configured,
-      configuredModel: publication ? publication.configuredModel : provider.getConfiguredModel(),
+      configuredModel: chatCatalogueOwner(provider) === 'github-copilot' ? undefined
+        : publication ? publication.configuredModel : provider.getConfiguredModel(),
       publishedModels: getProviderPublishedModels(provider),
       discoveredModels,
       discoveryAuthoritative: publication?.discoveryAuthoritative ?? provider.isModelDiscoveryAuthoritative?.() === true,

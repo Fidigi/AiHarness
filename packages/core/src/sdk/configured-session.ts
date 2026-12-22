@@ -11,7 +11,7 @@ import { CredentialRedactor, ProviderCredentialService, providerCredentialEnviro
 import { azureEnvironmentConfig } from '../providers/azure-config.js';
 import { configuredNativeAdapters } from '../providers/configured-native.js';
 import { resolveBedrockCredentialsEnvironment } from '../providers/bedrock-config.js';
-import { bedrockCredentialConfig, LocalProvider, ProviderFactory, type AiProvider } from '../providers/index.js';
+import { bedrockCredentialConfig, GitHubCopilotProvider, LocalProvider, ProviderFactory, type AiProvider } from '../providers/index.js';
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from '../providers/provider-network.js';
 import { resolveVertexAdcEnvironment, vertexEnvironmentConfig } from '../providers/vertex-config.js';
 import { EncryptedCredentialStore } from '../security/credential-store.js';
@@ -221,6 +221,10 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
     if (settings.enabledModels?.length && !scoped.length) throw new Error('No models match the active model scope.');
     const selected = scoped.find(item => item.provider === fallbackName && item.id === fallbackId) ?? scoped[0] ?? fallback;
     const name = selected?.provider ?? fallbackName, model = selected?.id;
+    if (providers.get(name) instanceof GitHubCopilotProvider) {
+      if (!model) throw new Error('GitHub Copilot requires an explicit model.');
+      if (!subscriptions.get(name)?.modelIds()?.includes(model)) throw new Error('GitHub Copilot subscription or model is unavailable.');
+    }
     const thinking = (candidate: ConfiguredAgentModel) => candidate.thinkingLevel
       ?? settings.modelThinkingLevels?.[`${candidate.provider}/${candidate.id}`] ?? settings.defaultThinkingLevel;
     const sessionDirectory = env.AI_HARNESS_SESSIONS_DIR ? resolveAgentSettingsPath(env.AI_HARNESS_SESSIONS_DIR, cwd, homeDir)

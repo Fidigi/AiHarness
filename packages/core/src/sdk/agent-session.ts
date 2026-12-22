@@ -7,6 +7,7 @@ import { ExtensionRegistry, type ExtensionLogLevel } from '../extensions/extensi
 import { disposeSessionCacheWarmers } from '../providers/cache-warmer.js';
 import { CredentialRedactor } from '../providers/credentials.js';
 import { normalizeProviderUsage, ProviderFactory, type AiProvider } from '../providers/index.js';
+import { getWithdrawnChatModel } from '../providers/provider-model-metadata.js';
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from '../providers/provider-network.js';
 import { AI_HARNESS_CORE_API_VERSION } from '../public-api-version.js';
 import { parseResourceCommandLine, readBoundedResourceText } from '../resources/resource-manager.js';
@@ -628,6 +629,11 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
         setModel: (model, selection) => serialInput({ model, persist: selection?.persist === true }, async request => {
           const input = request.model;
           const matches = modifiers.models();
+          if (typeof input === 'string' && input.startsWith('github-copilot/') && options.provider.kind === 'host') {
+            const adapter = options.provider.providers.get('github-copilot');
+            const row = adapter && getWithdrawnChatModel(adapter, input.slice('github-copilot/'.length));
+            if (row) matches.push({ provider: 'github-copilot', id: row.id, name: row.name });
+          }
           const candidate = typeof input === 'string' ? matches.find(row => `${row.provider}/${row.id}` === input)
             ?? matches.find(row => row.provider === providerFor(current()) && row.id === input)
             ?? { provider: providerFor(current()), id: input, name: input }

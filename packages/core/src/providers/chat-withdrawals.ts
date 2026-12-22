@@ -21,6 +21,7 @@ const withdrawn = {
   'cloudflare-ai-gateway': new Set(workers.map(id => `workers-ai/${id}`)),
   google: new Set(['gemini-2.5-computer-use-preview-10-2025', 'gemini-3.1-flash-lite-preview']),
   groq: new Set(['llama-3.1-8b-instant', 'llama-3.3-70b-versatile', 'qwen/qwen3.6-27b']),
+  'github-copilot': new Set(['claude-opus-5', 'gpt-5.6-terra']),
   huggingface: new Set([
     'deepseek-ai/DeepSeek-R1', 'deepseek-ai/DeepSeek-V3-0324', 'MiniMaxAI/MiniMax-M1-80k', 'MiniMaxAI/MiniMax-M2',
     'MiniMaxAI/MiniMax-M2.1', 'moonshotai/Kimi-K2-Instruct', 'moonshotai/Kimi-K2-Instruct-0905', 'moonshotai/Kimi-K2-Thinking',
@@ -53,7 +54,7 @@ const withdrawn = {
 type Owner = keyof typeof withdrawn;
 
 export function currentChatProfiles<T extends { id: string }>(owner: Owner, profiles: readonly T[], selected?: string): T[] {
-  return profiles.filter(row => row.id === selected || !withdrawn[owner].has(row.id));
+  return profiles.filter(row => !withdrawn[owner].has(row.id) || (owner !== 'github-copilot' && row.id === selected));
 }
 
 // Bind to the actual adapter, never to its configurable provider label. The raw

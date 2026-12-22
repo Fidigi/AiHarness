@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { beginOpenAICodexBrowserLogin, type OpenAICodexBrowserLogin, beginOpenAICodexDeviceLogin, OPENAI_CODEX_MODELS, exchangeGitHubCopilotToken, getGitHubCopilotOAuthConfig, GITHUB_COPILOT_MODELS, type ProviderCredentialService } from '@ai-harness/core';
+import { beginOpenAICodexBrowserLogin, type OpenAICodexBrowserLogin, beginOpenAICodexDeviceLogin, OPENAI_CODEX_MODELS, exchangeGitHubCopilotToken, getGitHubCopilotOAuthConfig, githubCopilotAccountSelection, type ProviderCredentialService } from '@ai-harness/core';
 import { beginKimiCodingDeviceLogin, beginMetaDeviceLogin, beginXaiDeviceLogin, MetaOAuthSetupRequiredError, beginOpenRouterLogin, beginAnthropicBrowserLogin, beginAnthropicCopyCodeLogin, type AnthropicLogin, type OpenRouterLogin } from '@ai-harness/core';
 import type { ProviderRegistryService } from './provider-registry.js';
 import type { AiProxyServer } from '../api/proxy.js';
@@ -523,8 +523,8 @@ export class ProviderOAuthService {
                 ...(exchanged.enterpriseDomain === undefined ? {} : { enterpriseDomain: exchanged.enterpriseDomain }) } });
             flow.controller.signal.throwIfAborted();
             // No await before runtime admission: publication remains owner-bound.
-            const model = GITHUB_COPILOT_MODELS.find(model => exchanged.availableModelIds.includes(model.id));
-            if (model) this.proxy.setGitHubCopilotSubscription(model.id, gitHubCopilotCredentialSource(credentials, this.lifetime.signal));
+            const selection = githubCopilotAccountSelection(exchanged.availableModelIds);
+            if (selection) this.proxy.setGitHubCopilotSubscription(selection.model, gitHubCopilotCredentialSource(credentials, this.lifetime.signal));
             flow.state = 'connected';
             flow.deviceCode = '';
             return;

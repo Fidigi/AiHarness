@@ -19,7 +19,7 @@ export function configuredModels(providers: ReadonlyMap<string, AiProvider>, pre
     for (const row of getProviderPublishedModels(adapter) ?? []) add({ provider, id: row.id, name: row.name });
   }
   if (preferred && providers.has(preferred.provider) && !items.has(`${preferred.provider}/${preferred.id}`)
-    && (!patterns?.length || !getWithdrawnChatModel(providers.get(preferred.provider)!, preferred.id))) add(preferred);
+    && ((!patterns?.length && preferred.provider !== 'github-copilot') || !getWithdrawnChatModel(providers.get(preferred.provider)!, preferred.id))) add(preferred);
   const all = [...items.values()];
   if (!patterns?.length) return all;
   return resolveModelScope(patterns, all, reference => {

@@ -475,7 +475,7 @@ export class AiProxyServer {
   }
 
   /** Subscription composition never enters the API-key or custom-dialect paths. */
-  setGitHubCopilotSubscription(model: string, credentialSource: (signal?: AbortSignal) => Promise<ProviderOAuthCredential | undefined>): void {
+  setGitHubCopilotSubscription(model: string | undefined, credentialSource: (signal?: AbortSignal) => Promise<ProviderOAuthCredential | undefined>): void {
     const provider = new GitHubCopilotProvider({ ...providerNetworkConfig(this.network, this.networkScope), type: 'github-copilot', model }, async signal => {
       const credential = await credentialSource(signal);
       this.redactor.add(credential?.accessToken); this.redactor.add(credential?.refreshToken);

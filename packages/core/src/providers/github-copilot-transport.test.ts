@@ -1236,7 +1236,7 @@ describe('Copilot A/C/R transport', () => {
       await vi.waitFor(() => expect(source).toHaveBeenCalledTimes(1));
       await closeProviderNetworkDispatchers(scope); release(credential());
       expect(await pending).toBeInstanceOf(Error); expect(signal?.aborted).toBe(true);
-      expect(await provider.getAvailableModels()).toEqual(models.map(model => model.id));
+      expect(await provider.getAvailableModels()).toEqual(models.map(model => model.id).filter(id => !['claude-opus-5', 'gpt-5.6-terra'].includes(id)));
       expect(transport).not.toHaveBeenCalled(); expect(source).toHaveBeenCalledTimes(2);
     } finally { release(credential()); await pending; await closeProviderNetworkDispatchers(scope, { permanent: true }); }
   });

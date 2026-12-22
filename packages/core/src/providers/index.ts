@@ -6532,11 +6532,12 @@ class GitHubCopilotMessagesDelegate extends AnthropicProvider {
 export class GitHubCopilotProvider extends AiProvider {
   #classifierSnapshot?: { owner: string; expiresAt: number; ids: ReadonlySet<string>; lifetime: AbortSignal };
   constructor(config: ProviderConfig, private readonly credentialSource: (signal?: AbortSignal) => Promise<ProviderOAuthCredential | undefined>) {
-    if (typeof credentialSource !== 'function' || typeof config.model !== 'string') throw new Error('GitHub Copilot subscription and model are required.');
-    githubCopilotModel(config.model);
+    if (typeof credentialSource !== 'function') throw new Error('GitHub Copilot subscription is required.');
+    if (config.model !== undefined) githubCopilotModel(config.model);
     super({ ...config, type: 'github-copilot', apiKey: undefined, baseUrl: undefined });
     if (new.target === GitHubCopilotProvider) {
       nativeGitHubCopilotReplay.add(this); registerSubscriptionToolHistory(this, 'github-copilot'); copilotOpaqueOwners.add(this);
+      bindChatCatalogue(this, 'github-copilot');
     }
   }
   override validateConfig(): boolean { return typeof this.credentialSource === 'function'; }
@@ -6608,7 +6609,16 @@ export class GitHubCopilotProvider extends AiProvider {
     lifetime.throwIfAborted();
     this.#recordClassifiers(credential, lifetime);
     if (!credential || credential.subscription?.provider !== 'github-copilot') return [];
-    return githubCopilotAccountModels(credential.subscription.availableModelIds).map(model => githubCopilotRoute(credential, model.id).model.id);
+    return currentChatProfiles('github-copilot', githubCopilotAccountModels(credential.subscription.availableModelIds))
+      .map(model => githubCopilotRoute(credential, model.id).model.id);
+  }
+  /** Validate exact choices, including retired profiles, without publishing them to a picker. */
+  async isAccountModelEnabled(id: string): Promise<boolean> {
+    const lifetime = providerNetworkScopeSignal(providerNetworkScope(this.config));
+    try {
+      const credential = await this.credentialSource(lifetime);
+      return !lifetime.aborted && !!credential && githubCopilotRoute(credential, id).model.id === id;
+    } catch { return false; }
   }
   override async chat(messages: Message[], options?: GitHubCopilotChatOptions): Promise<ChatResponse> {
     let result: ChatResponse | undefined;

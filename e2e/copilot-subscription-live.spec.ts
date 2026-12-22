@@ -37,7 +37,8 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
   const models = [responsesModel, messagesModel, completionsModel];
   const fixtureModel = (model: string) => model === 'claude-fable-5.2' ? 'claude-fable-5.1' : model === 'gemini-4-carbon' ? 'gemini-3.5-flash' : model === 'gpt-6.2-sol' ? 'gpt-6.1-sol' : model === 'mai-code-2-flash' ? 'gpt-5-mini' : model;
   const rows = models.map(model => ({ ...reference.rows.find(row => row.model === fixtureModel(model) && (row.api !== 'openai-completions' || row.lane === 'details'))!, model }));
-  const catalogue = { data: [...models.map(id => ({ id, model_picker_enabled: true })), { id: 'claude-fable-5', model_picker_enabled: true, policy: { state: 'disabled' } }] };
+  const account = ['claude-opus-5', 'gpt-5.6-terra', ...models];
+  const catalogue = { data: [...account.map(id => ({ id, model_picker_enabled: true })), { id: 'claude-fable-5', model_picker_enabled: true, policy: { state: 'disabled' } }] };
   const payload = <T>(value: T, secret: string): T => JSON.parse(JSON.stringify(value)
     .replace(/opaque-copilot-(redacted|c-sensitive-one|sensitive-tail)/gu, (_match, suffix: string) => `opaque-${secret}-copilot-${suffix}`));
   const redact = <T>(value: T): T => payload(value, '[REDACTED]');
@@ -168,7 +169,7 @@ async function fixture(responsesModel: string, toolHistory: boolean, completions
     const options = { host: '127.0.0.1', port: 0, dataDir, defaultCwd: cwd, allowedRoots: [root],
       webRoot: fileURLToPath(new URL('../packages/web/dist/', import.meta.url)), enableMockProvider: true };
     const server = await start(options);
-    return { base: `http://localhost:${server.port}`, file, token, rotatedToken, grant, calls, reader, close, models, cases, history, marker, cwd, dataDir, opaque,
+    return { base: `http://localhost:${server.port}`, file, token, rotatedToken, grant, calls, reader, close, models: account, cases, history, marker, cwd, dataDir, opaque,
       get exchanges() { return exchanges; },
       async restart() {
         await stop();
@@ -287,7 +288,9 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
       await selectModelSettings(page, 'providers');
       await page.getByLabel(copy.select, { exact: true }).selectOption('github-copilot');
       await selectModelSettings(page, 'model');
-      await page.getByLabel(copy.model, { exact: true }).selectOption(row.model);
+      const picker = page.getByLabel(copy.model, { exact: true });
+      await picker.selectOption(row.model);
+      await expect(picker.locator('option[value="claude-opus-5"], option[value="gpt-5.6-terra"]')).toHaveCount(0);
       await closeSettings(page);
       await page.getByRole('button', { name: copy.newChat, exact: true }).click();
       const id = await send('probe'); sessions.set(row.model, id);
@@ -348,7 +351,9 @@ for (const locale of ['en', 'fr'] as const) for (const lane of ['anthropic-messa
       await selectModelSettings(page, 'providers');
       await page.getByLabel(copy.select, { exact: true }).selectOption('github-copilot');
       await selectModelSettings(page, 'model');
-      await page.getByLabel(copy.model, { exact: true }).selectOption(row.model);
+      const picker = page.getByLabel(copy.model, { exact: true });
+      await picker.selectOption(row.model);
+      await expect(picker.locator('option[value="claude-opus-5"], option[value="gpt-5.6-terra"]')).toHaveCount(0);
       await closeSettings(page);
       await page.locator(`a.session-main[href*="${id}"]`).click();
       // Earlier drafts inherited changing global defaults; pin this conversation's physical target explicitly.

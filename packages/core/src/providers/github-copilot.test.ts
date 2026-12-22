@@ -39,11 +39,13 @@ describe('GitHub Copilot catalogue and request intent', () => {
       ...(model.reasoning ? model.thinkingLevelMap ? { thinkingLevelMap: model.thinkingLevelMap } : {} : { thinkingLevelMap: null }),
     }));
     const actual = getProviderPublishedModels(provider);
-    expect(actual!.filter(model => archived.has(model.id))).toEqual(expected);
+    const passive = expected.filter(row => !['claude-opus-5', 'gpt-5.6-terra'].includes(row.id));
+    expect(provider.getPublishedModels().filter(model => archived.has(model.id))).toEqual(expected);
+    expect(actual!.filter(model => archived.has(model.id))).toEqual(passive);
     actual![0].capabilities.imageInput = false;
     actual![0].contextWindow = 1;
     if (actual![0].thinkingLevelMap) actual![0].thinkingLevelMap.off = 'forged';
-    expect(getProviderPublishedModels(provider)!.filter(model => archived.has(model.id))).toEqual(expected);
+    expect(getProviderPublishedModels(provider)!.filter(model => archived.has(model.id))).toEqual(passive);
     expect(actual!.every(model => model.pricing === undefined)).toBe(true);
     expect(actual!.filter(model => model.promptCache).map(model => model.id)).toEqual(releasedMessages);
     expect(actual!.filter(model => model.promptCache).every(model => model.promptCache!.short === 300 && model.promptCache!.long === 3600)).toBe(true);
@@ -56,6 +58,18 @@ describe('GitHub Copilot catalogue and request intent', () => {
       .every(model => model.promptCache === undefined)).toBe(true);
   });
 
+  it.each([['claude-opus-5', 'claude-opus-5.5'], ['gpt-5.6-terra', 'gpt-6.1-terra']])(
+    'does not promote account-listed %s into automatic discovery even when explicitly configured', async (prior, next) => {
+      const credential: ProviderOAuthCredential = { version: 1, type: 'oauth', accessToken: 'disposable-copilot', expiresAt: Date.now() + 60000,
+        subscription: { provider: 'github-copilot', availableModelIds: [prior, next] } };
+      const provider = new GitHubCopilotProvider({ type: 'github-copilot', model: prior }, async () => credential);
+      expect(await provider.getAvailableModels()).toEqual([next]);
+      const rows = flattenModelCatalog(await collectProviderModelCatalog(new Map([['github-copilot', provider]])));
+      expect(rows.map(row => row.id)).not.toContain(prior);
+      expect(rows.filter(row => row.available).map(row => row.id)).toEqual([next]);
+      expect(githubCopilotRoute(credential, prior).model.id).toBe(prior);
+    });
+
   it('requires fresh account discovery for availability and fails closed offline, after logout, or on discovery failure', async () => {
     let current: ProviderOAuthCredential | undefined = { version: 1, type: 'oauth', accessToken: 'disposable-copilot', expiresAt: Date.now() + 60000,
       subscription: { provider: 'github-copilot', availableModelIds: ['gpt-5-mini', 'unknown'] } };
@@ -63,7 +77,7 @@ describe('GitHub Copilot catalogue and request intent', () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network'));
     const collect = async (discover: boolean) => flattenModelCatalog(await collectProviderModelCatalog(new Map([['operator-alias', provider]]), { discover }));
     const offline = await collect(false);
-    expect(offline).toHaveLength(45);
+    expect(offline).toHaveLength(43);
     expect(offline.every(model => !model.available)).toBe(true);
     expect(source).not.toHaveBeenCalled();
     expect((await collect(true)).filter(model => model.available).map(model => model.id)).toEqual(['gpt-5-mini']);

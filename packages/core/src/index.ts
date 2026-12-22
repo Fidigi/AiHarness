@@ -64,7 +64,7 @@ export { getOpenAICodexOAuthConfig, beginOpenAICodexDeviceLogin, beginOpenAICode
 export type { OpenAICodexOAuthCredential, OpenAICodexOAuthOptions, OpenAICodexDeviceLogin, OpenAICodexBrowserLogin } from './providers/openai-codex-oauth.js';
 export { OPENAI_CODEX_MODELS } from './providers/openai-codex.js';
 export type { OpenAICodexModel, OpenAICodexChatOptions } from './providers/openai-codex.js';
-export { GITHUB_COPILOT_MODELS } from './providers/github-copilot.js';
+export { GITHUB_COPILOT_MODELS, githubCopilotAccountSelection } from './providers/github-copilot.js';
 export type { GitHubCopilotApi, GitHubCopilotModel, GitHubCopilotChatOptions } from './providers/github-copilot.js';
 export type { MetaProfile } from './providers/meta.js';
 export type { XaiProfile } from './providers/xai.js';

@@ -12,7 +12,8 @@ const ids = models => models.map(model => model.id);
 assert.deepEqual(ids(pins[0].getModels()).filter(id => !ids(pins[1].getModels()).includes(id)).sort(), removed);
 const root = await mkdtemp('/tmp/withdraw-');
 const master = 'disposable-copilot-model-store', access = 'synthetic-only-copilot', grant = 'synthetic-github-grant';
-let calls = 0;
+let calls = 0, startups = 0;
+const approved = process.argv.includes('--approved');
 try {
   for (const [prior, next] of [[removed[0],'claude-opus-5.5'],[removed[1],'gpt-6.1-terra']]) {
     const agent = `${root}/${prior}`, cwd = `${root}/work-${prior}`;
@@ -23,7 +24,8 @@ try {
     const catalogue = async discover => flattenModelCatalog(await collectProviderModelCatalog(new Map([[name,provider]]), {discover}));
     const liveIds = rows => ids(rows.filter(row => row.available));
     const pattern = `${name}/**`;
-    const rpc = (args, saved) => {
+    const rpc = (args, saved, allowed, refusal) => {
+      startups++;
       const records = [{ type:'get_state', id:'state' }, { type:'get_available_models', id:'menu' }];
       if (saved) records.push({type:'cycle_model',id:'cycle'},{type:'set_model',id:'set',provider:name,modelId:prior});
       const child = spawnSync(process.execPath, ['/app/packages/cli/dist/index.js','--mode','rpc','--approve','--no-context-files',
@@ -31,6 +33,10 @@ try {
         input:records.map(row => JSON.stringify(row)).join('\n')+'\n', env:{ PATH:process.env.PATH, HOME:root, NO_COLOR:'1',
           AI_HARNESS_AGENT_DIR:agent, AI_HARNESS_MASTER_KEY:master, AI_HARNESS_DEFAULT_PROVIDER:name } });
       assert(![access,grant,master].some(secret => (child.stdout+child.stderr).includes(secret)));
+      if (refusal) {
+        assert.notEqual(child.status, 0); assert.equal(child.signal, null); assert.match(child.stderr, refusal);
+        assert.equal(child.stdout, ''); return;
+      }
       assert.equal(child.status, 0, child.signal ?? child.stderr);
       const rows = child.stdout.trim().split('\n').map(line => JSON.parse(line));
       const active = rows.find(row=>row.id==='state').data.model;
@@ -39,8 +45,11 @@ try {
       const set = rows.find(row=>row.id==='set')?.success;
       console.log({prior,args,saved,active:active.id,listed:menu.length,cycle,set});
       assert.equal(active.provider, name);
-      assert.deepEqual(menu.toSorted(), ids(provider.getPublishedModels()).toSorted());
-      if (saved) assert.equal(set,true);
+      assert.deepEqual(menu.toSorted(), approved ? allowed.filter(id=>id!==prior) : ids(provider.getPublishedModels()).toSorted());
+      if (saved) {
+        assert.equal(set, !approved || allowed.includes(prior));
+        if (approved) assert.equal(cycle, undefined);
+      }
       return active.id;
     };
     assert.equal(provider.isModelDiscoveryAuthoritative(), true);
@@ -63,14 +72,18 @@ try {
       const matches = resolveModelScope([pattern], rows.filter(row=>row.available)).models.map(item=>item.model.id);
       const server = await resolveGitHubCopilotSubscription(credentials, new AbortController().signal);
       console.log({prior,account,released,available,matches,server:server?.model});
-      assert.deepEqual(available.toSorted(),account.toSorted()); assert.deepEqual(matches,available);
+      assert.deepEqual(available.toSorted(), (approved ? released[1] : account).toSorted()); assert.deepEqual(matches,available);
       assert.equal(server.model,available[0]);
       const settings = `${agent}/settings.json`;
       await writeFile(settings, '{}');
-      assert.equal(rpc([],false),available[0]);
-      if (account.length===2) assert.equal(rpc(['--model',`${name}/${prior}`],false),prior);
+      assert.equal(rpc([],false,account,available.length ? undefined : /requires an explicit model/),available[0]);
+      if (approved || account.length===2) {
+        const denied = account.includes(prior) ? undefined : /unavailable/;
+        assert.equal(rpc(['--model',`${name}/${prior}`],false,account,denied), denied ? undefined : prior);
+        if (approved) assert.equal(rpc(['--models',`${name}/${prior}`],false,account,denied), denied ? undefined : prior);
+      }
       const config = JSON.stringify({enabledModels:[pattern]}); await writeFile(settings,config);
-      const result = rpc([],true);
+      const result = rpc([],true,account,available.length ? undefined : /No models match/);
       assert.equal(result,available[0]);
       if (!account.includes(prior)) {
         let attempts = 0;
@@ -81,5 +94,5 @@ try {
       assert.equal(await readFile(settings,'utf8'),config);
     }
   }
-  assert.equal(calls,12); console.log({calls, startups:14});
+  assert.equal(calls,12); assert.equal(startups, approved ? 24 : 14); console.log({calls, startups});
 } finally { await rm(root,{force:true,recursive:true}); }

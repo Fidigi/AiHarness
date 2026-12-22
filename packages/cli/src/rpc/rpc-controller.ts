@@ -40,6 +40,8 @@ import {
   createShellOutputCapture,
   type ShellOutputRetention,
   discoverProviderModelIds,
+  GitHubCopilotProvider,
+  getWithdrawnChatModel,
   getPublishedModelMetadata,
   getProviderPublishedModel,
   getProviderPublishedModels,
@@ -827,7 +829,7 @@ export class RpcController {
             return failure(id, command, `Model not found: ${provider}/${modelId}`);
           }
           await this.selectModel(provider, modelId, selected);
-          return success(id, command, createProtocolModelDescriptor(provider, modelId, selected.getModelApi?.(modelId), getProviderPublishedModels(selected)));
+          return success(id, command, this.modelDescriptor(provider, modelId, selected));
         }
         case 'cycle_model': {
           const sources = new Map(this.context.providers ?? [[this.context.providerName, this.context.provider]]);
@@ -849,17 +851,20 @@ export class RpcController {
             model,
             thinkingLevel: undefined as ThinkingLevel | undefined,
           }));
-          if (models.length <= 1) return success(id, command, null);
+          if (!models.length) return success(id, command, null);
           const current = models.findIndex(item => (
             item.model.provider === this.context.providerName && item.model.id === this.model
           ));
+          if (models.length === 1 && (current === 0 || !(sources.get(models[0]!.model.provider) instanceof GitHubCopilotProvider))) {
+            return success(id, command, null);
+          }
           const next = models[(current + 1 + models.length) % models.length]!;
           const selected = this.configuredProvider(next.model.provider);
           if (!selected) return failure(id, command, `Model not found: ${next.model.provider}/${next.model.id}`);
           await this.selectModel(next.model.provider, next.model.id, selected);
           if (next.thinkingLevel) await this.selectThinking(next.thinkingLevel);
           return success(id, command, {
-            model: createProtocolModelDescriptor(next.model.provider, next.model.id, this.context.provider.getModelApi?.(next.model.id), getProviderPublishedModels(this.context.provider)),
+            model: this.modelDescriptor(next.model.provider, next.model.id, selected),
             thinkingLevel: this.thinking,
             isScoped: hasScope,
           });
@@ -2349,7 +2354,25 @@ export class RpcController {
     return providers.size === sources.size && [...sources].every(([name, provider]) => providers.get(name) === provider);
   }
 
+  private modelDescriptor(name: string, id: string, provider: AiProvider) {
+    const exact = getWithdrawnChatModel(provider, id);
+    return createProtocolModelDescriptor(name, id, provider.getModelApi?.(id), exact ? [exact] : getProviderPublishedModels(provider));
+  }
+
   private async availableModels(): Promise<Array<Record<string, unknown> & { provider: string; id: string }>> {
+    const sources = new Map(this.context.providers ?? [[this.context.providerName, this.context.provider]]);
+    let rows = await this.cachedModelDeclarations();
+    // Cache declarations, not Copilot account authority. Do not refresh unrelated providers.
+    for (const [name, provider] of sources) {
+      if (!(provider instanceof GitHubCopilotProvider)) continue;
+      const enabled = new Set(this.context.offline ? [] : await discoverProviderModelIds(provider, { retries: 0 }).catch(() => []));
+      if (!this.hasModelSources(sources)) throw new Error('Model catalogue changed during discovery.');
+      rows = rows.filter(row => row.provider !== name || enabled.has(row.id));
+    }
+    return rows;
+  }
+
+  private async cachedModelDeclarations(): Promise<Array<Record<string, unknown> & { provider: string; id: string }>> {
     const cacheMs = this.context.modelDiscoveryCacheMs ?? 30_000;
     if (!Number.isSafeInteger(cacheMs) || cacheMs < 0) {
       throw new Error('modelDiscoveryCacheMs must be a non-negative safe integer.');
@@ -2392,7 +2415,7 @@ export class RpcController {
       let configured = false;
       try { configured = provider.validateConfig(); } catch { /* Invalid providers remain listed but unavailable. */ }
       let discoveredModels: string[] = [];
-      if (!this.context.offline && provider.canDiscoverModels()) {
+      if (!this.context.offline && !(provider instanceof GitHubCopilotProvider) && provider.canDiscoverModels()) {
         try {
           discoveredModels = await discoverProviderModelIds(provider, { retries: 0 });
         } catch { /* Published/configured metadata remains usable when live discovery is unavailable. */ }
@@ -2456,6 +2479,9 @@ export class RpcController {
   }
 
   private async selectModel(providerName: string, modelId: string, provider: AiProvider): Promise<void> {
+    if (provider instanceof GitHubCopilotProvider && (!await provider.isAccountModelEnabled(modelId) || this.configuredProvider(providerName) !== provider)) {
+      throw new Error('GitHub Copilot subscription or model is unavailable.');
+    }
     const previousProvider = this.context.providerName, previousModel = this.model ?? null;
     const previousThinking = this.thinking;
     provider.setConfiguredModel(modelId);
@@ -2495,7 +2521,7 @@ export class RpcController {
   private state(): Record<string, unknown> {
     const session = this.session();
     return {
-      model: this.model ? createProtocolModelDescriptor(this.context.providerName, this.model, this.context.provider.getModelApi?.(this.model), getProviderPublishedModels(this.context.provider)) : null,
+      model: this.model ? this.modelDescriptor(this.context.providerName, this.model, this.context.provider) : null,
       thinkingLevel: this.thinking,
       isStreaming: this.activeRun !== undefined,
       isCompacting: this.compacting,

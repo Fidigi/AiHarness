@@ -477,6 +477,11 @@ export async function resolveStartupProvider(
     // Explicit model selection takes no discovery dependency, but can use a current router window.
     await provider.refreshLlamaCppModels(nativeOptions.signal).catch(() => undefined);
   }
+  if (provider instanceof GitHubCopilotProvider) {
+    const id = model ?? provider.getConfiguredModel();
+    if (!id) throw new Error('GitHub Copilot requires an explicit model.');
+    if (!await provider.isAccountModelEnabled(id)) throw new Error('GitHub Copilot subscription or model is unavailable.');
+  }
   if (model) provider.setConfiguredModel(model);
   return {
     provider,
