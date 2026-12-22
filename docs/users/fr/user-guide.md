@@ -348,6 +348,8 @@ Pour exécuter directement une commande dans le workspace approuvé, préfixez-l
 
 Si `cacheWarming` est absent des réglages de l’agent, le mode `idle` s’applique : les modèles éligibles peuvent envoyer une requête de préchauffage facturable après la fin d’un run réussi. Réglez `"cacheWarming": "streaming"` pour limiter le préchauffage à un run actif, ou `"cacheWarming": "off"` pour le désactiver. `/session` affiche le mode effectif.
 
+Le terminal masque les quatre avis par défaut. Pour afficher uniquement le coût des résumés, par exemple, ajoutez `"notices": { "compactionCosts": true }` au fichier `settings.json` de l’agent. Les autres options sont `cacheMisses`, `cacheWarming` et `reasoningDrops`. Dans chaque fichier, l’ancien booléen `showCacheMissNotices` complète les options absentes. Les choix du projet approuvé priment sur ceux de l’agent. Utilisez `/reload`, puis `/settings` pour les vérifier. Masquer les avis ne désactive pas le préchauffage facturable.
+
 ### Provider, modèle et raisonnement
 
 | Commande | Description |

@@ -38,6 +38,11 @@ const inputs = {
 };
 for (const [name, input] of Object.entries(inputs)) assert.equal(validators[name](input), true, name);
 assert.equal(validators.settings({ defaultModel: ' ' }), false);
+for (const validate of [validators.settings, validators['project-settings']]) {
+  assert.equal(validate({ notices: { cacheMisses: false, cacheWarming: true, compactionCosts: false, reasoningDrops: true } }), true);
+  assert.equal(validate({ notices: { cacheWarming: 'idle' } }), false);
+  assert.equal(validate({ notices: { other: false } }), false);
+}
 assert.equal(validators['project-settings']({ defaultProjectTrust: 'always' }), false);
 assert.equal(validators.models({ provider: 'mock', id: 'native', apiKey: 'NOT_MODEL_DATA' }), false);
 assert.equal(validators.models({ provider: 'mock', id: 'native', contextWindow: 0 }), false);

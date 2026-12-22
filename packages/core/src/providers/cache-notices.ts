@@ -107,7 +107,7 @@ function knownAmount(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
 
-/** Existing CLI/SDK cache-only projection. */
+/** Cache-only SDK projection. */
 export function getCacheTranscriptNotices(entries: readonly SessionEntry[]): CacheTranscriptNotice[] {
   return getTranscriptNotices(entries, { cacheMisses: true, cacheWarming: true }).filter(
     (notice): notice is CacheTranscriptNotice => notice.kind === 'cache_miss' || notice.kind === 'cache_warm');

@@ -73,6 +73,8 @@ export interface AgentSettings {
   thinkingBudgets?: Partial<Record<keyof ThinkingBudgets, number>>;
   enabledModels?: string[];
   hideThinkingBlock?: boolean;
+  notices?: Partial<import('../providers/cache-notices.js').TranscriptNoticeSettings>;
+  /** Legacy input; each layer fills missing terminal notice choices before merging. */
   showCacheMissNotices?: boolean;
   cacheWarming?: AgentCacheWarmingMode;
   steeringMode?: AgentQueueMode;
@@ -226,6 +228,7 @@ const settingsSchema = object({
   thinkingBudgets: object({ minimal: integer(), low: integer(), medium: integer(), high: integer() }),
   enabledModels: list(text(500, true)),
   hideThinkingBlock: bool,
+  notices: object({ cacheMisses: bool, cacheWarming: bool, compactionCosts: bool, reasoningDrops: bool }),
   showCacheMissNotices: bool,
   cacheWarming: enumeration('off', 'streaming', 'idle'),
   steeringMode: enumeration('all', 'one-at-a-time'),
@@ -519,6 +522,10 @@ function validateSettings(
   const validated = validateValue(migrated, settingsSchema, '', scope, filePath, diagnostics);
   if (validated === INVALID) return {};
   const settings = validated as AgentSettings;
+  const legacy = settings.showCacheMissNotices;
+  if (legacy !== undefined) {
+    settings.notices = { cacheMisses: legacy, cacheWarming: legacy, compactionCosts: legacy, reasoningDrops: legacy, ...settings.notices };
+  }
   if (settings.httpProxy !== undefined) {
     try {
       const proxy = new URL(settings.httpProxy);

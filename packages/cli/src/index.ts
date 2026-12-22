@@ -98,7 +98,7 @@ import { TerminalInteractions } from './tui/terminal-interactions.js';
 import { SessionSelector } from './tui/session-selector.js';
 import { EditorState, rememberPrompt } from './tui/editor-state.js';
 import { boundedCompletionCandidates, unsupportedCliSettings } from './tui/terminal-settings.js';
-import { cliCacheNotices, formatCliCacheNotices } from './tui/cache-notices.js';
+import { cliTranscriptNotices, formatCliTranscriptNotices } from './tui/cache-notices.js';
 import { KeypressFilteredInput } from './utils/keypress-gate.js';
 import { configuredThemeSelection, configuredThemeSources } from './cli/theme-sources.js';
 import {
@@ -235,6 +235,10 @@ function formatAgentSettingsSummary(resolved: ResolvedAgentSettings): string {
     ['theme (saved)', resolved.settings.theme ?? 'auto', 'theme'],
     ['tuiMode (saved; restart)', resolved.settings.tuiMode ?? 'fullscreen', 'tuiMode'],
     ['hideThinkingBlock', resolved.settings.hideThinkingBlock ?? false, 'hideThinkingBlock'],
+    ['notices.cacheMisses', resolved.settings.notices?.cacheMisses ?? false, 'notices.cacheMisses'],
+    ['notices.cacheWarming', resolved.settings.notices?.cacheWarming ?? false, 'notices.cacheWarming'],
+    ['notices.compactionCosts', resolved.settings.notices?.compactionCosts ?? false, 'notices.compactionCosts'],
+    ['notices.reasoningDrops', resolved.settings.notices?.reasoningDrops ?? false, 'notices.reasoningDrops'],
     ['editorPaddingX', resolved.settings.editorPaddingX ?? 0, 'editorPaddingX'],
     ['outputPad', resolved.settings.outputPad ?? 1, 'outputPad'],
     ['autocompleteMaxVisible', resolved.settings.autocompleteMaxVisible ?? 5, 'autocompleteMaxVisible'],
@@ -1682,13 +1686,13 @@ async function main(): Promise<void> {
 
   // Seed the TUI viewport with the active persisted conversation and shell history.
   const startupEntries=printMode?[]:await sessionManager.getActiveBranchEntries(currentSessionId).catch(()=>[]);
-  const startupCacheNotices = settingsResolution.settings.showCacheMissNotices===false?[]:formatCliCacheNotices(startupEntries);
+  const startupNotices = formatCliTranscriptNotices(startupEntries, settingsResolution.settings.notices);
   // History projection is passive. Restore visible custom text and already admitted presentation only.
   const visibleCustom=startupEntries.flatMap(row=>row.type==='custom_message'&&row.display===true?[row]:[]).slice(-500);
   const restoreCustom=activeSession.cwd===workspaceCwd && visibleCustom.length>0
     && await workspaceManager.resolve(workspaceCwd,{kind:'directory'}).catch(()=>undefined)===workspaceCwd && await checkProjectTrust(workspaceCwd).catch(()=>false)
     && sessionManager.get(currentSessionId)===activeSession && activeSession.cwd===workspaceCwd && activeSession.activeLeafId===startupEntries.at(-1)?.id;
-  const shownCacheNotices = new Set(startupCacheNotices.map(notice => `${currentSessionId}:${notice.id}`));
+  const shownNotices = new Set(startupNotices.map(notice => `${currentSessionId}:${notice.id}`));
   const startupHistory = [
     ...(restoreCustom?visibleCustom.map(row=>({type:'system' as const,content:terminalText(redactOutput(row.content)),timestamp:new Date(row.timestamp)})):[]),
     ...(sessionManager.get(currentSessionId)?.messages ?? []).flatMap(message => [{
@@ -1696,7 +1700,7 @@ async function main(): Promise<void> {
       content: redactOutput(message.content),
       timestamp: message.timestamp,
       ...(startupThinking && hasHiddenThinking(message) ? {hiddenThinking:startupThinking.readHistory} : {}),
-    }, ...startupCacheNotices.filter(notice => notice.afterEntryId === message.id).map(notice => ({
+    }, ...startupNotices.filter(notice => notice.afterEntryId === message.id).map(notice => ({
       type: 'system' as const, content: notice.content, timestamp: message.timestamp,
     }))]),
     ...(sessionManager.get(currentSessionId)?.commands ?? []).map(command => ({
@@ -1758,16 +1762,17 @@ async function main(): Promise<void> {
     const sessionId = currentSessionId;
     void promptBoundary.refresh(sessionId, async () => {
       await refreshTerminalStatus();
-      const notices = await cliCacheNotices(sessionManager, sessionId, settingsResolution.settings.showCacheMissNotices !== false);
-      if (sessionId !== currentSessionId || shuttingDown || conversationRunning || isStreaming) return;
+      const choices = settingsResolution.settings.notices;
+      const notices = await cliTranscriptNotices(sessionManager, sessionId, choices);
+      if (choices !== settingsResolution.settings.notices || sessionId !== currentSessionId || shuttingDown || conversationRunning || isStreaming) return;
       for (const notice of notices) {
         const key = `${sessionId}:${notice.id}`;
-        if (shownCacheNotices.has(key)) continue;
-        shownCacheNotices.add(key);
+        if (shownNotices.has(key)) continue;
+        shownNotices.add(key);
         terminal.addTranscriptEntry({ type: 'system', content: notice.content });
         if (!fullscreenTerminal) terminal.writeOutput(notice.content);
       }
-      while (shownCacheNotices.size > 1000) shownCacheNotices.delete(shownCacheNotices.values().next().value!);
+      while (shownNotices.size > 1000) shownNotices.delete(shownNotices.values().next().value!);
     },
       id => id === currentSessionId && !printMode && !shuttingDown && !conversationRunning && !isStreaming,
       () => {
@@ -2123,7 +2128,7 @@ async function main(): Promise<void> {
             steeringMode:interactiveQueue.getMode('steer'), followUpMode:interactiveQueue.getMode('follow-up'),
             cacheWarming:settings.cacheWarming, codemodeMode:settings.codemode?.mode,
             branchSummarySkipPrompt:settings.branchSummary?.skipPrompt === true,
-            showCacheMissNotices:settings.showCacheMissNotices !== false, blockImages:settings.images?.blockImages})};
+            showCacheMissNotices:settings.notices?.cacheMisses === true, blockImages:settings.images?.blockImages})};
       },
     });
     const driver=inputDriver;

@@ -66,7 +66,7 @@ Anthropic JSON and final cumulative SSE usage distinguish one-hour writes as a s
 
 [WARNING] Warming is potentially billable. Hiding any transcript notice never disables the scheduler, changes usage or grants/revokes credentials.
 
-CLI composes its trusted `showCacheMissNotices` agent/project setting (default true) when seeding history and at idle prompt boundaries. Both terminal hosts omit notices if owned ancestry is unavailable; regular output cannot erase earlier printed lines after a visibility change. Print/JSON/RPC framing remains unchanged.
+Both interactive CLI hosts use four default-off `notices` booleans: `cacheMisses`, `cacheWarming`, `compactionCosts` and `reasoningDrops`. In each agent or trusted project layer, explicit keys win and a legacy `showCacheMissNotices` boolean fills missing keys before merging. `/settings` reports the effective choices and sources. The existing extension host-context `showCacheMissNotices` reflects the miss flag only. No settings rewrite. Reuse Core's selected-ancestry projection at startup and idle prompt boundaries; omit notices on unavailable ancestry. `/reload` cannot erase already printed lines. Print/JSON/RPC framing remains unchanged.
 
 In Web **Settings → Provider connections → Transcript notices**, an administrator can independently display cache misses, cache warming, summary costs (compaction and branch summaries), and provider-reported reasoning drops. All four default to off. A project overrides only its explicitly set keys, including `false`. Use the native `PATCH /api/configuration/scope` with a checkout's workspace ID, for example:
 

@@ -41,7 +41,7 @@ All use JSON Schema 2020-12. New identities are version 1; original schemas reta
 
 Project the canonical descriptor tree rather than maintaining a second field/bounds list. Arrays, records, required package sources, unions, enums, integers and nested limits retain their native owner. Project scope refuses the four global-only fields (`cacheWarming`, `defaultProjectTrust`, `httpProxy`, `deviceId`) without granting permission to read any project body.
 
-Supported legacy forms include `queueMode`, `websockets`, the legacy skills object and `retry.maxDelayMs`; native modern-value precedence remains. Canonical editor shapes may flag malformed legacy values that migration salvages or discards. Native loading remains recoverable and authoritative, including valid siblings, trust, provenance, resource merge and host defaults.
+Supported legacy forms include `queueMode`, `websockets`, the legacy skills object, `retry.maxDelayMs` and `showCacheMissNotices`; native modern-value precedence remains. Both scopes accept the four boolean `notices` fields. `notices.cacheWarming` controls display, not the global-only `cacheWarming` scheduler. Canonical editor shapes may flag malformed legacy values that migration salvages or discards. Native loading remains recoverable and authoritative, including valid siblings, trust, provenance, resource merge and host defaults.
 
 Standard string limits count Unicode scalars, not native UTF-16 units or UTF-8 bytes. `x-maxUtf16CodeUnits` and `x-maxUtf8Bytes` are optional annotations, not validators or permission. Native URL parsing, normalized command identifiers, stable/nonlinked file reads, execution-time npm bounds and trust are separate. Schema validity does not execute credential commands or create settings files.
 

@@ -348,6 +348,8 @@ Prefix input with `!` to run a command directly in the trusted workspace. Its pr
 
 If `cacheWarming` is omitted in agent settings, it defaults to `idle`: eligible models may send a billable cache-refresh request after a run completes successfully. Set `"cacheWarming": "streaming"` to limit warming to an active run, or `"cacheWarming": "off"` to disable it. `/session` shows the effective mode.
 
+The terminal hides all four transcript notices by default. To show only summary costs, for example, put `"notices": { "compactionCosts": true }` in your agent `settings.json`. Other switches are `cacheMisses`, `cacheWarming` and `reasoningDrops`. In each file, the old `showCacheMissNotices` boolean fills missing switches. Trusted project choices override agent choices. Use `/reload`, then `/settings` to check them. Hiding notices does not stop billable cache warming.
+
 ### Provider, Model and Thinking
 
 | Command | Description |

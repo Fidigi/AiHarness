@@ -5,7 +5,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { stripVTControlCharacters } from 'node:util';
 import { spawn } from 'node-pty';
 import { getTranscriptNotices, JsonlSessionStore, SessionManager } from '/app/packages/core/dist/index.js';
-import { formatCliCacheNotices } from '/app/packages/cli/dist/tui/cache-notices.js';
+import * as terminal from '/app/packages/cli/dist/tui/cache-notices.js';
+const approved = process.argv.includes('--approved');
 
 const keys = ['cacheMisses','cacheWarming','compactionCosts','reasoningDrops'];
 const cases = [
@@ -30,8 +31,9 @@ try {
   const entries = await manager.getActiveBranchEntries(session.id);
   const kinds = getTranscriptNotices(entries,Object.fromEntries(keys.map(key=>[key,true]))).map(row=>row.kind).sort();
   assert.deepEqual(kinds,['cache_miss','cache_warm','reasoning_dropped','summary_cost']);
-  assert.deepEqual(formatCliCacheNotices(entries).map(row=>row.kind).sort(),['cache_miss','cache_warm']);
-  console.log('native Core',kinds,'terminal projection: cache pair');
+  if (approved) assert.deepEqual(terminal.formatCliTranscriptNotices(entries,Object.fromEntries(keys.map(key=>[key,true]))).map(row=>row.kind).sort(),kinds);
+  else assert.deepEqual(terminal.formatCliCacheNotices(entries).map(row=>row.kind).sort(),['cache_miss','cache_warm']);
+  console.log('native Core',kinds,'approved',approved);
   await writeFile(`${agent}/keybindings.json`,JSON.stringify([{id:'history',keys:['f4'],action:'transcript.up'}]));
   for(const [name,global,project,old,reference,native] of cases) {
     for(const dir of ['old','reference']) {
@@ -60,8 +62,9 @@ try {
         await wait(()=>text.includes('uncached reply'));
         child.write('/quit\r');await wait(()=>exit);assert.equal(exit.exitCode,0);
         const visible=stripVTControlCharacters(text);
-        const pair=['Cache miss','Cache warmed'].map(label=>Number(visible.includes(label))).join('');
-        console.log(name,mode,pair);assert.equal(pair,native);
+        const flags=['Cache miss','Cache warmed','Compaction · 31 tokens · $0.04100','Reasoning items dropped: 2']
+          .map(label=>Number(visible.includes(label))).join('');
+        console.log(name,mode,flags);assert.equal(flags,approved?reference:`${native}00`);
         assert.equal(await readFile(`${agent}/settings.json`,'utf8'),settings);
       } finally {if(!exit) child.kill('SIGKILL');}
     }

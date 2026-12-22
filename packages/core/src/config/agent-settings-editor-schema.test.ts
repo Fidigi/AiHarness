@@ -35,6 +35,7 @@ const samples = {
   lastChangelogVersion: '0.1.0', defaultProvider: 'mock', defaultModel: 'mock-model', defaultThinkingLevel: 'high',
   modelThinkingLevels: { 'mock/mock-model': 'low' }, thinkingBudgets: { minimal: 0, low: 1, medium: 2, high: 3 },
   enabledModels: ['mock/mock-model:low'], hideThinkingBlock: true, showCacheMissNotices: false, cacheWarming: 'idle',
+  notices: { cacheMisses: true, cacheWarming: false, compactionCosts: true, reasoningDrops: false },
   steeringMode: 'all', followUpMode: 'one-at-a-time', externalEditor: 'literal-editor --wait', doubleEscapeAction: 'fork',
   treeFilterMode: 'labeled-only', defaultProjectTrust: 'ask', defaultTools: ['read', '+grep'], codemode: { mode: 'only', inlineBudget: 3000 },
   sessionDir: './sessions', compaction: { enabled: false, reserveTokens: 100, keepRecentTokens: 200,
@@ -71,7 +72,9 @@ describe('owned native agent settings editor schema', () => {
     const document = { [key]: value };
     expect(compile()(document)).toBe(true);
     const { result } = await source(document);
-    expect(result.diagnostics).toEqual([]); expect(result.settings).toEqual(document);
+    expect(result.diagnostics).toEqual([]);
+    expect(result.settings).toEqual(key === 'showCacheMissNotices' ? { ...document,
+      notices: { cacheMisses: false, cacheWarming: false, compactionCosts: false, reasoningDrops: false } } : document);
   });
   it('owns nested arrays/objects across calls and leaves native validation unmodified', async () => {
     const document = core.getAgentSettingsEditorSchema();
