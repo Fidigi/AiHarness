@@ -1,0 +1,61 @@
+==> table-final.state <==
+sha256:ffa866fb6f270a93e43d1861a7890fa208870fed031b8fd7a0291460b1d4e425 1 false 2026-12-23T09:10:51.832386566Z 2026-12-23T09:11:31.548458905Z
+
+==> table-final.log <==
+
+Running 9 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading desktop light (2.7s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading desktop dark (2.5s)
+  ✘  3 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile light (6.8s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile dark (2.6s)
+  ✓  5 [chromium] › e2e/markdown.spec.ts:14:3 › desktop-dark preserves user lines and safe Markdown with visual and accessibility evidence (2.1s)
+  ✓  6 [chromium] › e2e/markdown.spec.ts:14:3 › desktop-light preserves user lines and safe Markdown with visual and accessibility evidence (2.1s)
+  ✓  7 [chromium] › e2e/markdown.spec.ts:14:3 › mobile-dark preserves user lines and safe Markdown with visual and accessibility evidence (1.7s)
+  ✓  8 [chromium] › e2e/markdown.spec.ts:14:3 › mobile-light preserves user lines and safe Markdown with visual and accessibility evidence (1.7s)
+  ✓  9 [chromium] › e2e/markdown.spec.ts:48:1 › assistant tables fill the reading column and keep wide rows locally scrollable (522ms)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile light ─────────
+
+    Error: frame.evaluate: Target crashed 
+
+      4443 |     mask: [page.locator('time'), page.locator('.process-summary')], maxDiffPixelRatio: 0.02 });
+      4444 |   await reading.screenshot({ path: testInfo.outputPath('reader-tail.png'), animations: 'disabled', caret: 'hide' });
+    > 4445 |   expect((await new AxeBuilder({ page }).include('.messages-container').withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+           |           ^
+      4446 |   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(mobile ? 390 : 1280);
+      4447 |   const paragraph = page.locator('.message.assistant p').filter({ hasText: 'Owned selection survives' });
+      4448 |   await paragraph.scrollIntoViewIfNeeded();
+        at AxeBuilder.runPartialRecursive (/app/node_modules/@axe-core/playwright/dist/index.mjs:283:34)
+        at AxeBuilder.analyze (/app/node_modules/@axe-core/playwright/dist/index.mjs:210:28)
+        at /app/e2e/conversation-live.spec.ts:4445:11
+
+    attachment #2: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-mobile-light-chromium/attachments/canonical-failure-state-13e724fa7728a2f3e0055da926bad762002b1894.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-rich-reading-mobile-light-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-rich-reading-mobile-light-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-mobile-light-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-rich-reading-mobile-light-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile light ──────────
+  8 passed (37.6s)
+9f16bfd82d5c9e6a673a69117c2b7d38455e4b212fc27e7a6974dcad162f4c70  table-final-results/conversation-live-native-rich-reading-mobile-light-chromium/trace.zip
+00fb38b9ebe315e6ef1913d5000fed392750434fada045901b88499c0568e4b9  table-final-results/conversation-live-native-rich-reading-desktop-dark-chromium/reader-tail.png
+60e5b23bd087d775e5a5f3474ff196da361958af3742c611cda35272fb650eea  table-final-results/conversation-live-native-rich-reading-desktop-light-chromium/reader-tail.png
+5ac72004d34dcdfdb59502543e718714ac3752091fe4cef38cc1ab057fab0108  table-final-results/conversation-live-native-rich-reading-mobile-dark-chromium/reader-tail.png
+45ddc1e65a3aab99823eed39d89c2487abfcc6607552b6d0bf4705d7cfff85d7  table-final-results/conversation-live-native-rich-reading-mobile-light-chromium/reader-tail.png

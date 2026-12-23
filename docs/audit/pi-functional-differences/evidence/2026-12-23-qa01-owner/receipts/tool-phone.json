@@ -1,0 +1,202 @@
+{
+  "platform": "native",
+  "browser": "156.0.8078.129",
+  "steps": [
+    {
+      "name": "plugin-phone",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "gapAtSend": 0,
+      "toolSandbox": "allow-scripts",
+      "geometry": [
+        {
+          "ms": 9,
+          "log": [
+            96.859375,
+            665.25
+          ],
+          "scroll": [
+            80,
+            993,
+            568
+          ],
+          "iframe": [
+            756.578125,
+            927.578125
+          ],
+          "approve": {
+            "x": 36.25,
+            "y": 819.078125,
+            "width": 203.53125,
+            "height": 44
+          }
+        },
+        {
+          "ms": 110,
+          "log": [
+            96.859375,
+            665.25
+          ],
+          "scroll": [
+            82,
+            993,
+            568
+          ],
+          "iframe": [
+            754.578125,
+            925.578125
+          ],
+          "approve": {
+            "x": 36.25,
+            "y": 819.078125,
+            "width": 203.53125,
+            "height": 44
+          }
+        },
+        {
+          "ms": 310,
+          "log": [
+            96.859375,
+            665.25
+          ],
+          "scroll": [
+            82,
+            993,
+            568
+          ],
+          "iframe": [
+            754.578125,
+            925.578125
+          ],
+          "approve": {
+            "x": 36.25,
+            "y": 819.078125,
+            "width": 203.53125,
+            "height": 44
+          }
+        },
+        {
+          "ms": 610,
+          "log": [
+            96.859375,
+            665.25
+          ],
+          "scroll": [
+            82,
+            993,
+            568
+          ],
+          "iframe": [
+            754.578125,
+            925.578125
+          ],
+          "approve": {
+            "x": 36.25,
+            "y": 819.078125,
+            "width": 203.53125,
+            "height": 44
+          }
+        },
+        {
+          "ms": 1010,
+          "log": [
+            96.859375,
+            665.25
+          ],
+          "scroll": [
+            82,
+            993,
+            568
+          ],
+          "iframe": [
+            754.578125,
+            925.578125
+          ],
+          "approve": {
+            "x": 36.25,
+            "y": 819.078125,
+            "width": 203.53125,
+            "height": 44
+          }
+        },
+        {
+          "ms": 2012,
+          "log": [
+            96.859375,
+            665.25
+          ],
+          "scroll": [
+            82,
+            993,
+            568
+          ],
+          "iframe": [
+            754.578125,
+            925.578125
+          ],
+          "approve": {
+            "x": 36.25,
+            "y": 819.078125,
+            "width": 203.53125,
+            "height": 44
+          }
+        },
+        {
+          "ms": 3007,
+          "log": [
+            96.859375,
+            665.25
+          ],
+          "scroll": [
+            82,
+            993,
+            568
+          ],
+          "iframe": [
+            754.578125,
+            925.578125
+          ],
+          "approve": {
+            "x": 36.25,
+            "y": 819.078125,
+            "width": 203.53125,
+            "height": 44
+          }
+        }
+      ],
+      "proposal": {
+        "follow": true,
+        "top": 82,
+        "after": 425,
+        "focusUnchanged": true,
+        "button": {
+          "x": 36.25,
+          "y": 528.078125,
+          "width": 203.53125,
+          "height": 44
+        },
+        "log": {
+          "x": 0,
+          "y": 96.859375,
+          "width": 390,
+          "height": 620.390625
+        }
+      },
+      "panelSandbox": "allow-scripts",
+      "panelSurvivesRunStop": true,
+      "calls": [
+        {
+          "toolResult": false
+        },
+        {
+          "toolResult": true
+        },
+        {
+          "marker": "AUDIT_WAIT_PANEL",
+          "toolResult": false
+        }
+      ]
+    }
+  ]
+}

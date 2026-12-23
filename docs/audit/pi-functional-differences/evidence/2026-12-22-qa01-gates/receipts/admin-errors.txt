@@ -1,0 +1,2 @@
+('test.trace', 'Error: page.goto: Page crashed\nCall log:\n\x1b[2m  - navigating to "about:blank", waiting until "load"\x1b[22m\n')
+('1-trace.trace', 'Page crashed')

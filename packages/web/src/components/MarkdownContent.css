@@ -17,6 +17,14 @@
 .markdown-content table { border-collapse: collapse; margin: .5rem 0; }
 .markdown-content th, .markdown-content td { padding: .4rem .55rem; border: 1px solid var(--border-subtle); }
 .markdown-content th { background: var(--surface-raised); }
+.messages-container .message.assistant .markdown-content {
+  .table-scroll { margin: .5rem 0; border: 1px solid var(--border-subtle); border-radius: 7px; }
+  /* Leave room for the fractional last cell when scrollWidth rounds down. */
+  table { min-width: 100%; width: max-content; margin: 0; border-inline-end: 1px solid transparent; }
+  th, td { padding: .4rem .625rem; max-width: 15rem; vertical-align: top; border: 0; border-bottom: 1px solid var(--border-subtle); }
+  th:not([align]) { text-align: start; }
+  tbody tr:last-child td { border-bottom: 0; }
+}
 .code-container { margin: .5rem 0; border: 1px solid var(--border-subtle); border-radius: 6px; overflow: hidden; color: var(--text-primary); background: var(--surface-panel); }
 .code-container header, .mermaid-block header { display: flex; gap: .5rem; justify-content: flex-end; padding: .3rem .5rem; color: var(--text-secondary); background: var(--surface-raised); font-size: .72rem; }
 .code-container header span, .mermaid-block header span { margin-right: auto; }

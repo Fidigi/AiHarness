@@ -1,0 +1,22 @@
+58fb614ce971c542a998ea411409b210e744a65cd13588cd239b0cc719fee9de  /tmp/aih-qa01-export.Vz5Mtw/inputs.sha256
+6701f57f3622e5338030bdb690e395ee461050f69bb5a49939068f6e1d421c05  /tmp/aih-qa01-signals.ZBP0K0/inputs.sha256
+b76725b054ea89bbbfbb414d0d4bdd242ea7d51144558b45ac3bcf97c8967f8a  /tmp/aih-qa01-siblings.HbYkQa/inputs.sha256
+==> /tmp/aih-qa01-export.Vz5Mtw/types.exit <==
+2
+
+==> /tmp/aih-qa01-signals.ZBP0K0/types.exit <==
+2
+
+==> /tmp/aih-qa01-siblings.HbYkQa/types.exit <==
+0
+
+==> /tmp/aih-qa01-siblings.HbYkQa/image.txt <==
+sha256:e917d62376c65829a6f81eb56ffdd891b5633b4b62bc020746254011c5d24889
+
+==> /tmp/aih-qa01-siblings.HbYkQa/architecture.exit <==
+0
+133a50d98eb10d0d3c93f17464f29e303e29df7170f28654849ec6019859f7f3  .docker/e2e-artifacts.mjs
+5a235f3db90a0fb9ad50c65039ab7347318e6acaacf91c4ddaf9646a00e8614c  .docker/e2e-artifacts.test.mjs
+392ee7031695852cff1063ab0a0d00ac0bd181e78fd8b19f4aff2ffc2f1fb931  .docker/unit-inventory.test.mjs
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  packages/core/src/sdk/README.md
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  build-inputs/plantuml.jar

@@ -1,0 +1,40 @@
+sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c 0 false 2026-12-23T12:10:48.898148685Z 2026-12-23T12:11:22.443469563Z ["node","--no-maglev","--no-turbofan","node_modules/@playwright/test/cli.js","test","--config=e2e/qa01-composer-emitted.config.ts","--grep","parallel worktrees: reopening B","--workers=1","--retries=0","--update-snapshots=none","--reporter=list,json"]
+PREVIEW_INITIAL {"t":5282,"notices":2,"covers":2,"log":[921,105.78125,519,416.21875]}
+PREVIEW_SETTLED {"t":10126,"notices":0,"covers":0,"log":[921,105.78125,519,416.21875]}
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:686:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact (19.8s)
+  1 passed (32.2s)
+dcb89d9021da4c5f2055d99abea52760d7ef1e3f6c688d1753ad3fe43675c0bf  diagnostic.json
+321921212dce6eb9804e90fe3f3e137e419790fb84c91d17baf9a7adc32983ba  journey.log
+3c720d81b396e7c5ba73886b883cece07e8897aeb7327469b493373a68b4f669  conversation-live.spec.ts
+334b419cf678092c7032d24692859b0ec90af701ced923ec89429d2857b58b7a  qa01-composer-emitted.config.ts
+77b27f38c6c30a3d9f8b039995bacac5a75a4fb87742522ff4c6cf1d8fe7d9d8  results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-child-preview.png
+cc6ddb5296e9bbf239cf7eab0020af9cfbbb0ef0604d5c645ee91d0bae7293f1  results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-child-after-notices.png
+Earlier ca3d99de emitted-host and interim Standard captures, not part of this diagnostic:
+602e9aef8c0437715b71bca6574592a188ce1d2b403bc5e6d093d0ca997f58bd  emitted/force-removal.json
+bf5b95839a0065a1f2685e28d081ff5b20f7cd82c770a9d0d3a0ac9a26a1bcaa  emitted/parallel-a-child-details.png
+2a28cfc14dc2c1ec0c2528f8e9e9ff59c84a9e86439090630871dac713db8ff1  emitted/parallel-a-child-preview.png
+d3c39bfee20e36f99deaeeb63657ca4be3aa4f33b5da067f0e2e6321caf196e5  emitted/parallel-a-files-terminal.png
+e0c8de90b0c43c1c1832b935ff31e1acffe6e324c9da3bc0065d01f77bb3259d  emitted/parallel-a-parent-return.png
+73db6f8b37e44608a4503f607ec5ee0dd2826d91ae52f01d350d0e8300267e04  emitted/parallel-a-settled-reload.png
+97e20e521e608ec727d39ebe95962fb03f471766f8211b48d4efbf44b7f61edd  emitted/parallel-b-archived-row.png
+c5c74a2560b3e0392793e0b387851bf695408bec4187043102f47a029752e02c  emitted/parallel-b-older-anchor.png
+5c8160f7c0b3073afb067e9939ad6d2a95160dd9eb91f6a48cd3d55f5bfa41d8  emitted/parallel-b-older-search.png
+8c4ff3ae99d91f221b93708c90d297edd4f25d9fd909a63acb72f2e7474d3d30  emitted/parallel-b-own-source.png
+80c5a2ca2323a5eb8d4d798e7a947bf06014e3663dda808d490b30211fa74f25  emitted/parallel-b-read-only-recovery.png
+bd7e5cd9e892f7786eba34ee301071bfebaf435017f4b9085a0645fe35ca57f9  emitted/parallel-b-recovery-ready.png
+9ace9a73bc78c21ba96ccd192f0447ceed4fdcd457b54591f8a6c71e8dc0743c  emitted/parallel-independent-project.png
+a61228222299009fbabe249927db61d98301879b45a28aba7d7c2d47cbe9897f  emitted/parallel-side-checkout-read.png
+61237541a769fbb8e6cc9f15749f52b8a90973b9185c788ac77d51d6f3686bf4  standard/force-removal.json
+12a457393983dea2644dba35f282b373d1c9c7f4553f917e57ff7b7a438c565e  standard/parallel-a-child-details.png
+ae41f11099ddf75086cde58affce9dc956ecd56f82e99dbba78a9a3262e4e437  standard/parallel-a-child-preview.png
+78dbdb7469441e72e6048e0672806ee1ef9557b28be687d556d2f8634a7aba55  standard/parallel-a-files-terminal.png
+0163e2f8c150e43a86a99c6472a724f74d1ba4272830200f07fe2818c5a302ec  standard/parallel-a-parent-return.png
+c5eec4e2ddfd15ddb676ac7f50725e4514b4e9674ed4570224eb9d22bf57a361  standard/parallel-a-settled-reload.png
+3689c1c6e4531a66883bdb15cd4070c9f4076077340ca16f9cd792436c57c816  standard/parallel-b-archived-row.png
+460e2aefb19abfcea992a720da40cf69cfc89b2d4651b0514430468c3b61bd1a  standard/parallel-b-older-anchor.png
+280bf4dac43ee033bc4bb46e3d3d3f0f4c8f3cb739448718667bc8aa32237e33  standard/parallel-b-older-search.png
+a3572a67b9b60d49c4b9887476fd861ba531a9bf171dea1a41464811a7dbaa09  standard/parallel-b-own-source.png
+abc85835486e37a5e00398df8f0ce7b8ee370f6f623f15dab559d01237ad1911  standard/parallel-b-read-only-recovery.png
+a4468b432e06a2733fcb1d84d08d914102890d31699a7ca8e09fff7ef1bb8b88  standard/parallel-b-recovery-ready.png
+728c58159b035256e05098ccba9d6ac10780c695dd0bd3ddd85a80a6d43f9933  standard/parallel-independent-project.png
+d53488272f673245679ad179d8ce626ad73038fac7b6ac511208c11240762d2b  standard/parallel-side-checkout-read.png

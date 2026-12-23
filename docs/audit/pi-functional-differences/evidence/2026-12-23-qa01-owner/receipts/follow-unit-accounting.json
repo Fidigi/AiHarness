@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "kind": "unit",
+  "attempt": {
+    "invocationId": "6701dd2e-fc87-4aac-8e0a-68e7f8a345e6",
+    "contextValid": true,
+    "context": null
+  },
+  "runnerExitCode": 0,
+  "complete": true,
+  "hasFailures": false,
+  "timingsComplete": true,
+  "plannedFiles": [
+    "/app/packages/web/src/components/history-reading.test.ts",
+    "/app/packages/web/src/components/scroll-restoration.test.ts",
+    "/app/packages/web/src/components/workspace-panel-boundary.test.ts"
+  ],
+  "unreportedFiles": [],
+  "catalogAuthority": "observed-native-collection",
+  "independentPrebodyCensus": false,
+  "plannedCases": 25,
+  "knownCases": 25,
+  "pairedTerminalCases": 25,
+  "unreportedCases": [],
+  "unexpectedCases": [],
+  "nativeDispositions": {
+    "passed": 25
+  },
+  "unhandledErrors": 0,
+  "failedModules": 0,
+  "bodyEntryProven": false,
+  "skippedAuthority": "native-terminal-disposition-not-body-entry"
+}

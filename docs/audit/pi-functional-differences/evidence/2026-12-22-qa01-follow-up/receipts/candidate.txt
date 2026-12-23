@@ -1,0 +1,6 @@
+3cd2fa9f212351d14b0376490786b92d03899b39
+7c05111a0012a275c9ee9ade99e342c8a9cd60f7c6d5be5459043fc3232c9941  e2e/conversation-live.spec.ts
+1aa66d252d9ff74596a23171520dd26e8b239b10834c2ffd5a139fb5f2276d17  e2e/terminal-lifecycle-live.spec.ts
+8cef69219aa79573725b8b108ce48a92e193e12849772b8e336667a583014790  tests/desktop-accessibility/conversation-zoom.spec.ts
+sha256:38f2928a7c4c2efe9dc130a291e3442573f9f0ffe306a7419da6ae3b6d4b6347
+internal=true driver=bridge

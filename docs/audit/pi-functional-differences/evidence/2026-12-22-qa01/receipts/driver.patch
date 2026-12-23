@@ -1,0 +1,76 @@
+--- a/fixture.mjs
++++ b/fixture.mjs
+@@ -44,7 +44,7 @@
+ const sessions={};let nativeHost,next;
+ if(platform==='native'){
+  process.env.AI_HARNESS_AUTH_TOKEN='audit-synthetic-auth';process.env.AI_HARNESS_ADMIN_TOKEN='audit-synthetic-auth';process.env.AI_HARNESS_MASTER_KEY='a2'.repeat(32);process.env.AI_HARNESS_AGENT_DIR=agent;
+- await fs.mkdir(agent+'/extensions',{recursive:true});await fs.copyFile('/audit/scripts/native-extension.mjs',agent+'/extensions/audit.mjs');
++ if(process.env.AUDIT_PLUGIN==='1'){await fs.mkdir(root+'/data/extensions',{recursive:true});await fs.copyFile('/audit/scripts/native-extension-final.mjs',root+'/data/extensions/audit.mjs');}
+  const {JsonlSessionStore,SessionManager}=await import('/app/packages/core/dist/index.js');
+  const sm=new SessionManager({store:new JsonlSessionStore(root+'/data/sessions')});
+  for(const [key,title,dir]of seeds){const s=await sm.create({title,cwd:dir,providerConfig:{type:'audit-loopback',model:'audit-model'},model:'audit-model',thinking:'off',toolPreset:'full',autoCompaction:false});await sm.addMessage(s.id,{role:'user',content:prompt});await sm.addMessage(s.id,{role:'assistant',content:answer,provider:'audit-loopback',model:'audit-model',usage:{inputTokens:40,outputTokens:20,totalTokens:60,costUsd:0}});sessions[key]={id:s.id,cwd:dir};}
+@@ -64,7 +64,7 @@
+  await fs.writeFile(dir+'/'+timestamp.replaceAll(':','-')+'_'+id+'.jsonl',entries.map(e=>JSON.stringify(e)).join('\n')+'\n');sessions[key]={id,cwd:dirpath};}
+  await fs.writeFile(agent+'/settings.json',JSON.stringify({defaultProvider:'audit-loopback',defaultModel:'audit-model',defaultThinkingLevel:'off',cacheWarming:'off',compaction:{enabled:false},defaultTools:['read','bash','edit','write','audit_question']}));
+  await fs.writeFile(agent+'/models.json',JSON.stringify({providers:{'audit-loopback':{baseUrl:'http://127.0.0.1:3190/v1',apiKey:'audit-synthetic-model-key',api:'openai-completions',models:[{id:'audit-model',name:'Audit model',reasoning:false,input:['text','image'],contextWindow:128000,maxTokens:4096,cost:{input:0,output:0,cacheRead:0,cacheWrite:0}}]}}}));
+- await fs.mkdir(agent+'/extensions/web',{recursive:true});await fs.copyFile('/audit/scripts/pi-extension.mjs',agent+'/extensions/audit.mjs');await fs.copyFile('/audit/scripts/card.mjs',agent+'/extensions/web/card.mjs');
++ if(process.env.AUDIT_PLUGIN==='1'){await fs.mkdir(agent+'/extensions/web',{recursive:true});await fs.copyFile('/audit/scripts/pi-extension-final.js',agent+'/extensions/audit.js');await fs.copyFile('/audit/scripts/card.mjs',agent+'/extensions/web/card.mjs');}
+  const log=await fs.open(out+'/next-server.log','a');next=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','-H','127.0.0.1','-p','3088'],{cwd:'/audit/pi-web',env:{...process.env,HOME:root+'/home',PI_CODING_AGENT_DIR:agent,PI_WEB_PASSWORD:'',PI_WEB_SKIP_VERSION_CHECK:'1',NEXT_TELEMETRY_DISABLED:'1'},stdio:['ignore',log.fd,log.fd]});
+  next.on('exit',(code,signal)=>{console.error('Next exit',code,signal);process.exitCode=code||1;provider.close();});
+ }
+--- a/capture-v2.mjs
++++ b/capture-v2.mjs
+@@ -1,22 +1,27 @@
+ // Audit observation driver; no response mocks and no existing baseline updates.
+ import fs from 'node:fs/promises';
+ import assert from 'node:assert/strict';
+-import {chromium} from '/app/node_modules/playwright/index.mjs';
++import {chromium,request} from '/app/node_modules/playwright/index.mjs';
+ const f=JSON.parse(await fs.readFile('/audit/evidence/fixture.json','utf8'));
+ const plan=JSON.parse(await fs.readFile('/audit/scripts/plan.json','utf8'));
+ const batch=process.env.AUDIT_BATCH;assert(batch,'explicit collection batch required');
+ const out='/audit/evidence/captures-'+batch;await fs.mkdir(out,{recursive:true});
+ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+ const result={platform:f.platform,browser:browser.version(),profiles:plan.profiles,observations:[]};
++let storageState;
++if(f.platform==='native'){
++ const auth=await request.newContext({baseURL:f.base});
++ try{const response=await auth.post('/api/auth/login',{data:{token:'audit-synthetic-auth'}});assert(response.ok(),'Synthetic login');storageState=await auth.storageState();}
++ finally{await auth.dispose();}
++}
+ const routeFor=id=>f.platform==='native'?`${f.base}/chat/${id}?cwd=${encodeURIComponent(f.cwd)}`:`${f.base}/?session=${id}`;
+ for(const profile of plan.profiles.filter(p=>!process.env.AUDIT_PROFILE||p.name===process.env.AUDIT_PROFILE))for(const state of plan.pairedCaptureStates.filter(s=>!process.env.AUDIT_STATE||s===process.env.AUDIT_STATE)){
+  console.log('START',f.platform,profile.name,state);
+  const key=profile.name+'-'+state,record={key,profile:profile.name,state,passed:false,errors:[],httpErrors:[],blockedExternal:[]};result.observations.push(record);
+- const context=await browser.newContext({viewport:{width:profile.width,height:profile.height},locale:'en-US',colorScheme:profile.scheme,isMobile:profile.width<500,hasTouch:profile.width<500,reducedMotion:'reduce'});
++ const context=await browser.newContext({storageState,viewport:{width:profile.width,height:profile.height},locale:'en-US',colorScheme:profile.scheme,isMobile:profile.width<500,hasTouch:profile.width<500,reducedMotion:'reduce'});
+  await context.tracing.start({screenshots:true,snapshots:true});
+  await context.route('**/*',route=>{const u=new URL(route.request().url());if(['127.0.0.1','localhost'].includes(u.hostname)||['data:','blob:','about:'].includes(u.protocol))return route.continue();record.blockedExternal.push(u.origin+u.pathname);return route.abort();});
+- await context.addInitScript(({platform,scheme})=>{if(platform==='native'){localStorage.setItem('ai-harness-locale','en');localStorage.setItem('ai-harness-preferences-v4',JSON.stringify({version:4,theme:scheme}));}else{localStorage.setItem('pi-theme',scheme);}}, {platform:f.platform,scheme:profile.scheme});
+- if(f.platform==='native'){const r=await context.request.post(f.base+'/api/auth/login',{data:{token:'audit-synthetic-auth'}});assert(r.ok(),'Synthetic login');}
++ await context.addInitScript(({platform,scheme})=>{if(window!==window.top||location.origin==='null')return;if(platform==='native'){localStorage.setItem('ai-harness-locale','en');localStorage.setItem('ai-harness-preferences-v4',JSON.stringify({version:4,theme:scheme}));}else{localStorage.setItem('pi-theme',scheme);}}, {platform:f.platform,scheme:profile.scheme});
+  const page=await context.newPage();page.setDefaultTimeout(20000);
+  page.on('pageerror',error=>record.errors.push(error.message));page.on('response',r=>{if(r.status()>=400)record.httpErrors.push({status:r.status(),path:new URL(r.url()).pathname});});
+  const showNav=async()=>{const toggle=page.getByRole('button',{name:f.platform==='native'?'Toggle navigation':'Show sidebar',exact:true});if(await toggle.isVisible())await toggle.click();};
+@@ -32,7 +37,12 @@
+   }else if(state==='settings'){
+    if(profile.width<500)await showNav();
+    await page.getByRole('button',{name:'Settings',exact:true}).click();
+-   await page.getByRole('dialog',{name:'Settings',exact:true}).waitFor();
++   const settings=page.getByRole('dialog',{name:'Settings',exact:true});
++   await settings.waitFor();
++   if(process.env.AUDIT_DETAIL && f.platform==='pi-web' && profile.width<500){
++    await settings.getByRole('button',{name:'General',exact:true}).click();
++    await settings.getByText('Appearance',{exact:true}).waitFor();
++   }
+   }else if(state==='files'){
+    if(f.platform==='native'){
+     if(profile.width<500)await page.getByRole('button',{name:'Workspace explorer',exact:true}).click();
+@@ -40,6 +50,7 @@
+    }else await page.getByRole('link',{name:'README.md',exact:true}).first().click();
+    const viewer=f.platform==='native'?page.locator('.file-viewer'):page.getByRole('tab',{name:'README.md',exact:true});
+    await viewer.waitFor({state:'visible'});
++   if(process.env.AUDIT_DETAIL && f.platform==='pi-web')await page.getByRole('button',{name:'Source',exact:true}).click();
+    await page.getByText('Synthetic project for the Pi Web comparison.',{exact:false}).last().waitFor({state:'visible'});
+   }
+   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});

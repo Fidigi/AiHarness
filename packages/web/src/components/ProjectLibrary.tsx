@@ -42,7 +42,8 @@ export default function ProjectLibrary({ workspace, selected, inactive, refresh,
   useEffect(() => {
     if (inactive) return;
     const controller = new AbortController(); owner.current = controller;
-    void load(0, controller.signal);
+    // Skip the abandoned StrictMode mount, without delaying explicit paging or Retry.
+    queueMicrotask(() => { if (!controller.signal.aborted) void load(0, controller.signal); });
     return () => { controller.abort(); owner.current = undefined; };
   }, [inactive, refresh, savedMembership]);
 

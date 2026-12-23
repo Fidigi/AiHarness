@@ -723,13 +723,22 @@ function SettingsView({ entryRelease, entryEpoch, category, generalPanel, modelP
         <h3>{t('settings.appearance')}</h3>
         <p className="settings-help">{t('settings.browserPreferences')}</p>
         <div className="preference-grid">
-          <label>{t('settings.theme')}
-            <select value={preferences.theme} onChange={event => setPreferences({ theme: event.target.value as typeof preferences.theme })}>
-              {['system', 'light', 'dark', 'mist', 'rose', 'pine'].map(theme => (
-                <option key={theme} value={theme}>{t(`settings.theme.${theme}`)}</option>
+          <fieldset className="theme-options">
+            <legend>{t('settings.theme')}</legend>
+            <div>
+              {(['system', 'light', 'dark', 'mist', 'rose', 'pine'] as const).map(theme => (
+                <label key={theme}>
+                  <input type="radio" name="theme" value={theme} checked={preferences.theme === theme}
+                    onChange={() => setPreferences({ theme })} />
+                  <span data-swatch={theme === 'system' ? undefined : theme}>
+                    {theme === 'system' && <span className="theme-pair" aria-hidden="true"><i data-swatch="light" /><i data-swatch="dark" /></span>}
+                    {preferences.theme === theme && <Icon name="check" />}
+                    {t(`settings.theme.${theme}`)}
+                  </span>
+                </label>
               ))}
-            </select>
-          </label>
+            </div>
+          </fieldset>
           <label>{t('settings.contentWidth', { width: preferences.contentWidth })}
             <input type="range" min="820" max="2000" step="20" value={preferences.contentWidth}
               onChange={event => setPreferences({ contentWidth: Number(event.target.value) })} />

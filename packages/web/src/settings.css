@@ -81,6 +81,21 @@
 .preference-grid { display: grid; gap: .85rem; }
 .preference-grid label { display: grid; gap: .35rem; color: var(--text-secondary); }
 .preference-grid input[type="range"] { width: 100%; }
+.theme-options { min-width: 0; margin-top: .75rem; border: 0; }
+.theme-options legend { margin-bottom: .55rem; color: var(--text-secondary); }
+.theme-options > div { display: flex; flex-wrap: wrap; gap: 9px; }
+.theme-options label { position: relative; flex: 1 1 74px; border-radius: 8px; }
+.theme-options label:first-child { flex-basis: 100%; }
+.theme-options label > span { display: flex; align-items: center; justify-content: center; gap: .35rem; min-height: 46px; padding: 4px; border: 1px solid var(--border-control); border-radius: inherit; background: var(--surface-input); color: var(--text-primary); font-size: .84rem; font-weight: 600; }
+.theme-options [data-swatch] { background: var(--surface-panel); }
+.theme-pair { display: flex; overflow: hidden; border: 1px solid var(--border-control); border-radius: 4px; }
+.theme-pair i { width: 12px; height: 12px; }
+.theme-options input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.theme-options label:has(:checked) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.theme-options input:focus-visible + span { text-decoration: underline 2px; text-underline-offset: 3px; }
+@media (forced-colors: active) {
+  .theme-options label:has(:checked) { outline-color: Highlight; }
+}
 .preference-events { display: flex; flex-wrap: wrap; gap: .45rem .9rem; padding: .55rem; border: 1px solid var(--border-subtle); border-radius: 6px; }
 .preference-events legend { color: var(--text-secondary); font-size: .78rem; }
 .preference-events label { display: flex; align-items: center; gap: .35rem; }

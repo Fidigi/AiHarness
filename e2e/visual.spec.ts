@@ -62,15 +62,18 @@ for (const theme of ['light', 'dark', 'mist', 'rose', 'pine', 'system-light', 's
     await expect(page.locator('.code-container')).toBeVisible();
     // Chat syntax must be themed before the lazy explorer has ever opened.
     await expect(page.locator('.workspace-panel')).toHaveCount(0);
-    await expectRoles('body, .main-content', '--surface-canvas');
+    await expectRoles('body', '--surface-canvas');
+    await expectRoles('.main-content', '--surface-panel');
     await expectRoles('.sidebar, .chat-toolbar, .input-container', '--surface-panel');
-    await expectRoles('.input-container textarea, .composer-controls select', '--surface-input');
-    await expectRoles('.message.assistant .message-content', '--surface-panel');
+    await expectRoles('.input-container textarea', '--surface-panel');
+    await expectRoles('.composer-controls select', '--surface-panel');
+    await expectRoles('.message.user .message-content', '--surface-input');
+    await expectRoles('.message.assistant .message-content', null);
     await expect(page.locator('.cache-notice')).toHaveCount(1);
     await expect(page.locator('.cache-notice')).toBeInViewport({ ratio: 1 });
     await expectContrast(page.locator('.cache-notice'));
     await expectRoles('.cache-notice', '--surface-danger');
-    await expectRoles('.code-container', '--surface-input');
+    await expectRoles('.code-container', '--surface-panel');
     const output = page.locator('.tool-block').last();
     if (await output.getAttribute('open') === null) await output.locator('summary').click();
     await expect(output.locator('[class^="ansi-"]')).toHaveCount(16);
@@ -91,9 +94,10 @@ for (const theme of ['light', 'dark', 'mist', 'rose', 'pine', 'system-light', 's
     await page.goto('/settings#appearance');
     await expect(page.locator('#appearance')).toBeVisible();
     await expectRoles('#appearance', '--surface-panel');
-    await expectRoles('#appearance select', '--surface-input');
-    await expectContrast(page.locator('#appearance label, #appearance legend, #appearance .settings-help'));
-    await expectContrast(page.locator('#appearance select'), 'borderTopColor', 3);
+    await expectRoles('#appearance .theme-options label:first-child > span', '--surface-input');
+    await expectRoles('#appearance .theme-options label > [data-swatch]', '--surface-panel');
+    await expectContrast(page.locator('#appearance label, #appearance legend, #appearance .settings-help, #appearance .theme-options label > span'));
+    await expectContrast(page.locator('#appearance .theme-options label > span'), 'borderTopColor', 3);
     await expectContrast(page.locator('#appearance input[type=range]'), 'accentColor', 3);
     await expect(page).toHaveScreenshot(`theme-settings-${theme}.png`, { maxDiffPixelRatio: 0.02 });
   });
@@ -322,7 +326,7 @@ test.describe('Régression visuelle des préférences d’apparence', () => {
       await page.addStyleTag({ content: '#plugins { display: none !important; }' });
       const appearance = page.getByRole('heading', { name: 'Appearance', exact: true }).locator('..');
       await appearance.scrollIntoViewIfNeeded();
-      await expect(appearance.getByLabel(/^Theme/u)).toHaveValue(scenario.theme);
+      await expect(appearance.getByRole('group', { name: 'Theme' }).getByRole('radio', { checked: true })).toHaveValue(scenario.theme);
       await expect(appearance.locator('input[type=range]').nth(0)).toHaveValue('1200');
       await expect(appearance.locator('input[type=range]').nth(1)).toHaveValue('18');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);

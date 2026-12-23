@@ -17,7 +17,7 @@
 .workspace-panel.collapsed > button, .workspace-explorer.collapsed > button { min-height: 44px; border: 0; color: var(--text-primary); background: var(--surface-panel); cursor: pointer; }
 .workspace-panel.collapsed .collapsed-label { display: none; }
 .workspace-explorer > header { position: relative; flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem; min-height: 46px; padding: .45rem; border-bottom: 1px solid var(--border-subtle); }
-.panel-header-actions { display: flex; gap: .2rem; }
+.panel-header-actions { display: flex; align-items: center; gap: .2rem; }
 .workspace-explorer .panel-header-actions button { min-height: 32px; min-width: 32px; border: 0; color: var(--text-secondary); background: transparent; cursor: pointer; }
 .panel-tabs { display: flex; gap: .2rem; }
 .panel-tabs button, .file-viewer nav button { padding: .4rem .35rem; border: 0; border-radius: 4px; color: var(--text-secondary); background: transparent; cursor: pointer; }
@@ -101,6 +101,7 @@
 .workspace-family-pane > .side-chat-panel > header { padding-inline: .65rem; }
 .workspace-family-pane header > .side-chat-tabs { padding: 0; }
 .workspace-panel:has(.workspace-family-pane:not([hidden])) > .workspace-explorer { display: none; }
+.workspace-panel:has(.workspace-extension:not([hidden])) > .workspace-explorer:not([hidden]) { display: flex; }
 @media (800px <= width <= 959px) and (height >= 550px) {
   .app:has(> .workspace-panel .workspace-family-pane) { --terminal-dock-height: clamp(180px, 34dvh, 440px); }
 }
@@ -204,6 +205,12 @@
 }
 @media (max-width: 640px) {
   .workspace-panel.panel-open { left: 0; width: 100vw !important; }
+}
+@media (max-width: 640px) and (orientation: portrait) and (pointer: coarse) {
+  .workspace-panel.panel-open.phone-reading:not(.viewer-expanded) { top: 0; z-index: 47; border-inline-start: 0; }
+  .app:has(> .workspace-panel.phone-reading) > :is(main, .mobile-menu, .mobile-files) { display: none; }
+  .app:has(> .workspace-panel.phone-reading) > .pwa-status { grid-row: 2; }
+  .open-file-tabs > .reader-back { display: inline-flex; align-items: center; gap: .25rem; flex-basis: auto; padding-inline: .5rem; }
 }
 /* When the status row takes vertical space, use available width for Files. */
 @media (500px <= width <= 760px) and (360px <= height <= 440px) and (orientation: landscape) {

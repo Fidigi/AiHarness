@@ -1,0 +1,26 @@
+==> zoom-red.log <==
+closed {'nativeZoom': 'Zoom: 200%', 'nativeZoomMenu': False, 'visited': 3}
+Traceback (most recent call last):
+  File "<stdin>", line 27, in <module>
+  File "<frozen runpy>", line 291, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File ".docker/accessibility/native-zoom.py", line 13, in <module>
+    role, name = node.getRoleName(), node.name or ""
+                 ^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'getRoleName'
+
+==> zoom-red.exit <==
+1
+
+==> zoom-control.log <==
+closed {'nativeZoom': 'Zoom: 200%', 'nativeZoomMenu': False, 'visited': 3}
+missing {'nativeZoom': 'Zoom: 200%', 'nativeZoomMenu': None, 'visited': 3}
+expired {'nativeZoom': 'Zoom: 200%', 'nativeZoomMenu': None, 'visited': 3}
+bounded {'nativeZoom': 'Zoom: 200%', 'nativeZoomMenu': None, 'visited': 1500}
+open {'nativeZoom': 'Zoom: 200%', 'nativeZoomMenu': True, 'visited': 4}
+
+==> zoom-control.state <==
+sha256:e4434613ce18af18b2c2698b9118e37ce8df3e778d736e9cd5c31b2bfd44f7b3 0 false
+3857481b71a5860d0296a9dfbf0eec4c9a23fa76e8aeaf9039436e6af6e4f5e9  zoom-probe.py
+60d790bd42d22262a35d2de4f76c57a4f8e654450545f538e66628c52b6d57b9  legend/work/.docker/accessibility/native-zoom.py

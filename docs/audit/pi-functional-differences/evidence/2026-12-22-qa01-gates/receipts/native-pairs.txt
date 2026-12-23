@@ -1,0 +1,76 @@
+sha256:381479fd263c6120ec976eb176ff9c8ab8fc830b12d813ad7b03ec2c86275a94 [/tmp/native-pairs.sh] {exited false false false false false 0 0  2026-12-22T20:17:26.355595139Z 2026-12-22T20:18:07.5751848Z <nil>}
+
+v24.15.0
+sample=1 arm=control exit=0
+sample=1 arm=serial exit=0
+sample=2 arm=serial exit=0
+sample=2 arm=control exit=0
+sample=3 arm=control exit=0
+sample=3 arm=serial exit=0
+sample=4 arm=serial exit=0
+sample=4 arm=control exit=0
+sample=5 arm=control exit=0
+sample=5 arm=serial exit=0
+sample=6 arm=serial exit=0
+sample=6 arm=control exit=0
+sample=7 arm=control exit=0
+sample=7 arm=serial exit=0
+sample=8 arm=serial exit=0
+sample=8 arm=control exit=0
+sample=9 arm=control exit=0
+sample=9 arm=serial exit=0
+sample=10 arm=serial exit=0
+sample=10 arm=control exit=0
+sample=11 arm=control exit=0
+sample=11 arm=serial exit=0
+sample=12 arm=serial exit=0
+sample=12 arm=control exit=0
+sample=13 arm=control exit=0
+sample=13 arm=serial exit=0
+sample=14 arm=serial exit=0
+sample=14 arm=control exit=0
+sample=15 arm=control exit=0
+sample=15 arm=serial exit=0
+sample=16 arm=serial exit=0
+sample=16 arm=control exit=0
+sample=17 arm=control exit=0
+sample=17 arm=serial exit=0
+sample=18 arm=serial exit=0
+sample=18 arm=control exit=0
+sample=19 arm=control exit=0
+sample=19 arm=serial exit=0
+sample=20 arm=serial exit=0
+sample=20 arm=control exit=0
+sample=21 arm=control exit=0
+sample=21 arm=serial exit=0
+sample=22 arm=serial exit=0
+sample=22 arm=control exit=0
+[mutex.cc : 1715] RAW: Mutex unlocked when destroyed or not locked: v=0x41d7150
+sample=23 arm=control exit=134
+/tmp/native-pairs.sh: line 7:   318 Aborted                 (core dumped) node "${flags[@]}" /tmp/native-control.js
+sample=23 arm=serial exit=0
+sample=24 arm=serial exit=0
+sample=24 arm=control exit=0
+sample=25 arm=control exit=0
+sample=25 arm=serial exit=0
+sample=26 arm=serial exit=0
+sample=26 arm=control exit=0
+sample=27 arm=control exit=0
+sample=27 arm=serial exit=139
+/tmp/native-pairs.sh: line 7:   381 Segmentation fault      (core dumped) node "${flags[@]}" /tmp/native-control.js
+sample=28 arm=serial exit=0
+sample=28 arm=control exit=0
+sample=29 arm=control exit=0
+sample=29 arm=serial exit=0
+sample=30 arm=serial exit=0
+sample=30 arm=control exit=0
+sample=31 arm=control exit=0
+sample=31 arm=serial exit=0
+sample=32 arm=serial exit=0
+sample=32 arm=control exit=0
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0

@@ -1,0 +1,119 @@
+==> crashes/summary.txt <==
+7eefbded031fefbd508d8d63ac2256a3c71c263d526b1e17c000817017f939b2  settings-drafts-Child-prof-a4075-nfirms-only-its-edits-390px-chromium/trace.zip
+16a7e7d50cbc1279f9c11f42b397d6519be76edaf542725a4faa7ec3ce677e09  settings-navigation-Restor-988a3--and-responsive-mobile-dark-chromium/trace.zip
+b504fe178041ce57cad90700cccebe48bb11002186d9fc6c2b46ace336b55a53  settings-validation-locale-0a476-stays-localized-and-passive-chromium/trace.zip
+settings-drafts-Child-prof-a4075-nfirms-only-its-edits-390px-chromium/trace.zip
+2-trace.trace []
+2-trace.network Counter({200: 2})
+1-trace.trace [('call@58967', 'click', 'Target crashed ')]
+1-trace.network Counter({200: 206, -1: 3, 404: 1, 101: 1})
+0-trace.trace []
+0-trace.network Counter()
+settings-navigation-Restor-988a3--and-responsive-mobile-dark-chromium/trace.zip
+2-trace.trace []
+2-trace.network Counter({200: 2})
+1-trace.trace [('call@9573', 'focus', 'Target crashed ')]
+1-trace.network Counter({200: 421, -1: 6, 404: 2, 101: 2})
+0-trace.trace []
+0-trace.network Counter()
+settings-validation-locale-0a476-stays-localized-and-passive-chromium/trace.zip
+2-trace.trace []
+2-trace.network Counter({200: 2})
+1-trace.trace [('call@3545', 'click', 'Target crashed ')]
+1-trace.network Counter({200: 202, -1: 2, 101: 1})
+0-trace.trace []
+0-trace.network Counter()
+
+==> crashes/http.txt <==
+settings-drafts-Child-prof-a4075-nfirms-only-its-edits-390px-chromium/trace.zip
+GET /api/workspaces/file-manager -1 net::ERR_ABORTED
+GET /api/workspaces/worktrees -1 net::ERR_ABORTED
+GET /api/llama-router/connection -1 net::ERR_ABORTED
+GET /api/llama-router/connection 404 None
+settings-navigation-Restor-988a3--and-responsive-mobile-dark-chromium/trace.zip
+GET /api/workspaces/file-manager -1 net::ERR_ABORTED
+GET /api/workspaces/worktrees -1 net::ERR_ABORTED
+GET /api/workspaces/file-manager -1 net::ERR_ABORTED
+GET /api/workspaces/worktrees -1 net::ERR_ABORTED
+GET /api/llama-router/connection -1 net::ERR_ABORTED
+GET /api/llama-router/connection 404 None
+GET /api/llama-router/connection -1 net::ERR_ABORTED
+GET /api/llama-router/connection 404 None
+settings-validation-locale-0a476-stays-localized-and-passive-chromium/trace.zip
+GET /api/workspaces/file-manager -1 net::ERR_ABORTED
+GET /api/workspaces/worktrees -1 net::ERR_ABORTED
+::error file=e2e/settings-drafts.spec.ts,title=[chromium] › e2e/settings-drafts.spec.ts:1552:34 › Child profile local retirement confirms only its edits: 390px,line=1579,col=128::  8) [chromium] › e2e/settings-drafts.spec.ts:1552:34 › Child profile local retirement confirms only its edits: 390px %0A    Error: locator.click: Target crashed %0A    Call log:%0A      - waiting for getByRole('alertdialog', { name: 'Dis
+::error file=e2e/settings-navigation.spec.ts,title=[chromium] › e2e/settings-navigation.spec.ts:505:4 › Restored model navigation remains keyboard accessible and responsive: mobile-dark,line=588,col=35::  9) [chromium] › e2e/settings-navigation.spec.ts:505:4 › Restored model navigation remains keyboard accessible and responsive: mobile-dark %0A    Error: locator.focus: Target crashed %0A    Call log:%0A      - wai
+::error file=e2e/fixtures/mcp-navigation.ts,title=[chromium] › e2e/settings-validation-locales.spec.ts:33:3 › typed MCP validation en mobile dark stays localized and passive,line=16,col=42::  10) [chromium] › e2e/settings-validation-locales.spec.ts:33:3 › typed MCP validation en mobile dark stays localized and passive %0A    Error: locator.click: Target crashed %0A    Call log:%0A      - waiting for getByRole('but
+::error file=e2e/visual.spec.ts,title=[chromium] › e2e/visual.spec.ts:107:5 › Régression visuelle confiance et PWA › tablet-dark reste dans la baseline AiHarness::  11) [chromium] › e2e/visual.spec.ts:107:5 › Régression visuelle confiance et PWA › tablet-dark reste dans la baseline AiHarness %0A    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+==> journeys/appearance-settings.state <==
+sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698 1 false 2026-12-23T10:02:35.823142361Z 2026-12-23T10:03:31.187067866Z
+
+==> journeys/appearance-settings.log <==
+
+Running 10 tests using 1 worker
+
+  ✘   1 [chromium] › e2e/settings-drafts.spec.ts:1552:34 › Child profile local retirement confirms only its edits: 1280px (5.3s)
+  ✘   2 [chromium] › e2e/settings-drafts.spec.ts:1552:34 › Child profile local retirement confirms only its edits: 390px (6.1s)
+  ✓   3 [chromium] › e2e/settings-navigation.spec.ts:505:4 › Restored model navigation remains keyboard accessible and responsive: desktop-light (4.3s)
+  ✓   4 [chromium] › e2e/settings-navigation.spec.ts:505:4 › Restored model navigation remains keyboard accessible and responsive: desktop-dark (3.7s)
+  ✓   5 [chromium] › e2e/settings-navigation.spec.ts:505:4 › Restored model navigation remains keyboard accessible and responsive: mobile-light (2.8s)
+  ✓   6 [chromium] › e2e/settings-navigation.spec.ts:505:4 › Restored model navigation remains keyboard accessible and responsive: mobile-dark (3.2s)
+  ✓   7 [chromium] › e2e/settings-validation-locales.spec.ts:33:3 › typed MCP validation en mobile light stays localized and passive (5.6s)
+  ✓   8 [chromium] › e2e/settings-validation-locales.spec.ts:33:3 › typed MCP validation en mobile dark stays localized and passive (6.0s)
+  ✓   9 [chromium] › e2e/settings-validation-locales.spec.ts:33:3 › typed MCP validation fr mobile light stays localized and passive (6.2s)
+  ✓  10 [chromium] › e2e/settings-validation-locales.spec.ts:33:3 › typed MCP validation fr mobile dark stays localized and passive (5.9s)
+
+
+  1) [chromium] › e2e/settings-drafts.spec.ts:1552:34 › Child profile local retirement confirms only its edits: 1280px 
+
+    Error: page.evaluate: TypeError: Failed to fetch dynamically imported module: http://127.0.0.1:3099/src/store/session-store.ts
+
+      1723 |   await openEditor(); await editor.getByRole('textbox', { name: 'Instructions', exact: true }).fill('SYNTHETIC_PROFILE_LOCAL_WITHDRAWN');
+      1724 |   await editor.getByRole('button', { name: 'Cancel', exact: true }).click(); await expect(prompt).toBeVisible();
+    > 1725 |   await page.evaluate(async path => {
+           |              ^
+      1726 |     const { useSessionStore } = await import(path);
+      1727 |     const workspace = useSessionStore.getState().workspace;
+      1728 |     useSessionStore.setState({ workspace: { ...workspace, trusted: false, operationTrusted: false } });
+        at /app/e2e/settings-drafts.spec.ts:1725:14
+
+    Error Context: test-results/settings-drafts-Child-prof-3857e-firms-only-its-edits-1280px-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/settings-drafts-Child-prof-3857e-firms-only-its-edits-1280px-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/settings-drafts-Child-prof-3857e-firms-only-its-edits-1280px-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/settings-drafts.spec.ts:1552:34 › Child profile local retirement confirms only its edits: 390px 
+
+    Error: page.evaluate: TypeError: Failed to fetch dynamically imported module: http://127.0.0.1:3099/src/store/session-store.ts
+
+      1723 |   await openEditor(); await editor.getByRole('textbox', { name: 'Instructions', exact: true }).fill('SYNTHETIC_PROFILE_LOCAL_WITHDRAWN');
+      1724 |   await editor.getByRole('button', { name: 'Cancel', exact: true }).click(); await expect(prompt).toBeVisible();
+    > 1725 |   await page.evaluate(async path => {
+           |              ^
+      1726 |     const { useSessionStore } = await import(path);
+      1727 |     const workspace = useSessionStore.getState().workspace;
+      1728 |     useSessionStore.setState({ workspace: { ...workspace, trusted: false, operationTrusted: false } });
+        at /app/e2e/settings-drafts.spec.ts:1725:14
+
+    Error Context: test-results/settings-drafts-Child-prof-a4075-nfirms-only-its-edits-390px-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/settings-drafts-Child-prof-a4075-nfirms-only-its-edits-390px-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/settings-drafts-Child-prof-a4075-nfirms-only-its-edits-390px-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/settings-drafts.spec.ts:1552:34 › Child profile local retirement confirms only its edits: 1280px 
+    [chromium] › e2e/settings-drafts.spec.ts:1552:34 › Child profile local retirement confirms only its edits: 390px 
+  8 passed (53.2s)
+db45a52941d2d32a71d6c90cb2ab039281a2c160c6e2678ca62f26e7621b49a6  journeys/appearance-settings-results/settings-drafts-Child-prof-3857e-firms-only-its-edits-1280px-chromium/trace.zip
+eb4c9deecbb755a81fc22f90905034d9319054461a7016c5669f2a041907ddd1  journeys/appearance-settings-results/settings-drafts-Child-prof-a4075-nfirms-only-its-edits-390px-chromium/trace.zip

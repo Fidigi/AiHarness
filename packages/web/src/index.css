@@ -92,9 +92,8 @@ body {
 
 .virtual-message-list { position: relative; width: 100%; }
 .virtual-message-row { position: absolute; top: 0; left: 0; width: 100%; padding-bottom: 1.5rem; }
-.virtual-message-row > .message { margin-bottom: 0; }
 
-.message {
+.messages-container > .message {
   margin-bottom: 1.5rem;
 }
 
@@ -111,6 +110,8 @@ body {
 }
 
 .message.user .message-content {
+  max-width: 85%;
+  padding: .35rem .75rem;
   background-color: var(--surface-input);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
@@ -119,7 +120,6 @@ body {
 
 .main-content:has(.chat-view) { background-color: var(--surface-panel); }
 .message.assistant .message-content { display: block; max-width: 100%; padding: 0; }
-.message.user .message-content { max-width: 85%; padding: .35rem .75rem; }
 
 /* Input Container */
 .input-container {

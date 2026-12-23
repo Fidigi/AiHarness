@@ -108,7 +108,7 @@ describe('shared model catalogue and resolution', () => {
       const provider = new OpenAiMixedProvider({ type: 'mistral', apiKey: 'fixture-private', model: 'gpt-6-luna' });
       const collect = () => collectProviderModelCatalog(new Map([['mistral', provider]]), { discover: false });
       const entries = flattenModelCatalog(await collect());
-      expect(entries).toHaveLength(34); expect(new Set(entries.map(model => model.id)).size).toBe(34);
+      expect(entries).toHaveLength(44); expect(new Set(entries.map(model => model.id)).size).toBe(44);
       for (const id of ['gpt-4', 'gpt-4-turbo', 'gpt-4.1-nano', 'gpt-4o-2024-05-13', 'gpt-5-chat-latest', 'gpt-5.3-codex-spark', 'o1', 'o1-pro', 'o3-mini', 'o4-mini']) {
         expect(entries.some(model => model.id === id)).toBe(false);
         expect(getProviderPublishedModel('mistral', id, provider)).toMatchObject({ id, api: 'openai-responses' });
@@ -116,7 +116,7 @@ describe('shared model catalogue and resolution', () => {
       expect(entries.every(model => model.api === 'openai-responses' && model.source === 'published')).toBe(true);
       expect(entries.find(model => model.id === 'gpt-6-luna')).toMatchObject({ name: 'GPT-6 Luna', contextWindow: 272000, maxOutputTokens: 128000,
         capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.1, outputPerMillion: 0.5, cacheReadPerMillion: 0.01, cacheWritePerMillion: 0.125 } });
-      expect(entries.filter(model => model.capabilities.imageInput)).toHaveLength(34); expect(entries.filter(model => model.capabilities.reasoning)).toHaveLength(27);
+      expect(entries.filter(model => model.capabilities.imageInput)).toHaveLength(44); expect(entries.filter(model => model.capabilities.reasoning)).toHaveLength(37);
       provider.setConfiguredModel('o3-mini');
       expect(flattenModelCatalog(await collect())).toContainEqual(expect.objectContaining({ id: 'o3-mini', api: 'openai-responses', contextWindow: 200000 }));
       entries[0]!.name = 'mutated'; entries[0]!.capabilities.imageInput = !entries[0]!.capabilities.imageInput;
@@ -130,7 +130,7 @@ describe('shared model catalogue and resolution', () => {
     { kind: 'OpenRouter', create: () => new OpenRouterProvider({ type: 'mistral', apiKey: 'fixture-private' }), count: 405, images: 287, reasoning: 332,
       id: 'anthropic/claude-sonnet-4.6', name: 'Anthropic: Claude Sonnet 4.6', api: 'anthropic-messages', contextWindow: 1000000, maxOutputTokens: 128000,
       pricing: { inputPerMillion: 3, outputPerMillion: 15, cacheReadPerMillion: 0.3, cacheWritePerMillion: 3.75 }, specialized: 98 },
-    { kind: 'Cloudflare', create: () => new CloudflareWorkersAiMixedProvider({ type: 'mistral', apiKey: 'fixture-private', accountId: 'explicit' }), count: 10, images: 4, reasoning: 6,
+    { kind: 'Cloudflare', create: () => new CloudflareWorkersAiMixedProvider({ type: 'mistral', apiKey: 'fixture-private', accountId: 'explicit' }), count: 11, images: 4, reasoning: 6,
       id: '@cf/google/gemma-4-26b-a4b-it', name: 'Gemma 4 26B A4B IT', api: 'openai-completions', contextWindow: 256000, maxOutputTokens: 16384,
       pricing: { inputPerMillion: 0.1, outputPerMillion: 0.3, cacheReadPerMillion: 0.05, cacheWritePerMillion: 0 }, specialized: 6 },
   ])('publishes $kind conversation profiles offline without foreign alias or specialized-model expansion', async scenario => {

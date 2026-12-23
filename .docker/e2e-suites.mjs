@@ -1,4 +1,3 @@
-import { spawn } from 'node:child_process';
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { attempt } from './test-accounting.mjs';
 import path from 'node:path';
@@ -49,21 +48,27 @@ export const ciBrowserPilotPartitions = Object.freeze([
   standardShard: index < 5 ? `${index + 1}/5` : null,
 })));
 
-function execute(command, args, env) {
-  return new Promise(resolve => {
-    const child = spawn(command, args, { stdio: 'inherit', env: { ...process.env, ...env } });
-    child.once('error', error => {
-      // Never put argv, paths, environment or the native error message in reports.
-      const spawnErrorCode = typeof error.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(error.code)
-        ? error.code : 'UNKNOWN';
-      console.error(`E2E subprocess could not start (${spawnErrorCode}).`);
-      resolve({ status: 1, code: null, signal: null, spawnErrorCode });
-    });
-    child.once('exit', (code, signal) => {
-      if (signal) console.error(`E2E subprocess terminated by ${signal} (exitCode=null).`);
-      resolve({ status: code ?? (signal === 'SIGINT' ? 130 : 1), code, signal });
-    });
-  });
+async function execute(command, args, env) {
+  // Only the Docker dispatcher needs the Linux supervisor, not host report readers.
+  const { spawnOwned } = await import('../tests/fixtures/owned-process.mjs');
+  try {
+    // Wait for detached preview servers to retire before another suite binds their ports.
+    const { code, signal } = await spawnOwned(command, args, {
+      cwd: process.cwd(), stdio: 'inherit', env: { ...process.env, ...env },
+    }).result;
+    if (signal) console.error(`E2E subprocess terminated by ${signal} (exitCode=null).`);
+    return { status: code ?? (signal === 'SIGINT' ? 130 : 1), code, signal };
+  } catch (error) {
+    // Never put argv, paths, environment or the native error message in reports.
+    if (error.process?.phase === 'retirement' && !error.code) {
+      console.error('E2E subprocess retirement could not be verified.');
+      return { status: 1, code: null, signal: null };
+    }
+    const spawnErrorCode = typeof error.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(error.code)
+      ? error.code : 'UNKNOWN';
+    console.error(`E2E subprocess could not start (${spawnErrorCode}).`);
+    return { status: 1, code: null, signal: null, spawnErrorCode };
+  }
 }
 
 /** No arguments runs every whole-file lifetime. Explicit arguments retain focused

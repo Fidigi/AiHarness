@@ -1,6 +1,7 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
-import type { CSSProperties, FormEvent, KeyboardEvent, ReactNode } from 'react';
+import type { CSSProperties, Dispatch, FormEvent, KeyboardEvent, ReactNode, SetStateAction } from 'react';
 import { parseShellCommandInput } from '@ai-harness/core/shell-input';
 import type { AgentEvent, AgentRunSnapshot, AgentStateSnapshot, ManualCompactionQueue, TerminalComponentInput, TerminalComponentSnapshot, EffectiveConfiguration, Message, ModelCatalog, ProviderType, Session, SessionQuotePreview } from '@ai-harness/core';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -87,6 +88,8 @@ interface ChatViewProps {
   workspaceTabs?: WorkspaceTabHosts;
   familyTab?: FamilyTab;
   selectFamilyTab?: (tab: FamilyTab) => void;
+  extensionScope?: string;
+  setExtensionView?: Dispatch<SetStateAction<string | undefined>>;
 }
 
 function SubagentUnavailable() {
@@ -111,6 +114,8 @@ const ConversationActions = lazy(() => import('./ConversationActions').catch(() 
 } })));
 const CacheNotices = lazy(() => import('./CacheNotices'));
 const TerminalComponentSurface = lazy(() => import('./TerminalComponentSurface'));
+const ExtensionWidgets = lazy<(props: { rows: ExtensionWidget[] }) => ReactNode>(() => import('./TerminalComponentSurface')
+  .then(({ ExtensionWidgets }) => ({ default: ExtensionWidgets }), () => ({ default: () => null })));
 const SessionQuotes = lazy(() => import('./SessionQuotes'));
 const PendingMessages = lazy(() => import('./PendingMessages'));
 const MessageUsage = lazy(() => import('./CacheNotices').then(module => ({ default: module.MessageUsage })));
@@ -245,7 +250,8 @@ function historyGapMessageIds(session: StoredSession | undefined): Set<string> {
   return gaps;
 }
 
-function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, workspaceTabs, familyTab, selectFamilyTab }: ChatViewProps) {
+function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, workspaceTabs, familyTab, selectFamilyTab,
+  extensionScope, setExtensionView }: ChatViewProps) {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -528,6 +534,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
+  const followTool = useRef(true);
   const previousMessageCount = useRef(0);
   const readingTail = useRef<string | undefined>(undefined);
   const pendingScrollAnchor = useRef<{
@@ -538,8 +545,6 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     messageCount: number;
   } | undefined>(undefined);
   const pendingSessionScroll = useRef<SessionScrollPosition | undefined>(undefined);
-  const latestSessionScroll = useRef<{ cwd: string; sessionId: string; position: SessionScrollPosition } | undefined>(undefined);
-  const scrollSaveTimer = useRef<number | undefined>(undefined);
   const requestedScrollTarget = useRef<string | undefined>(undefined);
   const lastScrolledTarget = useRef<string | undefined>(undefined);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -618,6 +623,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     window.addEventListener('aih-focus-prompt', focusPrompt);
     return () => window.removeEventListener('aih-focus-prompt', focusPrompt);
   }, []);
+  const deferPromptFocus = () => window.setTimeout(() => textareaRef.current?.focus(), 0);
 
 
   useEffect(() => {
@@ -665,23 +671,37 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     const cwd = workspace?.cwd;
     const saved = sessionId && cwd && !targetMessageId ? readSessionScroll(cwd, sessionId) : undefined;
     const startsNearBottom = !saved || saved.fromBottom < 96;
-    latestSessionScroll.current = undefined;
     pendingSessionScroll.current = saved;
+    followTool.current = startsNearBottom;
     nearBottomRef.current = startsNearBottom;
     previousMessageCount.current = currentSession?.messages.length ?? 0;
     readingTail.current = lastMessageId;
     requestedScrollTarget.current = undefined;
     setNearBottom(startsNearBottom);
     setUnseenMessages(0);
+
+    const log = messagesContainerRef.current;
+    if (!sessionId || !cwd || !log) return;
+    let latest: SessionScrollPosition | undefined;
+    let timer: number | undefined;
+    const save = () => { if (latest) writeSessionScroll(cwd, sessionId, latest); };
+    const onScroll = () => {
+      const position = captureSessionScroll(log);
+      // A growing log during smooth follow is not a request to read older text.
+      if (position.fromBottom < 1) followTool.current = true;
+      else if (latest && position.top < latest.top) followTool.current = false;
+      latest = position;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(save, 180);
+    };
+    const hide = () => { latest = captureSessionScroll(log); save(); };
+    log.addEventListener('scroll', onScroll);
+    window.addEventListener('pagehide', hide);
     return () => {
-      if (scrollSaveTimer.current !== undefined) {
-        window.clearTimeout(scrollSaveTimer.current);
-        scrollSaveTimer.current = undefined;
-      }
-      const latest = latestSessionScroll.current;
-      if (latest && latest.sessionId === sessionId && latest.cwd === cwd) {
-        writeSessionScroll(latest.cwd, latest.sessionId, latest.position);
-      }
+      log.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pagehide', hide);
+      window.clearTimeout(timer);
+      save();
     };
   }, [currentSession?.id, workspace?.cwd]);
 
@@ -692,21 +712,6 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     setLoadingHistory(false);
     return () => scrollRestoration.current?.();
   }, [interactionView]);
-
-  useEffect(() => {
-    const sessionId = currentSession?.id;
-    const cwd = workspace?.cwd;
-    if (!sessionId || !cwd) return;
-    const save = () => {
-      const container = messagesContainerRef.current;
-      if (!container) return;
-      const position = captureSessionScroll(container);
-      latestSessionScroll.current = { cwd, sessionId, position };
-      writeSessionScroll(cwd, sessionId, position);
-    };
-    window.addEventListener('pagehide', save);
-    return () => window.removeEventListener('pagehide', save);
-  }, [currentSession?.id, workspace?.cwd]);
 
   useEffect(() => {
     const resume = () => reconnect(epoch => epoch + 1);
@@ -1595,7 +1600,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
               ? loaded.data.content.replaceAll('{{input}}', argument)
               : `${loaded.data.content}${argument ? `\n\n${argument}` : ''}`;
             setDraft(currentSession.id, expanded);
-            window.setTimeout(() => textareaRef.current?.focus(), 0);
+            deferPromptFocus();
             setNotice(t('chat.paletteResourceLoaded', { source: loaded.data.source }), 'success');
           }
           return true;
@@ -1826,7 +1831,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     const escapedPath = suggestion.path.replace(/(["\\])/g, '\\$1');
     const mention = /\s/.test(suggestion.path) ? `@"${escapedPath}" ` : `@${escapedPath} `;
     setDraft(currentSession.id, `${input.slice(0, start)}${mention}`);
-    window.setTimeout(() => textareaRef.current?.focus(), 0);
+    deferPromptFocus();
   };
 
   const selectSuggestion = () => {
@@ -1953,10 +1958,14 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     const owns = () => interactionMount.current && interactionAddressRef.current === interactionView;
     try {
       await change(await import('../services/compaction-queue'), [currentSession.id, manualQueue.id, workspace.cwd]);
-      if (focus) requestAnimationFrame(() => { if (owns()) textareaRef.current?.focus(); });
     } catch (error) {
       if (owns()) setNotice(error instanceof Error ? error.message : t('chat.queueFailed'));
-    } finally { if (owns()) setStarting(false); }
+      return;
+    } finally {
+      // Recall must re-enable the textarea before focusing it, even on a busy frame.
+      if (owns()) flushSync(() => setStarting(false));
+    }
+    if (focus && owns()) textareaRef.current?.focus();
   };
 
   const stageHistoryEdit = (message: Message) => {
@@ -1966,7 +1975,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     clearAttachments(currentSession.id);
     addAttachments(currentSession.id, draftImages(message));
     setDraft(currentSession.id, message.content);
-    window.setTimeout(() => textareaRef.current?.focus(), 0);
+    deferPromptFocus();
   };
 
   const cloneFrom = async (messageId: string) => {
@@ -2091,26 +2100,11 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     if (location.hash) navigate(`${location.pathname}${location.search}`, { replace: true });
     // Reach the current tail before an incoming response can invalidate a smooth target.
     container?.scrollTo({ top: container.scrollHeight, behavior: 'auto' });
+    followTool.current = true;
     nearBottomRef.current = true;
     readingTail.current = lastMessageId;
     setNearBottom(true);
     setUnseenMessages(0);
-  };
-
-  const scheduleScrollSave = (container: HTMLElement) => {
-    if (!currentSession?.id || !workspace?.cwd) return;
-    if (scrollSaveTimer.current !== undefined) window.clearTimeout(scrollSaveTimer.current);
-    const sessionId = currentSession.id;
-    const cwd = workspace.cwd;
-    const position = captureSessionScroll(container);
-    latestSessionScroll.current = { cwd, sessionId, position };
-    scrollSaveTimer.current = window.setTimeout(() => {
-      const latest = latestSessionScroll.current;
-      if (latest && latest.sessionId === sessionId && latest.cwd === cwd) {
-        writeSessionScroll(cwd, sessionId, latest.position);
-      }
-      scrollSaveTimer.current = undefined;
-    }, 180);
   };
 
   const quoteSelection = (newChat: boolean) => {
@@ -2126,7 +2120,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     } else setDraft(currentSession!.id, `${input}${input && !input.endsWith('\n') ? '\n\n' : ''}${quoted}`);
     window.getSelection()?.removeAllRanges();
     setSelection(undefined);
-    window.setTimeout(() => textareaRef.current?.focus(), 0);
+    deferPromptFocus();
   };
 
   const toolInputs = useMemo(() => new Map((currentSession?.messages ?? []).flatMap(message =>
@@ -2210,8 +2204,11 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     </div>
   );
 
+  const emptyConversation = !currentSession.messages.length && !historyPage?.total && !active && !starting
+    && !busyCompacting && !hasCommands && !manualQueue?.rows.length && !ownedComponents.length
+    && !(customRows?.view === interactionView && customRows.items.length);
   return (<>
-    <div className="chat-view" data-mobile-keyboard={mobileKeyboard.keyboardOpen}
+    <div className="chat-view" data-empty={emptyConversation && !mobileKeyboard.keyboardOpen || undefined} data-mobile-keyboard={mobileKeyboard.keyboardOpen}
       style={mobileKeyboard.keyboardOpen ? {
         '--mobile-keyboard-height': `${mobileKeyboard.viewportHeight}px`,
         '--mobile-keyboard-top': `${mobileKeyboard.viewportOffsetTop}px`,
@@ -2254,15 +2251,15 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
         </section>
       )}
 
-      {widgetFrame?.view===interactionView && widgetFrame.rows.length > 0 && <aside className="extension-widgets" aria-label={t('chat.extensionWidgets')}>
-        {widgetFrame.rows.map(widget => <details key={`${widget.extensionId}:${widget.name}`}>
-          <summary>{widget.name}</summary><pre>{widget.content}</pre>
-        </details>)}
-      </aside>}
+      {widgetFrame?.view === interactionView && widgetFrame.rows.length > 0 && <Suspense fallback={null}>
+        <ExtensionWidgets rows={widgetFrame.rows} />
+      </Suspense>}
 
       {ownedComponents.length > 0 && workspaceOperationTrusted && <Suspense fallback={null}><TerminalComponentSurface key={interactionView}
         sessionId={currentSession.id} frames={ownedComponents} blocking={displayedComponent} interactionCount={interactions.length}
-        inlineHost={messagesEndRef} restoreFocusRef={textareaRef}
+        inlineHost={messagesEndRef} followTool={targetMessageId || loadingHistory ? undefined : followTool}
+        restoreFocusRef={textareaRef} workspaceTabs={workspaceTabs}
+        familyTab={familyTab} selectFamilyTab={selectFamilyTab} extensionScope={extensionScope} setExtensionView={setExtensionView}
         canRestoreFocus={() => Boolean(interactionMount.current) && interactionAddressRef.current === interactionView}
         onAction={componentAction} onFailure={() => setNotice(t('chat.extensionInteractionFailed'))} /></Suspense>}
 
@@ -2333,7 +2330,6 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
           setNearBottom(next);
           if (next || wasNearBottom) readingTail.current = lastMessageId;
           if (next) setUnseenMessages(0);
-          scheduleScrollSave(element);
         }} onMouseUp={() => {
         if (!preferences.selectionActions) return;
         const selected = window.getSelection();
@@ -2412,7 +2408,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
         : active && currentRun && (currentRun.steerQueue.length > 0 || currentRun.followUpQueue.length > 0) && <Suspense fallback={null}>
           <PendingMessages steer={currentRun.steerQueue} followUp={currentRun.followUpQueue} onRecall={message => {
             setDraft(currentSession.id, message.content);
-            window.setTimeout(() => textareaRef.current?.focus(), 0);
+            deferPromptFocus();
           }} onClear={() => void clearAgentQueue(currentRun.id).then(result => {
             if (result.success && result.data && interactionEpochRef.current === interactionEpoch) acceptInteractionSnapshot({ sessionId: currentSession.id, lastSequence: result.data.lastSequence, run: result.data });
           })} />

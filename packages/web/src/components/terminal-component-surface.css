@@ -16,7 +16,14 @@
 .extension-web-dock { margin: .25rem .6rem; max-height: 32vh; overflow: auto; }
 .extension-web-dock [role="tabpanel"] { border: 0; overflow: visible; }
 .extension-web-dock footer { position: sticky; bottom: 0; background: var(--surface-panel); }
+.workspace-extension:not([hidden]) { display: flex; flex: 1; min-height: 0; min-width: 0; }
+.workspace-extension > .extension-web-surface { flex: 1; border: 0; border-radius: 0; }
+.workspace-extension footer { position: sticky; bottom: 0; background: var(--surface-panel); }
 .messages-container > div:last-child > .extension-web-surface { margin: .35rem auto; max-width: 820px; }
 .extension-web-scrim { position: fixed; inset: 0; z-index: 210; display: grid; place-items: center; padding: 1rem; background: #0008; }
 .extension-web-scrim > .extension-web-surface { width: min(100%, 520px); max-height: 90dvh; }
 @media (pointer: coarse) { .extension-web-surface button, .extension-web-dock button[role="tab"] { min-height: 44px; } }
+.extension-widgets { display: flex; flex-wrap: wrap; gap: .45rem; padding: .45rem .75rem; border-bottom: 1px solid var(--border-subtle); background: var(--surface-panel); }
+.extension-widgets details { min-width: min(18rem, 100%); padding: .35rem .5rem; border: 1px solid var(--border-subtle); border-radius: 5px; }
+.extension-widgets summary { cursor: pointer; }
+.extension-widgets pre { max-height: 18rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }

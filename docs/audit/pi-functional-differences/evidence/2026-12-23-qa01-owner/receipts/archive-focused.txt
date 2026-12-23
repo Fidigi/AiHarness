@@ -1,0 +1,32 @@
+3bcd3e20715c087bc4cc8640d145165f482656bc959b306d1648ad7913d2f32f  inputs.sha256
+==> types.exit <==
+0
+
+==> image.txt <==
+sha256:d1d03f0af94bae5fb9266750ffe50bdccf6970d0ff2ae65923956614d0f192c1
+
+==> read.state <==
+sha256:d1d03f0af94bae5fb9266750ffe50bdccf6970d0ff2ae65923956614d0f192c1 0 false 2026-12-23T06:41:29.048887037Z 2026-12-23T06:41:46.788853616Z
+
+==> read.log <==
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run @ai-harness/web@0.1.0 preview
+[WebServer] npm notice run vite preview --port 3080 --host 0.0.0.0
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/tool-progress.spec.ts:760:1 › real provider failure retains scrubbed partial output and its adjacent error through terminal resync/reload (626ms)
+[WebServer] [Server] Request failed.
+  ✓  2 [chromium] › e2e/tool-progress.spec.ts:1028:1 › native RUN behavior › real background failure keeps its archived row reachable without stealing another session draft (3.5s)
+
+  2 passed (17.3s)
+f2a6169dbca7b5282eaa77dc2bb0a2f22488f618fa573ef47de55557a11c1ce4  read-results/tool-progress-native-RUN-b-82e3c-aling-another-session-draft-chromium/archived-attention.png
+133a50d98eb10d0d3c93f17464f29e303e29df7170f28654849ec6019859f7f3  .docker/e2e-artifacts.mjs
+5a235f3db90a0fb9ad50c65039ab7347318e6acaacf91c4ddaf9646a00e8614c  .docker/e2e-artifacts.test.mjs
+392ee7031695852cff1063ab0a0d00ac0bd181e78fd8b19f4aff2ffc2f1fb931  .docker/unit-inventory.test.mjs
+0f8ac7c388f373345a437d99b3a06159dea6a1a6cb225101e46ab53d71e2f13c  e2e/tool-progress.spec.ts
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  packages/core/src/sdk/README.md
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  build-inputs/plantuml.jar

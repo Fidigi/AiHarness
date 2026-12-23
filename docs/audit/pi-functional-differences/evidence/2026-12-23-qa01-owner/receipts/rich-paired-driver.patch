@@ -1,0 +1,46 @@
+--- scoped/fixture.mjs
++++ rich/fixture.mjs
+@@ -39,7 +39,7 @@
+ });
+ await new Promise(resolve=>provider.listen(3190,'127.0.0.1',resolve));
+ const prompt='Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.';
+-const answer='## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```\n\nSee [README.md](README.md) for the review checklist.';
++const answer='## Worktree review\n\nOwned selection survives live updates.\n\n| Item | Result |\n| --- | --- |\n| Native | **Ready** |\n\n```json\n{"verified": true}\n```\n\nSee [README.md](README.md) for the review checklist.';
+ const seeds=[['main','Worktree review',cwd],['a','Review feature A',root+'/project-worktrees/a'],['b','Review feature B',root+'/project-worktrees/b'],['other','Other project review',root+'/other-project']];
+ const sessions={};let nativeHost,next;
+ if(platform==='native'){
+--- scoped/capture-v2.mjs
++++ rich/capture-v2.mjs
+@@ -30,7 +30,10 @@
+   await page.locator('textarea').first().waitFor({state:'visible'});
+   await page.getByRole('heading',{name:'Worktree review',exact:true}).first().waitFor({state:'visible'});
+   assert(await page.evaluate(()=>navigator.onLine),'Runtime must be online; network isolation must not force offline UI');
+-  if(state==='empty-composer'){
++  if(state==='history'){
++   await page.getByRole('table').filter({hasText:'Ready'}).first().waitFor();
++   await page.locator('pre').filter({hasText:'verified'}).first().waitFor();
++  }else if(state==='empty-composer'){
+    if(profile.width<500)await showNav();
+    await page.getByRole('button',{name:f.platform==='native'?'New chat':'New',exact:true}).click();
+    await page.locator('textarea').first().waitFor({state:'visible'});await page.locator('textarea').first().fill('Unsent review question');
+@@ -57,7 +60,7 @@
+   record.metrics=await page.evaluate(()=>{
+    const measure=selector=>{const n=[...document.querySelectorAll(selector)].find(e=>e.getBoundingClientRect().width&&e.getBoundingClientRect().height);if(!n)return null;const r=n.getBoundingClientRect(),s=getComputedStyle(n);return{selector,x:r.x,y:r.y,width:r.width,height:r.height,fontSize:s.fontSize,lineHeight:s.lineHeight,padding:s.padding,background:s.backgroundColor};};
+    const buttons=[...document.querySelectorAll('button')].filter(n=>{const r=n.getBoundingClientRect();return r.width&&r.height&&getComputedStyle(n).visibility!=='hidden'&&!n.closest('[inert],[hidden]');});
+-   return{online:navigator.onLine,body:measure('body'),toolbar:measure('.chat-toolbar,[data-mobile-toolbar]'),sidebar:measure('.sidebar,#session-sidebar'),composer:measure('.input-container,.chat-input-shell'),textarea:measure('textarea'),rootFont:getComputedStyle(document.documentElement).fontSize,overflow:document.documentElement.scrollWidth>innerWidth,visibleButtons:buttons.map(n=>({text:n.textContent.trim(),name:n.getAttribute('aria-label')||n.title||n.textContent.trim(),svg:!!n.querySelector('svg')}))};
++   return{online:navigator.onLine,body:measure('body'),table:measure('table'),code:measure('pre'),toolbar:measure('.chat-toolbar,[data-mobile-toolbar]'),sidebar:measure('.sidebar,#session-sidebar'),composer:measure('.input-container,.chat-input-shell'),textarea:measure('textarea'),rootFont:getComputedStyle(document.documentElement).fontSize,overflow:document.documentElement.scrollWidth>innerWidth,visibleButtons:buttons.map(n=>({text:n.textContent.trim(),name:n.getAttribute('aria-label')||n.title||n.textContent.trim(),svg:!!n.querySelector('svg')}))};
+   });
+   record.url=page.url();record.screenshot=key+'.png';record.text=await page.locator('body').innerText();
+   await page.screenshot({path:out+'/'+record.screenshot,animations:'disabled'});
+--- scoped/plan.json
++++ rich/plan.json
+@@ -1,7 +1,7 @@
+ {
+-  "date": "2026-12-06",
++  "date": "2026-12-23",
+   "purpose": "Runtime evidence collection, not product remediation or full-suite qualification",
+-  "nativeCommit": "b77c82e9ba1ed8d9301f7900d43c03e5c67ce38b",
++  "nativeImage": "sha256:bbd35734b39f12cfce1839ff4a8a669ecb8e31a6d52939a610b23e312c8dc2a0",
+   "piSourceCommit": "0cee95fcf33fa33e59f953e04e23d61ae31ce455",
+   "piWebCommit": "2ca2638e95d3381ae7f4a6404a63b09f031be2f3",
+   "profiles": [

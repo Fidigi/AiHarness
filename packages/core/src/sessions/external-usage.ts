@@ -3,7 +3,7 @@ import type { SessionEntry } from './session-manager.js';
 import { copySessionCustomValue } from './session-custom-data.js';
 
 export const EXTERNAL_USAGE_TYPE = 'extension.external_usage';
-export const externalUsageCounters = ['inputTokens','outputTokens','cacheReadTokens','cacheWriteTokens','totalTokens'] as const;
+const externalUsageCounters = ['inputTokens','outputTokens','cacheReadTokens','cacheWriteTokens','totalTokens'] as const;
 export interface ExternalUsageReceipt {
   /** Stable transaction ID in this conversation. Do not send credentials or raw vendor payloads. */
   readonly id: string;

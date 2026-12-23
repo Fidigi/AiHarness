@@ -1,0 +1,104 @@
+Frozen snapshot (16739 files, verified before and after the build):
+a365086cddcb6fcab4d6ec813e1a1661ab5b3050c8fd893ca687f1c6c350741c  inputs.sha256
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  work/build-inputs/plantuml.jar
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  work/packages/core/src/sdk/README.md
+4f13ead9ff63d13a53e145be895d56d7be423b4040b81246136f83c9d8df121e  work/.docker/Dockerfile.prod
+03c7f1e7a43aa4a6dd20e66cb063b266c748df6ae756e8a2f1d3d7b3d6a64c60  work/e2e/visual.spec.ts
+aef5fdfc5331b87ec984fae5c7ba089d825f0385efd69d385a9716d5d8f14b56  work/e2e/fixtures/contrast.ts
+c4ab971c297246487206cb6408ca81d340cd03328977f10748ee948f99aad975  work/e2e/session-title-production.config.ts
+Build: PLANTUML_OFFLINE=1 make build-prod IMAGE_PROD=ai-harness:qa01-return-production
+==> build.start <==
+2026-12-23T11:50:24Z
+
+==> build.end <==
+2026-12-23T11:51:43Z
+
+==> build.exit <==
+0
+#17 [builder  1/14] FROM docker.io/library/node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
+#29 50.89 Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+#35 exporting manifest sha256:8601c830b527f79a3a2f2f5a5666be62bc59eb39263577ee15275526175fe264 done
+
+Identical sorted manifests of all package dist files (sha256sum on LC_ALL=C sorted paths):
+1844 dist.sha256
+27c52f2e98db3cefba9163cd0ed0ee935b6502b44c11e0becb19b219d8493ba9  dist.sha256
+27c52f2e98db3cefba9163cd0ed0ee935b6502b44c11e0becb19b219d8493ba9  local-dist.sha256
+27c52f2e98db3cefba9163cd0ed0ee935b6502b44c11e0becb19b219d8493ba9  /tmp/aih-qa01-owners.7raLko/return-dist.sha256
+
+Runtime with image defaults, no authentication material, no mount or published port:
+==> server.cid <==
+6935d066ff8e6d69dea89e3471c734957e78ae6e7c58a95b1f0787d34d0b7c46
+
+==> server.start <==
+sha256:8601c830b527f79a3a2f2f5a5666be62bc59eb39263577ee15275526175fe264 2026-12-23T11:51:57.226576953Z aiharness qa01-a-isolated mounts=0 ports=0
+
+==> node.txt <==
+v26.15.1
+
+==> server.log <==
+[Web] Une authentification est obligatoire pour écouter hors loopback. Configurez AI_HARNESS_AUTH_TOKEN.
+
+==> server.exit <==
+exited unhealthy 1 false 2026-12-23T11:51:57.73351914Z
+
+Separate AI_HARNESS_WEB_HOSTNAME=127.0.0.1 container, no mount or published port, health before and after browser, then docker stop:
+==> local.cid <==
+abff4f5a1470a15ffd0c933d8857fb0cb2d2fde29f98c293a4c4db844893df86
+
+==> local.start <==
+sha256:8601c830b527f79a3a2f2f5a5666be62bc59eb39263577ee15275526175fe264 2026-12-23T11:52:23.79972209Z aiharness qa01-a-isolated mounts=0 ports=0
+
+==> local.health <==
+running healthy 0 false 2026-12-23 12:52:29.75756779 +0100 +0100:0 
+
+==> local.after <==
+running healthy 0 false 2026-12-23 12:52:29.75756779 +0100 +0100:0 2026-12-23 12:53:00.663451158 +0100 +0100:0 2026-12-23 12:53:30.762720931 +0100 +0100:0 
+
+==> local.exit <==
+sha256:8601c830b527f79a3a2f2f5a5666be62bc59eb39263577ee15275526175fe264 exited 0 false 2026-12-23T11:52:23.79972209Z 2026-12-23T11:53:40.218842841Z
+
+Focused Playwright process joined loopback namespace of the preceding disposable server.
+==> browser.cid <==
+86d61abc5fdcf8f0989d5ced0168fe91fdaadba7374c5da783cb6d430744d5c7
+
+==> browser.cmd <==
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c container:abff4f5a1470a15ffd0c933d8857fb0cb2d2fde29f98c293a4c4db844893df86 ["node","--no-maglev","--no-turbofan","node_modules/@playwright/test/cli.js","test","--config=e2e/qa01-package.config.ts","--grep","shared semantic surfaces:|Régression visuelle confiance et PWA|conserve les contrôles et contrastes","--workers=1","--retries=0","--update-snapshots=none","--reporter=list,json"]
+
+==> browser.state <==
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c exited 1 false 2026-12-23T11:52:46.804621928Z 2026-12-23T11:53:26.461812118Z
+8e3693fc0499af25163716e472d05e98f354f82860204c47f1e3b228e7d7b756  qa01-package.config.ts
+4a144b00b587be31b62f61c761d153a3a1c9c9e1309033d7a74d3076ec1b1928  build.log
+978faa4a4c6fa3d0ba456a9184139ea9a6a09dae9078c9cdcc47471928a93092  browser.log
+a111d846080d29ce9e7c15a75dfc3c16aa13c51d2b1f94e3d9580a09a0044f8e  packaged.json
+26ecc442e1e3b50992e1fbc5e0698b42c9213da8179c250fa8928109c91fb75c  results/visual-shared-semantic-surfaces-rose-chromium/trace.zip
+398d33dee78d98765ea7ed4d90799616dbf3b88140ac91117b0f11bd3d1c9445  results/visual-shared-semantic-surfaces-rose-chromium/error-context.md
+
+Offline report check (image/exit/OOM):
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false
+Native results, one attempt per ID/project/index, zero retries and no snapshot updates: {'expected': 18, 'unexpected': 1}
+8324bb52c49185e48ff4-67349c0cbdf53fcfdf6c chromium 0 108 desktop-dark reste dans la baseline AiHarness expected passed
+8324bb52c49185e48ff4-e9f93c26318c3da8162c chromium 0 108 desktop-light reste dans la baseline AiHarness expected passed
+8324bb52c49185e48ff4-d8f8c8664cacb51386aa chromium 0 108 tablet-dark reste dans la baseline AiHarness expected passed
+8324bb52c49185e48ff4-4f653ea5a1620b43d1be chromium 0 108 tablet-light reste dans la baseline AiHarness expected passed
+8324bb52c49185e48ff4-b41a5fa3c05b24adc1bf chromium 0 108 mobile-dark reste dans la baseline AiHarness expected passed
+8324bb52c49185e48ff4-d75e9adca2477f90fa5f chromium 0 108 mobile-light reste dans la baseline AiHarness expected passed
+8324bb52c49185e48ff4-9279466874f725ae3da3 chromium 0 315 desktop-dark conserve les contrôles et contrastes expected passed
+8324bb52c49185e48ff4-63d4d33b5c995fb670b3 chromium 0 315 desktop-light conserve les contrôles et contrastes expected passed
+8324bb52c49185e48ff4-bf812bc01b271ae6383b chromium 0 315 tablet-dark conserve les contrôles et contrastes expected passed
+8324bb52c49185e48ff4-a1bba5431ae1ff7290ff chromium 0 315 tablet-light conserve les contrôles et contrastes expected passed
+8324bb52c49185e48ff4-0664847bab86a09a7cbc chromium 0 315 mobile-dark conserve les contrôles et contrastes expected passed
+8324bb52c49185e48ff4-cf921e59709522d2a666 chromium 0 315 mobile-light conserve les contrôles et contrastes expected passed
+8324bb52c49185e48ff4-d989ab17b6b3aa701877 chromium 0 38 shared semantic surfaces: light expected passed
+8324bb52c49185e48ff4-019aad5953349ace64ab chromium 0 38 shared semantic surfaces: dark expected passed
+8324bb52c49185e48ff4-4611de3eeb6f30443495 chromium 0 38 shared semantic surfaces: mist expected passed
+8324bb52c49185e48ff4-ce0c50d83d399d99245d chromium 0 38 shared semantic surfaces: rose unexpected failed
+Error: locator.evaluateAll: Target crashed 
+8324bb52c49185e48ff4-081e058be48df7c0443b chromium 0 38 shared semantic surfaces: pine expected passed
+8324bb52c49185e48ff4-fa3d963dc243ef4c1577 chromium 0 38 shared semantic surfaces: system-light expected passed
+8324bb52c49185e48ff4-f7ad7857b7467bb1d536 chromium 0 38 shared semantic surfaces: system-dark expected passed
+call@1003 getAttribute .tool-block >> nth=-1  2.5 ms
+call@1005 click .tool-block >> nth=-1 >> summary  43.4 ms
+call@1007 expect .tool-block >> nth=-1 >> [class^="ansi-"]  3.5 ms
+call@1011 fulfill None  0.7 ms
+call@1009 evalOnSelectorAll .tool-block >> nth=-1 >> [class^="ansi-"] Target crashed  4188.7 ms
+Screenshot calls in failing page trace: 0

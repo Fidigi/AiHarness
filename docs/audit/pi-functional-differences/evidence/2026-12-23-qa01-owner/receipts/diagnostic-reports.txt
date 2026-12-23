@@ -1,0 +1,75 @@
+==> review.log <==
+E2E_EXPORT_INCOMPLETE: keep native failure and available bounded diagnostics; never infer complete reports.
+diagnostic collector exit 1
+test-results/e2e-suites.json: OK
+test-results/demo/report.json: OK
+test-results/interactions/report.json: OK
+test-results/linked/report.json: OK
+test-results/locale/report.json: OK
+test-results/pane/report.json: OK
+test-results/title/report.json: OK
+test-results/workspace/report.json: OK
+playwright-report/demo/index.html: OK
+playwright-report/interactions/index.html: OK
+playwright-report/linked/index.html: OK
+playwright-report/locale/index.html: OK
+playwright-report/pane/index.html: OK
+playwright-report/title/index.html: OK
+playwright-report/workspace/index.html: OK
+
+==> review-spacing.log <==
+E2E_EXPORT_INCOMPLETE: keep native failure and available bounded diagnostics; never infer complete reports.
+diagnostic collector exit 1
+test-results/e2e-suites.json: OK
+test-results/demo/report.json: OK
+test-results/interactions/report.json: OK
+test-results/linked/report.json: OK
+test-results/locale/report.json: OK
+test-results/pane/report.json: OK
+test-results/progress/report.json: OK
+test-results/title/report.json: OK
+test-results/workspace/report.json: OK
+playwright-report/demo/index.html: OK
+playwright-report/interactions/index.html: OK
+playwright-report/linked/index.html: OK
+playwright-report/locale/index.html: OK
+playwright-report/pane/index.html: OK
+playwright-report/progress/index.html: OK
+playwright-report/title/index.html: OK
+playwright-report/workspace/index.html: OK
+
+==> owner-receipts/original.sha256 <==
+85eb0a1b816f97c186870a61963ff14e36300f2f81c795b15778d40ebf15daf3  test-results/e2e-suites.json
+68786efccc651bf56c8378c44d93eebd06b7e4223a369a4dfffde7285889043e  test-results/demo/report.json
+e6efbdc94b4494b8d5a376e49d5276d56398219645ba536887f79baa768d8ef9  test-results/interactions/report.json
+1589fe46a42845163cd12b4a722c8ba14134813a46827b989a4736d39394ceae  test-results/linked/report.json
+957747ff43a27563b126c815a4c5ee1dc6a8105d8bcf5e2556787be76ff4d3bb  test-results/locale/report.json
+bc80852ff38065dd66332c8a8c957c6d9024b7ec4651d59897e400b9937face9  test-results/pane/report.json
+59704376e2a5725f76c154948178afdc173b82251fddbfd197bcf19dd9960428  test-results/title/report.json
+f3396a2495728b6c6403b353e7b95466a86940da565bdf17218de2cdcac962d8  test-results/workspace/report.json
+9caba171c56d03245f5af57a7a15271d4390317404b1d15df1b9a89590bab640  playwright-report/demo/index.html
+c5b8277d749f6a612f02ea8784ecce167049a24c21d488e5200dcdf26dd5c9c6  playwright-report/interactions/index.html
+8c0babbcedc6e8135ec9530b256995005a3ffc30f3b7bc46357e07e17f724a5d  playwright-report/linked/index.html
+a3e07fe86c3a055da14117766e95e171fdc6db37a326c0e4df04b6d7a004bf95  playwright-report/locale/index.html
+cd2d80385c280315639d50be62a475a5a1332b366aa978d63113b5940f3669dc  playwright-report/pane/index.html
+b97fea84d37479fc6dd73b8fb0201128f805de8caff1bf71dec53415be13ca84  playwright-report/title/index.html
+34c893d7e1aae2fb3a9fe58cae90f24bedbbff1efaa23b24e28e99b46b24eabe  playwright-report/workspace/index.html
+
+==> spacing-receipts/original.sha256 <==
+4ec919ec76251a2b785a31f12bf0cc69f253d5d82e81f0ded7cb1a5dbc0d9f6e  test-results/e2e-suites.json
+2ef9f09be0fc0f403213605f457b3f9597e3ec3e06b25a96f77a016de8aa1a08  test-results/demo/report.json
+9a86e6b3671d65ceed3e12a7bf99de6db0c0b2ca60fb4c3362e363db2bfb92ab  test-results/interactions/report.json
+df0413f5eba56460521c26e5e90e11224cd4575aaa73571a6b5ba1d17da79efc  test-results/linked/report.json
+1accbe76be308305bd56bdafd3345d37e62fffd1484dac61f57bc1386818584e  test-results/locale/report.json
+2ed558a6a158693623df77bfabda11e750cca8f763090ae12239d89bc0fad3ba  test-results/pane/report.json
+f4f6e5f57c4975c58fb83642e6332a94a265b87d31e2b972949a8c27fc526f8f  test-results/progress/report.json
+6c9e6856ec8c8d7286ccda4d50f317425835fb89a78ed990e2e7166a6c3c1ddd  test-results/title/report.json
+2c6ce5965106b5bf74fc0f7a29c33d50e4438289a91a2bd909fb07517d83b1c5  test-results/workspace/report.json
+bcac58e6777359f593b9319cac1c922c4b271f92aee3f2517aa94d28df40dc4c  playwright-report/demo/index.html
+24fb3db0624e3d8a32b6bddd2cd6b91dc2f69380a2465a0df27772c3adbdbe34  playwright-report/interactions/index.html
+2e856af169e4032d17a8005eb9c426a4c0bc0bbc948f0709696fef39fb1dc7d0  playwright-report/linked/index.html
+b11e66c495b5f4d907c3b950f615a1f23f8339a3cb95f17cc57b16c43c89fdee  playwright-report/locale/index.html
+ead38442d85f1606546e510053888a25e178137943d0abfac15555534f0018f9  playwright-report/pane/index.html
+4a0e9f52da4a2f788aa8fcc9de316081fd02132374835bfe7dc1e32bebf463bf  playwright-report/progress/index.html
+29a92d396c83254fcb0036c42890afd3d1b76c3ccea398d8a9829ae4c03d3865  playwright-report/title/index.html
+148421f2a79f13afcb11eef6bc84dde3df7d719e8aff769ceeebc01f7a7bfe65  playwright-report/workspace/index.html

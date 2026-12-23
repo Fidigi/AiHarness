@@ -29,7 +29,8 @@ for (const scenario of [
     await writeFile(path.join(cwd, 'data.csv'), csv);
     await writeFile(path.join(cwd, 'data.tsv'), 'name\tvalue\nTSV\t=SUM(1,2)\n');
     await writeFile(path.join(cwd, 'report.docx'), docxDocument());
-    await writeFile(path.join(cwd, 'report.pdf'), pdfDocument());
+    // Keep the PDF pager test scrollable even when the phone reader uses the full height.
+    await writeFile(path.join(cwd, 'report.pdf'), pdfDocument(2, width === 390 ? 720 : 200));
     await writeFile(path.join(cwd, 'bad.docx'), 'PRIVATE-DOCX-PARSER-DETAIL');
     const unicodeHtml = '<script>window.fileEncodingExecuted=true</script>';
     const unicodeText = `Journal Windows 😀\n${unicodeHtml}\n`
@@ -166,19 +167,7 @@ for (const scenario of [
             textVisible: text.top >= pager.bottom && text.bottom <= frame.bottom + 1,
           };
         })).toEqual({ singleRow: true, widthFits: true, targets: true, textVisible: true });
-        const explorerHeader = explorer.locator('header');
-        expect(await explorerHeader.evaluate(element => {
-          const frame = element.getBoundingClientRect();
-          const buttons = [...element.querySelectorAll('button')];
-          const top = buttons[0]!.getBoundingClientRect().top;
-          return buttons.map(button => {
-            const box = button.getBoundingClientRect();
-            return Math.abs(box.top - top) < 1 && box.left >= frame.left && box.right <= frame.right
-              && Math.min(box.width, box.height) >= 44
-              && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-          });
-        })).toEqual([true, true, true, true, true]);
-
+        await expect(explorer).toBeHidden();
         const address = page.url();
         const notice = page.locator('.pwa-status');
         await expect(notice).toHaveCount(0);
@@ -227,6 +216,24 @@ for (const scenario of [
           expect(fileRequests).toEqual([]);
         } finally { await page.context().setOffline(false); }
         await expect(notice).toHaveCount(0);
+        await panel.getByRole('button', { name: locale === 'fr' ? 'Retour aux fichiers' : 'Back to files', exact: true }).press('Enter');
+        const explorerHeader = explorer.locator('header');
+        await expect(explorerHeader).toBeVisible();
+        for (const phoneWidth of [320, 390]) {
+          await page.setViewportSize({ width: phoneWidth, height: 640 });
+          expect(await explorerHeader.evaluate((element, singleRow) => {
+            const frame = element.getBoundingClientRect();
+            const buttons = [...element.querySelectorAll('button')];
+            const top = buttons[0]!.getBoundingClientRect().top;
+            return buttons.map(button => {
+              const box = button.getBoundingClientRect();
+              const row = singleRow ? top : button.parentElement!.firstElementChild!.getBoundingClientRect().top;
+              return Math.abs(box.top - row) < 1 && box.left >= frame.left && box.right <= frame.right
+                && Math.min(box.width, box.height) >= 44
+                && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+            });
+          }, phoneWidth === 390)).toEqual([true, true, true, true, true, true]);
+        }
       }
     } finally {
       await touch?.send('Emulation.setTouchEmulationEnabled', { enabled: false });
@@ -544,6 +551,10 @@ for (const scenario of [
       await hit(omega).press('Enter');
       await expect(panel.locator('.viewer-path')).toHaveText(omega);
       await expect(panel.locator('.source-view')).toContainText('Exact omega evidence.');
+      if (fr) {
+        await panel.getByRole('button', { name: 'Retour aux fichiers', exact: true }).press('Enter');
+        await expect(hit(omega)).toBeFocused();
+      }
       await rename(path.join(cwd, alpha), path.join(cwd, beta));
       await refresh.press('Enter');
       await expect(hit(beta)).toBeVisible();
@@ -558,7 +569,9 @@ for (const scenario of [
       await mention.click({ trial: true });
       await mention.press('Enter');
       await expect(draft).toHaveValue(`${unsent} @"${omega}" `);
-      await expect(panel.locator('.viewer-path')).toHaveText(omega);
+      if (fr) await expect(panel).toBeHidden();
+      await expect(page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', includeHidden: true })
+        .locator('.viewer-path')).toHaveText(omega);
       await expect(page).toHaveURL(address);
       expect(reads).toEqual([omega]);
       expect(writes).toEqual([]);

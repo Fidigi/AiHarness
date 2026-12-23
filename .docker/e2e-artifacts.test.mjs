@@ -28,7 +28,7 @@ async function probe(options = {}) {
     const partition = options.browserPilot?.partition ?? (options.partition ? { index: 2, total: 4 } : undefined);
     if (partition) {
       const owners = options.browserPilot?.owners ?? ['standard', 'linked'];
-      results = owners.map(name => ({ name, status: 0,
+      results = owners.map(name => ({ name, status: name === 'linked' ? options.exit ?? 0 : 0,
         ...(name === 'standard' && options.browserPilot ? { shard: options.browserPilot.standardShard } : {}) }));
       for (const name of owners) {
         const suffix = `partition-${partition.index}/${name}`;
@@ -38,13 +38,15 @@ async function probe(options = {}) {
         await writeFile(path.join(source, 'test-results', suffix, 'report.json'), report);
       }
       if (options.partition === 'missing') await rm(path.join(source, 'test-results/partition-2/linked/report.json'));
+      if (options.partition === 'missing-first') await rm(path.join(source, 'test-results/partition-2/standard/report.json'));
     }
     await writeFile(path.join(source, 'test-results/e2e-suites.json'), JSON.stringify({ status: options.exit ?? 0, results,
       attempt: attempt(), finished: true, plannedSuites: results.map(suite => suite.name), uninvokedSuites: [],
       phases: [{ kind: 'build', state: 'finished', status: 0, controllerWaitDurationMs: 1 },
         ...results.map(suite => ({ kind: 'browser', owner: suite.name, state: 'finished', status: suite.status, controllerWaitDurationMs: 1 }))],
       ...(partition ? { partition } : {}) }));
-    if (['missing-evidence', 'expected-failure', 'unexpected-pass'].includes(options.mode)) await writeFile(path.join(source, 'test-results/focused/report.json'), JSON.stringify({
+    const target = partition ? `partition-${partition.index}/linked` : 'focused';
+    if (['missing-evidence', 'expected-failure', 'unexpected-pass'].includes(options.mode)) await writeFile(path.join(source, 'test-results', target, 'report.json'), JSON.stringify({
       errors: [], stats: { expected: options.mode === 'expected-failure' ? 1 : 0,
         unexpected: options.mode === 'expected-failure' ? 0 : 1, skipped: 0, flaky: 0 },
       suites: [{ specs: [{ id: 'synthetic', tests: [{ projectName: 'chromium',
@@ -249,6 +251,16 @@ test('a rejected source tree is not copied even if a transport could flatten its
 });
 test('every owning suite in a partition needs its own native JSON and HTML', async () => {
   assert.equal((await probe({partition:'complete'})).code,0);assert.equal((await probe({partition:'missing'})).code,2);
+  const partial = await probe({ partition: 'missing-first' });
+  assert.equal(partial.code, 2);
+  assert.equal(partial.receipt.requiredReports, false);
+  assert.equal(partial.receipt.exportFailed, true);
+  assert.equal(partial.accounting.complete, false);
+  assert.deepEqual(partial.accounting.unaccountedSuites, ['standard']);
+  assert.deepEqual(partial.accounting.suites.map(suite => suite.name), ['linked']);
+  assert.equal(partial.accounting.suites[0].nativeDispositions.expected, 1);
+  assert.equal(partial.accounting.plannedCases, null);
+  assert.equal(partial.accounting.unreportedCases, null);
 });
 test('missing host GNU tar fails before build, container creation or output removal', async () => {
   const result=await probe({noTar:true});assert.equal(result.code,2);assert.deepEqual(result.calls,[]);
@@ -258,6 +270,12 @@ test('missing referenced first-failure trace or screenshot is explicit, never co
   assert.equal(result.receipt.runnerExitCode,1);assert.equal(result.receipt.finalExitCode,1);
   assert.equal(result.receipt.requiredReports,true);assert.equal(result.receipt.exportFailed,true);
   assert.deepEqual(result.receipt.failureEvidence,{available:0,unavailable:2});
+  const partial = await probe({ partition: 'missing-first', exit: 1, mode: 'missing-evidence' });
+  assert.equal(partial.code, 2);
+  assert.equal(partial.receipt.finalExitCode, 1);
+  assert.deepEqual(partial.accounting.unaccountedSuites, ['standard']);
+  assert.equal(partial.accounting.suites[0].nativeDispositions.unexpected, 1);
+  assert.deepEqual(partial.receipt.failureEvidence, { available: 0, unavailable: 2 });
   const expected=await probe({mode:'expected-failure'});assert.equal(expected.code,0);
   assert.deepEqual(expected.receipt.failureEvidence,{available:0,unavailable:0});
   const unexpected=await probe({mode:'unexpected-pass',exit:1});assert.equal(unexpected.receipt.exportFailed,true);

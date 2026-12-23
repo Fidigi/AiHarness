@@ -3,6 +3,36 @@ import { installMockApi, mockSession } from './fixtures/mock-api';
 
 // Frontend-only admission/lifetime controls; real parsing/storage is covered in
 // file-previews-live.spec.ts and the owning HTTP/parser tests.
+test.describe('phone reader', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('uses the viewport and returns to the exact explorer row without another read', async ({ page }, testInfo) => {
+    const api = await installMockApi(page, { sessions: [mockSession('phone-reader', 'Phone reader')], workspaceFiles: [
+      { path: 'review.md', content: '# Review notes', language: 'markdown' },
+    ] });
+    await page.goto('/chat/phone-reader?cwd=%2Fworkspace');
+    const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await draft.fill('Keep this draft');
+    await page.getByRole('button', { name: 'Workspace explorer', exact: true }).tap();
+    const tree = page.getByRole('region', { name: 'Workspace explorer', exact: true });
+    const row = tree.getByRole('button', { name: 'review.md', exact: true });
+    await row.tap();
+    const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
+    const back = reader.getByRole('button', { name: 'Back to files', exact: true });
+    await expect(reader).toBeVisible();
+    await expect(tree).toBeHidden();
+    await expect(back).toBeFocused();
+    expect(await reader.boundingBox()).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
+    await expect(reader.getByText('Review notes', { exact: false }).last()).toBeInViewport();
+    await page.screenshot({ path: testInfo.outputPath('phone-reader.png'), animations: 'disabled', caret: 'hide' });
+    await back.press('Escape');
+    await expect(reader).toBeHidden();
+    await expect(row).toBeFocused();
+    await expect(draft).toHaveValue('Keep this draft');
+    await expect(page).toHaveURL(/\/chat\/phone-reader\?cwd=%2Fworkspace$/);
+    expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(1);
+  });
+});
+
 test('file tabs are bounded, keyboard navigable and distinguish identical basenames', async ({ page }) => {
   const api = await installMockApi(page, { sessions: [mockSession('file-tabs', 'File tabs')], workspaceFiles: [
     ...Array.from({ length: 9 }, (_, index) => ({ path: `file-${index + 1}.csv`, content: index ? 'name,value\ncurrent,data' : Array(501).fill('too many rows').join('\n') })),

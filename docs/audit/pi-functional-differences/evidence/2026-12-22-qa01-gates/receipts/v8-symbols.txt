@@ -1,0 +1,15 @@
+v24.15.0 V8 13.6.233.17-node.48
+node::NodePlatform::GetStackTracePrinter()::{lambda()#1}::_FUN()
+node_platform.cc:?
+V8_Fatal(char const*, ...)
+??:?
+v8::internal::ConcurrentMarking::RunMajor(v8::JobDelegate*, v8::base::EnumSet<v8::internal::CodeFlushMode, int>, unsigned int, bool)
+:?
+v8::internal::ConcurrentMarking::JobTaskMajor::Run(v8::JobDelegate*)
+:?
+v8::platform::DefaultJobWorker::Run()
+:?
+node::(anonymous namespace)::PlatformWorkerThread(void*)
+node_platform.cc:?
+  --concurrent-marking (use concurrent marking)
+        type: bool  default: --concurrent-marking

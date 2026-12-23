@@ -1,0 +1,27 @@
+==> table-preview.state <==
+sha256:bbd35734b39f12cfce1839ff4a8a669ecb8e31a6d52939a610b23e312c8dc2a0 0 false 2026-12-23T08:58:11.640643437Z 2026-12-23T08:59:28.769096189Z
+
+==> table-preview.log <==
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+TABLE_PREVIEW {"mobile":false,"theme":"light","before":{"width":132.453125,"height":76.5625,"font":"16px","left":230,"right":362.453125,"tableArea":820,"documentWidth":1280,"logWidth":1000,"logScrollWidth":1000,"logHeight":1080,"localScroll":0},"after":{"width":818,"height":74.5625,"font":"16px","left":231,"right":1049,"tableArea":818,"documentWidth":1280,"logWidth":1000,"logScrollWidth":1000,"logHeight":1066,"localScroll":0}}
+WIDE_PREVIEW {"mobile":false,"theme":"light","overflow":{"scroll":362,"log":0,"root":0}}
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading desktop light (2.6s)
+TABLE_PREVIEW {"mobile":false,"theme":"dark","before":{"width":132.453125,"height":76.5625,"font":"16px","left":230,"right":362.453125,"tableArea":820,"documentWidth":1280,"logWidth":1000,"logScrollWidth":1000,"logHeight":1080,"localScroll":0},"after":{"width":818,"height":74.5625,"font":"16px","left":231,"right":1049,"tableArea":818,"documentWidth":1280,"logWidth":1000,"logScrollWidth":1000,"logHeight":1066,"localScroll":0}}
+WIDE_PREVIEW {"mobile":false,"theme":"dark","overflow":{"scroll":362,"log":0,"root":0}}
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading desktop dark (2.5s)
+TABLE_PREVIEW {"mobile":true,"theme":"light","before":{"width":132.453125,"height":76.5625,"font":"16px","left":16,"right":148.453125,"tableArea":358,"documentWidth":390,"logWidth":390,"logScrollWidth":390,"logHeight":1178,"localScroll":0},"after":{"width":356,"height":74.5625,"font":"16px","left":17,"right":373,"tableArea":356,"documentWidth":390,"logWidth":390,"logScrollWidth":390,"logHeight":1164,"localScroll":0}}
+WIDE_PREVIEW {"mobile":true,"theme":"light","overflow":{"scroll":824,"log":0,"root":0}}
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile light (2.9s)
+TABLE_PREVIEW {"mobile":true,"theme":"dark","before":{"width":132.453125,"height":76.5625,"font":"16px","left":16,"right":148.453125,"tableArea":358,"documentWidth":390,"logWidth":390,"logScrollWidth":390,"logHeight":1178,"localScroll":0},"after":{"width":356,"height":74.5625,"font":"16px","left":17,"right":373,"tableArea":356,"documentWidth":390,"logWidth":390,"logScrollWidth":390,"logHeight":1164,"localScroll":0}}
+WIDE_PREVIEW {"mobile":true,"theme":"dark","overflow":{"scroll":824,"log":0,"root":0}}
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile dark (2.4s)
+
+  4 passed (1.3m)
+105a035ddfd4c87d989ba5059558de240ba9f39df0503d71893cf3d817649f02  table-preview-results/conversation-live-native-rich-reading-desktop-dark-chromium/proposed-table.png
+57b19a09540a2cec3f7ec9762af713b532c7f8a574efcf91388b7de467b15a93  table-preview-results/conversation-live-native-rich-reading-desktop-light-chromium/proposed-table.png
+ff00b666166f3fb4af6d2891dd10dd056c44a7ec28b0548da3d7978953c71f45  table-preview-results/conversation-live-native-rich-reading-mobile-dark-chromium/proposed-table.png
+36393034f5240847c3fd3feacbe88ff877454d17056978514a77796f7f543b4f  table-preview-results/conversation-live-native-rich-reading-mobile-light-chromium/proposed-table.png

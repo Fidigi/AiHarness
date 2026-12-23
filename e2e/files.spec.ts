@@ -1,6 +1,10 @@
-import { expect, test } from './fixtures/test-budget';
+import { expect, test, type Page } from './fixtures/test-budget';
 import { expectContrast as expectReaderContrast } from './fixtures/contrast';
 import { installMockApi, mockSession } from './fixtures/mock-api';
+
+const backToFiles = (page: Page, fr: boolean) => page.getByRole('button', {
+  name: fr ? 'Retour aux fichiers' : 'Back to files', exact: true,
+}).press('Enter');
 
 test.describe('Explorer, Git et viewer', () => {
   test('affiche badges/diffs/aperçus, ouvre les liens file: à la ligne et importe un fichier', async ({ page }) => {
@@ -346,6 +350,7 @@ for (const [locale, width, height, theme] of [
     } else await file.press('Enter');
     const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
     await expect(reader.locator('.viewer-content')).toContainText('export const summary = "exact source";');
+    if (touch) await backToFiles(page, fr);
     await expect(page).toHaveURL(address);
     await expect(composer).toHaveValue('Draft — à conserver');
     expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
@@ -410,6 +415,7 @@ for (const [locale, width, height, theme] of [
     const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
     await expect(reader.getByRole('tab', { name: path, exact: true, selected: true })).toBeVisible();
     await expect(reader.locator('#source-line-2.target-line')).toContainText('export const line = 2;');
+    if (touch) await backToFiles(page, fr);
     expect(api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/content')).toHaveLength(1);
     await expect(page).toHaveURL(address);
     await expect(draft).toHaveValue('Draft — à conserver');
@@ -501,6 +507,7 @@ for (const [locale, width, height, theme] of [
       expect(await metadata.textContent()).toBe(yaml);
       expect(reads()).toHaveLength(1);
     } else expect(await markerFits()).toBe(true);
+    if (touch) await backToFiles(page, fr);
     await expect(page).toHaveURL(address);
     await expect(composer).toHaveValue('Draft — à conserver');
     expect(reads()).toHaveLength(loaded);
@@ -565,7 +572,10 @@ for (const [locale, width, height, theme] of [
       expect(reads()).toHaveLength(1);
       await page.keyboard.press('Escape');
       await expect(reader).toBeHidden();
+      await expect(explorer.locator('.file-name[aria-current="true"]')).toBeFocused();
       const files = page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+      await expect(files).toHaveAttribute('aria-expanded', 'true');
+      await page.keyboard.press('Escape');
       await expect(files).toBeFocused();
       await expect(files).toHaveAttribute('aria-expanded', 'false');
     }
@@ -602,6 +612,7 @@ for (const [locale, width, height, theme] of [
     const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
     const tab = reader.getByRole('tab', { name: 'notes.txt', exact: true, selected: true });
     await expect(tab).toBeVisible();
+    if (width === 390) await backToFiles(page, fr);
     const explorer = page.getByRole('region', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
     const search = explorer.getByRole('searchbox', { name: fr ? 'Rechercher des fichiers' : 'Search files', exact: true });
     await expect(search).toBeInViewport({ ratio: 1 });
@@ -631,8 +642,14 @@ for (const [locale, width, height, theme] of [
     await expect(search).toHaveValue('notes');
     await expect(explorer.getByRole('button', { name: 'notes.txt', exact: true })).toHaveAttribute('aria-current', 'true');
     await expect(result).toHaveCount(0);
-    await expect(tab).toBeVisible();
-    await expect(reader.locator('.viewer-content')).toContainText('Keep this file open.');
+    if (width === 390) {
+      await expect(reader).toBeHidden();
+      await expect(page.locator('.workspace-reader [role="tab"][aria-selected="true"]')).toHaveText('notes.txt');
+      await expect(page.locator('.workspace-reader .viewer-content')).toContainText('Keep this file open.');
+    } else {
+      await expect(tab).toBeVisible();
+      await expect(reader.locator('.viewer-content')).toContainText('Keep this file open.');
+    }
     expect(api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/content')).toHaveLength(1);
     await expect(page).toHaveURL(address);
     await expect(draft).toHaveValue('Draft — à conserver');
@@ -703,6 +720,7 @@ for (const [locale, width, height, theme] of [
     await expect(reader.getByRole('tab', { name: 'notes.txt', selected: true, exact: true })).toBeVisible();
     await source.press('Enter');
     await expect(reader.locator('.viewer-content')).toContainText('Exact source.');
+    if (touch) await backToFiles(page, fr);
     expect(api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/git/diff')).toHaveLength(1);
     await expect(page).toHaveURL(address);
     await expect(draft).toHaveValue('Draft — à conserver');
@@ -747,10 +765,11 @@ for (const [locale, width, theme] of [['en', 390, 'dark'], ['fr', 320, 'light']]
       const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
       await diff.tap({ position: { x: diffBox.width - 3, y: diffBox.height / 2 } });
       await expect(reader.locator('.diff-view .added')).toHaveText('+New notes');
+      await backToFiles(page, fr);
       await expect(draft).toHaveValue('Draft — été');
       await mention.tap({ position: { x: 3, y: mentionBox.height / 2 } });
       await expect(draft).toHaveValue('Draft — été @docs/notes.txt ');
-      await expect(reader.locator('.diff-view .added')).toHaveText('+New notes');
+      await expect(page.locator('.workspace-reader .diff-view .added')).toHaveText('+New notes');
       await expect(page).toHaveURL(address);
       expect(api.requests.filter(r => r.path === '/api/files/git/diff')).toHaveLength(1);
       expect(api.requests.filter(r => r.path === '/api/agent/runs' || (r.path.startsWith('/api/files') && r.method !== 'GET'))).toEqual([]);
@@ -794,6 +813,7 @@ test.describe('touch file controls', () => {
       await expect(reader.locator('.syntax-string')).toBeVisible();
       await expect(reader).toHaveScreenshot(`reader-touch-${theme}.png`);
       await reader.getByRole('button', { name: 'Restore file viewer' }).tap();
+      await backToFiles(page, false);
       await expect(panel.getByRole('button', { name: 'Upload files', exact: true })).toBeVisible();
     });
   }

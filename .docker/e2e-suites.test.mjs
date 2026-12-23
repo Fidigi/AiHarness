@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { dedicatedSpecs, suites, ciPartitions, ciBrowserPilotPartitions, runE2e } from './e2e-suites.mjs';
@@ -248,8 +249,23 @@ for (const kind of ['signal', 'interrupt', 'nonzero', 'success', 'spawn-error'])
         await writeFile(path.join(bin, 'npm'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
         const cli = path.join(root, 'node_modules', '@playwright', 'test', 'cli.js');
         await mkdir(path.dirname(cli), { recursive: true });
-        await writeFile(cli, kind === 'signal' || kind === 'interrupt'
-          ? `process.kill(process.pid, '${kind === 'interrupt' ? 'SIGINT' : 'SIGTERM'}');`
+        if (kind === 'signal') {
+          // A detached preview can outlive a crashed Playwright owner and block the next suite.
+          await writeFile(path.join(root, 'preview.cjs'), `
+            const server = require('node:http').createServer();
+            server.listen(0, '127.0.0.1', () => console.log(server.address().port));
+            setTimeout(() => server.close(), 15000);
+          `);
+          await writeFile(cli, `
+            const preview = require('node:child_process').spawn(process.execPath, ['preview.cjs'],
+              { detached: true, stdio: ['ignore', 'pipe', 'ignore'] });
+            preview.stdout.once('data', port => {
+              require('node:fs').writeFileSync('preview.port', port);
+              process.kill(process.pid, 'SIGTERM');
+            });
+          `);
+        } else await writeFile(cli, kind === 'interrupt'
+          ? `process.kill(process.pid, 'SIGINT');`
           : `process.exit(${kind === 'success' ? 0 : 7});`);
       }
       const result = spawnSync(process.execPath, [path.resolve('.docker/e2e-suites.mjs'), '--config=synthetic.config.ts'], {
@@ -266,6 +282,13 @@ for (const kind of ['signal', 'interrupt', 'nonzero', 'success', 'spawn-error'])
       assert.equal(report.finished, true); assert.equal(report.attempt.contextValid, true);
       assert.ok(report.phases.every(phase => phase.state === 'finished' && Number.isFinite(phase.controllerWaitDurationMs) && phase.controllerWaitDurationMs >= 0));
       if (kind === 'spawn-error') assert.equal(report.results[0].spawnErrorCode, 'ENOENT');
+      if (kind === 'signal') {
+        const port = Number(await readFile(path.join(root, 'preview.port'), 'utf8'));
+        assert.ok(port > 0);
+        const next = createServer();
+        await new Promise((resolve, reject) => next.once('error', reject).listen(port, '127.0.0.1', resolve));
+        await new Promise(resolve => next.close(resolve));
+      }
       assert.ok(!JSON.stringify(report).includes(root));
       assert.ok(!JSON.stringify(report).includes('synthetic.config.ts'));
       assert.ok(!JSON.stringify(report).includes('PATH'));

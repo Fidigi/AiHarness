@@ -1,0 +1,8 @@
+// Deterministic allocation and integer check. No AiHarness modules or I/O.
+let rows = Array.from({length: 160000}, (_, i) => ({i, values: [i, i + 1, i + 2, i + 3]}));
+for (let round = 1; round <= 16; round++) {
+  rows = rows.map(({i, values}) => ({i, values: [values[0] + 1, values[1] + 1, values[2] + 1, values[3] + 1]}));
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].i !== i || rows[i].values[round % 4] !== i + round + round % 4) throw Error(`inconsistent row ${i} at ${round}`);
+  }
+}

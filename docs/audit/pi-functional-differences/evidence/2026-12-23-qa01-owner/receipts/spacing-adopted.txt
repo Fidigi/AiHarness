@@ -1,0 +1,16 @@
+f8b57dd46d181744d41162ca160d007d41bb798ea46a49b63eee432025083052  /tmp/aih-qa01-spacing.BrglB7/inputs.sha256
+sha256:074cf5ece20098b6f2e6184c55a2287572684eef8fd54e4d961446f81076f57e
+291695cf9bb43850c3006204ead04fb582f6c017082462e6791404118f340082  packages/web/src/components/ansi-output.css
+27a06345a55970a26f188df94037d24999068daea4428554a2859cc2a8c04c5b  e2e/chat.spec.ts
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  packages/core/src/sdk/README.md
+fc4fcae12c50b3618bfc039fd59e8a7929179adb26b2fcd830041e40bc161a0f  packages/web/src/agent.css
+f25022540bc61c12f21a08917b14fa0d77de0ed4d37ffea999326eb5396909af  packages/web/src/index.css
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  build-inputs/plantuml.jar
+Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+{ eagerGzip: 184314, limit: 184320 }
+START native mobile-light history
+mobile-light {"log":{"top":96.859375,"bottom":698.625,"marginBottom":"0px"},"scrollTop":7,"scrollHeight":609,"clientHeight":602,"first":{"top":105.859375,"bottom":124.46875,"marginBottom":"5.6px"},"last":{"top":634.375,"bottom":678.375,"marginBottom":"4.8px"},"form":{"top":698.625,"bottom":844,"marginBottom":"0px"}}
+native mobile-light-history OBSERVED 
+START native mobile-dark history
+mobile-dark {"log":{"top":96.859375,"bottom":698.625,"marginBottom":"0px"},"scrollTop":7,"scrollHeight":609,"clientHeight":602,"first":{"top":105.859375,"bottom":124.46875,"marginBottom":"5.6px"},"last":{"top":634.375,"bottom":678.375,"marginBottom":"4.8px"},"form":{"top":698.625,"bottom":844,"marginBottom":"0px"}}
+native mobile-dark-history OBSERVED 

@@ -1,0 +1,65 @@
+f086d455212a289aa48cd42b4715005330c9f90103d131e37c1fddce190d76e6  inputs.sha256
+509776be79c9fe7a142f0b3fcab3a7e4cbd6c3e387dbf1458b43ba81a03dac05  legend/inputs.sha256
+==> image.txt <==
+sha256:e4434613ce18af18b2c2698b9118e37ce8df3e778d736e9cd5c31b2bfd44f7b3
+
+==> types.exit <==
+2
+
+==> architecture.exit <==
+0
+
+==> unit.exit <==
+2
+
+==> accessibility.exit <==
+2
+
+==> image-hashes.txt <==
+d2242b6491226c709ca1066c504ff7a138bae40f1372d034c0fd3e3f99e12633  packages/web/src/settings.css
+c451aaf91ecfa0807db44f8d5f62a3d949aa322bd6f3cf2590e21b27eb7d5265  packages/web/src/themes.css
+b68cc588e717447a5fb53a4c5fdf9f7222fb07c61add544606f8639110f4fad9  packages/web/src/components/SettingsView.tsx
+03c7f1e7a43aa4a6dd20e66cb063b266c748df6ae756e8a2f1d3d7b3d6a64c60  e2e/visual.spec.ts
+4c8683a0aa03c03994a45ef5119ad02ff2297e0c3dd3f9876fe43508e59d0d06  e2e/settings-drafts.spec.ts
+4884983110acae5c8f4299ced8f1bab132c8f7ae243b6ab4e7e4d56e92c6f8c7  e2e/settings.spec.ts
+da0d3190e9236e0c1d052bc23eab44c7174d606cfd4b244b375f50604106e5f8  e2e/workspace-asset-load.spec.ts
+bf5eac080998ad6c554cc3aed66b3e01d5cc1dbc7c8c1757d826e314b0ee1270  tests/desktop-accessibility/settings.spec.ts
+90688aaf6aa40b72f32d32fe15cde6fc025d4c447524a927525d037470cb459a  e2e/visual.spec.ts-snapshots/theme-settings-dark-chromium-linux.png
+83809e4e42fda202ec2302111e68d9d6b53a1475592533afa43df37d52f3b3cd  e2e/visual.spec.ts-snapshots/theme-settings-light-chromium-linux.png
+2f20b129b4232d1117691c5597847962169ec05cfc5a03a7103fefd6a03112c3  e2e/visual.spec.ts-snapshots/theme-settings-mist-chromium-linux.png
+b77da49fd500d33874dc6d168e718faf6d008be1bc1937ab10dd5091756548fa  e2e/visual.spec.ts-snapshots/theme-settings-pine-chromium-linux.png
+fd17a4c014ac04f421d02ab7ae84ca906707b6bb2aa24578e5a8ed23d2e38911  e2e/visual.spec.ts-snapshots/theme-settings-rose-chromium-linux.png
+40dffe3f4b0ee0a992b1e271f6b616ae4b6520d8a579792766e836eb18b7053a  e2e/visual.spec.ts-snapshots/theme-settings-system-dark-chromium-linux.png
+571f53274ae3015cf09a269b9374504aff5aed683392a5dc4a2dae5431dae57a  e2e/visual.spec.ts-snapshots/theme-settings-system-light-chromium-linux.png
+20ad686d316c132fa0ba0131c9889fb9bf9161f05b550991d254113ae66b84e7  e2e/visual.spec.ts-snapshots/preferences-desktop-dark-chromium-linux.png
+b98edff6cda131613a8c18ec21b77ea39fb371fd100b163dcbb6eab454718c80  e2e/visual.spec.ts-snapshots/preferences-desktop-light-chromium-linux.png
+5259ae7a79fca9eb8491cb5c3977d396b616cdd659278b450d371abee7648eae  e2e/visual.spec.ts-snapshots/preferences-mobile-dark-chromium-linux.png
+2b1e50443cfb1b7d1f8c20b53b5d482fee3e1f5464ffd6ef5852672c5a9a7f16  e2e/visual.spec.ts-snapshots/preferences-mobile-light-chromium-linux.png
+03c38140ed6785fdb27823176bc479dc3138a8ef84f6ef2dd8afc581c46f9552  e2e/visual.spec.ts-snapshots/preferences-tablet-dark-chromium-linux.png
+c4e34bc05d998c0b2f1afb5c1f073e7084f68c3b7305077b272a56693b722c95  e2e/visual.spec.ts-snapshots/preferences-tablet-light-chromium-linux.png
+
+==> budget.txt <==
+Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+184301
+
+==> legend/image.txt <==
+sha256:9d6471829da54dbcb4915340266abd60db954977ce8d538c271135c0039abb98
+
+==> legend/types.exit <==
+0
+
+==> legend/unit.exit <==
+0
+  1844 legend-dist.sha256
+  1844 swatches-dist.sha256
+  3688 total
+27c52f2e98db3cefba9163cd0ed0ee935b6502b44c11e0becb19b219d8493ba9  legend-dist.sha256
+27c52f2e98db3cefba9163cd0ed0ee935b6502b44c11e0becb19b219d8493ba9  swatches-dist.sha256
+legend/inputs.sha256:60d790bd42d22262a35d2de4f76c57a4f8e654450545f538e66628c52b6d57b9  .docker/accessibility/native-zoom.py
+legend/inputs.sha256:0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  packages/core/src/sdk/README.md
+legend/inputs.sha256:0aba17205befff8b5b033f2ac68471cf3295903abc580315176e6315f2c976a3  packages/web/src/components/settings-locale.test.ts
+legend/inputs.sha256:71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  build-inputs/plantuml.jar
+inputs.sha256:979b48b9de8e19444d1f45bd5c186617b722d9dc4b9b16509a5fae0670327034  .docker/accessibility/native-zoom.py
+inputs.sha256:0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  packages/core/src/sdk/README.md
+inputs.sha256:c3709b2ff076482b331abb46e07da04a9c523d8e9b04dc098405c8576ea8043e  packages/web/src/components/settings-locale.test.ts
+inputs.sha256:71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  build-inputs/plantuml.jar

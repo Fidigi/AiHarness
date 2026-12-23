@@ -13,11 +13,11 @@ import { installViewportSignals, signals } from './fixtures/viewport-signals';
 // Real emitted Web, Express, disk extensions, Core and JSONL. Only the upstream
 // model is deterministic. Offline mode drops the browser transport, not the run.
 const test = budgetTest.extend<{ ownedReadBudget: void }>({
-  ownedReadBudget: [async ({ page }, use) => {
+  ownedReadBudget: [async ({ page, protectedReadReserve }, use) => {
     expect((await page.request.post(`${base}/api/auth/login`, { data: { token: 'web02-disposable' } })).ok()).toBe(true);
     // This is a separately timed fixture for the owned server, not an in-body
     // admission. Keep the 63s quota budget, 70s fixture and 60s body distinct.
-    await reserveQuota(page.request, base);
+    await reserveQuota(page.request, base, protectedReadReserve);
     await use();
   }, { auto: true, timeout: 70_000 }],
 });
@@ -553,8 +553,10 @@ test('project library follows exact checkout links and creates only a local proj
   await expect(emptyGroup.getByRole('link', { name: `Start a conversation in ${empty}`, exact: true })).toHaveAttribute('href', `/new?cwd=${encodeURIComponent(empty)}`);
   await library.getByRole('button', { name: path.basename(other), exact: true }).click();
   const group = library.locator('.library-project').filter({ has: page.getByRole('button', { name: path.basename(other), exact: true }) });
-  const link = group.locator('a.session-main').first();
-  await expect(link).toHaveAccessibleName(/Pinned.*Library destination/);
+  await expect(group.locator('a.session-main')).toHaveAccessibleName('Later unpinned conversation');
+  const pins = library.locator('.library-section').filter({ hasText: 'Pinned conversations' });
+  const link = pins.getByRole('link', { name: /Library destination/ });
+  await expect(link).toHaveAccessibleName(`${title} ${path.basename(other)}`);
   await expect(link).toHaveAttribute('href', `/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
   await composer.fill('Draft stays in the source checkout');
@@ -679,7 +681,9 @@ test('draft checkout transfer keeps model, thinking, attachment and the pre-exis
   expect(writes).toEqual([]);
 });
 
-test('parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact', async ({ page }, testInfo) => {
+// These multi-page journeys need more than the default 200 reads in one real server window.
+const longJourneyTest = test.extend({ protectedReadReserve: 290 });
+longJourneyTest('parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: 'dark' });
   const main = await checkoutRoot(page), aCwd = `${main}-feature-a`, linked = `${main}-feature-b`;
@@ -728,12 +732,13 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     expect(reply.status()).toBe(200);
     return reply.json();
   };
+  const beforeArchive = await organisation();
   const archive = await page.request.post(`${base}/api/sessions/ui-state`, { data: {
-    revision: (await organisation()).revision, change: { kind: 'families', ids: [older.id], archived: true },
+    revision: beforeArchive.revision, change: { kind: 'families', ids: [older.id], archived: true },
   } });
   expect(archive.status(), await archive.text()).toBe(200);
-  const archived = { id: older.id, pinned: false, archived: true };
-  expect((await archive.json()).state.families).toEqual([archived]);
+  const archived = (await archive.json()).state.families;
+  expect(archived).toEqual([...beforeArchive.families, { id: older.id, pinned: false, archived: true, archivedAt: expect.any(Number) }]);
   const otherCwd = await checkoutRoot(page);
   const otherWorkspace = await page.request.post(`${base}/api/workspaces/validate`, { data: { cwd: otherCwd } });
   expect(otherWorkspace.status()).toBe(200);
@@ -830,6 +835,15 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await expect(draft).toBeInViewport();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.screenshot({ path: testInfo.outputPath('parallel-a-files-terminal.png'), animations: 'disabled', caret: 'hide' });
+    const reader = page.locator('.workspace-panel.viewer-open');
+    const source = reader.getByText('Exact source A — été', { exact: true });
+    await page.getByRole('button', { name: 'File options', exact: true }).click();
+    await page.getByRole('button', { name: 'Open terminal in workspace tabs', exact: true }).click();
+    const strip = reader.getByRole('tablist', { name: 'Workspace tabs', exact: true });
+    const fileTab = strip.getByRole('tab', { name: 'checkout-probe.txt', exact: true });
+    const terminalTab = strip.getByRole('tab', { name: 'Terminal 1', exact: true });
+    await expect(fileTab).toHaveAttribute('aria-selected', 'true');
+    await expect(terminalTab).toBeVisible();
     const childTask = `history:${childKey}`;
     await gate(`${childKey}-finish`);
     const startedChild = await page.request.post(`${base}/api/subagents/runs`, { data: {
@@ -865,7 +879,10 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       await expect(draft).toHaveValue('Follow up in A only');
       await expect(draft).toBeInViewport();
       await expect(attachment).toHaveAttribute('src', png);
-      await expect(page.locator('.workspace-panel.viewer-open').getByText('Exact source A — été', { exact: true })).toBeInViewport();
+      const childTab = strip.getByRole('tab', { name: new RegExp(childKey) });
+      await expect(childTab).toHaveAttribute('aria-selected', 'true');
+      await expect(childTab).toBeInViewport();
+      await expect(source).toBeHidden();
       const childLog = childPane.getByRole('log');
       const logBox = (await childLog.boundingBox())!;
       expect(logBox.height).toBeGreaterThanOrEqual(64);
@@ -875,9 +892,18 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       await expect(childLog.getByText('Live reading prefix. Canonical reading complete.', { exact: true })).toBeInViewport({ ratio: 1 });
       await expect(childPane.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
       await page.screenshot({ path: testInfo.outputPath('parallel-a-child-preview.png'), animations: 'disabled', caret: 'hide' });
-      await page.keyboard.press('Escape');
+      await fileTab.press('Enter');
+      await expect(fileTab).toHaveAttribute('aria-selected', 'true');
+      await expect(source).toBeInViewport();
+      await terminalTab.press('Enter');
+      await expect(dock).toBeVisible();
+      expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+      await childTab.press('Enter');
+      await expect(childTab).toHaveAttribute('aria-selected', 'true');
+      await childPane.getByRole('button', { name: 'Close', exact: true }).press('Escape');
       await expect(childPane).toHaveCount(0);
-      await expect(family).toBeFocused();
+      await expect(fileTab).toBeFocused();
+      await expect(source).toBeInViewport();
       await expect(page).toHaveURL(address);
       expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
       expect(childReads).toEqual([{ limit: '80', expectedCwd: aCwd, expectedParentId: a.id }]);
@@ -966,14 +992,17 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       await expect(olderRow).toHaveCount(0);
       const organise = sidebar.locator('.sidebar-organisation > summary');
       await organise.click();
-      const includeArchived = sidebar.getByLabel('Inclure les archives', { exact: true });
-      await expect(includeArchived).not.toBeChecked();
-      await includeArchived.check();
+      const archives = sidebar.getByRole('button', { name: 'Archives', exact: true });
+      await expect(archives).toHaveAttribute('aria-pressed', 'false');
+      await archives.click();
+      await expect(archives).toHaveAttribute('aria-pressed', 'true');
       await olderRow.scrollIntoViewIfNeeded();
       await expect(olderRow).toBeInViewport({ ratio: 1 });
       await expect(olderRow.getByLabel('Archivée', { exact: true })).toBeVisible();
       await tab.screenshot({ path: testInfo.outputPath('parallel-b-archived-row.png'), animations: 'disabled', caret: 'hide' });
-      await includeArchived.uncheck();
+      const projects = sidebar.getByRole('button', { name: 'Projets', exact: true });
+      await projects.click();
+      await expect(projects).toHaveAttribute('aria-pressed', 'true');
       await expect(olderRow).toHaveCount(0);
       await organise.click();
       const reads: Array<Record<string, string>> = [], detourDispatches: string[] = [];
@@ -1029,7 +1058,7 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       await tab.getByRole('button', { name: 'Arrêter le modèle', exact: true }).click();
       await expect.poll(async () => (await state(page, b.id)).run.phase).toBe('stopped');
     } finally { await tab.close(); }
-    expect((await organisation()).families).toEqual([archived]);
+    expect((await organisation()).families).toEqual(archived);
     expect(await readFile(olderJournal)).toEqual(olderBytes);
     await expect(draft).toHaveValue('Follow up in A only');
     expect((await state(page, a.id)).run.phase).toBe('streaming');
@@ -1157,11 +1186,10 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await page.getByRole('button', { name: 'Create worktree', exact: true }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Use without trusting' }).click();
     await expect.poll(() => new URL(page.url()).searchParams.get('cwd')).toBe(`${aCwd}-review-next`);
-    expect((await state(page, a.id)).run).toMatchObject({ phase: 'streaming', cwd: aCwd });
-    expect((await state(page, b.id)).run).toMatchObject({ phase: 'stopped', cwd: linked });
-    await page.goto(`${base}/chat/${a.id}?cwd=${encodeURIComponent(aCwd)}`);
-    await expect(draft).toHaveValue('Follow up in A only'); await expect(attachment).toHaveAttribute('src', png);
     expect((await state(page, a.id)).run).toMatchObject({ id: runIds.get(a.id), phase: 'streaming', cwd: aCwd });
+    expect((await state(page, b.id)).run).toMatchObject({ phase: 'stopped', cwd: linked });
+    // Observe settlement before returning to A; the draft and attachment are
+    // checked on that return and again after the deliberate reload below.
     await page.goto(`${base}/chat/${observer.id}?cwd=${encodeURIComponent(aCwd)}`);
     await openNavigation(page); await draft.fill('Unchanged while A settles');
     const sourceRow = page.getByRole('link', { name: /Parallel A/ });
@@ -1171,7 +1199,13 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await gate(`${a.id}-finish`);
     const unread = sourceRow.getByRole('img', { name: 'Unread activity' }); await expect(unread).toBeVisible();
     await expect(draft).toHaveValue('Unchanged while A settles');
-    await sourceRow.click(); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
+    await sourceRow.click();
+    const reply = page.getByRole('log').getByText('Live reading prefix. Canonical reading complete.', { exact: true });
+    await expect(reply).toHaveCount(1);
+    // The restored reading position can precede the reply that arrived while away.
+    const latest = page.getByRole('button', { name: 'Back to bottom', exact: true });
+    if (await latest.isVisible()) await latest.click();
+    await expect(reply).toBeInViewport();
     await expect(unread).toHaveCount(0); await expect(draft).toHaveValue('Follow up in A only');
     await expect(attachment).toHaveAttribute('src', png);
     await page.reload();
@@ -1179,7 +1213,6 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await openNavigation(page);
     await expect(sourceRow).toBeInViewport();
     await expect(sourceRow).toHaveAttribute('aria-current', 'page');
-    const reply = page.getByRole('log').getByText('Live reading prefix. Canonical reading complete.', { exact: true });
     await expect(reply).toHaveCount(1);
     await expect(reply).toBeInViewport();
     await expect(unread).toHaveCount(0);
@@ -1375,7 +1408,7 @@ test('side draft survives a second tab closing and restoring its own side tabs',
   } finally { await peer.close(); }
 });
 
-test('side draft survives visiting another conversation and returning to the parent', async ({ page }, testInfo) => {
+longJourneyTest('side draft survives visiting another conversation and returning to the parent', async ({ page }, testInfo) => {
   const otherCwd = await mkdtemp(path.join(root, 'side-view-project-'));
   expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: otherCwd, confirm: true } })).ok()).toBe(true);
   const parent = await create(page), other = await create(page, 'Other parent', otherCwd);
@@ -1472,10 +1505,18 @@ async function openNavigation(page: Page) {
 }
 async function begin(page: Page, mode: string, composerName = 'Message composer') {
   const session = await create(page); const key = session.id;
+  if (mode === 'webcard') {
+    await (await getSessionManager()).addMessage(key, { role: 'assistant', content: 'Earlier review. '.repeat(240) });
+  }
   const connections: string[] = [];
   page.on('request', request => { if (request.url().includes(`/api/agent/sessions/${session.id}/events?`)) connections.push(request.url()); });
   await page.goto(`${base}/chat/${session.id}?cwd=${encodeURIComponent(cwd)}`);
-  await expect(page.getByRole('textbox', { name: composerName, exact: true })).toBeVisible();
+  const composer = page.getByRole('textbox', { name: composerName, exact: true });
+  await expect(composer).toBeVisible();
+  if (mode === 'webcard') {
+    await expect.poll(() => page.getByRole('log').evaluate(log => log.scrollTop > 0 && log.scrollHeight - log.clientHeight - log.scrollTop < 1)).toBe(true);
+    await composer.focus();
+  }
   const response = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: session.id, cwd,
     provider: 'reading-upstream', model: 'reading-model', input: `${mode}:${key}`, toolPreset: 'full', autoCompaction: false, maxRetries: mode === 'retry' ? 2 : 0 } });
   expect(response.status(), await response.text()).toBe(202);
@@ -1485,6 +1526,8 @@ async function begin(page: Page, mode: string, composerName = 'Message composer'
 for (const [locale, theme, width] of [['en', 'dark', 1440], ['fr', 'light', 390]] as const) test.describe(`installed Web component ${locale}`, () => {
   const fr = locale === 'fr';
   test.use({ viewport: { width, height: 900 }, colorScheme: theme, hasTouch: fr, isMobile: fr });
+  // The desktop case holds the real module request across a reader scroll.
+  if (!fr) test.use({ serviceWorkers: 'block' });
   test('runs an isolated tool card, floating command and nonblocking command tab', async ({ page }, testInfo) => {
     await page.addInitScript(locale => { if (window === window.top) localStorage.setItem('ai-harness-locale', locale); }, locale);
     const source = path.join(cwd, `web-component-${locale}`), name = `browser-components-${locale}`;
@@ -1558,6 +1601,25 @@ export function mount({render}) {
       await expect(tool.getByText(`Kind tool count 0 scheme ${theme}`)).toBeVisible();
       const card = page.getByRole('log').getByRole('region', { name: 'Review Web card', exact: true });
       await expect(card).toHaveAttribute('data-tool-call', 'web-review-call');
+      // A frame action would scroll the card into view and hide a missed tail update.
+      await expect(card).toBeInViewport({ ratio: 1 });
+      await expect(composer).toBeFocused();
+      if (!fr) {
+        const held = Promise.withResolvers<void>();
+        await page.route('**/components/*/module?*', async route => { await held.promise; await route.continue(); }, { times: 1 });
+        const log = page.getByRole('log');
+        try {
+          await Promise.all([page.waitForRequest('**/components/*/module?*'), page.reload()]);
+          await expect(card).toBeInViewport({ ratio: 1 });
+          await log.hover({ position: { x: 5, y: 5 } }); await page.mouse.wheel(0, -10_000);
+          await expect.poll(() => log.evaluate(element => element.scrollTop)).toBe(0);
+        } finally { held.resolve(); }
+        await expect(tool.getByText('Kind tool count 0 scheme dark')).toBeVisible();
+        await expect(card).not.toBeInViewport();
+        expect(await log.evaluate(element => element.scrollTop)).toBe(0);
+        await page.mouse.wheel(0, 10_000);
+        await expect(card).toBeInViewport({ ratio: 1 });
+      }
       await expect(card.locator('iframe')).toHaveAttribute('sandbox', 'allow-scripts');
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await composer.fill('Draft stays in the host');
@@ -1596,6 +1658,25 @@ export function mount({render}) {
       expect((await fetch(`${base}/api/agent/sessions/${id}/components/${first.id}/module?cwd=${encodeURIComponent(cwd)}`)).status).toBe(401);
       await panel.getByRole('button', { name: 'Increment' }).click();
       await expect(panel.getByText(`Kind panel count 1 scheme ${theme}`)).toBeVisible();
+      if (!fr) {
+        const strip = page.getByRole('tablist', { name: 'Workspace tabs', exact: true });
+        const extension = strip.getByRole('tab', { name: 'Persistent Web panel', exact: true });
+        await expect(extension).toHaveAttribute('aria-selected', 'true');
+        const frame = await page.locator('iframe[title="Persistent Web panel"]').elementHandle();
+        await panel.getByRole('textbox', { name: 'Web answer' }).fill('Unsent guest edit');
+        const beforeSwitch = await snapshot();
+        await composer.press('Control+Shift+F');
+        const explorer = page.getByRole('region', { name: 'Workspace explorer', exact: true });
+        await expect(explorer).toBeVisible();
+        await explorer.getByRole('button', { name: 'side-read-fixture.txt', exact: true }).click();
+        await expect(strip.getByRole('tab', { name: 'side-read-fixture.txt', exact: true, selected: true })).toBeVisible();
+        await expect(page.getByText('Disposable side read marker.', { exact: true })).toBeInViewport();
+        await expect(panel.getByRole('textbox', { name: 'Web answer' })).toBeHidden();
+        await extension.press('Enter');
+        await expect(panel.getByRole('textbox', { name: 'Web answer' })).toHaveValue('Unsent guest edit');
+        expect(await frame?.evaluate(element => element.isConnected)).toBe(true);
+        expect(await snapshot()).toEqual(beforeSwitch);
+      }
       const input = `${base}/api/agent/sessions/${id}/components/${first.id}/input`;
       expect((await page.request.post(input, { data: { revision: first.revision, webMessage: '{"action":"add"}' } })).status()).toBe(409);
       const other = await create(page);
@@ -1695,7 +1776,7 @@ test('installed author panels keep colliding registrations and assets scoped to 
     };
     await page.goto(address);
     const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
-    const tabs = page.getByRole('tablist', { name: 'Extension panels' });
+    const tabs = page.getByRole('tablist', { name: 'Workspace tabs', exact: true });
     const tab = (owner: string) => tabs.getByRole('tab', { name: `Review panel ${owner}`, exact: true });
     const frame = (owner: string) => page.frameLocator(`iframe[title="Review panel ${owner}"]`);
     const count = (owner: string, value: number) => frame(owner).getByText(`Asset ${owner} / State ${owner} ${value}`, { exact: true });
@@ -2405,7 +2486,8 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
 
 for (const [locale, theme, width, height, reduced] of [['fr', 'light', 320, 640, 400], ['en', 'dark', 390, 844, 505]] as const) {
   test.describe(`native phone model and dock ${locale}/${width}`, () => {
-    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    // The test owns the delayed Files module request, not the service worker.
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
     test('keeps follow-up, Recall and targeted Stop above the active PTY', async ({ page }, testInfo) => {
       await installViewportSignals(page);
       const { id, key } = await begin(page, 'plain');
@@ -2785,6 +2867,10 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
         const source = reader.locator('.source-view');
         await expect(source).toContainText('Disposable side read marker.');
         const sharedOpen = async () => {
+          if (fr) {
+            await reader.getByRole('button', { name: 'Retour aux fichiers', exact: true }).tap();
+            await expect(explorer.getByRole('button', { name: 'side-read-fixture.txt', exact: true })).toBeFocused();
+          }
           await explorer.locator('.panel-header-actions button:last-child').click();
           await explorer.getByRole('button', { name: fr ? 'Ouvrir le terminal dans les onglets' : 'Open terminal in workspace tabs', exact: true }).click();
         };
@@ -3072,8 +3158,19 @@ for (const [locale, theme, width] of [['fr', 'light', 1060], ['en', 'dark', 1440
       await clear.press('Enter');
       await expect(pending).toHaveCount(0);
       expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'streaming', steerQueue: [], followUpQueue: [] });
+      if (!fr) {
+        await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true });
+        await page.setViewportSize({ width: 390, height: 900 });
+        await expect(source).toBeInViewport({ ratio: 1 });
+        await expect(stop).toBeHidden();
+        await reader.getByRole('button', { name: 'Back to files', exact: true }).click();
+        await expect(draft).toHaveValue(text);
+        await expect(stop).toBeInViewport({ ratio: 1 });
+        expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+      }
       await stop.click();
       await expect.poll(async () => (await state(page, id)).run).toMatchObject({ id: run.id, phase: 'stopped' });
+      if (!fr) await page.setViewportSize({ width, height: 600 });
       expect(writes).toEqual([`POST ${queuePath}`, `DELETE ${queuePath}`, `POST /api/agent/runs/${run.id}/stop`]);
       await expect(draft).toHaveValue(text);
       await expect(page).toHaveURL(address);
@@ -3093,7 +3190,8 @@ for (const [locale, theme, width] of [['fr', 'light', 1060], ['en', 'dark', 1440
   });
 }
 
-test('native phone command Stop cancels only the explicit shell command even without its styles', async ({ page }) => {
+const commandAssetTest = test.extend({ serviceWorkers: 'block' });
+commandAssetTest('native phone command Stop cancels only the explicit shell command even without its styles', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.route('**/assets/command-run-card-*.css', route => route.abort());
   const { id, key } = await begin(page, 'plain');
@@ -3191,6 +3289,9 @@ for (const [locale, theme, width, height, hideDock] of [
       const writes: string[] = [];
       page.on('request', request => {
         const { pathname } = new URL(request.url());
+        // A visible settled side reply can acknowledge its own tail, not the parent.
+        if (request.method() === 'POST' && pathname === '/api/sessions/ui-state/read'
+          && request.postDataJSON().sessionId === sideId && request.postDataJSON().cwd === cwd) return;
         if (pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method())
           && pathname !== `/api/terminals/${terminalId}/resize`) writes.push(`${request.method()} ${pathname}`);
       });

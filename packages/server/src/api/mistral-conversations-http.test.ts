@@ -50,7 +50,8 @@ it('saves/reloads a native Mistral custom dialect, uses encrypted replacement cr
       expect(aliasSaved.status).toBe(index ? 200 : 201);
       const catalog = await fetch(`${base}/api/models`, { headers }).then(result => result.json());
       const aliasModels = catalog.providers.find((provider: { provider: string }) => provider.provider === 'operator-mistral')?.models;
-      expect(aliasModels).toHaveLength(42);
+      expect(aliasModels).toHaveLength(29);
+      expect(aliasModels).not.toContainEqual(expect.objectContaining({ id: 'devstral-2512' }));
       expect(aliasModels).toContainEqual(expect.objectContaining({ id: model, name: 'Magistral Medium (latest)',
         api: 'mistral-conversations', available: true, contextWindow: 262144, maxOutputTokens: 262144,
         capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 1.5, outputPerMillion: 7.5, cacheReadPerMillion: 0.15, cacheWritePerMillion: 0 } }));

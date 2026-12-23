@@ -144,6 +144,17 @@ function renderCode(className: string | undefined, children: ReactNode, diagramS
     ? <>{literal}<PlantUmlPreview key={`${diagramScope}\0${code}`} source={code} /></> : literal;
 }
 
+function observeTableOverflow(area: HTMLDivElement | null) {
+  if (!area?.closest('.aih-web .messages-container .message.assistant')) return;
+  const resize = new ResizeObserver(() => {
+    if (area.scrollWidth > area.clientWidth) area.tabIndex = 0;
+    else area.removeAttribute('tabindex');
+  });
+  resize.observe(area);
+  resize.observe(area.querySelector('table')!);
+  return () => resize.disconnect();
+}
+
 const components: Components = {
   h1: ({ children }) => <Heading level={1}>{children}</Heading>,
   h2: ({ children }) => <Heading level={2}>{children}</Heading>,
@@ -153,7 +164,7 @@ const components: Components = {
   h6: ({ children }) => <Heading level={6}>{children}</Heading>,
   pre: ({ children }) => <>{children}</>,
   code: ({ className, children }) => renderCode(className, children),
-  table: ({ children }) => <div className="table-scroll"><table>{children}</table></div>,
+  table: ({ children }) => <div ref={observeTableOverflow} className="table-scroll"><table>{children}</table></div>,
   a: ({ href, children }) => markdownLink(href, children),
   img: ({ src, alt }) => {
     if (typeof src === 'string' && src.startsWith('data:image/')) return <img src={src} alt={alt || ''} loading="lazy" />;

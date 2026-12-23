@@ -1,0 +1,48 @@
+c11f81079906b0c9b16135ecd041d3b23089cf5f01281ff439ad1b275f2755af  /tmp/aih-qa01-rich.Nxxuoi/inputs.sha256
+5bcd2b7c2acba7234b3b1fdfd986cb6e5d93becf3da440190e9bcb0d7a39b15c  /tmp/aih-qa01-table.T9ctoM/inputs.sha256
+==> types.exit <==
+0
+
+==> image.txt <==
+sha256:80ea0366d8507a7b19a79ae6e9f9eda2552c0f99d2721f0c33bd35da929c7c67
+
+==> budget.txt <==
+Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+184273
+
+==> before.sha256 <==
+65cab117c6fca6772989fddf57635c14a4ad43159ecb28708eabd8dd098bec53  e2e/conversation-live.spec.ts-snapshots/reading-desktop-dark-chromium-linux.png
+0b5ec777321c24b8f6750c4f502fab602bdbbc7a5b2f560530cd4f851cda0ddc  e2e/conversation-live.spec.ts-snapshots/reading-desktop-light-chromium-linux.png
+6e9333db61d3cc0ce54a7fed56c4a395c2601d6448d48ab2870a1d2960f6b5fc  e2e/conversation-live.spec.ts-snapshots/reading-mobile-dark-chromium-linux.png
+b454b2833f7d34ee68b2be3ad9fd5d39c77b00b94af802df7ffd71e241e03f8f  e2e/conversation-live.spec.ts-snapshots/reading-mobile-light-chromium-linux.png
+
+==> after.sha256 <==
+105a035ddfd4c87d989ba5059558de240ba9f39df0503d71893cf3d817649f02  e2e/conversation-live.spec.ts-snapshots/reading-desktop-dark-chromium-linux.png
+57b19a09540a2cec3f7ec9762af713b532c7f8a574efcf91388b7de467b15a93  e2e/conversation-live.spec.ts-snapshots/reading-desktop-light-chromium-linux.png
+ff00b666166f3fb4af6d2891dd10dd056c44a7ec28b0548da3d7978953c71f45  e2e/conversation-live.spec.ts-snapshots/reading-mobile-dark-chromium-linux.png
+36393034f5240847c3fd3feacbe88ff877454d17056978514a77796f7f543b4f  e2e/conversation-live.spec.ts-snapshots/reading-mobile-light-chromium-linux.png
+
+==> image-hashes.txt <==
+bc5911306ce25799ebbc13841009ca508334a8f7f807a6d46ac91b316e4163a5  packages/web/src/components/MarkdownContent.css
+b2f0f9b4de0efe4dde2ce5dcd4c68f245e946e58d4a873359e301d94abf812b1  e2e/conversation-live.spec.ts
+5599460ff1b3099f082a14a3cf4ff81cbef32c85a75685b425dd6dd3f6838573  e2e/markdown.spec.ts
+36393034f5240847c3fd3feacbe88ff877454d17056978514a77796f7f543b4f  e2e/conversation-live.spec.ts-snapshots/reading-mobile-light-chromium-linux.png
+ff00b666166f3fb4af6d2891dd10dd056c44a7ec28b0548da3d7978953c71f45  e2e/conversation-live.spec.ts-snapshots/reading-mobile-dark-chromium-linux.png
+57b19a09540a2cec3f7ec9762af713b532c7f8a574efcf91388b7de467b15a93  e2e/conversation-live.spec.ts-snapshots/reading-desktop-light-chromium-linux.png
+105a035ddfd4c87d989ba5059558de240ba9f39df0503d71893cf3d817649f02  e2e/conversation-live.spec.ts-snapshots/reading-desktop-dark-chromium-linux.png
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  packages/core/src/sdk/README.md
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  build-inputs/plantuml.jar
+==> reading/paired-ledger.txt <==
+native-mobile-light capture 0
+native-mobile-dark capture 0
+native-desktop-light capture 0
+native-desktop-dark capture 0
+
+==> reading/pair-native.image <==
+sha256:80ea0366d8507a7b19a79ae6e9f9eda2552c0f99d2721f0c33bd35da929c7c67
+784c95c4b1621b2626e59b2683084919b3d6be8e274ec0b18b6c5879f0471932  reading/native-desktop-dark-results/captures-native-desktop-dark/desktop-dark-history.png
+e145036071f8b03e85b41c0e2d2fea149dd4116a6699b173307dc7abb1ffe3f0  reading/native-desktop-light-results/captures-native-desktop-light/desktop-light-history.png
+b65f86ddfcbff8fbdffbf9981f4571a522692fa57fd3ad2c6dabccf3e67ed318  reading/native-mobile-dark-results/captures-native-mobile-dark/mobile-dark-history.png
+4cd6bab7b9b7a100217d8b5aa24e78b03ba5006d6d580ab86cb7c582da3667ed  reading/native-mobile-light-results/captures-native-mobile-light/mobile-light-history.png
+995760eaeb69f8e3b08ae8f1932df72184e227038ea6082980417d8faa971c41  reading/input/scripts/capture-v2.mjs
+009b2a58b94ffe7ff365960cd426959f64efc8ae4eb4036c854aacc16adeed33  reading/input/scripts/fixture.mjs

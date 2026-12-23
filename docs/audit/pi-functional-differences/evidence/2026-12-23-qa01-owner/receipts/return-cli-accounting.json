@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "kind": "unit",
+  "attempt": {
+    "invocationId": "939208e1-74e1-42b5-875b-8be5aa79f9ff",
+    "contextValid": true,
+    "context": null
+  },
+  "runnerExitCode": 0,
+  "complete": true,
+  "hasFailures": false,
+  "timingsComplete": true,
+  "plannedFiles": [
+    "/app/packages/cli/src/cli/extension-execution-process.test.ts",
+    "/app/packages/cli/src/cli/terminal-interactions-process.test.ts"
+  ],
+  "unreportedFiles": [],
+  "catalogAuthority": "observed-native-collection",
+  "independentPrebodyCensus": false,
+  "plannedCases": 38,
+  "knownCases": 38,
+  "pairedTerminalCases": 38,
+  "unreportedCases": [],
+  "unexpectedCases": [],
+  "nativeDispositions": {
+    "passed": 38
+  },
+  "unhandledErrors": 0,
+  "failedModules": 0,
+  "bodyEntryProven": false,
+  "skippedAuthority": "native-terminal-disposition-not-body-entry"
+}

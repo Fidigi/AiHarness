@@ -389,13 +389,17 @@ for (const [locale, theme, width, height] of [['en', 'dark', 1440, 900], ['fr', 
   }
 });
 
-// The installed journeys navigate/reload repeatedly across exact sessions and
-// workspaces. Admit them with sufficient reads before the body, not after a 429.
+// Settings recovery and cross-workspace isolation together exceed a full read window.
+// Admit each independently, with the same real installation and command dispatch.
 const installedComponentTest = test.extend({ protectedReadReserve: 290 });
-for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', true], ['fr', 'light', true]] as const) (packaged ? installedComponentTest : test)(
-  packaged ? `real native headless component package ${locale} runs from an idle command and withdraws on reload`
-    : 'real native headless component runs from an idle command, restores frames and withdraws on reload', async ({ page }, testInfo) => {
-  const fr = locale === 'fr';
+for (const [locale, theme, journey] of [
+  ['en', 'light', 'local'], ['en', 'dark', 'isolation'], ['fr', 'light', 'isolation'],
+  ['en', 'dark', 'recovery'], ['fr', 'light', 'recovery'],
+] as const) (journey === 'local' ? test : installedComponentTest)(
+  journey === 'local' ? 'real native headless component runs from an idle command, restores frames and withdraws on reload'
+    : journey === 'recovery' ? `real native headless component package ${locale} recovers from rejected Settings reload`
+    : `real native headless component package ${locale} runs from an idle command and withdraws on reload`, async ({ page }, testInfo) => {
+  const fr = locale === 'fr', packaged = journey !== 'local';
   if (packaged) await page.setViewportSize(fr ? { width: 390, height: 844 } : { width: 1440, height: 900 });
   await page.goto('/');
   const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd:string; id:string };
@@ -426,14 +430,23 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
   const modelPosts:string[]=[];page.on('request',request=>{if(request.method()==='POST'&&new URL(request.url()).pathname==='/api/agent/runs')modelPosts.push(request.url());});
   try {
     await expect(page.locator('.workspace-button small')).not.toBeEmpty();
-    const warning=page.getByRole('button',{name:/Project not trusted/i});
-    if(await warning.isVisible()){await warning.click();await page.getByRole('alertdialog',{name:'Trust this project?'}).getByRole('button',{name:'Trust project'}).click();}
+    const warning = page.getByRole('button', { name: /Project not trusted/i });
+    if (await warning.isVisible()) {
+      await warning.click();
+      const trust = page.getByRole('alertdialog', { name: 'Trust this project?' });
+      await trust.getByRole('button', { name: 'Trust project' }).click();
+      await expect(trust).toHaveCount(0);
+    }
     if (packaged) await page.addInitScript(({ locale, theme }) => {
       localStorage.setItem('ai-harness-locale', locale);
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
     }, { locale, theme });
     const workspaceAddress = { cwd: workspace.cwd, projectId: workspace.id };
-    if (!packaged) expect((await page.request.post('/api/agent/reload', { data: workspaceAddress })).ok()).toBe(true);
+    if (!packaged) {
+      const admitted = await page.request.post('/api/agent/reload', { data: workspaceAddress });
+      expect(admitted.status(), await admitted.text()).toBe(200);
+      expect(await admitted.json()).toMatchObject({ committed: true, errors: [] });
+    }
     const created=await page.request.post('/api/sessions',{data:{cwd:workspace.cwd,title:'Native component browser'}});expect(created.status()).toBe(201);
     const session=await created.json();await page.goto(`/chat/${session.id}?cwd=${encodeURIComponent(workspace.cwd)}`);
     const composer=page.getByRole('textbox',{name:fr ? 'Zone de rédaction' : 'Message composer', exact:true}),dialog=page.getByRole('dialog',{name:'Native idle component'});
@@ -473,8 +486,10 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
       await installedChoice.scrollIntoViewIfNeeded();
       await expectNotAdmitted();
       await page.screenshot({ path: testInfo.outputPath('package-before-executable-reload.png'), animations: 'disabled', caret: 'hide' });
+      const reload = catalogue.getByRole('button', { name: fr ? 'Recharger les ressources' : 'Reload resources', exact: true });
+      await expect(reload).toBeEnabled();
       const response = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/plugins/reload' && reply.request().method() === 'POST');
-      await catalogue.getByRole('button', { name: fr ? 'Recharger les ressources' : 'Reload resources', exact: true }).press('Enter');
+      await reload.press('Enter');
       const admitted = await response;
       expect(admitted.status(), await admitted.text()).toBe(200);
       expect(admitted.request().postDataJSON()).toMatchObject({ ...workspaceAddress, sessionId: session.id });
@@ -504,7 +519,7 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
     const reply=await commandReply;expect(reply.status()).toBe(200);
     expect((await reply.json()).output).toBe('NATIVE_COMPONENT_RESULT '+JSON.stringify({status:'completed',value:{count:4,paste:'first\n/quit'}}));
     await expect(dialog).toHaveCount(0);
-    if (packaged) {
+    if (journey === 'recovery') {
       const address = page.url(), draft = 'Keep draft through reload — été';
       const invalid = path.join(workspace.cwd, '.ai-harness/extensions/component-reload-refused.mjs');
       await composer.fill(draft);
@@ -515,6 +530,7 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
       const feedback = section.locator('.plugin-feedback');
       const pending = feedback.getByRole('status').filter({ hasText: fr ? 'Des changements d’extensions exécutables sont en attente.' : 'Executable extension changes are pending.' });
       const reload = async (committed: boolean) => {
+        await expect(control).toBeEnabled();
         const response = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/plugins/reload' && reply.request().method() === 'POST');
         await control.press('Enter');
         const reply = await response;
@@ -557,6 +573,15 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
       await closeSettings(page);
       await expect(page).toHaveURL(address);
       await expect(composer).toHaveValue(draft);
+      const recovered = page.request.post(`/api/agent/sessions/${session.id}/commands/component-proof`, { data: {} });
+      await expect(dialog).toContainText('HEADLESS_COMPONENT 0');
+      await dialog.getByRole('button', { name: fr ? 'Annuler' : 'Cancel', exact: true }).click();
+      expect(await (await recovered).json()).toEqual({ output: 'NATIVE_COMPONENT_RESULT {"status":"cancelled"}' });
+      await expect(dialog).toHaveCount(0);
+      await expect(composer).toHaveValue(draft);
+      expect(modelPosts).toEqual([]);
+      expect((await readFile(trace, 'utf8')).split('\n').filter(line => line === 'DISPOSE')).toHaveLength(2);
+      return;
     }
     const cancelDraft = 'Keep draft when cancelling — été', cancelAddress = page.url();
     if (packaged) await composer.fill(cancelDraft);
@@ -636,7 +661,11 @@ for (const [locale, theme, packaged] of [['en', 'light', false], ['en', 'dark', 
       const createdPeer = await page.request.post('/api/sessions', { data: { cwd: workspace.cwd, title: 'Independent component session' } });
       expect(createdPeer.status()).toBe(201);
       const peer = (await createdPeer.json()).id;
-      const peerState = () => page.request.get(`/api/agent/sessions/${peer}/state`).then(response => response.json());
+      const peerState = async () => {
+        const response = await page.request.get(`/api/agent/sessions/${peer}/state`);
+        expect(response.status(), await response.text()).toBe(200);
+        return response.json();
+      };
       await page.goto(`/chat/${peer}?cwd=${encodeURIComponent(workspace.cwd)}`);
       await expect(composer).toHaveValue('');
       const detached = page.request.post(`/api/agent/sessions/${peer}/commands/component-proof`, { data: {} });

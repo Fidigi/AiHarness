@@ -66,6 +66,11 @@
   .subagent-toggle-mobile { display: inline; }
   .subagent-panel { position: fixed; top: 4.2rem; right: .6rem; left: .6rem; width: auto; max-height: calc(100dvh - 5rem); }
 }
+@media (max-width: 640px) {
+  .chat-toolbar .subagent-toggle:not(.attention, [aria-expanded="true"], :hover, :focus) {
+    border-color: transparent; background: transparent; color: var(--text-secondary);
+  }
+}
 @media (max-width: 480px) {
   .chat-toolbar:has(.subagent-parent-link) { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; padding: .25rem .55rem; }
   .chat-toolbar:has(.subagent-parent-link) > div:first-child { display: grid; align-content: center; min-height: 48px; margin-inline: 2.85rem; }

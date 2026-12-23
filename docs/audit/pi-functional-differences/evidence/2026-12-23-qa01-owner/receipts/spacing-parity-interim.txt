@@ -1,0 +1,6 @@
+[90mstderr[2m | tests/functional-parity/installed-executable.test.ts[2m > [22m[2mCLI-RUN-01 genuine locally packed installed executable[2m > [22m[2mretains private continuation with an extension-default-only key through the installed PATH-bin (minimax/rpc/MiniMax-M2.7-highspeed)
+[22m[39m[installed-process] Native child termination. {
+  code: [1mnull[22m,
+  signal: [32m'SIGSEGV'[39m,
+  testName: [32m'CLI-RUN-01 genuine locally packed installed executable > retains private continuation with an extension-default-only key through the installed PATH-bin (minimax/rpc/MiniMax-M2.7-highspeed)'[39m
+}

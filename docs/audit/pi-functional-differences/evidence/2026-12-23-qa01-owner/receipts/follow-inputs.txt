@@ -1,0 +1,60 @@
+==> card/image.txt <==
+sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63
+
+==> card/budget.txt <==
+Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+184279
+
+==> card/types.exit <==
+0
+
+==> card/architecture.exit <==
+0
+
+==> card/unit.exit <==
+0
+
+==> card/accessibility.exit <==
+0
+
+==> card/ledger.txt <==
+2026-12-23T07:21:10Z verified work and browser; focused browser failed 6/7 worker SIGSEGV; waiting for previous 074cf5ec Root
+
+==> frozen.state <==
+sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63 1 false 2026-12-23T07:18:16.939250766Z 2026-12-23T07:19:10.714124837Z
+2f892833c2fab3b08b3c2502e5f9c8202bd9d78fc4014c1216dc58ce25e6c78a  card/inputs.sha256
+b2f0f9b4de0efe4dde2ce5dcd4c68f245e946e58d4a873359e301d94abf812b1  e2e/conversation-live.spec.ts
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  packages/core/src/sdk/README.md
+c0fa85a7b1d11324e60efad6fab967deba2de8e2b1c06046a415c3be8c94ce7d  packages/web/src/components/ChatView.tsx
+57f73c9bf804a2cc90433b535895cedfe8b8ea29549539a5ec6b768e3d15b75d  packages/web/src/components/TerminalComponentSurface.tsx
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  build-inputs/plantuml.jar
+import base from './session-title-production.config';
+export default {
+  ...base,
+  testMatch: ['chat.spec.ts', 'conversation-live.spec.ts', 'sessions.spec.ts'],
+};
+#!/usr/bin/env bash
+set -eu
+D=$(cd "$(dirname "$0")" && pwd)
+export PLANTUML_OFFLINE=1 PATH="/tmp/aih-qa01-commit-focus.wnCLXF/bin:$PATH"
+[[ ! -e $D/ledger.txt && $(docker network inspect qa01-a-isolated -f '{{.Internal}}') = true ]]
+for f in types architecture unit accessibility; do [[ $(head -1 "$D/$f.exit") = 0 ]]; done
+for tree in work browser; do (cd "$D/$tree" && sha256sum --quiet -c "$D/inputs.sha256"); done
+log(){ printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >> "$D/ledger.txt"; }
+log 'verified work and browser; focused browser failed 6/7 worker SIGSEGV; waiting for previous 074cf5ec Root'
+for i in {1..360}; do [[ ! -s /tmp/aih-qa01-spacing.BrglB7/root.exit ]] || break; sleep 10; done
+[[ -s /tmp/aih-qa01-spacing.BrglB7/root.exit ]] || { log 'prior command unresolved; no new gates'; exit 1; }
+run() {
+  local name=$1 status=0
+  shift
+  sha256sum --quiet -c "$D/inputs.sha256"
+  log start "$name"
+  "$@" > "$D/$name.log" 2>&1 || status=$?
+  printf '%s\n' "$status" > "$D/$name.exit"
+  log exit "$name" "$status"
+}
+cd "$D/browser"
+run full-e2e make test-e2e IMAGE_TEST=ai-harness:qa01-follow-card-browser E2E_DOCKER_ARGS='--init --shm-size=1g --network qa01-a-isolated' E2E_ARGS='--all-suites --update-snapshots=none'
+cd "$D/work"
+run parity make test-parity RUN_ID=qa01-commit-focus-card-parity
+run root make test RUN_ID=qa01-commit-focus-card-root

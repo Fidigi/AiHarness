@@ -399,7 +399,7 @@ test('Access drafts stop guarding after explicit Apply; browser preferences rema
   const access = page.locator('#authentication'), token = access.locator('input[type="password"]');
   await token.fill('SYNTHETIC_ACCESS_EDIT_NOT_APPLIED');
   await selectGeneralSettings(page, 'appearance');
-  await page.locator('#appearance').getByRole('combobox').selectOption('dark');
+  await page.locator('#appearance').getByRole('radio', { name: 'Sombre', exact: true }).check();
   await page.locator('.settings-dialog-header button').click();
   const prompt = page.getByRole('alertdialog', { name: 'Abandonner les modifications non enregistrées des paramètres ?', exact: true });
   await expect(prompt).toBeVisible(); await prompt.getByRole('button', { name: 'Continuer la modification', exact: true }).click();

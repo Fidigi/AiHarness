@@ -1,0 +1,119 @@
+#1 [internal] load build definition from Dockerfile
+#1 sha256:f39882f52ffa347c734622b2a8c20bd0b5b87b20c3f6c8364755fbf40ab86cb2
+#1 transferring dockerfile: 147B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#2 sha256:91c4d4945b062be5c3d634b4ed404a612e7e18d052c81abb85853ddf47a76c25
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 sha256:8966a1f842d2935b0be131193a3e5280033d667c82e65aff93367b8c0214c8a4
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/1] FROM docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#4 sha256:d7dc2c1a700a6b001b77996e757322ee31ca4909e052bc2c66d1d0f71b81bed4
+sha256:c28841b0ec8bf2dcba3c5f5a374eb2c222944107bd5f713789326a826989a93b 0 false 2026-12-23T10:19:50.071799006Z 2026-12-23T10:20:23.8547217Z none 1073741824
+==> base-node.image <==
+sha256:c28841b0ec8bf2dcba3c5f5a374eb2c222944107bd5f713789326a826989a93b
+
+==> current-node.image <==
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c
+
+==> previous-node.image <==
+sha256:381479fd263c6120ec976eb176ff9c8ab8fc830b12d813ad7b03ec2c86275a94
+fb944ba14dfbc76bc6ccefd74c1f871ba45aa416ae0cea4fbb818cd02a15b273  base-node-libs.txt
+fb944ba14dfbc76bc6ccefd74c1f871ba45aa416ae0cea4fbb818cd02a15b273  current-node-libs.txt
+fb944ba14dfbc76bc6ccefd74c1f871ba45aa416ae0cea4fbb818cd02a15b273  previous-node-libs.txt
+
+Node SHA256, then Node/V8/arch/NODE_OPTIONS present/LD_PRELOAD present and ldd-listed file hashes for all three images:
+d1de76d8edf2fededf6f8b30d244e2c0529ac607923a018283b77e9c74bd932c  /usr/local/bin/node
+v24.15.0 13.6.233.17-node.48 x64 false false
+6b4a45352fd0c540a9c7c718f35ce8c8e46a4e482f9d3885a910c32d1a0e1421  /lib/x86_64-linux-gnu/libc.so.6
+95d521b2c39fd0333271b6fdcdddff878ae82001a304313a837b8e728ebe3cb1  /lib/x86_64-linux-gnu/libdl.so.2
+2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e  /lib/x86_64-linux-gnu/libgcc_s.so.1
+7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7  /lib/x86_64-linux-gnu/libm.so.6
+b93a680da8a05b939b235c1533572e7a2f6d3d8808bf70209997edc64ea5fedc  /lib/x86_64-linux-gnu/libpthread.so.0
+e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4  /lib/x86_64-linux-gnu/libstdc++.so.6
+02bcda52c1a5dfc236f94d9e5255b4a0e26347d8a372a5223b650e31f291ce3c  /lib64/ld-linux-x86-64.so.2
+
+Standalone runs, order verified separately from shell status:
+previous 32 complete alternating pairs Counter({('control', 0): 31, ('serial', 0): 31, ('control', 134): 1, ('serial', 139): 1})
+base 32 complete alternating pairs Counter({('control', 0): 32, ('serial', 0): 32})
+d1de76d8edf2fededf6f8b30d244e2c0529ac607923a018283b77e9c74bd932c  /usr/local/bin/node
+76dac30a507a80b3f769e85addc43da3c3eb608f9e97bb426fe66b996c4aa2c1  native-control.js
+320451f1cfb9ee671a4bd992f112ecb4888b5d956c307ac049f0c79f595c2266  native-pairs.sh
+Linux 6.18.33.2-microsoft-standard-WSL2 x86_64
+Cpus_allowed_list:	0-27
+v24.15.0
+sample=1 arm=control exit=0
+sample=1 arm=serial exit=0
+sample=2 arm=serial exit=0
+sample=2 arm=control exit=0
+sample=3 arm=control exit=0
+sample=3 arm=serial exit=0
+sample=4 arm=serial exit=0
+sample=4 arm=control exit=0
+sample=5 arm=control exit=0
+sample=5 arm=serial exit=0
+sample=6 arm=serial exit=0
+sample=6 arm=control exit=0
+sample=7 arm=control exit=0
+sample=7 arm=serial exit=0
+sample=8 arm=serial exit=0
+sample=8 arm=control exit=0
+sample=9 arm=control exit=0
+sample=9 arm=serial exit=0
+sample=10 arm=serial exit=0
+sample=10 arm=control exit=0
+sample=11 arm=control exit=0
+sample=11 arm=serial exit=0
+sample=12 arm=serial exit=0
+sample=12 arm=control exit=0
+sample=13 arm=control exit=0
+sample=13 arm=serial exit=0
+sample=14 arm=serial exit=0
+sample=14 arm=control exit=0
+sample=15 arm=control exit=0
+sample=15 arm=serial exit=0
+sample=16 arm=serial exit=0
+sample=16 arm=control exit=0
+sample=17 arm=control exit=0
+sample=17 arm=serial exit=0
+sample=18 arm=serial exit=0
+sample=18 arm=control exit=0
+sample=19 arm=control exit=0
+sample=19 arm=serial exit=0
+sample=20 arm=serial exit=0
+sample=20 arm=control exit=0
+sample=21 arm=control exit=0
+sample=21 arm=serial exit=0
+sample=22 arm=serial exit=0
+sample=22 arm=control exit=0
+sample=23 arm=control exit=0
+sample=23 arm=serial exit=0
+sample=24 arm=serial exit=0
+sample=24 arm=control exit=0
+sample=25 arm=control exit=0
+sample=25 arm=serial exit=0
+sample=26 arm=serial exit=0
+sample=26 arm=control exit=0
+sample=27 arm=control exit=0
+sample=27 arm=serial exit=0
+sample=28 arm=serial exit=0
+sample=28 arm=control exit=0
+sample=29 arm=control exit=0
+sample=29 arm=serial exit=0
+sample=30 arm=serial exit=0
+sample=30 arm=control exit=0
+sample=31 arm=control exit=0
+sample=31 arm=serial exit=0
+sample=32 arm=serial exit=0
+sample=32 arm=control exit=0
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0

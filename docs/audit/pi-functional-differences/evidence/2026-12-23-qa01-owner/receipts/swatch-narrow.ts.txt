@@ -1,0 +1,34 @@
+import { expect,test } from './fixtures/test-budget';
+import { installMockApi } from './fixtures/mock-api';
+for(const width of [320,390]) test(`French swatches and forced colors at ${width}`,async({page},info)=>{
+  await page.setViewportSize({width,height:844});
+  await page.addInitScript(()=>{
+    localStorage.setItem('ai-harness-locale','fr');
+    localStorage.setItem('ai-harness-preferences-v4',JSON.stringify({version:4,theme:'dark'}));
+  });
+  await installMockApi(page);
+  await page.goto('/settings#appearance');
+  const appearance=page.locator('#appearance');
+  const group=appearance.getByRole('group',{name:'Thème',exact:true});
+  const active=group.getByRole('radio',{checked:true});
+  await expect(active).toHaveValue('dark');
+  const shot=async label=>page.screenshot({path:info.outputPath(`fr-${width}-${label}.png`),animations:'disabled'});
+  await shot('initial');
+  await appearance.getByRole('slider').last().fill('24');
+  await expect(page.locator('body')).toHaveCSS('font-size','24px');
+  await active.focus();
+  for(const name of ['mist','rose','pine','system','light','dark']){
+    await page.keyboard.press('ArrowRight');
+    await expect(active).toHaveValue(name);await expect(active).toBeFocused();
+    const measurements=await group.evaluate(g=>({width:g.clientWidth,scrollWidth:g.scrollWidth,labels:[...g.querySelectorAll('label')].map(l=>[l.clientWidth,l.scrollWidth]),viewport:document.documentElement.scrollWidth}));
+    console.log(width,name,JSON.stringify(measurements));
+    expect(measurements.scrollWidth).toBe(measurements.width);expect(measurements.viewport).toBe(width);
+    expect(measurements.labels.every(([w,sw])=>w===sw)).toBe(true);
+  }
+  await shot('max-font');
+  await page.emulateMedia({forcedColors:'active'});
+  await page.keyboard.press('ArrowLeft');
+  await expect(active).toHaveValue('light');await expect(active).toBeFocused();
+  await expect(group.locator('label:has(:checked) > span')).toHaveCSS('text-decoration-line','underline');
+  await shot('forced');
+});

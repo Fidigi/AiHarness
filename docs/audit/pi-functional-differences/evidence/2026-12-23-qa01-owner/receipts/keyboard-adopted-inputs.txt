@@ -1,0 +1,41 @@
+b523005dbc9bd45caf66ed45e36b7e7092869416efc31ea257c36ed039d2df8e  inputs.sha256
+3a66c8cfb8367cb9498220577474f19e6f977e25ee4e063910b9fcbe9761ebf6  ../aih-qa01-table.T9ctoM/tab/inputs.sha256
+==> types.exit <==
+0
+
+==> image.txt <==
+sha256:e7a8896a8fc20c1ce75de815c6df8340a5bdd6aaddcc8cdb16b07f703a3d2b74
+
+==> budget.txt <==
+Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+184285
+
+==> non-doc.diff <==
+247,248c247,248
+< ee5b81fd31b58d34e1deabeb4cf6425d1d7eb4cd53b7404d9e1461040b7bd2ed  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-collapsed-mobile-dark-chromium-linux.png
+< f3f899567bf39a07c84fd7e7b362f8f23a25944a4592e5bb05933945e5df8d2b  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-collapsed-mobile-light-chromium-linux.png
+---
+> 62f25f833c62030a11f742f2845683eeebe7682d82133d8e10b0d1fcf397ac26  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-collapsed-mobile-dark-chromium-linux.png
+> 995f3399bd831c94e658b9bb7caaeb54966bc71e82a1006053000d40a4affe94  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-collapsed-mobile-light-chromium-linux.png
+
+==> image-hashes.txt <==
+62f25f833c62030a11f742f2845683eeebe7682d82133d8e10b0d1fcf397ac26  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-collapsed-mobile-dark-chromium-linux.png
+995f3399bd831c94e658b9bb7caaeb54966bc71e82a1006053000d40a4affe94  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-collapsed-mobile-light-chromium-linux.png
+9a200f54eb3b250850942bbfd14766b7df7d720d773b5c8464d37c6fb67f63f5  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-expanded-desktop-dark-chromium-linux.png
+44491628595d92a5a236611617f1816acb438c37d294ea4bf486c20e08a2b416  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-expanded-desktop-light-chromium-linux.png
+b75aa60d271671fef4dd4f42277ede1ea5a19e47e0ee14c9c64f06147e47afb7  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-expanded-mobile-dark-chromium-linux.png
+d2c3e2091cf3ab9e7f20061f6fa0c058aa457dcfa3892ea306f26885f758e321  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-expanded-mobile-light-chromium-linux.png
+833322e8d84421d53136accec2a403f979d09a0cfbb9779842e77eb83188323e  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-live-mcp-mobile-light-chromium-linux.png
+1e781a4abbc9c2c332b1a7a52e416ce59ad7a6f7e68915073250b2412d5d9c96  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-live-root-mobile-light-chromium-linux.png
+d03a6c041a09e4092c733f0977f7b3eb5abbea40acfd5130833f07665313f57e  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-mcp-desktop-dark-chromium-linux.png
+6fa7d06ee8dc5fa7ad9e77ccf96f3422d999c6d9629d7eb9b1ca1a9cd2228a7d  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-mcp-desktop-light-chromium-linux.png
+f4c1db6829dc1adf45bebe68869144703a4ebc1031536d07b0074caddae3474a  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-mcp-mobile-dark-chromium-linux.png
+1db7cb09a372e82963ba657d9210802023b513a2aef1cae917fcdd4f41a3579e  e2e/mobile-keyboard.spec.ts-snapshots/keyboard-mcp-mobile-light-chromium-linux.png
+28be71839407e6e744cc55830f0e7c145658dbc0be325eb732051d558f9404d2  e2e/mobile-keyboard.spec.ts
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  packages/core/src/sdk/README.md
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  build-inputs/plantuml.jar
+  1844 keyboard-dist.sha256
+  1844 table-tab-dist.sha256
+  3688 total
+5066318f8dd224e47d1f40d2260c0e9c5dc4414b1c22eecf9e0703409a13a3e6  keyboard-dist.sha256
+5066318f8dd224e47d1f40d2260c0e9c5dc4414b1c22eecf9e0703409a13a3e6  table-tab-dist.sha256

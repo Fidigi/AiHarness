@@ -1,0 +1,30 @@
+--- e2e/conversation-live.spec.ts
++++ diagnostic/conversation-live.spec.ts
+@@ -892,6 +892,27 @@
+       await expect(childLog.getByText('Live reading prefix. Canonical reading complete.', { exact: true })).toBeInViewport({ ratio: 1 });
+       await expect(childPane.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+       await page.screenshot({ path: testInfo.outputPath('parallel-a-child-preview.png'), animations: 'disabled', caret: 'hide' });
++      const sample = () => childPane.evaluate(pane => {
++        const box = pane.querySelector('[role=log]')!.getBoundingClientRect();
++        const notices = [...document.querySelectorAll('.status-notice')];
++        const covers = notices.filter(node => {
++          const rect = node.getBoundingClientRect();
++          return rect.left < box.right && rect.right > box.left && rect.top < box.bottom && rect.bottom > box.top;
++        });
++        return { t: Math.round(performance.now()), notices: notices.length, covers: covers.length, log: [box.x,box.y,box.width,box.height] };
++      });
++      const initial = await sample();
++      console.log('PREVIEW_INITIAL', JSON.stringify(initial));
++      await page.waitForFunction(() => !document.querySelector('.status-notice'));
++      const settled = await sample();
++      console.log('PREVIEW_SETTLED', JSON.stringify(settled));
++      expect(settled.log).toEqual(initial.log);
++      await expect(childPane.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
++      await expect(childLog.getByText('Live reading prefix. Canonical reading complete.', { exact: true })).toBeInViewport({ ratio: 1 });
++      await expect(draft).toHaveValue('Follow up in A only');
++      await expect(attachment).toHaveAttribute('src', png);
++      expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
++      await page.screenshot({ path: testInfo.outputPath('parallel-a-child-after-notices.png'), animations: 'disabled', caret: 'hide' });
+       await fileTab.press('Enter');
+       await expect(fileTab).toHaveAttribute('aria-selected', 'true');
+       await expect(source).toBeInViewport();

@@ -1,0 +1,86 @@
+Synthetic PTY exits. None of these are outcomes for the original Root invocation.
+9e6ae1457997e41f57f3142648f68c432509b6d1848debf77e5853a403d763b8  probe.sh
+56a34cdd6ab78903c9e32f5cc32d9e42d46845a3f673c8941ea1703596a21e58  fault.sh
+2f44b5b18f530336668eb6354cdd77f586269872057c1ec7bac64670d80b5752  before/early-code.log
+2f44b5b18f530336668eb6354cdd77f586269872057c1ec7bac64670d80b5752  before/early-term.log
+819ade352b2d4e97d34bd494697ccd54b7bdbebe048191b8ed7388976b567c88  before/late-term.log
+b093b664a84c394b7c402ba932814b621b9b72560df6c0d895c4ed04e4b8f65d  after/early-code.log
+7ce89a2707eff74d06760fe23d276fd52760862ec97afb25b770b87a8da1faf1  after/early-term.log
+8dc186476addf04e58d2c8ff9b8cd3f98c23b269ed62b60fe1d78f33a98e9e40  after/late-term.log
+#!/bin/sh
+case "$0" in
+  */early-code) exit 17 ;;
+  */late-term)
+    printf '%s\n' '{"releaseNoteVersions":{"synthetic":"1.0.0"}}' > "$AI_HARNESS_AGENT_DIR/plugins.json"
+    printf '%s\n' 'editor ready · Enter send'
+    read -r line || exit 18
+    [ "$line" = /exit ] || exit 19
+    ;;
+esac
+kill -TERM "$$"
+#!/usr/bin/env bash
+set -eu
+p=$(dirname "$(realpath "$0")")
+label=$1
+image=$2
+mkdir "$p/$label"
+for stage in early-code early-term late-term; do
+  c=$(docker create --init --network qa01-a-isolated -e PLANTUML_OFFLINE=1 -e AIH_DIALOG_COMMAND=/tmp/$stage "$image" node packages/cli/src/cli/fixtures/terminal-interactions.mjs regular release-notes)
+  docker cp "$p/fault.sh" "$c":/tmp/"$stage"
+  docker start -a "$c" > "$p/$label/$stage.log" 2>&1 || :
+  printf '%s ' "$stage"
+  docker inspect -f '{{.Image}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} {{.State.FinishedAt}}' "$c"
+  docker rm "$c" >/dev/null
+  grep -E '^Error:|^AssertionError|^    at (async )?(start|wait)' "$p/$label/$stage.log" || :
+done
+Before: 47aa870a
+early-code sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c exit=1 oom=false 2026-12-23T11:58:39.466916827Z
+Error: Notes PTY: 
+    at wait (file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:69:117)
+    at async start (file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:71:7)
+early-term sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c exit=1 oom=false 2026-12-23T11:58:40.226958981Z
+Error: Notes PTY: 
+    at wait (file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:69:117)
+    at async start (file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:71:7)
+late-term sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c exit=1 oom=false 2026-12-23T11:58:40.790692508Z
+AssertionError [ERR_ASSERTION]: {"code":18,"signal":null,"stdout":"editor ready · Enter send\n","stderr":""}
+
+18 !== 0
+
+    at file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:86:14 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 18,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.15.0
+After: f9793511
+early-code sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c exit=1 oom=false 2026-12-23T12:05:17.948129405Z
+Error: Notes PTY: {"exitCode":17,"signal":0}
+    at wait (file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:72:39)
+    at async start (file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:77:7)
+early-term sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c exit=1 oom=false 2026-12-23T12:05:18.407391249Z
+Error: Notes PTY: {"exitCode":0,"signal":15}
+    at wait (file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:72:39)
+    at async start (file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:77:7)
+late-term sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c exit=1 oom=false 2026-12-23T12:05:18.864877689Z
+AssertionError [ERR_ASSERTION]: {"exitCode":0,"signal":15}
+    at start (file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:79:58)
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: {"exitCode":0,"signal":15}
+    at start (file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:79:58)
+    at async file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:83:43 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.15.0

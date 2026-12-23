@@ -1,0 +1,8 @@
+native-desktop-light capture 0
+native-desktop-dark capture 0
+native-mobile-light capture 0
+native-mobile-dark capture 0
+pi-web-desktop-light capture 0
+pi-web-desktop-dark capture 0
+pi-web-mobile-light capture 0
+pi-web-mobile-dark capture 0

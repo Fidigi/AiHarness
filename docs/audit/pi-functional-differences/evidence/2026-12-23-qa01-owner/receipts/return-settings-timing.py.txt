@@ -1,0 +1,26 @@
+# Read only timing, result and method metadata from local synthetic Playwright traces.
+import io, json, zipfile, sys
+archive = zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))
+def events(name):
+    return [json.loads(row) for row in archive.read(name).splitlines()]
+def actions(rows):
+    before = {row['callId']:row for row in rows if row['type']=='before'}
+    return sorted(((before[row['callId']],row) for row in rows if row['type']=='after' and row['callId'] in before),key=lambda pair:pair[0]['startTime'])
+page=events('1-trace.trace')
+test=events('test.trace')
+page_calls=actions(page)
+runner_calls=actions(test)
+visits=[b['startTime'] for b,a in page_calls if b['method']=='goto' and b['params']['url']=='/settings#providers']
+for ordinal,start in enumerate(visits,1):
+    match=next((b,a) for b,a in page_calls if b['startTime']>start and b['method']=='expect' and b['params'].get('selector')=='.settings-dialog')
+    pb,pa=match
+    rb,ra=min(((b,a) for b,a in runner_calls if b.get('title')=='Expect "toBeVisible"'),key=lambda pair:abs(pair[0]['startTime']-pb['startTime']))
+    assert abs(rb['startTime']-pb['startTime']) < 10 and pb['params']['timeout']==5000
+    delta=lambda t:round(t-start,1)
+    print('visit',ordinal,'from navigation start, ms; expect start',delta(pb['startTime']),'browser after',delta(pa['endTime']),'runner after',delta(ra['endTime']),'failed',bool(ra.get('error')))
+    if ra.get('error'):
+        print('last screencast',delta(max(e['timestamp'] for e in page if e['type']=='screencast-frame')))
+        print('last frame snapshot',delta(max(e['snapshot']['timestamp'] for e in page if e['type']=='frame-snapshot')))
+        for b,a in runner_calls:
+            if b['startTime']>start and b['title'] in ('After Hooks','Close context','Evaluate'):
+                print(b['title'], delta(b['startTime']),delta(a['endTime']),a.get('error',{}).get('message','').split('\n')[0][:115])

@@ -148,7 +148,7 @@ describe('ModelCatalogService', () => {
     { kind: 'OpenRouter', create: () => new OpenRouterProvider({ type: 'mistral', apiKey: 'private-profile-token' }), count: 405,
       id: 'anthropic/claude-sonnet-4.6', name: 'Anthropic: Claude Sonnet 4.6', api: 'anthropic-messages', contextWindow: 1000000, maxOutputTokens: 128000,
       pricing: { inputPerMillion: 3, outputPerMillion: 15, cacheReadPerMillion: 0.3, cacheWritePerMillion: 3.75 } },
-    { kind: 'Cloudflare', create: () => new CloudflareWorkersAiMixedProvider({ type: 'mistral', apiKey: 'private-profile-token', accountId: 'explicit' }), count: 10,
+    { kind: 'Cloudflare', create: () => new CloudflareWorkersAiMixedProvider({ type: 'mistral', apiKey: 'private-profile-token', accountId: 'explicit' }), count: 11,
       id: '@cf/google/gemma-4-26b-a4b-it', name: 'Gemma 4 26B A4B IT', api: 'openai-completions', contextWindow: 256000, maxOutputTokens: 16384,
       pricing: { inputPerMillion: 0.1, outputPerMillion: 0.3, cacheReadPerMillion: 0.05, cacheWritePerMillion: 0 } },
   ])('uses current $kind profile fields for static catalogue/runtime lookups with operator overrides first', async scenario => {

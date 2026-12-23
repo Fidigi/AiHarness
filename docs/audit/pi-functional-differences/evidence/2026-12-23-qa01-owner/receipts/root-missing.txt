@@ -1,0 +1,2 @@
+Counter({'/app/tests/functional-parity/installed-executable.test.ts': 482, '/app/packages/server/src/api/http-compaction-lifecycle.test.ts': 29})
+{'passed': 12420, 'failed': 7}

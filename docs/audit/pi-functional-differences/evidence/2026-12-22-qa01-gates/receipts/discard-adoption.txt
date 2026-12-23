@@ -1,0 +1,15 @@
+39dfbd7c261fba21a9c216a0f619f3343ab63cabddc77ce42bb1ed41125df175 sha256:3087f3f6c861cfa8e88502f6a5468c40763fdb12cc06cc7190f89775cf212125 [node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test e2e/settings-drafts.spec.ts -g Settings close protects credential and scoped-default drafts --workers=1 --retries=0 --update-snapshots=none --reporter=list] map[Dead:false Error: ExitCode:0 FinishedAt:2026-12-22T19:39:01.925892853Z OOMKilled:false Paused:false Pid:0 Restarting:false Running:false StartedAt:2026-12-22T19:38:24.506630737Z Status:exited]
+
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/settings-drafts.spec.ts:14:13 › Settings close protects credential and scoped-default drafts: 1280px en (6.9s)
+  ✓  2 [chromium] › e2e/settings-drafts.spec.ts:14:13 › Settings close protects credential and scoped-default drafts: 1280px fr (6.7s)
+  ✓  3 [chromium] › e2e/settings-drafts.spec.ts:14:13 › Settings close protects credential and scoped-default drafts: 390px en (7.2s)
+  ✓  4 [chromium] › e2e/settings-drafts.spec.ts:14:13 › Settings close protects credential and scoped-default drafts: 390px fr (7.1s)
+
+  4 passed (34.5s)

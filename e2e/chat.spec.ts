@@ -7,6 +7,63 @@ function providerSection(page: Page) {
   return page.getByRole('heading', { name: 'AI Provider' }).locator('..');
 }
 
+test.describe('Phone composer', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('keeps the first role and last actions visible at the bottom of a short phone transcript', async ({ page }) => {
+    const session = mockSession('phone-history', 'Worktree review', [
+      { role: 'user', content: 'Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.' },
+      { role: 'assistant', content: '## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\nexport const ready = true;\n```\n\nSee [README.md](README.md) for the review checklist.' },
+    ]);
+    await installMockApi(page, { sessions: [session] });
+    await page.goto('/chat/phone-history');
+    const log = page.getByRole('log', { name: 'Conversation messages' });
+    await expect(log.locator('.code-container')).toBeVisible();
+    await log.evaluate(element => { element.scrollTop = element.scrollHeight; });
+    await expect(log.locator('.message.user .message-role')).toBeInViewport({ ratio: 1 });
+    await expect(log.locator('.message.assistant .message-meta')).toBeInViewport({ ratio: 1 });
+  });
+
+  test('uses quiet secondary controls without shrinking touch targets or moving Stop', async ({ page }) => {
+    const api = await installMockApi(page, { sessions: [mockSession('phone-composer', 'Phone composer')], holdAgentRun: true });
+    await page.goto('/chat/phone-composer');
+    const input = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await expect(input).toBeVisible();
+    const form = page.locator('.chat-view > form');
+    const center = async () => {
+      const box = (await form.boundingBox())!;
+      return box.y + box.height / 2;
+    };
+    await expect.poll(center).toBeGreaterThan(360);
+    await expect.poll(center).toBeLessThan(525);
+    const secondary = [
+      page.getByRole('button', { name: 'Toggle navigation', exact: true }),
+      page.getByRole('button', { name: 'Workspace explorer', exact: true }),
+      page.getByRole('button', { name: 'Open workspace terminal', exact: true }),
+      form.locator('button.attach-button'),
+      page.getByRole('combobox', { name: 'Select the model', exact: true }),
+    ];
+    for (const control of secondary) {
+      await expect(control).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      const { width, height } = (await control.boundingBox())!;
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+      await control.click({ trial: true });
+    }
+    const more = page.getByRole('button', { name: 'More controls', exact: true });
+    await more.press('Enter');
+    await expect(page.getByLabel('Thinking level')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+    await input.fill('Run from this conversation');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    const stop = page.locator('.chat-toolbar').getByRole('button', { name: 'Stop model', exact: true });
+    await expect(stop).toBeInViewport({ ratio: 1 });
+    await expect.poll(center).toBeGreaterThan(700);
+    await stop.click();
+    await expect.poll(() => api.requests.filter(request => request.method === 'POST' && /\/runs\/[^/]+\/stop$/.test(request.path))).toHaveLength(1);
+  });
+});
+
 test.describe('Conversation detached agent', () => {
   test('crée la session au premier envoi, suit le flux SSE et restaure l’état final', async ({ page }) => {
     const api = await installMockApi(page);
@@ -14,8 +71,18 @@ test.describe('Conversation detached agent', () => {
     await page.getByRole('button', { name: 'New chat' }).click();
 
     const input = page.getByPlaceholder(/Type your message/);
+    const placement = () => input.evaluate(element => {
+      const form = element.closest('form')!.getBoundingClientRect();
+      const chat = element.closest('.chat-view')!;
+      const top = chat.querySelector('header')!.getBoundingClientRect().bottom;
+      const bottom = chat.getBoundingClientRect().bottom;
+      return (form.y + form.height / 2 - top) / (bottom - top);
+    });
     await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
+    await expect.poll(placement).toBeCloseTo(.5, 1);
     await input.fill('Hello from Playwright');
+    await expect(input).toBeFocused();
+    await expect.poll(placement).toBeCloseTo(.5, 1);
     await page.getByRole('button', { name: 'Send' }).click();
 
     await expect(page).toHaveURL(/\/chat\/e2e-session-1/);
@@ -24,6 +91,7 @@ test.describe('Conversation detached agent', () => {
     await expect(page.locator('.message.assistant')).toHaveCount(1);
     await expect(input).toBeEnabled();
     await expect(input).toHaveValue('');
+    await expect.poll(placement).toBeGreaterThan(.8);
 
     const start = api.requests.find(request => request.method === 'POST' && request.path === '/api/agent/runs');
     expect(start?.body).toMatchObject({
@@ -398,11 +466,13 @@ test.describe('Conversation detached agent', () => {
 
     const cancel = page.getByRole('button', { name: 'Cancel compaction' });
     await expect(cancel).toBeVisible();
+    await expect(cancel).toBeEnabled();
     expect(api.requests.find(request => request.path.endsWith('/compact'))?.body)
-      .toMatchObject({ instruction: 'Preserve pending decisions' });
+      .toMatchObject({ instruction: 'Preserve pending decisions', parkPrompts: true });
     await cancel.click();
-    api.releaseCompaction();
     await expect(page.getByRole('status').filter({ hasText: /compaction cancelled/i })).toBeVisible();
+    expect(api.requests.filter(request => request.method === 'POST' && request.path.endsWith('/stop')))
+      .toEqual([expect.objectContaining({ path: '/api/agent/sessions/compact-session/compact/mock-compact/stop', body: { cwd: '/workspace' } })]);
     await expect(cancel).toBeHidden();
   });
 

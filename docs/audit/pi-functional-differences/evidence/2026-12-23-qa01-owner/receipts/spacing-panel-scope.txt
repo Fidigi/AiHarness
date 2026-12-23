@@ -1,0 +1,3 @@
+session cwd /audit-fixture/project workspaceId None
+palette projectId ['56b454f9081dd7ca409e57cb'] sources ['builtin', 'builtin', 'builtin', 'builtin', 'builtin', 'builtin', 'builtin', 'builtin']
+session cwd /audit-fixture/project workspaceId None

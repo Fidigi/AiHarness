@@ -1,0 +1,26 @@
+==> appearance-source.state <==
+sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698 0 false 2026-12-23T10:03:53.903384574Z 2026-12-23T10:04:42.663290934Z
+
+==> appearance-source.log <==
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+
+Running 7 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/settings-drafts.spec.ts:395:1 › Access drafts stop guarding after explicit Apply; browser preferences remain immediate (1.9s)
+  ✓  2 [chromium] › e2e/settings-drafts.spec.ts:1552:34 › Child profile local retirement confirms only its edits: 1280px (7.2s)
+  ✓  3 [chromium] › e2e/settings-drafts.spec.ts:1552:34 › Child profile local retirement confirms only its edits: 390px (7.9s)
+  ✓  4 [chromium] › e2e/settings.spec.ts:1715:6 › Settings and authentication › persiste thème, largeur, police et options dans des panneaux séparés : desktop-en-light (6.0s)
+  ✓  5 [chromium] › e2e/settings.spec.ts:1715:6 › Settings and authentication › persiste thème, largeur, police et options dans des panneaux séparés : desktop-fr-dark (5.9s)
+  ✓  6 [chromium] › e2e/settings.spec.ts:1715:6 › Settings and authentication › persiste thème, largeur, police et options dans des panneaux séparés : mobile-en-dark (5.5s)
+  ✓  7 [chromium] › e2e/settings.spec.ts:1715:6 › Settings and authentication › persiste thème, largeur, police et options dans des panneaux séparés : mobile-fr-light (5.9s)
+
+  7 passed (47.4s)
+args=(node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test --config=playwright.config.ts e2e/settings-drafts.spec.ts e2e/settings.spec.ts --grep "$grep" --workers=1 --retries=0 --reporter=list --update-snapshots=none)
+docker create --name "$c" --network qa01-a-isolated --init --shm-size=1g -e CI=true -e PLANTUML_OFFLINE=1 "$image" "${args[@]}" >"$n/$label.cid"
+06bb17ad0c1c2a6ac64d607df05b0688398d0d3000145069ef1e533c7d4608d7  appearance-source-results/settings-Settings-and-auth-7fe6b-aux-séparés-desktop-fr-dark-chromium/general-appearance-desktop-fr-dark.png
+fcb216c2f2bd3aa1fb5e878b2be2a1c34f70283bbed1f4ba7d72aca4d7f58c47  appearance-source-results/settings-Settings-and-auth-a8269-ux-séparés-desktop-en-light-chromium/general-appearance-desktop-en-light.png
+206c8d3cc01bcfca280768641b159fb14a56e3c92f7adf9d412228dba8e64ab1  appearance-source-results/settings-Settings-and-auth-ba783-aux-séparés-mobile-fr-light-chromium/general-appearance-mobile-fr-light.png
+160b3d46be88248e51d33c13a7dcf131b56749e7d275ef113755406802311a45  appearance-source-results/settings-Settings-and-auth-ea3ca-eaux-séparés-mobile-en-dark-chromium/general-appearance-mobile-en-dark.png

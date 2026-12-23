@@ -1,0 +1,33 @@
+2026-12-23T11:07:33Z
+Root: installed executable only, NOT a terminal Root receipt
+/aiharness-test-unit-qa01-commit-focus-card-root running=true 2026-12-23T10:50:44.191091778Z sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63 qa01-a-isolated
+{"kind":"plan","version":1,"attempt":{"invocationId":"298d105b-196f-4577-bfa3-16bb3d6454f5","contextValid":true,"context":null}
+{"id":"989839312_6","name":"routes an installed Bedrock SSO profile via the ambient proxy but never on passive listing","mode":"run"}
+{"kind":"hook-observed","event":"start","hook":"beforeAll","file":"/app/tests/functional-parity/installed-executable.test.ts","ownerId":"989839312","observedAt":"2026-12-23T10:51:41.060Z"}
+{"kind":"hook-observed","event":"end","hook":"beforeAll","file":"/app/tests/functional-parity/installed-executable.test.ts","ownerId":"989839312","observedAt":"2026-12-23T10:51:41.060Z"}
+{"kind":"hook-observed","event":"start","hook":"afterAll","file":"/app/tests/functional-parity/installed-executable.test.ts","ownerId":"989839312","observedAt":"2026-12-23T11:06:58.720Z"}
+{"kind":"hook-observed","event":"end","hook":"afterAll","file":"/app/tests/functional-parity/installed-executable.test.ts","ownerId":"989839312","observedAt":"2026-12-23T11:06:58.897Z"}
+{"kind":"module-end-observed","file":"/app/tests/functional-parity/installed-executable.test.ts","state":"failed","observedAt":"2026-12-23T11:06:58.902Z"}
+
+Console extract (ANSI removed):
+[installed-fixture-phase] {"phase":"setup","elapsedMs":53451.646032,"executionBudgetMs":110000,"hookBudgetMs":120000}
+stderr | tests/functional-parity/installed-executable.test.ts > routes an installed Bedrock SSO profile via the ambient proxy but never on passive listing
+[installed-process] Native child termination. {
+  code: null,
+  signal: 'SIGSEGV',
+  testName: 'routes an installed Bedrock SSO profile via the ambient proxy but never on passive listing'
+[installed-fixture-phase] {"phase":"cleanup","elapsedMs":279.97678000002634}
+ ❯ tests/functional-parity/installed-executable.test.ts (482 tests | 1 failed) 954398ms
+   × routes an installed Bedrock SSO profile via the ambient proxy but never on passive listing 3407ms
+
+Previous outcomes only:
+381479fd/outcomes.json
+{"file":"/app/tests/functional-parity/installed-executable.test.ts","id":"989839312_6","name":"routes an installed Bedrock SSO profile via the ambient proxy but never on passive listing","mode":"run","state":"passed","nativeDiagnostic":{"durationMs":276.4132670001127,"startTime":1797970509184,"retryCount":0,"repeatCount":0}}
+074cf5ec/outcomes.json
+{"file":"/app/tests/functional-parity/installed-executable.test.ts","id":"989839312_6","name":"routes an installed Bedrock SSO profile via the ambient proxy but never on passive listing","mode":"run","state":"passed","nativeDiagnostic":{"durationMs":276.2956209999975,"startTime":1798008581540,"retryCount":0,"repeatCount":0}}
+d6894082/outcomes.json
+{"file":"/app/tests/functional-parity/installed-executable.test.ts","id":"989839312_6","name":"routes an installed Bedrock SSO profile via the ambient proxy but never on passive listing","mode":"run","state":"passed","nativeDiagnostic":{"durationMs":276.3111880000215,"startTime":1798022913027,"retryCount":0,"repeatCount":0}}
+root/381479fd/outcomes.json
+{"file":"/app/tests/functional-parity/installed-executable.test.ts","id":"989839312_6","name":"routes an installed Bedrock SSO profile via the ambient proxy but never on passive listing","mode":"run","state":"pending","nativeDiagnostic":null}
+root/074cf5ec/outcomes.json
+{"file":"/app/tests/functional-parity/installed-executable.test.ts","id":"989839312_6","name":"routes an installed Bedrock SSO profile via the ambient proxy but never on passive listing","mode":"run","state":"passed","nativeDiagnostic":{"durationMs":277.1387869999744,"startTime":1798009556478,"retryCount":0,"repeatCount":0}}

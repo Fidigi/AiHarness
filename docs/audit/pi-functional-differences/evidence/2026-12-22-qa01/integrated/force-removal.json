@@ -1,0 +1,29 @@
+[
+  {
+    "status": 409,
+    "body": {
+      "cwd": "/tmp/aih-web02-fruK8l/parallel-LpiKVM-feature-a",
+      "path": "/tmp/aih-web02-fruK8l/parallel-LpiKVM-feature-b",
+      "force": false,
+      "confirm": true
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "cwd": "/tmp/aih-web02-fruK8l/parallel-LpiKVM-feature-a",
+      "path": "/tmp/aih-web02-fruK8l/parallel-LpiKVM-feature-b",
+      "force": false,
+      "confirm": true
+    }
+  },
+  {
+    "status": 200,
+    "body": {
+      "cwd": "/tmp/aih-web02-fruK8l/parallel-LpiKVM-feature-a",
+      "path": "/tmp/aih-web02-fruK8l/parallel-LpiKVM-feature-b",
+      "force": true,
+      "confirm": true
+    }
+  }
+]

@@ -613,7 +613,15 @@ for (const scene of [
           const rect = element.getBoundingClientRect();
           element.style.translate = `${Math.ceil(rect.x) - rect.x}px ${Math.ceil(rect.y) - rect.y}px`;
         });
-        await expect(panel).toHaveScreenshot(`children-${scene.locale}-${scene.theme}-${scene.width}.png`);
+        // At phone width, the rounded corners should compare the panel, not the live transcript behind it.
+        const backdrop = scene.width === 390 ? await page.addStyleTag({ content:
+          'html { background: var(--surface-panel) } body { visibility: hidden } .subagent-panel { visibility: visible }',
+        }) : undefined;
+        try {
+          await expect(panel).toHaveScreenshot(`children-${scene.locale}-${scene.theme}-${scene.width}.png`);
+        } finally {
+          await backdrop?.evaluate(style => style.remove()).catch(() => undefined);
+        }
         if (scene.locale === 'en' && scene.width === 1280) {
           await page.goto(`${f.base()}/settings?cwd=${encodeURIComponent(f.cwd)}#subagents`);
           const settings = page.locator('#subagents');

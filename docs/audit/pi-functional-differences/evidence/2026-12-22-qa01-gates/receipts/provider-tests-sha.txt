@@ -1,0 +1,6 @@
+ecc70449c556a412cba49a8e5967fbe57180ad143de88f8ad61bb5ed5e7147b3  packages/cli/src/providers/provider-runtime.test.ts
+b3fb02ccaa95f2de48e9b3d1a1a0a98ca8ba0308077c22a6dcc5e78eeb1cfc50  packages/core/src/providers/model-catalog.test.ts
+a9d7b9502c004d228bf5646a6a3c12ce5dd3912f6a824b4aa27ea66634e315f7  packages/core/src/providers/specialized-models.test.ts
+aa995bd62c121504330edfaad0c616f007da6c4fde85f58f53879dd056d27822  packages/server/src/api/mistral-conversations-http.test.ts
+5484b496761be4587bab359f2e6f17ce22363241dcb245f30e21bf38feac19bf  packages/server/src/runtime/model-catalog.test.ts
+8ad6d8e6952df7324ebff8e638d2823686e470eb3bdeeb80cf491ea3a6445281  packages/server/src/runtime/provider-registry.test.ts

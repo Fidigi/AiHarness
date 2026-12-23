@@ -47,6 +47,8 @@ This is an implementation guide, not a standalone component library. Styles rema
 
 Use semantic roles instead of adding a component-specific hardcoded palette. Light/Dark have explicit declarations; Mist/Rose/Pine override surfaces/borders while retaining shared dark text/status roles. System resolves to Light/Dark in `store/preferences.ts`. Terminal, generated diagrams and document canvases retain separate rendering palettes; do not recolor their content indiscriminately.
 
+Appearance uses a labeled native radio group for System and the five explicit themes. `data-swatch` in `themes.css` reuses each theme's semantic roles locally; keep the outer selection outline in the active page theme. The check icon and underlined keyboard focus distinguish state without relying on color. Keep the 44px minimum radio target and one tab stop across the group. Arrow selection applies the existing browser preference immediately, independently of configuration drafts.
+
 The global font stack is system sans-serif; `--base-font-size` defaults to 16px and `--content-width` to 1000px. Preferences validate font size to 12–24 and content width to 820–2000. Those are preference bounds, not a minimum viewport width: feature layouts must still fit a narrow screen or reduced chat column.
 
 Reuse adjacent feature spacing, radii and type hierarchy rather than inventing a new global scale in one feature. Keep long technical names bounded/wrappable and test actual padded containers, not just the page scroll width.
@@ -86,7 +88,7 @@ Existing coverage already exercises these boundaries; this documentation change 
 |---|---|
 | `e2e/accessibility.spec.ts` | Major-surface axe checks, named/decorative SVG controls, measured targets; EN/FR keyboard hints, contrast, mode states, active/disabled feedback and chat-column fit |
 | `e2e/visual.spec.ts` | Owning responsive Light/Dark visual comparisons, including explorer/reader and Settings surfaces |
-| `e2e/settings-navigation.spec.ts`, `e2e/settings.spec.ts` | Contextual desktop/mobile navigation, keyboard/focus, field containment, checkbox-label geometry and scoped form behavior |
+| `e2e/settings-navigation.spec.ts`, `e2e/settings.spec.ts` | Contextual desktop/mobile navigation, keyboard/focus, theme radio selection and persistence, forced colors, field containment, checkbox-label geometry and scoped form behavior |
 | `e2e/settings-drafts.spec.ts` | Keep/Discard presentation and focus, retained private drafts and no implicit writes |
 | `packages/web/src/store/preferences.test.ts` | Validated appearance preferences and persistence |
 | `packages/web/src/hooks/useFocusTrap.test.ts`, `packages/web/src/services/escape-stack.test.ts` | Focus lifetime and layered keyboard ownership |

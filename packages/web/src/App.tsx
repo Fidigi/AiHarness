@@ -69,6 +69,8 @@ function App() {
   }, [filesView, filesMount, filesScope, location.key]);
   const closingFiles = isNarrow && typeof files === 'object' && files.view === filesView;
   const filesMounted = filesOpen || closingFiles;
+  const [extensionView, setExtensionView] = useState<string>();
+  const extensionPanels = !isNarrow && extensionView === filesView;
   const setRun = useSessionStore(state => state.setRun);
   const { t } = useI18n();
   const [preferences, setPreferences] = usePreferences();
@@ -318,8 +320,9 @@ function App() {
       aria-label={t('terminal.open')}><Icon name="terminal" /></button>;
 
   const chat = <ChatView terminalControl={terminalControl} chooseDraftCheckout={chooseDraftCheckout}
-    workspaceTabs={filesMounted && filesMount === before.mount ? workspaceTabs : undefined}
-    familyTab={familyTab} selectFamilyTab={selectFamilyTab} />;
+    workspaceTabs={(filesMounted || extensionPanels) && filesMount === before.mount ? workspaceTabs : undefined}
+    familyTab={familyTab} selectFamilyTab={selectFamilyTab}
+    extensionScope={isNarrow ? undefined : filesView} setExtensionView={setExtensionView} />;
   return (
     <div className={`app ${sidebarVisible ? '' : 'sidebar-hidden'}`} inert={!!settingsModal || undefined}>
       <button className="mobile-menu" onClick={() => setSidebarOpen(open => !open)}
@@ -351,8 +354,10 @@ function App() {
         </Routes>
       </main>
       {/* Keep intent capture live; mount the interactive pane only in its final destination. */}
-      {!location.pathname.startsWith('/settings') && workspace && filesMounted && <WorkspacePanelBoundary key={filesMount} placementReady={isNarrow || !sidebarVisible || explorerHost !== null} explorerHost={isNarrow ? null : explorerHost} tabsRef={setWorkspaceTabs}
-        familyTab={familyTab} selectFamilyTab={selectFamilyTab} onRequestClose={() => {
+      {!location.pathname.startsWith('/settings') && workspace && (filesMounted || extensionPanels) && <WorkspacePanelBoundary key={filesMount}
+        placementReady={!filesMounted || isNarrow || !sidebarVisible || explorerHost !== null} explorerHost={isNarrow ? null : explorerHost}
+        tabsRef={setWorkspaceTabs} familyTab={familyTab} selectFamilyTab={selectFamilyTab} showExplorer={filesMounted}
+        extensionPanels={extensionPanels} onRequestClose={() => {
         setFilesOpen(false);
         setPreferences({ filesOpen: false });
       }} />}

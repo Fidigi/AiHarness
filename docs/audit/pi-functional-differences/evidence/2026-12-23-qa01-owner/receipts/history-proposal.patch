@@ -1,0 +1,48 @@
+--- a/packages/web/src/index.css
++++ b/packages/web/src/index.css
+@@ -92,9 +92,8 @@
+ 
+ .virtual-message-list { position: relative; width: 100%; }
+ .virtual-message-row { position: absolute; top: 0; left: 0; width: 100%; padding-bottom: 1.5rem; }
+-.virtual-message-row > .message { margin-bottom: 0; }
+ 
+-.message {
++.messages-container > .message {
+   margin-bottom: 1.5rem;
+ }
+ 
+@@ -111,6 +110,8 @@
+ }
+ 
+ .message.user .message-content {
++  max-width: 85%;
++  padding: .35rem .75rem;
+   background-color: var(--surface-input);
+   border: 1px solid var(--border-subtle);
+   border-radius: 12px;
+@@ -119,7 +120,6 @@
+ 
+ .main-content:has(.chat-view) { background-color: var(--surface-panel); }
+ .message.assistant .message-content { display: block; max-width: 100%; padding: 0; }
+-.message.user .message-content { max-width: 85%; padding: .35rem .75rem; }
+ 
+ /* Input Container */
+ .input-container {
+--- a/packages/web/src/agent.css
++++ b/packages/web/src/agent.css
+@@ -61,7 +61,6 @@
+ .status-notice button { align-self: start; min-width: 28px; min-height: 28px; border: 0; color: inherit; background: transparent; cursor: pointer; }
+ .status-notice progress { grid-column: 1 / -1; width: 100%; height: 4px; accent-color: var(--text-link); }
+ .message-role { margin: 0 .3rem .35rem; color: var(--text-secondary); font-size: .75rem; }
+-.message.user .message-role { text-align: right; }
+ .message.tool .message-content, .message.system .message-content { background: var(--surface-raised); border: 1px dashed var(--border-control); }
+ .message-meta { display: flex; gap: .6rem; align-items: center; margin: .3rem; color: var(--text-secondary); font-size: .68rem; }
+ .message.user .message-meta { justify-content: flex-end; }
+@@ -198,6 +197,7 @@
+ }
+ 
+ @media (max-width: 640px) {
++  .messages-container > .message:has(+ div:empty:last-child) { margin-bottom: 0; }
+   :is(.mobile-menu, .mobile-files, .composer-controls .attach-button, .composer-controls .terminal-launcher, .composer-model input, .composer-controls .queue-mode):not([aria-expanded="true"], :hover, :focus) {
+     border-color: transparent; background: transparent; color: var(--text-secondary);
+   }

@@ -101,7 +101,7 @@
   @media (min-height: 640px) {
     .app:has(> .terminal-panel) .chat-view:has(.agent-queues) { container: dock-chat / inline-size; }
     @container dock-chat (max-width: 360px) {
-      .agent-queues {
+      .chat-view .agent-queues {
         grid-template-columns: minmax(0, 1fr) auto;
         padding-inline: .75rem;
         & > :first-child { grid-column: 1 / -1; }
@@ -143,7 +143,9 @@
       bottom: var(--terminal-dock-height);
       flex-direction: row;
       & > .workspace-explorer { flex: 0 0 11rem; min-height: 0; }
-      & .viewer-path { flex-basis: 0; }
+      /* Keep the scrollable path within the controls row so the first source line still fits. */
+      & .viewer-path { flex-basis: 0; max-height: 44px; }
+      & .file-viewer > footer { padding-block: .25rem; }
     }
   }
 }

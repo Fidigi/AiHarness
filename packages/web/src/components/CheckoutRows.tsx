@@ -21,9 +21,20 @@ export default function CheckoutRows<T extends { id: string }>({ rows, selected,
     const nav = list.current?.closest('nav.sidebar-nav');
     if (!row || !nav) return;
     if (focusSelection.current) { row.focus({ preventScroll: true }); focusSelection.current = false; }
-    const item = row.getBoundingClientRect(), box = nav.getBoundingClientRect();
-    if (item.top < box.top) nav.scrollTop += item.top - box.top;
-    else if (item.bottom > box.bottom) nav.scrollTop += item.bottom - box.bottom;
+    // The lazy Files slot can shrink the list after the initial deep-link reveal.
+    let previousHeight = 0;
+    const reveal = () => {
+      const item = row.getBoundingClientRect(), box = nav.getBoundingClientRect();
+      const wasVisible = !previousHeight || (item.bottom > box.top && item.top < box.top + previousHeight);
+      previousHeight = box.height;
+      if (!wasVisible) return; // Don't pull a manually scrolled list back to the selection.
+      if (item.top < box.top) nav.scrollTop += item.top - box.top;
+      else if (item.bottom > box.bottom) nav.scrollTop += item.bottom - box.bottom;
+    };
+    reveal();
+    const resize = new ResizeObserver(reveal);
+    resize.observe(nav);
+    return () => resize.disconnect();
   }, [inactive, last, page, home, index, selected]);
   const start = page * size;
   if (!rows.length) return <small className="library-note">{incomplete ? (fr ? 'Aucune conversation dans les lignes chargées.' : 'No conversations in the loaded rows.')

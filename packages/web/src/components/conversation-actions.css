@@ -1,5 +1,7 @@
 .conversation-actions { position: relative; }
 .conversation-actions-list { display: flex; align-items: center; flex-wrap: wrap; gap: .15rem; }
+.conversation-actions .session-navigation { display: flex; gap: .35rem; }
+.conversation-actions .toolbar-button { padding: .4rem .7rem; }
 .conversation-actions .toolbar-button, .conversation-more { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; border: 0; border-radius: 4px; background: transparent; color: var(--text-secondary); cursor: pointer; }
 .conversation-actions button:is(:hover, :focus-visible) { color: var(--text-primary); background: var(--surface-hover); }
 .conversation-actions button[aria-expanded="true"] { background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }

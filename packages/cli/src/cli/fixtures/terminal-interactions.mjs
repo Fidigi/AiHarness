@@ -66,10 +66,17 @@ if (process.argv[3] === 'release-notes') {
     const child=pty.spawn(command??process.execPath,[...(command?[]:['/app/packages/cli/dist/index.js']),'--offline','--approve','--no-context-files','--no-extensions','-e',entry,'-e',publisher,'--session-dir',sessions,'--no-builtin-tools','--model','dialogfixture/fixture','--tui-mode',mode,'--verbose',...extra],
       {cwd:work,cols:160,rows:35,env:{PATH:process.env.PATH,HOME:root,AI_HARNESS_AGENT_DIR:agent,TERM:'xterm-256color',NO_COLOR:'1'}});
     child.onData(value=>{text+=value;});child.onExit(value=>{exit=value;});
-    const wait=async(predicate)=>{const end=Date.now()+6000;while(!await predicate()){if(exit||Date.now()>end)throw new Error('Notes PTY: '+text);await new Promise(resolve=>setTimeout(resolve,10));}};
+    const wait=async(predicate)=>{
+      const end=Date.now()+6000;
+      while(!await predicate()) {
+        if(exit||Date.now()>end)throw new Error('Notes PTY: '+(exit?JSON.stringify(exit):'timeout')+'\n'+text);
+        await new Promise(resolve=>setTimeout(resolve,10));
+      }
+    };
     try {
       await wait(async()=>text.includes('editor ready · Enter send')&&Object.values(JSON.parse(await readFile(path.join(agent,'plugins.json'),'utf8').catch(()=> '{}')).releaseNoteVersions??{}).includes(seen));
-      child.write('/exit\r');await wait(()=>exit);assert.equal(exit.exitCode,0);return text;
+      child.write('/exit\r');await wait(()=>exit);
+      assert.equal(exit.exitCode,0,JSON.stringify(exit));assert(!exit.signal,JSON.stringify(exit));return text;
     } finally {if(!exit)child.kill();}
   };
   try {

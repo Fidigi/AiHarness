@@ -1,0 +1,11 @@
+{
+  "entries": 2181,
+  "missing": [
+    ".docker/Dockerfile.lockfile",
+    "scripts/check-doc-versioning.sh",
+    "scripts/sync-doc-screenshots.sh"
+  ],
+  "changed": [
+    "e2e/conversation-live.spec.ts"
+  ]
+}

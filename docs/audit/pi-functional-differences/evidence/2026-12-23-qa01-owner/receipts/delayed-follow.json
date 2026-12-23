@@ -1,0 +1,262 @@
+{
+  "platform": "native",
+  "browser": "156.0.8078.129",
+  "steps": [
+    {
+      "name": "plugin-desktop",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "gapAtSend": 0,
+      "gapAtPlaceholder": 0,
+      "topBeforeRelease": 0,
+      "toolSandbox": "allow-scripts",
+      "geometry": [
+        {
+          "ms": 9,
+          "log": [
+            44,
+            689.015625
+          ],
+          "scroll": [
+            0,
+            2463,
+            645
+          ],
+          "iframe": [
+            2327.546875,
+            2441.546875
+          ],
+          "approve": {
+            "x": 460.25,
+            "y": 2392.046875,
+            "width": 203.53125,
+            "height": 35.5
+          }
+        },
+        {
+          "ms": 109,
+          "log": [
+            44,
+            689.015625
+          ],
+          "scroll": [
+            0,
+            2463,
+            645
+          ],
+          "iframe": [
+            2327.546875,
+            2441.546875
+          ],
+          "approve": {
+            "x": 460.25,
+            "y": 2392.046875,
+            "width": 203.53125,
+            "height": 35.5
+          }
+        },
+        {
+          "ms": 308,
+          "log": [
+            44,
+            689.015625
+          ],
+          "scroll": [
+            0,
+            2463,
+            645
+          ],
+          "iframe": [
+            2327.546875,
+            2441.546875
+          ],
+          "approve": {
+            "x": 460.25,
+            "y": 2392.046875,
+            "width": 203.53125,
+            "height": 35.5
+          }
+        },
+        {
+          "ms": 608,
+          "log": [
+            44,
+            689.015625
+          ],
+          "scroll": [
+            0,
+            2463,
+            645
+          ],
+          "iframe": [
+            2327.546875,
+            2441.546875
+          ],
+          "approve": {
+            "x": 460.25,
+            "y": 2392.046875,
+            "width": 203.53125,
+            "height": 35.5
+          }
+        },
+        {
+          "ms": 1009,
+          "log": [
+            44,
+            689.015625
+          ],
+          "scroll": [
+            0,
+            2463,
+            645
+          ],
+          "iframe": [
+            2327.546875,
+            2441.546875
+          ],
+          "approve": {
+            "x": 460.25,
+            "y": 2392.046875,
+            "width": 203.53125,
+            "height": 35.5
+          }
+        },
+        {
+          "ms": 2009,
+          "log": [
+            44,
+            689.015625
+          ],
+          "scroll": [
+            0,
+            2463,
+            645
+          ],
+          "iframe": [
+            2327.546875,
+            2441.546875
+          ],
+          "approve": {
+            "x": 460.25,
+            "y": 2392.046875,
+            "width": 203.53125,
+            "height": 35.5
+          }
+        },
+        {
+          "ms": 3008,
+          "log": [
+            44,
+            689.015625
+          ],
+          "scroll": [
+            0,
+            2463,
+            645
+          ],
+          "iframe": [
+            2327.546875,
+            2441.546875
+          ],
+          "approve": {
+            "x": 460.25,
+            "y": 2392.046875,
+            "width": 203.53125,
+            "height": 35.5
+          }
+        }
+      ],
+      "samples": [
+        [
+          0,
+          1495,
+          693,
+          2188,
+          0,
+          false,
+          false
+        ],
+        [
+          155,
+          1495,
+          693,
+          2265,
+          0,
+          false,
+          false
+        ],
+        [
+          172,
+          1498,
+          693,
+          2265,
+          0,
+          false,
+          false
+        ],
+        [
+          192,
+          1656,
+          693,
+          2349,
+          79,
+          false,
+          false
+        ],
+        [
+          305,
+          0,
+          693,
+          2349,
+          79,
+          false,
+          false
+        ],
+        [
+          323,
+          0,
+          645,
+          2349,
+          79,
+          true,
+          false
+        ],
+        [
+          522,
+          0,
+          645,
+          2445,
+          175,
+          true,
+          true
+        ],
+        [
+          539,
+          0,
+          645,
+          2463,
+          193,
+          true,
+          true
+        ]
+      ],
+      "draft": "Keep this host draft",
+      "focused": true,
+      "panelSandbox": "allow-scripts",
+      "panelSurvivesRunStop": true,
+      "calls": [
+        {
+          "toolResult": false
+        },
+        {
+          "toolResult": true
+        },
+        {
+          "marker": "AUDIT_WAIT_PANEL",
+          "toolResult": false
+        }
+      ]
+    }
+  ]
+}

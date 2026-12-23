@@ -1,0 +1,95 @@
+==> table-keyboard.state <==
+sha256:ffa866fb6f270a93e43d1861a7890fa208870fed031b8fd7a0291460b1d4e425 1 false 2026-12-23T09:12:37.853511873Z 2026-12-23T09:12:52.319089863Z
+
+==> table-keyboard.log <==
+
+Running 1 test using 1 worker
+
+axe {"passes":14,"violations":["scrollable-region-focusable"],"incomplete":[]}
+  ✘  1 [chromium] › e2e/markdown.spec.ts:48:1 › keyboard traversal and axe on short and 18-column assistant tables (1.2s)
+
+
+  1) [chromium] › e2e/markdown.spec.ts:48:1 › keyboard traversal and axe on short and 18-column assistant tables 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 52
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "description": "Ensure elements that have scrollable content are accessible by keyboard in Safari",
+    +     "help": "Scrollable region must have keyboard access",
+    +     "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/scrollable-region-focusable?application=playwright",
+    +     "id": "scrollable-region-focusable",
+    +     "impact": "serious",
+    +     "nodes": Array [
+    +       Object {
+    +         "all": Array [],
+    +         "any": Array [
+    +           Object {
+    +             "data": null,
+    +             "id": "focusable-content",
+    +             "impact": "serious",
+    +             "message": "Element should have focusable content",
+    +             "relatedNodes": Array [],
+    +           },
+    +           Object {
+    +             "data": null,
+    +             "id": "focusable-element",
+    +             "impact": "serious",
+    +             "message": "Element should be focusable",
+    +             "relatedNodes": Array [],
+    +           },
+    +         ],
+    +         "failureSummary": "Fix any of the following:
+    +   Element should have focusable content
+    +   Element should be focusable",
+    +         "html": "<div class=\"table-scroll\">",
+    +         "impact": "serious",
+    +         "none": Array [],
+    +         "target": Array [
+    +           ".table-scroll:nth-child(2)",
+    +         ],
+    +       },
+    +     ],
+    +     "tags": Array [
+    +       "cat.keyboard",
+    +       "wcag2a",
+    +       "wcag211",
+    +       "wcag213",
+    +       "TTv5",
+    +       "TT4.a",
+    +       "EN-301-549",
+    +       "EN-9.2.1.1",
+    +       "EN-9.2.1.3",
+    +       "RGAAv4",
+    +       "RGAA-7.3.2",
+    +     ],
+    +   },
+    + ]
+
+      65 |   const results = await new AxeBuilder({ page }).include('.messages-container').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+      66 |   console.log('axe',JSON.stringify({passes:results.passes.length,violations:results.violations.map(v=>v.id),incomplete:results.incomplete.map(v=>v.id)}));
+    > 67 |   expect(results.violations).toEqual([]);
+         |                              ^
+      68 |   const area=log.locator('.table-scroll').last();
+      69 |   await page.locator('.input-container textarea').focus();
+      70 |   for(let i=0;i<24;i++){
+        at /app/e2e/markdown.spec.ts:67:30
+
+    Error Context: test-results/markdown-keyboard-traversa-4c351--18-column-assistant-tables-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/markdown-keyboard-traversa-4c351--18-column-assistant-tables-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/markdown-keyboard-traversa-4c351--18-column-assistant-tables-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/markdown.spec.ts:48:1 › keyboard traversal and axe on short and 18-column assistant tables 
+accbf074bb89ccf42f36d55b16092a4076a334374c2b6c8b1f3d11fda0b24e51  table-keyboard-results/markdown-keyboard-traversa-4c351--18-column-assistant-tables-chromium/trace.zip
+c08df7e22df397904abf7dbf2496422fad37e39030ae8c93b88fb8d15efeee6c  final/keyboard/e2e/markdown.spec.ts

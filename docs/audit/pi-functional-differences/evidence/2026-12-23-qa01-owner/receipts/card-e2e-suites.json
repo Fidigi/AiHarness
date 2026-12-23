@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "attempt": {
+    "invocationId": "5305df11-6eef-4148-840e-20ed1d91fa0f",
+    "contextValid": true,
+    "context": null
+  },
+  "status": 1,
+  "finished": true,
+  "plannedSuites": [
+    "standard",
+    "interactions",
+    "locale",
+    "workspace",
+    "pane",
+    "linked",
+    "title",
+    "progress",
+    "demo"
+  ],
+  "results": [
+    {
+      "name": "standard",
+      "status": 1,
+      "code": 1,
+      "signal": null
+    },
+    {
+      "name": "interactions",
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "name": "locale",
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "name": "workspace",
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "name": "pane",
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "name": "linked",
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "name": "title",
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "name": "progress",
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "name": "demo",
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "phases": [
+    {
+      "kind": "build",
+      "owner": null,
+      "state": "finished",
+      "startedAt": "2026-12-23T07:56:57.496Z",
+      "finishedAt": "2026-12-23T07:57:33.330Z",
+      "controllerWaitDurationMs": 34958.539118,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "standard",
+      "state": "finished",
+      "startedAt": "2026-12-23T07:57:33.331Z",
+      "finishedAt": "2026-12-23T10:09:21.519Z",
+      "controllerWaitDurationMs": 7722012.960174,
+      "status": 1,
+      "code": 1,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "interactions",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:09:21.524Z",
+      "finishedAt": "2026-12-23T10:10:34.771Z",
+      "controllerWaitDurationMs": 71743.67952200025,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "locale",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:10:34.772Z",
+      "finishedAt": "2026-12-23T10:11:09.712Z",
+      "controllerWaitDurationMs": 34186.14832599927,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "workspace",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:11:09.713Z",
+      "finishedAt": "2026-12-23T10:11:28.406Z",
+      "controllerWaitDurationMs": 18692.308087999932,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "pane",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:11:28.406Z",
+      "finishedAt": "2026-12-23T10:11:58.979Z",
+      "controllerWaitDurationMs": 29817.2229740005,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "linked",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:11:58.979Z",
+      "finishedAt": "2026-12-23T10:15:16.979Z",
+      "controllerWaitDurationMs": 193083.98530600034,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "title",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:15:16.980Z",
+      "finishedAt": "2026-12-23T10:15:20.629Z",
+      "controllerWaitDurationMs": 3648.51735400036,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "progress",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:15:20.630Z",
+      "finishedAt": "2026-12-23T10:33:02.353Z",
+      "controllerWaitDurationMs": 1038663.7394119995,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "policy",
+      "owner": "demo",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:33:02.354Z",
+      "finishedAt": "2026-12-23T10:33:04.302Z",
+      "controllerWaitDurationMs": 1942.3097200002521,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "fonts",
+      "owner": "demo",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:33:04.303Z",
+      "finishedAt": "2026-12-23T10:33:04.397Z",
+      "controllerWaitDurationMs": 93.08833899907768,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "types",
+      "owner": "demo",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:33:04.397Z",
+      "finishedAt": "2026-12-23T10:33:15.951Z",
+      "controllerWaitDurationMs": 11553.501483000815,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "demo-build",
+      "owner": "demo",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:33:15.952Z",
+      "finishedAt": "2026-12-23T10:33:16.696Z",
+      "controllerWaitDurationMs": 738.1295100003481,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "demo",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:33:16.697Z",
+      "finishedAt": "2026-12-23T10:33:53.258Z",
+      "controllerWaitDurationMs": 35987.38947400078,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "uninvokedSuites": []
+}

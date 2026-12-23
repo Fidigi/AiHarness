@@ -1,0 +1,7 @@
+Previous tracked references:
+b1f6f577c19bfb4dc5f3954c3026541bd36bc3bc9acae66aad17bf8b5f16c551  e2e/subagent-lifecycle-live.spec.ts-snapshots/children-en-dark-390-chromium-linux.png
+2bfcf03bff5bbcfbed3bc80fe1dda3522b2f4fcdf0d746048d5f2534acb7b54f  e2e/subagent-lifecycle-live.spec.ts-snapshots/children-fr-light-390-chromium-linux.png
+
+Approved references:
+cd1136fce6df0970c02d4309fc997c62384052fbab57c7e7fc57fa36b0466706  e2e/subagent-lifecycle-live.spec.ts-snapshots/children-en-dark-390-chromium-linux.png
+87e92cf3ebbc22c2658889ff4afd105f7170cad31c4c300025d154f1a3338dc4  e2e/subagent-lifecycle-live.spec.ts-snapshots/children-fr-light-390-chromium-linux.png

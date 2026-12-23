@@ -1,0 +1,31 @@
+73801afb507892e85da687c4201900151d4fb1246f3cb10a4eda660ad6bdf443  standard.json
+{'startTime': '2026-12-23T07:57:33.725Z', 'duration': 7717682.886, 'expected': 1033, 'skipped': 0, 'unexpected': 12, 'flaky': 0}
+1045 Counter({'expected': 1033, 'unexpected': 12})
+conversation-live.spec.ts 3924 native /side stays beside a live parent, resumes after reconnect and opens a side search hit failed 0 0 Error: worker process exited unexpectedly (code=null, signal=SIGSEGV) 0
+conversation-live.spec.ts 4060 native side output limit remains visible after reload without compaction or another run failed 0 0 Error: worker process exited unexpectedly (code=null, signal=SIGSEGV) 0
+conversation-live.spec.ts 4416 native rich reading mobile light failed 2578 0 Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveScreenshot[2m([22m[32mexpected[39m[2m) 9
+conversation-live.spec.ts 4416 native rich reading mobile dark failed 2480 0 Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveScreenshot[2m([22m[32mexpected[39m[2m) 9
+mobile-keyboard.spec.ts 79 keyboard signals preserve chat controls and MCP settings failed 2610 0 Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveScreenshot[2m([22m[32mexpected[39m[2m) 6
+mobile-keyboard.spec.ts 79 keyboard signals preserve chat controls and MCP settings failed 2704 0 Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveScreenshot[2m([22m[32mexpected[39m[2m) 6
+model-cache-live.spec.ts 11 fr/dark: historical notices follow four switches, project override and reload without dispatch; virtual selection dispatches physically failed 10362 0 Error: page.reload: Page crashed 3
+settings-drafts.spec.ts 1552 Child profile local retirement confirms only its edits: 390px failed 7111 0 Error: locator.click: Target crashed  3
+settings-navigation.spec.ts 505 Restored model navigation remains keyboard accessible and responsive: mobile-dark failed 9312 0 Error: locator.focus: Target crashed  3
+settings-validation-locales.spec.ts 33 typed MCP validation en mobile dark stays localized and passive failed 10393 0 Error: locator.click: Target crashed  3
+visual.spec.ts 107 tablet-dark reste dans la baseline AiHarness failed 0 0 Error: worker process exited unexpectedly (code=null, signal=SIGSEGV) 0
+visual.spec.ts 495 desktop-light garde états, expurgation et diagnostics lisibles failed 0 0 Error: worker process exited unexpectedly (code=null, signal=SIGSEGV) 0
+Wed Dec 23 10:11:45 UTC 2026
+E2E suite: standard
+Running 1045 tests using 1 worker
+  12 failed
+  1033 passed (2.1h)
+E2E suite: interactions
+Running 70 tests using 1 worker
+  70 passed (1.2m)
+E2E suite: locale
+Running 11 tests using 1 worker
+  11 passed (33.8s)
+E2E suite: workspace
+Running 17 tests using 1 worker
+  17 passed (18.3s)
+E2E suite: pane
+Running 19 tests using 1 worker

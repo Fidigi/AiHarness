@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -28,7 +29,10 @@ async function consumer(run: (cwd: string) => Promise<void>): Promise<void> {
     const metadata = JSON.parse(await readFile(path.join(installed, 'package.json'), 'utf8'));
     for (const dependency of [...Object.keys(metadata.dependencies), '@types']) {
       await mkdir(path.dirname(path.join(modules, dependency)), { recursive: true });
-      await symlink(path.resolve('node_modules', dependency), path.join(modules, dependency), 'dir');
+      // Core's installed version takes precedence over a different hoisted version.
+      const local = path.resolve('packages/core/node_modules', dependency);
+      const source = existsSync(local) ? local : path.resolve('node_modules', dependency);
+      await symlink(source, path.join(modules, dependency), 'dir');
     }
     await writeFile(path.join(cwd, 'package.json'), '{"type":"module"}');
     await run(cwd);

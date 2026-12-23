@@ -530,7 +530,7 @@ for (const [locale, theme, width, height] of [
     const read = page.waitForRequest(capabilitiesUrl);
     await openContext();
     await read;
-    const loading = page.getByRole('status').filter({ hasText: fr ? /^Chargement…$/ : /^Loading…$/ });
+    const loading = page.getByRole('main').getByRole('status').filter({ hasText: fr ? /^Chargement…$/ : /^Loading…$/ });
     try {
       await expect(loading).toBeVisible();
       await expect(draft).toHaveValue('Draft — à conserver');
@@ -1475,6 +1475,8 @@ for (const viewport of [
 
     if (viewport.name === 'desktop') {
       const header = page.locator('.sidebar-header');
+      // The lazy explorer can temporarily narrow the toolbar before moving into the sidebar.
+      await expect(page.locator('.sidebar-files-slot .workspace-explorer')).toBeVisible();
       const [sidebar, chat] = await Promise.all([header.boundingBox(), page.locator('.chat-toolbar').boundingBox()]);
       expect(Math.abs(sidebar!.y + sidebar!.height - chat!.y - chat!.height)).toBeLessThanOrEqual(1);
       const language = header.getByRole('combobox', { name: 'Language', exact: true });

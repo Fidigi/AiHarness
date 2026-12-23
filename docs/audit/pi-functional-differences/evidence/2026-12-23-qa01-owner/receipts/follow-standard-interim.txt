@@ -1,0 +1,13 @@
+Wed Dec 23 08:39:46 UTC 2026
+==> ledger.txt <==
+2026-12-23T07:21:10Z verified work and browser; focused browser failed 6/7 worker SIGSEGV; waiting for previous 074cf5ec Root
+2026-12-23T07:56:56Z start full-e2e
+
+==> image.txt <==
+sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63
+E2E suite: standard
+Running 1045 tests using 1 worker
+::error file=e2e/conversation-live.spec.ts,title=[chromium] › e2e/conversation-live.spec.ts:3924:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit::  1) [chromium] › e2e/conversation-live.spec.ts:3924:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit %0A    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+::error file=e2e/conversation-live.spec.ts,title=[chromium] › e2e/conversation-live.spec.ts:4060:1 › native side output limit remains visible after reload without compaction or another run::  2) [chromium] › e2e/conversation-live.spec.ts:4060:1 › native side output limit remains visible after reload without compaction or another run %0A    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+::error file=e2e/conversation-live.spec.ts,title=[chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile light,line=4442,col=25::  3) [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile light ─────────%0A    Error: expect(locator).toHaveScreenshot(expected) failed%0A%0A    Locator: locator('.messages-container')%0A      11292 pixels (ratio 0.05 of all image pixels) are different.%0A%0A      Snapshot: reading-mobile-light.png%0A%0A    Call log:%0A      - Expect "toHaveScreenshot(reading-mobile-light.png)" locator('.messages-container') with timeout 5000ms%0A        - ve
+::error file=e2e/conversation-live.spec.ts,title=[chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile dark,line=4442,col=25::  4) [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile dark ──────────%0A    Error: expect(locator).toHaveScreenshot(expected) failed%0A%0A    Locator: locator('.messages-container')%0A      11494 pixels (ratio 0.05 of all image pixels) are different.%0A%0A      Snapshot: reading-mobile-dark.png%0A%0A    Call log:%0A      - Expect "toHaveScreenshot(reading-mobile-dark.png)" locator('.messages-container') with timeout 5000ms%0A        - ver

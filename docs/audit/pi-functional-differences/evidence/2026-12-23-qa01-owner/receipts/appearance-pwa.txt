@@ -1,0 +1,29 @@
+==> appearance-pwa.state <==
+sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698 1 false 2026-12-23T10:04:40.399908406Z 2026-12-23T10:04:51.256959808Z
+
+==> appearance-pwa.log <==
+
+Running 6 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › desktop-dark reste dans la baseline AiHarness (0ms)
+  ✘  2 [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › desktop-light reste dans la baseline AiHarness (0ms)
+  ✓  3 [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › tablet-dark reste dans la baseline AiHarness (1.3s)
+  ✓  4 [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › tablet-light reste dans la baseline AiHarness (1.3s)
+  ✓  5 [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › mobile-dark reste dans la baseline AiHarness (920ms)
+  ✓  6 [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › mobile-light reste dans la baseline AiHarness (953ms)
+
+
+  1) [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › desktop-dark reste dans la baseline AiHarness 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  2) [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › desktop-light reste dans la baseline AiHarness 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  2 failed
+    [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › desktop-dark reste dans la baseline AiHarness 
+    [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › desktop-light reste dans la baseline AiHarness 
+  4 passed (10.3s)
+::error file=e2e/visual.spec.ts,title=[chromium] › e2e/visual.spec.ts:107:5 › Régression visuelle confiance et PWA › tablet-dark reste dans la baseline AiHarness::  11) [chromium] › e2e/visual.spec.ts:107:5 › Régression visuelle confiance et PWA › tablet-dark reste dans la baseline AiHarness %0A    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+::error file=e2e/visual.spec.ts,title=[chromium] › e2e/visual.spec.ts:495:5 › Régression visuelle de l’inventaire MCP › desktop-light garde états, expurgation et diagnostics lisibles::  12) [chromium] › e2e/visual.spec.ts:495:5 › Régression visuelle de l’inventaire MCP › desktop-light garde états, expurgation et diagnostics lisibles %0A    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)

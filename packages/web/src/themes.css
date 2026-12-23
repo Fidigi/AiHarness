@@ -1,6 +1,6 @@
 /* Shared semantic colors. System resolves to light/dark in preferences.ts.
    Alternate themes inherit dark text/status roles, not a second component palette. */
-:root {
+:root, [data-swatch] {
   color-scheme: dark;
   --surface-canvas: #15171a;
   --surface-panel: #202327;
@@ -54,7 +54,7 @@ input::placeholder, textarea::placeholder { color: var(--text-secondary); opacit
 .syntax-number { color: var(--syntax-number); }
 .syntax-keyword { color: var(--syntax-keyword); font-weight: 600; }
 
-html[data-theme="light"] {
+html[data-theme="light"], [data-swatch="light"] {
   color-scheme: light;
   --surface-canvas: #f4f5f7;
   --surface-panel: #ffffff;
@@ -93,7 +93,7 @@ html[data-theme="light"] {
   --ansi-bright-white: #202630;
 }
 
-html[data-theme="mist"] {
+html[data-theme="mist"], [data-swatch="mist"] {
   --surface-canvas: #17242c;
   --surface-panel: #20313b;
   --surface-raised: #293e49;
@@ -104,7 +104,7 @@ html[data-theme="mist"] {
   --border-control: #8a9fa9;
 }
 
-html[data-theme="rose"] {
+html[data-theme="rose"], [data-swatch="rose"] {
   --surface-canvas: #2b1d2a;
   --surface-panel: #392439;
   --surface-raised: #422f41;
@@ -115,7 +115,7 @@ html[data-theme="rose"] {
   --border-control: #ac90a2;
 }
 
-html[data-theme="pine"] {
+html[data-theme="pine"], [data-swatch="pine"] {
   --surface-canvas: #15251f;
   --surface-panel: #1d342b;
   --surface-raised: #284035;

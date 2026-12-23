@@ -5,16 +5,17 @@ import { workspacePanelMessages } from './workspace-panel-messages';
 import './workspace-panel-boundary.css';
 import { Icon } from './Icon';
 
-export type WorkspaceTabHosts = { terminal: HTMLElement; side: HTMLElement; child: HTMLElement; pane: HTMLElement };
-export type FamilyTab = 'side' | 'child' | undefined;
+export type WorkspaceTabHosts = { terminal: HTMLElement; side: HTMLElement; child: HTMLElement; extension: HTMLElement; pane: HTMLElement };
+export type FamilyTab = 'side' | 'child' | 'extension' | undefined;
 
 type PanelProps = {
   isOpen?: boolean; onRequestClose?: () => void; explorerHost?: HTMLElement | null;
   tabsRef?: (hosts: WorkspaceTabHosts | undefined) => void;
   familyTab?: FamilyTab; selectFamilyTab?: (tab: FamilyTab) => void;
+  showExplorer?: boolean; extensionPanels?: boolean;
 };
 let load: Promise<ComponentType<PanelProps>> | undefined;
-function loadPanel() {
+export function loadPanel() {
   // Preserve failures too: Vite's preload bookkeeping alone is not proof that
   // a previously failed stylesheet loaded. A failure requires a page reload.
   return load ??= Promise.all([import('./WorkspacePanel'), import('../workspace-panel.css')])

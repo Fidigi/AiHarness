@@ -1,0 +1,57 @@
+==> pair-native.image <==
+sha256:074cf5ece20098b6f2e6184c55a2287572684eef8fd54e4d961446f81076f57e
+
+==> pair-pi-web.image <==
+sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91
+
+==> pi-mobile-light-panic.log <==
+▲ Next.js 16.4.6 (Turbopack)
+- Local:         http://127.0.0.1:3088
+- Network:       http://127.0.0.1:3088
+✓ Ready in 163ms
+✓ Running next.config.ts took 19ms
+- Experiments (use with caution):
+  · proxyClientMaxBodySize: "128mb"
+
+○ Compiling / ...
+
+thread 'tokio-rt-worker' (86) panicked at turbopack/crates/turbo-tasks-backend/src/backend/operation/aggregation_update.rs:2045:17:
+inner_of_upper_lost_follower is not able to remove follower TaskId 232246 (TaskId { id: 232246 } realpath_with_links) from TaskId 354270 TaskId { id: 354270 } make_chunks as it doesn't exist as upper or follower edges
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'tokio-rt-worker' (80) panicked at turbopack/crates/turbo-tasks-backend/src/backend/operation/aggregation_update.rs:2045:17:
+inner_of_upper_lost_follower is not able to remove follower TaskId 228684 (TaskId { id: 228684 } side_effects_from_package_json) from TaskId 354270 TaskId { id: 354270 } make_chunks as it doesn't exist as upper or follower edges
+
+==> pi-mobile-light-stop.txt <==
+Stopped only disposable pi-web-mobile-light host after turbopack aggregation panics during readiness. No capture result.
+
+==> pi-web-plugin-custom-panel.log <==
+START pi-web plugin-custom-panel
+
+==> pi-web-plugin-custom-panel-host.log <==
+Preparing worktree (new branch 'feature/a')
+Preparing worktree (new branch 'feature/b')
+AUDIT_FIXTURE_READY pi-web
+Next exit 0 null
+
+==> scoped-panel.log <==
+START native plugin-custom-panel
+END native plugin-custom-panel OBSERVED 
+AUDIT_WORKFLOWS_COMPLETE native 1/1
+
+==> scoped-panel-results/workflow-native-scoped-panel-results.json <==
+{
+  "platform": "native",
+  "browser": "156.0.8078.129",
+  "steps": [
+    {
+      "name": "plugin-custom-panel",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "hostKind": "blocking headless terminal component",
+      "frames": 0,
+      "providerCalls": 0
+    }
+  ]
+}

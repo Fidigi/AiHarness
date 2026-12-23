@@ -29,7 +29,7 @@ test('environment: native 200% zoom and real Orca synthesis', async ({ desktop }
 async function focusAppearanceClose(desktop: Desktop): Promise<void> {
   const { page } = desktop;
   const dialog = page.getByRole('dialog', { name: 'Settings', exact: true });
-  await expect(page.getByRole('combobox', { name: 'Theme', exact: true })).toBeVisible();
+  await expect(dialog.getByRole('group', { name: 'Theme', exact: true }).getByRole('radio', { checked: true })).toBeVisible();
   await desktop.clickContent(dialog.getByRole('heading', { name: 'Settings', exact: true }));
   await desktop.key('Tab');
   await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
@@ -109,6 +109,15 @@ test('Settings: native-zoom category/context navigation, Keep/Discard and focus 
   const categories = page.getByRole('combobox', { name: 'Settings categories', exact: true });
   await expect(categories).toBeFocused();
   await desktop.spoken(mark, 'Settings categories');
+  await desktop.key('Tab');
+  await expect(dialog.getByRole('button', { name: 'Back to General settings', exact: true })).toBeFocused();
+  mark = desktop.mark();
+  await desktop.key('Tab');
+  await expect(dialog.getByRole('radio', { name: 'Light', checked: true })).toBeFocused();
+  await desktop.spoken(mark, 'Light');
+  await desktop.capture('theme-options-200');
+  await desktop.key('shift+Tab', 'shift+Tab');
+  await expect(categories).toBeFocused();
   await desktop.key('Home', 'Down');
   await expect(categories).toHaveValue('models');
   await desktop.key('Tab');

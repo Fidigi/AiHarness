@@ -1059,7 +1059,13 @@ describe('PluginService', () => {
         const files = await service.getEnabledExtensionFiles({cwd: project});
         // Independent emitted Core verifies exact host class identity, not merely matching API fields.
         const probe = `import assert from 'node:assert/strict';import{createRequire}from'node:module';import*as core from ${JSON.stringify(path.resolve('packages/core/dist/index.js'))};assert.throws(()=>createRequire(${JSON.stringify(files[0])}).resolve('@ai-harness/core/package.json'),{code:'MODULE_NOT_FOUND'});const registry=new core.ExtensionRegistry();const loader=new core.ExtensionModuleLoader(registry,{cwd:${JSON.stringify(project)},includeGlobalLocation:false,includeProjectLocation:false,includeEnvironmentPaths:false,paths:${JSON.stringify(files)}});assert.equal((await loader.loadAll()).committed,true);const result=await registry.getCommand('dependency-proof').handler('',{});assert.equal(result.Class,core.ExtensionRegistry);assert.equal(result.dep,'ORDINARY_DEPENDENCY');assert.equal(result.body,${JSON.stringify(body)});await loader.clear();console.log('HOST_IDENTITY_OK');`;
-        const verifyInstalled = async () => expect((await execute(process.execPath, ['--input-type=module', '-e', probe], {cwd: project, env, timeout: 20_000})).stdout.trim()).toBe('HOST_IDENTITY_OK');
+        const verifyInstalled = async () => {
+          const { stdout } = await execute(process.execPath, ['--input-type=module', '-e', probe], {cwd: project, env, timeout: 20_000}).catch(error => {
+            console.error('[plugin-service] Host identity probe failed.', { code: error.code ?? null, signal: error.signal ?? null });
+            throw error;
+          });
+          expect(stdout.trim()).toBe('HOST_IDENTITY_OK');
+        };
         await verifyInstalled();
         const count = requests.length; await service.getCatalog({cwd: project}); expect(requests).toHaveLength(count);
         expect((await service.checkUpdates({cwd: project, scope: 'global', key: record.key}))[0]).toMatchObject({state: 'up-to-date'});

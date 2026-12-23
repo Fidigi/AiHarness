@@ -1,0 +1,24 @@
+2026-12-23T11:59:38Z
+2026-12-23T10:06:46Z verified work and browser; appearance 13/13, PWA 4/6 two prior worker losses on this image; no retries
+2026-12-23T10:06:47Z start architecture
+2026-12-23T10:07:24Z exit architecture 0
+2026-12-23T10:07:25Z start accessibility
+2026-12-23T10:09:02Z exit accessibility 2
+2026-12-23T10:09:02Z waiting for previous d6894082 Root before starting the new full gates
+2026-12-23T11:57:30Z start full-e2e
+/aiharness-test-e2e-1294944 true 2026-12-23T11:57:31.79654295Z sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698 qa01-a-isolated ["node",".docker/run-e2e.mjs","--all-suites","--update-snapshots=none"]
+{
+  "version": 1,
+  "attempt": {
+    "invocationId": "4b2da800-3c98-4560-bbfd-4ab706ccc028",
+    "contextValid": true,
+    "context": null
+  },
+  "status": 1,
+  "finished": false,
+  "plannedSuites": [
+    "standard",
+    "interactions",
+Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+E2E suite: standard
+Running 1046 tests using 1 worker

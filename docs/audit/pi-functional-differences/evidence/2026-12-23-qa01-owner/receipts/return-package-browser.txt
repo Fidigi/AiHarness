@@ -1,0 +1,54 @@
+
+Running 19 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: light (3.0s)
+  ✓   2 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: dark (3.1s)
+  ✓   3 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: mist (3.1s)
+  ✘   4 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: rose (4.9s)
+  ✓   5 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: pine (3.2s)
+  ✓   6 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: system-light (3.0s)
+  ✓   7 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: system-dark (3.1s)
+  ✓   8 [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › desktop-dark reste dans la baseline AiHarness (989ms)
+  ✓   9 [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › desktop-light reste dans la baseline AiHarness (1.0s)
+  ✓  10 [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › tablet-dark reste dans la baseline AiHarness (1.2s)
+  ✓  11 [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › tablet-light reste dans la baseline AiHarness (1.2s)
+  ✓  12 [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › mobile-dark reste dans la baseline AiHarness (878ms)
+  ✓  13 [chromium] › e2e/visual.spec.ts:108:5 › Régression visuelle confiance et PWA › mobile-light reste dans la baseline AiHarness (875ms)
+  ✓  14 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › desktop-dark conserve les contrôles et contrastes (1.2s)
+  ✓  15 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › desktop-light conserve les contrôles et contrastes (995ms)
+  ✓  16 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › tablet-dark conserve les contrôles et contrastes (1.0s)
+  ✓  17 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › tablet-light conserve les contrôles et contrastes (1.5s)
+  ✓  18 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › mobile-dark conserve les contrôles et contrastes (1.2s)
+  ✓  19 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › mobile-light conserve les contrôles et contrastes (818ms)
+
+
+  1) [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: rose ─────────────────────────
+
+    Error: locator.evaluateAll: Target crashed 
+
+       at fixtures/contrast.ts:20
+
+      18 | export async function expectContrast(elements: Locator, property: 'color' | 'borderTopColor' | 'outlineColor' | 'accentColor' | 'boxShadow' = 'color', minimum = 4.5): Promise<void> {
+      19 |   await expect.poll(async () => {
+    > 20 |     const results = await elements.evaluateAll((nodes, property) => nodes.map(node => {
+         |                                    ^
+      21 |       const rgb = (value: string) => value.match(/[\d.]+/g)?.slice(0, 3).map(Number);
+      22 |       const luminance = (values: number[]) => values.map(v => v / 255)
+      23 |         .map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+        at /app/e2e/fixtures/contrast.ts:20:36
+        at expectContrast (/app/e2e/fixtures/contrast.ts:19:3)
+        at /app/e2e/visual.spec.ts:80:5
+
+    Error Context: test-results/visual-shared-semantic-surfaces-rose-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-shared-semantic-surfaces-rose-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-shared-semantic-surfaces-rose-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: rose ──────────────────────────
+  18 passed (38.3s)

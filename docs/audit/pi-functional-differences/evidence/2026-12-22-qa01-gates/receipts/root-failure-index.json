@@ -1,0 +1,62 @@
+[
+  {
+    "file": "/app/tests/functional-parity/installed-executable.test.ts",
+    "title": "CLI-RUN-01 genuine locally packed installed executable retains original Anthropic/Google/Vertex/Bedrock/MiniMax signed continuation through the installed PATH-bin (anthropic/print)"
+  },
+  {
+    "file": "/app/packages/cli/src/cli/fireworks-process.test.ts",
+    "title": "emitted CLI explicit mixed Fireworks registration anthropic-messages/json/off conserves native wire, actual-adapter clamps and durable physical provenance"
+  },
+  {
+    "file": "/app/packages/cli/src/providers/provider-runtime.test.ts",
+    "title": "CLI provider runtime composes Copilot subscription routing without flattening tokens and observes logout on the next turn"
+  },
+  {
+    "file": "/app/packages/core/src/sdk/public-consumer.test.ts",
+    "title": "SDK emitted public package contract runs a genuine built-Core consumer outside the installation (file)"
+  },
+  {
+    "file": "/app/packages/core/src/sdk/public-consumer.test.ts",
+    "title": "SDK emitted public package contract runs a genuine built-Core consumer outside the installation (eval)"
+  },
+  {
+    "file": "/app/packages/core/src/sdk/public-consumer.test.ts",
+    "title": "SDK emitted public package contract runs boundary regressions and nested progress/stop through the genuine public built entry"
+  },
+  {
+    "file": "/app/packages/core/src/sdk/public-consumer.test.ts",
+    "title": "SDK emitted public package contract runs native request/header/response/event effects through the copied emitted SDK and durable public store"
+  },
+  {
+    "file": "/app/packages/core/src/sdk/public-consumer.test.ts",
+    "title": "SDK emitted public package contract composes an idempotent journal receipt through the public SDK package"
+  },
+  {
+    "file": "/app/packages/core/src/providers/model-catalog.test.ts",
+    "title": "shared model catalogue and resolution publishes native R metadata offline without borrowing the operator alias catalogue or adding D conversations"
+  },
+  {
+    "file": "/app/packages/core/src/providers/model-catalog.test.ts",
+    "title": "shared model catalogue and resolution publishes Cloudflare conversation profiles offline without foreign alias or specialized-model expansion"
+  },
+  {
+    "file": "/app/packages/core/src/providers/specialized-models.test.ts",
+    "title": "credential-private specialized model SDK routes explicitly qualified auxiliary TypeSafe models without changing current IDs or conversational credentials"
+  },
+  {
+    "file": "/app/packages/server/src/api/mistral-conversations-http.test.ts",
+    "title": "saves/reloads a native Mistral custom dialect, uses encrypted replacement credentials and persists authentic streamed output"
+  },
+  {
+    "file": "/app/packages/server/src/runtime/model-catalog.test.ts",
+    "title": "ModelCatalogService uses current Cloudflare profile fields for static catalogue/runtime lookups with operator overrides first"
+  },
+  {
+    "file": "/app/packages/server/src/runtime/provider-registry.test.ts",
+    "title": "ProviderRegistryService imports native R profile fields without confusing D context or replacing explicit operator metadata"
+  },
+  {
+    "file": "/app/packages/server/src/runtime/provider-registry.test.ts",
+    "title": "ProviderRegistryService restores explicit native OpenAI R/D hosts without conflating the shared model ID or replacing legacy Responses"
+  }
+]

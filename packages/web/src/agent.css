@@ -32,7 +32,6 @@
 .chat-toolbar strong, .chat-toolbar small { display: block; }
 .chat-toolbar small { max-width: min(55vw, 500px); overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); white-space: nowrap; }
 .chat-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
-.session-navigation { display: flex; gap: .35rem; }
 .agent-phase { color: var(--text-secondary); font-size: .8rem; }
 .agent-phase.active { color: var(--status-success); }
 .retry-status { display: flex; gap: .55rem; align-items: baseline; padding: .45rem 1.25rem; border-bottom: 1px solid var(--status-warning); color: var(--status-warning); background: var(--surface-warning); font-size: .78rem; }
@@ -45,7 +44,6 @@
   .stop-button span:first-child { display: none; }
   .stop-compact { display: inline; }
 }
-.toolbar-button { padding: .4rem .7rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: transparent; cursor: pointer; }
 .extension-interaction-pending { position: relative; flex-shrink: 0; max-height: min(30vh, 220px); overflow: auto; overflow-wrap: anywhere; margin: .5rem 1.5rem 0; padding: 1rem; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface-panel); }
 .tool-progress-fallback { flex-shrink: 0; min-width: 0; max-height: min(36vh, 420px); overflow: auto; margin: .5rem 0; padding: .75rem; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--surface-panel); overflow-wrap: anywhere; }
 .tool-progress-fallback pre { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -63,7 +61,6 @@
 .status-notice button { align-self: start; min-width: 28px; min-height: 28px; border: 0; color: inherit; background: transparent; cursor: pointer; }
 .status-notice progress { grid-column: 1 / -1; width: 100%; height: 4px; accent-color: var(--text-link); }
 .message-role { margin: 0 .3rem .35rem; color: var(--text-secondary); font-size: .75rem; }
-.message.user .message-role { text-align: right; }
 .message.tool .message-content, .message.system .message-content { background: var(--surface-raised); border: 1px dashed var(--border-control); }
 .message-meta { display: flex; gap: .6rem; align-items: center; margin: .3rem; color: var(--text-secondary); font-size: .68rem; }
 .message.user .message-meta { justify-content: flex-end; }
@@ -72,10 +69,6 @@
 .message-meta:has(.message-copy-status:not(:empty)) { flex-wrap: wrap; }
 .message-meta .message-copy-status { order: 1; flex-basis: 100%; font-size: inherit; }
 .message.user .message-copy-status { text-align: end; }
-.extension-widgets { display: flex; flex-wrap: wrap; gap: .45rem; padding: .45rem .75rem; border-bottom: 1px solid var(--border-subtle); background: var(--surface-panel); }
-.extension-widgets details { min-width: min(18rem, 100%); padding: .35rem .5rem; border: 1px solid var(--border-subtle); border-radius: 5px; }
-.extension-widgets summary { cursor: pointer; }
-.extension-widgets pre { max-height: 18rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .agent-process { margin: 0 0 .75rem; padding: .5rem; border-left: 3px solid var(--border-control); border-radius: 5px; background: var(--surface-input); text-align: left; }
 .agent-process > header { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; padding: 0 .15rem .45rem; color: var(--text-secondary); font-size: .78rem; }
 /* Retain row geometry while presenting one group heading; this also avoids
@@ -93,18 +86,16 @@
 .tool-block.error { border-color: var(--status-danger); }
 .truncated-badge { margin-left: .5rem; padding: .1rem .3rem; border-radius: 999px; background: var(--surface-warning); color: var(--status-warning); font-size: .68rem; }
 .reasoning-block pre, .tool-block pre { overflow-x: auto; max-height: min(65vh, 50rem); margin: 0; padding: .7rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-.ansi-bold { font-weight: 700; }
-.ansi-black { color: var(--ansi-black); } .ansi-red { color: var(--ansi-red); } .ansi-green { color: var(--ansi-green); }
-.ansi-yellow { color: var(--ansi-yellow); } .ansi-blue { color: var(--ansi-blue); } .ansi-magenta { color: var(--ansi-magenta); }
-.ansi-cyan { color: var(--ansi-cyan); } .ansi-white { color: var(--ansi-white); }
-.ansi-bright-black { color: var(--ansi-bright-black); } .ansi-bright-red { color: var(--ansi-bright-red); } .ansi-bright-green { color: var(--ansi-bright-green); }
-.ansi-bright-yellow { color: var(--ansi-bright-yellow); } .ansi-bright-blue { color: var(--ansi-bright-blue); } .ansi-bright-magenta { color: var(--ansi-bright-magenta); }
-.ansi-bright-cyan { color: var(--ansi-bright-cyan); } .ansi-bright-white { color: var(--ansi-bright-white); }
 .markdown-content { text-align: left; overflow-wrap: anywhere; }
 .markdown-loading { white-space: pre-wrap; }
 .command-run { max-height: 220px; overflow: auto; }
 .message.command pre { overflow: auto; }
 .input-container { position: relative; flex-direction: column; gap: .5rem; container-type: inline-size; }
+@media (min-height: 550px) {
+  /* Match the empty transcript's flex space below the same mounted composer. */
+  .chat-view[data-empty]::after { content: ''; flex: 1; }
+  .chat-view[data-empty] > form { border-color: transparent; }
+}
 .composer-layout { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem; align-items: end; }
 .input-container .composer-layout textarea { grid-area: 1 / 1 / 2 / -1; padding-inline-end: 7rem; field-sizing: content; }
 .input-container .composer-submit { grid-area: 1 / 2; z-index: 1; align-self: center; display: flex; align-items: center; gap: .35rem; min-height: 36px; margin-inline-end: 4px; padding: .35rem .65rem; }
@@ -205,15 +196,19 @@
   .composer-setting-scopes summary { min-height: 44px; padding-block: .5rem; }
 }
 
+@media (max-width: 640px) {
+  .messages-container > .message:has(+ div:empty:last-child) { margin-bottom: 0; }
+  :is(.mobile-menu, .mobile-files, .composer-controls .attach-button, .composer-controls .terminal-launcher, .composer-model input, .composer-controls .queue-mode):not([aria-expanded="true"], :hover, :focus) {
+    border-color: transparent; background: transparent; color: var(--text-secondary);
+  }
+  .composer-model input { min-height: 44px; }
+}
 @container (max-width: 360px) {
   .input-container .composer-layout textarea { padding-block: .4rem; }
 }
 
 @media (max-width: 420px) {
   .composer-model { min-width: min(6rem, 100%); }
-}
-@media (max-width: 420px) and (pointer: coarse) {
-  .composer-model input { min-height: 44px; }
 }
 @media (max-width: 340px) {
   .input-container { padding-inline: .4rem; }

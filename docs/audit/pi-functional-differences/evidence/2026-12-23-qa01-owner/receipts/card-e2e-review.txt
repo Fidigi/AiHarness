@@ -1,0 +1,75 @@
+Wed Dec 23 10:34:55 UTC 2026
+==> /tmp/aih-qa01-follow.C0hWYV/card/ledger.txt <==
+2026-12-23T07:21:10Z verified work and browser; focused browser failed 6/7 worker SIGSEGV; waiting for previous 074cf5ec Root
+2026-12-23T07:56:56Z start full-e2e
+2026-12-23T10:33:55Z exit full-e2e 2
+2026-12-23T10:33:56Z start parity
+
+==> /tmp/aih-qa01-appearance.4iQAQy/ledger.txt <==
+2026-12-23T10:06:46Z verified work and browser; appearance 13/13, PWA 4/6 two prior worker losses on this image; no retries
+2026-12-23T10:06:47Z start architecture
+2026-12-23T10:07:24Z exit architecture 0
+2026-12-23T10:07:25Z start accessibility
+2026-12-23T10:09:02Z exit accessibility 2
+2026-12-23T10:09:02Z waiting for previous d6894082 Root before starting the new full gates
+2
+2f892833c2fab3b08b3c2502e5f9c8202bd9d78fc4014c1216dc58ce25e6c78a  /tmp/aih-qa01-follow.C0hWYV/card/inputs.sha256
+f56ac16b887c78f6f31807964e9d6718d62f8b87a716a0a47316356ad548dee6  /tmp/aih-qa01-appearance.4iQAQy/inputs.sha256
+a365086cddcb6fcab4d6ec813e1a1661ab5b3050c8fd893ca687f1c6c350741c  /tmp/aih-qa01-owners.7raLko/inputs.sha256
+==> /tmp/aih-qa01-owners.7raLko/browser-review.log <==
+attempt 5305df11-6eef-4148-840e-20ed1d91fa0f complete True unaccounted []
+export True {'available': 8, 'unavailable': 4} container sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63 1 False
+standard complete True {'expected': 1033, 'unexpected': 12} unreported 0 global errors 0
+interactions complete True {'expected': 70} unreported 0 global errors 0
+locale complete True {'expected': 11} unreported 0 global errors 0
+workspace complete True {'expected': 17} unreported 0 global errors 0
+pane complete True {'expected': 19} unreported 0 global errors 0
+linked complete True {'expected': 45} unreported 0 global errors 0
+title complete True {'expected': 3} unreported 0 global errors 0
+progress complete True {'expected': 37} unreported 0 global errors 0
+demo complete True {'expected': 8} unreported 0 global errors 0
+native aggregate 1255 {'expected': 1243, 'unexpected': 12} unreported 0
+unexpected without trace 4
+
+==> /tmp/aih-qa01-owners.7raLko/browser-review.state <==
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false
+
+==> /tmp/aih-qa01-owners.7raLko/browser-counts.txt <==
+Native expected status, result, retries: Counter({('passed', 'passed', 0): 1243, ('passed', 'failed', 0): 12})
+
+==> /tmp/aih-qa01-owners.7raLko/progress-notes.txt <==
+{'startTime': '2026-12-23T10:15:20.985Z', 'duration': 1038091.701, 'expected': 37, 'skipped': 0, 'unexpected': 0, 'flaky': 0}
+real background failure keeps its archived row reachable without stealing another session draft [('expected', 0, 3777, ['quota-admission-timing'])]
+actual HTTP length-truncated tool calls have no effects and recover through durable browser reload [('expected', 0, 1065, ['quota-admission-timing'])]
+dd2f42887d545fdbeb61b36680871c98c69655a47e48adf1b23c2c4a7072168a  demo/report.json
+643564f7feb70b5a91db533985af46bd9c7ee64303c7c5231be78d0fc7d20ef4  interactions/report.json
+71ff8ac89d4cf15121a01c3f725e6ddc0d0aedefffe5fc7b146e2620c9d54784  linked/report.json
+148122bebea09d07ba5f38eb34b70a99250bdc09cb6581e9fe7448f825c56911  locale/report.json
+5c099939716c8ef4bcc2aff9bfe3f0322e37bc8b530315a57dd853363fbe3bab  pane/report.json
+eb9625b10ad3272858faee6fa0f6a39c840ffd194fd5f80cc7100f83b7295978  progress/report.json
+73801afb507892e85da687c4201900151d4fb1246f3cb10a4eda660ad6bdf443  standard/report.json
+e6a639fbd96995b0b7be141a5f3a16e2ec6077027b4e85c0b6e49b1c6e26e1ac  title/report.json
+80f5464b764424da7f240edfd9269fcd42422082fc4f2d067c6df7d157287b35  workspace/report.json
+
+Reports previously copied from running container (all eight match):
+643564f7feb70b5a91db533985af46bd9c7ee64303c7c5231be78d0fc7d20ef4  /tmp/aih-qa01-owners.7raLko/browsers/interactions.json
+71ff8ac89d4cf15121a01c3f725e6ddc0d0aedefffe5fc7b146e2620c9d54784  /tmp/aih-qa01-owners.7raLko/browsers/linked.json
+148122bebea09d07ba5f38eb34b70a99250bdc09cb6581e9fe7448f825c56911  /tmp/aih-qa01-owners.7raLko/browsers/locale.json
+5c099939716c8ef4bcc2aff9bfe3f0322e37bc8b530315a57dd853363fbe3bab  /tmp/aih-qa01-owners.7raLko/browsers/pane.json
+eb9625b10ad3272858faee6fa0f6a39c840ffd194fd5f80cc7100f83b7295978  /tmp/aih-qa01-owners.7raLko/browsers/progress.json
+73801afb507892e85da687c4201900151d4fb1246f3cb10a4eda660ad6bdf443  /tmp/aih-qa01-owners.7raLko/browsers/standard.json
+e6a639fbd96995b0b7be141a5f3a16e2ec6077027b4e85c0b6e49b1c6e26e1ac  /tmp/aih-qa01-owners.7raLko/browsers/title.json
+80f5464b764424da7f240edfd9269fcd42422082fc4f2d067c6df7d157287b35  /tmp/aih-qa01-owners.7raLko/browsers/workspace.json
+
+Available Standard failure traces:
+5b8ffef9ca90f2acdb23d2244e40593d547f13e312932946e00b9d62a0353e3c  standard/conversation-live-native-rich-reading-mobile-dark-chromium/trace.zip
+c2bf075d5fac6ff74cda6b6fa8820c9496a9b0be5652d9c35409fcecfad00d80  standard/conversation-live-native-rich-reading-mobile-light-chromium/trace.zip
+aea3424d6c953ebc599c8bc9c7a0a9c8da73dfff036bfb81232264ae55a0834b  standard/mobile-keyboard-mobile-dar-cc703-t-controls-and-MCP-settings-chromium/trace.zip
+30b312179c22dbdd11b6bcc87745c37e9ccfee2975fa3f59a6bdd1827450fc63  standard/mobile-keyboard-mobile-lig-4b9e4-t-controls-and-MCP-settings-chromium/trace.zip
+c6c92129c394b3c1ab3fb8c07b6ee0a9517ed1a8e7b24759488bafb9f4387d88  standard/model-cache-live-fr-dark-h-c822a-ction-dispatches-physically-chromium/trace.zip
+7eefbded031fefbd508d8d63ac2256a3c71c263d526b1e17c000817017f939b2  standard/settings-drafts-Child-prof-a4075-nfirms-only-its-edits-390px-chromium/trace.zip
+16a7e7d50cbc1279f9c11f42b397d6519be76edaf542725a4faa7ec3ce677e09  standard/settings-navigation-Restor-988a3--and-responsive-mobile-dark-chromium/trace.zip
+b504fe178041ce57cad90700cccebe48bb11002186d9fc6c2b46ace336b55a53  standard/settings-validation-locale-0a476-stays-localized-and-passive-chromium/trace.zip
+
+Running Parity image, running state, OOM flag, network:
+sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63 true false qa01-a-isolated

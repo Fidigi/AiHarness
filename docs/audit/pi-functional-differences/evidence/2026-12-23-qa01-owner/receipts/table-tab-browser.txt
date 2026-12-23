@@ -1,0 +1,31 @@
+==> table-tab.state <==
+sha256:4919092fac0717deccc781af2deffa0b01c8703f61e3e6f095f2a16718f8a3bb 0 false 2026-12-23T09:19:57.050337125Z 2026-12-23T09:21:24.395407207Z
+
+==> table-tab.log <==
+
+Running 9 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading desktop light (2.7s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading desktop dark (2.6s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile light (2.8s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile dark (2.4s)
+  ✓  5 [chromium] › e2e/markdown.spec.ts:14:3 › desktop-dark preserves user lines and safe Markdown with visual and accessibility evidence (2.0s)
+  ✓  6 [chromium] › e2e/markdown.spec.ts:14:3 › desktop-light preserves user lines and safe Markdown with visual and accessibility evidence (1.9s)
+  ✓  7 [chromium] › e2e/markdown.spec.ts:14:3 › mobile-dark preserves user lines and safe Markdown with visual and accessibility evidence (1.6s)
+  ✓  8 [chromium] › e2e/markdown.spec.ts:14:3 › mobile-light preserves user lines and safe Markdown with visual and accessibility evidence (1.6s)
+  ✓  9 [chromium] › e2e/markdown.spec.ts:48:1 › assistant tables fill the reading column and keep wide rows locally scrollable (966ms)
+
+  9 passed (1.4m)
+ca3c2e1e533fdac2ba7c2dd150b43480fc02020d4c47097736560a1f46952c23  table-tab-results/conversation-live-native-rich-reading-desktop-dark-chromium/reader-tail.png
+2d1eff6f7664008973c93b3d5b3d7f5aa49253757a21402222a150f6222b60ed  table-tab-results/conversation-live-native-rich-reading-desktop-light-chromium/reader-tail.png
+3882a327f455ef4cf70ad07f0e7b78a56b270177aea17a06c10ee69d7cdbf6af  table-tab-results/conversation-live-native-rich-reading-mobile-dark-chromium/reader-tail.png
+ef12517b2a9b62c49edf7b7050821dc6870537a537bc1eb1b291b5d7762e4efe  table-tab-results/conversation-live-native-rich-reading-mobile-light-chromium/reader-tail.png
+import base from './session-title-production.config';
+export default {
+  ...base,
+  testMatch: ['conversation-live.spec.ts', 'markdown.spec.ts'],
+};
+args=(node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test --config=e2e/qa01-composer-emitted.config.ts --grep "$grep" --workers=1 --retries=0 --reporter=list --update-snapshots=none)
+docker create --name "$c" --network qa01-a-isolated --init --shm-size=1g -e CI=true -e PLANTUML_OFFLINE=1 "$image" "${args[@]}" >"$n/$label.cid"

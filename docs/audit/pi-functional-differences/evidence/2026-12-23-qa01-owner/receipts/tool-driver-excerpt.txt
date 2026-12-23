@@ -1,0 +1,85 @@
+==> native-extension-final.mjs <==
+// Synthetic installed native package. Both controls have a terminal fallback.
+const options=title=>({title,web:{entry:'native-card.mjs'}});
+const component=tool=>control=>{
+ let count=0;
+ function act(action){
+  if(action==='increment')count++;
+  if(action==='complete')control.complete(tool?{approved:true}:{count});
+  control.requestRender();
+ }
+ return {
+  render:()=>[tool?'Approve audit review?':'Counter: '+count],
+  handleInput:key=>act(key==='j'?'increment':key==='\r'?'complete':''),
+  renderWeb:()=>({tool,count}),handleWebMessage:message=>act(message.action)
+ };
+};
+export default api=>{
+ api.registerTool({name:'audit_question',description:'Ask the synthetic audit question',parameters:{type:'object',properties:{},additionalProperties:false},execute:async(_input,ctx)=>{
+  const answer=await ctx.requestTerminalComponent(component(true),options('Audit questionnaire'));
+  return {content:'Audit answer: '+JSON.stringify(answer)};
+ }});
+ api.registerCommand('audit-panel',{description:'Audit custom interactive panel',handler:async(_args,ctx)=>{
+  if(!await ctx.openWebPanel?.(component(false),options('Audit interactive panel')))throw Error('Missing installed Web host');
+ }});
+};
+
+==> native-card.mjs <==
+export function mount({render}) {
+ return {update({tool,count}){render({tag:'div',children:[
+  {tag:'p',text:tool?'Audit questionnaire':'Audit interactive panel'},
+  {tag:'p',text:tool?'Waiting: true':'Counter: '+count},
+  {tag:'button',text:tool?'Approve audit review':'Increment audit counter',action:tool?'complete':'increment'},
+  {tag:'button',text:'Complete audit UI',action:'complete'}
+ ]});}, input(action){return {action};}};
+}
+await step('plugin-combined',async({row,page,api,provider,shot,open})=>{
+ await open();const input=page.locator(native?'.input-container textarea':'textarea.chat-input-textarea').first();
+ const send=async text=>{await input.fill(text);await page.getByRole('button',{name:'Send',exact:true}).click();};
+ await send('AUDIT_ASK Ask the synthetic review question.');
+ const tool=page.locator(native?'iframe[title="Audit questionnaire"]':'iframe[data-web-card="audit_question"]').last();
+ const approve=tool.contentFrame().getByRole('button',{name:'Approve audit review',exact:true});await approve.waitFor();
+ row.toolSandbox=await tool.getAttribute('sandbox');await shot('tool');await approve.click();
+ await page.getByText('Audit questionnaire completed.',{exact:false}).first().waitFor();
+ await wait(()=>state(api,f.sessions.main),s=>!active(s),'question resolved');
+ const calls=(await provider()).records;assert.equal(calls.length,2);assert(calls[0].tools.includes('audit_question')&&calls[1].toolResult);
+ await send('/audit-panel');
+ const panel=page.locator(native?'iframe[title="Audit interactive panel"]':'iframe:not([data-web-card="audit_question"])');
+ const frame=panel.contentFrame(),add=frame.getByRole('button',{name:'Increment audit counter',exact:true});
+ await add.click();await frame.getByText('Counter: 1',{exact:true}).waitFor();row.panelSandbox=await panel.getAttribute('sandbox');await shot('counter');
+ const pending=run(api,f.sessions.main,'AUDIT_WAIT_PANEL');pending.catch(()=>{});
+ await wait(provider,v=>v.waiting.includes('AUDIT_WAIT_PANEL'),'parallel physical prompt');
+ const start=native?await pending:undefined;await stop(api,f.sessions.main,start);await pending;
+ await wait(()=>state(api,f.sessions.main),s=>!active(s),'targeted stop');
+ await frame.getByText('Counter: 1',{exact:true}).waitFor();await add.click();await frame.getByText('Counter: 2',{exact:true}).waitFor();
+ row.panelSurvivesRunStop=true;await shot('after-stop');await frame.getByRole('button',{name:'Complete audit UI',exact:true}).click();await add.waitFor({state:'hidden'});
+if(platform==='native'){
+ process.env.AI_HARNESS_AUTH_TOKEN='audit-synthetic-auth';process.env.AI_HARNESS_ADMIN_TOKEN='audit-synthetic-auth';process.env.AI_HARNESS_MASTER_KEY='a2'.repeat(32);process.env.AI_HARNESS_AGENT_DIR=agent;
+ const source=root+'/audit-extension';await fs.mkdir(source);
+ await fs.writeFile(source+'/package.json',JSON.stringify({name:'audit-synthetic-ui',version:'1.0.0',aiHarness:{extensions:['native-extension-final.mjs']}}));
+ for(const name of ['native-extension-final.mjs','native-card.mjs'])await fs.copyFile('/audit/scripts/'+name,source+'/'+name);
+ const {JsonlSessionStore,SessionManager,WorkspaceManager}=await import('/app/packages/core/dist/index.js');
+--
+ await post('/api/provider-registry/models',{provider:'audit-loopback',id:'audit-model',name:'Audit model',contextWindow:128000,maxOutputTokens:4096,capabilities:{toolCalls:true,imageInput:true,reasoning:false}});
+ await post('/api/plugins',{action:'install',scope:'project',cwd,source});
+ const {reload}=await post('/api/plugins/reload',{cwd});if(!reload.committed||reload.errors.length)throw Error('Missing plugin commit');
+ await fs.writeFile(out+'/native-reload.json',JSON.stringify(reload,null,2));
+}else{
+ const dir=agent+'/sessions/audit';await fs.mkdir(dir,{recursive:true});
+ await page.locator('pre').first().waitFor();await page.evaluate(()=>document.fonts.ready);
+ if(reading){await log.evaluate(el=>{el.scrollTop=0;});await page.waitForFunction(()=>document.querySelector('.messages-container').scrollTop===0);}
+ row.gapAtSend=await log.evaluate(el=>el.scrollHeight-el.scrollTop-el.clientHeight);assert.equal(row.gapAtSend<96,!reading);
+ await send('AUDIT_ASK Ask the synthetic review question.');
+ const tool=page.locator(native?'iframe[title="Audit questionnaire"]':'iframe[data-web-card="audit_question"]').last();
+ const approve=tool.contentFrame().getByRole('button',{name:'Approve audit review',exact:true});await approve.waitFor();
+ row.toolSandbox=await tool.getAttribute('sandbox');row.geometry=[];const startMs=Date.now();
+ for(const t of [0,100,300,600,1000,2000,3000]){await new Promise(r=>setTimeout(r,Math.max(0,t+startMs-Date.now())));
+--
+ await shot('tool');
+ // Geometry-only proposal, not a shipping implementation of follow ownership.
+ row.proposal=await log.evaluate((el,follow)=>{const focus=document.activeElement,top=el.scrollTop;
+ if(follow)el.scrollTop=el.scrollHeight;return {follow,top,after:el.scrollTop,focusUnchanged:focus===document.activeElement};},row.gapAtSend<96);
+ await shot('proposal');row.proposal.button=await approve.boundingBox();row.proposal.log=await log.boundingBox();
+ assert(row.proposal.focusUnchanged);if(reading)assert.equal(row.proposal.top,row.proposal.after);else{const {button,log}=row.proposal;assert(button.y>=log.y&&button.y+button.height<=log.y+log.height);}
+ await approve.click();
+ await page.getByText('Audit questionnaire completed.',{exact:false}).first().waitFor();

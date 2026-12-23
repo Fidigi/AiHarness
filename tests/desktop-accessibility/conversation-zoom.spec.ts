@@ -1,8 +1,26 @@
-import { expect, test } from './desktop';
+import type { Locator } from '@playwright/test';
+import { expect, test, type Desktop } from './desktop';
 import { installMockApi, mockSession } from '../../e2e/fixtures/mock-api';
 
 for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
   const fr = locale === 'fr';
+
+  async function hearNotesTab(desktop: Desktop, files: Locator, tab: Locator) {
+    await desktop.clickContent(tab);
+    await expect(tab).toBeFocused();
+    // Opening the file can focus the tab before the click. Require a fresh
+    // announcement on keyboard return, not queued speech from opening it.
+    const closeName = fr ? 'Fermer le fichier notes.md' : 'Close file notes.md';
+    await desktop.key('Tab', 'Tab');
+    await expect(files.getByRole('button', { name: closeName, exact: true })).toBeFocused();
+    await desktop.queryButton(closeName);
+    await desktop.key('Control_L');
+    const tabMark = desktop.mark();
+    await desktop.key('Shift+Tab', 'Shift+Tab');
+    await expect(tab).toBeFocused();
+    await desktop.spoken(tabMark, 'notes.md page tab');
+  }
+
   test(`Chat ${locale}: native 200% Files Escape, draft and targeted Stop`, async ({ desktop }) => {
     const { page } = desktop;
     const sessionId = `zoom-${locale}`;
@@ -51,10 +69,7 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     const files = page.locator('.workspace-panel.panel-open');
     const tab = files.getByRole('tab', { name: 'notes.md', exact: true, selected: true });
     await expect(tab).toBeVisible();
-    const tabMark = desktop.mark();
-    await desktop.clickContent(tab);
-    await expect(tab).toBeFocused();
-    await desktop.spoken(tabMark, 'notes.md page tab');
+    await hearNotesTab(desktop, files, tab);
     await desktop.capture('files-before-escape-200');
     const notice = page.locator('.pwa-status');
     await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
@@ -186,10 +201,7 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     expect(readCount()).toBe(reads);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await desktop.capture('source-start-with-plain-notice-200');
-    const tabMark = desktop.mark();
-    await desktop.clickContent(tab);
-    await expect(tab).toBeFocused();
-    await desktop.spoken(tabMark, 'notes.md page tab');
+    await hearNotesTab(desktop, files, tab);
     await desktop.key('Escape');
     await expect(files).toHaveCount(0);
     await expect(page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true })).toBeFocused();

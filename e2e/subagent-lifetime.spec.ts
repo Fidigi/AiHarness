@@ -98,10 +98,7 @@ for (const [locale, width, theme] of [
       await expect(page).toHaveURL(address);
       await expect(draft).toHaveValue(draftText);
       await testInfo.attach('child-history-reads', { body: JSON.stringify(reads), contentType: 'application/json' });
-      expect(reads.filter(([, before]) => before !== null)).toEqual([[a.id, 'older-a']]);
-      // Standard dev mounts can replay the initial read, not change its scope or page order.
-      const scopes = reads.filter(([id, before], i) => i === 0 || id !== reads[i - 1][0] || before !== reads[i - 1][1]);
-      expect(scopes).toEqual([[a.id, null], [a.id, 'older-a'], [b.id, null], [a.id, null]]);
+      expect(reads).toEqual([[a.id, null], [a.id, 'older-a'], [b.id, null], [a.id, null]]);
       expect(writes).toEqual([]);
     } finally { held.release(); }
   });

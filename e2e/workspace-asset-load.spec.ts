@@ -256,12 +256,12 @@ for (const close of ['Escape', 'Control+k'] as const) {
       await page.goto('/settings#appearance');
       const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
       await expect(settings).toBeVisible();
-      const theme = settings.getByRole('combobox', { name: 'Theme', exact: true });
+      const theme = settings.getByRole('radio', { name: 'Dark', exact: true });
       await theme.focus();
       await page.keyboard.press('Control+k');
       await expect.poll(() => Boolean(held)).toBe(true);
       await expect(settings).toHaveJSProperty('inert', false);
-      await theme.selectOption('dark');
+      await theme.check();
       await theme.focus();
       await page.keyboard.press('Escape');
       await expect(settings).toBeVisible();

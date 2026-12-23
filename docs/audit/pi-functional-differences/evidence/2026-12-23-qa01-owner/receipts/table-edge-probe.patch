@@ -1,0 +1,24 @@
+--- 80ea0366/e2e/markdown.spec.ts
++++ diagnostic/e2e/markdown.spec.ts
+@@ -61,6 +61,21 @@
+   await expect(tables.first()).toHaveCSS('font-size', '16px');
+   const last = tables.last().getByRole('columnheader', { name: 'Column 18' });
+   await expect(last).not.toBeInViewport();
++  const samples = await log.evaluate(async log => {
++    const [small,wide] = log.querySelectorAll('table');
++    const values=[];
++    for (const style of ['', 'border-collapse:separate;border-spacing:0', 'border-inline-end:1px solid transparent', 'border-inline-end:2px solid transparent', 'border-collapse:separate;border-spacing:0;padding-inline-end:1px']) {
++      small.style.cssText = wide.style.cssText = style;
++      const area=wide.parentElement, cell=wide.querySelector('th:last-child');
++      area.scrollLeft=area.scrollWidth;
++      const intersection=await new Promise(resolve=>{const observer=new IntersectionObserver(([entry])=>{observer.disconnect();resolve(entry.intersectionRatio)});observer.observe(cell)});
++      const box=cell.getBoundingClientRect(); const range=document.createRange();range.selectNodeContents(cell);
++      const right=area.getBoundingClientRect().right-1;
++      values.push({style,small:small.getBoundingClientRect().width,smallOverflow:small.parentElement.scrollWidth-small.parentElement.clientWidth,wide:wide.getBoundingClientRect().width,scrollWidth:area.scrollWidth,offset:area.scrollLeft,cellEnd:box.right,textEnd:range.getBoundingClientRect().right,right,intersection});
++    }
++    return values;
++  });
++  for(const sample of samples) console.log('GEOMETRY',JSON.stringify(sample));
+   await log.locator('.table-scroll').last().evaluate(area => { area.scrollLeft = area.scrollWidth; });
+   await expect(last).toBeInViewport({ ratio: 1 });
+   expect(await log.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);

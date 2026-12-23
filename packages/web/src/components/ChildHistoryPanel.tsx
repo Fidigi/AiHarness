@@ -34,7 +34,10 @@ export default function ChildHistoryPanel({ childId, parentId, cwd, reasoningOpe
   useEffect(() => { dismiss.current?.focus(); }, []);
   useEffect(() => {
     const controller = new AbortController();
-    void getSessionMessages(childId, { before, expectedCwd: cwd, expectedParentId: parentId, signal: controller.signal }).then(({ data }) => {
+    // StrictMode can retire this effect immediately. Don't dispatch a read for that abandoned mount.
+    queueMicrotask(async () => {
+      if (controller.signal.aborted) return;
+      const { data } = await getSessionMessages(childId, { before, expectedCwd: cwd, expectedParentId: parentId, signal: controller.signal });
       if (!controller.signal.aborted) setFrame({ position, page: data?.source?.id === childId && data.source.cwd === cwd ? data : undefined });
     });
     return () => controller.abort();

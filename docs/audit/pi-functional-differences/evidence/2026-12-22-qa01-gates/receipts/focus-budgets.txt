@@ -1,0 +1,12 @@
+types exit 2
+#10 48.23 Error: Bundle budget exceeded: eager assets are 184339 B gzip (limit 184320 B)
+flush exit 1
+Error: Bundle budget exceeded: eager assets are 184333 B gzip (limit 184320 B)
+shared exit 1
+Error: Bundle budget exceeded: eager assets are 184340 B gzip (limit 184320 B)
+deferred exit 1
+Error: Bundle budget exceeded: eager assets are 184323 B gzip (limit 184320 B)
+ownership exit 1
+Error: Bundle budget exceeded: eager assets are 184334 B gzip (limit 184320 B)
+commit exit 0
+Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.

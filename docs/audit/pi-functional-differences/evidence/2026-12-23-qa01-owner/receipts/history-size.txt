@@ -1,0 +1,4 @@
+history-size: Error: Bundle budget exceeded: eager assets are 184339 B gzip (limit 184320 B)
+history-agent-size: Error: Bundle budget exceeded: eager assets are 184335 B gzip (limit 184320 B)
+history-scoped: Error: Bundle budget exceeded: eager assets are 184328 B gzip (limit 184320 B)
+history-group: Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.

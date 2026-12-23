@@ -126,7 +126,7 @@ describe('ProviderRegistryService', () => {
     await service.upsertProvider({ id: 'oa-profile', name: 'Native profiles', baseUrl: 'https://models.example/v1', dialect: 'openai', apiKey: 'disposable-profile-key' });
     const override = await service.upsertModel({ provider: 'oa-profile', id: 'gpt-4o', name: 'Operator GPT', contextWindow: 777, maxOutputTokens: 44,
       capabilities: { reasoning: false, imageInput: false, toolCalls: false }, pricing: { inputPerMillion: 999 } });
-    const imported = await service.importProviderModels('oa-profile'); expect(imported).toHaveLength(34);
+    const imported = await service.importProviderModels('oa-profile'); expect(imported).toHaveLength(44);
     expect(imported.find(model => model.id === 'gpt-6-luna')).toMatchObject({ name: 'GPT-6 Luna', contextWindow: 272000, maxOutputTokens: 128000,
       capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.1, outputPerMillion: 0.5, cacheReadPerMillion: 0.01, cacheWritePerMillion: 0.125 } });
     expect(imported.some(model => model.id === 'o3-mini')).toBe(false);
@@ -141,7 +141,7 @@ describe('ProviderRegistryService', () => {
     const reload = service.reload(); await started;
     try {
       expect(service.getModels()).toEqual(snapshot); expect(service.getRevision()).toBe(revision);
-      expect(service.listProviders()).toContainEqual(expect.objectContaining({ id: 'oa-profile', modelCount: 34 }));
+      expect(service.listProviders()).toContainEqual(expect.objectContaining({ id: 'oa-profile', modelCount: 44 }));
     } finally { release(); await reload; load.mockRestore(); }
     expect(service.getModels()).toEqual(snapshot);
     await rm(path.join(root, 'providers.json')); await service.reload();
@@ -456,7 +456,7 @@ describe('ProviderRegistryService', () => {
       expect.objectContaining({ id: model, model, api: 'openai-decisions', contextWindow: 922000 }),
     ]));
     await expect(service.testProvider('oa-native')).rejects.toMatchObject({ status: 409, message: 'Provider does not support connection discovery.' });
-    expect(await service.importProviderModels('oa-native')).toHaveLength(34); expect(fetch).not.toHaveBeenCalled();
+    expect(await service.importProviderModels('oa-native')).toHaveLength(44); expect(fetch).not.toHaveBeenCalled();
     await service.upsertProvider({ id: 'legacy-r', name: 'Legacy R', baseUrl: 'https://models.example/v1', dialect: 'openai-responses', apiKey: 'disposable-legacy-r' });
     await service.upsertModel({ provider: 'legacy-r', id: 'future/private' });
     expect(proxy.getAgentProvider('legacy-r')?.getModelApi?.('future/private')).toBe('openai-responses');
@@ -473,7 +473,7 @@ describe('ProviderRegistryService', () => {
     await expect(new ProviderRegistryService(path.join(root, 'providers.json'), new AiProxyServer(), path.join(root, 'secrets.enc'), 'test-master-key-with-32-characters').load()).rejects.toMatchObject({ status: 400, code: 'INVALID_MODEL' });
     await writeFile(path.join(root, 'providers.json'), metadata); await restored.load();
     await restored.renameProvider('oa-native', 'oa-renamed', restored.getRevision(), async commit => commit());
-    expect(await readFile(path.join(root, 'secrets.enc'), 'utf8')).toBe(secrets); expect(restored.getModels().filter(model => model.provider === 'oa-renamed')).toHaveLength(34);
+    expect(await readFile(path.join(root, 'secrets.enc'), 'utf8')).toBe(secrets); expect(restored.getModels().filter(model => model.provider === 'oa-renamed')).toHaveLength(44);
     expect(restoredProxy.getAgentProvider('oa-native')).toBeUndefined(); expect(restoredProxy.getAgentProvider('oa-renamed')?.getSpecializedModels()).toHaveLength(2);
     await restored.disconnect('oa-renamed'); await restored.load(); expect(restoredProxy.getAgentProvider('oa-renamed')).toBeUndefined();
     await restored.upsertProvider({ apiKey: 'disposable-oa-reconnected' }, 'oa-renamed');

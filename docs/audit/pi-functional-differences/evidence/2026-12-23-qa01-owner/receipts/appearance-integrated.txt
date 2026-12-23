@@ -1,0 +1,63 @@
+==> appearance-integrated.state <==
+sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698 0 false 2026-12-23T10:04:41.426194146Z 2026-12-23T10:10:27.924500139Z
+
+==> appearance-integrated.log <==
+
+Running 12 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+  ✓   1 [chromium] › e2e/conversation-live.spec.ts:686:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact (14.6s)
+  ✓   2 [chromium] › e2e/conversation-live.spec.ts:1531:3 › installed Web component en › runs an isolated tool card, floating command and nonblocking command tab (3.2s)
+  ✓   3 [chromium] › e2e/conversation-live.spec.ts:1531:3 › installed Web component fr › runs an isolated tool card, floating command and nonblocking command tab (2.5s)
+  ✓   4 [chromium] › e2e/conversation-live.spec.ts:3924:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (6.2s)
+  ✓   5 [chromium] › e2e/conversation-live.spec.ts:4060:1 › native side output limit remains visible after reload without compaction or another run (1.0s)
+  ✓   6 [chromium] › e2e/conversation-live.spec.ts:4084:1 › native side partial error stays with its saved reply after a later turn (1.6s)
+  ✓   7 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading desktop light (2.8s)
+  ✓   8 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading desktop dark (2.9s)
+  ✓   9 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile light (2.8s)
+  ✓  10 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile dark (2.4s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  11 [chromium] › e2e/model-cache-live.spec.ts:11:3 › en/light: historical notices follow four switches, project override and reload without dispatch; virtual selection dispatches physically (10.3s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  12 [chromium] › e2e/model-cache-live.spec.ts:11:3 › fr/dark: historical notices follow four switches, project override and reload without dispatch; virtual selection dispatches physically (10.6s)
+
+  12 passed (5.6m)
+
+==> qa01-composer-emitted.config.ts <==
+import base from './session-title-production.config';
+export default { ...base, testMatch: ['conversation-live.spec.ts', 'model-cache-live.spec.ts'] };
+520a41968b59473d1daaac7d8312b447f92887e94f2b9556038b845c02de913d  appearance-integrated-results/conversation-live-installe-a30e2-and-nonblocking-command-tab-chromium/isolated-tool-card.png
+f1c086066303c626068cda44db30a550dc15d37be669c0b84e52db51ad2f91c4  appearance-integrated-results/conversation-live-installe-a30e2-and-nonblocking-command-tab-chromium/nonblocking-web-panel.png
+7acbb2de3ca328929371e736fe29ba4301c167d19dcff5922c2f231cf154ef99  appearance-integrated-results/conversation-live-installe-c70c7-and-nonblocking-command-tab-chromium/isolated-tool-card.png
+4cf9001ac5e1c587fb096f82a41e49cf72d0a8f33f631a3484c9e4dd92cb3220  appearance-integrated-results/conversation-live-installe-c70c7-and-nonblocking-command-tab-chromium/nonblocking-web-panel.png
+ba670afada7b05a977085bdf0c72f6881c5e08d2072444c6a35c5e552311602d  appearance-integrated-results/conversation-live-native-rich-reading-desktop-dark-chromium/reader-start.png
+e566ffdef7f6b1a4b7e9bd6505472f35426e7c62aa0ab7e142588eb4796f8ad3  appearance-integrated-results/conversation-live-native-rich-reading-desktop-dark-chromium/reader-tail.png
+6faf479d883c9ed8372903ffba5bdff47f3c60172988a78af10434a3d94e988b  appearance-integrated-results/conversation-live-native-rich-reading-desktop-light-chromium/reader-start.png
+7cbae7926a246b0a50c51e497286372a7a90e2e0a536c3eada779c2fef646cba  appearance-integrated-results/conversation-live-native-rich-reading-desktop-light-chromium/reader-tail.png
+f461d6370ed15337f56d87f903304bc7ec29778818408dd8501b1575ee24c206  appearance-integrated-results/conversation-live-native-rich-reading-mobile-dark-chromium/reader-start.png
+6306eec71088e5fc6f71bd6eadf94efa3acac426d5122d0e4e205bb7db8dfe72  appearance-integrated-results/conversation-live-native-rich-reading-mobile-dark-chromium/reader-tail.png
+53484de88826824a1bd5f559e003b34b61c72167639ac06c0d5c77a4905849c7  appearance-integrated-results/conversation-live-native-rich-reading-mobile-light-chromium/reader-start.png
+025e1e6302e2c9efaa4668603212eecac3f5a4205c686358171c1270274f0aaf  appearance-integrated-results/conversation-live-native-rich-reading-mobile-light-chromium/reader-tail.png
+bf5b95839a0065a1f2685e28d081ff5b20f7cd82c770a9d0d3a0ac9a26a1bcaa  appearance-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-child-details.png
+2a28cfc14dc2c1ec0c2528f8e9e9ff59c84a9e86439090630871dac713db8ff1  appearance-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-child-preview.png
+d3c39bfee20e36f99deaeeb63657ca4be3aa4f33b5da067f0e2e6321caf196e5  appearance-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-files-terminal.png
+e0c8de90b0c43c1c1832b935ff31e1acffe6e324c9da3bc0065d01f77bb3259d  appearance-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-parent-return.png
+73db6f8b37e44608a4503f607ec5ee0dd2826d91ae52f01d350d0e8300267e04  appearance-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-settled-reload.png
+97e20e521e608ec727d39ebe95962fb03f471766f8211b48d4efbf44b7f61edd  appearance-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-archived-row.png
+c5c74a2560b3e0392793e0b387851bf695408bec4187043102f47a029752e02c  appearance-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-older-anchor.png
+5c8160f7c0b3073afb067e9939ad6d2a95160dd9eb91f6a48cd3d55f5bfa41d8  appearance-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-older-search.png
+8c4ff3ae99d91f221b93708c90d297edd4f25d9fd909a63acb72f2e7474d3d30  appearance-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-own-source.png
+80c5a2ca2323a5eb8d4d798e7a947bf06014e3663dda808d490b30211fa74f25  appearance-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-read-only-recovery.png
+bd7e5cd9e892f7786eba34ee301071bfebaf435017f4b9085a0645fe35ca57f9  appearance-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-recovery-ready.png
+9ace9a73bc78c21ba96ccd192f0447ceed4fdcd457b54591f8a6c71e8dc0743c  appearance-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-independent-project.png
+a61228222299009fbabe249927db61d98301879b45a28aba7d7c2d47cbe9897f  appearance-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-side-checkout-read.png
+d61787b51bfd886e8c29d2df9657b8110da74efb44f1d3bcd8a9bbd429c311a6  appearance-integrated-results/model-cache-live-en-light--013d6-ction-dispatches-physically-chromium/cache-history-en-light.png
+4c81fc70fc2257c5f1af89f3650e285c97f16f38e58539e43d700c636ee3fa1e  appearance-integrated-results/model-cache-live-en-light--013d6-ction-dispatches-physically-chromium/cache-live-en-light.png
+62dbd1a8c1e6c83cbaf1e76af9c7c602a1581e4cafd2a0ad3b954538a6038572  appearance-integrated-results/model-cache-live-en-light--013d6-ction-dispatches-physically-chromium/notice-settings-en-light.png
+6d78eacff31682d5c5608d50e0a18758f0d08f193833780d87672f44354a648d  appearance-integrated-results/model-cache-live-fr-dark-h-c822a-ction-dispatches-physically-chromium/cache-history-fr-dark.png
+128dc9ee6fa28166cc635f8d722db79bcf4bd82238af826eb2d8a8ec53442636  appearance-integrated-results/model-cache-live-fr-dark-h-c822a-ction-dispatches-physically-chromium/cache-live-fr-dark.png
+f28727045d4c27e42e0108ed4d93e46645c8e4a433ae2317c41da1a987460bb7  appearance-integrated-results/model-cache-live-fr-dark-h-c822a-ction-dispatches-physically-chromium/notice-settings-fr-dark.png

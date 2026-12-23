@@ -1,0 +1,60 @@
+==> phone-preview.state <==
+sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63 0 false 2026-12-23T09:19:03.106956568Z 2026-12-23T09:19:11.764408238Z
+
+==> phone-preview.log <==
+
+Running 2 tests using 1 worker
+
+GEOMETRY mobile-light current {"log":[312,312,0],"rects":[["mobile-menu",8.796875,9.59375,44,44,"0px"],["mobile-files",337.203125,9.59375,44,44,"0px"],["message user",16,77.78125,358,122.96875,"24px"],["message assistant",16,224.75,358,123.390625,"0px"],["input-container",0,373.8125,390,118.1875,"0px"],["terminal-launcher",12,436,44,44,"0px"],["attach-button",60,436,44,44,"0px"],["composer-submit",330,385.40625,44,44,"0px"]]}
+GEOMETRY mobile-light previous margin {"log":[312,326,14],"rects":[["mobile-menu",8.796875,9.59375,44,44,"0px"],["mobile-files",337.203125,9.59375,44,44,"0px"],["message user",16,63.78125,358,122.96875,"24px"],["message assistant",16,210.75,358,123.390625,"24px"],["input-container",0,373.8125,390,118.1875,"0px"],["terminal-launcher",12,436,44,44,"0px"],["attach-button",60,436,44,44,"0px"],["composer-submit",330,385.40625,44,44,"0px"]]}
+  ✓  1 [chromium] › e2e/mobile-keyboard.spec.ts:79:5 › mobile-light › keyboard signals preserve chat controls and MCP settings (3.0s)
+GEOMETRY mobile-dark current {"log":[312,312,0],"rects":[["mobile-menu",8.796875,9.59375,44,44,"0px"],["mobile-files",337.203125,9.59375,44,44,"0px"],["message user",16,77.78125,358,122.96875,"24px"],["message assistant",16,224.75,358,123.390625,"0px"],["input-container",0,373.8125,390,118.1875,"0px"],["terminal-launcher",12,436,44,44,"0px"],["attach-button",60,436,44,44,"0px"],["composer-submit",330,385.40625,44,44,"0px"]]}
+GEOMETRY mobile-dark previous margin {"log":[312,326,14],"rects":[["mobile-menu",8.796875,9.59375,44,44,"0px"],["mobile-files",337.203125,9.59375,44,44,"0px"],["message user",16,63.78125,358,122.96875,"24px"],["message assistant",16,210.75,358,123.390625,"24px"],["input-container",0,373.8125,390,118.1875,"0px"],["terminal-launcher",12,436,44,44,"0px"],["attach-button",60,436,44,44,"0px"],["composer-submit",330,385.40625,44,44,"0px"]]}
+  ✓  2 [chromium] › e2e/mobile-keyboard.spec.ts:79:5 › mobile-dark › keyboard signals preserve chat controls and MCP settings (3.2s)
+
+  2 passed (8.1s)
+62f25f833c62030a11f742f2845683eeebe7682d82133d8e10b0d1fcf397ac26  dark/keyboard-collapsed-mobile-dark-actual.png
+85c2ed616a8324dd99f7ae9093b4d7218bc9a1d0f01d5b386438d12103eb163d  dark/keyboard-collapsed-mobile-dark-diff.png
+ee5b81fd31b58d34e1deabeb4cf6425d1d7eb4cd53b7404d9e1461040b7bd2ed  dark/keyboard-collapsed-mobile-dark-expected.png
+995f3399bd831c94e658b9bb7caaeb54966bc71e82a1006053000d40a4affe94  light/keyboard-collapsed-mobile-light-actual.png
+24359f43ce481f57af84503dc5faf6c65377677a9c9d3f549b828c3eddc972d7  light/keyboard-collapsed-mobile-light-diff.png
+f3f899567bf39a07c84fd7e7b362f8f23a25944a4592e5bb05933945e5df8d2b  light/keyboard-collapsed-mobile-light-expected.png
+aea3424d6c953ebc599c8bc9c7a0a9c8da73dfff036bfb81232264ae55a0834b  dark/trace.zip
+30b312179c22dbdd11b6bcc87745c37e9ccfee2975fa3f59a6bdd1827450fc63  light/trace.zip
+62f25f833c62030a11f742f2845683eeebe7682d82133d8e10b0d1fcf397ac26  phone-preview-results/mobile-keyboard-mobile-dar-cc703-t-controls-and-MCP-settings-chromium/diagnostic-collapsed-mobile-dark.png
+5e197007106484f5446af4a1a2b5dac00126c6a0cbb40208a7134f816a402d41  phone-preview-results/mobile-keyboard-mobile-dar-cc703-t-controls-and-MCP-settings-chromium/keyboard-expanded-mobile-dark.png
+f4c1db6829dc1adf45bebe68869144703a4ebc1031536d07b0074caddae3474a  phone-preview-results/mobile-keyboard-mobile-dar-cc703-t-controls-and-MCP-settings-chromium/keyboard-mcp-mobile-dark.png
+e2e0facdf9b7259cfaaa7d6825f521b75d13221d4c24fe96d64f8f50f9af3d29  phone-preview-results/mobile-keyboard-mobile-dar-cc703-t-controls-and-MCP-settings-chromium/old-margin.png
+995f3399bd831c94e658b9bb7caaeb54966bc71e82a1006053000d40a4affe94  phone-preview-results/mobile-keyboard-mobile-lig-4b9e4-t-controls-and-MCP-settings-chromium/diagnostic-collapsed-mobile-light.png
+b2aaf722ceab8d883a959390bce90f1773455f6f21ca461a5afb99205e43a05e  phone-preview-results/mobile-keyboard-mobile-lig-4b9e4-t-controls-and-MCP-settings-chromium/keyboard-expanded-mobile-light.png
+1db7cb09a372e82963ba657d9210802023b513a2aef1cae917fcdd4f41a3579e  phone-preview-results/mobile-keyboard-mobile-lig-4b9e4-t-controls-and-MCP-settings-chromium/keyboard-mcp-mobile-light.png
+8870861492e0c460f323b761b83350197cba02af84c888de8a08426896147d94  phone-preview-results/mobile-keyboard-mobile-lig-4b9e4-t-controls-and-MCP-settings-chromium/old-margin.png
+c7695704435e20a85877733ab5385cc1b1d6d818c6ccd97cef8d73c727828a4e  e2e/mobile-keyboard.spec.ts
+#!/bin/bash
+set -eu
+n=$(cd "$(dirname "$0")" && pwd)
+label=$1
+image=$2
+mode=$3
+grep=${4:-'runs an isolated tool card'}
+c=qa01-follow-$label
+[[ ! -e $n/$label.cid && $(docker network inspect qa01-a-isolated -f '{{.Internal}}') = true ]]
+args=(node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test --config=e2e/qa01-composer-emitted.config.ts --grep "$grep" --workers=1 --retries=0 --reporter=list --update-snapshots=none)
+if [[ $mode == overlay ]]; then
+ args=(bash -ec 'npm run build --workspace @ai-harness/web && exec "$@"' -- "${args[@]}")
+fi
+docker create --name "$c" --network qa01-a-isolated --init --shm-size=1g -e CI=true -e PLANTUML_OFFLINE=1 "$image" "${args[@]}" >"$n/$label.cid"
+docker cp "$n/qa01-composer-emitted.config.ts" "$c":/app/e2e/
+if [[ $mode != frozen ]]; then
+ files=(e2e/mobile-keyboard.spec.ts)
+ for theme in light dark; do
+   docker cp "$n/$theme/keyboard-collapsed-mobile-$theme-actual.png" "$c":/app/e2e/mobile-keyboard.spec.ts-snapshots/diagnostic-collapsed-mobile-$theme-chromium-linux.png
+ done
+ if [[ $mode == overlay ]]; then files+=(packages/web/src/components/{ChatView.tsx,TerminalComponentSurface.tsx}); fi
+ sha256sum "${files[@]}" >"$n/$label.sha256"
+ for f in "${files[@]}"; do docker cp "$f" "$c":/app/"$f"; done
+fi
+docker start -a "$c" > "$n/$label.log" 2>&1 || true
+docker inspect -f '{{.Image}} {{.State.ExitCode}} {{.State.OOMKilled}} {{.State.StartedAt}} {{.State.FinishedAt}}' "$c" > "$n/$label.state"
+docker cp "$c":/app/test-results "$n/$label-results" || true
+docker rm "$c"

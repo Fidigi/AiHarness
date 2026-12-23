@@ -8,7 +8,9 @@ import { installViewportSignals, signals } from './fixtures/viewport-signals';
 
 for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }] as const) {
   test.describe(`native PTY lifetime ${scene.locale}/${scene.width}`, () => {
-    test.use({ viewport: { width: scene.width, height: 900 }, hasTouch: scene.width === 390, isMobile: scene.width === 390 });
+    // The pending-file checks must hold the real module request in page.route.
+    test.use({ viewport: { width: scene.width, height: 900 }, hasTouch: scene.width === 390, isMobile: scene.width === 390,
+      serviceWorkers: 'block' });
     test('owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration', async ({ page, context }, testInfo) => {
       test.setTimeout(60_000);
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-web05-browser-'));
@@ -207,6 +209,9 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           await panel.locator('.xterm').evaluate(node => node.setAttribute('data-resize-witness', 'same-terminal'));
           await files.getByRole('button', { name: 'review.txt', exact: true }).click();
           await expect(files.getByText('Keep this line visible', { exact: true })).toBeInViewport({ ratio: 1 });
+          await expect(files.getByRole('region', { name: 'Explorateur du workspace', exact: true })).toBeHidden();
+          await files.getByRole('button', { name: 'Retour aux fichiers', exact: true }).click({ trial: true });
+          await hide.click({ trial: true });
           expect((await panel.boundingBox())!.height).toBeLessThan(dockHeight);
           await expect(panel.locator('.xterm[data-resize-witness="same-terminal"]')).toHaveCount(1);
           await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
@@ -240,10 +245,12 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           await expect(panel.locator('.xterm-rows')).toContainText('READER_MAXIMIZED');
           expect(created).toEqual([id]);
           expect(reviewReads).toBe(1);
+          await page.screenshot({ path: testInfo.outputPath('files-restored.png'), animations: 'disabled', caret: 'hide' });
+          await files.getByRole('button', { name: 'Retour aux fichiers', exact: true }).tap();
+          await expect(files.getByRole('button', { name: 'review.txt', exact: true })).toBeFocused();
           await expect(draft).toHaveValue(unsent);
           await expect(page).toHaveURL(address);
-          await page.screenshot({ path: testInfo.outputPath('files-restored.png'), animations: 'disabled', caret: 'hide' });
-          await files.getByRole('button', { name: /Fermer.*review\.txt/ }).click();
+          expect(reviewReads).toBe(1);
           await expect.poll(async () => (await panel.boundingBox())!.height).toBe(dockHeight);
           await expect(panel.locator('.xterm[data-resize-witness="same-terminal"]')).toHaveCount(1);
           await hide.click({ trial: true });

@@ -1,0 +1,74 @@
+23983e46a47d05068ae9fb47301040a115b46a4160aeb6972bca0673e864eb41  inputs.sha256
+27c52f2e98db3cefba9163cd0ed0ee935b6502b44c11e0becb19b219d8493ba9  dist.sha256
+51c51
+< 392ee7031695852cff1063ab0a0d00ac0bd181e78fd8b19f4aff2ffc2f1fb931  .docker/unit-inventory.test.mjs
+---
+> 4fb147ce158761313d6d842db41d66500975bd661cdc7c10d112866a39ae6931  .docker/unit-inventory.test.mjs
+654c654
+< 089fae306f6f7a442bc2fc2135496f72a68a00f89ddca6c88f5e148fd02a46b7  packages/cli/src/cli/fixtures/terminal-interactions.mjs
+---
+> 724740b3adfe8c90e0e47b0c7e1ef3da593596936bc6963e91affedcc750c9b7  packages/cli/src/cli/fixtures/terminal-interactions.mjs
+==> architecture.exit <==
+0
+
+==> test.exit <==
+0
+
+==> types.exit <==
+0
+architecture.log:ℹ pass 8
+architecture.log:  "errors": []
+types.log:#10 52.23 Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+types.log:#19 1.099 ℹ pass 10
+types.log:#22 14.48 ℹ pass 130
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false
+f9793511 sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c 3ca2d578-d208-46c5-8001-12a6ea1e4f5f
+container exit 0 oomKilled False final 0 accounting complete True export failed False
+unreported files [] unhandled 0 failed modules 0
+Vitest success True modules {'passed': 1}
+unique collected identities 4 terminal {'passed': 4} unreported 0 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 4 4 0 0
+/app/packages/cli/src/cli/terminal-interactions-process.test.ts {'passed': 4}
+file/id/full name/mode: common 4 union 4
+states by invocation in column order: f9793511
+state transitions {('passed',): 4}
+5f5259fd4d8e5904b24d24fabaa9046dbeb23343fd018d868455b5c7375001d9  accounting.json
+349118aba4700ec4be38d529331e5eb288bf4fa1e9b58ff80a57ff2029d0ec4c  container.json
+47483a3321d36d8414221ea60dbda60878bd9c355a7c0a19bae37e3b024fdb2b  export.json
+3c536000705e02264c1b252f6225acf0b54e2ca98db539b5909d003eea0a2ef5  outcomes.json
+7ed281101befedff5880f5e0e562d24f45bc2723e34f5202714d8535dd02f2b8  progress.jsonl
+be52fd772102f367c9fae7963c4416b23717173b8fb06d6850e46391dbb8faff  vitest.json
+{"imageId":"sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-23T12:05:50.10995294Z","finishedAt":"2026-12-23T12:06:02.83742166Z"}
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+{
+  "version": 1,
+  "kind": "unit",
+  "attempt": {
+    "invocationId": "3ca2d578-d208-46c5-8001-12a6ea1e4f5f",
+    "contextValid": true,
+    "context": null
+  },
+  "runnerExitCode": 0,
+  "complete": true,
+  "hasFailures": false,
+  "timingsComplete": true,
+  "plannedFiles": [
+    "/app/packages/cli/src/cli/terminal-interactions-process.test.ts"
+  ],
+  "unreportedFiles": [],
+  "catalogAuthority": "observed-native-collection",
+  "independentPrebodyCensus": false,
+  "plannedCases": 4,
+  "knownCases": 4,
+  "pairedTerminalCases": 4,
+  "unreportedCases": [],
+  "unexpectedCases": [],
+  "nativeDispositions": {
+    "passed": 4
+  },
+  "unhandledErrors": 0,
+  "failedModules": 0,
+  "bodyEntryProven": false,
+  "skippedAuthority": "native-terminal-disposition-not-body-entry"
+}
+{"version":1,"attempt":{"invocationId":"3ca2d578-d208-46c5-8001-12a6ea1e4f5f","contextValid":true,"context":null},"unhandledErrors":0,"modules":[{"file":"/app/packages/cli/src/cli/terminal-interactions-process.test.ts","state":"passed","errors":0,"nativeDiagnostic":{"environmentSetupDuration":0.07626499999999936,"prepareDuration":3.790331000000002,"collectDuration":12.641210000000001,"setupDuration":0,"duration":12259.015537000001}}],"cases":[{"file":"/app/packages/cli/src/cli/terminal-interactions-process.test.ts","id":"-1486664118_0","name":"native terminal lifecycle (regular, undefined)","mode":"run","state":"passed","nativeDiagnostic":{"durationMs":2677.821441,"startTime":1798027550560,"retryCount":0,"repeatCount":0}},{"file":"/app/packages/cli/src/cli/terminal-interactions-process.test.ts","id":"-1486664118_1","name":"native terminal lifecycle (fullscreen, undefined)","mode":"run","state":"passed","nativeDiagnostic":{"durationMs":3174.5873970000002,"startTime":1798027553238,"retryCount":0,"repeatCount":0}},{"file":"/app/packages/cli/src/cli/terminal-interactions-process.test.ts","id":"-1486664118_2","name":"native terminal lifecycle (regular, release-notes)","mode":"run","state":"passed","nativeDiagnostic":{"durationMs":3195.4328269999996,"startTime":1798027556412,"retryCount":0,"repeatCount":0}},{"file":"/app/packages/cli/src/cli/terminal-interactions-process.test.ts","id":"-1486664118_3","name":"native terminal lifecycle (fullscreen, release-notes)","mode":"run","state":"passed","nativeDiagnostic":{"durationMs":3210.03621,"startTime":1798027559608,"retryCount":0,"repeatCount":0}}]}

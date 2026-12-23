@@ -1,0 +1,4 @@
+63dfda90035d205b94216dd0f59f6678883709cc9b61a9713eae58b50e1ebbc9  /tmp/aih-qa01-approved.SrxOJ0/codemode-nested-card-desktop-dark-actual.png
+de9edcfae8aecb37347a3e2742600f989dddd397d389ed2ec473a6d59770300b  /tmp/aih-qa01-approved.SrxOJ0/codemode-nested-card-desktop-light-actual.png
+63dfda90035d205b94216dd0f59f6678883709cc9b61a9713eae58b50e1ebbc9  /tmp/aih-qa01-approved.SrxOJ0/codemode-prev-results/codemode-desktop-dark-nest-b1614-ount-and-authoritative-cost-chromium/codemode-nested-card-desktop-dark-actual.png
+de9edcfae8aecb37347a3e2742600f989dddd397d389ed2ec473a6d59770300b  /tmp/aih-qa01-approved.SrxOJ0/codemode-prev-results/codemode-desktop-light-nes-2d8c0-ount-and-authoritative-cost-chromium/codemode-nested-card-desktop-light-actual.png
