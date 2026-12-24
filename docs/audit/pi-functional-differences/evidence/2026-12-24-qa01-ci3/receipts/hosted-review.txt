@@ -1,0 +1,132 @@
+{"parents":["b72e5b377c9e5103791394b9a65216f2771f7ae7","b464b245fea3d938f98a75b1d3811f7148043021"],"sha":"e7e3f95a0a3b2dbf24b3e865dff281d73f8b01c4","tree":"56dd129cdf63be0c3a45a9518af99f34ac633401"}
+{"id":51633959267,"attempt":1,"event":"pull_request","head":"b464b245fea3d938f98a75b1d3811f7148043021","status":"completed","conclusion":"failure","started":"2026-12-24T17:24:36Z","ended":"2026-12-24T18:32:23Z"}
+159599891878 Prepare pinned PlantUML input success 2026-12-24T17:24:42Z 2026-12-24T17:24:56Z
+159600068611 E2E tests (partition 1/4) failure 2026-12-24T17:25:13Z 2026-12-24T18:32:13Z
+159600068620 E2E tests (partition 2/4) failure 2026-12-24T17:25:01Z 2026-12-24T17:57:31Z
+159600068637 Unit tests (partition 2/4) success 2026-12-24T17:25:19Z 2026-12-24T18:03:18Z
+159600068639 Typecheck success 2026-12-24T17:25:03Z 2026-12-24T17:32:05Z
+159600068650 E2E tests (partition 3/4) success 2026-12-24T17:25:03Z 2026-12-24T18:20:58Z
+159600068671 Unit tests (partition 4/4) failure 2026-12-24T17:25:03Z 2026-12-24T17:57:51Z
+159600068674 E2E tests (partition 4/4) success 2026-12-24T17:25:02Z 2026-12-24T18:11:06Z
+159600068713 Production image build success 2026-12-24T17:25:02Z 2026-12-24T17:28:23Z
+159600068744 Unit tests (partition 1/4) success 2026-12-24T17:25:02Z 2026-12-24T17:44:52Z
+159600068974 Unit tests (partition 3/4) success 2026-12-24T17:25:03Z 2026-12-24T17:53:48Z
+159619999812 Merge unit coverage failure 2026-12-24T18:03:23Z 2026-12-24T18:07:42Z
+159635024251 CI success failure 2026-12-24T18:32:19Z 2026-12-24T18:32:22Z
+playwright-report-partition-1-attempt-1 17791103966 20058899 sha256:99559ca4c4190a0632fac25f09d9872d6bc872a029bb42aedd7854385488ccc6
+unit-results-partition-2-attempt-1 17790412173 7424964 sha256:62f92b1ae820d71c37b4ae9e1bbd3851d070fe12d6db45d693c0819207754ecb
+unit-coverage-attempt-1 17790383142 11448118 sha256:2310004f5447b5bf8b0a579042ebaacced9ba7341ae282eda70611d5db411355
+playwright-report-partition-4-attempt-1 17790207135 21726740 sha256:9c88ed3a83304f12d19bbf3bcbef75e1df76958c0eb6c9ea144af80d7bb973a7
+playwright-report-partition-2-attempt-1 17790196736 21560602 sha256:38a86f4ce579fd24c98d9d30cd60851a5c4cf68f082623ed893b917cade30e53
+playwright-report-partition-3-attempt-1 17789669402 23626764 sha256:fcae7aa9dc01c7b4f306cac20bd30d9044a760f64b16200226d3ea98e603316f
+unit-results-partition-4-attempt-1 17789023758 7271115 sha256:b396cacd59fb707aad94a8afea347606c1a46c87aeaf2ae88d015df0e5dd8dac
+unit-results-partition-1-attempt-1 17788992992 7417373 sha256:634a422c7dc65519fb170926c22883f97b7560954055a7c197e95d01275e7fa2
+unit-results-partition-3-attempt-1 17787974568 7510644 sha256:57531bae6d19a7ca943df4cf15373b2565a9734f9be49aca9855ba73ebdeab17
+plantuml-input-attempt-1 17786798241 26582963 sha256:1a2269ed568610ed3c2e515600ff9f975d3347ed467ffff141291d136705e3e2
+Observer batches (start and end UTC):
+poll-01 2026-12-24T17:30:31.008Z 2026-12-24T17:30:32.137Z 1129
+poll-02 2026-12-24T17:35:32.145Z 2026-12-24T17:35:33.531Z 1386
+poll-03 2026-12-24T17:40:33.537Z 2026-12-24T17:40:34.637Z 1099
+poll-04 2026-12-24T17:45:34.643Z 2026-12-24T17:45:35.737Z 1094
+poll-05 2026-12-24T17:50:35.745Z 2026-12-24T17:50:36.840Z 1095
+poll-06 2026-12-24T17:55:36.845Z 2026-12-24T17:55:37.954Z 1109
+poll-07 2026-12-24T18:00:37.961Z 2026-12-24T18:00:39.148Z 1187
+poll-08 2026-12-24T18:05:39.157Z 2026-12-24T18:05:40.278Z 1122
+poll-09 2026-12-24T18:10:40.289Z 2026-12-24T18:10:42.212Z 1923
+poll-10 2026-12-24T18:15:42.219Z 2026-12-24T18:15:44.164Z 1946
+poll-11 2026-12-24T18:20:44.170Z 2026-12-24T18:20:45.261Z 1090
+poll-12 2026-12-24T18:25:45.268Z 2026-12-24T18:25:46.443Z 1174
+poll-13 2026-12-24T18:30:46.449Z 2026-12-24T18:30:49.672Z 3223
+poll-14 2026-12-24T18:35:49.678Z 2026-12-24T18:35:50.964Z 1286
+848574219169c6330dde0b98454d8eb93edfb8b04ae129ea60a627653b2a355b  logs.zip
+8d49b5dbaddd069fbf234c7dac00c16e4aa92af77fcfb00ce9e016fb499698ed  analysis.log
+0d71800c3a4abe8790dbdf0ff7e28ca1a3e8f188e659fa21fc4b70ea30690ca4  inspect.py.txt
+{
+  "status": "collected",
+  "wall": 1798137401873,
+  "mono": 260944043,
+  "utc": "2026-12-24T18:36:41.873Z"
+}
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false 2026-12-24T18:36:42.399752168Z 2026-12-24T18:36:44.195901984Z
+run 51633959267 head b464b245fea3d938f98a75b1d3811f7148043021 context e7e3f95a0a3b2dbf24b3e865dff281d73f8b01c4:51633959267:1 tree 56dd129cdf63be0c3a45a9518af99f34ac633401 failure
+job Prepare pinned PlantUML input success
+job E2E tests (partition 1/4) failure
+job E2E tests (partition 2/4) failure
+job Unit tests (partition 2/4) success
+job Typecheck success
+job E2E tests (partition 3/4) success
+job Unit tests (partition 4/4) failure
+job E2E tests (partition 4/4) success
+job Production image build success
+job Unit tests (partition 1/4) success
+job Unit tests (partition 3/4) success
+job Merge unit coverage failure
+job CI success failure
+archive playwright-report-partition-1-attempt-1 sha256:99559ca4c4190a0632fac25f09d9872d6bc872a029bb42aedd7854385488ccc6
+container sha256:15a391caae65c19a2f71b0a4a63c86bdc1cee6a1edcba9ea196e7b98cf336834 exited 1 OOM False runner 1 final 1 exportFailed False
+browser 7ccdc2b1-c632-4006-8b77-ee7aa898d7e5 complete True planned ['standard', 'interactions']
+browser owner standard {'expected': 261, 'unexpected': 1} errors 0 HTML True
+browser witness standard 6dac514d5d837ca37b9e-c7504a2cccbd501ed1b5 chat.spec.ts › Conversation detached agent › resynchronise aussi l’historique après une compaction manuelle réussie unexpected [('failed', 0)]
+browser witness standard da745c8282536a1c80ed-b5b35c2137e9c9ee7bc1 conversation-live.spec.ts › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact expected [('passed', 0)]
+browser owner interactions {'expected': 70} errors 0 HTML True
+archive unit-results-partition-2-attempt-1 sha256:62f92b1ae820d71c37b4ae9e1bbd3851d070fe12d6db45d693c0819207754ecb
+container sha256:9de8bb5e899ba6794dc7c06dfe09dd72d363cf0516a849e8d0060ea3b01bcc09 exited 0 OOM False runner 0 final 0 exportFailed False
+unit witness 989839312_0_47 /app/tests/functional-parity/installed-executable.test.ts CLI-RUN-01 genuine locally packed installed executable > owns native run delivery/recovery/results outside the checkout (fullscreen/queues) passed
+unit witness 989839312_13 /app/tests/functional-parity/installed-executable.test.ts dispatches mixed OpenRouter A/C/I/T through one installed SDK without overlapping cache or authentication passed
+unit 0a57f18d-d9a2-465b-bede-57bbb9f179dc 177 {'passed': 3534} complete True unhandled 0 retries/repeats 0
+archive unit-coverage-attempt-1 sha256:2310004f5447b5bf8b0a579042ebaacced9ba7341ae282eda70611d5db411355
+coverage {'functions': 68.84, 'statements': 70.38, 'branches': 66.54, 'lines': 74.45} diagnostic True valid True exit 1
+archive playwright-report-partition-4-attempt-1 sha256:9c88ed3a83304f12d19bbf3bcbef75e1df76958c0eb6c9ea144af80d7bb973a7
+container sha256:1c6f97328d9a61f917081ab51d6d957882609d043cfde6943eb4f757d8bedf64 exited 0 OOM False runner 0 final 0 exportFailed False
+browser 5cfb2ee6-a09e-462c-b3e7-576e884894de complete True planned ['standard', 'progress', 'demo']
+browser owner standard {'expected': 261} errors 0 HTML True
+browser owner progress {'expected': 37} errors 0 HTML True
+browser owner demo {'expected': 8} errors 0 HTML True
+archive playwright-report-partition-2-attempt-1 sha256:38a86f4ce579fd24c98d9d30cd60851a5c4cf68f082623ed893b917cade30e53
+container sha256:e9a3f5ab7d12c75b24885059ca4f39fcbdf55ed42899b23abab7f99f76beb0c9 exited 1 OOM False runner 1 final 1 exportFailed False
+browser 2bbe3940-fa4e-45e8-9d33-c21f2257a70b complete True planned ['standard', 'pane', 'linked']
+browser owner standard {'expected': 261, 'unexpected': 1} errors 0 HTML True
+browser witness standard a6fb221473d538a8f05a-1453e5479a4d82d1f998 interaction-live-boundary.spec.ts › installed Web argument completion en › inserts inert text and retires the exact pending edit expected [('passed', 0)]
+browser witness standard a6fb221473d538a8f05a-888d82aafa223c6e3b2c interaction-live-boundary.spec.ts › installed Web argument completion fr › inserts inert text and retires the exact pending edit expected [('passed', 0)]
+browser witness standard a6fb221473d538a8f05a-7f67c8fe7f2d580e8593 interaction-live-boundary.spec.ts › external extension usage appears once in Information after reload (en) expected [('passed', 0)]
+browser witness standard a6fb221473d538a8f05a-64da29c97753bea0f9eb interaction-live-boundary.spec.ts › external extension usage appears once in Information after reload (fr) expected [('passed', 0)]
+browser witness standard 83a872871e75b357f392-e832bfc78bd52e8bae4c keyboard-responsive.spec.ts › selection edge fr 320 › keeps both quote actions inside the reading column unexpected [('failed', 0)]
+browser witness standard ea66a0a1beb5358b9f05-f642fb8298830d5ea547 native-dialects-live.spec.ts › Settings imports Baseten Nemotron VL and sends a PNG with template thinking expected [('passed', 0)]
+browser owner pane {'expected': 19} errors 0 HTML True
+browser owner linked {'expected': 45} errors 0 HTML True
+archive playwright-report-partition-3-attempt-1 sha256:fcae7aa9dc01c7b4f306cac20bd30d9044a760f64b16200226d3ea98e603316f
+container sha256:fde21a336b076e15d3ac5d02c8d8d537bc867aa4745aef69a24ccebf04d4e845 exited 0 OOM False runner 0 final 0 exportFailed False
+browser da31651a-d152-43a6-830a-70b4a4656eb2 complete True planned ['standard', 'locale', 'workspace', 'title']
+browser owner standard {'expected': 261} errors 0 HTML True
+browser witness standard 316fd374235e8aec2ba4-2ed5b7569edbee18dd11 sessions.spec.ts › Sessions › restaure la position de lecture virtualisée après navigation et rechargement expected [('passed', 0)]
+browser owner locale {'expected': 11} errors 0 HTML True
+browser owner workspace {'expected': 17} errors 0 HTML True
+browser owner title {'expected': 3} errors 0 HTML True
+archive unit-results-partition-4-attempt-1 sha256:b396cacd59fb707aad94a8afea347606c1a46c87aeaf2ae88d015df0e5dd8dac
+container sha256:27fee32d3213afbe81a903ea2b0040e4e8e189697e5591c346f14520a68d7833 exited 1 OOM False runner 1 final 1 exportFailed False
+unit witness 1319712975_10 /app/packages/core/src/providers/github-copilot-transport.test.ts authorizes native Copilot Messages historical schemas on claude-fable-5.2 only through the owned session failed
+unit 868d828a-ef4f-4f98-ab3c-498919d70396 177 {'passed': 2544, 'failed': 1} complete True unhandled 0 retries/repeats 0
+archive unit-results-partition-1-attempt-1 sha256:634a422c7dc65519fb170926c22883f97b7560954055a7c197e95d01275e7fa2
+container sha256:7ac590185dbc82c2d9f21589108140f4eccf0040f7846b193ef19629c246fca3 exited 0 OOM False runner 0 final 0 exportFailed False
+unit a438a2e9-ac0b-4359-91a5-353c3326e7fd 177 {'passed': 3170} complete True unhandled 0 retries/repeats 0
+archive unit-results-partition-3-attempt-1 sha256:57531bae6d19a7ca943df4cf15373b2565a9734f9be49aca9855ba73ebdeab17
+container sha256:e4658e0b30161d23d150a1dddfa3cbe73833d8a442ff435abf1a6e6920d5038b exited 0 OOM False runner 0 final 0 exportFailed False
+unit 0f8ce47d-4eda-4dd5-848c-ebbf61f0c652 177 {'passed': 3693} complete True unhandled 0 retries/repeats 0
+observed unit 708 files {'passed': 12941, 'failed': 1}
+parity by file/id/name/mode {('passed', 'passed'): 530, ('failed', 'passed'): 2}
+observed browser {'expected': 1254, 'unexpected': 2} {'standard': 4, 'interactions': 1, 'progress': 1, 'demo': 1, 'pane': 1, 'linked': 1, 'locale': 1, 'workspace': 1, 'title': 1}
+earlier PR browser headings 28 unique expected matches 27
+non-green or incomplete artifacts ['playwright-report-partition-1-attempt-1', 'unit-coverage-attempt-1', 'playwright-report-partition-2-attempt-1', 'unit-results-partition-4-attempt-1']
+observed archives 9 attempts 8
+checkout hashes {'e7e3f95a0a3b2dbf24b3e865dff281d73f8b01c4': 12}
+shard 1 live witness 524 begins 262 ends 262 truncations 0
+callback statuses {'passed': 261, 'failed': 1}
+catalog overlap 262 unmatched begins 0
+last callbacks 2026-12-24T18:30:18.3111355Z {'event': 'begin', 'id': 'e24c9febdcde9d3609f5-c9d79fbad7078077fd0b', 'retry': 0} file-previews-live.spec.ts › native file previews en/dark/390
+last callbacks 2026-12-24T18:30:29.0732656Z {'event': 'end', 'id': 'e24c9febdcde9d3609f5-c9d79fbad7078077fd0b', 'retry': 0, 'status': 'passed', 'durationMs': 10742} file-previews-live.spec.ts › native file previews en/dark/390
+last callbacks 2026-12-24T18:30:29.0786940Z {'event': 'begin', 'id': 'e24c9febdcde9d3609f5-bd25b6304c1072537d73', 'retry': 0} file-previews-live.spec.ts › native file previews fr/light/390
+last callbacks 2026-12-24T18:30:41.4824046Z {'event': 'end', 'id': 'e24c9febdcde9d3609f5-bd25b6304c1072537d73', 'retry': 0, 'status': 'passed', 'durationMs': 12384} file-previews-live.spec.ts › native file previews fr/light/390
+last callbacks 2026-12-24T18:30:41.4892007Z {'event': 'begin', 'id': 'e24c9febdcde9d3609f5-085f93b9fc5a4cfdc8d4', 'retry': 0} file-previews-live.spec.ts › native file previews fr/dark/1280
+last callbacks 2026-12-24T18:30:51.6282151Z {'event': 'end', 'id': 'e24c9febdcde9d3609f5-085f93b9fc5a4cfdc8d4', 'retry': 0, 'status': 'passed', 'durationMs': 10117} file-previews-live.spec.ts › native file previews fr/dark/1280
+last callbacks 2026-12-24T18:30:51.6712376Z {'event': 'begin', 'id': '4627a18cce6836f2c257-2c4021665875aca4d009', 'retry': 0} file-tabs.spec.ts › phone reader › uses the viewport and returns to the exact explorer row without another read
+last callbacks 2026-12-24T18:30:53.2861237Z {'event': 'end', 'id': '4627a18cce6836f2c257-2c4021665875aca4d009', 'retry': 0, 'status': 'passed', 'durationMs': 1564} file-tabs.spec.ts › phone reader › uses the viewport and returns to the exact explorer row without another read

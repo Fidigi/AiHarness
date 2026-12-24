@@ -1,0 +1,87 @@
+# Read-only qualification comparison. Print only bounded result fields and known assertion diagnostics.
+from collections import Counter
+from datetime import datetime
+import hashlib, json, re, zipfile
+
+def load(name):
+    with open(name,'rb') as f: return json.load(f)
+
+def archive(name):
+    a,=[a for a in load('inventory.json')['artifacts'] if a['name']==name+'-attempt-1']
+    p=f"artifact-{a['id']}.zip"
+    with open(p,'rb') as f: assert 'sha256:'+hashlib.file_digest(f,'sha256').hexdigest()==a['digest']
+    return zipfile.ZipFile(p)
+
+def cases(nodes):
+    for node in nodes:
+        yield from cases(node.get('suites',[]))
+        for spec in node['specs']:
+            for test in spec['tests']: yield spec,test
+
+def failure_text(text):
+    text=re.sub(r'\x1b\[[0-9;]*m','',text)
+    for line in text.splitlines():
+        if re.match(r'^\s*(Expected:|Received:|Error: |AssertionError:|TimeoutError:|Test timed out|expect\(.*\)\.)',line):
+            print('assertion',line.strip()[:170])
+
+with archive('unit-results-partition-2') as z:
+    name,=[n for n in z.namelist() if n.endswith('/outcomes.json')]
+    profile=[r for r in json.loads(z.read(name))['cases'] if r['file'].endswith('/native-dialects-http.test.ts')]
+    assert len(profile)==7 and all(r['state']=='passed' for r in profile)
+    print('HTTP passed',len(profile))
+    for r in profile: print('HTTP',r['id'],r['name'])
+with archive('unit-results-partition-4') as z:
+    name,=[n for n in z.namelist() if n.endswith('/vitest.json')]
+    r=json.loads(z.read(name))
+    for f in r['testResults']:
+        for t in f['assertionResults']:
+            if t['status']=='failed':
+                assert f['name'].endswith('/github-copilot-transport.test.ts')
+                print('unit failure',f['name'],t['title'],t['duration'])
+                for text in t.get('failureMessages',[]): failure_text(text)
+for i in range(1,5):
+    with archive(f'playwright-report-partition-{i}') as z:
+        prefix=f'test-results/partition-{i}/standard/'
+        report=json.loads(z.read(prefix+'report.json'))
+        if i==1: by_id={s['id']:t['results'][0] for s,t in cases(report['suites'])}
+        for spec,test in cases(report['suites']):
+            if any(s in spec['title'] for s in ('Pending palette Escape','keeps both quote actions')) or test['status']!='expected':
+                result,=test['results']
+                print('browser',i,spec['id'],spec['file'],spec.get('line'),spec['title'],test['status'],result['duration'],'ms')
+                for err in result.get('errors',[]):failure_text(err.get('message',''))
+                for a in result.get('attachments',[]):
+                    if a.get('name')=='trace':
+                        matches=[n for n in z.namelist() if n.startswith(prefix) and n.endswith('/'+a['path'].split('/')[-2]+'/trace.zip')]
+                        assert len(matches)==1
+                        print('trace',matches[0],hashlib.sha256(z.read(matches[0])).hexdigest())
+with zipfile.ZipFile('logs.zip') as z:
+    name,=[n for n in z.namelist() if re.fullmatch(r'\d+_E2E tests \(partition 1_4\)\.txt',n)]
+    events=[]
+    for line in z.read(name).decode().splitlines():
+        prefix,sep,text=line.partition(' [e2e-case-progress] ')
+        if sep: events.append((datetime.fromisoformat(prefix.replace('Z','+00:00')),json.loads(text)))
+assert len(events)==524 and len(by_id)==262
+matched=set()
+for (a,x),(b,y) in zip(events[::2],events[1::2]):
+    key=x['id']; r=by_id[key]
+    assert x['event']=='begin' and y['event']=='end' and a<=b and key==y['id'] and key not in matched
+    assert x['retry']==y['retry']==r['retry']==0 and (y['status'],y['durationMs'])==(r['status'],r['duration'])
+    matched.add(key)
+assert matched==set(by_id)
+print('Shard 1: 262 exact begin/end pairs, zero truncation,',dict(Counter(r['status'] for r in by_id.values())))
+print('Shard 1 callback span minutes',round((events[-1][0]-events[0][0]).total_seconds()/60,2))
+with zipfile.ZipFile('previous-coverage.zip') as old, archive('unit-coverage') as new:
+    old_data=json.loads(old.read('coverage/coverage-final.json'))
+    new_data=json.loads(new.read('coverage/coverage-final.json'))
+    def counters(data):
+        return {(path,json.dumps([v['fnMap'][k]['decl'],v['fnMap'][k]['loc']],sort_keys=True)):n for path,v in data.items() for k,n in v['f'].items()}
+    a,b=map(counters,(old_data,new_data))
+    assert len(a)==len(b)==15400 and set(a)==set(b)
+    gained=[k for k in a if not a[k] and b[k]]
+    lost=[k for k in a if a[k] and not b[k]]
+    print('Functions gained/lost',len(gained),len(lost))
+    for kind,keys in [('gain',gained),('loss',lost)]:
+        for k in keys:print(kind,k[0],json.loads(k[1])[0]['start']['line'])
+    cnt=json.loads(new.read('coverage/coverage-summary.json'))['total']['functions']
+    assert cnt['covered']==sum(n>0 for n in b.values()) and cnt['total']==len(b)
+    print('Functions',cnt['covered'],cnt['total'],cnt['pct'],'remaining at same denominator',(70*cnt['total']+99)//100-cnt['covered'])

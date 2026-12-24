@@ -1,0 +1,52 @@
+2310004f5447b5bf8b0a579042ebaacced9ba7341ae282eda70611d5db411355  /tmp/aih-qa01-b464b245.PEUyMu/artifact-17790383142.zip
+0d18ba5522868154c8fd63e7a75e6fa02f2fc3ca7e7842dd47d9385762a84853  /tmp/aih-qa01-dom-owners.oVePAg/inputs.sha256
+8f9afb7b2de5509114bb8f5603d07a99b5556b5c41d02a6210e8606b0349a912  /tmp/aih-qa01-dom-owners.oVePAg/work/package-lock.json
+ca0314e1ad9e5fcfff91b009d9a80342f2e4cea361632cadf79c308779664930  /tmp/aih-qa01-dom-owners.oVePAg/work/unit-test-results/qa01-commit-focus-dom-owners/coverage/coverage-final.json
+9b1e45174a585ba5501dc5333ec8f53830f19a5957b42229231203c557e08eeb  /tmp/aih-qa01-dom-owners.oVePAg/work/unit-test-results/qa01-commit-focus-dom-owners/vitest.json
+27cb64b788d624acf9322b0058da4cd1aebfe3147e6de2fbc85058ce2f4f64af  /tmp/aih-qa01-dom-owners.oVePAg/work/unit-test-results/qa01-commit-focus-dom-owners/accounting.json
+e48c65e5b85c7847888ed97132eebe9f4e9d3537466fd59ce6efc6b39e06ed76  /tmp/aih-qa01-dom-owners.oVePAg/work/unit-test-results/qa01-commit-focus-dom-owners/outcomes.json
+==> /tmp/aih-qa01-dom-owners.oVePAg/work/unit-test-results/qa01-commit-focus-dom-owners/container.json <==
+{"imageId":"sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad","status":"exited","exitCode":1,"oomKilled":false,"startedAt":"2026-12-24T21:49:43.202383076Z","finishedAt":"2026-12-24T21:49:56.344124902Z"}
+
+==> /tmp/aih-qa01-dom-owners.oVePAg/work/unit-test-results/qa01-commit-focus-dom-owners/export.json <==
+{"runnerExitCode":1,"finalExitCode":1,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false,"coverage":"copied"}
+2
+ERROR: Coverage for lines (2.36%) does not meet global threshold (70%)
+ERROR: Coverage for functions (1.94%) does not meet global threshold (70%)
+ERROR: Coverage for statements (1.96%) does not meet global threshold (68%)
+ERROR: Coverage for branches (1.58%) does not meet global threshold (55%)
+Native file/function denominators old and focus 609 609 15400 15400
+Newly covered functions (not a merged gate) 204 incompatible exercised files []
+114 /app/packages/web/src/components/ChatView.tsx
+67 /app/packages/web/src/components/WorkspacePanel.tsx
+3 /app/packages/web/src/components/FileTextEditor.tsx
+3 /app/packages/web/src/components/MarkdownContent.tsx
+2 /app/packages/web/src/components/ConversationActions.tsx
+2 /app/packages/web/src/hooks/useMobileKeyboard.ts
+2 /app/packages/web/src/store/preferences.ts
+2 /app/packages/web/src/store/session-store.ts
+1 /app/packages/web/src/components/CacheNotices.tsx
+1 /app/packages/web/src/components/ComposerOptions.tsx
+1 /app/packages/web/src/components/FileManagementDialog.tsx
+1 /app/packages/web/src/components/PaneMessageCopy.tsx
+1 /app/packages/web/src/components/TranscriptOutput.tsx
+1 /app/packages/web/src/components/file-preview-messages.ts
+1 /app/packages/web/src/hooks/useEscapeLayer.ts
+1 /app/packages/web/src/hooks/useI18n.tsx
+1 /app/packages/web/src/hooks/useTranscriptCopy.ts
+ef79b9c1-fff1-45a0-bd50-8e325749a29b 2 0 0
+passed keeps canonical history, streamed activity and exact Stop owned by the displayed conversation
+passed retires an old file read on checkout change and watches only the new source at the same path
+2d6d1f09241e6781ea7e29c3457fa9b6c8eeb61c1796f7225f5c9bd7bdd43c61  /tmp/aih-qa01-dom-owners.oVePAg/owner-tsconfig.json
+309e0b4fa2e3eefd4b8e4baef2d1bf249328594290a5d8f233b3515e8a92cee6  /tmp/aih-qa01-dom-owners.oVePAg/strict-owner.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/aih-qa01-dom-owners.oVePAg/strict-owner-final.log
+==> /tmp/aih-qa01-dom-owners.oVePAg/strict-owner.state <==
+sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad exited 2 false
+
+==> /tmp/aih-qa01-dom-owners.oVePAg/strict-owner-final.state <==
+sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad exited 0 false
+packages/web/src/components/ChatView.tsx(339,34): error TS2307: Cannot find module './command-run-card.css' or its corresponding type declarations.
+packages/web/src/components/PdfPreview.tsx(3,23): error TS2307: Cannot find module 'pdfjs-dist/build/pdf.worker.min.mjs?url' or its corresponding type declarations.
+packages/web/src/components/WorkspacePanelBoundary.tsx(21,67): error TS2307: Cannot find module '../workspace-panel.css' or its corresponding type declarations.
+packages/web/src/hooks/mobileKeyboardStyles.ts(1,27): error TS2307: Cannot find module './mobile-keyboard.css?url&no-inline' or its corresponding type declarations.
+packages/web/src/i18n/format.ts(26,19): error TS2339: Property 'env' does not exist on type 'ImportMeta'.

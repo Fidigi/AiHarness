@@ -1,0 +1,37 @@
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false 2026-12-24T21:06:28.808238498Z 2026-12-24T21:06:30.190787225Z
+f770cc2783e860475e6565feea19df8ef266e0a0f68e91b21a5b1128f4482676  follow-up.py
+6279d7ad4129ab0363c7a1405b167b0f7e90b071b042131ef5d169c934540bb6  follow-up.log
+d40d7e7acd9bca05ce4174390f612ed1e05a1d65fa33b959b190745f6dff4824  previous-coverage.zip
+HTTP passed 7
+HTTP -2092824553_0 runs selected Zen, Go, Baseten and auxiliary Zen classifiers after an authenticated encrypted registry restart
+HTTP -2092824553_1 uses newly composed A/G/C/R dialects through authenticated HTTP, rotation and encrypted restart
+HTTP -2092824553_2 uses newly composed Token plans and AI gateways dialects through authenticated HTTP, rotation and encrypted restart
+HTTP -2092824553_3 uses newly composed Cloudflare PhoneLLM dialects through authenticated HTTP, rotation and encrypted restart
+HTTP -2092824553_4 uses newly composed Fireworks dialects through authenticated HTTP, rotation and encrypted restart
+HTTP -2092824553_5 uses newly composed Kimi dialects through authenticated HTTP, rotation and encrypted restart
+HTTP -2092824553_6 uses newly composed Hugging Face dialects through authenticated HTTP, rotation and encrypted restart
+unit failure /app/packages/core/src/providers/github-copilot-transport.test.ts authorizes native Copilot Messages historical schemas on claude-fable-5.2 only through the owned session 5009.000801
+assertion Error: Test timed out in 5000ms.
+browser 1 6dac514d5d837ca37b9e-c7504a2cccbd501ed1b5 chat.spec.ts 479 resynchronise aussi l’historique après une compaction manuelle réussie unexpected 6537 ms
+assertion Error: expect(locator).toBeHidden() failed
+assertion Expected: hidden
+assertion Received: visible
+trace test-results/partition-1/standard/chat-Conversation-detached-7ceaf-compaction-manuelle-réussie-chromium/trace.zip 92f8e20c8f6cebc7337bb59b8b4fe6f0c3eee8e135ceb337660c4b038dfc34c2
+browser 2 83a872871e75b357f392-e832bfc78bd52e8bae4c keyboard-responsive.spec.ts 1007 keeps both quote actions inside the reading column unexpected 5351 ms
+assertion Error: expect(received).toBeLessThan(expected)
+assertion Expected: < 1
+assertion Received:   306
+trace test-results/partition-2/standard/keyboard-responsive-select-6586a-s-inside-the-reading-column-chromium/trace.zip c6a029189785185e1bccde0ca6a9e37c2ac6d9ea1abcb60523e7dc45eb58d763
+browser 2 83a872871e75b357f392-35717c46ee9b47f015db keyboard-responsive.spec.ts 1007 keeps both quote actions inside the reading column expected 2267 ms
+browser 2 83a872871e75b357f392-4aea6bcf256b6a5b8539 keyboard-responsive.spec.ts 1007 keeps both quote actions inside the reading column expected 2068 ms
+browser 2 83a872871e75b357f392-be8508bedc25bb18a423 keyboard-responsive.spec.ts 1007 keeps both quote actions inside the reading column expected 2125 ms
+browser 3 6d594d621e3d8c81541e-12b361217fb1a63138a3 settings-drafts.spec.ts 287 Pending palette Escape does not ask to discard Settings drafts expected 10152 ms
+Shard 1: 262 exact begin/end pairs, zero truncation, {'passed': 261, 'failed': 1}
+Shard 1 callback span minutes 60.37
+Functions gained/lost 5 0
+gain /app/packages/web/src/services/api.ts 398
+gain /app/packages/web/src/services/api.ts 403
+gain /app/packages/web/src/services/api.ts 405
+gain /app/packages/web/src/services/api.ts 924
+gain /app/packages/web/src/services/api.ts 1554
+Functions 10602 15400 68.84 remaining at same denominator 178
