@@ -150,6 +150,8 @@ export async function runE2e(args, run = execute, publish = async () => {}) {
       if (failed) { results.push({ name, ...failed }); continue; }
     }
     const shard = partition && name === 'standard' ? partition.standardShard ?? `${partition.index}/${partition.total}` : undefined;
+    // The cancelled stock shard can lose its final artifacts; keep a bounded stdout witness.
+    if (shard === '1/4') env.AIH_E2E_CASE_PROGRESS = '1';
     console.log(`E2E suite: ${name}${shard ? ` (shard ${shard})` : ''}`);
     // Scope the existing TypeScript JIT mitigation to Playwright's own transform
     // host, not application servers or Chromium. Native exits remain failures.

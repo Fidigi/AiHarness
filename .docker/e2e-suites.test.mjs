@@ -21,7 +21,7 @@ test('container E2E entry point and preparation inputs survive the Docker build 
     '.docker/e2e-suites.mjs', '.docker/e2e-suites.d.mts', '.docker/run-e2e.mjs',
     '.docker/e2e-artifacts.mjs', '.docker/e2e-artifacts.test.mjs',
     '.docker/baseline-artifacts.mjs', '.docker/test-fonts.test.mjs', '.docker/test-fonts.conf',
-    'playwright.config.ts', 'demo/tests/demo.test.mjs', 'demo/scripts/build.mjs',
+    'playwright.config.ts', 'e2e/fixtures/ci-case-progress.ts', 'demo/tests/demo.test.mjs', 'demo/scripts/build.mjs',
     'demo/tsconfig.json', 'scripts/run-typescript.mjs', '.github/workflows/demo-pages.yml', '.github/workflows/ci.yml',
   ]) assert.ok((await readFile(file)).length > 0, `Missing container input: ${file}`);
 });
@@ -54,6 +54,7 @@ test('default executes every owning configuration with zero retries, one worker 
     assert.deepEqual(call.args.slice(0, 3), ['--no-maglev', '--no-turbofan', 'node_modules/@playwright/test/cli.js']);
     assert.ok(call.args.includes('--workers=1')); assert.ok(call.args.includes('--retries=0'));
     assert.ok(call.args.some(arg => arg.startsWith('--output=test-results/')));
+    assert.equal(call.env.AIH_E2E_CASE_PROGRESS, undefined);
   }
 });
 
@@ -150,6 +151,7 @@ test('CI partitions shard standard exactly once and conserve each whole dedicate
       for (const call of browser) {
         const standard = call.args.includes('--config=playwright.config.ts');
         assert.deepEqual(call.args.filter(arg => arg.startsWith('--shard=')), standard ? [`--shard=${standardShard}`] : []);
+        assert.equal(call.env.AIH_E2E_CASE_PROGRESS, standard && standardShard === '1/4' ? '1' : undefined);
         assert.deepEqual(call.args.filter(arg => arg.startsWith('--workers=')), ['--workers=1']);
         assert.deepEqual(call.args.filter(arg => arg.startsWith('--retries=')), ['--retries=0']);
         const output = call.args.find(arg => arg.startsWith('--output='));

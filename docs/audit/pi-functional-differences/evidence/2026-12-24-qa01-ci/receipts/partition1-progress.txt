@@ -1,0 +1,50 @@
+356f685d4a9dbcb6f226ac4e228c778bb520f61a
+sha256:42911b44a1ed3e7d5bf497c99250a335138da5d32ed25b36bab70d01a8e9220d
+7565185ca705caa8d7847b888ebcf9ed633d2d23f989a5e891a7ce64cedd31b5  inputs.sha256
+f83c2104b1735cf1a81f0aa545144235fa6ed8dc4b1994b57c6c9aa48dd214f3  types.log
+f5b668e2f8b1fa4004700f1ece5b255a9cba6f94e57e9b2034d911f927e4714a  probe.config.ts
+e9b3b82c0c6c80ba1a81e46a7caedb700950f0448decfa3b10ab838b7618cc1f  probe.spec.ts
+9ed1abb7e7f00c3d9e2387138cc90e341f2f72f65e5f44888f2292271f083dcb  check.sh
+59a7cab9b7498d2b11f9ebfd632a4b7c6b9dde24c5ead5b5b0c6246ad7ff9d53  verify.mjs
+a2dd75d38d9751fcd9e885ace1cc57e7542814e19d6de2d4ae1bb6c31efb7c92  cap.mjs
+2026-12-24T11:38:21Z start build/typecheck
+2026-12-24T11:40:03Z build/typecheck Make=0
+2026-12-24T11:40:04Z start absent
+2026-12-24T11:40:05Z absent attach=0
+2026-12-24T11:40:05Z absent copy /tmp/probe.json=0
+2026-12-24T11:40:05Z absent copy /tmp/probe-html=0
+2026-12-24T11:40:05Z end absent
+2026-12-24T11:40:05Z start complete
+2026-12-24T11:40:06Z complete attach=0
+2026-12-24T11:40:06Z complete copy /tmp/probe.json=0
+2026-12-24T11:40:06Z complete copy /tmp/probe-html=0
+2026-12-24T11:40:06Z end complete
+2026-12-24T11:40:06Z start interrupted
+2026-12-24T11:40:07Z deliberate KILL of disposable control after live begin
+2026-12-24T11:40:07Z interrupted attach=137
+2026-12-24T11:40:07Z interrupted copy /tmp/probe.json=1
+2026-12-24T11:40:07Z interrupted copy /tmp/probe-html=1
+2026-12-24T11:40:07Z end interrupted
+#19 0.964 ℹ pass 10
+#22 10.77 ✔ CI partitions shard standard exactly once and conserve each whole dedicated owner at both widths (1.529457ms)
+#22 13.40 ℹ pass 130
+Reporter strict typecheck exit=0
+==> absent.state <==
+sha256:42911b44a1ed3e7d5bf497c99250a335138da5d32ed25b36bab70d01a8e9220d exited 0 false 2026-12-24T11:40:05.581983113Z
+
+==> complete.state <==
+sha256:42911b44a1ed3e7d5bf497c99250a335138da5d32ed25b36bab70d01a8e9220d exited 0 false 2026-12-24T11:40:06.627075505Z
+
+==> interrupted.state <==
+sha256:42911b44a1ed3e7d5bf497c99250a335138da5d32ed25b36bab70d01a8e9220d exited 137 false 2026-12-24T11:40:07.757167638Z
+interrupted.log:[e2e-case-progress] {"event":"begin","id":"9223f0ac28d4fb57516f-16755dfb6570d78ff22e","retry":0}
+complete.log:[e2e-case-progress] {"event":"begin","id":"9223f0ac28d4fb57516f-67da99ab5a3d85253197","retry":0}
+complete.log:[e2e-case-progress] {"event":"end","id":"9223f0ac28d4fb57516f-67da99ab5a3d85253197","retry":0,"status":"passed","durationMs":2}
+5c59fc2f9589f67f4ed18e2a40f4deb1bf67529e7b6e93c70ff9336fed815b3e  absent-probe.json
+0bfd9dad282dcffbe89316945a6cbc2914f4076ddb08fdbed554fc902371531a  complete-probe.json
+f977b48c2dfab698fb288501161c2d70e7ee8d5c9774cfb4cbea5ab6711e0ef9  complete-probe-html/index.html
+normal scope: 1/1 JSON and HTML; reporter off
+enabled scope: 1/1 JSON and HTML, exact case id/result/duration; one begin and end
+interrupted synthetic fixture: one begin, no end, no JSON, deliberate container KILL exit 137
+sha256:42911b44a1ed3e7d5bf497c99250a335138da5d32ed25b36bab70d01a8e9220d 0 false
+2048 callback observations -> 1023 bounded records and one truncation; synthetic labels and channels absent
