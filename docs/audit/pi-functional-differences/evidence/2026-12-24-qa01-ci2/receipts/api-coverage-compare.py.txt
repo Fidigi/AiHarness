@@ -1,0 +1,23 @@
+# Compare native counters on unchanged source. This is diagnostic only, never a coverage merge or a gate.
+import hashlib,json,zipfile
+path='/app/packages/web/src/services/api.ts'
+with zipfile.ZipFile('/tmp/hosted.zip') as z:
+    old=json.loads(z.read('coverage/coverage-final.json'))[path]
+with open('/tmp/focused.json','rb') as f:
+    focused=json.load(f)[path]
+
+def functions(v):
+    out={}
+    for key,fn in v['fnMap'].items():
+        identity=json.dumps([fn['decl'],fn['loc']],sort_keys=True)
+        assert identity not in out
+        out[identity]=fn,v['f'][key]
+    return out
+
+a,b=map(functions,(old,focused))
+assert set(a)==set(b), (len(a),len(b),len(set(a)^set(b)))
+with open(path,'rb') as f:print('Source',path,hashlib.sha256(f.read()).hexdigest())
+print('Function identities',len(a), 'hosted covered',sum(n>0 for _,n in a.values()),'focus covered',sum(n>0 for _,n in b.values()))
+gaps=[(fn['decl']['start']['line'],fn['decl']['start']['column'],fn['name'],n) for k,(fn,n) in b.items() if not a[k][1] and n]
+print('Previously zero in hosted and positive in new focused tests:',len(gaps))
+for g in sorted(gaps):print(*g)

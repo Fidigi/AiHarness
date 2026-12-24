@@ -1,0 +1,89 @@
+Raw evidence: /tmp/aih-qa01-coverage-next.avqJpZ
+2026-12-24T16:26:22Z start build/typecheck
+2026-12-24T16:28:09Z build/typecheck Make=0
+2026-12-24T16:28:09Z start added
+2026-12-24T16:28:22Z added Make=2
+2026-12-24T16:28:23Z start plain
+2026-12-24T16:28:25Z plain Make=0
+4e70d270c40e8ca01d31f29c15052e91dfbbd81be062673c9b0c8edd91d024a9  inputs.sha256
+==> /tmp/aih-qa01-coverage-next.avqJpZ/work/unit-test-results/qa01-commit-focus-coverage-api-added/container.json <==
+{"imageId":"sha256:98f943ec2c0d174b98b550385cd2e4d809e414639f29ecc9758121c9c38e859d","status":"exited","exitCode":1,"oomKilled":false,"startedAt":"2026-12-24T16:28:10.299926511Z","finishedAt":"2026-12-24T16:28:21.783017239Z"}
+
+==> /tmp/aih-qa01-coverage-next.avqJpZ/work/unit-test-results/qa01-commit-focus-coverage-api-added/export.json <==
+{"runnerExitCode":1,"finalExitCode":1,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false,"coverage":"copied"}
+435ec336374d2cc23ff8c79ec937ae5cbfbbc39700b11bf25860c856f65a2bbe  /tmp/aih-qa01-coverage-next.avqJpZ/work/unit-test-results/qa01-commit-focus-coverage-api-added/accounting.json
+48a7cd199b55dd644640c6c9670b7d2d8dab23c28135d0ae212bf613d521eaef  /tmp/aih-qa01-coverage-next.avqJpZ/work/unit-test-results/qa01-commit-focus-coverage-api-added/vitest.json
+893052f610497540141576f9fa8901994b642ea86bd2b4102527f536f9999343  /tmp/aih-qa01-coverage-next.avqJpZ/work/unit-test-results/qa01-commit-focus-coverage-api-added/outcomes.json
+{"id":"083e5b62-ad19-4bf6-a932-498e191e8218","passed":3,"failed":0,"skipped":43,"total":46,"unhandled":0}
+==> /tmp/aih-qa01-coverage-next.avqJpZ/work/unit-test-results/qa01-commit-focus-coverage-api-plain/container.json <==
+{"imageId":"sha256:98f943ec2c0d174b98b550385cd2e4d809e414639f29ecc9758121c9c38e859d","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-24T16:28:24.123532703Z","finishedAt":"2026-12-24T16:28:24.750150504Z"}
+
+==> /tmp/aih-qa01-coverage-next.avqJpZ/work/unit-test-results/qa01-commit-focus-coverage-api-plain/export.json <==
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+c54c0ddfaf8115a1ae88213f0a2a126acee1b6891edc2265bf4cdc1eb65d7ac3  /tmp/aih-qa01-coverage-next.avqJpZ/work/unit-test-results/qa01-commit-focus-coverage-api-plain/accounting.json
+91c5247bf9d678f17c3617271b031b3fd9bb96d7f58f8fac5a814d3a7de876c7  /tmp/aih-qa01-coverage-next.avqJpZ/work/unit-test-results/qa01-commit-focus-coverage-api-plain/vitest.json
+3562c2e53d0f791f99c76648a7263e87f9843a67a32773460623020da2fe38af  /tmp/aih-qa01-coverage-next.avqJpZ/work/unit-test-results/qa01-commit-focus-coverage-api-plain/outcomes.json
+{"id":"1bbcd69b-4e61-4421-b076-5fa542db256f","passed":46,"failed":0,"skipped":0,"total":46,"unhandled":0}
+ERROR: Coverage for lines (0.1%) does not meet global threshold (70%)
+ERROR: Coverage for functions (0.07%) does not meet global threshold (70%)
+ERROR: Coverage for statements (0.08%) does not meet global threshold (68%)
+ERROR: Coverage for branches (0.04%) does not meet global threshold (55%)
+47c0d759ce781803ff065eafbab8f7b88e101305aeea95e77e2c72a1a956e759  work/unit-test-results/qa01-commit-focus-coverage-api-added/coverage/coverage-final.json
+Source /app/packages/web/src/services/api.ts 784528a31e99dea96f7b1f78af1280ca600eb59d7f3affbab7d6a0ddbbb390e1
+Function identities 202 hosted covered 115 focus covered 6
+Previously zero in hosted and positive in new focused tests: 5
+398 22 completeExtensionArgument 8
+403 5 (anonymous_30) 1
+405 37 (anonymous_31) 1
+924 16 recoverCheckoutSession 1
+1554 22 pluginReleaseNotes 4
+
+Raw evidence: /tmp/aih-qa01-coverage-api-final.XvNOTI
+2026-12-24T16:28:27Z start build/typecheck
+2026-12-24T16:30:13Z build/typecheck Make=0
+2026-12-24T16:30:13Z start added
+2026-12-24T16:30:26Z added Make=2
+2026-12-24T16:30:27Z start plain
+2026-12-24T16:30:29Z plain Make=0
+047040b358819215caa89271c7e6932946803fb9713d303e98508c74a8626aa6  inputs.sha256
+==> /tmp/aih-qa01-coverage-api-final.XvNOTI/work/unit-test-results/qa01-commit-focus-coverage-api-added/container.json <==
+{"imageId":"sha256:6797acdff473f015c954b9d4447361ebe910a72a263b02b0ea97db19c03ac193","status":"exited","exitCode":1,"oomKilled":false,"startedAt":"2026-12-24T16:30:14.499465107Z","finishedAt":"2026-12-24T16:30:25.978816763Z"}
+
+==> /tmp/aih-qa01-coverage-api-final.XvNOTI/work/unit-test-results/qa01-commit-focus-coverage-api-added/export.json <==
+{"runnerExitCode":1,"finalExitCode":1,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false,"coverage":"copied"}
+eef9cc1e0ce39545b3db4c586e9c1a38176533abd029be891bbf5cfe6c8f199e  /tmp/aih-qa01-coverage-api-final.XvNOTI/work/unit-test-results/qa01-commit-focus-coverage-api-added/accounting.json
+7225a7d0375090ee497a39b2243da8140512d4e84ee93b9ccb8938529479af16  /tmp/aih-qa01-coverage-api-final.XvNOTI/work/unit-test-results/qa01-commit-focus-coverage-api-added/vitest.json
+71eb59612168a0d2d9c246bd3d3215c2c84757d45ebf52ec99cc2eafb8e91eab  /tmp/aih-qa01-coverage-api-final.XvNOTI/work/unit-test-results/qa01-commit-focus-coverage-api-added/outcomes.json
+{"id":"53a726b1-4f74-4cec-88b7-372e2f0a9f64","passed":3,"failed":0,"skipped":43,"total":46,"unhandled":0}
+==> /tmp/aih-qa01-coverage-api-final.XvNOTI/work/unit-test-results/qa01-commit-focus-coverage-api-plain/container.json <==
+{"imageId":"sha256:6797acdff473f015c954b9d4447361ebe910a72a263b02b0ea97db19c03ac193","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-24T16:30:28.261471118Z","finishedAt":"2026-12-24T16:30:28.87519463Z"}
+
+==> /tmp/aih-qa01-coverage-api-final.XvNOTI/work/unit-test-results/qa01-commit-focus-coverage-api-plain/export.json <==
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+53965f27f07aaac99003cb2f22cbec938653a067a7dafa08f2940a081d021704  /tmp/aih-qa01-coverage-api-final.XvNOTI/work/unit-test-results/qa01-commit-focus-coverage-api-plain/accounting.json
+7501c1542fea45bb8758e8cd6e6fb7132099680ea288b5ab280935cb6f5a8269  /tmp/aih-qa01-coverage-api-final.XvNOTI/work/unit-test-results/qa01-commit-focus-coverage-api-plain/vitest.json
+3310eab6c4322a1a1cd00fccfc25f4183d68705f5f511a73ab189d0d6c5333c1  /tmp/aih-qa01-coverage-api-final.XvNOTI/work/unit-test-results/qa01-commit-focus-coverage-api-plain/outcomes.json
+{"id":"ff4993ee-33b9-4947-a68e-49d488d72d94","passed":46,"failed":0,"skipped":0,"total":46,"unhandled":0}
+ERROR: Coverage for lines (0.1%) does not meet global threshold (70%)
+ERROR: Coverage for functions (0.07%) does not meet global threshold (70%)
+ERROR: Coverage for statements (0.08%) does not meet global threshold (68%)
+ERROR: Coverage for branches (0.04%) does not meet global threshold (55%)
+47c0d759ce781803ff065eafbab8f7b88e101305aeea95e77e2c72a1a956e759  work/unit-test-results/qa01-commit-focus-coverage-api-added/coverage/coverage-final.json
+Source /app/packages/web/src/services/api.ts 784528a31e99dea96f7b1f78af1280ca600eb59d7f3affbab7d6a0ddbbb390e1
+Function identities 202 hosted covered 115 focus covered 6
+Previously zero in hosted and positive in new focused tests: 5
+398 22 completeExtensionArgument 8
+403 5 (anonymous_30) 1
+405 37 (anonymous_31) 1
+924 16 recoverCheckoutSession 1
+1554 22 pluginReleaseNotes 4
+
+Hosted source-bound accounting (previous attempt, no merge with focused run):
+{'lines': {'total': 60409, 'covered': 44960, 'skipped': 0, 'pct': 74.42}, 'statements': {'total': 82670, 'covered': 58170, 'skipped': 0, 'pct': 70.36}, 'functions': {'total': 15400, 'covered': 10597, 'skipped': 0, 'pct': 68.81}, 'branches': {'total': 82372, 'covered': 54792, 'skipped': 0, 'pct': 66.51}, 'branchesTrue': {'total': 0, 'covered': 0, 'skipped': 0, 'pct': 100}}
+TOP OWNERS
+550 550 /app/packages/cli/src/index.ts
+381 381 /app/packages/web/src/components/ChatView.tsx
+249 249 /app/packages/web/src/components/EcosystemSettings.tsx
+210 210 /app/packages/web/src/components/SettingsView.tsx
+188 188 /app/packages/web/src/components/WorkspacePanel.tsx
+142 142 /app/packages/web/src/components/McpSettings.tsx
