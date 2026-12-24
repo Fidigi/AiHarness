@@ -1017,7 +1017,21 @@ for (const [locale, width, height, theme] of [
       localStorage.setItem('ai-harness-locale', locale);
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme, filesOpen: false, selectionActions: true }));
     }, { locale, theme });
-    await page.goto('/chat/selection-edge?cwd=%2Fworkspace');
+    const selectionUrl = '/chat/selection-edge?cwd=%2Fworkspace';
+    if (fr && width === 320) {
+      let release = () => {};
+      const ready = new Promise<void>(resolve => { release = resolve; });
+      await page.route(/\/(?:src\/components\/MarkdownContentRenderer\.tsx|assets\/MarkdownContentRenderer-[^/]+\.js)(?:\?.*)?$/u, async route => {
+        await ready;
+        await route.continue();
+      });
+      try {
+        await page.goto(selectionUrl, { waitUntil: 'domcontentloaded' });
+        const log = page.getByRole('log');
+        await expect(log.locator('.message.assistant .markdown-loading')).toBeVisible();
+        await expect.poll(() => log.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(1);
+      } finally { release(); }
+    } else await page.goto(selectionUrl);
     const address = page.url();
     const log = page.getByRole('log');
     const paragraph = log.locator('.message.assistant p').filter({ hasText: answer });

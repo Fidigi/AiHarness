@@ -600,6 +600,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
   const compactStats = { tokensBefore: 120, tokensAfter: 40, tokensSaved: 80 };
   const pendingCompactions = new Map<string, () => void>();
   const completedCompactions = new Set<string>();
+  const publishedCompactions = new Map<string, number>();
   const compactionSnapshot = (sessionId: string) => pendingCompactions.has(sessionId)
     ? { manualCompaction: { id: 'mock-compact', phase: 'compacting', rows: [] } } : {};
   const normalizeWorkspacePath = (input?: string | null) => {
@@ -1981,6 +1982,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
         await fulfillJson(route, { code: 'COMPACTION_CANCELLED' }, 409); return;
       }
       session.messages = session.messages.slice(-2);
+      session.updatedAt = new Date(Date.parse(session.updatedAt) + 1).toISOString();
       session.metadata = {
         ...session.metadata,
         compactionSummary: 'Compacted conversation',
@@ -2010,7 +2012,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       const run = runs.get(sessionId);
       const rawLimit = url.searchParams.get('messageLimit');
       const responseSession = rawLimit === null ? session : paginatedSession(session, { limit: Number(rawLimit) || 0 });
-      await fulfillJson(route, { sessionId, lastSequence: run?.lastSequence ?? 0, run, session: responseSession,
+      await fulfillJson(route, { sessionId, lastSequence: run?.lastSequence ?? publishedCompactions.get(sessionId) ?? 0, run, session: responseSession,
         ...compactionSnapshot(sessionId), ...(url.searchParams.get('widgets')==='true'?{widgets:options.extensionWidgets??[]}:{}) }); return;
     }
 
@@ -2022,9 +2024,14 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       const text = stream.filter(event => event.type === 'text_delta').map(event => event.content || '').join('')
         || stream.find(event => event.type === 'message_end')?.content || 'Mock response';
       const streamError = stream.find(event => event.type === 'error')?.content;
-      let records = `event: connection.ready\ndata: ${JSON.stringify({ snapshot: { sessionId, lastSequence: 0, ...compactionSnapshot(sessionId) }, reset: false })}\n\n`;
+      const publishedSequence = publishedCompactions.get(sessionId) ?? 0;
+      let records = `event: connection.ready\ndata: ${JSON.stringify({ snapshot: { sessionId, lastSequence: publishedSequence, ...compactionSnapshot(sessionId) }, reset: false })}\n\n`;
       if (completedCompactions.delete(sessionId)) {
-        const event = { protocolVersion: 1, id: `${sessionId}:1`, sequence: 1, sessionId,
+        // This fixture emits one completion on the mocked reconnect. Reads
+        // after that frame must not report a pre-compaction session watermark.
+        const sequence = publishedSequence + 1;
+        publishedCompactions.set(sessionId, sequence);
+        const event = { protocolVersion: 1, id: `${sessionId}:${sequence}`, sequence, sessionId,
           type: 'compaction.completed', timestamp: DEFAULT_DATE, data: { automatic: false, ...compactStats } };
         records += `id: ${event.id}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
       } else if (run) {

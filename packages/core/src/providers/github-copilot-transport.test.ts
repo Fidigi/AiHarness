@@ -250,7 +250,12 @@ it('replays a removed Copilot Responses declaration only within its witnessed lo
 });
 
 it.each(['claude-fable-5', 'claude-fable-5.1', 'claude-fable-5.2', 'claude-haiku-5.5', 'claude-opus-4.8', 'claude-opus-5.5', 'claude-sonnet-5.5'])
-  ('authorizes native Copilot Messages historical schemas on %s only through the owned session', async model => {
+  ('authorizes native Copilot Messages historical schemas on %s only through the owned session', model => checkMessagesHistory(model));
+
+it.each(['request authority', 'journal and branch scope', 'bounded replay'] as const)
+  ('checks Copilot Messages historical schemas under %s', part => checkMessagesHistory('claude-fable-5.2', part));
+
+async function checkMessagesHistory(model: string, part?: 'request authority' | 'journal and branch scope' | 'bounded replay') {
     const root = await mkdtemp(join(tmpdir(), 'aih-copilot-messages-history-'));
     const providerName = 'github-copilot', api = 'anthropic-messages';
     const grant: ProviderOAuthCredential = { ...credential(), expiresAt: Date.now() + 3_600_000, subscription: { provider: providerName, availableModelIds: [model] } };
@@ -336,53 +341,52 @@ it.each(['claude-fable-5', 'claude-fable-5.1', 'claude-fable-5.2', 'claude-haiku
         expect.objectContaining({ name: 'new_echo', strict: true, input_schema: { ...current.parameters, additionalProperties: false } }) } }]);
       expect(getSessionCacheWarmingStatus(sessions, id).state).toBe('inactive');
       expect(JSON.stringify([posted, hookInputs, serializeSessionForExport(sessions.get(id)!)])).not.toContain(witness!);
-      if (model !== 'claude-fable-5.2') return;
-      expect(JSON.stringify(hookInputs[1])).not.toContain(retired.description);
-      replyEvents = retiredCall;
-      expect(await send(id, 'Provider tries the retired tool', [current])).toBe('ok');
-      expect(executed).toBe(0);
-      const outgoing = posted.at(-1)!.body.messages as Array<{ role: string; content: unknown }>;
-      const denial = outgoing.findIndex(row => JSON.stringify(row).includes('Tool is not enabled for this run: echo'));
-      expect(denial).toBeGreaterThan(0); expect(outgoing[denial - 1]).toMatchObject({ role: 'assistant', content: expect.arrayContaining([expect.objectContaining({ type: 'tool_use', name: 'echo' })]) });
-      expect(toolRows()).toContainEqual(remove);
-      for (const change of ['Bearer', 'body', 'beta'] as const) {
-        const count = posted.length; rewrite = change;
-        await expect(send(id, `Reject changed ${change}`, [current])).rejects.toBeInstanceOf(AgentAbortError);
-        expect(posted).toHaveLength(count);
-      }
-      const beforeMove = posted.length, leaf = sessions.get(id)!.activeLeafId!;
-      rewrite = 'move';
-      await expect(send(id, 'Change branch during headers', [current])).rejects.toMatchObject({ name: ProviderRequestContextError.name, kind: 'stale' });
-      expect(posted).toHaveLength(beforeMove);
-      rewrite = null; await sessions.navigateTree(id, leaf);
-      const clone = (await sessions.cloneSession(id))!;
-      expect(await send(clone.id, 'Cloned journal', [current])).toBe('ok'); noReplay();
-      const journal = await readFile(join(root, 'sessions', `${id}.jsonl`), 'utf8');
-      const imported = await sessions.importNativeSession(journal, root, { signal, authorize: async () => true, current: () => true });
-      expect(await send(imported.id, 'Imported journal', [current])).toBe('ok'); noReplay();
-      expect((await provider.chat(sessions.get(id)!.messages, { tools: [current] })).content).toBe('ok'); noReplay();
-      const branch = sessions.get(id)!.messages[0]!;
-      const savedLeaf = sessions.get(id)!.activeLeafId!;
-      await sessions.navigateTree(id, sessions.get(id)!.messages[1]!.id);
-      expect(await send(id, 'Change the same name', [{ ...current, name: retired.name }])).toBe('ok');
-      expect(toolRows()).toEqual([{ type: 'tool_addition', tool: { type: 'tool_definition', definition:
-        expect.objectContaining({ name: 'echo', description: current.description, strict: true }) } }]);
-      await sessions.navigateTree(id, branch.id);
-      expect(await send(id, 'Before the first answer', [current])).toBe('ok'); noReplay();
-      await sessions.navigateTree(id, savedLeaf);
-      changeAssistant = true;
-      expect(await send(id, 'Edited request projection', [current])).toBe('ok'); noReplay();
-      changeAssistant = false;
-      await sessions.navigateTree(id, savedLeaf);
-      tier = 'business'; await expire();
-      expect(await send(id, 'Same authorization, different inference route', [current])).toBe('ok'); noReplay();
-      await sessions.navigateTree(id, savedLeaf);
-      tier = 'individual'; await expire();
-      const count = posted.length; rewrite = 'retire';
-      await expect(send(id, 'Identical login during headers', [current])).rejects.toBeInstanceOf(AgentAbortError);
-      expect(posted).toHaveLength(count); rewrite = null;
-      expect(await send(id, 'Replacement authorization', [current])).toBe('ok'); noReplay();
-      for (const [large, budget] of [
+      if (model === 'claude-fable-5.2') expect(JSON.stringify(hookInputs[1])).not.toContain(retired.description);
+      if (part === 'request authority') {
+        replyEvents = retiredCall;
+        expect(await send(id, 'Provider tries the retired tool', [current])).toBe('ok');
+        expect(executed).toBe(0);
+        const outgoing = posted.at(-1)!.body.messages as Array<{ role: string; content: unknown }>;
+        const denial = outgoing.findIndex(row => JSON.stringify(row).includes('Tool is not enabled for this run: echo'));
+        expect(denial).toBeGreaterThan(0); expect(outgoing[denial - 1]).toMatchObject({ role: 'assistant', content: expect.arrayContaining([expect.objectContaining({ type: 'tool_use', name: 'echo' })]) });
+        expect(toolRows()).toContainEqual(remove);
+        for (const change of ['Bearer', 'body', 'beta'] as const) {
+          const count = posted.length; rewrite = change;
+          await expect(send(id, `Reject changed ${change}`, [current])).rejects.toBeInstanceOf(AgentAbortError);
+          expect(posted).toHaveLength(count);
+        }
+        const beforeMove = posted.length, leaf = sessions.get(id)!.activeLeafId!;
+        rewrite = 'move';
+        await expect(send(id, 'Change branch during headers', [current])).rejects.toMatchObject({ name: ProviderRequestContextError.name, kind: 'stale' });
+        expect(posted).toHaveLength(beforeMove);
+        rewrite = null; await sessions.navigateTree(id, leaf);
+        tier = 'business'; await expire();
+        expect(await send(id, 'Same authorization, different inference route', [current])).toBe('ok'); noReplay();
+        await sessions.navigateTree(id, leaf);
+        tier = 'individual'; await expire();
+        const count = posted.length; rewrite = 'retire';
+        await expect(send(id, 'Identical login during headers', [current])).rejects.toBeInstanceOf(AgentAbortError);
+        expect(posted).toHaveLength(count); rewrite = null;
+        expect(await send(id, 'Replacement authorization', [current])).toBe('ok'); noReplay();
+      } else if (part === 'journal and branch scope') {
+        const clone = (await sessions.cloneSession(id))!;
+        expect(await send(clone.id, 'Cloned journal', [current])).toBe('ok'); noReplay();
+        const journal = await readFile(join(root, 'sessions', `${id}.jsonl`), 'utf8');
+        const imported = await sessions.importNativeSession(journal, root, { signal, authorize: async () => true, current: () => true });
+        expect(await send(imported.id, 'Imported journal', [current])).toBe('ok'); noReplay();
+        expect((await provider.chat(sessions.get(id)!.messages, { tools: [current] })).content).toBe('ok'); noReplay();
+        const branch = sessions.get(id)!.messages[0]!;
+        const savedLeaf = sessions.get(id)!.activeLeafId!;
+        await sessions.navigateTree(id, sessions.get(id)!.messages[1]!.id);
+        expect(await send(id, 'Change the same name', [{ ...current, name: retired.name }])).toBe('ok');
+        expect(toolRows()).toEqual([{ type: 'tool_addition', tool: { type: 'tool_definition', definition:
+          expect.objectContaining({ name: 'echo', description: current.description, strict: true }) } }]);
+        await sessions.navigateTree(id, branch.id);
+        expect(await send(id, 'Before the first answer', [current])).toBe('ok'); noReplay();
+        await sessions.navigateTree(id, savedLeaf);
+        changeAssistant = true;
+        expect(await send(id, 'Edited request projection', [current])).toBe('ok'); noReplay();
+      } else if (part === 'bounded replay') for (const [large, budget] of [
         [[{ ...retired, description: 'x'.repeat(6000) }], 512],
         [Array.from({ length: 600 }, (_, n) => ({ ...retired, name: `schema_${n}` })), undefined],
         [Array.from({ length: 9 }, (_, n) => ({ ...retired, name: `wide_${n}`, description: 'x'.repeat(60_000) })), undefined],
@@ -399,7 +403,7 @@ it.each(['claude-fable-5', 'claude-fable-5.1', 'claude-fable-5.2', 'claude-haiku
         expect(posted).toHaveLength(count);
       }
     } finally { await disposeSessionCacheWarmers(sessions); await registry.unloadAll(); await rm(root, { force: true, recursive: true }); }
-  });
+}
 
 it.each([true, false])('keeps bounded Copilot opaque reasoning in the exact local grant (visible reasoning: %s)', async withText => {
   const root = await mkdtemp(join(tmpdir(), 'aih-copilot-opaque-'));

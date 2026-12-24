@@ -490,6 +490,12 @@ test.describe('Conversation detached agent', () => {
     await expect(page.getByRole('status').filter({ hasText: '120 → 40 tokens (80 saved)' })).toBeVisible();
     await expect(page.getByText('Ancient context removed by manual compaction')).toBeHidden();
     await expect(page.getByText('Recent response')).toBeVisible();
+    const checkpoint = await page.evaluate(async () => {
+      const response = await fetch('/api/agent/sessions/manual-compact-session/state?messageLimit=80');
+      const state = await response.json();
+      return { status: response.status, sequence: state.lastSequence, messages: state.session?.messagePage?.total };
+    });
+    expect(checkpoint).toEqual({ status: 200, sequence: 1, messages: 2 });
   });
 
   test('conserve le brouillon en cas d’échec au démarrage', async ({ page }) => {

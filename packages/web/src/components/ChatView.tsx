@@ -674,7 +674,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
     pendingSessionScroll.current = saved;
     followTool.current = startsNearBottom;
     nearBottomRef.current = startsNearBottom;
-    previousMessageCount.current = currentSession?.messages.length ?? 0;
+    // A new view takes its first tail position immediately, before layout settles.
+    previousMessageCount.current = 0;
     readingTail.current = lastMessageId;
     requestedScrollTarget.current = undefined;
     setNearBottom(startsNearBottom);
