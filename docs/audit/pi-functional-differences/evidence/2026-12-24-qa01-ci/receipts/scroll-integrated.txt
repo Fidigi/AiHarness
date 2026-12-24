@@ -1,0 +1,16 @@
+sha256:b1b817df3f31d0cb07096fbd11e8c808eca14acc2eb4ad5823c5bd8fa13dd9f1 exited 0 false 2026-12-24T11:29:55.478228011Z 2026-12-24T11:32:11.615448679Z
+272a623152c25ae539aedeb456be37d2096ef059a8239f34cce3ab69ff44356b  integrated.json
+76cf050af4748f2164112af6d179c9849d2dcf83c703ed61cec015228625c10c  integrated.log
+8fc6e9501ee010c12b0034cbfa94c06e33848812484bb19d17825684e045eef2  integrated.sh
+da745c8282536a1c80ed-b5b35c2137e9c9ee7bc1 parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact expected [ [ 'passed', 0 ] ]
+da745c8282536a1c80ed-a998c3407f247b1f0821 native rich reading desktop light expected [ [ 'passed', 0 ] ]
+da745c8282536a1c80ed-c3ed9ae8d26bc673562d native rich reading desktop dark expected [ [ 'passed', 0 ] ]
+da745c8282536a1c80ed-4e86436961c6800a8491 native rich reading mobile light expected [ [ 'passed', 0 ] ]
+da745c8282536a1c80ed-676329164443be38b100 native rich reading mobile dark expected [ [ 'passed', 0 ] ]
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:686:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact (14.0s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading desktop light (2.4s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading desktop dark (2.5s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile light (2.3s)
+  ✓  5 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile dark (2.3s)
+  5 passed (2.3m)

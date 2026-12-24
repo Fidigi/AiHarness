@@ -1,0 +1,44 @@
+# Read only catalogs, native disposition and elapsed milliseconds from retained reports.
+from collections import Counter, defaultdict
+import base64, json, zipfile
+
+def cases(suites):
+    for node in suites:
+        yield from cases(node.get('suites',[]))
+        for spec in node['specs']:
+            for i,t in enumerate(spec['tests']):yield (spec['id'],t['projectName'],i),spec['file'],t
+
+def records(report):
+    seen={}
+    for k,f,t in cases(report['suites']):
+        assert k not in seen;seen[k]=(f,t)
+    return seen
+
+plan=records(json.load(open('part1-inventory.json')))
+assert len(plan)==262 and all(not t['results'] for _,t in plan.values())
+print('local discovery',len(plan),'unexecuted declarations',len(set(f for f,t in plan.values())),'files; no attempt results')
+prior=json.load(open('previous.json')); history=records(prior)
+known=set(history)&set(plan)
+records_time=defaultdict(list); quota=defaultdict(list)
+for i in known:
+    f,t=history[i]
+    for r in t['results']:
+        assert r['retry']==0
+        records_time[f].append(max(r['duration'],0))
+        for a in r.get('attachments',[]):
+            if a['name']=='quota-admission-timing' and isinstance(a.get('body'),str) and len(a['body'])<4096:
+                sample=json.loads(base64.b64decode(a['body'],validate=True))
+                if isinstance(sample.get('quotaMs'),(float,int)):quota[f].append(sample['quotaMs'])
+print('prior d6894082 whole Standard: matched',len(known),'of',len(plan),'sum minutes',round(sum(sum(x) for x in records_time.values())/60000,2))
+for f,durations in sorted(records_time.items(),key=lambda i:-sum(i[1]))[:10]:print('historical owner',f,len(durations),round(sum(durations)/60000,2))
+print('historical admission attachments',sum(map(len,quota.values())),'quota minutes',round(sum(sum(x) for x in quota.values())/60000,2),'reported independently, not added to case duration')
+for f,durations in sorted(quota.items(),key=lambda i:-sum(i[1]))[:6]:print('historical quota',f,len(durations),round(sum(durations)/60000,2))
+print('unmatched local plans',dict(Counter(plan[k][0] for k in set(plan)-known)))
+hosted=set()
+for i,a in ((2,17755138569),(3,17757586471),(4,17757366069)):
+    with zipfile.ZipFile(f'artifact-{a}.zip') as z:
+        report=json.loads(z.read(f'test-results/partition-{i}/standard/report.json'))
+    native=records(report)
+    print('hosted',i,len(native),'minutes',round(report['stats']['duration']/60000,2),'overlaps partition 1 plan',len(set(native)&set(plan)))
+    assert not hosted&set(native);hosted.update(native)
+print('No timing or outcome inferred for hosted partition 1 from this local listing.')

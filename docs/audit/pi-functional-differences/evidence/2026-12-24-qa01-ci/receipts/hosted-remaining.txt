@@ -1,0 +1,19 @@
+17757586471	playwright-report-partition-3-attempt-1	25127190	sha256:e7612e770462417718a80e52c0f24ec6e7ef0469666de6e76c8574bf7ed58484
+sessions-Sessions-restaure-a69dd--navigation-et-rechargement-chromium
+['test.trace', '2-trace.trace', '1-trace.trace', '0-trace.trace']
+3263.7 evaluateExpression save {'value': {'v': None}, 'handles': []} {'value': {'o': [{'k': 'top', 'v': {'n': 3167}}, {'k': None, 'v': {'n': 19989}}, {'k': 'anchorId', 'v': {'s': 'scroll-session-message-44'}}, {'k': 'anchorOffset', 'v': {'n': 15}}, {'k': None, 'v': {'n': 1798105472897}}], 'id': 1}}
+3271.1 conversation navigation click
+3377.6 evaluateExpression save {'value': {'v': None}, 'handles': []} {'value': {'o': [{'k': 'top', 'v': {'n': 3167}}, {'k': None, 'v': {'n': 19989}}, {'k': 'anchorId', 'v': {'s': 'scroll-session-message-44'}}, {'k': 'anchorOffset', 'v': {'n': 15}}, {'k': None, 'v': {'n': 1798105472897}}], 'id': 1}}
+3382.4 conversation navigation click
+Hosted assertion line 815: received 96, expected < 35.
+==> scroll-control.state <==
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false 2026-12-24T10:03:55.821728633Z 2026-12-24T10:04:06.107432354Z
+
+==> trust-candidate/baseten.state <==
+sha256:417f45cfa9b135b0895580597e44b764cb6ad56675c0d71e3fb12e5b92af1968 exited 0 false 2026-12-24T09:58:32.168072483Z 2026-12-24T09:58:51.343544766Z
+83bb54dd3e734f2d06773bbd6e200e5e280bfeaa9d93a7a4a107f868811b321b  scroll-control.json
+ece197b22489007df0065a5d81874fab9bc7c675f411dfddab1e5962d6af68c4  trust-candidate/baseten.json
+trust-candidate/baseten.log:  ✓  1 [chromium] › e2e/native-dialects-live.spec.ts:113:4 › Settings imports Baseten Nemotron VL and sends a PNG with template thinking (3.6s)
+trust-candidate/baseten.log:  1 passed (18.7s)
+scroll-control.log:  ✓  1 [chromium] › e2e/sessions.spec.ts:777:3 › Sessions › restaure la position de lecture virtualisée après navigation et rechargement (3.4s)
+scroll-control.log:  1 passed (9.8s)

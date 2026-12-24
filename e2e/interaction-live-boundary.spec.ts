@@ -1,7 +1,17 @@
 import { mkdir, mkdtemp, writeFile, rm, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { expect, test } from './fixtures/test-budget';
+import { expect, test, type APIRequestContext } from './fixtures/test-budget';
 import { closeSettings, selectSettingsCategory } from './fixtures/settings-navigation';
+
+async function trustDefaultWorkspace(request: APIRequestContext): Promise<{ cwd: string; id: string }> {
+  const response = await request.get('/api/workspaces/default');
+  expect(response.status()).toBe(200);
+  const { cwd, id } = await response.json();
+  const trust = await request.post('/api/workspaces/trust', { data: { cwd, confirm: true } });
+  expect(trust.status()).toBe(200);
+  expect(await trust.json()).toMatchObject({ cwd, operationTrusted: true });
+  return { cwd, id };
+}
 
 for (const [locale, theme, width, height] of [['en', 'dark', 1440, 900], ['fr', 'light', 390, 844]] as const) test.describe(`installed Web argument completion ${locale}`, () => {
   const fr = locale === 'fr';
@@ -12,7 +22,7 @@ for (const [locale, theme, width, height] of [['en', 'dark', 1440, 900], ['fr', 
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({version:4,filesOpen:false,theme}));
     }, {locale, theme});
     await page.goto('/');
-    const {cwd,id:projectId} = await page.request.get('/api/workspaces/default').then(response => response.json());
+    const {cwd,id:projectId} = await trustDefaultWorkspace(page.request);
     const root = await mkdtemp(path.join(cwd, 'argument-package-'));
     const log = path.join(root, 'effects');
     const effects = async () => (await readFile(log, 'utf8').catch(error => {
@@ -134,8 +144,7 @@ for (const [locale, theme, width, height] of [['en','dark',1440,900],['fr','ligh
       localStorage.setItem('ai-harness-preferences-v4',JSON.stringify({version:4,filesOpen:false,theme}));
     },{locale,theme});
     await page.goto('/');
-    const workspace=await page.request.get('/api/workspaces/default').then(response=>response.json());
-    const {cwd,id:projectId}=workspace;
+    const {cwd,id:projectId}=await trustDefaultWorkspace(page.request);
     const file=path.join(cwd,'.ai-harness/extensions/external-receipt.mjs');
     await mkdir(path.dirname(file),{recursive:true});
     await writeFile(file,`export default api=>api.registerCommand('external-receipt',{

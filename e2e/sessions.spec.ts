@@ -789,6 +789,14 @@ test.describe('Sessions', () => {
     const initialTop = await conversation.evaluate(element => element.scrollTop);
     await page.mouse.wheel(0, -720);
     await expect.poll(() => conversation.evaluate(element => element.scrollTop)).toBeLessThan(initialTop);
+    // Place a real, partially visible virtual window near the boundary where
+    // the reader controls can change the log geometry after scrolling.
+    const marker = page.locator('#scroll-session-message-44');
+    await expect(marker).toBeAttached();
+    await conversation.evaluate(element => {
+      const target = document.getElementById('scroll-session-message-44')!;
+      element.scrollTop += target.getBoundingClientRect().top - element.getBoundingClientRect().top - 15;
+    });
     await page.waitForTimeout(350);
     const anchor = await conversation.evaluate(element => {
       const top = element.getBoundingClientRect().top;
@@ -799,9 +807,9 @@ test.describe('Sessions', () => {
     expect(anchor).toBeTruthy();
     const savedScroll = () => page.evaluate(() => {
       const key = Object.keys(sessionStorage).find(candidate => candidate.startsWith('ai-harness:scroll:v1:'));
-      return key ? JSON.parse(sessionStorage.getItem(key) ?? '{}')['scroll-session'] as { anchorId?: string; top?: number } : undefined;
+      return key ? JSON.parse(sessionStorage.getItem(key) ?? '{}')['scroll-session'] as { anchorId?: string; anchorOffset?: number } : undefined;
     });
-    await expect.poll(savedScroll).toMatchObject({ anchorId: anchor!.id });
+    await expect.poll(savedScroll).toMatchObject({ anchorId: anchor!.id, anchorOffset: anchor!.offset });
 
     await page.getByRole('button', { name: 'Next conversation' }).click();
     await expect(page).toHaveURL(/\/chat\/scroll-other/);

@@ -1,0 +1,117 @@
+# Read only: compressed artifacts remain intact. Print owner identities and statuses, not error payloads.
+from collections import Counter
+from pathlib import Path, PurePosixPath
+import hashlib, json, re, stat, zipfile
+
+def load(name): return json.loads(Path(name).read_bytes())
+def zopen(path, cap):
+    z=zipfile.ZipFile(path)
+    files=z.infolist()
+    assert 0<len(files)==len(set(z.namelist()))<=10000 and sum(e.file_size for e in files)<=cap*1024**2
+    for e in files:
+        p=PurePosixPath(e.filename)
+        assert 0<len(p.parts)<=24 and '..' not in p.parts and not p.is_absolute() and '\\' not in e.filename
+        assert not stat.S_ISLNK(e.external_attr>>16) and e.file_size<=64*1024**2
+    return z
+
+def identity(r):return r['file'],r['id'],r['name'],r['mode']
+def cases(nodes,base=''):
+    for node in nodes:
+        group=base+' › '+node['title'] if base else node['title']
+        yield from cases(node.get('suites',[]),group)
+        for spec in node['specs']:
+            for i,t in enumerate(spec['tests']):yield (spec['id'],t['projectName'],i),group+' › '+spec['title'],t
+
+def check_attempt(a):
+    assert a['context']==context and a['contextValid'] and a['invocationId'] not in attempts
+    attempts.add(a['invocationId'])
+
+def check_receipts(c,e):
+    print('container',c['imageId'],c['status'],c['exitCode'],'OOM',c['oomKilled'],'runner',e['runnerExitCode'],'final',e['finalExitCode'],'exportFailed',e['exportFailed'])
+    return c['status']=='exited' and c['exitCode']==e['runnerExitCode']==e['finalExitCode']==0 and not c['oomKilled'] and not e['exportFailed']
+
+plan=load('plan.json'); run=load('terminal.json'); jobs=load('jobs.json')['jobs']; inventory=load('inventory.json')['artifacts']; merge=load('merge.json')
+assert run['id']==plan['targetRunId'] and run['head_sha']==plan['revision']==merge['parents'][-1] and merge['tree']==plan['tree']
+assert run['run_attempt']==1 and run['event']=='pull_request' and run['status']=='completed'
+context={'source':merge['sha'],'runId':str(run['id']),'runAttempt':'1'}
+label=':'.join(context.values())
+print('run',run['id'],'head',run['head_sha'],'context',label,'tree',merge['tree'],run['conclusion'])
+for j in jobs:
+    if j['conclusion']!='skipped':print('job',j['name'],j['conclusion'])
+local={identity(r):r['state'] for r in load('local-parity.json')['cases']}
+old=set()
+for row in Path('pr8-cases.tsv').read_text().splitlines():
+    _,file,*parts=row.split('\t',2)[-1].split(' › ')
+    old.add(file.split(':')[0].removeprefix('e2e/')+' › '+' › '.join(parts))
+units={};browsers={};attempts=set();modules=set();owners=[];results={};standard=[]
+for a in inventory:
+    name=a['name']
+    if name.startswith('plantuml-input-'):continue
+    file=Path('artifact-'+str(a['id'])+'.zip')
+    if not file.exists():print('unavailable archive',name);continue
+    with file.open('rb') as f:assert file.stat().st_size==a['size_in_bytes'] and 'sha256:'+hashlib.file_digest(f,'sha256').hexdigest()==a['digest']
+    print('archive',name,a['digest'])
+    results[name]=False
+    with zopen(file,512 if name.startswith('playwright-') else 256) as z:
+        def read(n):return json.loads(z.read(n))
+        if name.startswith('unit-results-'):
+            root,={PurePosixPath(n).parts[0] for n in z.namelist()};assert root.isdigit()
+            if any(root+'/'+s+'.json' not in z.namelist() for s in ['accounting','outcomes','container','export','vitest']):print('incomplete unit receipts');continue
+            p,o,c,e,v=[read(root+'/'+s+'.json') for s in ['accounting','outcomes','container','export','vitest']]
+            check_attempt(p['attempt']); valid=check_receipts(c,e)
+            events=[json.loads(line) for line in z.read(root+'/progress.jsonl').splitlines()]
+            assert p['attempt']==o['attempt']==events[0]['attempt']
+            plan_cases=Counter((ev['file'],r['id'],r['name'],r['mode']) for ev in events if ev['kind']=='collected' for r in ev['cases'])
+            raw=Counter((s['name'],' > '.join(t['ancestorTitles']+[t['title']]),t['status']) for s in v['testResults'] for t in s['assertionResults'])
+            assert raw==Counter((r['file'],r['name'],r['state']) for r in o['cases']) and plan_cases==Counter(map(identity,o['cases']))
+            files={m['file'] for m in o['modules']};assert not (files&modules);modules.update(files)
+            for r in o['cases']:
+                k=identity(r); assert k not in units;units[k]=r['state']
+                if r['state']!='passed' or local.get(k)=='failed':print('unit witness',k[1],k[0],k[2][:195],r['state'])
+            counts=Counter(r['state'] for r in o['cases']); retries=sum((r.get('nativeDiagnostic') or {}).get('retryCount',0)+(r.get('nativeDiagnostic') or {}).get('repeatCount',0) for r in o['cases'])
+            print('unit',p['attempt']['invocationId'],len(files),dict(counts),'complete',p['complete'],'unhandled',o['unhandledErrors'],'retries/repeats',retries)
+            results[name]=bool(valid and v['success'] and p['complete'] and not p['hasFailures'] and not e['accountingFailed'] and not o['unhandledErrors'] and not retries and counts=={'passed':p['pairedTerminalCases']} and all(m['state']=='passed' for m in o['modules']))
+        elif name.startswith('playwright-report-'):
+            index=int(name.split('-')[3]);prefix='test-results/'
+            if any(prefix+'e2e-'+s+'.json' not in z.namelist() for s in ['accounting','suites','container','export']):print('incomplete browser receipts');continue
+            p,s,c,e=[read(prefix+'e2e-'+k+'.json') for k in ['accounting','suites','container','export']]
+            check_attempt(p['attempt']);valid=check_receipts(c,e)
+            assert p['attempt']==s['attempt'] and s['partition']=={'index':index,'total':4}
+            print('browser',p['attempt']['invocationId'],'complete',p['complete'],'planned',s['plannedSuites'])
+            valid &= bool(p['complete'] and s['finished'] and not p['uninvokedSuites'] and e['requiredReports'] and e['browserExitCode']==s['status']==0)
+            for a1 in p['suites']:
+                k=a1['name'];stem=f'partition-{index}/{k}/'; report=prefix+stem+'report.json'; html='playwright-report/'+stem+'index.html'
+                if report not in z.namelist():print('no report',k);valid=False;continue
+                v=read(report);ts=list(cases(v['suites']));owners.append(k)
+                counts=Counter(t['status'] for _,_,t in ts)
+                print('browser owner',k,dict(counts),'errors',len(v['errors']),'HTML',html in z.namelist())
+                assert Counter((key,t['status']) for key,_,t in ts)==Counter(((r['id'],r['project'],r['testIndex']),r['nativeDisposition']) for r in a1['cases'])
+                valid &= not v['errors'] and html in z.namelist() and z.getinfo(html).file_size>0 and a1['complete']
+                for key,title,t in ts:
+                    assert (k,key) not in browsers
+                    attempts0=[(r['status'],r['retry']) for r in t['results']];status=t['status']; browsers[k,key]=status
+                    ok=status=='expected' and t['expectedStatus']=='passed' and attempts0==[('passed',0)]
+                    if not ok or 'parallel worktrees: reopening B' in title:print('browser witness',k,key[0],title[:185],status,attempts0)
+                    valid &= ok
+                    if k=='standard':standard.append((title.removeprefix('e2e/'),status))
+            results[name]=bool(valid)
+        elif name=='unit-coverage-attempt-1':
+            if 'coverage/merge.json' not in z.namelist() or 'coverage/coverage-summary.json' not in z.namelist():print('coverage incomplete');continue
+            m=read('coverage/merge.json');assert m['context']==label
+            total=read('coverage/coverage-summary.json')['total'];thresholds={'functions':70,'statements':68,'branches':55,'lines':70}
+            print('coverage', {k:total[k]['pct'] for k in thresholds},'diagnostic',m['diagnostic'],'valid',m['integrity']['valid'],'exit',m['exitCode'])
+            results[name]=bool(m['integrity']['valid'] and not m['diagnostic'] and m['exitCode']==m['code']==0 and m['signal'] is None and all(total[k]['pct']>=n for k,n in thresholds.items()))
+print('observed unit',len(modules),'files',dict(Counter(units.values())))
+print('parity by file/id/name/mode',dict(Counter((s,units.get(k,'unreported')) for k,s in local.items())))
+print('observed browser',dict(Counter(browsers.values())),dict(Counter(owners)))
+print('earlier PR browser headings',len(old),'unique expected matches',sum([s for title,s in standard if title.startswith(h)]==['expected'] for h in old))
+print('non-green or incomplete artifacts',[k for k,v in results.items() if not v])
+print('observed archives',len(results),'attempts',len(attempts))
+if Path('logs.zip').exists():
+    with zopen(Path('logs.zip'),160) as z:
+        hashes=[]
+        for n in z.namelist():
+            if '/' in n or not n.endswith('.txt'):continue
+            m=re.search(rb'git log -1 --format=%H\r?\n[^\n]*?([a-f0-9]{40})',z.read(n))
+            if m:hashes.append(m[1].decode())
+        print('checkout hashes',dict(Counter(hashes)))

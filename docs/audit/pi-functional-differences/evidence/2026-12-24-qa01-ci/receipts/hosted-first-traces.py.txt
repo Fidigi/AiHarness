@@ -1,0 +1,35 @@
+# Enumerate only HTTP methods, known endpoint classes and codes; never dump body/headers.
+from io import BytesIO
+from collections import Counter
+from pathlib import PurePosixPath
+import json, zipfile, re
+
+with zipfile.ZipFile('e2e2-first.zip') as z:
+    report=json.loads(z.read('test-results/partition-2/standard/report.json'))
+    print('Standard',report['stats'])
+    for name in z.namelist():
+        if not name.endswith('trace.zip') or not ('interaction-live-boundary-' in name or 'native-dialects-live-' in name):continue
+        print(PurePosixPath(name).parent.name)
+        assert z.getinfo(name).file_size<25*1024**2
+        with zipfile.ZipFile(BytesIO(z.read(name))) as t:
+            entries=[]
+            for f in t.infolist():
+                if not f.filename.endswith('.network'):continue
+                assert f.file_size<16*1024**2
+                for l in t.read(f).splitlines():
+                    e=json.loads(l)['snapshot']; path=e['request']['url'].split('?')[0]; status=e['response']['status']
+                    hit=re.search(r'/api/(workspaces/(?:default|trust)|plugins(?:/reload)?|agent/reload|sessions(?:/[^/]+/info)?|agent/sessions/[^/]+/commands/[^/]+|agent/runs)(?:$|\?)',path)
+                    if hit:
+                        endpoint=re.sub(r'(/sessions/)[^/]+',r'\1:id',hit[1]); entries.append((e['request']['method'],endpoint,status))
+            print('recorded HTTP',dict(Counter(entries)))
+            for loc in ('test.trace','0-trace.trace'):
+                if loc not in t.namelist():continue
+                actions={};errors=Counter()
+                for l in t.read(loc).splitlines():
+                    e=json.loads(l);typ=e['type'];p=e.get('params',{})
+                    if typ=='before':
+                        actions[e['callId']]=e.get('title','')
+                    if typ=='after' and isinstance(e.get('error'),dict):
+                        err=e['error'].get('message',''); tag=next((k for k in ('ENOTEMPTY','PROJECT_TRUST_REQUIRED','Test timeout','Target crashed') if k in err),None)
+                        if tag:errors[tag]+=1
+                if errors:print(loc,dict(errors))

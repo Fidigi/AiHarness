@@ -1,0 +1,27 @@
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false 2026-12-24T11:21:36.061726125Z
+cbc2c47971bc310d929e72ec254d7f8628a504e2a596947236214a91c0cbaa81  /tmp/aih-qa01-996c3e7a.mlELaC/part1-inventory.json
+73801afb507892e85da687c4201900151d4fb1246f3cb10a4eda660ad6bdf443  /tmp/aih-qa01-follow.C0hWYV/card/browser/test-results/standard/report.json
+local discovery 262 unexecuted declarations 19 files; no attempt results
+prior d6894082 whole Standard: matched 262 of 262 sum minutes 14.19
+historical owner conversation-live.spec.ts 101 4.08
+historical owner copilot-subscription-live.spec.ts 18 3.4
+historical owner extension-execution-live.spec.ts 12 1.35
+historical owner accessibility.spec.ts 16 1.13
+historical owner codemode.spec.ts 14 0.82
+historical owner file-previews-live.spec.ts 4 0.81
+historical owner chat.spec.ts 34 0.7
+historical owner defaults.spec.ts 13 0.49
+historical owner codex-subscription-live.spec.ts 2 0.39
+historical owner app.spec.ts 26 0.39
+historical admission attachments 259 quota minutes 10.1 reported independently, not added to case duration
+historical quota extension-execution-live.spec.ts 12 10.08
+historical quota conversation-live.spec.ts 99 0.01
+historical quota chat.spec.ts 34 0.0
+historical quota app.spec.ts 26 0.0
+historical quota accessibility.spec.ts 16 0.0
+historical quota copilot-subscription-live.spec.ts 18 0.0
+unmatched local plans {}
+hosted 2 262 minutes 24.78 overlaps partition 1 plan 0
+hosted 3 261 minutes 43.91 overlaps partition 1 plan 0
+hosted 4 261 minutes 23.56 overlaps partition 1 plan 0
+No timing or outcome inferred for hosted partition 1 from this local listing.

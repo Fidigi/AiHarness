@@ -1,6 +1,6 @@
 # QA-01 — independent Linux verification
 
-**2026-12-24: inputs verified; independent execution pending.** Use a separate Linux x64 host, not another container on the same WSL2 kernel. The local [Root result](../2026-12-23-qa01-owner/README.md#root-disposition-on-0387dc55) and [Parity retirement failure](../2026-12-23-qa01-owner/README.md#parity-disposition-on-0387dc55) remain failures. Do not restart an engine that hosts deployed services to run this check.
+**2026-12-24: inputs verified.** [The later PR run](../2026-12-24-qa01-ci/README.md#independent-linux-ci) ran on hosted Linux and did not pass all gates. For the archive commands below, use a separate Linux x64 host, not another container on the same WSL2 kernel. The local [Root result](../2026-12-23-qa01-owner/README.md#root-disposition-on-0387dc55) and [Parity retirement failure](../2026-12-23-qa01-owner/README.md#parity-disposition-on-0387dc55) remain failures. Do not restart an engine that hosts deployed services to run this check.
 
 ## Local integrated comparison on `934c84d8`
 

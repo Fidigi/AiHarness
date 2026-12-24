@@ -692,14 +692,15 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
       else if (latest && position.top < latest.top) followTool.current = false;
       latest = position;
       window.clearTimeout(timer);
-      timer = window.setTimeout(save, 180);
+      timer = window.setTimeout(savePosition, 180);
     };
-    const hide = () => { latest = captureSessionScroll(log); save(); };
+    // Layout can move the anchor after the last scroll event.
+    const savePosition = () => { latest = captureSessionScroll(log); save(); };
     log.addEventListener('scroll', onScroll);
-    window.addEventListener('pagehide', hide);
+    window.addEventListener('pagehide', savePosition);
     return () => {
       log.removeEventListener('scroll', onScroll);
-      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pagehide', savePosition);
       window.clearTimeout(timer);
       save();
     };
