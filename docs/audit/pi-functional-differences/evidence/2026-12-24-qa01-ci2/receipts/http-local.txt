@@ -1,0 +1,46 @@
+All literal profile rows match HEAD as a multiset.
+2026-12-24T13:29:06Z start build/typecheck
+2026-12-24T13:30:48Z build/typecheck Make=0
+2026-12-24T13:30:48Z start plain
+2026-12-24T13:31:24Z plain Make=0
+2026-12-24T13:31:25Z start covered
+2026-12-24T13:32:13Z covered Make=2
+sha256:9bd367151902608875fc64c5c326905c1263ac0b632bd3c066bc4fba5a8080d5
+0311f97f00eb95ca2af029e60acd5c8234a8b376bd5c382be2a9d39fbdd4091b  inputs.sha256
+07abfed47f65b0eb5265e9237e5ce20417a876ae5fb1a5ed0a5863a0a85e080b  types.log
+==> work/unit-test-results/qa01-commit-focus-native-http-plain/container.json <==
+{"imageId":"sha256:9bd367151902608875fc64c5c326905c1263ac0b632bd3c066bc4fba5a8080d5","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-24T13:30:49.136761937Z","finishedAt":"2026-12-24T13:31:24.106263185Z"}
+
+==> work/unit-test-results/qa01-commit-focus-native-http-plain/export.json <==
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+1b1d8bba1f30de20d583c4b1dfee839d343da88c637c3dbd3f75a33d61b71017  work/unit-test-results/qa01-commit-focus-native-http-plain/accounting.json
+e414e46e3f250328c4b59ceb5adb537fca62ac0f79c1d6734aa73d08d9d0e0d5  work/unit-test-results/qa01-commit-focus-native-http-plain/vitest.json
+280b85dc889b9fd745ddf8f754c17ac783604c5a3391a62df3d02e0613bb02ec  work/unit-test-results/qa01-commit-focus-native-http-plain/outcomes.json
+c4351b83-15e7-4e3b-b1cf-fa5e272f9089 7 0 0
+runs selected Zen, Go, Baseten and auxiliary Zen classifiers after an authenticated encrypted registry restart passed 2161
+uses newly composed A/G/C/R dialects through authenticated HTTP, rotation and encrypted restart passed 11719
+uses newly composed Token plans and AI gateways dialects through authenticated HTTP, rotation and encrypted restart passed 11083
+uses newly composed Cloudflare PhoneLLM dialects through authenticated HTTP, rotation and encrypted restart passed 1795
+uses newly composed Fireworks dialects through authenticated HTTP, rotation and encrypted restart passed 1721
+uses newly composed Kimi dialects through authenticated HTTP, rotation and encrypted restart passed 1927
+uses newly composed Hugging Face dialects through authenticated HTTP, rotation and encrypted restart passed 2260
+==> work/unit-test-results/qa01-commit-focus-native-http-covered/container.json <==
+{"imageId":"sha256:9bd367151902608875fc64c5c326905c1263ac0b632bd3c066bc4fba5a8080d5","status":"exited","exitCode":1,"oomKilled":false,"startedAt":"2026-12-24T13:31:26.053969491Z","finishedAt":"2026-12-24T13:32:12.401029727Z"}
+
+==> work/unit-test-results/qa01-commit-focus-native-http-covered/export.json <==
+{"runnerExitCode":1,"finalExitCode":1,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false,"coverage":"copied"}
+b5755b04d7c4ff440078bd5693cd4996dfce3d5cc3cd895cced7065600a10468  work/unit-test-results/qa01-commit-focus-native-http-covered/accounting.json
+ae36b57792ecca49c968e737f56b35462907bdb4848f08c6337a384b8c80e600  work/unit-test-results/qa01-commit-focus-native-http-covered/vitest.json
+f0b79afdcba713ad5d91851d61db473ef4aca1e79a6a71bb998bd0e7d698e365  work/unit-test-results/qa01-commit-focus-native-http-covered/outcomes.json
+dbe6085f-c533-496a-b7e7-043bf29e868e 7 0 0
+runs selected Zen, Go, Baseten and auxiliary Zen classifiers after an authenticated encrypted registry restart passed 2266
+uses newly composed A/G/C/R dialects through authenticated HTTP, rotation and encrypted restart passed 11949
+uses newly composed Token plans and AI gateways dialects through authenticated HTTP, rotation and encrypted restart passed 11174
+uses newly composed Cloudflare PhoneLLM dialects through authenticated HTTP, rotation and encrypted restart passed 1656
+uses newly composed Fireworks dialects through authenticated HTTP, rotation and encrypted restart passed 1742
+uses newly composed Kimi dialects through authenticated HTTP, rotation and encrypted restart passed 1956
+uses newly composed Hugging Face dialects through authenticated HTTP, rotation and encrypted restart passed 2301
+ERROR: Coverage for lines (15.91%) does not meet global threshold (70%)
+ERROR: Coverage for functions (14.2%) does not meet global threshold (70%)
+ERROR: Coverage for statements (14.24%) does not meet global threshold (68%)
+ERROR: Coverage for branches (9.92%) does not meet global threshold (55%)

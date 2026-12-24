@@ -1,0 +1,39 @@
+# Read only numeric case/fixture timing, no test arguments, channels, trace or credential payloads.
+from collections import Counter, defaultdict
+from datetime import datetime
+import base64, json, zipfile
+
+def cases(nodes):
+    for node in nodes:
+        yield from cases(node.get('suites',[]))
+        for spec in node['specs']:
+            for test in spec['tests']:yield spec['id'],spec['file'],test
+with zipfile.ZipFile('artifact-17770759841.zip') as z:
+    report=json.loads(z.read('test-results/partition-1/standard/report.json'))
+    by_id={i:(f,t['results'][0]) for i,f,t in cases(report['suites'])}
+    assert len(by_id)==262 and all(t['retry']==0 and t['status']=='passed' for _,t in by_id.values())
+with zipfile.ZipFile('logs.zip') as z:
+    events=[]
+    name,=[n for n in z.namelist() if 'E2E tests (partition 1_4).txt' in n and '/' not in n]
+    for row in z.read(name).decode().splitlines():
+        prefix,sep,text=row.partition(' [e2e-case-progress] ')
+        if sep:events.append((datetime.fromisoformat(prefix.replace('Z','+00:00')),json.loads(text)))
+assert len(events)==524
+elapsed=defaultdict(float);quota=defaultdict(float);native=defaultdict(float); n=Counter(); waits=[]; matched=set(); last=None
+for (start,a),(finish,b) in zip(events[::2],events[1::2]):
+    assert a['event']=='begin' and b['event']=='end' and a['id']==b['id'] and a['retry']==b['retry']==0 and a['id'] not in matched
+    matched.add(a['id']); file,r=by_id[a['id']]
+    assert b['status']==r['status'] and b['durationMs']==r['duration']
+    if last:waits.append((start-last).total_seconds())
+    last=finish;n[file]+=1;elapsed[file]+=(finish-start).total_seconds();native[file]+=r['duration']/1000
+    for a1 in r.get('attachments',[]):
+        if a1['name']!='quota-admission-timing' or not isinstance(a1.get('body'),str) or len(a1['body'])>4096:continue
+        q=json.loads(base64.b64decode(a1['body'],validate=True))
+        if isinstance(q.get('quotaMs'),(int,float)):quota[file]+=q['quotaMs']/1000
+assert matched==set(by_id)
+print('262 callback pairs match case ID/status/retry/duration exactly; zero truncation or stray cases')
+print('Standard report minutes',round(report['stats']['duration']/60000,2))
+print('From first callback to last minutes',round((events[-1][0]-events[0][0]).total_seconds()/60,2))
+print('sum of callback pair spans, native durations and quota attachments, reported separately (minutes)',[round(sum(data.values())/60,2) for data in (elapsed,native,quota)])
+print('between callback pair gaps max and total seconds',round(max(waits),2),round(sum(waits),2))
+for f,d in sorted(elapsed.items(),key=lambda x:-x[1])[:9]:print(f,n[f], 'callback seconds',round(d,2),'reported case seconds',round(native[f],2),'quota seconds',round(quota[f],2))

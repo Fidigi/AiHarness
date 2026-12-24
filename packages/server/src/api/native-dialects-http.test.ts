@@ -63,7 +63,7 @@ it('runs selected Zen, Go, Baseten and auxiliary Zen classifiers after an authen
   } finally { await stop(); await wire.close(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30000);
 
-it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks', 'Kimi', 'Hugging Face'])('uses newly composed %s dialects through authenticated HTTP, rotation and encrypted restart', async group => {
+it.each(['A/G/C/R', 'Token plans and AI gateways', 'Cloudflare PhoneLLM', 'Fireworks', 'Kimi', 'Hugging Face'])('uses newly composed %s dialects through authenticated HTTP, rotation and encrypted restart', async group => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-dialects-http-'));
   const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
   const gatewayChat = 'workers-ai/@cf/openai/gpt-oss-120b';
@@ -83,7 +83,7 @@ it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks', 'Kimi', 'Hugging Face'])
   ] : phone ? [
     { dialect: 'cloudflare-ai-gateway', name: 'cf-phone', model: 'workers-ai/@cf/daily-co/phonellm-mini-alpha-2', api: 'c', count: 50 },
     { dialect: 'cloudflare-workers-ai', name: 'workers-phone', model: '@cf/daily-co/phonellm-mini-alpha-2', api: 'c', count: 11 },
-  ] : [
+  ] : group === 'A/G/C/R' ? [
     { dialect: 'minimax', model: 'MiniMax-M2.7', api: 'a', count: 3 },
     { dialect: 'ant-ling', model: 'Ling-3.2-flash', api: 'c', count: 5 },
     { dialect: 'nvidia', model: 'nvidia/nemotron-3.5-bolt-e4b', api: 'c', count: 20 },
@@ -98,6 +98,7 @@ it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks', 'Kimi', 'Hugging Face'])
     { dialect: 'opencode-go', name: 'go-argon', model: 'gemini-4-argon', api: 'g', count: 33 },
     { dialect: 'huggingface', model: 'Qwen/Qwen3.8-2.4T-A95B', api: 'c', count: 93 },
     { dialect: 'meta', model: 'muse-spark-1.3', api: 'r', count: 6 },
+  ] : [
     { dialect: 'qwen-token-plan', model: 'qwen3.8-flash', api: 'c', count: 21 },
     { dialect: 'qwen-token-plan-cn', model: 'deepseek-v4-flash-0731', api: 'c', count: 21 },
     { dialect: 'qwen-token-plan', name: 'qwen-kimi', model: 'kimi-k2.7-code', api: 'c', count: 21 },
@@ -298,15 +299,15 @@ it.each(['A/G/C/R', 'Cloudflare PhoneLLM', 'Fireworks', 'Kimi', 'Hugging Face'])
       await stop();
     }
     expect(fixtureError).toBeUndefined();
-    if (phone || fireworks || kimi || hf) {
-      expect(calls).toHaveLength(6);
-      for (const profile of profiles) expect(calls.filter(call => call.model === profile.model)).toHaveLength(3);
-    } else {
-      expect(calls).toHaveLength(78);
-      expect(calls.filter(call => call.model === 'glm-5.4')).toHaveLength(3);
+    const mixed = group === 'A/G/C/R';
+    expect(calls).toHaveLength(phone || fireworks || kimi || hf ? 6 : mixed ? 42 : 36);
+    for (const profile of profiles) expect(calls.filter(call => call.model === profile.model)).toHaveLength(3);
+    if (mixed || group === 'Token plans and AI gateways') {
       expect(calls.some(call => call.url?.endsWith('/v1/messages'))).toBe(true);
-      expect(calls.some(call => call.url?.includes(':streamGenerateContent?alt=sse'))).toBe(true);
       expect(calls.some(call => call.url?.endsWith('/chat/completions'))).toBe(true);
+    }
+    if (mixed) {
+      expect(calls.some(call => call.url?.includes(':streamGenerateContent?alt=sse'))).toBe(true);
       expect(calls.some(call => call.url?.endsWith('/responses'))).toBe(true);
     }
     for (const file of ['providers.json', 'provider-secrets.enc']) for (const secret of secrets) expect(await readFile(path.join(dataDir, file), 'utf8')).not.toContain(secret);

@@ -1,0 +1,14 @@
+previous-unit.zip {'source': '300af39a5b922492d74177f2b18de6647e711d3b', 'runId': '51551661944', 'runAttempt': '1'} {'passed': 3533} True
+runs selected Zen, Go, Baseten and auxiliary Zen classifiers after an authenticated encrypted registry restart passed 2742.7 None
+uses newly composed A/G/C/R dialects through authenticated HTTP, rotation and encrypted restart passed 29341.4 None
+uses newly composed Cloudflare PhoneLLM dialects through authenticated HTTP, rotation and encrypted restart passed 1997.9 None
+uses newly composed Fireworks dialects through authenticated HTTP, rotation and encrypted restart passed 2060.5 None
+uses newly composed Kimi dialects through authenticated HTTP, rotation and encrypted restart passed 2305.6 None
+uses newly composed Hugging Face dialects through authenticated HTTP, rotation and encrypted restart passed 2499.8 None
+early-17771427762.zip {'source': 'b618b88b193f5d4291cff48194c17f1f54154069', 'runId': '51585445214', 'runAttempt': '1'} {'passed': 3531, 'failed': 2} True
+runs selected Zen, Go, Baseten and auxiliary Zen classifiers after an authenticated encrypted registry restart passed 3022.5 None
+uses newly composed A/G/C/R dialects through authenticated HTTP, rotation and encrypted restart failed 30004.8 timeout
+uses newly composed Cloudflare PhoneLLM dialects through authenticated HTTP, rotation and encrypted restart failed 37.1 403-vs-200
+uses newly composed Fireworks dialects through authenticated HTTP, rotation and encrypted restart passed 2249.6 None
+uses newly composed Kimi dialects through authenticated HTTP, rotation and encrypted restart passed 2382.3 None
+uses newly composed Hugging Face dialects through authenticated HTTP, rotation and encrypted restart passed 2627.0 None
