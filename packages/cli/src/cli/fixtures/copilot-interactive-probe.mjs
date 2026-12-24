@@ -188,12 +188,13 @@ try {
       current.once('close', (code, signal) => { clearTimeout(timer); child = undefined; resolve({ code, signal, stdout, stderr }); });
       if (afterSettled) current.stdin.write(input); else current.stdin.end(input);
     });
+    const assertCleanExit = ({ code, signal }) => assert.deepEqual({ code, signal }, { code: 0, signal: null });
     const login = await run(['auth', 'login', 'github-copilot', '--issuer', 'github-copilot']);
-    assert.equal(login.code, 0, JSON.stringify(login)); assert.equal(login.signal, null);
+    assertCleanExit(login);
     if (decisions) {
       const turn = await run(['--approve', '--no-extensions', '-e', 'builtin:codemode', '--no-context-files', '--tools', 'codemode',
         '--provider', 'github-copilot', '--model', model, '--thinking', 'off', '--session-dir', sessions, '--session-id', 'copilot-decisions', '--mode', 'json', 'probe']);
-      assert.equal(turn.code, 0, JSON.stringify(turn)); assert.equal(turn.signal, null);
+      assertCleanExit(turn);
       const journal = await readFile(sessions + '/copilot-decisions.jsonl', 'utf8');
       const guest = journal.trim().split('\n').map(line => JSON.parse(line)).find(record => record.type === 'message' && record.role === 'tool');
       assert(guest && !guest.isError, JSON.stringify(guest));
@@ -213,8 +214,7 @@ try {
       const turn = await run(['--approve', '--no-extensions', '--no-context-files', '--no-tools', '--provider', 'github-copilot', '--model', model,
         '--thinking', 'low', '--session-dir', sessions, '--session-id', 'copilot-warm', '--mode', 'rpc'],
       JSON.stringify({ type: 'prompt', id: 'foreground', message: 'synthetic warm prefix '.repeat(10_000) }) + '\n', refresh);
-      assert.equal(turn.code, 0, JSON.stringify({ code: turn.code, signal: turn.signal, stderr: turn.stderr }));
-      assert.equal(turn.signal, null); assert.equal(fixtureError, undefined);
+      assertCleanExit(turn); assert.equal(fixtureError, undefined);
       const bodies = calls.filter(call => call.path === '/v1/messages?beta=true').map(call => JSON.parse(call.body));
       assert.equal(bodies.length, 2); assert.deepEqual(bodies[1], { ...bodies[0], max_tokens: 1 });
       const journal = await readFile(file, 'utf8'), entries = journal.trim().split('\n').map(line => JSON.parse(line));
@@ -222,7 +222,7 @@ try {
       const receipts = entries.filter(row => row.customType === 'provider.cache_warm');
       assert.equal(receipts.length, 1); assert.equal(receipts[0].data.usage.cacheReadTokens, 80_000);
       assert.equal(receipts[0].data.usage.outputTokens, 1); assert.equal(receipts[0].data.usage.costUsd, undefined);
-      const logout = await run(['auth', 'logout', 'github-copilot']); assert.equal(logout.code, 0, JSON.stringify(logout)); await absent();
+      const logout = await run(['auth', 'logout', 'github-copilot']); assertCleanExit(logout); await absent();
       assert.deepEqual(calls.map(call => call.path), ['/login/device/code', '/login/oauth/access_token', '/copilot_internal/v2/token', '/models', '/v1/messages?beta=true', '/v1/messages?beta=true']);
       for (const secret of secrets) assert(!(JSON.stringify([login, turn, logout]) + journal).includes(secret));
     } else if (privateMode) {
@@ -283,7 +283,7 @@ try {
       const blocks = redact(indexed ? indexedCopilotArchiveBlocks(row.seed.blocks) : row.seed.blocks);
       const finalBlocks = blocks.filter(block => block.type !== 'tool_call' && (!gemini4 || block.type !== 'reasoning'));
       const bodies = () => calls.filter(call => ['/responses', '/chat/completions', '/v1/messages?beta=true'].includes(call.path)).map(call => JSON.parse(call.body));
-      const first = await run(args(false, 'probe'), input('probe')); assert.equal(first.code, 0, JSON.stringify(first)); assert.equal(first.signal, null);
+      const first = await run(args(false, 'probe'), input('probe')); assertCleanExit(first);
       if (mode === 'print') assert.equal(first.stdout, blocks.filter(block => block.type === 'text').map(block => block.text).join('') + '\n');
       else assert.equal(first.stdout.trim().split('\n').map(line => JSON.parse(line)).filter(record => record.type === 'message_end' && record.message?.role === 'assistant' && record.message.api === row.api).length, 2);
       assert.equal(bodies().length, 2); assert.deepEqual(history(bodies()[1]), expected(false)); assert.equal(await readFile(effects, 'utf8'), 'effect\n');
@@ -305,7 +305,7 @@ try {
       for (const complete of [false, true]) {
         const file = cwd + '/' + (complete ? 'complete' : 'ordinary') + '.json';
         const exported = await run(['export', '--session', journalFile, '--session-dir', sessions, '--format', 'json', '--output', file, '--approve', ...(complete ? ['--include-opaque-continuations'] : [])]);
-        assert.equal(exported.code, 0, JSON.stringify(exported)); assert.equal(exported.signal, null);
+        assertCleanExit(exported);
         const bytes = await readFile(file, 'utf8'); assert.equal(bytes.includes('opaque-'), complete); assert.equal(bytes.includes('thinkingSignature'), complete);
         if (row.api === 'openai-responses') assert.equal(bytes.includes('textSignature'), complete);
         assert.equal((await stat(file)).mode & 0o777, 0o600); exports.push(bytes, JSON.stringify(exported)); assert.equal(await readFile(journalFile, 'utf8'), journal);
@@ -319,7 +319,7 @@ try {
         const slot = 'provider:github-copilot', raw = JSON.parse(store.get(slot));
         await store.set(slot, JSON.stringify({ ...raw, expiresAt: Date.now() - 1000 }));
       } else await credentials.setOAuth('github-copilot', { ...current.credential, expiresAt: 1 });
-      const resumed = await run(args(true, 'continue'), input('continue')); assert.equal(resumed.code, 0, JSON.stringify(resumed)); assert.equal(resumed.signal, null);
+      const resumed = await run(args(true, 'continue'), input('continue')); assertCleanExit(resumed);
       assert.equal(exchanges, 2);
       const refreshed = reader(); await refreshed.load();
       const durable = await refreshed.resolve('github-copilot', { env: {}, subscriptionProvider: 'github-copilot', now: 0 });
@@ -391,7 +391,7 @@ try {
         await refreshed.setOAuth('github-copilot', { ...durable.credential, accessToken: replacementToken, refreshToken: replacementGrant });
         replaced = true;
         replacedRun = await run(args(true, 'replacement'), input('replacement'));
-        assert.equal(replacedRun.code, 0, JSON.stringify(replacedRun)); assert.equal(replacedRun.signal, null);
+        assertCleanExit(replacedRun);
         assert.equal(bodies().length, turnCount + 1);
         assert.equal(calls.at(-1).authorization, `Bearer ${replacementToken}`);
         const history = bodies().at(-1).messages;
@@ -400,7 +400,9 @@ try {
         assert(!(await readFile(journalFile, 'utf8')).includes(replacementToken));
       }
       const encrypted = await readFile(agent + '/credentials.enc', 'utf8'); assert.equal((await stat(agent + '/credentials.enc')).mode & 0o777, 0o600);
-      const logout = await run(['auth', 'logout', 'github-copilot']); assert.equal(logout.code, 0); await absent();
+      const logout = await run(['auth', 'logout', 'github-copilot']);
+      assertCleanExit(logout);
+      await absent();
       const count = calls.length, withdrawn = await run(args(true, 'withdrawn'), input('withdrawn')); assert.notEqual(withdrawn.code, 0); assert.equal(withdrawn.signal, null);
       assert.equal(calls.length, count); assert.equal(privateTurns, turnCount + Number(gemini4)); assert.equal(await readFile(effects, 'utf8'), 'effect\n');
       const publicOutput = JSON.stringify([login, first, resumed, replacedRun, logout, withdrawn]); assert(!publicOutput.includes('opaque-')); assert(!publicOutput.includes('thinkingSignature')); assert(!publicOutput.includes('textSignature'));
@@ -429,7 +431,7 @@ try {
       '--thinking', 'off', '--session-dir', sessions, '--session-id', 'copilot-terminal', ...(mode === 'print' ? ['--print'] : ['--mode', mode]), ...(mode === 'rpc' ? [] : ['probe'])];
     const input = mode === 'rpc' ? JSON.stringify({ type: 'prompt', id: 'copilot', message: 'probe' }) + '\n' : '';
     const turn = await run(args, input);
-    assert.equal(turn.code, 0, JSON.stringify(turn)); assert.equal(turn.signal, null);
+    assertCleanExit(turn);
     if (mode === 'print') assert.equal(turn.stdout, 'ok\n');
     else assert(turn.stdout.trim().split('\n').map(line => JSON.parse(line)).some(record => record.type === 'message_end'
       && record.message?.role === 'assistant' && record.message.provider === 'github-copilot' && record.message.api === 'openai-responses'));
@@ -446,7 +448,7 @@ try {
     }
     assert.equal((await stat(agent + '/credentials.enc')).mode & 0o777, 0o600);
     const encrypted = await readFile(agent + '/credentials.enc', 'utf8');
-    const logout = await run(['auth', 'logout', 'github-copilot']); assert.equal(logout.code, 0, JSON.stringify(logout));
+    const logout = await run(['auth', 'logout', 'github-copilot']); assertCleanExit(logout);
     await absent();
     const withdrawn = await run(args, input); assert.notEqual(withdrawn.code, 0); assert.equal(withdrawn.signal, null);
     for (const secret of secrets) assert(!(JSON.stringify([login, turn, logout, withdrawn]) + journal + encrypted).includes(secret));

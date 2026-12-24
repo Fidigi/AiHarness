@@ -1,0 +1,75 @@
+make test-accessibility; Make exit 2
+sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c
+sha256:fe99692434a48ead5be9d138b70262bc9d965a216dbdad57edd104a1af612112
+==> container-state.json <==
+{"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-23T18:41:27.99085511Z","FinishedAt":"2026-12-23T18:42:27.109644194Z"}
+
+==> session-result.json <==
+{"phase":"tests","exitCode":1}
+{
+  "types": {
+    "code": 0,
+    "signal": null
+  },
+  "controls": {
+    "code": 0,
+    "signal": null
+  },
+  "browser": {
+    "code": 1,
+    "signal": null
+  },
+  "audio": {
+    "frames": 1179786,
+    "sampleRate": 22050,
+    "channels": 1,
+    "nonzeroSamples": 761520,
+    "recorderExit": {
+      "code": 0,
+      "signal": null
+    },
+    "controlledStop": true,
+    "ok": true
+  },
+  "status": 1,
+  "scope": "Automated Linux Chromium/Orca only; not human usability or NVDA/VoiceOver qualification"
+}41d457a7e01f140eab1232af35e4b52d6e5c36424873cc2599ac3770b2db1768  report.json
+86fb8139b79e808c543dafda3866e343c816194ec7a04ba47877c0f7eae6a1d4  run.log
+3e98d53a322d879df016566e811010c013eef1d5b27151d9a2aa7332609eb8d1  orca-debug.log
+672a953ba30555d3cb17beba615d1fa7b08c98f18816e3458bed209426b6bc5c  speech-log/speech-dispatcher.log
+35aae3ce2c53c4a00bff27b70bc360c1318f4234f5fa447c424ecbb2eb78a23d  results/settings-Settings-native-z-e865e-ep-Discard-and-focus-return/models-context-200.png
+9b48cb6ee04980512633a7f050b257119c31ca9234636a56bcb76ef665199c7b  results/settings-Settings-native-z-e865e-ep-Discard-and-focus-return/native-zoom-menu.png
+259222d35fbc39a438ffcd34173a34fa42f89b7a0a0a20ebfaa493c4de330b10  results/settings-Settings-native-z-e865e-ep-Discard-and-focus-return/theme-options-200.png
+417:          "title": "Settings: native-zoom category/context navigation, Keep/Discard and focus return",
+431:                  "status": "failed",
+432:                  "duration": 0,
+434:                    "message": "Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)"
+438:                      "message": "Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)"
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-23T18:41:31.868Z",
+    "duration": 53129.733,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}
+Native-zoom Settings case
+{
+  "nativeZoom": "Zoom: 200%",
+  "nativeZoomMenu": true,
+  "visited": 301
+}
+18:42:19.543990 - SPEECH OUTPUT: 'Behavior link.'{'established': False}
+[Wed Dec 23 18:42:22 2026 : 976204] speechd:     Command sent to output module: |<speak><mark name="0:8"/>Behavior <mark name="9:14"/>link.<mark name="__spd_0"/></speak>| (0)
+[Wed Dec 23 18:42:22 2026 : 976225] speechd:     Reply from output module: |200 OK SPEAKING
+  ✓  1 tests/desktop-accessibility/conversation-zoom.spec.ts:24:3 › Chat en: native 200% Files Escape, draft and targeted Stop (6.2s)
+  ✓  2 tests/desktop-accessibility/conversation-zoom.spec.ts:146:3 › Files en: source stays readable beside the notice at native 200% (4.8s)
+  ✓  3 tests/desktop-accessibility/conversation-zoom.spec.ts:24:3 › Chat fr: native 200% Files Escape, draft and targeted Stop (5.1s)
+  ✓  4 tests/desktop-accessibility/conversation-zoom.spec.ts:146:3 › Files fr: source stays readable beside the notice at native 200% (4.9s)
+  ✓  5 tests/desktop-accessibility/settings.spec.ts:13:1 › environment: native 200% zoom and real Orca synthesis (4.3s)
+  ✓  6 tests/desktop-accessibility/settings.spec.ts:39:1 › Settings desktop: native reader navigation, history, reload and clean dismissal (8.4s)
+  ✘  7 tests/desktop-accessibility/settings.spec.ts:89:1 › Settings: native-zoom category/context navigation, Keep/Discard and focus return (0ms)
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+  6 passed (53.1s)

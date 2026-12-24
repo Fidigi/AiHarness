@@ -1,0 +1,48 @@
+# Read only public test identity, terminal states and action timings, not API content.
+import json,zipfile,collections
+from pathlib import Path
+
+def load(name):return json.loads(Path(name).read_text())
+def outcomes(name):
+    rows=load(name)['cases']
+    table={(r['file'],r['id'],r['name'],r['mode']):r for r in rows}
+    assert len(rows)==len(table)
+    return table
+prior=outcomes('previous.json')
+parity=outcomes('parity.json')
+focused=outcomes('cli/outcomes.json')
+account=load('cli/accounting.json')
+assert account['attempt']==load('cli/outcomes.json')['attempt'] and account['complete'] and not account['hasFailures']
+counts=collections.Counter(r['state'] for r in focused.values())
+assert counts==account['nativeDispositions']=={'passed':8,'skipped':129}
+print('CLI',account['attempt']['invocationId'],dict(counts))
+for key,row in focused.items():
+    if row['state']=='passed':
+        assert key in prior and row['nativeDiagnostic']['retryCount']==row['nativeDiagnostic']['repeatCount']==0
+        print('CLI passed',key[1],key[2])
+for key,row in prior.items():
+    if row['state']!='failed':continue
+    print('Previous Root failure',key[1],key[2], 'separate Parity:',parity.get(key,{}).get('state'), 'separate focused CLI:',focused.get(key,{}).get('state'))
+    assert (parity if 'installed-executable' in key[0] else focused)[key]['state']=='passed'
+
+def cases(suites):
+    for s in suites:
+        yield from cases(s.get('suites',[]))
+        for spec in s['specs']:
+            for t in spec['tests']:yield spec,t
+report=load('browser/focused/report.json')
+for s,t in cases(report['suites']):
+    assert t['status']=='expected' and len(t['results'])==1
+    r=t['results'][0]
+    assert r['status']=='passed' and r['retry']==0
+    path=next(a['path'] for a in r['attachments'] if a['name']=='trace')
+    print('Browser passed',s['id'],s['file'],s['title'])
+    trace=Path('browser')/Path(path).parent.name/'trace.zip'
+    with zipfile.ZipFile(trace) as z:
+        assert z.testzip() is None
+        if not s['file'].startswith('native-session-links'):continue
+        rows=[json.loads(line) for line in z.read('1-trace.trace').splitlines()]
+        start=next(e for e in rows if e['type']=='before' and e['method']=='expect' and e['params'].get('selector')=='.workspace-button')
+        end=next(e for e in rows if e['type']=='after' and e['callId']==start['callId'])
+        assert not end.get('error') and start['params']['timeout']==5000
+        print('workspace button visibility assertion (ms)',round(end['endTime']-start['startTime'],1))

@@ -1,0 +1,28 @@
+# Read only native status metadata, not subprocess streams or credentials.
+from collections import Counter
+from pathlib import Path
+import json
+
+def key(f,r): return f,r['id'],r['name'],r['mode']
+previous={key(r['file'],r):r['state'] for r in json.loads(Path('original.json').read_text())['cases']}
+for role in ('cli','installed'):
+    def read(name):return json.loads(Path(role,name+'.json').read_text())
+    a,o,c,e,v=map(read,['accounting','outcomes','container','export','vitest'])
+    events=[json.loads(line) for line in Path(role,'progress.jsonl').read_text().splitlines()]
+    assert a['attempt']==o['attempt']==events[0]['attempt'] and a['attempt']['contextValid']
+    assert a['runnerExitCode']==c['exitCode']==e['finalExitCode']==e['runnerExitCode']==0
+    assert c['status']=='exited' and not c['oomKilled'] and c['imageId']==Path('image.txt').read_text().strip()
+    assert not e['accountingFailed'] and not e['exportFailed'] and a['complete'] and not a['hasFailures']
+    assert o['unhandledErrors']==events[-1]['unhandledErrors']==0 and events[-1]['kind']=='run-end-observed'
+    assert all(m['state']=='passed' for m in o['modules'])
+    plan=Counter(key(ev['file'],r) for ev in events if ev['kind']=='collected' for r in ev['cases'])
+    assert plan==Counter(key(r['file'],r) for r in o['cases']) and len(plan)==len(o['cases'])==v['numTotalTests']
+    assert v['success'] and a['nativeDispositions']==Counter(r['state'] for r in o['cases'])
+    passed=[r for r in o['cases'] if r['state']=='passed']
+    assert len(passed)==v['numPassedTests']==(59 if role=='cli' else 3)
+    assert all(r['nativeDiagnostic']['retryCount']==r['nativeDiagnostic']['repeatCount']==0 for r in passed)
+    assert Counter((r['file'],r['name']) for r in passed)==Counter((m['name'],' > '.join([*t['ancestorTitles'],t['title']])) for m in v['testResults'] for t in m['assertionResults'] if t['status']=='passed')
+    print(role,a['attempt']['invocationId'],c['imageId'],a['nativeDispositions'],'accounting and export complete, zero retries and repeats on passes')
+    for r in passed:
+        k=key(r['file'],r)
+        if role=='installed' or previous.get(k)=='failed':print(k[1],k[2],'0387dc55 Root:',previous.get(k),'focused: passed')

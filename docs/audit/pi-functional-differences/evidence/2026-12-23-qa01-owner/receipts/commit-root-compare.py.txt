@@ -1,0 +1,33 @@
+# Compare identity, never transfer a verdict from one invocation to another.
+from pathlib import Path
+from collections import Counter
+import json
+
+def load(name): return json.loads(Path(name).read_text())
+def key(test): return tuple(test[k] for k in ('file','id','name','mode'))
+def records(folder):
+    report=load(folder+'/outcomes.json')
+    states={key(t):t['state'] for t in report['cases']}
+    assert len(states)==len(report['cases'])
+    print(folder,report['attempt']['invocationId'],dict(Counter(states.values())))
+    return states
+root=records('root')
+parity=records('parity')
+focused=records('focused')
+missing={key(case) for case in load('root/accounting.json')['unreportedCases']}
+assert len(missing)==22 and missing=={k for k,s in root.items() if s=='pending'}
+assert set(focused)=={k for k in root if k[0]=='/app/packages/core/src/tools/codemode.test.ts'}
+assert missing<=focused.keys() and len(focused)==28 and all(s=='passed' for s in focused.values())
+report=load('focused/outcomes.json')
+a=load('focused/accounting.json')
+assert a['complete'] and not a['hasFailures'] and a['attempt']==report['attempt']
+assert a['attempt']!=load('root/outcomes.json')['attempt']
+assert load('root/container.json')['imageId']==load('focused/container.json')['imageId']
+assert all(t['nativeDiagnostic']['retryCount']==t['nativeDiagnostic']['repeatCount']==0 for t in report['cases'])
+assert load('focused/export.json')['exportFailed'] is False
+print('Unreported in Root, passed only in the separate Codemode file selection:')
+for k in sorted(missing):print(k[1],k[2])
+assert parity.keys()<=root.keys()
+print('Same-image parity and Root transitions:',dict(Counter((s,root[k]) for k,s in parity.items())))
+for k,s in parity.items():
+    if s!=root[k]:print(k[1],s,root[k],k[2])

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$(realpath "$0")")"
+img=ai-harness:qa01-preview-owner
+test "$(docker image inspect -f '{{.Id}}' "$img")" = sha256:eff594652fd1a3537a98b6df0d216a9647242d9d13c2ba95e4f85e9ca2469471
+test "$(docker network inspect qa01-a-isolated -f '{{.Internal}}')" = true
+test ! -e actions.txt
+for arm in asynchronous synchronous; do
+  cp locale-original.ts "$arm.ts"
+  printf '\n// Disposable source-host diagnostic; delay only the second document.\nif (sessionStorage.getItem("qa01-visit") === "1") {\n' >> "$arm.ts"
+  if [[ $arm == asynchronous ]]; then
+    printf '  await new Promise(resolve => setTimeout(resolve, 8000));\n' >> "$arm.ts"
+  else
+    printf '  const end = performance.now() + 8000;\n  while (performance.now() < end) { /* bounded main-thread hold */ }\n' >> "$arm.ts"
+  fi
+  printf '}\nsessionStorage.setItem("qa01-visit", "1");\n' >> "$arm.ts"
+  sha256sum "$arm.ts" >> actions.txt
+done
+for arm in asynchronous synchronous; do
+  c=$(docker create --init --network qa01-a-isolated --name "qa01-entry-$arm" --shm-size=1g -e PLANTUML_OFFLINE=1 -e CI=true -e PLAYWRIGHT_JSON_OUTPUT_NAME=/tmp/result.json "$img" node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test e2e/settings-drafts.spec.ts --grep 'Settings close protects credential and scoped-default drafts: 390px fr' --workers=1 --retries=0 --reporter=list,json --update-snapshots=none)
+  docker cp "$arm.ts" "$c":/app/packages/web/src/components/settings-locale-fr.ts
+  rc=0; docker start -a "$c" > "$arm.log" 2>&1 || rc=$?
+  echo "$arm attach $rc" >> actions.txt
+  docker inspect -f '{{.Name}} {{.Image}} {{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}} {{.State.StartedAt}} {{.State.FinishedAt}}' "$c" >> actions.txt
+  for src in /app/test-results /tmp/result.json; do
+    rc=0; docker cp "$c":"$src" "$arm-${src##*/}" || rc=$?
+    echo "$arm export $src $rc" >> actions.txt
+  done
+  docker rm "$c" >/dev/null
+done

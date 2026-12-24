@@ -1,0 +1,146 @@
+2026-12-23T18:40:29Z 0387dc55 types exit 0; prior qualification has terminal results
+2026-12-23T18:40:30Z start architecture
+2026-12-23T18:41:03Z exit architecture 0
+2026-12-23T18:41:04Z start accessibility
+2026-12-23T18:42:27Z exit accessibility 2
+2026-12-23T18:42:28Z start full-e2e
+2026-12-23T19:07:32Z exit full-e2e 2
+2026-12-23T19:07:35Z start parity
+2026-12-23T20:17:15Z exit parity 2
+2026-12-23T20:17:18Z start root
+2026-12-23T21:21:59Z exit root 2
+parity report check=1
+2026-12-23T21:22:09Z root make=2
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false
+root report check=0
+06953bfda1b5db6b3585b46cf8dcb2b052e7d66b5ecc114cf3ba6bee70b9cf90  root.log
+15631ac8b5c0c913a87674fe98ec5a244a1bbb93202ec0b4a0245a19f66ec8c3  inputs.sha256
+22cf1d87829931d6693e147d77a1be95961241a51c0dbbb0cff13cd50f3d7f1e  accounting.json
+00f3c44b9495b7adfae0c94184d532d479468ff76f02de152738a7cf2607b783  container.json
+681cb720a44413e48d810d6473e2c2411c444c7d6479b031e8e54e8d38ce8a42  export.json
+69b2c20d136fe81216cd198c5f6000bd9339e69c855e5c4b6752e5f197d7c7ad  outcomes.json
+898ee3df701ace80f27d408e8ec985f2d2726182aa5c451070f1712f95a68137  progress.jsonl
+0abf8ccea53dbc3d2e5be464ed73a9b271b733aebaca34b7ede5b94065ff6ec0  vitest.json
+Reconciliation from the stored native reports (separate inspection image/exit/OOM):
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false
+ca3d99de sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698 c0dd72c1-c6b6-4aea-9e89-85da970add2f
+container exit 1 oomKilled False final 1 accounting complete True export failed False
+unreported files [] unhandled 0 failed modules 3
+Vitest success False modules {'passed': 705, 'failed': 3}
+unique collected identities 12938 terminal {'passed': 12935, 'failed': 3} unreported 0 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 12938 12935 3 0
+/app/packages/cli/src/cli/anthropic-thinking-process.test.ts {'passed': 117, 'failed': 1}
+/app/packages/cli/src/cli/copilot-interactive-process.test.ts {'passed': 18, 'failed': 1}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 481, 'failed': 1}
+f9793511 sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c 425ac016-c4d7-4d89-bcc7-17cf210d7985
+container exit 1 oomKilled False final 1 accounting complete False export failed False
+unreported files [] unhandled 1 failed modules 7
+Vitest success False modules {'passed': 700, 'failed': 7, 'pending': 1}
+pending module /app/packages/core/src/tools/codemode.test.ts observed events [('collected', None, None)]
+unique collected identities 12938 terminal {'passed': 12907, 'failed': 9} unreported 22 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 12938 12907 9 0
+/app/packages/cli/src/cli/anthropic-thinking-process.test.ts {'passed': 117, 'failed': 1}
+/app/packages/cli/src/cli/copilot-interactive-process.test.ts {'passed': 18, 'failed': 1}
+/app/packages/cli/src/cli/minimax-process.test.ts {'passed': 17, 'failed': 1}
+/app/packages/cli/src/cli/nvidia-process.test.ts {'failed': 2, 'passed': 11}
+/app/packages/cli/src/cli/provider-auth-command.test.ts {'passed': 27, 'failed': 1}
+/app/packages/core/src/sdk/public-consumer.test.ts {'passed': 5, 'failed': 1}
+/app/packages/core/src/tools/codemode.test.ts {'passed': 6, 'pending': 22}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 480, 'failed': 2}
+file/id/full name/mode: common 12938 union 12938
+states by invocation in column order: ca3d99de f9793511
+failed passed 992669333_0_104 emitted built-in Anthropic reasoning selection > minimax-cn/MiniMax-M3/RPC projects signed continuation by physical model and edits only the selected entry
+passed failed 992669333_0_31 emitted built-in Anthropic reasoning selection > json: claude-sonnet-5/xhigh reaches the actual built-in payload
+failed passed -331212645_2 native Copilot decisions-json owns login, inference, withdrawal and its selected lifetime
+passed failed -331212645_6 native Copilot private-c-gemini4-rpc owns login, inference, withdrawal and its selected lifetime
+passed failed 1612059727_0_4 emitted CLI MiniMax global/native=false composition > rpc/off conserves physical numeric thinking, windows and A provenance
+passed failed -762095733_0_0 emitted CLI Nvidia composition > deepseek-ai/deepseek-v4.1-flash/print/off/native=false conserves physical effort, windows and C provenance
+passed failed -762095733_0_9 emitted CLI Nvidia composition > deepseek-ai/deepseek-v4.1-flash/rpc/off/native=true conserves physical effort, windows and C provenance
+passed failed -482918916_0_1 actual top-level provider auth CLI > discovers help and rejects unknown/boolean/conflicting options before startup
+passed failed -1857228249_0_5 SDK emitted public package contract > checks positive and rejected public declaration calls using real package exports
+passed failed 989839312_0_361 CLI-RUN-01 genuine locally packed installed executable > preserves public summary transcripts through installed packages (fullscreen/private)
+passed failed 989839312_0_87 CLI-RUN-01 genuine locally packed installed executable > retains private continuation with an extension-default-only key through the installed PATH-bin (minimax-cn/rpc)
+failed passed 989839312_35 dispatches native DeepSeek through installed public declarations and captured C policies
+state transitions {('passed', 'passed'): 12904, ('passed', 'pending'): 22, ('failed', 'passed'): 3, ('passed', 'failed'): 9}
+Separate focused Make file command, exit:
+0
+ace462fdb4b9213899becbf66055eaaaa44ece5833dc18290816a1d1d6a715b7  accounting.json
+fec71b2e3fe96083e2bd612fdede50a8a186fc8b46af226c6969ef61278fd35d  container.json
+47483a3321d36d8414221ea60dbda60878bd9c355a7c0a19bae37e3b024fdb2b  export.json
+e2103e3b3cb042ae0901eba661c0b448823e4512b5fb3f6532311c634250319e  outcomes.json
+757f617e0478769f231bfcd8d4c70351620a419b5ecee370fd63b0803436eaa9  progress.jsonl
+90a4af879a230692751951d77860c36279df11d34d5ff0b8c6f048b49339b566  vitest.json
+==> container.json <==
+{"imageId":"sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-23T21:44:18.691697828Z","finishedAt":"2026-12-23T21:44:25.576082629Z"}
+
+==> export.json <==
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+
+==> accounting.json <==
+{
+  "version": 1,
+  "kind": "unit",
+  "attempt": {
+    "invocationId": "5344db06-00f8-453e-ba00-4825ff886ab2",
+    "contextValid": true,
+    "context": null
+  },
+  "runnerExitCode": 0,
+  "complete": true,
+  "hasFailures": false,
+  "timingsComplete": true,
+  "plannedFiles": [
+    "/app/packages/core/src/tools/codemode.test.ts"
+  ],
+  "unreportedFiles": [],
+  "catalogAuthority": "observed-native-collection",
+  "independentPrebodyCensus": false,
+  "plannedCases": 28,
+  "knownCases": 28,
+  "pairedTerminalCases": 28,
+  "unreportedCases": [],
+  "unexpectedCases": [],
+  "nativeDispositions": {
+    "passed": 28
+  },
+  "unhandledErrors": 0,
+  "failedModules": 0,
+  "bodyEntryProven": false,
+  "skippedAuthority": "native-terminal-disposition-not-body-entry"
+}
+Observed-file comparison (separate inspection image/exit/OOM):
+sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c 0 false
+root 425ac016-c4d7-4d89-bcc7-17cf210d7985 {'passed': 12907, 'failed': 9, 'pending': 22}
+parity 5860a7b3-d178-414d-a9b7-9fcf4620650f {'passed': 527, 'failed': 5}
+focused 5344db06-00f8-453e-ba00-4825ff886ab2 {'passed': 28}
+Unreported in Root, passed only in the separate Codemode file selection:
+1916980150_0_10 bounded QuickJS codemode > rejects key/value/aggregate and UTF-8 store overflow without publishing state
+1916980150_0_11 bounded QuickJS codemode > admits a waiting hosted script using only the tools still authorized at admission
+1916980150_0_12 bounded QuickJS codemode > uses explicit auxiliary TypeSafe authority through the worker without borrowing conversational credentials
+1916980150_0_13 bounded QuickJS codemode > sends host affinity only to admitted native Zen/Go (existing session=true)
+1916980150_0_14 bounded QuickJS codemode > sends host affinity only to admitted native Zen/Go (existing session=false)
+1916980150_0_15 bounded QuickJS codemode > accounts a retired auxiliary call once without publishing its answer into guest state (measured=true)
+1916980150_0_16 bounded QuickJS codemode > accounts a retired auxiliary call once without publishing its answer into guest state (measured=false)
+1916980150_0_17 bounded QuickJS codemode > bridges classifier/image models with stable parent IDs, bounded progress and exact outer accounting
+1916980150_0_18 bounded QuickJS codemode > combines only measured image and reasoning subsets without counting them again
+1916980150_0_19 bounded QuickJS codemode > presents validated guest images under the shared output budget without duplicating model usage
+1916980150_0_20 bounded QuickJS codemode > rechecks nested authority after before:tool hooks (unload), not just before queue dispatch
+1916980150_0_21 bounded QuickJS codemode > rechecks nested authority after before:tool hooks (replace), not just before queue dispatch
+1916980150_0_22 bounded QuickJS codemode > settles outstanding calls as cancelled without late progress or model output
+1916980150_0_23 bounded QuickJS codemode > retains model-only control declarations through dynamic metadata refresh and only/on transitions
+1916980150_0_24 bounded QuickJS codemode > restores only store entries on the active branch, including empty-store deletion
+1916980150_0_25 bounded QuickJS codemode > keeps codemode inactive by default, honors only mode and read-only policy for nested calls
+1916980150_0_26 bounded QuickJS codemode > cancels before VM startup even when an indirect source ignores cancellation
+1916980150_0_27 bounded QuickJS codemode > persists successful authenticated store metadata through the common tool loop
+1916980150_0_6 bounded QuickJS codemode > caps VM memory/stack, source, output, input, calls and nested result sizes
+1916980150_0_7 bounded QuickJS codemode > cancels unawaited and uncooperative nested calls on success, abort and timeout
+1916980150_0_8 bounded QuickJS codemode > retains partial output but rolls back store on failure and redacts nested/output/store values
+1916980150_0_9 bounded QuickJS codemode > counts output separators and redaction expansion before committing store
+Same-image parity and Root transitions: {('passed', 'passed'): 525, ('passed', 'failed'): 2, ('failed', 'passed'): 5}
+989839312_0_87 passed failed CLI-RUN-01 genuine locally packed installed executable > retains private continuation with an extension-default-only key through the installed PATH-bin (minimax-cn/rpc)
+989839312_0_92 failed passed CLI-RUN-01 genuine locally packed installed executable > retains private continuation with an extension-default-only key through the installed PATH-bin (minimax-cn/json/MiniMax-M2.7-highspeed)
+989839312_0_253 failed passed CLI-RUN-01 genuine locally packed installed executable > preserves explicit SSE error/retry boundaries through installed public packages (json/queued)
+989839312_0_295 failed passed CLI-RUN-01 genuine locally packed installed executable > preserves home selectors and template arguments through installed packages (rpc/explicit/allow)
+989839312_0_325 failed passed CLI-RUN-01 genuine locally packed installed executable > retains bounded QuickJS intrinsics through installed public packages (rpc/error)
+989839312_0_361 passed failed CLI-RUN-01 genuine locally packed installed executable > preserves public summary transcripts through installed packages (fullscreen/private)
+989839312_3 failed passed validates installed public provider discovery declarations and keyless based-path runtime with original Anthropic caller tools, scoped strict policy, unsigned results, user images and signed continuation

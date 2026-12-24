@@ -1,0 +1,46 @@
+2026-12-24T08:12:38Z api packages/core/src/security/workspace-manager.test.ts packages/core/src/sessions/side-chat.test.ts packages/core/src/extensions/terminal-component-ownership.test.ts packages/server/src/web-server.test.ts packages/server/src/api/side-chat-http.test.ts packages/server/src/api/terminal-lifecycle-http.test.ts packages/server/src/api/extension-execution-http.test.ts
+2026-12-24T08:13:02Z api exit=0
+2026-12-24T08:13:02Z cli packages/cli/src/cli/terminal-interactions-process.test.ts packages/cli/src/cli/extension-execution-process.test.ts
+2026-12-24T08:14:07Z cli exit=0
+387606345ea6459960793cf179c4b95d42b2a048ee2a2129a3f0c9ef48a64f65  inputs.sha256
+d97fb88e39ad3abce718605db4e8bab601eae01d41188bcd49287895bc3f3891  work.modes
+f12a073c7f93db1756418ab7bc2e742aea2d9837d69fca1b7ef9f32429d57020  owners.sh
+c5332a575e0832b33ea18580e0fb0c708a070d6511b4e2a12fa47cb2afcf0460  verify.py
+022acb353d9fcfcc74bf778152adcb8310e2d10eb07784ac14ce4b059a0f47aa  api.log
+2680f134ff6d9bbe864568629867cc0814e31d270b9a11ab03a7efa0a41ea2da  cli.log
+1798099959879253684 connect qa01-a-isolated fe3c4519705f18e2ef486bef8af694c4cc9ab9842d40cd7c735b1b15d302cc2d
+1798099981792697124 disconnect qa01-a-isolated fe3c4519705f18e2ef486bef8af694c4cc9ab9842d40cd7c735b1b15d302cc2d
+1798099983422540866 connect qa01-a-isolated 7f08b4a51c1fcd5795c20f04d9ace1e04d7b1f492af93483f144f9aaea22b92b
+1798100047765436965 disconnect qa01-a-isolated 7f08b4a51c1fcd5795c20f04d9ace1e04d7b1f492af93483f144f9aaea22b92b
+1798099959887638500 start aiharness-test-unit-qa01-commit-focus-portable-api fe3c4519705f18e2ef486bef8af694c4cc9ab9842d40cd7c735b1b15d302cc2d
+1798099981800907800 die aiharness-test-unit-qa01-commit-focus-portable-api fe3c4519705f18e2ef486bef8af694c4cc9ab9842d40cd7c735b1b15d302cc2d
+1798099983431086600 start aiharness-test-unit-qa01-commit-focus-portable-cli 7f08b4a51c1fcd5795c20f04d9ace1e04d7b1f492af93483f144f9aaea22b92b
+1798100047772831700 die aiharness-test-unit-qa01-commit-focus-portable-cli 7f08b4a51c1fcd5795c20f04d9ace1e04d7b1f492af93483f144f9aaea22b92b
+Original reports and receipts
+608010558f91bfd3f77231e10d35a5d545434ce8d829cb02d708adfaf79210c2  work/unit-test-results/qa01-commit-focus-portable-api/accounting.json
+3407f2a951bba04a1cd98b3594f3841ca121dbc94deaffb353f2b1195587db92  work/unit-test-results/qa01-commit-focus-portable-api/container.json
+47483a3321d36d8414221ea60dbda60878bd9c355a7c0a19bae37e3b024fdb2b  work/unit-test-results/qa01-commit-focus-portable-api/export.json
+17a292c80afd8315212c5d4fefcfe95ec7a53c69ad5e59851e38cc4620bbe7ff  work/unit-test-results/qa01-commit-focus-portable-api/outcomes.json
+f8673686795abfeab99f7d8cce7d4c6846e4d16103fbb6af355540964a0a6145  work/unit-test-results/qa01-commit-focus-portable-api/progress.jsonl
+ff8c517c846effa4e7ccfc2bbe56d5ff76597e9048e7bec67e9fabf69290017f  work/unit-test-results/qa01-commit-focus-portable-api/vitest.json
+50676353c6446e7d184ac7f8d89fea59c9246ed59ce8faaf5bd9a8aacf744fcf  work/unit-test-results/qa01-commit-focus-portable-cli/accounting.json
+09e7c8aeb05b102dba2b19ed98ca3d1ad6dc9b15ce16cc8a59f8a2ffaab748bd  work/unit-test-results/qa01-commit-focus-portable-cli/container.json
+47483a3321d36d8414221ea60dbda60878bd9c355a7c0a19bae37e3b024fdb2b  work/unit-test-results/qa01-commit-focus-portable-cli/export.json
+54dfabaa382212df8ffc7ba2b6503314bbb36576758bab77be59c160709bf915  work/unit-test-results/qa01-commit-focus-portable-cli/outcomes.json
+6ee161b877374f44c6ec3a180a1536db4d6fdff9951d181e8eb59cc78c5a09fe  work/unit-test-results/qa01-commit-focus-portable-cli/progress.jsonl
+ad29a478770d16df81e2c21cbf41940e7c24dcc263dca0b9ee5e1971788d42ec  work/unit-test-results/qa01-commit-focus-portable-cli/vitest.json
+Read-only verification
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false
+api acc005c3-1f01-42a1-91ef-f445fadbaee7 {'imageId': 'sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10', 'status': 'exited', 'exitCode': 0, 'oomKilled': False, 'startedAt': '2026-12-24T08:12:39.786926934Z', 'finishedAt': '2026-12-24T08:13:01.706981481Z'} {'runnerExitCode': 0, 'finalExitCode': 0, 'report': 'copied', 'outcomes': 'copied', 'progress': 'copied', 'accounting': 'copied', 'accountingFailed': False, 'exportFailed': False} {'passed': 102}
+same identities as 47aa870a; complete accounting/export; no retries, repeats or unhandled errors
+10 /app/packages/core/src/extensions/terminal-component-ownership.test.ts
+4 /app/packages/core/src/security/workspace-manager.test.ts
+3 /app/packages/core/src/sessions/side-chat.test.ts
+38 /app/packages/server/src/api/extension-execution-http.test.ts
+2 /app/packages/server/src/api/side-chat-http.test.ts
+2 /app/packages/server/src/api/terminal-lifecycle-http.test.ts
+43 /app/packages/server/src/web-server.test.ts
+cli 949c013d-53bc-429d-b0ed-4507adaec9c6 {'imageId': 'sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10', 'status': 'exited', 'exitCode': 0, 'oomKilled': False, 'startedAt': '2026-12-24T08:13:03.336870566Z', 'finishedAt': '2026-12-24T08:14:07.65511861Z'} {'runnerExitCode': 0, 'finalExitCode': 0, 'report': 'copied', 'outcomes': 'copied', 'progress': 'copied', 'accounting': 'copied', 'accountingFailed': False, 'exportFailed': False} {'passed': 38}
+same identities as 47aa870a; complete accounting/export; no retries, repeats or unhandled errors
+34 /app/packages/cli/src/cli/extension-execution-process.test.ts
+4 /app/packages/cli/src/cli/terminal-interactions-process.test.ts

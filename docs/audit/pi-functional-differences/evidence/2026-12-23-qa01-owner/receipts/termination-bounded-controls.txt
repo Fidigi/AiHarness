@@ -1,0 +1,59 @@
+Original forced channel marker:
+sha256:f86a95b59540a41711a710e5b84bf215a38121afdc0171864f0dd0d7ad706753 exit=1 oom=false 2026-12-23T21:49:50.605706576Z
+channel marker disclosed
+    at file:///app/packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs:322:84
+  actual: null,
+Revised controls (expected failures, network none):
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exit=1 oom=false 2026-12-23T21:52:00.997022265Z
+channel marker absent
+    at file:///app/packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs:322:77 {
+  actual: { code: null, signal: 'SIGTERM' },
+copilot-code
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exit=1 oom=false 2026-12-23T21:52:05.165503552Z
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++   code: 17,
+-   code: 0,
+    signal: null
+    at file:///app/packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs:404:7
+  code: 'ERR_ASSERTION',
+  actual: { code: 17, signal: null },
+copilot-term
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exit=1 oom=false 2026-12-23T21:52:09.281364868Z
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++   code: null,
++   signal: 'SIGTERM'
+-   code: 0,
+-   signal: null
+    at file:///app/packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs:404:7
+  code: 'ERR_ASSERTION',
+  actual: { code: null, signal: 'SIGTERM' },
+summary-code
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exit=1 oom=false 2026-12-23T21:52:19.998582222Z
+Error: New summary fixture observation deadline exceeded. PTY exit: {"exitCode":17,"signal":0}
+    at async file:///app/packages/cli/src/cli/fixtures/summary-transcript-probe.mjs:139:48
+summary-term
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exit=1 oom=false 2026-12-23T21:52:30.707007455Z
+Error: New summary fixture observation deadline exceeded. PTY exit: {"exitCode":0,"signal":15}
+    at async file:///app/packages/cli/src/cli/fixtures/summary-transcript-probe.mjs:139:48
+Raw control hashes
+d1e55ba8eb24229d3faa7cd808a2e6508e36ad1bd8d901b8a6a3ce56f334d622  bounded-channel.log
+2a0bc61b0d2e2cdbc112311005bd201db681b4131ac1ec34e4878a5730889677  restricted/copilot-code.log
+75ec8c993c3fae67560e65f0d77c19ae6183625e7b1b3bb253de0e4002244191  restricted/copilot-term.log
+e13b486d09b3560c99b039e0f719b061a6836946ecf25776fa34cd0ac763e010  restricted/summary-code.log
+b21c4fce6c46ae7697594f485f3224ce005a72e97192fd1b8dee2504a2be892a  restricted/summary-term.log
+Final input and image manifests
+06fd866bff8f97c88169466f104df49d76d4ba5846e6f1eb10daa62a2ab664a4  inputs.sha256
+27c52f2e98db3cefba9163cd0ed0ee935b6502b44c11e0becb19b219d8493ba9  dist.sha256
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10
+619c619
+< ca39316f4de3a8ddcb8032cdca5714046578ba8087f8aade16d201728bab84ed  packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs
+---
+> d2a97022f13c433e5bc9185aac5cba175198f024a76484fb7e5b96399b0233ec  packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs
+652c652
+< 53470b858ddd2a1b8be1b05a93a76380f83cd37296d11d58495595a41b1a1903  packages/cli/src/cli/fixtures/summary-transcript-probe.mjs
+---
+> 7cab6cf5bcb8792881696095432e2e6016863ad57f0098579a1de75a351dc307  packages/cli/src/cli/fixtures/summary-transcript-probe.mjs
+1844 dist.sha256
+#10 46.73 Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+#19 0.985 ℹ pass 10
+#22 13.17 ℹ pass 130

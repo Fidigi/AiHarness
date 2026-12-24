@@ -1,0 +1,117 @@
+2026-12-24T07:38:31Z
+2026-12-23T21:50:44Z start types
+2026-12-23T21:52:25Z exit types 0
+2026-12-23T21:52:26Z start cli
+2026-12-23T21:54:12Z exit cli 0
+2026-12-23T21:54:13Z start installed
+2026-12-23T21:55:20Z exit installed 0
+==> architecture.start <==
+2026-12-24T07:35:31Z
+
+==> architecture.end <==
+2026-12-24T07:36:06Z
+
+==> architecture.exit <==
+0
+ℹ pass 8
+  "errors": []
+cb6f0ce62426319271f15bce766ec8da444f144574cd05122b9a5c5148765147  types.log
+4e165da14add7dba459a87659feef2adeef1c0ba71c4f975db2c0dd53689807b  architecture.log
+12714b69cf3185d490c93f47421ce340fc6fcec1e45eb7d06539c36cba2200c6  cli.log
+89047fbfc78149f4dbc50aed7a2f7abbe45d90ac3c4f6485bdf79adeca9c86b3  installed.log
+Owner cli:
+f948d124c9fdd95f19ddafa0338cdfaf0884eb575a65b5b58535ac4c261fdc0d  accounting.json
+21d0253569c525c70fe9275a0686a0d5c53b1d89881afdba0afb9a1934e7c848  container.json
+47483a3321d36d8414221ea60dbda60878bd9c355a7c0a19bae37e3b024fdb2b  export.json
+d5100ca7cdd96121f68a75f5d40da0995dddf4fd304a11b5915979e16968ca16  outcomes.json
+30c55d3511c26fefaf8d9b68adc2c02f22751cfb8f1f11dfcfdee875d4c1641d  progress.jsonl
+9e14045f56b9ff6e5e960b4d5afb65e55c1664e1561d46cf0d1d15c8e28dd941  vitest.json
+==> container.json <==
+{"imageId":"sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-23T21:52:27.675426181Z","finishedAt":"2026-12-23T21:54:11.899920212Z"}
+
+==> export.json <==
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+{
+  "version": 1,
+  "kind": "unit",
+  "attempt": {
+    "invocationId": "ccdc342c-34aa-42eb-a27d-68711e5115ce",
+    "contextValid": true,
+    "context": null
+  },
+  "runnerExitCode": 0,
+  "complete": true,
+  "hasFailures": false,
+  "timingsComplete": true,
+  "plannedFiles": [
+    "/app/packages/cli/src/cli/copilot-interactive-process.test.ts",
+    "/app/packages/cli/src/cli/summary-transcript-process.test.ts"
+  ],
+  "unreportedFiles": [],
+  "catalogAuthority": "observed-native-collection",
+  "independentPrebodyCensus": false,
+  "plannedCases": 59,
+  "knownCases": 59,
+  "pairedTerminalCases": 59,
+  "unreportedCases": [],
+  "unexpectedCases": [],
+  "nativeDispositions": {
+    "passed": 59
+  },
+  "unhandledErrors": 0,
+  "failedModules": 0,
+  "bodyEntryProven": false,
+  "skippedAuthority": "native-terminal-disposition-not-body-entry"
+}
+Owner installed:
+55e589af053c181f7873d94bcafb5831e63d89c687d5535d574ff215c992413b  accounting.json
+ddb05cca83371fc320352ac3493048d35aac6fa10e540849b7b2459670fc0179  container.json
+47483a3321d36d8414221ea60dbda60878bd9c355a7c0a19bae37e3b024fdb2b  export.json
+363872f0cf28f6cc249d3dae628858fc5760694e4e698ba5a39d022c20bd5f13  outcomes.json
+d5c5e12e9043a20923eb2c91c484faa902a8755faa6ba3144081d76aa508e0df  progress.jsonl
+98a270ac6719032677d51cf14d5eae9c446e88cc7ba254b28adc0bbdeb48801f  vitest.json
+==> container.json <==
+{"imageId":"sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-23T21:54:13.893224465Z","finishedAt":"2026-12-23T21:55:19.738690842Z"}
+
+==> export.json <==
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+{
+  "version": 1,
+  "kind": "unit",
+  "attempt": {
+    "invocationId": "780570f7-288d-40e0-80d9-1f6bc32e9b4c",
+    "contextValid": true,
+    "context": null
+  },
+  "runnerExitCode": 0,
+  "complete": true,
+  "hasFailures": false,
+  "timingsComplete": true,
+  "plannedFiles": [
+    "/app/tests/functional-parity/installed-executable.test.ts"
+  ],
+  "unreportedFiles": [],
+  "catalogAuthority": "observed-native-collection",
+  "independentPrebodyCensus": false,
+  "plannedCases": 482,
+  "knownCases": 482,
+  "pairedTerminalCases": 482,
+  "unreportedCases": [],
+  "unexpectedCases": [],
+  "nativeDispositions": {
+    "skipped": 479,
+    "passed": 3
+  },
+  "unhandledErrors": 0,
+  "failedModules": 0,
+  "bodyEntryProven": false,
+  "skippedAuthority": "native-terminal-disposition-not-body-entry"
+}
+Independent report check (image/exit/OOM):
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 0 false
+cli ccdc342c-34aa-42eb-a27d-68711e5115ce sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 {'passed': 59} accounting and export complete, zero retries and repeats on passes
+-331212645_6 native Copilot private-c-gemini4-rpc owns login, inference, withdrawal and its selected lifetime 0387dc55 Root: failed focused: passed
+installed 780570f7-288d-40e0-80d9-1f6bc32e9b4c sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 {'skipped': 479, 'passed': 3} accounting and export complete, zero retries and repeats on passes
+989839312_0_130 CLI-RUN-01 genuine locally packed installed executable > owns native Copilot login and account routing through the installed executable (decisions-json) 0387dc55 Root: passed focused: passed
+989839312_0_134 CLI-RUN-01 genuine locally packed installed executable > owns native Copilot login and account routing through the installed executable (private-c-gemini4-rpc) 0387dc55 Root: passed focused: passed
+989839312_0_361 CLI-RUN-01 genuine locally packed installed executable > preserves public summary transcripts through installed packages (fullscreen/private) 0387dc55 Root: failed focused: passed

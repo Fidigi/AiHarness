@@ -1,0 +1,54 @@
+2026-12-23T20:33:35Z
+Root module checkpoint only. Not a terminal command receipt.
+2026-12-23T20:28:06Z
+/aiharness-test-unit-qa01-commit-focus-0387dc55-root sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c 2026-12-23T20:17:19.408026755Z running
+provider-public.ts 3734 2026-12-23 20:31:11.541501453 +0000
+6a2ff251ceb6512f2c790e0c73187983d303903b83448ce8afb680f6e72f171c  provider-public.ts
+provider-public.mjs 22492 2026-12-23 20:31:13.120806541 +0000
+128ffd32187673d1e87a389e427b64283849fe7a77d71630f20707e2d1ca4b71  provider-public.mjs
+responses-tools-public.ts 3914 2026-12-23 20:31:16.048203370 +0000
+171b2ce2de48f7952a5e3b333d06d0c720a2aab52edc1483c26cea24001f8209  responses-tools-public.ts
+2026-12-23T20:31:16Z
+{"kind":"plan","version":1,"attempt":{"invocationId":"425ac016-c4d7-4d89-bcc7-17cf210d7985","contextValid":true,"context":null}
+{"kind":"hook-observed","event":"start","hook":"beforeAll","file":"/app/tests/functional-parity/installed-executable.test.ts","ownerId":"989839312","observedAt":"2026-12-23T20:17:22.272Z"}
+{"kind":"hook-observed","event":"end","hook":"beforeAll","file":"/app/tests/functional-parity/installed-executable.test.ts","ownerId":"989839312","observedAt":"2026-12-23T20:18:15.156Z"}
+{"kind":"hook-observed","event":"start","hook":"afterAll","file":"/app/tests/functional-parity/installed-executable.test.ts","ownerId":"989839312","observedAt":"2026-12-23T20:33:02.746Z"}
+{"kind":"hook-observed","event":"end","hook":"afterAll","file":"/app/tests/functional-parity/installed-executable.test.ts","ownerId":"989839312","observedAt":"2026-12-23T20:33:02.915Z"}
+{"kind":"module-end-observed","file":"/app/tests/functional-parity/installed-executable.test.ts","state":"failed","observedAt":"2026-12-23T20:33:02.919Z"}
+{"id":"989839312_0_87","name":"CLI-RUN-01 genuine locally packed installed executable > retains private continuation with an extension-default-only key through the installed PATH-bin (minimax-cn/rpc)","mode":"run"}
+{"id":"989839312_0_361","name":"CLI-RUN-01 genuine locally packed installed executable > preserves public summary transcripts through installed packages (fullscreen/private)","mode":"run"}
+[installed-fixture-phase] {"phase":"setup","elapsedMs":51629.13691,"executionBudgetMs":110000,"hookBudgetMs":120000}
+[installed-fixture-phase] {"phase":"cleanup","elapsedMs":280.42232100002}
+ ❯ tests/functional-parity/installed-executable.test.ts (482 tests | 2 failed) 920775ms
+     × retains private continuation with an extension-default-only key through the installed PATH-bin (minimax-cn/rpc) 3821ms
+     × preserves public summary transcripts through installed packages (fullscreen/private) 10742ms
+   ✓ validates installed public provider discovery declarations and keyless based-path runtime with original Anthropic caller tools, scoped strict policy, unsigned results, user images and signed continuation 4517ms
+Separate Parity states for the two case IDs:
+{"file":"/app/tests/functional-parity/installed-executable.test.ts","id":"989839312_0_87","name":"CLI-RUN-01 genuine locally packed installed executable > retains private continuation with an extension-default-only key through the installed PATH-bin (minimax-cn/rpc)","mode":"run","state":"passed","nativeDiagnostic":{"durationMs":7628.751713999984,"startTime":1798053106545,"retryCount":0,"repeatCount":0}}
+{"file":"/app/tests/functional-parity/installed-executable.test.ts","id":"989839312_0_361","name":"CLI-RUN-01 genuine locally packed installed executable > preserves public summary transcripts through installed packages (fullscreen/private)","mode":"run","state":"passed","nativeDiagnostic":{"durationMs":3525.3390770000406,"startTime":1798053535995,"retryCount":0,"repeatCount":0}}
+Read-only fixture stage observation:
+#!/usr/bin/env bash
+# Read-only timestamps on three fixed synthetic fixture outputs.
+set -eu
+c=aiharness-test-unit-qa01-commit-focus-0387dc55-root
+p=$(dirname "$(realpath "$0")")
+test ! -f "$p/root-stage.txt"
+test "$(docker inspect -f '{{.Image}}' "$c")" = sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c
+{
+  date -u +%FT%TZ
+  docker inspect -f '{{.Name}} {{.Image}} {{.State.StartedAt}} {{.State.Status}}' "$c"
+  docker exec "$c" bash -ec '
+    shopt -s nullglob
+    dirs=(/tmp/aih-installed-cli-*/consumer)
+    [[ ${#dirs[@]} = 1 ]]
+    cd "${dirs[0]}"
+    for i in {1..72};do
+      if [[ -f responses-tools-public.ts ]];then break;fi
+      sleep 5
+    done
+    for f in provider-public.ts provider-public.mjs responses-tools-public.ts;do
+      if [[ -f $f && ! -L $f ]];then stat -c "%n %s %y" "$f"; sha256sum "$f";else echo "$f unavailable";fi
+    done
+  '
+  date -u +%FT%TZ
+} > "$p/root-stage.txt"

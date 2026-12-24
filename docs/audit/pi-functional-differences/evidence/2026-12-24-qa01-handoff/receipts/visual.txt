@@ -1,0 +1,223 @@
+Frozen driver hashes
+334b419cf678092c7032d24692859b0ec90af701ced923ec89429d2857b58b7a  combined/qa01-composer-emitted.config.ts
+995760eaeb69f8e3b08ae8f1932df72184e227038ea6082980417d8faa971c41  pair/input/scripts/capture-v2.mjs
+7778762ed24c426b048728e6150bd3d74cba9a1fcda906dbdece05fe4d538fa9  pair/input/scripts/card.mjs
+009b2a58b94ffe7ff365960cd426959f64efc8ae4eb4036c854aacc16adeed33  pair/input/scripts/fixture.mjs
+8acea0d870ba9f495010b316a54c0cec0cfe7a8585009e9660b09269e042a633  pair/input/scripts/native-extension-final.mjs
+5c02f0a54927f2e4f0306b7c4ba37f3e3e63b9756e6a4ea0e5a648af6961229c  pair/input/scripts/phone-workflows.mjs
+0b23b7ced95fc83e6b307d09e451ec8045b07d29d05759e5d5d9b2c370439aa9  pair/input/scripts/pi-extension-final.js
+6af30dc3320dd9799749734e169b706f4b2d0c6ab343a6daaf58a75748620555  pair/input/scripts/plan.json
+dfdeeaa6a1bf4567ff6672e8f2b674848781d2a3168af59a73469f2ced4912f9  plugins/effects/scripts/capture-v2.mjs
+7778762ed24c426b048728e6150bd3d74cba9a1fcda906dbdece05fe4d538fa9  plugins/effects/scripts/card.mjs
+0ff6fe80a98abb032409db5c46b5e8003572b02e4d4693599520fc69ccecf2d0  plugins/effects/scripts/fixture.mjs
+64b8d44ff278baf2ee42b84a2c98cdb83ce19aa6f2e3692033bfe4b03546502b  plugins/effects/scripts/native-card.mjs
+f81b60f4a86031fbda211fdaada232f45a5f93e72564ad8b36c3d6f3599f18bb  plugins/effects/scripts/native-extension-final.mjs
+6dac25a9d2fa73c0d366ac75130e28d1e62ff9d81e18f6b2a9f95e90e11e36a3  plugins/effects/scripts/phone-workflows.mjs
+0b23b7ced95fc83e6b307d09e451ec8045b07d29d05759e5d5d9b2c370439aa9  plugins/effects/scripts/pi-extension-final.js
+6af30dc3320dd9799749734e169b706f4b2d0c6ab343a6daaf58a75748620555  plugins/effects/scripts/plan.json
+6323cff87bfa99c4a32198ad3c3d16bb7940ccb345f7f402b1b2ea37138c45ba  paired.sh
+c065a27414c76c24802f920d26767d43cbc58439528a37b301dc3f563a290505  pair/compare.cjs
+b516275f511b108609dc587ac8e4408046910ce13c2ae0a0caf3e44202f081e1  run.sh
+Original PNG and JSON payloads
+c6f30c4cb4a91ef8905382667a8a19297f0115cb1656c0491dfb481178cc3b5f  pair/data/capture-native-desktop-dark-results.json
+6e1f7603d91d118e34006a8f52b93245896984ce8a2f3f542721c2f59cf536e8  pair/data/capture-native-desktop-light-results.json
+293fe5139943a08bfec0200814e9ddf8387a6c82d4ac67a669d223c85acbc171  pair/data/capture-native-mobile-dark-results.json
+d7263e9f4dc8253a5e3ea080f5c1e16e495ebb437a8ad67e047b26c2af8fddea  pair/data/capture-native-mobile-light-results.json
+de6bfe2183213e1e7566487a901271c911193828e3e2d803d26c03455ec37d77  pair/data/capture-pi-web-desktop-dark-results.json
+e289bd2d3e0841ac24886585c181a4af9877a0fb5468ac28c3563b8b3d2c23f6  pair/data/capture-pi-web-desktop-light-results.json
+1d82be7bc3f38c2dc80f66e9caf856e1199abce239f8381f8ed570d4503e9f9b  pair/data/capture-pi-web-mobile-dark-results.json
+f6ed217be99ffa9b2d91e8bae2b4164d70a79bffda87c3ef01b7d98c4f72c8cf  pair/data/capture-pi-web-mobile-light-results.json
+f352fc28fd97767776f4130d9eabca8de066cdc44210a6e77474fe65ab073486  pair/data/native-desktop-dark-empty-composer.png
+c402ef144b194d3cf701c91cbb83d03fbaa054a4da07fc796d7c889424b52d7c  pair/data/native-desktop-dark-files.png
+58a3f053d192354811d1a3e98d849f4b39f881a651562a3b6fbfd0de9ea1614d  pair/data/native-desktop-dark-history.png
+cb5d792d755d4e05fdad76b58a8651f4e76aa0a1a0f878f78c70a667def9c74f  pair/data/native-desktop-dark-settings.png
+1f792c2decb69554a0fa7e9e3458f69c9be364c1a5279bda8a962401ecafcf47  pair/data/native-desktop-light-empty-composer.png
+27ad4f32e5021244d46cdbd3e25f3cb7fe3cad643be378f7def76b4d9b6c02b7  pair/data/native-desktop-light-files.png
+17e5f66c1f71d066277893ae616b8cc3eafc23bcca38e66211112971bc551ba6  pair/data/native-desktop-light-history.png
+af561d8201160415d8be4548ed26a89e7d9b906e679883752994966d0664612f  pair/data/native-desktop-light-settings.png
+2f6f8700b5840a49d93b10c31b014899d75cf6d6c1c0349120950ba885d26d97  pair/data/native-mobile-dark-empty-composer.png
+414715ba9e97ad678da0dd95f5823a3945c44ffb3b10e3937d3ebec00ac6bff4  pair/data/native-mobile-dark-files.png
+4c37b1a720f1e8ccc36a07118dc55fe3c94301e705720bd036b3a780148d27a1  pair/data/native-mobile-dark-history.png
+3d36099b7b4f1585c8c3835c502a2c1449c5b93b7175b349ad69c52c8808c5c5  pair/data/native-mobile-dark-settings.png
+b8378d6737b442e740c67ae73cd9af90d05ab94c1b4d1155c9b6ec0c65289139  pair/data/native-mobile-light-empty-composer.png
+83379eb4391e63c612213f25c76261fb949299c75804e0025da7a346791a0862  pair/data/native-mobile-light-files.png
+26f2286b7ab87d6d04023b861534b86298c0b439908ef9279bada54ab2d3728c  pair/data/native-mobile-light-history.png
+825f21ed8afbd974c04431ad68369f3bc0ed9b955787386775f029ade98b0936  pair/data/native-mobile-light-settings.png
+a56614c57392ceac9cee115e3e4890cda6ab4ee57d683b0878f24e08e182283b  pair/data/pi-web-desktop-dark-empty-composer.png
+ca7b69934c452217a1c317ebfa3e85c47450e02a8e89f9ed56b2bfb22d50582f  pair/data/pi-web-desktop-dark-files.png
+f0fdc76806ec532b2ad8748a4569b1b251fb2cf09e7838c39013eeb08af0c89b  pair/data/pi-web-desktop-dark-history.png
+8d9dd36be028af8e5f1670b86d1c8461f2922e316ca340d78ef8139bdaef4d9c  pair/data/pi-web-desktop-dark-settings.png
+c8d83497f80e0792515ae7c22f2bfaec6193ecb7b495255d264f97884d6ddb46  pair/data/pi-web-desktop-light-empty-composer.png
+bfd6ebc105464202ec0f6c85e4d9a63a02e4c716b6970b0bd7f6d57b5e63173b  pair/data/pi-web-desktop-light-files.png
+56efdc08020396bc22faba52566edb4910e0998713c024dc4ba6b3884b688d96  pair/data/pi-web-desktop-light-history.png
+60d40eefc555ccc99f99af933b1c6eef62e5b2019eda76f51f9d6f65a8b995c6  pair/data/pi-web-desktop-light-settings.png
+b8cbfa1674621afc3104c319b59e3d912c86425584e764fbfc4fdaecdc39c83b  pair/data/pi-web-mobile-dark-empty-composer.png
+8be1f76c31234e91f7c44192a234e8791200fbd8e17ba735bc2da0792bb2f30c  pair/data/pi-web-mobile-dark-files.png
+e68eb5ace01eec5fdf95688d72c4ee50911512d617c94aab43cd003d929f2e62  pair/data/pi-web-mobile-dark-history.png
+44ce3593a9c1f25056ab7a923e54264d917bb51675f2f545f8b7fb8d0923baba  pair/data/pi-web-mobile-dark-settings.png
+7bd1318944b03c763206b71d42c2d3facc9e665dfcbf39ed099da207c4df937d  pair/data/pi-web-mobile-light-empty-composer.png
+c0ab73eaebfc357b012dc473049f6b26148d3dbab750539f5fdbd8cafd1eeea5  pair/data/pi-web-mobile-light-files.png
+e5e839d0b9e577b34c8d35caa493f10eb6c44af89cffdbe5a83725f423424a4e  pair/data/pi-web-mobile-light-history.png
+5f0d2734ce04345861466ad3da180fe3b1612e2358d8484514e94fd67cd79e1b  pair/data/pi-web-mobile-light-settings.png
+3396b31f54c1c0537f49da73ef90cb657bd307ec0bb58a6f75ad5650d915ddb1  plugins/native-plugin-combined-results/workflow-native-plugin-combined-results.json
+5800da0de4cee54fc38c7273589296a9cac211ad9f722fbbf43cec7b9a80c807  plugins/pi-web-plugin-combined-results/workflow-pi-web-plugin-combined-results.json
+20e28e64662f7893f1c640d1ca7c2ac32b1a14ed9b07dfaa9d683c7df355170f  plugins/native-plugin-combined-results/workflows-native-plugin-combined/plugin-combined-after-stop.png
+50972474a201c7bd5fa579ae8b283801a338238331885f02dcbaf184feb4b13b  plugins/native-plugin-combined-results/workflows-native-plugin-combined/plugin-combined-counter.png
+024b435e0295771f4fff3171eb09159bc7644dcf08a70fc3491eb853def0ba23  plugins/native-plugin-combined-results/workflows-native-plugin-combined/plugin-combined-tool.png
+3167f06a66398de4af67ea0b55830638e8fe1fc1933e522f5fe137f29171f1dd  plugins/pi-web-plugin-combined-results/workflows-pi-web-plugin-combined/plugin-combined-after-stop.png
+a488777f5ee416ece92a84b29671023769fc24e211a7ff216c19a32df4b382da  plugins/pi-web-plugin-combined-results/workflows-pi-web-plugin-combined/plugin-combined-counter.png
+48a08f44005ac261ac730a7dd573c5ea6b6105c38f062cfcad33353336345a94  plugins/pi-web-plugin-combined-results/workflows-pi-web-plugin-combined/plugin-combined-tool.png
+plugins
+native-plugin-combined capture 0
+native-plugin-combined export 0
+pi-web-plugin-combined capture 0
+pi-web-plugin-combined export 0
+/qa01-bounded-native-plugin-combined sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false 2026-12-24T07:49:38.595943514Z 2026-12-24T07:49:42.653779837Z
+/qa01-bounded-pi-web-plugin-combined sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 exited 1 false 2026-12-24T07:49:43.027509932Z 2026-12-24T07:49:57.741884753Z
+pair
+native-mobile-light capture 0
+native-mobile-light export 0
+native-mobile-dark capture 0
+native-mobile-dark export 0
+native-desktop-light capture 0
+native-desktop-light export 0
+native-desktop-dark capture 0
+native-desktop-dark export 0
+pi-web-mobile-light capture 0
+pi-web-mobile-light export 0
+pi-web-mobile-dark capture 0
+pi-web-mobile-dark export 0
+pi-web-desktop-light capture 0
+pi-web-desktop-light export 0
+pi-web-desktop-dark capture 0
+pi-web-desktop-dark export 0
+/qa01-bounded-native-mobile-light sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false 2026-12-24T07:49:58.280381537Z 2026-12-24T07:50:03.563063948Z
+/qa01-bounded-native-mobile-dark sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false 2026-12-24T07:50:03.896838097Z 2026-12-24T07:50:09.147574644Z
+/qa01-bounded-native-desktop-light sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false 2026-12-24T07:50:09.481040264Z 2026-12-24T07:50:17.020088654Z
+/qa01-bounded-native-desktop-dark sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false 2026-12-24T07:50:17.375902754Z 2026-12-24T07:50:24.983845044Z
+/qa01-bounded-pi-web-mobile-light sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 exited 1 false 2026-12-24T07:50:25.362258267Z 2026-12-24T07:50:40.946699684Z
+/qa01-bounded-pi-web-mobile-dark sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 exited 1 false 2026-12-24T07:50:41.451884667Z 2026-12-24T07:50:56.964344105Z
+/qa01-bounded-pi-web-desktop-light sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 exited 1 false 2026-12-24T07:50:57.346369779Z 2026-12-24T07:51:12.510420412Z
+/qa01-bounded-pi-web-desktop-dark sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 exited 1 false 2026-12-24T07:51:12.928880786Z 2026-12-24T07:51:28.023531212Z
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false 2026-12-24T07:51:30.722698139Z 2026-12-24T07:51:31.624167355Z
+Docker events by container; Unix nanoseconds. Both readiness and capture used docker exec; docker cp followed before stop.
+plugins/native-plugin-combined
+1798098579800959000 exec_die exit=0 signal=
+1798098582582442200 exec_die exit=0 signal=
+1798098582618933800 archive-path exit= signal=
+1798098582642246700 kill exit= signal=15
+1798098582749875700 die exit=0 signal=
+plugins/pi-web-plugin-combined
+1798098589428062500 exec_die exit=0 signal=
+1798098597585796000 exec_die exit=0 signal=
+1798098597628825600 archive-path exit= signal=
+1798098597664473900 kill exit= signal=15
+1798098597943967200 die exit=1 signal=
+pair/native-desktop-dark
+1798098618591457800 exec_die exit=0 signal=
+1798098624908730400 exec_die exit=0 signal=
+1798098624944839400 archive-path exit= signal=
+1798098624969993000 kill exit= signal=15
+1798098625083597300 die exit=0 signal=
+pair/native-desktop-light
+1798098610645945600 exec_die exit=0 signal=
+1798098616943668700 exec_die exit=0 signal=
+1798098616980949500 archive-path exit= signal=
+1798098617006333000 kill exit= signal=15
+1798098617150509800 die exit=0 signal=
+pair/native-mobile-dark
+1798098605081487000 exec_die exit=0 signal=
+1798098609072385300 exec_die exit=0 signal=
+1798098609109814500 archive-path exit= signal=
+1798098609134411800 kill exit= signal=15
+1798098609257825000 die exit=0 signal=
+pair/native-mobile-light
+1798098599482649000 exec_die exit=0 signal=
+1798098603485395200 exec_die exit=0 signal=
+1798098603522887700 archive-path exit= signal=
+1798098603548472300 kill exit= signal=15
+1798098603669986600 die exit=0 signal=
+pair/pi-web-desktop-dark
+1798098678678164000 exec_die exit=0 signal=
+1798098687844937500 exec_die exit=0 signal=
+1798098687885012000 archive-path exit= signal=
+1798098687915435000 kill exit= signal=15
+1798098688162960400 die exit=1 signal=
+pair/pi-web-desktop-light
+1798098663105913000 exec_die exit=0 signal=
+1798098672322409700 exec_die exit=0 signal=
+1798098672361694200 archive-path exit= signal=
+1798098672394078700 kill exit= signal=15
+1798098672658114000 die exit=1 signal=
+pair/pi-web-mobile-dark
+1798098647143081700 exec_die exit=0 signal=
+1798098656755933700 exec_die exit=0 signal=
+1798098656800620000 archive-path exit= signal=
+1798098656832599800 kill exit= signal=15
+1798098657091978000 die exit=1 signal=
+pair/pi-web-mobile-light
+1798098631229169200 exec_die exit=0 signal=
+1798098640781020700 exec_die exit=0 signal=
+1798098640827074000 archive-path exit= signal=
+1798098640860043000 kill exit= signal=15
+1798098641117790700 die exit=1 signal=
+{
+  "platform": "native",
+  "browser": "156.0.8078.129",
+  "steps": [
+    {
+      "name": "plugin-combined",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "toolSandbox": "allow-scripts",
+      "panelSandbox": "allow-scripts",
+      "panelSurvivesRunStop": true,
+      "calls": [
+        {
+          "toolResult": false
+        },
+        {
+          "toolResult": true
+        },
+        {
+          "marker": "AUDIT_WAIT_PANEL",
+          "toolResult": false
+        }
+      ]
+    }
+  ]
+}
+{
+  "platform": "pi-web",
+  "browser": "156.0.8078.129",
+  "steps": [
+    {
+      "name": "plugin-combined",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "toolSandbox": "allow-scripts",
+      "panelSandbox": "allow-scripts",
+      "panelSurvivesRunStop": true,
+      "calls": [
+        {
+          "toolResult": false
+        },
+        {
+          "toolResult": true
+        },
+        {
+          "marker": "AUDIT_WAIT_PANEL",
+          "toolResult": false
+        }
+      ]
+    }
+  ]
+}
+Measured geometry hashes (all native roll-up rows by profile, state)
+e777d1a7d6b4470ed1663d2fedfda7f77dbc762e4937db8e87fc489faee014d4  -
+e777d1a7d6b4470ed1663d2fedfda7f77dbc762e4937db8e87fc489faee014d4  -
+Unmodified observations:
+69e79f4295bc9e37f475563fd3fd9556e3a023a89c80ec6d190531d562360416  previous.jsonl
+c19896647a46521bc6930fe6200f15da8f8b4771760262df764993a8b3f4ccbb  pair/metrics.jsonl

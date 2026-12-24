@@ -1,0 +1,148 @@
+QuickJS packages from test image:
+sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c
+139 vendor.sha256
+895cc517c005ee636e95986ce2eff1b28285f08584de2d282a9bbe0d4a637c87  vendor.sha256
+f6b28b2cd6f577bce4d97b82f7409f422a5cc1559c788efc1c20e43d0cb3b66a  compare.cjs
+d8536f61653b2c7862076242b2ee057dddd2ae09002867532867ab082537e251  compare.sh
+Node base, exit, OOM, start, end, network, bytes:
+sha256:c28841b0ec8bf2dcba3c5f5a374eb2c222944107bd5f713789326a826989a93b 0 false 2026-12-23T20:20:12.699529043Z 2026-12-23T20:20:16.567787616Z none 1073741824
+v24.15.0
+d1de76d8edf2fededf6f8b30d244e2c0529ac607923a018283b77e9c74bd932c  /usr/local/bin/node
+0c031dd404df00f2d1ed9491a6590d014e88a50424996e5fd70feff1c931c045  node_modules/@jitl/quickjs-wasmfile-release-sync/dist/emscripten-module.wasm
+verified node 16 1250025000
+sample=1 arm=node exit=0
+verified quickjs 16 1250025000
+sample=1 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=2 arm=quickjs exit=0
+verified node 16 1250025000
+sample=2 arm=node exit=0
+verified node 16 1250025000
+sample=3 arm=node exit=0
+verified quickjs 16 1250025000
+sample=3 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=4 arm=quickjs exit=0
+verified node 16 1250025000
+sample=4 arm=node exit=0
+verified node 16 1250025000
+sample=5 arm=node exit=0
+verified quickjs 16 1250025000
+sample=5 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=6 arm=quickjs exit=0
+verified node 16 1250025000
+sample=6 arm=node exit=0
+verified node 16 1250025000
+sample=7 arm=node exit=0
+verified quickjs 16 1250025000
+sample=7 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=8 arm=quickjs exit=0
+verified node 16 1250025000
+sample=8 arm=node exit=0
+verified node 16 1250025000
+sample=9 arm=node exit=0
+verified quickjs 16 1250025000
+sample=9 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=10 arm=quickjs exit=0
+verified node 16 1250025000
+sample=10 arm=node exit=0
+verified node 16 1250025000
+sample=11 arm=node exit=0
+verified quickjs 16 1250025000
+sample=11 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=12 arm=quickjs exit=0
+verified node 16 1250025000
+sample=12 arm=node exit=0
+verified node 16 1250025000
+sample=13 arm=node exit=0
+verified quickjs 16 1250025000
+sample=13 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=14 arm=quickjs exit=0
+verified node 16 1250025000
+sample=14 arm=node exit=0
+verified node 16 1250025000
+sample=15 arm=node exit=0
+verified quickjs 16 1250025000
+sample=15 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=16 arm=quickjs exit=0
+verified node 16 1250025000
+sample=16 arm=node exit=0
+verified node 16 1250025000
+sample=17 arm=node exit=0
+verified quickjs 16 1250025000
+sample=17 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=18 arm=quickjs exit=0
+verified node 16 1250025000
+sample=18 arm=node exit=0
+verified node 16 1250025000
+sample=19 arm=node exit=0
+verified quickjs 16 1250025000
+sample=19 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=20 arm=quickjs exit=0
+verified node 16 1250025000
+sample=20 arm=node exit=0
+verified node 16 1250025000
+sample=21 arm=node exit=0
+verified quickjs 16 1250025000
+sample=21 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=22 arm=quickjs exit=0
+verified node 16 1250025000
+sample=22 arm=node exit=0
+verified node 16 1250025000
+sample=23 arm=node exit=0
+verified quickjs 16 1250025000
+sample=23 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=24 arm=quickjs exit=0
+verified node 16 1250025000
+sample=24 arm=node exit=0
+verified node 16 1250025000
+sample=25 arm=node exit=0
+verified quickjs 16 1250025000
+sample=25 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=26 arm=quickjs exit=0
+verified node 16 1250025000
+sample=26 arm=node exit=0
+verified node 16 1250025000
+sample=27 arm=node exit=0
+verified quickjs 16 1250025000
+sample=27 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=28 arm=quickjs exit=0
+verified node 16 1250025000
+sample=28 arm=node exit=0
+verified node 16 1250025000
+sample=29 arm=node exit=0
+verified quickjs 16 1250025000
+sample=29 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=30 arm=quickjs exit=0
+verified node 16 1250025000
+sample=30 arm=node exit=0
+verified node 16 1250025000
+sample=31 arm=node exit=0
+verified quickjs 16 1250025000
+sample=31 arm=quickjs exit=0
+verified quickjs 16 1250025000
+sample=32 arm=quickjs exit=0
+verified node 16 1250025000
+sample=32 arm=node exit=0
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+child statuses 64 wrong order/value/exit 0
+quickjs 32
+node 32

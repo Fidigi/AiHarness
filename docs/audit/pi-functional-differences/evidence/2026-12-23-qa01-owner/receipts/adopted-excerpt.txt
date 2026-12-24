@@ -1,0 +1,122 @@
+Standard diagnostic excerpts only, no terminal Standard count.
+::error file=e2e/fixtures/settings-navigation.ts,title=[chromium] › e2e/copilot-subscription-live.spec.ts:198:226 › native Copilot Settings en/messages-tool-history: encrypted login, private restart/replay, cancellation and logout,line=191,col=20::  1) [chromium] › e2e/copilot-subscription-live.spec.ts:198:226 › native Copilot Settings en/messages-tool-history: encrypted login, private restart/replay, cancellation and logout
+    Error: locator.isVisible: Target crashed
+::error file=e2e/defaults.spec.ts,title=[chromium] › e2e/defaults.spec.ts:10:5 › desktop-dark saves independent composer defaults and warns about project precedence::  2) [chromium] › e2e/defaults.spec.ts:10:5 › desktop-dark saves independent composer defaults and warns about project precedence
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+::error file=e2e/native-session-links-live.spec.ts,title=[chromium] › e2e/native-session-links-live.spec.ts:195:42 › en/dark/390/explicit: actual native links conserve identity and history,line=18,col=51::  3) [chromium] › e2e/native-session-links-live.spec.ts:195:42 › en/dark/390/explicit: actual native links conserve identity and history
+    Error: expect(locator).toBeVisible() failed
+    Locator:  locator('.workspace-button')
+    Expected: visible
+    Received: undefined
+        at openNavigation (/app/e2e/native-session-links-live.spec.ts:18:51)
+        at exercise (/app/e2e/native-session-links-live.spec.ts:70:5)
+E2E suite: standard
+Running 1046 tests using 1 worker
+E2E subprocess terminated by SIGSEGV (exitCode=null).
+E2E suite: interactions
+Running 70 tests using 1 worker
+  70 passed (1.2m)
+E2E suite: locale
+Running 11 tests using 1 worker
+  11 passed (33.8s)
+E2E suite: workspace
+Running 17 tests using 1 worker
+  17 passed (19.2s)
+E2E suite: pane
+Running 19 tests using 1 worker
+  19 passed (28.1s)
+E2E suite: linked
+Running 45 tests using 1 worker
+  45 passed (3.2m)
+E2E suite: title
+Running 3 tests using 1 worker
+  3 passed (3.3s)
+E2E suite: progress
+Running 37 tests using 1 worker
+  37 passed (17.3m)
+E2E suite: demo
+Running 8 tests using 1 worker
+  8 passed (35.3s)
+E2E_EXPORT_INCOMPLETE: keep native failure and available bounded diagnostics; never infer complete reports.
+make: *** [Makefile:230: test-e2e] Error 1
+
+Root bounded diagnostics; probe output omitted.
+[installed-process] Native child termination. {
+  code: null,
+  signal: 'SIGSEGV',
+  testName: 'dispatches native DeepSeek through installed public declarations and captured C policies'
+}
+stderr | packages/cli/src/cli/invocation.test.ts > CLI invocation contract > joins an aborted invocation before rejecting and retiring its fixtures
+CLI_SIGNAL_EXIT {"signal":"SIGKILL","node":"v24.15.0","argumentCount":0}
+
+ ✓ packages/cli/src/cli/invocation.test.ts (21 tests) 39947ms
+[copilot-interactive] Probe failed. { mode: 'decisions-json', code: 1, signal: null, killed: false }
+ FAIL  tests/functional-parity/installed-executable.test.ts > dispatches native DeepSeek through installed public declarations and captured C policies
+AssertionError: /usr/local/bin/node --no-maglev --no-turbofan /app/node_modules/typescript/bin/tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext --types node deepseek-public.ts --incremental --tsBuildInfoFile /tmp/aih-installed-cli-llh6sN/consumer/.aih-typecheck.tsbuildinfo
+
+: expected null to be +0 // Object.is equality
+
+- Expected:
+0
+
++ Received:
+null
+
+ ❯ succeed tests/functional-parity/installed-executable.test.ts:132:97
+    130|   const actualArgs = compilerNodeArgs(command, args, compiler, path.jo…
+    131|   const result = await run(command, actualArgs, cwd, env, '', timeout);
+    132|   expect(result.code, `${command} ${actualArgs.join(' ')}\n${result.st…
+       |                                                                                                 ^
+    133|   return result;
+    134| }
+ ❯ tests/functional-parity/installed-executable.test.ts:5729:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  packages/cli/src/cli/anthropic-thinking-process.test.ts > emitted built-in Anthropic reasoning selection > minimax-cn/MiniMax-M3/RPC projects signed continuation by physical model and edits only the selected entry
+AssertionError: expected [] to deep equally contain ObjectContaining{…}
+
+- Expected:
+ObjectContaining {
+  "id": "signed-1",
+  "success": true,
+  "type": "response",
+}
+
++ Received:
+[]
+
+ ❯ vi.waitFor.timeout packages/cli/src/cli/anthropic-thinking-process.test.ts:321:54
+    319|     const command = async (record: Record<string, unknown>) => {
+    320|       child.stdin.write(JSON.stringify(record) + '\n');
+    321|       await vi.waitFor(() => expect(records, stderr).toContainEqual(ex…
+       |                                                      ^
+    322|     };
+    323|     const prompt = async (count: number) => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  packages/cli/src/cli/copilot-interactive-process.test.ts > native Copilot decisions-json owns login, inference, withdrawal and its selected lifetime
+Error: Command failed: /usr/local/bin/node /app/packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs decisions-json
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: {"code":null,"signal":"SIGSEGV" [output omitted]
+
+null !== 0
+
+    at file:///app/packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs:196:14
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: null,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+ Test Files  3 failed | 705 passed (708)
+      Tests  3 failed | 12935 passed (12938)
+   Start at  14:21:17
+   Duration  3890.28s (tests 96%, import 3%)

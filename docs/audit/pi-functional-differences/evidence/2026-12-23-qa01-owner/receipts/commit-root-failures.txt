@@ -1,0 +1,37 @@
+stderr | packages/cli/src/cli/invocation.test.ts > CLI invocation contract > joins an aborted invocation before rejecting and retiring its fixtures
+CLI_SIGNAL_EXIT {"signal":"SIGKILL","node":"v24.15.0","argumentCount":0}
+
+ ✓ packages/cli/src/cli/invocation.test.ts (21 tests) 38221ms
+[copilot-interactive] Probe failed. { mode: 'private-c-gemini4-rpc', code: 1, signal: null, killed: false }
+ FAIL  tests/functional-parity/installed-executable.test.ts > CLI-RUN-01 genuine locally packed installed executable > retains private continuation with an extension-default-only key through the installed PATH-bin (minimax-cn/rpc)
+AssertionError: expected { code: 1, stdout: '', …(1) } to deeply equal { code: +0, …(2) }
++ +   signal: 'SIGSEGV'
++   actual: { code: null, signal: 'SIGSEGV' },
+ FAIL  tests/functional-parity/installed-executable.test.ts > CLI-RUN-01 genuine locally packed installed executable > preserves public summary transcripts through installed packages (fullscreen/private)
+AssertionError: expected { code: 1, stdout: '', …(1) } to deeply equal { code: +0, …(2) }
++ Error: New summary fixture observation deadline exceeded.
++     at async file:///tmp/aih-installed-cli-LczBuv/consumer/summary-transcript-fullscreen-private.mjs:135:48
+ FAIL  packages/cli/src/cli/anthropic-thinking-process.test.ts > emitted built-in Anthropic reasoning selection > json: claude-sonnet-5/xhigh reaches the actual built-in payload
+AssertionError: expected { code: null, signal: 'SIGSEGV' } to deeply equal { code: +0, signal: null }
++   "signal": "SIGSEGV",
+ FAIL  packages/cli/src/cli/copilot-interactive-process.test.ts > native Copilot private-c-gemini4-rpc owns login, inference, withdrawal and its selected lifetime
+null !== 0
+    at file:///app/packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs:403:78
+ FAIL  packages/cli/src/cli/minimax-process.test.ts > emitted CLI MiniMax global/native=false composition > rpc/off conserves physical numeric thinking, windows and A provenance
+AssertionError: expected { code: null, signal: 'SIGSEGV', …(2) } to match object { code: +0, signal: null }
++   "signal": "SIGSEGV",
+ FAIL  packages/cli/src/cli/nvidia-process.test.ts > emitted CLI Nvidia composition > deepseek-ai/deepseek-v4.1-flash/print/off/native=false conserves physical effort, windows and C provenance
+ FAIL  packages/cli/src/cli/nvidia-process.test.ts > emitted CLI Nvidia composition > deepseek-ai/deepseek-v4.1-flash/rpc/off/native=true conserves physical effort, windows and C provenance
+AssertionError: expected { code: null, signal: 'SIGSEGV', …(2) } to match object { code: +0, signal: null }
++   "signal": "SIGSEGV",
+ FAIL  packages/cli/src/cli/provider-auth-command.test.ts > actual top-level provider auth CLI > discovers help and rejects unknown/boolean/conflicting options before startup
+AssertionError: expected { code: null, signal: 'SIGSEGV', …(2) } to match object { code: +0, signal: null, stderr: '' }
++   "signal": "SIGSEGV",
+ FAIL  packages/core/src/sdk/public-consumer.test.ts > SDK emitted public package contract > checks positive and rejected public declaration calls using real package exports
+Error: Command failed: /usr/local/bin/node /app/node_modules/typescript/bin/tsc --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext --types node consumer.ts
+Serialized Error: { code: null, killed: false, signal: 'SIGSEGV', cmd: '/usr/local/bin/node /app/node_modules/typescript/bin/tsc --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext --types node consumer.ts', stdout: '', stderr: '' }
+Caused by: Error: Worker exited unexpectedly with signal SIGSEGV during started state while running test file /app/packages/core/src/tools/codemode.test.ts
+ Test Files  7 failed | 700 passed (708)
+      Tests  9 failed | 12907 passed (12938)
+     Errors  1 error
+make: *** [Makefile:151: test] Error 1

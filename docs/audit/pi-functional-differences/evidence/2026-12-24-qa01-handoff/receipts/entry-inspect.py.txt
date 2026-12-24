@@ -1,0 +1,34 @@
+# Synthetic Playwright trace metadata only. Never copy DOMs, bodies or credentials.
+import json, zipfile
+for arm in ['failure', 'passed', 'asynchronous', 'synchronous']:
+    with zipfile.ZipFile(arm+'.zip') as z:
+        def read(name): return [json.loads(row) for row in z.read(name).splitlines()]
+        rows, runner, network = map(read, ['1-trace.trace', 'test.trace', '1-trace.network'])
+    start = [e['startTime'] for e in rows if e['type']=='before' and e['method']=='goto' and e['params']['url']=='/settings#providers'][1]
+    target = next(e for e in rows if e['type']=='before' and e['startTime']>start and e['method']=='expect' and e['params'].get('selector')=='.settings-dialog')
+    def after(stream, key): return next(e for e in stream if e['type']=='after' and e['callId']==key)
+    def delta(time): return round(time-start,1)
+    item = next(e['snapshot'] for e in network if e['snapshot']['_monotonicTime']>start and e['snapshot']['request']['url'].split('?')[0].endswith('/settings-locale-fr.ts'))
+    print(arm,'FR request at',delta(item['_monotonicTime']),'HTTP',item['response']['status'])
+    assert target['params']['timeout']==5000
+    end = after(rows,target['callId'])
+    step = next(e for e in runner if e['type']=='before' and e['title']=='Expect "toBeVisible"' and abs(e['startTime']-target['startTime'])<10)
+    result = after(runner,step['callId'])
+    print('expect start',delta(target['startTime']),'browser end',delta(end['endTime']),'runner end',delta(result['endTime']),'failed',bool(result.get('error')))
+    for e in rows:
+        if e['type']=='frame-snapshot' and e['snapshot'].get('callId')==target['callId']:
+            print('assertion frame snapshot',e['snapshot']['phase'],delta(e['snapshot']['timestamp']))
+    if result.get('error'):
+        for e in runner:
+            if e['type']=='before' and e['startTime']>start and e['title'] in ('After Hooks','Close context','Evaluate'):
+                finish=after(runner,e['callId'])
+                print(e['title'], delta(e['startTime']),delta(finish['endTime']),'failed',bool(finish.get('error')))
+    if arm in ('asynchronous','synchronous'):
+        report=json.load(open(arm+'-result.json'))
+        assert report['config']['updateSnapshots']=='none' and report['config']['workers']==1
+        assert report['stats']['unexpected']==1 and not report['errors']
+        spec,=report['suites'][0]['specs']
+        test,=spec['tests']
+        attempt,=test['results']
+        assert attempt['retry']==0 and attempt['status']=='failed'
+        print(spec['id'],attempt['status'],'retry',attempt['retry'])

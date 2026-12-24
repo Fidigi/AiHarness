@@ -1,0 +1,17 @@
+// Fixed arithmetic only. No application, host callbacks, account data or runtime flags.
+function sum() {
+  let value = 0;
+  for (let i = 1; i <= 50000; i++) value += i;
+  return value;
+}
+async function main() {
+  const arm = process.argv[2];
+  if (arm !== 'node' && arm !== 'quickjs') throw new Error('Invalid arm');
+  const engine = arm === 'quickjs' ? await require('quickjs-emscripten').getQuickJS() : null;
+  for (let i = 0; i < 16; i++) {
+    const value = engine ? engine.evalCode(`(${sum.toString()})()`) : sum();
+    if (value !== 1250025000) throw new Error(`Incorrect sum at ${i}`);
+  }
+  console.log('verified', arm, 16, 1250025000);
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
