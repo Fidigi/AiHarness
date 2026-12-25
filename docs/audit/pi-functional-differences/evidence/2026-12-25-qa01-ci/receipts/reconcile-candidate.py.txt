@@ -1,0 +1,91 @@
+# Read untouched reports for one attempt. Compare previous identities/counters only as diagnostic evidence.
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+import hashlib, json, re, zipfile
+
+def load(name): return json.loads(Path(name).read_bytes())
+def zopen(name):
+    a,=[a for a in load('inventory.json')['artifacts'] if a['name']==name+'-attempt-1']
+    path=Path(f"artifact-{a['id']}.zip")
+    with path.open('rb') as f: assert path.stat().st_size==a['size_in_bytes'] and 'sha256:'+hashlib.file_digest(f,'sha256').hexdigest()==a['digest']
+    print('archive checked',name,a['id'],a['digest'])
+    return zipfile.ZipFile(path)
+
+def cases(nodes):
+    for node in nodes:
+        yield from cases(node.get('suites',[]))
+        for spec in node['specs']:
+            for test in spec['tests']: yield spec,test
+
+root=load('local-root-outcomes.json')
+miss=load('local-focused-outcomes.json')
+attention={(r['file'],r['id'],r['name'],r['mode']):'locally failed' for r in root['cases'] if r['state']=='failed'}
+attention.update({(r['file'],r['id'],r['name'],r['mode']):'locally unreported' for r in miss['cases']})
+units={}; owners=Counter(); new_names=Counter()
+seen=set()
+for i in range(1,5):
+    name=f'unit-results-partition-{i}'
+    if not any(a['name']==name+'-attempt-1' for a in load('inventory.json')['artifacts']):
+        print('unit partition artifact absent',i);continue
+    with zopen(name) as z:
+        if not (n:=[n for n in z.namelist() if n.endswith('/outcomes.json')]):
+            print('unit outcomes absent',i); continue
+        o=json.loads(z.read(n[0])); print('unit totals',i,len(o['modules']),dict(Counter(r['state'] for r in o['cases'])),o['unhandledErrors'])
+        for r in o['cases']:
+            id=(r['file'],r['id'],r['name'],r['mode'])
+            assert id not in units;units[id]=r['state']
+            file=Path(r['file']).name
+            if id in attention:
+                print('reconciled',attention[id],id[1],file,r['state']); seen.add(id)
+            if file in ('github-copilot-transport.test.ts','chat-view-ownership.test.tsx','workspace-panel-ownership.test.tsx'):
+                owners[file,r['state']]+=1
+                if 'schemas on claude-fable-5.2 ' in id[2] or 'schemas under' in id[2] or file.endswith('ownership.test.tsx'):
+                    print('focused unit witness',id[1],r['state'],id[2],round((r.get('nativeDiagnostic') or {}).get('durationMs',0),2))
+for id in sorted(attention.keys()-seen):print('prior local case not matched',attention[id],id[1],Path(id[0]).name)
+print('all focused unit cases',[(f,s,n) for (f,s),n in sorted(owners.items())])
+for i in range(1,5):
+    name=f'playwright-report-partition-{i}'
+    if not any(a['name']==name+'-attempt-1' for a in load('inventory.json')['artifacts']):
+        print('browser partition artifact absent',i);continue
+    with zopen(name) as z:
+        path=f'test-results/partition-{i}/standard/report.json'
+        if path not in z.namelist():
+            print('browser Standard report absent',i);continue
+        report=json.loads(z.read(path)); stats=report['stats'];print('standard',i,{k:stats[k] for k in ('expected','unexpected','flaky','skipped','duration')})
+        if i==1: by_id={s['id']:t['results'][0] for s,t in cases(report['suites']) if len(t['results'])==1}
+        for s,t in cases(report['suites']):
+            if t['status']!='expected' or any(mark in s['title'] for mark in ('compaction manuelle réussie','keeps both quote actions','Pending palette Escape')):
+                print('browser case',i,s['id'],s['file'],s['line'],t['status'],[(r['status'],r['retry'],r['duration']) for r in t['results']])
+                for r in t['results']:
+                    for entry in r.get('attachments',[]):
+                        if entry.get('name')=='trace' and t['status']!='expected':
+                            matches=[n for n in z.namelist() if n.endswith('/'+entry['path'].split('/')[-2]+'/trace.zip')]
+                            if len(matches)==1: print('failure trace digest',s['id'],hashlib.sha256(z.read(matches[0])).hexdigest())
+                            else: print('failure trace unavailable',s['id'])
+if 'by_id' in globals():
+    with zipfile.ZipFile('logs.zip') as z:
+        match=[n for n in z.namelist() if re.fullmatch(r'\d+_E2E tests \(partition 1_4\)\.txt',n)]
+        if len(match)==1:
+            events=[];trunc=0
+            for line in z.read(match[0]).decode('utf-8-sig',errors='replace').splitlines():
+                prefix,sep,text=line.partition(' [e2e-case-progress] ')
+                if sep and text=='truncated':trunc+=1
+                elif sep:events.append((datetime.fromisoformat(prefix.replace('Z','+00:00')),json.loads(text)))
+            matched=set()
+            for (a,x),(b,y) in zip(events[::2],events[1::2]):
+                key=x['id'];r=by_id.get(key,{})
+                if x['event']=='begin' and y['event']=='end' and a<=b and key==y['id'] and key not in matched and x['retry']==y['retry']==r.get('retry')==0 and (y['status'],y['durationMs'])==(r.get('status'),r.get('duration')):
+                    matched.add(key)
+            print('shard 1 events',len(events),'validated pairs',len(matched),'native unique cases',len(by_id),'truncation',trunc)
+if any(a['name']=='unit-coverage-attempt-1' for a in load('inventory.json')['artifacts']):
+    with zopen('unit-coverage') as z:
+        if all(n in z.namelist() for n in ['coverage/coverage-summary.json','coverage/coverage-final.json','coverage/merge.json']):
+            summary=json.loads(z.read('coverage/coverage-summary.json'))['total']; data=json.loads(z.read('coverage/coverage-final.json'));merge=json.loads(z.read('coverage/merge.json'))
+            f=summary['functions']; assert sum(len(v['f']) for v in data.values())==f['total'] and sum(sum(n>0 for n in v['f'].values()) for v in data.values())==f['covered']
+            print('coverage',len(data),'sources', {k:summary[k] for k in ('functions','lines','branches','statements')})
+            print('coverage disposition',{k:merge[k] for k in ('context','diagnostic','exitCode','code','signal')},'counter-integrity',merge['integrity']['valid'])
+            for p in ['/app/packages/web/src/components/ChatView.tsx','/app/packages/web/src/components/WorkspacePanel.tsx']:
+                print('component functions',p,sum(n>0 for n in data[p]['f'].values()),len(data[p]['f']))
+        else: print('Coverage archived without canonical merge or counters')
+else: print('No coverage artifact')

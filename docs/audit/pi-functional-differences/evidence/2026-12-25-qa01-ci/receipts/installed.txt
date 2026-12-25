@@ -1,0 +1,24 @@
+2
+==> /tmp/aih-qa01-ready-push.sxjIxV/work/unit-test-results/qa01-commit-focus-0ec5fb55-installed-deadlines/container.json <==
+{"imageId":"sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad","status":"exited","exitCode":1,"oomKilled":false,"startedAt":"2026-12-25T02:34:22.060609482Z","finishedAt":"2026-12-25T02:35:39.849182461Z"}
+
+==> /tmp/aih-qa01-ready-push.sxjIxV/work/unit-test-results/qa01-commit-focus-0ec5fb55-installed-deadlines/export.json <==
+{"runnerExitCode":1,"finalExitCode":1,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false,"coverage":"copied"}
+35d7587c5382099b447fc76db4aee79b41edfa9ae547ccfa21731f79d01ea8ff  /tmp/aih-qa01-ready-push.sxjIxV/work/unit-test-results/qa01-commit-focus-0ec5fb55-installed-deadlines/accounting.json
+26356d3beb73cdb51f7969f5ea1d64bee82eb22611132ab19f1ad17434b3da50  /tmp/aih-qa01-ready-push.sxjIxV/work/unit-test-results/qa01-commit-focus-0ec5fb55-installed-deadlines/vitest.json
+bb6df2291eb043af2e0dfb3977ad4dd43a45f402c23fd89fd9636844a6d0a0fd  /tmp/aih-qa01-ready-push.sxjIxV/work/unit-test-results/qa01-commit-focus-0ec5fb55-installed-deadlines/outcomes.json
+[installed-fixture-phase] {"phase":"setup","elapsedMs":55499.363681,"executionBudgetMs":110000,"hookBudgetMs":120000}
+[installed-process-phase] {"sequence":8,"testId":"989839312_0_379","context":null,"outcome":"native-result","code":0,"signal":null,"retired":true,"executionMs":2530.400424999243,"cleanupMs":0.04006000017398037,"timingsComplete":true}
+[installed-process-phase] {"sequence":9,"testId":"989839312_0_396","context":null,"outcome":"native-result","code":0,"signal":null,"retired":true,"executionMs":3434.795987999678,"cleanupMs":0.019454000721452758,"timingsComplete":true}
+[installed-fixture-phase] {"phase":"cleanup","elapsedMs":292.16647300000477}
+ERROR: Coverage for lines (1.78%) does not meet global threshold (70%)
+ERROR: Coverage for functions (0.9%) does not meet global threshold (70%)
+ERROR: Coverage for statements (1.42%) does not meet global threshold (68%)
+ERROR: Coverage for branches (0.31%) does not meet global threshold (55%)
+838bd3bf2c1bb5156a0d54d16519c3c886c814d206f7046c861a2fe62efd545f  unit2-early.log
+2026-12-25T01:59:41.1827495Z [installed-process] Native child termination. {
+2026-12-25T01:59:41.1828415Z   signal: 'SIGKILL',
+2026-12-25T01:59:41.1829500Z   testName: 'CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (rpc)'
+2026-12-25T02:25:09.8854976Z  FAIL  tests/functional-parity/installed-executable.test.ts > CLI-RUN-01 genuine locally packed installed executable > owns installed terminal branch lifetimes and exact copies (fullscreen-durable/copies)
+2026-12-25T02:25:09.8856868Z  FAIL  tests/functional-parity/installed-executable.test.ts > CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (rpc)
+2026-12-25T02:25:09.8860279Z Error: Process deadline: child execution.

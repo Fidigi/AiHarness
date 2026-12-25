@@ -1,0 +1,46 @@
+# Read only public callback fields and compare matched case span timings, not phase causation.
+from collections import Counter, defaultdict
+from datetime import datetime
+import json, re, zipfile
+
+def cases(nodes):
+    for node in nodes:
+        yield from cases(node.get('suites',[]))
+        for spec in node['specs']:
+            yield spec['id'],spec['file']
+with open('part1-inventory.json') as f: catalog=dict(cases(json.load(f)['suites']))
+assert len(catalog)==262
+
+def paired(path):
+    with zipfile.ZipFile(path) as z:
+        name,=[n for n in z.namelist() if re.fullmatch(r'\d+_E2E tests \(partition 1_4\)\.txt',n)]
+        rows=z.read(name).decode('utf-8-sig',errors='replace').splitlines()
+    begin,completed={},{};initial=last=None;truncated=0
+    for line in rows:
+        if 'Running 262 tests' in line or ('##[error]' in line and ('maximum execution time' in line or 'operation was canceled' in line)):
+            print('job log witness',line[:170])
+        prefix,sep,text=line.partition(' [e2e-case-progress] ')
+        if not sep:continue
+        if text=='truncated':truncated+=1;continue
+        if not text.startswith('{"event":'): continue
+        at=datetime.fromisoformat(prefix.replace('Z','+00:00'));e=json.loads(text);k=e['id'];assert e['retry']==0 and k in catalog
+        if initial is None:initial=at
+        last=at
+        if e['event']=='begin':
+            assert k not in begin;begin[k]=at
+        else:
+            assert e['event']=='end' and k in begin and k not in completed
+            completed[k]=(at-begin[k]).total_seconds(),e['durationMs']/1000,e['status']
+    print(path,'callback span (seconds)',int((last-initial).total_seconds()),'begin',len(begin),'end',len(completed),'truncation',truncated,'statuses',dict(Counter(v[2] for v in completed.values())))
+    print('first and last callback',initial.isoformat(),last.isoformat())
+    print('begin without end',[(k,catalog[k],begin[k].isoformat()) for k in sorted(begin.keys()-completed.keys())]);print('not observed',[(k,catalog[k]) for k in sorted(catalog.keys()-begin.keys())])
+    return completed
+prev=paired('prior-logs.zip');curr=paired('logs.zip'); common=set(curr)&set(prev)
+print('Comparable cases',len(common))
+by_file=defaultdict(lambda:[0,0.,0.,0.,0.])
+for k in common:
+    r=by_file[catalog[k]];r[0]+=1;r[1]+=prev[k][0];r[2]+=curr[k][0];r[3]+=prev[k][1];r[4]+=curr[k][1]
+print('file cases previous callback seconds current callback seconds, previous reported seconds current reported seconds')
+for p,r in sorted(by_file.items(),key=lambda x:x[1][1]-x[1][2]):print(p,r[0],*(round(n,2) for n in r[1:]))
+print('total',*[round(sum(r[i] for r in by_file.values()),2) for i in range(1,5)])
+print('Callback span is not elapsed test-body entry or evidence about which fixture consumed unreported time.')

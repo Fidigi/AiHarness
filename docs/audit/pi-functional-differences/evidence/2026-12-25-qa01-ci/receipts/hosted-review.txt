@@ -1,0 +1,126 @@
+{"parents":["b72e5b377c9e5103791394b9a65216f2771f7ae7","0ec5fb55f11b8a04db01097c25e59ca621d81260"],"sha":"6718d8f495c34d8c524c40327f7fd954d7535ba8","tree":"4deca3d3b3b28d08f8d650937ae2fa3c84b4e701"}
+{"id":51702164223,"attempt":1,"event":"pull_request","head":"0ec5fb55f11b8a04db01097c25e59ca621d81260","status":"completed","conclusion":"failure","started":"2026-12-25T01:30:37Z","ended":"2026-12-25T02:42:15Z"}
+159825935346 Prepare pinned PlantUML input success 2026-12-25T01:30:59Z 2026-12-25T01:31:22Z
+159826250511 Production image build success 2026-12-25T01:31:36Z 2026-12-25T01:34:26Z
+159826250539 Typecheck success 2026-12-25T01:31:29Z 2026-12-25T01:39:05Z
+159826250560 Unit tests (partition 3/4) failure 2026-12-25T01:31:32Z 2026-12-25T02:02:33Z
+159826250581 Unit tests (partition 4/4) success 2026-12-25T01:31:33Z 2026-12-25T02:05:07Z
+159826250629 E2E tests (partition 2/4) success 2026-12-25T01:31:28Z 2026-12-25T02:04:03Z
+159826250642 Unit tests (partition 1/4) success 2026-12-25T01:31:29Z 2026-12-25T01:47:54Z
+159826250647 Unit tests (partition 2/4) failure 2026-12-25T01:31:29Z 2026-12-25T02:25:16Z
+159826250658 E2E tests (partition 3/4) success 2026-12-25T01:31:33Z 2026-12-25T02:27:38Z
+159826250696 E2E tests (partition 1/4) failure 2026-12-25T01:31:29Z 2026-12-25T02:41:55Z
+159826250721 E2E tests (partition 4/4) success 2026-12-25T01:31:28Z 2026-12-25T02:16:31Z
+159848786884 Merge unit coverage failure 2026-12-25T02:25:22Z 2026-12-25T02:30:42Z
+159855705472 CI success failure 2026-12-25T02:42:09Z 2026-12-25T02:42:14Z
+playwright-report-partition-3-attempt-1 17818636010 23584544 sha256:b2adbc3015120e5c8ec691e7dbe6d1f919d8a0e29c5a291d00bfd6e37a483fd8
+unit-results-partition-2-attempt-1 17818537011 7430632 sha256:6ca32b06cddbee305931905e42af1e2f7a2d4735dab6f8e309c516acfef2f78c
+playwright-report-partition-4-attempt-1 17818430168 21746075 sha256:c2b7fbbbdd4bc1c49291c8f7b33a32371ff9e971f76ece02672d200c5ac1d1dc
+unit-coverage-attempt-1 17818307307 11455690 sha256:0bab8c77dbc3a38b2703ce832994f3e983b667b10602b99a347d74000862f58c
+unit-results-partition-4-attempt-1 17817740161 7269655 sha256:f2d500e5e9947c3fc514e565d22bf1e015974796be421d90abe288f25662fd98
+unit-results-partition-1-attempt-1 17816416294 7416763 sha256:d3dc277583349c76fe88241ea3c321687f7b405cb204dce2d8b1bfad750997e4
+unit-results-partition-3-attempt-1 17816019064 7512644 sha256:7600a6d02f84ce7bc65f27530e0c555057a4faf17f703aa012c5e413ddce9ac7
+playwright-report-partition-2-attempt-1 17816004968 19186886 sha256:80601be9499e648bb7e624e3e499ee5d751b7ea6f464321ab95fbc4fc6559521
+plantuml-input-attempt-1 17815202365 26582963 sha256:1a2269ed568610ed3c2e515600ff9f975d3347ed467ffff141291d136705e3e2
+Observer batches (start and end UTC):
+poll-01 2026-12-25T01:36:23.826Z 2026-12-25T01:36:24.864Z 1039
+poll-02 2026-12-25T01:41:30.414Z 2026-12-25T01:41:31.440Z 1027
+poll-03 2026-12-25T01:46:37.561Z 2026-12-25T01:46:38.617Z 1056
+poll-04 2026-12-25T01:51:44.100Z 2026-12-25T01:51:45.136Z 1035
+poll-05 2026-12-25T01:56:50.703Z 2026-12-25T01:56:51.726Z 1023
+poll-06 2026-12-25T02:01:57.316Z 2026-12-25T02:01:58.354Z 1038
+poll-07 2026-12-25T02:07:04.068Z 2026-12-25T02:07:05.117Z 1049
+poll-08 2026-12-25T02:12:11.352Z 2026-12-25T02:12:12.363Z 1011
+poll-09 2026-12-25T02:17:18.131Z 2026-12-25T02:17:19.148Z 1017
+poll-10 2026-12-25T02:22:24.831Z 2026-12-25T02:22:25.877Z 1046
+poll-11 2026-12-25T02:27:32.212Z 2026-12-25T02:27:33.285Z 1073
+poll-12 2026-12-25T02:32:38.794Z 2026-12-25T02:32:40.002Z 1207
+poll-13 2026-12-25T02:37:45.183Z 2026-12-25T02:37:46.620Z 1437
+poll-14 2026-12-25T02:42:52.185Z 2026-12-25T02:42:53.280Z 1095
+f4501c5f40814b636f488d482df9c75ffe17126ff8897693e82b735c4586310b  logs.zip
+5e88e3ed1d62f1e2a0ee081779337d900b1e08039f062849df739bdb23638a71  analysis.log
+0d71800c3a4abe8790dbdf0ff7e28ca1a3e8f188e659fa21fc4b70ea30690ca4  inspect.py.txt
+{
+  "status": "collected",
+  "wall": 1798166607329,
+  "mono": 19056379,
+  "utc": "2026-12-25T02:43:27.329Z"
+}
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false 2026-12-25T02:43:27.838234237Z 2026-12-25T02:43:29.695464544Z
+run 51702164223 head 0ec5fb55f11b8a04db01097c25e59ca621d81260 context 6718d8f495c34d8c524c40327f7fd954d7535ba8:51702164223:1 tree 4deca3d3b3b28d08f8d650937ae2fa3c84b4e701 failure
+job Prepare pinned PlantUML input success
+job Production image build success
+job Typecheck success
+job Unit tests (partition 3/4) failure
+job Unit tests (partition 4/4) success
+job E2E tests (partition 2/4) success
+job Unit tests (partition 1/4) success
+job Unit tests (partition 2/4) failure
+job E2E tests (partition 3/4) success
+job E2E tests (partition 1/4) failure
+job E2E tests (partition 4/4) success
+job Merge unit coverage failure
+job CI success failure
+archive playwright-report-partition-3-attempt-1 sha256:b2adbc3015120e5c8ec691e7dbe6d1f919d8a0e29c5a291d00bfd6e37a483fd8
+container sha256:ff8d23bfaf9add06ef6db63c1fe13ee7aca7d8199389fb44bd1dc32748cdbfd5 exited 0 OOM False runner 0 final 0 exportFailed False
+browser 391c5499-85f2-44bd-9afa-aefa1061b5ea complete True planned ['standard', 'locale', 'workspace', 'title']
+browser owner standard {'expected': 261} errors 0 HTML True
+browser witness standard 316fd374235e8aec2ba4-2ed5b7569edbee18dd11 sessions.spec.ts › Sessions › restaure la position de lecture virtualisée après navigation et rechargement expected [('passed', 0)]
+browser owner locale {'expected': 11} errors 0 HTML True
+browser owner workspace {'expected': 17} errors 0 HTML True
+browser owner title {'expected': 3} errors 0 HTML True
+archive unit-results-partition-2-attempt-1 sha256:6ca32b06cddbee305931905e42af1e2f7a2d4735dab6f8e309c516acfef2f78c
+container sha256:83639ae55a63c9a4516db723fcdd4f9694e6c721cb3060abce1cecca4b0f36da exited 1 OOM False runner 1 final 1 exportFailed False
+unit witness 989839312_0_47 /app/tests/functional-parity/installed-executable.test.ts CLI-RUN-01 genuine locally packed installed executable > owns native run delivery/recovery/results outside the checkout (fullscreen/queues) passed
+unit witness 989839312_0_379 /app/tests/functional-parity/installed-executable.test.ts CLI-RUN-01 genuine locally packed installed executable > owns installed terminal branch lifetimes and exact copies (fullscreen-durable/copies) failed
+unit witness 989839312_0_396 /app/tests/functional-parity/installed-executable.test.ts CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (rpc) failed
+unit witness 989839312_13 /app/tests/functional-parity/installed-executable.test.ts dispatches mixed OpenRouter A/C/I/T through one installed SDK without overlapping cache or authentication passed
+unit cb27a61b-6905-4746-95d7-8a429bffd435 178 {'passed': 3533, 'failed': 2} complete True unhandled 0 retries/repeats 0
+archive playwright-report-partition-4-attempt-1 sha256:c2b7fbbbdd4bc1c49291c8f7b33a32371ff9e971f76ece02672d200c5ac1d1dc
+container sha256:2b36ff8602c85cdba800a7793c72cb11b4ebe8e13e3262248d8f93b80812e7c1 exited 0 OOM False runner 0 final 0 exportFailed False
+browser 7930fc6f-ccb3-482a-82f8-11afae675759 complete True planned ['standard', 'progress', 'demo']
+browser owner standard {'expected': 261} errors 0 HTML True
+browser owner progress {'expected': 37} errors 0 HTML True
+browser owner demo {'expected': 8} errors 0 HTML True
+archive unit-coverage-attempt-1 sha256:0bab8c77dbc3a38b2703ce832994f3e983b667b10602b99a347d74000862f58c
+coverage {'functions': 70.14, 'statements': 71.78, 'branches': 67.71, 'lines': 76.1} diagnostic True valid True exit 1
+archive unit-results-partition-4-attempt-1 sha256:f2d500e5e9947c3fc514e565d22bf1e015974796be421d90abe288f25662fd98
+container sha256:35ba362d27e8faa105405aa3c56b3673c8aa5171b5c9fc29cc0176ebda85c1ec exited 0 OOM False runner 0 final 0 exportFailed False
+unit 2d04ac56-ed21-4c2d-a674-6f4efd3a80bf 177 {'passed': 2548} complete True unhandled 0 retries/repeats 0
+archive unit-results-partition-1-attempt-1 sha256:d3dc277583349c76fe88241ea3c321687f7b405cb204dce2d8b1bfad750997e4
+container sha256:b2eb4cf35e2c389aa213821a81ebab75625bdabdc105023c41074b8d6976b110 exited 0 OOM False runner 0 final 0 exportFailed False
+unit 6fd9915e-ad28-49ea-b4e1-665549488f0d 178 {'passed': 3171} complete True unhandled 0 retries/repeats 0
+archive unit-results-partition-3-attempt-1 sha256:7600a6d02f84ce7bc65f27530e0c555057a4faf17f703aa012c5e413ddce9ac7
+container sha256:d1f677205cca0f0182e136d7849a6eeed111e6e8c0c25d0fbf9948105c78ec6d exited 1 OOM False runner 1 final 1 exportFailed False
+unit witness 1540592504_0_9 /app/packages/cli/src/cli/invocation.test.ts CLI invocation contract > applies one-process trust overrides and the global headless trust policy without persisting overrides failed
+unit da79de7c-614a-4818-9af4-364a91656d5f 177 {'passed': 3692, 'failed': 1} complete True unhandled 0 retries/repeats 0
+archive playwright-report-partition-2-attempt-1 sha256:80601be9499e648bb7e624e3e499ee5d751b7ea6f464321ab95fbc4fc6559521
+container sha256:e671a2c84f50da62ac5b77117fc4f5bb6d9979f1d109bb07ead8b566242e17c6 exited 0 OOM False runner 0 final 0 exportFailed False
+browser 4ddafbe1-270f-4b09-996f-62e56b83f96e complete True planned ['standard', 'pane', 'linked']
+browser owner standard {'expected': 262} errors 0 HTML True
+browser witness standard a6fb221473d538a8f05a-1453e5479a4d82d1f998 interaction-live-boundary.spec.ts › installed Web argument completion en › inserts inert text and retires the exact pending edit expected [('passed', 0)]
+browser witness standard a6fb221473d538a8f05a-888d82aafa223c6e3b2c interaction-live-boundary.spec.ts › installed Web argument completion fr › inserts inert text and retires the exact pending edit expected [('passed', 0)]
+browser witness standard a6fb221473d538a8f05a-7f67c8fe7f2d580e8593 interaction-live-boundary.spec.ts › external extension usage appears once in Information after reload (en) expected [('passed', 0)]
+browser witness standard a6fb221473d538a8f05a-64da29c97753bea0f9eb interaction-live-boundary.spec.ts › external extension usage appears once in Information after reload (fr) expected [('passed', 0)]
+browser witness standard ea66a0a1beb5358b9f05-f642fb8298830d5ea547 native-dialects-live.spec.ts › Settings imports Baseten Nemotron VL and sends a PNG with template thinking expected [('passed', 0)]
+browser owner pane {'expected': 19} errors 0 HTML True
+browser owner linked {'expected': 45} errors 0 HTML True
+observed unit 710 files {'passed': 12944, 'failed': 3}
+parity by file/id/name/mode {('passed', 'passed'): 528, ('failed', 'passed'): 2, ('passed', 'failed'): 2}
+observed browser {'expected': 924} {'standard': 3, 'locale': 1, 'workspace': 1, 'title': 1, 'progress': 1, 'demo': 1, 'pane': 1, 'linked': 1}
+earlier PR browser headings 28 unique expected matches 19
+non-green or incomplete artifacts ['unit-results-partition-2-attempt-1', 'unit-coverage-attempt-1', 'unit-results-partition-3-attempt-1']
+observed archives 8 attempts 7
+checkout hashes {'6718d8f495c34d8c524c40327f7fd954d7535ba8': 12}
+shard 1 live witness 509 begins 255 ends 254 truncations 0
+callback statuses {'passed': 254}
+catalog overlap 255 unmatched begins 1
+started without end 24fd12ea794a289a8ef1-08a68bfba1399fee6156 extension-execution-live.spec.ts › owned Web command reloads only the addressed session executable
+last callbacks 2026-12-25T02:38:43.1429931Z {'event': 'end', 'id': '24fd12ea794a289a8ef1-26c6b49bcc7f6843bc6f', 'retry': 0, 'status': 'passed', 'durationMs': 15921} extension-execution-live.spec.ts › native package Settings host-control actions reach real output hooks and withdraw only after reload
+last callbacks 2026-12-25T02:38:43.1432421Z {'event': 'begin', 'id': '24fd12ea794a289a8ef1-f8fe4c83af1615625195', 'retry': 0} extension-execution-live.spec.ts › native package Settings wire actions reach real output hooks and withdraw only after reload
+last callbacks 2026-12-25T02:39:38.8050145Z {'event': 'end', 'id': '24fd12ea794a289a8ef1-f8fe4c83af1615625195', 'retry': 0, 'status': 'passed', 'durationMs': 10579} extension-execution-live.spec.ts › native package Settings wire actions reach real output hooks and withdraw only after reload
+last callbacks 2026-12-25T02:39:38.8051894Z {'event': 'begin', 'id': '24fd12ea794a289a8ef1-c2949cea9986d1097077', 'retry': 0} extension-execution-live.spec.ts › native package Settings wire-compact actions reach real output hooks and withdraw only after reload
+last callbacks 2026-12-25T02:40:39.9777432Z {'event': 'end', 'id': '24fd12ea794a289a8ef1-c2949cea9986d1097077', 'retry': 0, 'status': 'passed', 'durationMs': 10749} extension-execution-live.spec.ts › native package Settings wire-compact actions reach real output hooks and withdraw only after reload
+last callbacks 2026-12-25T02:40:39.9781959Z {'event': 'begin', 'id': '24fd12ea794a289a8ef1-b029869625035b39e996', 'retry': 0} extension-execution-live.spec.ts › native package Settings markdown actions reach real output hooks and withdraw only after reload
+last callbacks 2026-12-25T02:41:52.6487306Z {'event': 'end', 'id': '24fd12ea794a289a8ef1-b029869625035b39e996', 'retry': 0, 'status': 'passed', 'durationMs': 22391} extension-execution-live.spec.ts › native package Settings markdown actions reach real output hooks and withdraw only after reload
+last callbacks 2026-12-25T02:41:52.6489302Z {'event': 'begin', 'id': '24fd12ea794a289a8ef1-08a68bfba1399fee6156', 'retry': 0} extension-execution-live.spec.ts › owned Web command reloads only the addressed session executable
