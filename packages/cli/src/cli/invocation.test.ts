@@ -583,15 +583,18 @@ describe('CLI invocation contract', () => {
     expect(JSON.parse(explicit.stdout)).toMatchObject({ data: { model: { id: 'mock-model' } } });
   });
 
-  it('applies one-process trust overrides and the global headless trust policy without persisting overrides', async () => {
+  it.each([
+    { policy: 'default denial', always: false, override: '--approve' },
+    { policy: 'global permission', always: true, override: '--no-approve' },
+  ] as const)('applies a one-process trust override over $policy without persisting it', async ({ always, override }) => {
     const cwd = await mkdtemp(path.join(os.tmpdir(), 'aih-cli-trust-'));
     temporaryDirectories.push(cwd);
     const agentDir = await mkdtemp(path.join(os.tmpdir(), 'aih-cli-trust-agent-'));
     temporaryDirectories.push(agentDir);
     const projectConfig = path.join(cwd, '.ai-harness');
-    const capture = path.join(cwd, 'captured-trust-prompt.txt');
     await mkdir(agentDir, { recursive: true });
     await mkdir(projectConfig, { recursive: true });
+    if (always) await writeFile(path.join(agentDir, 'settings.json'), JSON.stringify({ defaultProjectTrust: 'always' }));
     await writeFile(path.join(projectConfig, 'SYSTEM.md'), 'trusted project instructions');
     const captureExtension = path.join(agentDir, 'capture.mjs');
     await writeFile(captureExtension, `
@@ -600,26 +603,15 @@ describe('CLI invocation contract', () => {
         writeFileSync(process.env.PROMPT_CAPTURE, String(data.options.systemPrompt));
       });
     `);
-    const environment = { AI_HARNESS_AGENT_DIR: agentDir, PROMPT_CAPTURE: capture };
     const args = ['--print', '--no-session', '--extension', captureExtension, 'hello'];
-
-    const untrusted = await invoke(args, undefined, environment, cwd);
-    expect(untrusted.code, untrusted.stderr).toBe(0);
-    expect(await readFile(capture, 'utf8')).not.toContain('trusted project instructions');
-
-    const approved = await invoke(['--approve', ...args], undefined, environment, cwd);
-    expect(approved.code, approved.stderr).toBe(0);
-    expect(await readFile(capture, 'utf8')).toContain('trusted project instructions');
+    for (const [phase, flags, trusted] of [['baseline', [], always], ['override', [override], !always]] as const) {
+      const capture = path.join(cwd, `captured-trust-${phase}.txt`);
+      const environment = { AI_HARNESS_AGENT_DIR: agentDir, PROMPT_CAPTURE: capture };
+      const result = await invoke([...flags, ...args], undefined, environment, cwd);
+      expect(result.code, result.stderr).toBe(0);
+      expect((await readFile(capture, 'utf8')).includes('trusted project instructions')).toBe(trusted);
+    }
     await expect(readFile(path.join(agentDir, 'trust.json'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
-
-    await writeFile(path.join(agentDir, 'settings.json'), JSON.stringify({ defaultProjectTrust: 'always' }));
-    const always = await invoke(args, undefined, environment, cwd);
-    expect(always.code, always.stderr).toBe(0);
-    expect(await readFile(capture, 'utf8')).toContain('trusted project instructions');
-
-    const refused = await invoke(['--no-approve', ...args], undefined, environment, cwd);
-    expect(refused.code, refused.stderr).toBe(0);
-    expect(await readFile(capture, 'utf8')).not.toContain('trusted project instructions');
   });
 
   it('does not let an untrusted workspace masquerade as the global agent directory', async () => {
