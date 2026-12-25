@@ -1,0 +1,14 @@
+2026-12-25T22:21:05Z start integrated browser selection
+2026-12-25T22:21:05Z start independent plain Parity gate
+2026-12-25T22:23:56Z integrated browser Make=2
+2026-12-25T22:37:28Z Parity Make=2
+e30c1154389cc52a07c470ea7a7416889951a898e9150df87c74ef43113c58f7  /tmp/aih-ci-reliable.Uht54z/committed/work/unit-test-results/parity-qa01-commit-focus-346c1c0f-parity/accounting.json
+1b9e3143054340bca6c11605504d4c2007e9d45c0acf219287489adcc3169ed9  /tmp/aih-ci-reliable.Uht54z/committed/work/unit-test-results/parity-qa01-commit-focus-346c1c0f-parity/export.json
+6f47685ee8acf2a590b9181340514c3b6e9cdd8cdc3d195b6cae2d151a141622  /tmp/aih-ci-reliable.Uht54z/committed/work/unit-test-results/parity-qa01-commit-focus-346c1c0f-parity/container.json
+cf27e3f938975d500a0313b5323e02a8f882e82f8d3efec4d68f57ab3d15f225  /tmp/aih-ci-reliable.Uht54z/committed/work/unit-test-results/parity-qa01-commit-focus-346c1c0f-parity/vitest.json
+19501f3f17e2fb820c13b558545b37819534384ea97a33d26d5844ae690f8018  /tmp/aih-ci-reliable.Uht54z/committed/work/unit-test-results/parity-qa01-commit-focus-346c1c0f-parity/outcomes.json
+{"plannedCases":532,"terminal":532,"native":{"passed":531,"failed":1},"unhandledErrors":0,"complete":true,"imageId":"sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d","nativeExit":1,"OOM":false,"exportFailed":false}
+989839312_0_108 tests/functional-parity/installed-executable.test.ts CLI-RUN-01 genuine locally packed installed executable > publishes MOD-01 provider sources and native image worker through genuinely installed strict public contracts
+  signal: 'SIGSEGV',
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 531 passed (532)

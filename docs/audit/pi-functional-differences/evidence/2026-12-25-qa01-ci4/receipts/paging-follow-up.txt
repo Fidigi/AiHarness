@@ -1,0 +1,117 @@
+7b0f6abe79ca0d37beedecd5aea199b8686d8740f23b69f1f32c3fada0e1d2df  /tmp/aih-qa01-346c1c0f.j22Cew/paging-candidate/inputs.sha256
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  /tmp/aih-qa01-346c1c0f.j22Cew/paging-candidate/work/packages/core/src/sdk/README.md
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  /tmp/aih-qa01-346c1c0f.j22Cew/paging-candidate/work/build-inputs/plantuml.jar
+55ce9f983ee84a4e6f2b4edd1a021f545704e73b585ea3cc33df58adb8d707b3  /tmp/aih-qa01-346c1c0f.j22Cew/held-paging/regression.spec.ts
+e19f362095192cde4338e04db0f98aa5aa9830a6153346bc894d5fceb78ad063  /tmp/aih-qa01-346c1c0f.j22Cew/paging-candidate/work/packages/web/src/agent.css
+Same-image controlled observations (source overlays, no report union):
+witness
+==> /tmp/aih-qa01-346c1c0f.j22Cew/held-paging/witness.exit <==
+0
+
+==> /tmp/aih-qa01-346c1c0f.j22Cew/held-paging/witness.state <==
+sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d exited 0 false 2026-12-25T23:04:37.109973332Z 2026-12-25T23:04:49.636489799Z
+f87d6afdbd9edaa7e77ad54f62b4ae399329c2b307ade65d1368554a3d3236fe  /tmp/aih-qa01-346c1c0f.j22Cew/held-paging/witness.json
+held markdown {"top":9654,"total":10284,"viewport":630,"message":97,"markdown":24,"paragraphMargin":null,"busy":80}
+released markdown {"top":9683,"total":10891,"viewport":578,"message":99.390625,"markdown":24,"paragraph":24,"paragraphMargin":"6.4px","busy":0}
+held markdown {"top":9659,"total":10284,"viewport":625,"message":97,"markdown":24,"paragraphMargin":null,"busy":80}
+released markdown {"top":10090,"total":10891,"viewport":573,"message":99.390625,"markdown":24,"paragraph":24,"paragraphMargin":"6.4px","busy":0}
+  2 passed (12.0s)
+margin
+==> /tmp/aih-qa01-346c1c0f.j22Cew/held-paging/margin.exit <==
+0
+
+==> /tmp/aih-qa01-346c1c0f.j22Cew/held-paging/margin.state <==
+sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d exited 0 false 2026-12-25T23:06:18.884309523Z 2026-12-25T23:06:30.18330448Z
+bf2a78d51a073fa5a36f07d520906c263c0bd2ab0d55b5cf29804b3f24788b3e  /tmp/aih-qa01-346c1c0f.j22Cew/held-paging/margin.json
+held markdown {"top":10261,"total":10891,"viewport":630,"message":99.390625,"markdown":24,"paragraphMargin":null,"busy":80}
+released markdown {"top":10261,"total":10891,"viewport":630,"message":99.390625,"markdown":24,"paragraph":24,"paragraphMargin":"6.4px","busy":0}
+held markdown {"top":10266,"total":10891,"viewport":625,"message":99.390625,"markdown":24,"paragraphMargin":null,"busy":80}
+released markdown {"top":10266,"total":10891,"viewport":625,"message":99.390625,"markdown":24,"paragraph":24,"paragraphMargin":"6.4px","busy":0}
+  2 passed (10.7s)
+regression-red
+==> /tmp/aih-qa01-346c1c0f.j22Cew/held-paging/regression-red.exit <==
+1
+
+==> /tmp/aih-qa01-346c1c0f.j22Cew/held-paging/regression-red.state <==
+sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d exited 1 false 2026-12-25T23:07:39.733950917Z 2026-12-25T23:07:50.721063431Z
+c44f7a8283183c6924370a6d39684fa5311b524c0017fe8688c4c963e58fd8ea  /tmp/aih-qa01-346c1c0f.j22Cew/held-paging/regression-red.json
+    Expected: 10284
+    Received: 10891
+    Expected: 10284
+    Received: 10891
+  2 failed
+regression-green
+==> /tmp/aih-qa01-346c1c0f.j22Cew/held-paging/regression-green.exit <==
+0
+
+==> /tmp/aih-qa01-346c1c0f.j22Cew/held-paging/regression-green.state <==
+sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d exited 0 false 2026-12-25T23:10:38.874001666Z 2026-12-25T23:10:51.25884411Z
+47c4eafb167564bbd48ba69323c1a057115bb8a7f4f5a6932a72270da080b405  /tmp/aih-qa01-346c1c0f.j22Cew/held-paging/regression-green.json
+  2 passed (10.6s)
+Canonical frozen build and unchanged eager cap:
+sha256:69ff8efa54d6cd778dae3209722b67123139d2a997d6abf98a354a74fa8e689c
+sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d 184299 184320
+sha256:69ff8efa54d6cd778dae3209722b67123139d2a997d6abf98a354a74fa8e689c 184301 184320
+#19 0.929 ℹ tests 10
+#19 0.929 ℹ pass 10
+#19 0.929 ℹ fail 0
+#22 12.71 ℹ tests 131
+#22 12.71 ℹ pass 131
+#22 12.71 ℹ fail 0
+2026-12-25T23:08:50Z start canonical typecheck/build
+2026-12-25T23:10:31Z typecheck Make=0
+2026-12-25T23:10:32Z start focused responsive paging, selection, reading and restored anchor
+Final frozen browser reports and disposition:
+2026-12-25T23:08:50Z start canonical typecheck/build
+2026-12-25T23:10:31Z typecheck Make=0
+2026-12-25T23:10:32Z start focused responsive paging, selection, reading and restored anchor
+2026-12-25T23:12:51Z browser Make=0
+==> /tmp/aih-qa01-346c1c0f.j22Cew/paging-candidate/browser.exit <==
+0
+
+==> /tmp/aih-qa01-346c1c0f.j22Cew/paging-candidate/emitted.exit <==
+0
+
+==> /tmp/aih-qa01-346c1c0f.j22Cew/paging-candidate/emitted.state <==
+sha256:69ff8efa54d6cd778dae3209722b67123139d2a997d6abf98a354a74fa8e689c exited 0 false 2026-12-25T23:11:41.127819649Z 2026-12-25T23:13:08.290779097Z
+5fcd6b90f7649ede0ecd30cd74075ae90b380b35b8052f5170a85a7865298065  /tmp/aih-qa01-346c1c0f.j22Cew/paging-candidate/work/test-results/e2e-container.json
+261b5979d6054f67c0ec032539d5d126ca2168b5470b0146a5de068d8d1d0bf2  /tmp/aih-qa01-346c1c0f.j22Cew/paging-candidate/work/test-results/e2e-export.json
+8f7dafb433b17dda25f1dfe7877e05adb44d5d9010de32ba4bee492ab5a37bb0  /tmp/aih-qa01-346c1c0f.j22Cew/paging-candidate/work/test-results/e2e-accounting.json
+226809d53e018cda8e45a9cc22c912596fd094fcfec3f0e85bc527ad348c4b22  /tmp/aih-qa01-346c1c0f.j22Cew/paging-candidate/work/test-results/focused/report.json
+326c4e12c8593e96e97933cc968a98fae43f1f8641578e8c7d3e080b72717612  /tmp/aih-qa01-346c1c0f.j22Cew/paging-candidate/emitted.json
+source da745c8282536a1c80ed-a998c3407f247b1f0821 conversation-live.spec.ts native rich reading desktop light
+source da745c8282536a1c80ed-c3ed9ae8d26bc673562d conversation-live.spec.ts native rich reading desktop dark
+source da745c8282536a1c80ed-4e86436961c6800a8491 conversation-live.spec.ts native rich reading mobile light
+source da745c8282536a1c80ed-676329164443be38b100 conversation-live.spec.ts native rich reading mobile dark
+source 83a872871e75b357f392-e832bfc78bd52e8bae4c keyboard-responsive.spec.ts keeps both quote actions inside the reading column
+source 83a872871e75b357f392-35717c46ee9b47f015db keyboard-responsive.spec.ts keeps both quote actions inside the reading column
+source 83a872871e75b357f392-4aea6bcf256b6a5b8539 keyboard-responsive.spec.ts keeps both quote actions inside the reading column
+source 83a872871e75b357f392-be8508bedc25bb18a423 keyboard-responsive.spec.ts keeps both quote actions inside the reading column
+source 83a872871e75b357f392-3453e09b18ef3262fd24 keyboard-responsive.spec.ts loads one earlier window without disturbing the draft
+source 83a872871e75b357f392-33503cec0dd0555fd066 keyboard-responsive.spec.ts loads one earlier window without disturbing the draft
+source 83a872871e75b357f392-b8f31a120f47a9ad078b keyboard-responsive.spec.ts loads one earlier window without disturbing the draft
+source 83a872871e75b357f392-9003a8bcb753c0ac23e1 keyboard-responsive.spec.ts loads one earlier window without disturbing the draft
+source 316fd374235e8aec2ba4-2ed5b7569edbee18dd11 sessions.spec.ts restaure la position de lecture virtualisée après navigation et rechargement
+source {"startTime":"2026-12-25T23:11:10.438Z","duration":96372.627,"expected":13,"skipped":0,"unexpected":0,"flaky":0}
+emitted da745c8282536a1c80ed-a998c3407f247b1f0821 conversation-live.spec.ts native rich reading desktop light
+emitted da745c8282536a1c80ed-c3ed9ae8d26bc673562d conversation-live.spec.ts native rich reading desktop dark
+emitted da745c8282536a1c80ed-4e86436961c6800a8491 conversation-live.spec.ts native rich reading mobile light
+emitted da745c8282536a1c80ed-676329164443be38b100 conversation-live.spec.ts native rich reading mobile dark
+emitted 83a872871e75b357f392-e832bfc78bd52e8bae4c keyboard-responsive.spec.ts keeps both quote actions inside the reading column
+emitted 83a872871e75b357f392-35717c46ee9b47f015db keyboard-responsive.spec.ts keeps both quote actions inside the reading column
+emitted 83a872871e75b357f392-4aea6bcf256b6a5b8539 keyboard-responsive.spec.ts keeps both quote actions inside the reading column
+emitted 83a872871e75b357f392-be8508bedc25bb18a423 keyboard-responsive.spec.ts keeps both quote actions inside the reading column
+emitted 83a872871e75b357f392-3453e09b18ef3262fd24 keyboard-responsive.spec.ts loads one earlier window without disturbing the draft
+emitted 83a872871e75b357f392-33503cec0dd0555fd066 keyboard-responsive.spec.ts loads one earlier window without disturbing the draft
+emitted 83a872871e75b357f392-b8f31a120f47a9ad078b keyboard-responsive.spec.ts loads one earlier window without disturbing the draft
+emitted 83a872871e75b357f392-9003a8bcb753c0ac23e1 keyboard-responsive.spec.ts loads one earlier window without disturbing the draft
+emitted {"startTime":"2026-12-25T23:11:41.589Z","duration":82707.271,"expected":12,"skipped":0,"unexpected":0,"flaky":0}
+{"sourceImage":"sha256:69ff8efa54d6cd778dae3209722b67123139d2a997d6abf98a354a74fa8e689c","sourceExportComplete":true,"runnerExit":0,"unreportedCases":0}
+Fresh frozen production build (not deployed):
+==> /tmp/aih-qa01-346c1c0f.j22Cew/paging-candidate/production.exit <==
+0
+
+==> /tmp/aih-qa01-346c1c0f.j22Cew/paging-candidate/production.image <==
+sha256:e046044ad4b6b66131663c8a8776e9e97e787f3f2c41b52b946b245a270c8134
+75cf88b9ec9c3127c953f310da38cbaa03b5d7c5b1b30db0fead1f2618d51bff  /tmp/aih-qa01-346c1c0f.j22Cew/paging-candidate/production.log
+#29 46.96 Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.

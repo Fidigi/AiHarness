@@ -1,5 +1,15 @@
-import { expect, test } from './fixtures/test-budget';
+import { expect, test, type Page } from './fixtures/test-budget';
 import { installMockApi, mockSession } from './fixtures/mock-api';
+
+async function holdMarkdownRenderer(page: Page): Promise<() => void> {
+  let release = () => {};
+  const ready = new Promise<void>(resolve => { release = resolve; });
+  await page.route(/\/(?:src\/components\/MarkdownContentRenderer\.tsx|assets\/MarkdownContentRenderer-[^/]+\.js)(?:\?.*)?$/u, async route => {
+    await ready;
+    await route.continue();
+  });
+  return release;
+}
 
 test.describe('Palette globale et raccourcis', () => {
   test('ouvre la palette au clavier et pilote les panneaux sans intercepter le texte', async ({ page }) => {
@@ -1019,12 +1029,7 @@ for (const [locale, width, height, theme] of [
     }, { locale, theme });
     const selectionUrl = '/chat/selection-edge?cwd=%2Fworkspace';
     if (fr && width === 320) {
-      let release = () => {};
-      const ready = new Promise<void>(resolve => { release = resolve; });
-      await page.route(/\/(?:src\/components\/MarkdownContentRenderer\.tsx|assets\/MarkdownContentRenderer-[^/]+\.js)(?:\?.*)?$/u, async route => {
-        await ready;
-        await route.continue();
-      });
+      const release = await holdMarkdownRenderer(page);
       try {
         await page.goto(selectionUrl, { waitUntil: 'domcontentloaded' });
         const log = page.getByRole('log');
@@ -1146,15 +1151,26 @@ for (const [locale, width, height, theme] of [
       const url = new URL(request.url());
       if (request.method() === 'GET' && url.pathname === `/api/sessions/${session.id}/messages` && url.searchParams.has('before')) reads.push(url.searchParams.get('before')!);
     });
-    await page.goto('/chat/page-touch?cwd=%2Fworkspace');
-    const address = page.url();
     const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
-    await draft.fill('Draft — à conserver');
     const log = page.getByRole('log');
+    const distance = () => log.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight);
+    const release = touch ? await holdMarkdownRenderer(page) : undefined;
+    let plainHeight: number | undefined;
+    try {
+      await page.goto('/chat/page-touch?cwd=%2Fworkspace', release ? { waitUntil: 'domcontentloaded' } : undefined);
+      await draft.fill('Draft — à conserver');
+      if (release) {
+        await expect(log.locator('.message.assistant .markdown-loading').last()).toBeVisible();
+        await expect.poll(distance).toBeLessThan(1);
+        plainHeight = await log.evaluate(element => element.scrollHeight);
+      }
+    } finally { release?.(); }
+    const address = page.url();
     const tail = `${fr ? 'Entrée du journal' : 'Journal entry'} 82`;
     await expect(log.locator('.message.assistant p').last()).toHaveText(tail);
-    // Settle the initial position before targeting the log with the pointer.
-    await expect.poll(() => log.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(1);
+    // Plain-text fallback and rendered paragraphs must reserve the same history height.
+    if (plainHeight !== undefined) expect(await log.evaluate(element => element.scrollHeight)).toBe(plainHeight);
+    await expect.poll(distance).toBeLessThan(1);
     await log.hover();
     await page.mouse.wheel(0, -(await log.evaluate(element => element.scrollHeight)));
     const earlier = log.getByRole('button', { name: fr ? 'Charger les messages précédents' : 'Load earlier messages', exact: true });

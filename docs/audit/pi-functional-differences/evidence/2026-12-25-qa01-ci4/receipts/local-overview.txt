@@ -1,0 +1,78 @@
+346c1c0fe9cd770314151605e86e9563200bf8d4
+99768ac10ad0539b8e087693027937e1d23581a1
+sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d
+70f2fc0070646093e53d90c595f755a941d744739c95743e5dbb1a7782542e20  /tmp/aih-ci-reliable.Uht54z/committed/inputs.sha256
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  /tmp/aih-ci-reliable.Uht54z/committed/work/packages/core/src/sdk/README.md
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  /tmp/aih-ci-reliable.Uht54z/committed/work/build-inputs/plantuml.jar
+023306856f511d4a3c7b43e93cbdb03ce03ddd361350ab62cdc1ce234fd86001  /tmp/aih-qa01-346c1c0f.j22Cew/visual/drivers.sha256
+Visual pair:
+native-mobile-light capture 0
+native-mobile-light export 0
+native-mobile-dark capture 0
+native-mobile-dark export 0
+native-desktop-light capture 0
+native-desktop-light export 0
+native-desktop-dark capture 0
+native-desktop-dark export 0
+pi-web-mobile-light capture 0
+pi-web-mobile-light export 0
+pi-web-mobile-dark capture 0
+pi-web-mobile-dark export 0
+pi-web-desktop-light capture 0
+pi-web-desktop-light export 0
+pi-web-desktop-dark capture 0
+pi-web-desktop-dark export 0
+/qa01-346c1c0f-native-mobile-light sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d exited 0 false 2026-12-25T22:24:02.300997083Z 2026-12-25T22:24:06.859031423Z
+/qa01-346c1c0f-native-mobile-dark sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d exited 0 false 2026-12-25T22:24:07.186723996Z 2026-12-25T22:24:11.801936201Z
+/qa01-346c1c0f-native-desktop-light sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d exited 0 false 2026-12-25T22:24:12.123034755Z 2026-12-25T22:24:20.436470149Z
+/qa01-346c1c0f-native-desktop-dark sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d exited 0 false 2026-12-25T22:24:20.762651841Z 2026-12-25T22:24:27.304670348Z
+/qa01-346c1c0f-pi-web-mobile-light sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 exited 1 false 2026-12-25T22:24:27.659604167Z 2026-12-25T22:24:43.072268248Z
+/qa01-346c1c0f-pi-web-mobile-dark sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 exited 1 false 2026-12-25T22:24:43.458281738Z 2026-12-25T22:24:59.870829127Z
+/qa01-346c1c0f-pi-web-desktop-light sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 exited 1 false 2026-12-25T22:25:00.256538555Z 2026-12-25T22:25:14.561389295Z
+/qa01-346c1c0f-pi-web-desktop-dark sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 exited 1 false 2026-12-25T22:25:14.963100512Z 2026-12-25T22:25:31.263787006Z
+Visual plugins:
+native-plugin-combined capture 0
+native-plugin-combined export 0
+pi-web-plugin-combined capture 0
+pi-web-plugin-combined export 0
+/qa01-346c1c0f-native-plugin-combined sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d exited 0 false 2026-12-25T22:25:31.6878496Z 2026-12-25T22:25:34.368140987Z
+/qa01-346c1c0f-pi-web-plugin-combined sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 exited 1 false 2026-12-25T22:25:34.734085726Z 2026-12-25T22:25:48.413340262Z
+8bc750aba0d5fc979f65840cf0fa36e1fece8b6f11d1268ae15defa9d9771c00  /tmp/aih-qa01-346c1c0f.j22Cew/visual/pair/metrics.jsonl
+05aa6062497e4ef45b54798a0fd55a6f30a94350a8b00689009cb3320b1fc807  /tmp/aih-qa01-346c1c0f.j22Cew/visual/pair/sheets/desktop-dark.png
+e8903a05cbf405caa888d0f9ccf15a5155133cee6231e8485ddef791bb652355  /tmp/aih-qa01-346c1c0f.j22Cew/visual/pair/sheets/desktop-light.png
+bfd32a7c7c7ff678470fe650a3d140f7842760a2685c9e9b4e708909796b6a29  /tmp/aih-qa01-346c1c0f.j22Cew/visual/pair/sheets/mobile-dark.png
+2f5c298cec2f6c0a7c3872d31f26b8ed20d9f539559db50be3f7ed5482d9f72d  /tmp/aih-qa01-346c1c0f.j22Cew/visual/pair/sheets/mobile-light.png
+32 observations passed; no browser, HTTP, external, overflow or offline findings.
+native 156.0.8078.159 plugin combined passed
+pi-web 156.0.8078.129 plugin combined passed
+a64dea3ff320c2b8d2e7da1a4adcbf954ba9d3c1ec6116136e1014c4df2efca0  /tmp/aih-qa01-346c1c0f.j22Cew/visual/plugins/native-plugin-combined-results/workflow-native-plugin-combined-results.json
+5800da0de4cee54fc38c7273589296a9cac211ad9f722fbbf43cec7b9a80c807  /tmp/aih-qa01-346c1c0f.j22Cew/visual/plugins/pi-web-plugin-combined-results/workflow-pi-web-plugin-combined-results.json
+63e433f512af780c352ebada875818fdc720f3381084d4833a711da924e00e15  /tmp/aih-qa01-346c1c0f.j22Cew/visual/plugins/native-plugin-combined-results/workflows-native-plugin-combined/plugin-combined-after-stop.png
+3167f06a66398de4af67ea0b55830638e8fe1fc1933e522f5fe137f29171f1dd  /tmp/aih-qa01-346c1c0f.j22Cew/visual/plugins/pi-web-plugin-combined-results/workflows-pi-web-plugin-combined/plugin-combined-after-stop.png
+{"name":"qa01-346c1c0f-native-mobile-light","event":"kill","signal":"15","utc":"2026-12-25T22:24:06.000Z"}
+{"name":"qa01-346c1c0f-native-mobile-light","event":"die","exitCode":"0","utc":"2026-12-25T22:24:06.000Z"}
+{"name":"qa01-346c1c0f-native-mobile-dark","event":"kill","signal":"15","utc":"2026-12-25T22:24:11.000Z"}
+{"name":"qa01-346c1c0f-native-mobile-dark","event":"die","exitCode":"0","utc":"2026-12-25T22:24:11.000Z"}
+{"name":"qa01-346c1c0f-native-desktop-light","event":"kill","signal":"15","utc":"2026-12-25T22:24:20.000Z"}
+{"name":"qa01-346c1c0f-native-desktop-light","event":"die","exitCode":"0","utc":"2026-12-25T22:24:20.000Z"}
+{"name":"qa01-346c1c0f-native-desktop-dark","event":"kill","signal":"15","utc":"2026-12-25T22:24:27.000Z"}
+{"name":"qa01-346c1c0f-native-desktop-dark","event":"die","exitCode":"0","utc":"2026-12-25T22:24:27.000Z"}
+{"name":"qa01-346c1c0f-pi-web-mobile-light","event":"kill","signal":"15","utc":"2026-12-25T22:24:42.000Z"}
+{"name":"qa01-346c1c0f-pi-web-mobile-light","event":"die","exitCode":"1","utc":"2026-12-25T22:24:43.000Z"}
+{"name":"qa01-346c1c0f-pi-web-mobile-dark","event":"kill","signal":"15","utc":"2026-12-25T22:24:59.000Z"}
+{"name":"qa01-346c1c0f-pi-web-mobile-dark","event":"die","exitCode":"1","utc":"2026-12-25T22:25:00.000Z"}
+{"name":"qa01-346c1c0f-pi-web-desktop-light","event":"kill","signal":"15","utc":"2026-12-25T22:25:14.000Z"}
+{"name":"qa01-346c1c0f-pi-web-desktop-light","event":"die","exitCode":"1","utc":"2026-12-25T22:25:14.000Z"}
+{"name":"qa01-346c1c0f-pi-web-desktop-dark","event":"kill","signal":"15","utc":"2026-12-25T22:25:31.000Z"}
+{"name":"qa01-346c1c0f-pi-web-desktop-dark","event":"die","exitCode":"1","utc":"2026-12-25T22:25:31.000Z"}
+{"name":"qa01-346c1c0f-native-plugin-combined","event":"kill","signal":"15","utc":"2026-12-25T22:25:34.000Z"}
+{"name":"qa01-346c1c0f-native-plugin-combined","event":"die","exitCode":"0","utc":"2026-12-25T22:25:34.000Z"}
+{"name":"qa01-346c1c0f-pi-web-plugin-combined","event":"kill","signal":"15","utc":"2026-12-25T22:25:48.000Z"}
+{"name":"qa01-346c1c0f-pi-web-plugin-combined","event":"die","exitCode":"1","utc":"2026-12-25T22:25:48.000Z"}
+Integrated native command (no aggregate from callbacks/screenshots):
+2
+41d19ad47265ef901bcd431f1441170d4c8d61e8e6965ae1b4263eb5e22a0d81  /tmp/aih-ci-reliable.Uht54z/committed/work/test-results/e2e-suites.json
+8319997a685985cec6837a3c8d7e0ae743bb133061da8931257d0cc3e8b0741b  /tmp/aih-ci-reliable.Uht54z/committed/work/test-results/e2e-container.json
+eca32c796384afe86c9f68fd79de2381de5f438a8469dd77e4e93e014226bcb0  /tmp/aih-ci-reliable.Uht54z/committed/work/test-results/e2e-export.json
+d1bf37040b8123c4e35e609e5253ceaf0294d042dd57c24e2dc16ac859a12413  /tmp/aih-ci-reliable.Uht54z/committed/work/test-results/e2e-accounting.json
+{"phases":[{"kind":"build","owner":null,"state":"finished","startedAt":"2026-12-25T22:21:06.960Z","finishedAt":"2026-12-25T22:21:44.005Z","controllerWaitDurationMs":35763.570862,"status":0,"code":0,"signal":null},{"kind":"browser","owner":"focused","state":"finished","startedAt":"2026-12-25T22:21:44.006Z","finishedAt":"2026-12-25T22:23:55.581Z","controllerWaitDurationMs":126289.70557100001,"status":1,"code":null,"signal":"SIGSEGV"}],"imageId":"sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d","containerExit":1,"OOM":false,"runnerExit":1,"exportFailed":true,"requiredReports":false,"complete":false,"unreportedCases":null}

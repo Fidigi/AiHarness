@@ -87,7 +87,8 @@
 .truncated-badge { margin-left: .5rem; padding: .1rem .3rem; border-radius: 999px; background: var(--surface-warning); color: var(--status-warning); font-size: .68rem; }
 .reasoning-block pre, .tool-block pre { overflow-x: auto; max-height: min(65vh, 50rem); margin: 0; padding: .7rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .markdown-content { text-align: left; overflow-wrap: anywhere; }
-.markdown-loading { white-space: pre-wrap; }
+/* Reserve the margin of a rendered paragraph while the Markdown chunk loads. */
+.markdown-loading { white-space: pre-wrap; margin: .4rem 0; }
 .command-run { max-height: 220px; overflow: auto; }
 .message.command pre { overflow: auto; }
 .input-container { position: relative; flex-direction: column; gap: .5rem; container-type: inline-size; }

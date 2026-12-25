@@ -1,0 +1,62 @@
+{"parents":["b72e5b377c9e5103791394b9a65216f2771f7ae7","346c1c0fe9cd770314151605e86e9563200bf8d4"],"sha":"af2fac4ff2bff721e7bcbd86959e3dd4dd76f722","tree":"99768ac10ad0539b8e087693027937e1d23581a1"}
+5e4f4b1973b4774c51f10a1aa76df3a521f89640365b376993b792dc32dbb544  logs.zip
+dfd99fda757c81bb1cbaa2d9467a3826932900df6c847b08b9a411e9547fb100  analysis.log
+b300bec8781da8b041963020f0ec20fc563425e2f97f830708ceaba8ba3e060b  follow-up.log
+{"id":51855107797,"attempt":1,"status":"completed","conclusion":"failure","start":"2026-12-25T22:07:32Z","end":"2026-12-25T22:57:38Z"}
+job Prepare pinned PlantUML input success
+job Production image build success
+job Typecheck success
+job Unit tests (partition 4/4) success
+job Unit tests (partition 1/4) success
+job Unit tests (partition 3/4) success
+job Unit tests (partition 2/4) success
+job E2E tests (partition 4/6) success
+job E2E tests (partition 2/6) failure
+job E2E tests (partition 5/6) success
+job E2E tests (partition 3/6) success
+job E2E tests (partition 1/6) success
+job E2E tests (partition 6/6) success
+job Merge unit coverage success
+job CI success failure
+browser owner standard {'expected': 207, 'unexpected': 2} errors 0 HTML True
+browser owner title {'expected': 3} errors 0 HTML True
+browser owner demo {'expected': 8} errors 0 HTML True
+coverage {'functions': 70.15, 'statements': 71.78, 'branches': 67.71, 'lines': 76.1} diagnostic False valid True exit 0
+browser owner standard {'expected': 211} errors 0 HTML True
+browser owner standard {'expected': 208} errors 0 HTML True
+browser owner standard {'expected': 209} errors 0 HTML True
+browser owner locale {'expected': 11} errors 0 HTML True
+browser owner pane {'expected': 19} errors 0 HTML True
+browser owner standard {'expected': 209} errors 0 HTML True
+browser owner interactions {'expected': 70} errors 0 HTML True
+browser owner workspace {'expected': 17} errors 0 HTML True
+browser owner linked {'expected': 45} errors 0 HTML True
+browser owner progress {'expected': 37} errors 0 HTML True
+checkout hashes {'af2fac4ff2bff721e7bcbd86959e3dd4dd76f722': 14}
+archive checked unit-results-partition-1 17876780877 sha256:1a2f92999ffe7a070451d6d68314a2483958ffe6ca72797add55b42d07446bb6
+unit totals 1 178 {'passed': 3171} 0
+archive checked unit-results-partition-2 17877202962 sha256:41f93e62b0ee6a107e468e98d1e9050dcd5f9a38ff5aef21f05f17bf2d3cf9f9
+unit totals 2 178 {'passed': 3535} 0
+new qualification witness 989839312_0_246 installed-executable.test.ts passed CLI-RUN-01 genuine locally packed installed executable > preserves explicit SSE error/retry boundaries through installed public packages (print/exhausted) 15051.82
+new qualification witness 989839312_0_379 installed-executable.test.ts passed CLI-RUN-01 genuine locally packed installed executable > owns installed terminal branch lifetimes and exact copies (fullscreen-durable/copies) 3787.3
+new qualification witness 989839312_0_396 installed-executable.test.ts passed CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (rpc) 4458.48
+archive checked unit-results-partition-3 17876881618 sha256:818acbb9874d5b85ae5ff886eb42e6ea9ac58fb4499483f28fdf384652cb699f
+unit totals 3 177 {'passed': 3694} 0
+new qualification witness 1089057090_0_28 web-server.test.ts passed combined Web server > creates, lists, and removes a disposable Git worktree through the real API 442.89
+new qualification witness 1540592504_0_9 invocation.test.ts passed CLI invocation contract > applies a one-process trust override over default denial without persisting it 1991.88
+new qualification witness 1540592504_0_10 invocation.test.ts passed CLI invocation contract > applies a one-process trust override over global permission without persisting it 1977.4
+archive checked unit-results-partition-4 17876488290 sha256:cd3414b3b81131facb26e92be9e11d0a0cd2861fbfbacf20c8b891cf9009c252
+unit totals 4 177 {'passed': 2548} 0
+archive checked playwright-report-partition-1 17877248991 sha256:97448f17ae9ee085d8f3d9efa8d6887246fa08c2f89e101aff96330dc3401736
+archive checked playwright-report-partition-2 17877795861 sha256:9e78b4c78b077a251aae1b8440cbd4c1b1674735e3db50acd57d1f274c28f9b1
+failure trace digest 83a872871e75b357f392-3453e09b18ef3262fd24 f85d2f411cdef003b6123a883a24e28b9b389c8cf8ec7e434edc633f99187286
+failure trace digest 83a872871e75b357f392-33503cec0dd0555fd066 51ea2cfb983a30e2be96153041cc5c6ed0a27e320ee1e1de453bb9f63d2321f7
+archive checked playwright-report-partition-3 17876918981 sha256:1e6893dc65b23ab9a24e05bcd9f77c350093f44132e7e76147dc5bacc9631389
+archive checked playwright-report-partition-4 17876574049 sha256:37dc2ab409812650504ac6862588b4e33eec5b884f3c11bfcba461e5221eff59
+archive checked playwright-report-partition-5 17875858611 sha256:8347114147d63c578b3483989724e24b01958a093a722bf63c3596dae42feb0b
+archive checked playwright-report-partition-6 17875509307 sha256:46712f9244000ae50d2b0dd8d280ce6cb8d2d04a1a91dffa7a7b6054e655a0c6
+Progress-only partition 6 {'startTime': '2026-12-25T22:14:59.649Z', 'duration': 1065878.154, 'expected': 37, 'skipped': 0, 'unexpected': 0, 'flaky': 0}
+shard 1 events 422 validated pairs 211 native unique cases 211 truncation 0
+archive checked unit-coverage 17877622197 sha256:c8fd1c921f4fdae356c0b9b56cddd83ab153b72a369ef3875486b8112c5dd24c
+coverage 609 sources {'functions': {'total': 15400, 'covered': 10804, 'skipped': 0, 'pct': 70.15}, 'lines': {'total': 60409, 'covered': 45976, 'skipped': 0, 'pct': 76.1}, 'branches': {'total': 82370, 'covered': 55778, 'skipped': 0, 'pct': 67.71}, 'statements': {'total': 82670, 'covered': 59348, 'skipped': 0, 'pct': 71.78}}
+coverage disposition {'context': 'af2fac4ff2bff721e7bcbd86959e3dd4dd76f722:51855107797:1', 'diagnostic': False, 'exitCode': 0, 'code': 0, 'signal': None} counter-integrity True
