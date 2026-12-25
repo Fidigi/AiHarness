@@ -82,7 +82,10 @@ jobs:
           REQUESTED_BROWSER_WIDTH: ${{ github.event_name == 'workflow_dispatch' && inputs.browser_partitions || '' }}
         run: |
           case "$REQUESTED_BROWSER_WIDTH" in
-            ''|default) width=4; pilot_width='' ;;
+            ''|default)
+              width=4; pilot_width=''
+              if [[ "${GITHUB_EVENT_NAME:-}" == 'pull_request' ]]; then width=6; fi
+              ;;
             4|6) width="$REQUESTED_BROWSER_WIDTH"; pilot_width="$width" ;;
             *) echo 'Invalid browser partition experiment width.' >&2; exit 1 ;;
           esac

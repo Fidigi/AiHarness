@@ -151,7 +151,7 @@ test('CI partitions shard standard exactly once and conserve each whole dedicate
       for (const call of browser) {
         const standard = call.args.includes('--config=playwright.config.ts');
         assert.deepEqual(call.args.filter(arg => arg.startsWith('--shard=')), standard ? [`--shard=${standardShard}`] : []);
-        assert.equal(call.env.AIH_E2E_CASE_PROGRESS, standard && standardShard === '1/4' ? '1' : undefined);
+        assert.equal(call.env.AIH_E2E_CASE_PROGRESS, standard && partition.index === 1 ? '1' : undefined);
         assert.deepEqual(call.args.filter(arg => arg.startsWith('--workers=')), ['--workers=1']);
         assert.deepEqual(call.args.filter(arg => arg.startsWith('--retries=')), ['--retries=0']);
         const output = call.args.find(arg => arg.startsWith('--output='));
@@ -210,7 +210,7 @@ test('CI discovery and reporter flags retain all ownership and demo preparation 
   assert.ok(policy > 0 && typecheck > policy && build > typecheck && browser > build);
 });
 
-test('GitHub resolves only default, 4, or 6 browser jobs and passes the same matrix width to the dispatcher', async t => {
+test('pull requests use six browser jobs without promoting manual comparisons or direct pushes', async t => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const directory = await mkdtemp(path.join(os.tmpdir(), 'aih-e2e-matrix-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
@@ -219,9 +219,16 @@ test('GitHub resolves only default, 4, or 6 browser jobs and passes the same mat
   assert.match(topology, /REQUESTED_BROWSER_WIDTH: \$\{\{ github\.event_name == 'workflow_dispatch'/);
   assert.match(workflow, /browser_partitions:\n[^\n]+\n        type: choice\n        default: 'default'\n        options: \['default', '4', '6'\]/);
   const script = topology.split('        run: |\n')[1];
-  for (const [request, expected] of [['', ciPartitions], ['default', ciPartitions], ['4', ciPartitions], ['6', ciBrowserPilotPartitions], ['8', null], ['6; exit 0', null]]) {
+  for (const [event, request, expected] of [
+    ['pull_request', '', ciBrowserPilotPartitions], ['push', '', ciPartitions],
+    ['workflow_dispatch', '', ciPartitions], ['workflow_dispatch', 'default', ciPartitions],
+    ['workflow_dispatch', '4', ciPartitions], ['workflow_dispatch', '6', ciBrowserPilotPartitions],
+    ['workflow_dispatch', '8', null], ['workflow_dispatch', '6; exit 0', null],
+  ]) {
     await writeFile(output, '');
-    const result = spawnSync('bash', ['-e', '-c', script], { env: { ...process.env, REQUESTED_BROWSER_WIDTH: request, GITHUB_OUTPUT: output } });
+    const result = spawnSync('bash', ['-e', '-c', script], {
+      env: { ...process.env, GITHUB_EVENT_NAME: event, REQUESTED_BROWSER_WIDTH: request, GITHUB_OUTPUT: output },
+    });
     assert.equal(result.status, expected ? 0 : 1);
     assert.equal(await readFile(output, 'utf8'), expected
       ? `count=${expected.length}\nmatrix=${JSON.stringify(expected.map(p => p.index))}\npilot_width=${['4', '6'].includes(request) ? request : ''}\n` : '');
@@ -230,6 +237,7 @@ test('GitHub resolves only default, 4, or 6 browser jobs and passes the same mat
   assert.match(job, /fail-fast: false/);
   assert.match(job, /max-parallel: \$\{\{ fromJSON\(needs\.plantuml\.outputs\.browser_count\) \}\}/);
   assert.match(job, /partition: \$\{\{ fromJSON\(needs\.plantuml\.outputs\.browser_matrix\) \}\}/);
+  assert.match(job, /name: Run isolated Playwright partition \(Docker\)\n\s+timeout-minutes: 70/);
   assert.ok(job.includes("make test-e2e E2E_ARGS='--ci-partition=${{ matrix.partition }}/${{ needs.plantuml.outputs.browser_count }}'"));
   assert.ok(job.includes('name: playwright-report-partition-${{ matrix.partition }}-attempt-${{ github.run_attempt }}'));
   assert.match(job, /if: \$\{\{ !cancelled\(\) \}\}/);

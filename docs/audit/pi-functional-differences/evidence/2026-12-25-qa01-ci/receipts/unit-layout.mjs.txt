@@ -1,0 +1,28 @@
+// Diagnostic only. Use Vitest's own stock file selector, not a copied hash/range algorithm.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { BaseSequencer } from 'vitest/node';
+
+const files = readFileSync('/tmp/review/unit-modules.jsonl', 'utf8').trim().split('\n').map(line => JSON.parse(line));
+assert.equal(files.length, 710);
+assert.equal(new Set(files.map(x => x.moduleId)).size, files.length);
+assert.equal(files.reduce((sum, f) => sum + f.cases, 0), 12947);
+const minutes = ms => (ms / 60000).toFixed(2);
+for (const count of [4, 6]) {
+  const seen = new Set();
+  const tails = [];
+  for (let index = 1; index <= count; index++) {
+    const selection = await new BaseSequencer({ config: { root: '/app', shard: { count, index } } }).shard(files);
+    for (const f of selection) {
+      assert(!seen.has(f.moduleId));
+      seen.add(f.moduleId);
+      if (count === 4) assert.equal(f.original, index);
+    }
+    const duration = selection.reduce((sum, f) => sum + f.durationMs, 0);
+    tails.push(duration);
+    const installed = selection.find(f => f.moduleId.endsWith('/installed-executable.test.ts'));
+    console.log(`units ${index}/${count}: ${selection.length} modules, ${selection.reduce((sum, f) => sum + f.cases, 0)} cases, ${minutes(duration)} module-minutes.${installed ? ` Installed is one ${installed.cases}-case module (${minutes(installed.durationMs)} module-minutes).` : ''}`);
+  }
+  assert.equal(seen.size, files.length);
+  console.log(`Width ${count}: largest sum ${minutes(Math.max(...tails))} module-minutes. Not job wall time or a measured speedup.`);
+}

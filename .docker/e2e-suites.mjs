@@ -35,7 +35,7 @@ export const ciPartitions = Object.freeze([
   index: index + 1, total: 4, suites: Object.freeze(names),
 })));
 
-// Frozen CI-01 browser comparison: five stock Standard shards and progress alone.
+// Pull requests reuse the validated CI-01 layout: five Standard shards and Progress alone.
 export const ciBrowserPilotPartitions = Object.freeze([
   [],
   ['demo', 'title'],
@@ -150,8 +150,8 @@ export async function runE2e(args, run = execute, publish = async () => {}) {
       if (failed) { results.push({ name, ...failed }); continue; }
     }
     const shard = partition && name === 'standard' ? partition.standardShard ?? `${partition.index}/${partition.total}` : undefined;
-    // The cancelled stock shard can lose its final artifacts; keep a bounded stdout witness.
-    if (shard === '1/4') env.AIH_E2E_CASE_PROGRESS = '1';
+    // Cancellation can lose the first Standard report at either CI width.
+    if (shard === '1/4' || shard === '1/5') env.AIH_E2E_CASE_PROGRESS = '1';
     console.log(`E2E suite: ${name}${shard ? ` (shard ${shard})` : ''}`);
     // Scope the existing TypeScript JIT mitigation to Playwright's own transform
     // host, not application servers or Chromium. Native exits remain failures.
