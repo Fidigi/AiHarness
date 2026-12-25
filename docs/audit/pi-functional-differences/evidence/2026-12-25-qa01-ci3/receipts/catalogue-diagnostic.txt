@@ -1,0 +1,6 @@
+1ba089f28052ea58623eea927cfc15f0224039610127ec379f2388dc8c61275c  /tmp/aih-ci-reliable.Uht54z/final/catalog.log
+Total: 211 tests in 12 files
+Total: 209 tests in 13 files
+Total: 208 tests in 28 files
+Total: 209 tests in 15 files
+The Standard listing batch ended after the shell printed a native SIGSEGV. Four console totals do not establish which invocations finalized native output. No full catalogue or case body execution is inferred.

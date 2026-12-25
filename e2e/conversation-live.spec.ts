@@ -6,19 +6,17 @@ import os from 'node:os';
 import path from 'node:path';
 import { JsonlSessionStore, SessionManager, type AgentRunSnapshot, type ManualCompactionQueue, type Message, type ShellCommandSnapshot, type TerminalComponentSnapshot } from '@ai-harness/core';
 import { getSessionManager, start, stop } from '../packages/server/dist/index.js';
-import { expect, test as budgetTest, type Page } from './fixtures/test-budget';
-import { reserveQuota } from './fixtures/api-budget';
+import { expect, test as budgetTest, useServerReadBudget, type Page } from './fixtures/test-budget';
 import { installViewportSignals, signals } from './fixtures/viewport-signals';
 
 // Real emitted Web, Express, disk extensions, Core and JSONL. Only the upstream
 // model is deterministic. Offline mode drops the browser transport, not the run.
-const test = budgetTest.extend<{ ownedReadBudget: void }>({
-  ownedReadBudget: [async ({ page, protectedReadReserve }, use) => {
+const test = budgetTest.extend({
+  serverReadBudget: [async ({ page, protectedReadReserve }, use, info) => {
     expect((await page.request.post(`${base}/api/auth/login`, { data: { token: 'web02-disposable' } })).ok()).toBe(true);
-    // This is a separately timed fixture for the owned server, not an in-body
-    // admission. Keep the 63s quota budget, 70s fixture and 60s body distinct.
-    await reserveQuota(page.request, base, protectedReadReserve);
-    await use();
+    // These journeys only use the owned server. Don't reserve a second budget
+    // on Standard's shared development server.
+    await useServerReadBudget(page.request, protectedReadReserve, use, info, base);
   }, { auto: true, timeout: 70_000 }],
 });
 test.describe.configure({ mode: 'default', timeout: 60_000 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { copyFile, link, mkdir, mkdtemp, readFile, rm, symlink, truncate, writeFile } from 'node:fs/promises';
+import { copyFile, link, mkdir, mkdtemp, readdir, readFile, rm, symlink, truncate, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -18,7 +18,7 @@ async function probe(options = {}) {
     const source = path.join(root, 'source'), bin = path.join(root, 'bin'), calls = path.join(root, 'calls.jsonl');
     for (const dir of ['.docker', 'build-inputs', 'bin', 'source/playwright-report/focused', 'source/test-results/focused', 'source/.e2e-updated-baselines']) await mkdir(path.join(root, dir), { recursive: true });
     await copyFile(new URL('../Makefile', import.meta.url), path.join(root, 'Makefile'));
-    for (const file of ['e2e-artifacts.mjs', 'e2e-suites.mjs', 'test-accounting.mjs', 'unit-inventory.mjs', 'prepare-plantuml.sh', 'plantuml.sha256']) await copyFile(new URL(file, import.meta.url), path.join(root, '.docker', file));
+    for (const file of ['e2e-artifacts.mjs', 'e2e-suites.mjs', 'test-accounting.mjs', 'unit-inventory.mjs', 'prepare-plantuml.sh', 'plantuml.sha256', 'replay-ci.sh']) await copyFile(new URL(file, import.meta.url), path.join(root, '.docker', file));
     await copyFile('/usr/local/share/ai-harness/plantuml.jar', path.join(root, 'build-inputs', 'plantuml.jar'));
     await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
     await writeFile(path.join(source, 'playwright-report/focused/index.html'), 'synthetic native HTML');
@@ -99,7 +99,9 @@ switch(args[0]){
  case 'create':process.exit(Number(process.env.CREATE_EXIT));break;
  case 'start':process.exit(Number(process.env.TEST_EXIT));break;
  case 'inspect':process.stdout.write(JSON.stringify({imageId:'sha256:synthetic',status:'exited',exitCode:Number(process.env.TEST_EXIT),oomKilled:false}));break;
- case 'kill':case 'rm':case 'image':break;
+ case 'image':if(args[1]==='inspect')process.stdout.write('sha256:'+'1'.repeat(64));break;
+ case 'info':process.stdout.write('{}');break;
+ case 'kill':case 'rm':break;
  case 'cp':{
   if(process.env.MODE==='copy-failure')process.exit(1);
   const name=args[1].split('/').at(-1);
@@ -117,15 +119,20 @@ switch(args[0]){
 `, { mode: 0o755 });
     if (options.noTar) await writeFile(path.join(bin, 'tar'), '#!/bin/sh\nexit 2\n', { mode: 0o755 });
     const command = options.outputArgument ? process.execPath : 'make';
-    const args = options.outputArgument ? [path.resolve('.docker/e2e-artifacts.mjs'), 'synthetic-container', String(options.exit ?? 0), root] : ['test-e2e'];
+    const args = options.outputArgument ? [path.resolve('.docker/e2e-artifacts.mjs'), 'synthetic-container', String(options.exit ?? 0), root]
+      : [options.replay ? 'replay-ci' : 'test-e2e'];
     const outcome = await run(command, args, { cwd: root, maxBuffer: 1024 * 1024, timeout: 60000,
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, PLANTUML_OFFLINE: '1', CALLS: calls, ROOT: root,
-        PERF_TIMING: options.timing ? '1' : '', MODE: options.mode ?? '', CREATE_EXIT: String(options.createExit ?? 0), TEST_EXIT: String(options.exit ?? 0) } })
+        PERF_TIMING: options.timing ? '1' : '', CI_PHASE_TIMING: options.phaseTiming ? '1' : '',
+        TMPDIR: root, REPLAY_LANE: 'e2e', REPLAY_SHARD: '6/6', REPLAY_IMAGE: options.replay ?? '', REPLAY_REVISION: 'a'.repeat(40),
+        MODE: options.mode ?? '', CREATE_EXIT: String(options.createExit ?? 0), TEST_EXIT: String(options.exit ?? 0) } })
       .then(() => ({ code: 0 }), error => ({ code: error.code }));
+    const output = (await readdir(root)).find(name => name.startsWith('aih-ci-replay.')) ?? '';
     const read = file => readFile(path.join(root, file), 'utf8').catch(() => undefined);
+    const evidence = file => read(path.join(output, file));
     return { ...outcome, calls: (await read('calls.jsonl') ?? '').trim().split('\n').filter(Boolean).map(JSON.parse),
-      receipt: await read('test-results/e2e-export.json').then(value => value && JSON.parse(value)),
-      accounting: await read('test-results/e2e-accounting.json').then(value => value && JSON.parse(value)),
+      receipt: await evidence('test-results/e2e-export.json').then(value => value && JSON.parse(value)),
+      accounting: await evidence('test-results/e2e-accounting.json').then(value => value && JSON.parse(value)),
       html: await read('playwright-report/focused/index.html'), json: await read('test-results/focused/report.json'),
       changed: await read('e2e/synthetic.spec.ts-snapshots/changed.png'), untouched: await read('e2e/synthetic.spec.ts-snapshots/untouched.png'), outside: await read('outside') };
   } finally { await rm(root, { recursive: true, force: true }); }
@@ -134,7 +141,7 @@ switch(args[0]){
 test('opt-in export clocks separate inspection,tree transfer/validation,accounting and retirement without changing native authority', async () => {
   assert.equal((await probe()).receipt.timing, undefined);
   for (const exit of [0, 37]) {
-    const result = await probe({ timing: true, exit });
+    const result = await probe({ timing: exit === 0, phaseTiming: exit !== 0, exit });
     assert.equal(result.receipt.finalExitCode, exit);
     const { clock, events } = result.receipt.timing;
     assert.equal(clock, 'node.performance.now');
@@ -145,6 +152,24 @@ test('opt-in export clocks separate inspection,tree transfer/validation,accounti
       assert.deepEqual(rows.map(row => row.event), ['start', 'end']);
       assert.ok(rows.every(row => Number.isFinite(row.elapsedMs)) && rows[1].elapsedMs >= rows[0].elapsedMs);
     }
+  }
+});
+
+test('CI replay refuses a mutable image and preserves shard ownership and export errors without rebuilding', async () => {
+  const invalid = await probe({ replay: 'test-latest' });
+  assert.notEqual(invalid.code, 0);
+  assert.deepEqual(invalid.calls, []);
+  const replay = 'sha256:' + '1'.repeat(64);
+  const browserPilot = { partition: { index: 6, total: 6 }, owners: ['progress'] };
+  for (const mode of [undefined, 'copy-failure']) {
+    const result = await probe({ replay, browserPilot, mode });
+    assert.equal(result.code, mode ? 2 : 0);
+    assert.equal(result.receipt.runnerExitCode, 0);
+    assert.equal(result.receipt.exportFailed, !!mode);
+    assert.ok(!result.calls.some(args => args[0] === 'build'));
+    const create = result.calls.find(args => args[0] === 'create');
+    assert.deepEqual(create.slice(-4), [replay, 'node', '.docker/run-e2e.mjs', '--ci-partition=6/6']);
+    assert.ok(create.includes('--pull=never'));
   }
 });
 

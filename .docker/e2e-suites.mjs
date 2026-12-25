@@ -159,6 +159,7 @@ export async function runE2e(args, run = execute, publish = async () => {}) {
       '--no-maglev', '--no-turbofan', 'node_modules/@playwright/test/cli.js', 'test',
       ...(config ? [`--config=${config}`] : []), ...flags,
       ...(shard ? [`--shard=${shard}`] : []),
+      ...(partition ? ['--update-snapshots=none'] : []),
       '--workers=1', '--retries=0', ...(all ? [`--output=test-results/${artifact}`] : []),
     ], env, 'browser', name);
     results.push({ name, ...outcome, ...(shard ? { shard } : {}) });

@@ -1,0 +1,13 @@
+0
+==> /tmp/aih-ci-reliable.Uht54z/final/e2e/aih-ci-replay.u2ztm7Jg/replay.txt <==
+sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d e2e 6/6 91bdec29582fa702cfed4b782fc60660fdd852f0:0:1798234473
+
+==> /tmp/aih-ci-reliable.Uht54z/final/e2e/aih-ci-replay.u2ztm7Jg/host.json <==
+{"docker":"29.4.1","kernel":"6.18.33.2-microsoft-standard-WSL2","os":"Ubuntu 24.04.4 LTS","arch":"x86_64","cpus":28,"memoryBytes":33540460544}
+38cc32f3e30c29c622325a588444855e81fffc2630a6af2562920b642fdb028c  /tmp/aih-ci-reliable.Uht54z/final/e2e/aih-ci-replay.u2ztm7Jg/test-results/e2e-suites.json
+f78d2c98934325450d2aa11d3570719b501cad090e8e9f437dafcc4175c9ef99  /tmp/aih-ci-reliable.Uht54z/final/e2e/aih-ci-replay.u2ztm7Jg/test-results/e2e-accounting.json
+f822e809af8c7e867df0709066327b0030bac4e57b3f075e333773b6aca1c06d  /tmp/aih-ci-reliable.Uht54z/final/e2e/aih-ci-replay.u2ztm7Jg/test-results/e2e-export.json
+4032531adcb4099def4ccfb344001764e70328d4837128f5e3b374318b1a42c7  /tmp/aih-ci-reliable.Uht54z/final/e2e/aih-ci-replay.u2ztm7Jg/test-results/e2e-container.json
+09d84f09f1631aa553fdfb51a9dc92236321d954674323e313ef07366b93ccad  /tmp/aih-ci-reliable.Uht54z/final/e2e/aih-ci-replay.u2ztm7Jg/test-results/partition-6/progress/report.json
+797de21ecbb724f4e6e2fa6c5c6db2858c1ae336b57aea6993034ef42c18006f  /tmp/aih-ci-reliable.Uht54z/final/e2e/aih-ci-replay.u2ztm7Jg/playwright-report/partition-6/progress/index.html
+{"imageId":"sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d","exitCode":0,"oomKilled":false,"planned":37,"unreported":0,"suites":["progress"],"stats":{"startTime":"2026-12-25T21:35:14.705Z","duration":1046740.189,"expected":37,"skipped":0,"unexpected":0,"flaky":0},"phases":[{"kind":"build","owner":null,"ms":38723.24367},{"kind":"browser","owner":"progress","ms":1047419.4781090001}],"exportClock":"node.performance.now","exportSpans":16}

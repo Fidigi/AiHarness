@@ -151,7 +151,8 @@ export async function collectArtifacts(container, runnerExitCode, root = process
     failureEvidence: { available: 0, unavailable: 0 }, exportFailed: false };
   const accounting = { version: 1, attempt: null, plannedSuites: null, uninvokedSuites: null, suites: [], complete: false };
   const timingStart = performance.now();
-  const timing = process.env.PERF_TIMING === '1' ? { clock: 'node.performance.now', events: [] } : null;
+  const timing = process.env.PERF_TIMING === '1' || process.env.CI_PHASE_TIMING === '1'
+    ? { clock: 'node.performance.now', events: [] } : null;
   const mark = (phase, event) => { if (timing) timing.events.push({ phase, event, elapsedMs: performance.now() - timingStart }); };
   let source, containerState;
   mark('collector-before-receipt', 'start');

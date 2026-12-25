@@ -34,7 +34,12 @@ test('every excluded development file belongs to a mandatory whole-file suite', 
     if (config === 'demo/playwright.config.ts' && source.includes("testMatch: 'demo*.spec.ts'")) owners.add('demo.spec.ts');
   }
   assert.match(await readFile('e2e/tool-progress.config.ts', 'utf8'), /npm run preview.*--port 3080/);
-  assert.match(await readFile('.docker/Dockerfile.test', 'utf8'), /ARG NODE_VERSION=24\.15\.0/);
+  const dockerfile = await readFile('.docker/Dockerfile.test', 'utf8');
+  assert.match(dockerfile, /^FROM node:\d+\.\d+\.\d+-bookworm-slim@sha256:[a-f0-9]{64} AS base$/m);
+  const snapshots = [...dockerfile.matchAll(/https:\/\/snapshot\.debian\.org\/archive\/(?:debian|debian-security)\/(\d{8}T\d{6}Z)\//g)];
+  assert.equal(snapshots.length, 3);
+  assert.equal(new Set(snapshots.map(([, date]) => date)).size, 1);
+  assert.match(dockerfile, /APT::Update::Error-Mode=any update/);
   // The pane config inherits an explicitly cleared ignore list from workspace.
   assert.deepEqual([...owners].sort(), [...dedicatedSpecs].sort());
   for (const config of ['interaction-asset-load', 'tool-progress', 'settings-locale-asset-load',
@@ -154,6 +159,7 @@ test('CI partitions shard standard exactly once and conserve each whole dedicate
         assert.equal(call.env.AIH_E2E_CASE_PROGRESS, standard && partition.index === 1 ? '1' : undefined);
         assert.deepEqual(call.args.filter(arg => arg.startsWith('--workers=')), ['--workers=1']);
         assert.deepEqual(call.args.filter(arg => arg.startsWith('--retries=')), ['--retries=0']);
+        assert.deepEqual(call.args.filter(arg => arg.startsWith('--update-snapshots=')), ['--update-snapshots=none']);
         const output = call.args.find(arg => arg.startsWith('--output='));
         assert.ok(output.startsWith(`--output=test-results/partition-${partition.index}/`));
         assert.ok(!seenArtifacts.has(output)); seenArtifacts.add(output);
