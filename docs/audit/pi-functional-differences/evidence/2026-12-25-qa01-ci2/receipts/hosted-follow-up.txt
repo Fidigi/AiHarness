@@ -1,0 +1,60 @@
+sha256:3ee219a0d07a412f2f22a66ca06dfecfcb9cc387462488488be885e79a80061d exited 0 false 2026-12-25T09:23:24.980871918Z 2026-12-25T09:23:25.72649057Z
+273981f600ffee198d9f0919ff46a80eaa58d250091df35ff425edc21a072bd9  follow-up.log
+38be2e712d8b531ed1ccdf67993279451c8d283e0f736d8c37f13342ae4d2f8b  reconcile-candidate.py
+archive checked unit-results-partition-1 17831921212 sha256:7255c5d52f01a1b990d2d622691bdf9c95e89bd5ff61fb38b529162fd0437506
+unit totals 1 178 {'passed': 3171} 0
+reconciled locally failed -797698353_4_26 opencode-process.test.ts passed
+focused unit witness 1893320562_0 passed retires an old file read on checkout change and watches only the new source at the same path 95.06
+archive checked unit-results-partition-2 17833191504 sha256:ea411de38c02fcc941cca31da5bd91db7195a38ce3b3857346160ffbb1a6bd2e
+unit totals 2 178 {'passed': 3535} 0
+new qualification witness 989839312_0_379 installed-executable.test.ts passed CLI-RUN-01 genuine locally packed installed executable > owns installed terminal branch lifetimes and exact copies (fullscreen-durable/copies) 3543.51
+new qualification witness 989839312_0_396 installed-executable.test.ts passed CLI-RUN-01 genuine locally packed installed executable > executes native session forks through the actual installed PATH-bin (rpc) 4006.22
+reconciled locally failed 989839312_3 installed-executable.test.ts passed
+reconciled locally failed 989839312_11 installed-executable.test.ts passed
+reconciled locally unreported -1273135059_0 provider-usage-http.test.ts passed
+reconciled locally unreported -1273135059_1 provider-usage-http.test.ts passed
+reconciled locally unreported -1273135059_2 provider-usage-http.test.ts passed
+reconciled locally unreported -1273135059_3 provider-usage-http.test.ts passed
+reconciled locally unreported -1273135059_4 provider-usage-http.test.ts passed
+reconciled locally unreported -1273135059_5 provider-usage-http.test.ts passed
+focused unit witness -1026911904_0 passed keeps canonical history, streamed activity and exact Stop owned by the displayed conversation 298.99
+archive checked unit-results-partition-3 17832176306 sha256:a764f50ce6a762a6cc8abffa49a21895bbba0c0c7a3133db58df79ed883d04f5
+unit totals 3 177 {'passed': 3693, 'failed': 1} 0
+new qualification witness 1540592504_0_9 invocation.test.ts passed CLI invocation contract > applies a one-process trust override over default denial without persisting it 2046.35
+new qualification witness 1540592504_0_10 invocation.test.ts passed CLI invocation contract > applies a one-process trust override over global permission without persisting it 1974.92
+archive checked unit-results-partition-4 17831612477 sha256:0763912282474397c1b543fe9fb9c1ff5463bc999b6d3f2b2826aa810af2d60a
+unit totals 4 177 {'passed': 2548} 0
+reconciled locally failed 992669333_0_73 anthropic-thinking-process.test.ts passed
+reconciled locally failed 992669333_0_77 anthropic-thinking-process.test.ts passed
+reconciled locally failed -414090805_2 vertex-auth-process.test.ts passed
+focused unit witness 1319712975_10 passed authorizes native Copilot Messages historical schemas on claude-fable-5.2 only through the owned session 687.71
+focused unit witness 1319712975_15 passed checks Copilot Messages historical schemas under request authority 2619.19
+focused unit witness 1319712975_16 passed checks Copilot Messages historical schemas under journal and branch scope 1351.75
+focused unit witness 1319712975_17 passed checks Copilot Messages historical schemas under bounded replay 1514.62
+all focused unit cases [('chat-view-ownership.test.tsx', 'passed', 1), ('github-copilot-transport.test.ts', 'passed', 187), ('workspace-panel-ownership.test.tsx', 'passed', 1)]
+archive checked playwright-report-partition-1 17831759651 sha256:70e884031139696860c0b6b5392f33a73daced656edd717e0b7a82dfec66ff62
+standard 1 {'expected': 211, 'unexpected': 0, 'flaky': 0, 'skipped': 0, 'duration': 2599552.34}
+browser case 1 6dac514d5d837ca37b9e-c7504a2cccbd501ed1b5 chat.spec.ts 479 expected [('passed', 0, 1781)]
+archive checked playwright-report-partition-2 17832044079 sha256:fe98c42bdf5e0f05a7cc65a5daa659e5cc61256145724cc80f8c6dffa6e722f3
+standard 2 {'expected': 208, 'unexpected': 1, 'flaky': 0, 'skipped': 0, 'duration': 2091804.6439999999}
+browser case 2 83a872871e75b357f392-e832bfc78bd52e8bae4c keyboard-responsive.spec.ts 1007 expected [('passed', 0, 3060)]
+browser case 2 83a872871e75b357f392-35717c46ee9b47f015db keyboard-responsive.spec.ts 1007 expected [('passed', 0, 2621)]
+browser case 2 83a872871e75b357f392-4aea6bcf256b6a5b8539 keyboard-responsive.spec.ts 1007 expected [('passed', 0, 2622)]
+browser case 2 83a872871e75b357f392-be8508bedc25bb18a423 keyboard-responsive.spec.ts 1007 expected [('passed', 0, 2565)]
+browser case 2 83a872871e75b357f392-b8f31a120f47a9ad078b keyboard-responsive.spec.ts 1133 unexpected [('failed', 0, 7477)]
+failure trace digest 83a872871e75b357f392-b8f31a120f47a9ad078b 4eec797d75a81ad8c6fd2953e3162b368d23a5f49b736c7ea68ba0821b8eea97
+archive checked playwright-report-partition-3 17833070628 sha256:195a507014b34cd6b37b58cace76839cfbbe27befc28ebf6ca17b92dde761f87
+standard 3 {'expected': 208, 'unexpected': 0, 'flaky': 0, 'skipped': 0, 'duration': 2163997.3510000003}
+archive checked playwright-report-partition-4 17831767884 sha256:2386053095f1f437eb592cb55a775dca2b9782fd862b388b6c643c67196870bf
+standard 4 {'expected': 209, 'unexpected': 0, 'flaky': 0, 'skipped': 0, 'duration': 1485968.239}
+browser case 4 6d594d621e3d8c81541e-12b361217fb1a63138a3 settings-drafts.spec.ts 287 expected [('passed', 0, 9291)]
+archive checked playwright-report-partition-5 17831093363 sha256:dfff8584ce6e776e1f9b7b2446240aef6dd041b6d4299e092e0e4c148cd5a909
+standard 5 {'expected': 209, 'unexpected': 0, 'flaky': 0, 'skipped': 0, 'duration': 833144.8790000001}
+archive checked playwright-report-partition-6 17831547759 sha256:a9d24d1e6589a9d42cd7ddfe77dbb7d95c7f64ff7ab635d2992e96f3848bfb1a
+Progress-only partition 6 {'startTime': '2026-12-25T06:37:47.710Z', 'duration': 1067468.699, 'expected': 37, 'skipped': 0, 'unexpected': 0, 'flaky': 0}
+shard 1 events 422 validated pairs 211 native unique cases 211 truncation 0
+archive checked unit-coverage 17832598496 sha256:ffadcd5d3f5632a4b493804abb5936c3145f925dd70898a93aa48539ad24fc5a
+coverage 609 sources {'functions': {'total': 15400, 'covered': 10803, 'skipped': 0, 'pct': 70.14}, 'lines': {'total': 60409, 'covered': 45973, 'skipped': 0, 'pct': 76.1}, 'branches': {'total': 82370, 'covered': 55780, 'skipped': 0, 'pct': 67.71}, 'statements': {'total': 82670, 'covered': 59346, 'skipped': 0, 'pct': 71.78}}
+coverage disposition {'context': 'd8529448ce488c891fc27c422bc528f927feab84:51739990178:1', 'diagnostic': True, 'exitCode': 1, 'code': 1, 'signal': None} counter-integrity True
+component functions /app/packages/web/src/components/ChatView.tsx 114 381
+component functions /app/packages/web/src/components/WorkspacePanel.tsx 67 188

@@ -1,0 +1,121 @@
+2026-12-25T09:29:23Z original.unit attach=1
+2026-12-25T09:29:34Z original.browser attach=0
+2026-12-25T09:29:38Z candidate.unit attach=0
+2026-12-25T09:29:49Z candidate.browser attach=0
+f86967f7231a5729dc6bc509112403bc2c56dea92036b7fc2134372f71b1dff6  controls.sha256
+9601c189251cf97e99d94c352a4bfa692759f2637086d22b2846905564b0103e  original.unit.json
+0a49aa616aa22f70352db21b276c6ede9dc8bdc59f6eb5ae132b28a5ebb87785  original.browser.json
+1b0997b80838dcb002132c17d9971731d296c43ae09df9d99b657984fa292475  candidate.unit.json
+3de8e7b8aa42f2c0d97beaba915d245e13eb6698f553a824cddeb5a0477b4460  candidate.browser.json
+==> original.unit.state <==
+sha256:3ee219a0d07a412f2f22a66ca06dfecfcb9cc387462488488be885e79a80061d exited 1 false 2026-12-25T09:29:19.972632865Z 2026-12-25T09:29:23.312945634Z
+
+==> original.browser.state <==
+sha256:3ee219a0d07a412f2f22a66ca06dfecfcb9cc387462488488be885e79a80061d exited 0 false 2026-12-25T09:29:23.661929912Z 2026-12-25T09:29:34.036758741Z
+
+==> candidate.unit.state <==
+sha256:3ee219a0d07a412f2f22a66ca06dfecfcb9cc387462488488be885e79a80061d exited 0 false 2026-12-25T09:29:34.422649561Z 2026-12-25T09:29:38.331510558Z
+
+==> candidate.browser.state <==
+sha256:3ee219a0d07a412f2f22a66ca06dfecfcb9cc387462488488be885e79a80061d exited 0 false 2026-12-25T09:29:38.948515229Z 2026-12-25T09:29:49.580043638Z
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+-   "code": "force-required",
++   "code": "worktree-occupied",
+      Tests  1 failed | 42 skipped (43)
+      Tests  1 passed | 42 skipped (43)
+candidate.browser.log:before wheel 0
+candidate.browser.log:  1 passed (9.3s)
+original.browser.log:before wheel 524
+original.browser.log:  1 passed (9.9s)
+2026-12-25T09:37:04Z before-hover attach=0
+2026-12-25T09:37:24Z lease attach=1
+7d8938c1a7a395dc69eb4d60b96802d5db423c674888e607d8ec4765c0a1f767  before-hover.json
+2a327b36b7867e533ad1826de5132b41cd9885504b529611f8873e3ed08e9b14  lease.json
+==> before-hover.state <==
+sha256:3ee219a0d07a412f2f22a66ca06dfecfcb9cc387462488488be885e79a80061d exited 0 false 2026-12-25T09:36:48.539987762Z 2026-12-25T09:37:04.515595716Z
+
+==> lease.state <==
+sha256:3ee219a0d07a412f2f22a66ca06dfecfcb9cc387462488488be885e79a80061d exited 1 false 2026-12-25T09:37:04.89805842Z 2026-12-25T09:37:24.235828062Z
+lease.log:    Received:   489
+lease.log:  1 failed
+lease.log:  3 passed (18.8s)
+before-hover.log:before hover [ 10891, 9663, 578 ]
+before-hover.log:before hover [ 10891, 9668, 573 ]
+before-hover.log:before hover [ 9622, 8352, 645 ]
+before-hover.log:before hover [ 9622, 8352, 645 ]
+before-hover.log:  4 passed (14.6s)
+2026-12-25T09:30:12Z start typecheck
+2026-12-25T09:31:58Z typecheck Make=0
+2026-12-25T09:31:58Z start combined HTTP owner
+2026-12-25T09:32:08Z combined HTTP owner Make=0
+2026-12-25T09:32:08Z start covered worktree selection
+2026-12-25T09:32:23Z covered worktree selection Make=2
+2026-12-25T09:32:24Z start focused browser
+2026-12-25T09:32:50Z focused browser attach=0
+a1e9b367247d0201a774f47bcc6649b0f2d44d311a6b1821b7b6c2ca91577abd  inputs.sha256
+e04967f0362ede5074fc2025f23377e9164b213e4325b5eda338c6a9612fa66e  types.log
+7cae9a51d5c5b04deef05dff80b1056fc1dcbf65a02ac87c74e03586f6b37a7b  browser.json
+==> image.txt <==
+sha256:048f5193d1a04207cd3c1c0f29040edb93ad1ae07a69ed5d03d901ab3f54d152
+
+==> browser.state <==
+sha256:048f5193d1a04207cd3c1c0f29040edb93ad1ae07a69ed5d03d901ab3f54d152 exited 0 false 2026-12-25T09:32:24.389982936Z 2026-12-25T09:32:50.146733375Z
+==> work/unit-test-results/qa01-commit-focus-lease-and-tail-http/container.json <==
+{"imageId":"sha256:048f5193d1a04207cd3c1c0f29040edb93ad1ae07a69ed5d03d901ab3f54d152","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-25T09:31:59.461925327Z","finishedAt":"2026-12-25T09:32:08.035658164Z"}
+
+==> work/unit-test-results/qa01-commit-focus-lease-and-tail-http/export.json <==
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+f6de6a03802f56d58bfa0795a74dd9c471a12712a8375db3ae0f90649665e649  work/unit-test-results/qa01-commit-focus-lease-and-tail-http/accounting.json
+997cec94e94c87d55facfcfb2fc1e5652ac528050a14674d18e0c8adf87af793  work/unit-test-results/qa01-commit-focus-lease-and-tail-http/vitest.json
+598de649048250e608cf5e7ed63bfc7c9cdbfcc5adb72862c127660a2f92854f  work/unit-test-results/qa01-commit-focus-lease-and-tail-http/outcomes.json
+==> work/unit-test-results/qa01-commit-focus-lease-and-tail-covered/container.json <==
+{"imageId":"sha256:048f5193d1a04207cd3c1c0f29040edb93ad1ae07a69ed5d03d901ab3f54d152","status":"exited","exitCode":1,"oomKilled":false,"startedAt":"2026-12-25T09:32:08.827682384Z","finishedAt":"2026-12-25T09:32:22.731313987Z"}
+
+==> work/unit-test-results/qa01-commit-focus-lease-and-tail-covered/export.json <==
+{"runnerExitCode":1,"finalExitCode":1,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false,"coverage":"copied"}
+662334c472d4c68cc1a472f38672808b977e1c0b603a772461dcf8c20fde6063  work/unit-test-results/qa01-commit-focus-lease-and-tail-covered/accounting.json
+144ad881c2e37baad73535793916e8159b896a4d1604d1a47af6653d135ce198  work/unit-test-results/qa01-commit-focus-lease-and-tail-covered/vitest.json
+174767060cd8283ad7431c3d556ee63e1d8c0a23da38163b668e810acee28eac  work/unit-test-results/qa01-commit-focus-lease-and-tail-covered/outcomes.json
+      Tests  1 passed | 42 skipped (43)
+ERROR: Coverage for lines (7.84%) does not meet global threshold (70%)
+ERROR: Coverage for functions (5.17%) does not meet global threshold (70%)
+ERROR: Coverage for statements (6.24%) does not meet global threshold (68%)
+ERROR: Coverage for branches (2.84%) does not meet global threshold (55%)
+      Tests  43 passed (43)
+  9 passed (24.5s)
+2026-12-25T09:32:51Z start typecheck
+2026-12-25T09:34:35Z typecheck Make=0
+2026-12-25T09:34:36Z start focused browser
+2026-12-25T09:35:20Z focused browser attach=1
+375c5356115518c81f4409f17b762cf3afa5cdaebc533b33ca60978316ccf8db  inputs.sha256
+0d622decbd98985b0658129239633227bcdbb9b9f6b6d8ae3cb7c9e34d184f77  browser.json
+sha256:c27ea9062827c2585e571a41e5b4de50605afaf0f02b4ebf5809ee5e21bf1469 exited 1 false 2026-12-25T09:34:36.629641906Z 2026-12-25T09:35:19.986454624Z
+    Received:   489
+    Received:   589
+    Received:   625
+    Received:   423
+  4 failed
+  5 passed (41.1s)
+2026-12-25T09:38:15Z start typecheck
+2026-12-25T09:40:01Z typecheck Make=0
+2026-12-25T09:40:02Z start focused browser
+2026-12-25T09:40:30Z focused browser attach=1
+3a047359abe875ce5a610512f414cbd39d5d7aa08602b1f1787bf609a2f6fb76  inputs.sha256
+6ef526d2bf91b7e540db34353cbf648074e308e28a661d630e2bf38d9925b5d3  types.log
+9506356fa8d7e512ff31784580bf533374423229cc300b245182946ab04171db  browser.json
+7f72a710e5cd9ea7479d53c69c0b295eb708429ed3bce492ab6360394dd4437c  virtualized.json
+535cd3897760b724b9c845c6c164d514d3eede6a1561a61d67e15c4fd198fb08  web.sha256
+==> image.txt <==
+sha256:65ac844adff715d11e88f1bf4f5e9abba290d7fb2fd267d7b336e017654be9e2
+
+==> browser.state <==
+sha256:65ac844adff715d11e88f1bf4f5e9abba290d7fb2fd267d7b336e017654be9e2 exited 1 false 2026-12-25T09:40:02.677341705Z 2026-12-25T09:40:30.343546661Z
+
+==> virtualized.state <==
+sha256:65ac844adff715d11e88f1bf4f5e9abba290d7fb2fd267d7b336e017654be9e2 exited 0 false 2026-12-25T09:40:57.97703662Z 2026-12-25T09:41:07.911885103Z
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+  1 failed
+  8 passed (26.1s)
+  1 passed (9.5s)
+./browser.json {"startTime":"2026-12-25T09:40:03.152Z","duration":26132.953999999998,"expected":8,"skipped":0,"unexpected":1,"flaky":0}
+./virtualized.json {"startTime":"2026-12-25T09:40:58.443Z","duration":9458.279999999999,"expected":1,"skipped":0,"unexpected":0,"flaky":0}

@@ -1151,6 +1151,10 @@ for (const [locale, width, height, theme] of [
     const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
     await draft.fill('Draft — à conserver');
     const log = page.getByRole('log');
+    const tail = `${fr ? 'Entrée du journal' : 'Journal entry'} 82`;
+    await expect(log.locator('.message.assistant p').last()).toHaveText(tail);
+    // Settle the initial position before targeting the log with the pointer.
+    await expect.poll(() => log.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(1);
     await log.hover();
     await page.mouse.wheel(0, -(await log.evaluate(element => element.scrollHeight)));
     const earlier = log.getByRole('button', { name: fr ? 'Charger les messages précédents' : 'Load earlier messages', exact: true });
@@ -1174,7 +1178,7 @@ for (const [locale, width, height, theme] of [
       await latest.tap({ position: { x: tailTarget.width / 2, y: tailTarget.height - 2 } });
     } else await latest.press('Enter');
     await expect(latest).toHaveCount(0);
-    await expect(log.getByText(`${fr ? 'Entrée du journal' : 'Journal entry'} 82`, { exact: true })).toBeInViewport();
+    await expect(log.getByText(tail, { exact: true })).toBeInViewport();
     expect(reads).toEqual([session.messages[2]!.id]);
     await expect(page).toHaveURL(address);
     await expect(draft).toHaveValue('Draft — à conserver');
