@@ -254,8 +254,10 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const hasFiles = openedFiles.length > 0 && workspaceOperationTrusted;
   const hasExtensions = extensionPanels && workspaceOperationTrusted;
   const hasReader = hasFiles || hasExtensions;
+  // Folding the docked tree must not unmount the independent reader or its tabs.
+  const readerCollapsed = collapsed && (!explorerHost || Boolean(drawerMode));
   const drawerReading = drawerMode === 'files' && drawerReader && hasFiles && !collapsed;
-  const expanded = isOpen && viewerExpanded && hasFiles && !collapsed && (!drawerMode || drawerReading);
+  const expanded = isOpen && viewerExpanded && hasFiles && !readerCollapsed && (!drawerMode || drawerReading);
   const shared = isOpen && (hasExtensions || (sharedTabs && hasFiles && !expanded));
   const familyVisible = shared && Boolean(familyTab) && (familyTab !== 'extension' || hasExtensions);
   const phoneReading = isOpen && (drawerMode ? drawerReading : phone && showPhoneReader && hasFiles && !collapsed);
@@ -286,11 +288,11 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     }
   }, [phoneReading]);
   useLayoutEffect(() => {
-    if (!shared || (collapsed && !hasExtensions) || !publishHosts) return;
+    if (!shared || (readerCollapsed && !hasExtensions) || !publishHosts) return;
     publishHosts({ terminal: terminalTabs.current!, side: sideTabs.current!, child: childTab.current!,
       extension: extensionTabs.current!, pane: familyPane.current! });
     return () => publishHosts(undefined);
-  }, [shared, collapsed, hasExtensions, publishHosts]);
+  }, [shared, readerCollapsed, hasExtensions, publishHosts]);
   useLayoutEffect(() => {
     if (collapsed) expandButton.current?.focus({ preventScroll: true });
     else if (focusAfterExpand.current) {
@@ -306,7 +308,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   }, [explorerHost]);
   useLayoutEffect(() => {
     const list = fileTabList.current;
-    if ((!activePath && !hasExtensions) || (collapsed && !hasExtensions) || !workspaceOperationTrusted || !list) return;
+    if ((!activePath && !hasExtensions) || (readerCollapsed && !hasExtensions) || !workspaceOperationTrusted || !list) return;
     let observed: Element | null = null;
     const reveal = () => {
       const focused = document.activeElement;
@@ -361,7 +363,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
       list.removeEventListener('keydown', navigate, true);
       list.removeEventListener('click', selectTerminal);
     };
-  }, [activePath, collapsed, familyVisible, hasExtensions, hasFiles, selectFamilyTab, shared, workspaceOperationTrusted]);
+  }, [activePath, readerCollapsed, familyVisible, hasExtensions, hasFiles, selectFamilyTab, shared, workspaceOperationTrusted]);
   useEscapeLayer(Boolean(popup), 'menu', () => {
     (popup === 'upload' ? uploadButton : optionsButton).current?.focus({ preventScroll: true });
     setPopup(undefined);
@@ -752,7 +754,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     className={explorerHost || hasExtensions ? 'workspace-explorer collapsed' : 'workspace-panel collapsed panel-open'}>
     <button ref={expandButton} onClick={() => { focusAfterExpand.current = true; setCollapsed(false); }} aria-label={t('files.expand')}><Icon name="chevron-down" /> <span className="collapsed-label">{t('files.files')}</span></button>
   </section>;
-  if (closed && !hasExtensions) return !showExplorer ? null : explorerHost ? createPortal(closed, explorerHost) : closed;
+  if (closed && readerCollapsed && !hasExtensions) return !showExplorer ? null : explorerHost ? createPortal(closed, explorerHost) : closed;
 
   const explorer = closed || <section ref={explorerRef} className="workspace-explorer" role="region" aria-label={t('files.explorer')} hidden={expanded || phoneReading}>
       <header ref={controlsRef} onBlurCapture={event => {

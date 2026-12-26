@@ -226,6 +226,87 @@ test('sizes the stacked navigation and keeps its search and selection across tab
   await expect(width).toBeHidden();
 });
 
+test('resets and folds the stacked Files section without disturbing the reader', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const api = await installMockApi(page, {
+    holdAgentRun: true,
+    sessions: [mockSession('stacked-files', 'Review the Files section')],
+    workspaceFiles: [
+      { path: 'docs/review.md', content: Array.from({ length: 120 }, (_, i) => `Synthetic review line ${i + 1}`).join('\n') },
+    ],
+  });
+  await page.goto('/chat/stacked-files?cwd=%2Fworkspace');
+  const rail = page.getByRole('complementary', { name: 'Main navigation' });
+  const splitter = rail.getByRole('separator', { name: 'Resize Files section' });
+  const explorer = rail.getByRole('region', { name: 'Workspace explorer' });
+  const folder = explorer.getByRole('button', { name: 'docs', exact: true });
+  const search = explorer.getByRole('searchbox');
+  const file = explorer.getByRole('button', { name: 'review.md', exact: true });
+  const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
+  const source = reader.locator('.viewer-content');
+  const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await expect(splitter).toBeVisible();
+  const defaultHeight = Number(await splitter.getAttribute('aria-valuenow'));
+  const preferredHeight = String(defaultHeight + 32);
+  await splitter.press('Shift+ArrowUp');
+  await expect(splitter).toHaveAttribute('aria-valuenow', preferredHeight);
+  await splitter.dblclick();
+  await expect(splitter).toHaveAttribute('aria-valuenow', String(defaultHeight));
+  await expect(splitter).toBeFocused();
+  await splitter.press('Shift+ArrowUp');
+  await expect(splitter).toHaveAttribute('aria-valuenow', preferredHeight);
+
+  await draft.fill('Hold this review');
+  await page.getByRole('button', { name: 'Send', exact: true }).press('Enter');
+  const stop = page.getByRole('button', { name: 'Stop model', exact: true });
+  await expect(stop).toBeVisible();
+  await draft.fill('Keep this draft');
+  await folder.press('Enter');
+  await file.press('Enter');
+  await expect(source).toContainText('Synthetic review line 120');
+  await source.evaluate(node => { node.scrollTop = 500; });
+  const readPosition = await source.evaluate(node => node.scrollTop);
+  expect(readPosition).toBeGreaterThan(0);
+  await search.fill('review');
+  const result = explorer.locator('.file-search-results button[aria-current="true"]');
+  await expect(result).toHaveCount(1);
+  await explorer.getByRole('button', { name: 'File options', exact: true }).press('Enter');
+  await explorer.getByRole('button', { name: 'Collapse workspace explorer', exact: true }).press('Enter');
+  const reopen = explorer.getByRole('button', { name: 'Expand workspace explorer', exact: true });
+  await expect(reopen).toBeFocused();
+  await expect(splitter).toBeHidden();
+  await expect(reader.locator('.viewer-path')).toHaveText('docs/review.md');
+  expect(await source.evaluate(node => node.scrollTop)).toBe(readPosition);
+  await reopen.press('Enter');
+  await expect(explorer.getByRole('button', { name: 'Files', exact: true })).toBeFocused();
+  await expect(splitter).toHaveAttribute('aria-valuenow', preferredHeight);
+  await expect(search).toHaveValue('review');
+  await expect(result).toHaveCount(1);
+
+  const mode = rail.getByRole('button', { name: 'Tabbed navigation', exact: true });
+  await mode.press('Enter');
+  await expect(mode).toBeFocused();
+  await expect(splitter).toBeHidden();
+  const files = rail.getByRole('button', { name: 'Files navigation', exact: true });
+  await files.press('Enter');
+  await expect(files).toBeFocused();
+  await expect(splitter).toBeHidden();
+  await expect(search).toHaveValue('review');
+  await mode.press('Enter');
+  await expect(mode).toBeFocused();
+  await expect(splitter).toHaveAttribute('aria-valuenow', preferredHeight);
+  await expect(search).toHaveValue('review');
+  await search.clear();
+  await expect(folder).toHaveAttribute('aria-expanded', 'true');
+  await expect(file).toHaveAttribute('aria-current', 'true');
+  expect(await source.evaluate(node => node.scrollTop)).toBe(readPosition);
+  await expect(draft).toHaveValue('Keep this draft');
+  await expect(stop).toBeVisible();
+  expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(1);
+  expect(api.requests.filter(request => request.path === '/api/agent/runs' && request.method === 'POST')).toHaveLength(1);
+  expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+});
+
 test('uses a compact shell strip with reachable navigation, Files and overflow', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await installMockApi(page, {
