@@ -17,8 +17,13 @@ export function useSidebarSize(key: string) {
 export function SidebarSeparator({ axis, label, min, max, size, change }: {
   axis: 'x' | 'y'; label: string; min: number; max: number; size: number; change: (size?: number) => void;
 }) {
-  const drag = useRef<{ pointerId: number; start: number; size: number }>(undefined);
-  const apply = (value: number) => change(Math.max(min, Math.min(max, value)));
+  const drag = useRef<{ pointerId: number; start: number; size: number; applied: number }>(undefined);
+  const apply = (value: number, current: number) => {
+    const next = Math.max(min, Math.min(max, value));
+    // An input against a temporary limit must not replace the preferred size.
+    if (next !== current) change(next);
+    return next;
+  };
   return <div className={`sidebar-size-handle sidebar-size-${axis}`} role="separator" tabIndex={0}
     aria-orientation={axis === 'x' ? 'vertical' : 'horizontal'} aria-label={label}
     aria-valuemin={min} aria-valuemax={max} aria-valuenow={size}
@@ -26,13 +31,13 @@ export function SidebarSeparator({ axis, label, min, max, size, change }: {
       if (!event.isPrimary || event.button !== 0) return;
       event.currentTarget.focus({ preventScroll: true });
       event.currentTarget.setPointerCapture(event.pointerId);
-      drag.current = { pointerId: event.pointerId, start: axis === 'x' ? event.clientX : event.clientY, size };
+      drag.current = { pointerId: event.pointerId, start: axis === 'x' ? event.clientX : event.clientY, size, applied: size };
       event.preventDefault();
     }} onPointerMove={event => {
       const current = drag.current;
       if (current?.pointerId !== event.pointerId) return;
       const delta = axis === 'x' ? event.clientX - current.start : current.start - event.clientY;
-      apply(current.size + delta);
+      current.applied = apply(current.size + delta, current.applied);
     }} onLostPointerCapture={() => { drag.current = undefined; }} onDoubleClick={() => change()}
     onKeyDown={event => {
       const step = event.shiftKey ? 32 : 12;
@@ -41,6 +46,6 @@ export function SidebarSeparator({ axis, label, min, max, size, change }: {
           : event.key === 'Home' ? min : event.key === 'End' ? max : undefined;
       if (value === undefined && event.key !== 'Enter') return;
       event.preventDefault();
-      if (value === undefined) change(); else apply(value);
+      if (value === undefined) change(); else apply(value, size);
     }} />;
 }

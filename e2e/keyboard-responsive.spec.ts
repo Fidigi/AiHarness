@@ -226,6 +226,84 @@ test('sizes the stacked navigation and keeps its search and selection across tab
   await expect(width).toBeHidden();
 });
 
+test('preserves the rail width preference through a constrained split and the phone drawer', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const api = await installMockApi(page, {
+    holdAgentRun: true,
+    sessions: [mockSession('rail-width', 'Rail width review')],
+    workspaceFiles: [{ path: 'README.md', content: '# Synthetic rail review' }],
+  });
+  await page.goto('/chat/rail-width?cwd=%2Fworkspace');
+  const rail = page.getByRole('complementary', { name: 'Main navigation' });
+  const width = rail.getByRole('separator', { name: 'Resize navigation' });
+  const nav = page.getByRole('button', { name: 'Toggle navigation', exact: true });
+  const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
+  const path = reader.locator('.viewer-path');
+  const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await expect(width).toHaveAttribute('aria-valuenow', '260');
+  await width.press('End');
+  await expect(width).toHaveAttribute('aria-valuenow', '480');
+  await width.dblclick();
+  await expect(width).toHaveAttribute('aria-valuenow', '260');
+  await expect(width).toBeFocused();
+  await width.press('End');
+  await expect(width).toHaveAttribute('aria-valuenow', '480');
+
+  await draft.fill('Hold this review');
+  await page.getByRole('button', { name: 'Send', exact: true }).press('Enter');
+  const stop = page.getByRole('button', { name: 'Stop model', exact: true });
+  await expect(stop).toBeVisible();
+  await draft.fill('Keep this draft');
+  await rail.getByRole('button', { name: 'README.md', exact: true }).press('Enter');
+  await expect(path).toHaveText('README.md');
+  await page.setViewportSize({ width: 960, height: 900 });
+  await expect(width).toHaveAttribute('aria-valuemin', '180');
+  await expect(width).toHaveAttribute('aria-valuemax', '240');
+  await expect(width).toHaveAttribute('aria-valuenow', '240');
+  await expect(page.locator('main.main-content')).toHaveCSS('width', '420px');
+  await width.press('ArrowRight');
+  await expect(width).toHaveAttribute('aria-valuenow', '240');
+  const box = (await width.boundingBox())!;
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 24, y, { steps: 4 });
+  await page.mouse.up();
+  await expect(width).toHaveAttribute('aria-valuenow', '240');
+  await nav.press('Enter');
+  await expect(rail).toBeHidden();
+  await expect(nav).toBeFocused();
+  await expect(path).toHaveText('README.md');
+  await nav.press('Enter');
+  await expect(nav).toBeFocused();
+  await expect(width).toHaveAttribute('aria-valuenow', '240');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(width).toHaveAttribute('aria-valuenow', '480');
+  await expect(path).toHaveText('README.md');
+
+  await nav.press('Enter');
+  await expect(rail).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const drawerToggle = page.locator('.app > button.mobile-menu');
+  await drawerToggle.press('Enter');
+  const drawer = page.getByRole('dialog', { name: 'Main navigation', exact: true });
+  await expect(drawer).toHaveCSS('width', '280px');
+  await expect(drawer.getByRole('separator', { name: 'Resize navigation' })).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(drawerToggle).toBeFocused();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(drawerToggle).toHaveCount(0);
+  await expect(rail).toBeHidden();
+  await nav.press('Enter');
+  await expect(width).toHaveAttribute('aria-valuenow', '480');
+  await expect(path).toHaveText('README.md');
+  await expect(draft).toHaveValue('Keep this draft');
+  await expect(stop).toBeVisible();
+  expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(1);
+  expect(api.requests.filter(request => request.path === '/api/agent/runs' && request.method === 'POST')).toHaveLength(1);
+  expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+});
+
 test('resets and folds the stacked Files section without disturbing the reader', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const api = await installMockApi(page, {
