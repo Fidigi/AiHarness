@@ -14,9 +14,9 @@ Load only the subtopic relevant to the change; the original sections are preserv
 
 ## Overview
 
-The Express server exposes authenticated REST, SSE, and legacy WebSocket chat; owns runtime services and persistence; and optionally serves the built Web bundle. Fixed session routes are declared before `/:id` routes, and domain routers are mounted under explicit `/api/*` prefixes. `createApp()` stays synchronous; `await start()` awaits the existing composition factory before binding a listener and rejects initialization failure or a generation retired during bootstrap. This is not a new initialization deadline: a non-cooperative factory can keep startup pending.
+The Express server exposes authenticated REST and SSE, owns runtime services and persistence, and optionally serves the built Web bundle. Fixed session routes are declared before `/:id` routes, and domain routers are mounted under explicit `/api/*` prefixes. `createApp()` stays synchronous; `await start()` awaits the existing composition factory before binding a listener and rejects initialization failure or a generation retired during bootstrap. This is not a new initialization deadline: a non-cooperative factory can keep startup pending.
 
-Cold credential admission remains lazy and authorization-gated. In-flight/successful initialization is shared; a failed promise is released only on its active matching runtime, preserving the failed request while allowing a later authorized HTTP request to re-admit. That request can re-run existing trusted bootstrap, including operator credential commands; there is no timer/internal retry or global Server offline mode. Built-in resolution borrows the host controller, so shutdown/replacement prevents late encrypted refresh publication. See the source/host review.
+Cold credential admission remains lazy and authorization-gated. In-flight/successful initialization is shared; a failed promise is released only on its active matching runtime, preserving the failed request while allowing a later authorized HTTP request to re-admit. That request can re-run existing trusted bootstrap, including operator credential commands; there is no timer/internal retry or global Server offline mode. Built-in resolution borrows the host controller, so shutdown/replacement prevents late encrypted refresh publication.
 
 The browser contract is summarized in [`web-app-architecture.md`](../web/web-app-architecture.md); session and event invariants live in [`sessions.md`](../sessions/sessions.md).
 
@@ -24,13 +24,12 @@ The browser contract is summarized in [`web-app-architecture.md`](../web/web-app
 
 | File | Responsibility |
 |---|---|
-| `packages/server/src/index.ts` | App composition, auth, legacy chat, sessions, sharing and static assets |
+| `packages/server/src/index.ts` | App composition, auth, sessions, sharing and static assets |
 | `packages/server/src/runtime/services.ts` | Shared service construction, Core `McpSessionHost` injection, extension reload and bounded shutdown |
 | `packages/server/src/api/agent-routes.ts` | Detached runs, queues, state/events, interactions, commands and compaction |
 | `packages/server/src/api/mcp-routes.ts`, `packages/server/src/runtime/mcp-inventory-service.ts` | Canonical workspace adapter for Core's redacted MCP inventory, explicit bounded one-shot Test, non-mutating import/replacement preview and atomic local actions; owns capability/shape checks, explicit Core OAuth status/start/poll/paste/cancel/logout adapters, config-keyed Test plus persistent-runtime status decoration, shutdown and bounded opaque undo storage |
 | `packages/server/src/api/{workspace-routes,workspace-file-manager}.ts` | Bounded workspace browsing/direct-child creation, Git worktree force classification, and loopback-only host file-manager policy |
 | `packages/server/src/api/*-routes.ts` | Files, terminals, configuration, models, tools, packages and child agents |
-| `packages/server/src/api/websocket.ts` | Minimal RFC 6455 legacy chat transport |
 | `packages/server/src/security/request-security.ts` | Auth context, capabilities, Origin checks, limits and safe errors |
 | `packages/server/src/web-cli.ts` | Combined API/static production launcher |
 

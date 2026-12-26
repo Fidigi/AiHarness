@@ -1,3 +1,0 @@
-START native disposable-worktree-lifecycle
-END native disposable-worktree-lifecycle OBSERVED 
-AUDIT_WORKFLOWS_COMPLETE native 1/1

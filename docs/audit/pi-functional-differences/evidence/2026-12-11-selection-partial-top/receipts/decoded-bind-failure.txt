@@ -1,1 +1,0 @@
-Initial bind-mount attempt: Node MODULE_NOT_FOUND for /tmp/inputs/compare.cjs; no decode. Host pipeline used tee and did not retain the child code. Retained actual diagnostic separately from the Docker copy invocation.

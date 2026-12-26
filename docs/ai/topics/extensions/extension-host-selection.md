@@ -4,7 +4,7 @@
 
 ## Overview
 
-The user approved active model/thinking/tool control after the message/queue/stop lot, requesting the same functional control as pinned Pi/Pi Web. Native APIs, scope/ownership and ordinary host selectors remain authoritative; no foreign ABI/import compatibility follows.
+Active model, thinking, and tool selection use native APIs with explicit host ownership and the same admission rules as ordinary host selectors.
 
 Current delivery is the optional Core selection contract plus **actual RPC, Main CLI and detached-runtime/Server-Web composition**. Do not mistake earlier message/stop adapters for this new authority or ask again for approval of this same selection scope.
 
@@ -68,7 +68,7 @@ Core `tools/tool-search.ts` owns passive `getAvailableTools()` and explicit `act
 
 Main, RPC and detached runtime use these same methods before actual declaration resolution, not a second tool registry. RPC distinguishes idle available metadata from active declarations without preparation or billing; native prepared loadouts are authoritative rather than augmented with stale startup declarations. Server uses explicit host-only `supportsTools` metadata instead of mistaking an empty static catalogue for model incapability; this field is stripped before public selection state. Model-without-tools and chat-only policy still remove declarations.
 
-Core cached-dynamic tests do not certify a new live MCP activation pathway. Server `api/mcp-content-http.test.ts` now separately proves selection/execution against an already-admitted real stdio peer: passive idle inspection does not prepare MCP or start a model, and a model tool subsequently activates an available deferred resource operation for the next declarations. Explicit normal prompt preparation precedes this; immediate post-registration activation is now approved but not yet implemented. See audit §§54/59 for evidence and §55 for remaining closure decisions.
+Core cached-dynamic tests do not certify a new live MCP activation pathway. Server `api/mcp-content-http.test.ts` now separately proves selection/execution against an already-admitted real stdio peer: passive idle inspection does not prepare MCP or start a model, and a model tool subsequently activates an available deferred resource operation for the next declarations. This test uses normal prompt preparation. [Explicit session-scoped MCP refresh](./command-and-presentation.md#explicit-session-scoped-mcp-refresh) is a separate admission path.
 
 ## Associated Tests and Boundaries
 
@@ -89,7 +89,7 @@ Core cached-dynamic tests do not certify a new live MCP activation pathway. Serv
 
 `api.on('selection:model', receipt => ...)` observes a committed logical model choice with `sessionId`, `provider`, `model`, `previousProvider` and `previousModel` (null when absent). `api.on('selection:thinking', receipt => ...)` receives `sessionId`, `level` and `previousLevel`. Main, RPC and normal Server support these frozen Node receipts on their existing native or owned mutation paths. Web uses its existing native session picker; it does not receive a new event frame.
 
-Rejected or unchanged choices, passive startup restoration and physical routing do not notify. Owner/generation retirement or stale session/workspace can suppress an unpublished receipt without undoing the committed write. See audit §§200–203 and the [host-by-host closure map](../../../audit/pi-functional-differences/AUDIT-1.md#204-ext-02--verify-closure-of-approved-native-extension-impact) for separate emitted, installed, HTTP and browser receipts.
+Rejected or unchanged choices, passive startup restoration and physical routing do not notify. Owner/generation retirement or stale session/workspace can suppress an unpublished receipt without undoing the committed write. Use the host-specific tests above to verify publication in each consumer.
 
 ## Common Changes
 

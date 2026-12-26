@@ -1,2 +1,0 @@
-Bundle budgets OK: entry 138 KiB gzip; eager 180 KiB gzip; 49 JS chunks.
-{"entrySize":{"raw":479285,"gzip":141076},"eagerGzip":184308,"limit":184320,"chunks":49}

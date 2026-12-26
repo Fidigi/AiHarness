@@ -1,4 +1,0 @@
-identical: en-959-light
-identical: fr-959-dark
-identical: fr-320-light
-identical: en-390-dark

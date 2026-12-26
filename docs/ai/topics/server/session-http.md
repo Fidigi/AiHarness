@@ -56,8 +56,8 @@ Session detail and list projections, including zero-message pages, use Core's re
 - `packages/server/src/api/http-compaction-lifecycle.test.ts` —24 real HTTP cases across ordinary/exclusive hosts: normal-body/title/store conservation, source/manager withdrawal, authentic disconnect, actual administration settlement, admitted native saves, canonical rich prefix/privacy and unchanged exclusive legacy refusal
 - `packages/server/src/api/proxy-compaction-generation.test.ts` — incomplete/overbound own-data response refusal,valid accounting and private refusal retained across an extensible JSON redactor
 - `packages/server/src/api/session-pagination.test.ts` — bounded message windows and cursors
-- `packages/server/src/api/websocket.test.ts` — bounded framing/auth/close behavior,owned asynchronous numeric-map copies and disconnect-before-policy-dispatch
-- `packages/server/src/security/request-security.test.ts` — roles, capabilities, origins, limits and WebSocket auth
+- `packages/server/src/api/websocket.test.ts` — retired chat routes and upgrade requests are rejected without provider dispatch; authentication and Origin checks remain in force
+- `packages/server/src/security/request-security.test.ts` — roles, capabilities, origins and limits
 - `packages/core/src/mcp/tool-exposure-{patterns,runtime}.test.ts` and `e2e/mcp-exposure.spec.ts` — bounded exact-first/ordered patterns, real stdio Test/host effects, trust/reload/read-only policy and canonical browser inheritance/exact-only writes
 - `e2e/settings.spec.ts` — browser Test request minimality plus identity/cwd/capability/tool reporting; import/replacement/local mutation and focus flows
 - `e2e/live-server.spec.ts` — Vite to real Express/mock provider/JSONL smoke flow

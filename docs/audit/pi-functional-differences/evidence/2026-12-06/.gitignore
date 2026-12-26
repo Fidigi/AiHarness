@@ -1,2 +1,0 @@
-# Keep only this audit's synthetic command receipts despite the root *.log rule.
-!commands/*.log

@@ -6,7 +6,7 @@
 
 Preserve a minimal, icon-led interface: neutral layered surfaces, a blue action accent, consistent thin icons and contextual navigation instead of repetitive textual chrome. Minimalism reduces visual noise, not functionality, accessible names, feedback or consent.
 
-The [approved design direction](../../../audit/web-design/AUDIT-1.md#approved-starting-decisions--2026-11-18) establishes this intent. The implementation and owning tests below define current behavior. Audit closure and historical screenshots are not automatic qualification of a later visual change.
+The implementation and owning tests below define the design contracts. Recheck visual changes against the current browser and accessibility tests.
 
 This is an implementation guide, not a standalone component library. Styles remain distributed across global and feature-owned CSS; there is no universal spacing/radius token scale or single reusable button component to assume.
 

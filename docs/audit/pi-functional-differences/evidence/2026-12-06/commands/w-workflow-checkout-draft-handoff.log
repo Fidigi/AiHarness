@@ -1,3 +1,0 @@
-START pi-web checkout-draft-handoff
-END pi-web checkout-draft-handoff OBSERVED 
-AUDIT_WORKFLOWS_COMPLETE pi-web 1/1
